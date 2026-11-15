@@ -2,8 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RendererHost, WidgetEntry, WidgetPart } from './types';
 
-export function Tile({ entry, rendererHost, onSelect }: { entry: WidgetEntry; rendererHost?: RendererHost;
-  onSelect?: (widget: WidgetPart) => void }) {
+export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: WidgetEntry; rendererHost?: RendererHost;
+  onSelect?: (widget: WidgetPart) => void; onDisplay?: (id: string, version?: number) => void }) {
   const widget = entry.current;
   const [showPrevious, setShowPrevious] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -23,7 +23,9 @@ export function Tile({ entry, rendererHost, onSelect }: { entry: WidgetEntry; re
   const preset = widget.spec?.view.preset ?? 'unknown';
   const updating = widget.state === 'previous_version' || (widget.state === 'loading' && !!entry.lastGood);
   const shown = (showPrevious || updating) && entry.lastGood ? entry.lastGood : widget;
-  const cells = widget.cells ?? [];
+  const visible = shown.state === 'ready' || (shown !== widget && !!shown.spec);
+  useEffect(() => { onDisplay?.(widget.widgetId,visible?shown.version:undefined); return ()=>onDisplay?.(widget.widgetId,undefined); },[onDisplay,widget.widgetId,shown.version,visible]);
+  const cells = shown.cells ?? [];
   const missing = cells.filter(c => c.value === null && c.missing_reason !== 'not_applicable').length;
   const partial = cells.some(c => c.cell_flags.includes('partial'));
   const supported = shown.spec && rendererHost?.supports(shown.spec.view.preset, shown.spec.view.ir.ir_version);
@@ -32,8 +34,8 @@ export function Tile({ entry, rendererHost, onSelect }: { entry: WidgetEntry; re
   return <article className={`tile tile-${updating ? 'updating' : widget.state}`} data-tile-state={widget.state}>
     <header className="tile-header">
       <span className="tile-drag" aria-label="Drag tile">⠿</span>
-      <button className="tile-title" onClick={() => onSelect?.(widget)}>{widget.spec?.title ?? 'Result'}</button>
-      <span className="version">v{widget.version}</span>
+      <button className="tile-title" onClick={() => onSelect?.(shown)}>{widget.spec?.title ?? 'Result'}</button>
+      <span className="version">v{shown.version}</span>
     </header>
     <div className="tile-subtitle">{preset}</div>
     <div className="tile-badges">

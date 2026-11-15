@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { Feedback, type FeedbackActions } from './Feedback';
 import type { Display, Segment } from '../stream/types';
 import { useStore } from 'zustand';
 import { Answer } from './cards/Answer';
@@ -8,7 +9,7 @@ import { Composer } from './Composer';
 import type { BoardStore } from '../board/store';
 import type { AnswerBindings, AnswerTo, SendRequest } from '../board/types';
 
-export type DockActions = { onSend?: (request: SendRequest) => void | Promise<void>;
+export type DockActions = FeedbackActions & { onSend?: (request: SendRequest) => void | Promise<void>;
   answerBindings?: AnswerBindings; displayFor?: (run: string) => Display | undefined;
   onStop?: (run: string) => Promise<void>; onRetry?: (run: string, report: string) => Promise<void>;
   onBoundValue?: (segment: Segment, run: string) => void;
@@ -51,6 +52,7 @@ export function Dock({ store, ...actions }: { store: BoardStore } & DockActions)
           default: return null; // Deferred parts remain typed and retained, without controls.
         }
         })}
+        {actions.onFeedback && Object.values(parts).some(p=>p.runId===runId && p.type==='data-run') && <Feedback store={store} run={runId} initial={actions.feedbackFor?.(runId)} send={actions.onFeedback} />}
       </section>)}
     </div>
     {Object.entries(activeRuns).filter(([,active]) => active).map(([run]) => <button key={run} onClick={() => void actions.onStop?.(run)} disabled={!actions.onStop}>Stop</button>)}

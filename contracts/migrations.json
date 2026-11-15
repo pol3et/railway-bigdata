@@ -174,9 +174,21 @@
     {
       "file": "0025a_eval_truth.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0031a_document_numeric_quality.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0031b_reader_comparison_rows.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0038a_report_workspace.sql",
+      "owner": "BR"
     }
   ],
-  "business_table_count": 82,
+  "business_table_count": 83,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
@@ -190,7 +202,7 @@
     "eval": 2,
     "app": 2,
     "conv": 9,
-    "serve": 7,
+    "serve": 8,
     "ops": 10
   },
   "view_schemas": [

@@ -28,8 +28,9 @@ export function WorkspaceRoute({ reportId }: { reportId: string }) {
     let unsubscribe: (() => void) | undefined;
     setLoaded(undefined); setFailed(false);
     let draftStorage: Storage | undefined;
-    try { if (!services.readOnly) draftStorage = window.localStorage; } catch { /* Remote layout persistence is still available. */ }
-    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage });
+    let draftStorageUnavailable = false;
+    try { if (!services.readOnly) draftStorage = window.localStorage; } catch { draftStorageUnavailable = true; }
+    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage, draftStorageUnavailable });
     void (async () => {
       try {
         const report = await services.loadReport(reportId);

@@ -120,7 +120,7 @@ test('answer_has_only_resolved_values', () => {
 
 test('layout_survives_reload', async () => {
   let saved: LayoutItem[] | null = null;
-  const repository: LayoutRepository = { load: async () => saved ?? [], save: async (_, items) => { saved = structuredClone(items); } };
+  const repository: LayoutRepository = { load: async () => ({report_version:saved?1:0,layout:saved??[]}), save: async (_, request) => { saved = structuredClone(request.layout); return {report_version:request.base_version+1,layout:saved}; } };
   const store = createBoardStore({ reportId: 'layout', layoutRepository: repository });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4, width: 2, height: 1 }]);

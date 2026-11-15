@@ -6,11 +6,12 @@ from pathlib import Path
 
 from .contracts import inline_schema
 from .publication import canonical_json
+from railway_engine.documents.tables import quality
 
 
 def processor_manifests(config=None):
     digest = hashlib.sha256(
-        canonical_json(config or {"pipeline": "document-structure/1"})
+        canonical_json({"config": config or {"pipeline": "document-structure/1"}, "numeric_policy": quality.policy_digest()})
     ).hexdigest()
     manifests = json.loads(Path(__file__).with_name("processors.json").read_text())
     for manifest in manifests:
