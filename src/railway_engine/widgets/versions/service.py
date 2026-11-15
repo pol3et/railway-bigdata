@@ -35,6 +35,7 @@ class WidgetVersions:
         self.connection = connection
         self.store = ServingStore(connection)
         self.executor = Executor(connection)
+        self.manifest = None
 
     def _safe(self, action):
         try:
@@ -244,7 +245,7 @@ class WidgetVersions:
         execution = edits.execute(self.executor, spec, resolved)
         spec["view"] = project(args["preset"], execution, source.source)
         probe = self._result_payload(ctx, request, execution, resolved, None)
-        existing = find_render(self.store, ctx, probe, project_lineage(execution))
+        existing = self._find_render(ctx, probe, project_lineage(execution))
         if existing:
             stored = read_complete(self.store, ctx, existing["handle"])
             saved = self.store.read_widget(ctx, stored["render_tables"]["widget_id"], 1)
@@ -384,13 +385,25 @@ class WidgetVersions:
 
     def _result_payload(self, ctx, request, execution, resolved, wid):
         citations, values = {}, {}
+        manifests = set()
+        manifest_handles = set()
+        active_manifest = self.manifest if ctx.get("origin") == "chat" else None
         for item in resolved.values():
+            stored = read_complete(self.store, ctx, item.descriptor["handle"])
+            manifests.add(stored.get("evidence_manifest_sha"))
+            manifest_handles.add(stored["render_tables"].get("manifest_handle"))
+            if active_manifest is not None:
+                from railway_engine.tools.evidence.snapshot import require_result
+                require_result(active_manifest, stored, ctx, item.descriptor["handle"])
             citations.update(item.citations)
             values.update(item.record_values)
+        if active_manifest is None and len(manifests) > 1:
+            raise CalculationError("SCOPE_MISMATCH", "Mixed evidence manifests require an explicitly frozen prior-result selection.")
+        sha = active_manifest["evidence_manifest_sha"] if active_manifest is not None else next(iter(manifests), None)
         meta = source_metadata(resolved["source"].source)
         # Commit replaces value_field with the explicitly displayed measure so
         # rendering this execution handle preserves the user's indexed view.
-        return {
+        payload = {
             "kind": "widget_execution",
             "normalised_args": request,
             "source_time_basis": "captured",
@@ -411,6 +424,29 @@ class WidgetVersions:
                 "record_values": values,
             },
         }
+        if sha is not None:
+            payload["evidence_manifest_sha"] = sha
+            payload["render_tables"]["evidence_manifest_sha"] = sha
+            payload["render_tables"]["task_id"] = ctx.get("task_id")
+            payload["render_tables"]["manifest_handle"] = (active_manifest["manifest_handle"]
+                if active_manifest is not None else next(iter(manifest_handles)) if len(manifest_handles) == 1 else None)
+        return payload
+
+    def _find_render(self, ctx, payload, lineage):
+        # The legacy retry helper deliberately projects a minimal envelope. New
+        # manifested results must retain the fence even in a rolled-back probe.
+        if "evidence_manifest_sha" not in payload:
+            return find_render(self.store, ctx, payload, lineage)
+        probe = {k: payload[k] for k in ("kind", "normalised_args", "source_time_basis",
+            "engine_version", "status", "row_count", "output", "evidence_manifest_sha")}
+        with self.connection.transaction(force_rollback=True):
+            candidate = self.store.save_result(ctx, probe, lineage)
+        try:
+            with self.connection.transaction():
+                self.store.read_result(ctx, candidate["handle"], 0, 1)
+        except psycopg.errors.InsufficientPrivilege:
+            return None
+        return candidate
 
     def _commit(
         self,

@@ -2,17 +2,19 @@
 from copy import deepcopy
 from dataclasses import replace
 import json
+import re
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from jsonschema import ValidationError
+from psycopg.types.json import Jsonb
 from railway_engine.calculations import CalculationError, Executor, Source
 from railway_engine.calculations.contracts import validator
 from railway_engine.catalogue import Catalogue, CatalogueError
 from railway_engine.catalogue.service import periods
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import load_source, project_lineage, read_complete, source_metadata
-from .snapshot import guard, load
+from .snapshot import guard, load, require_result
 
 ROOT = Path(__file__).resolve().parents[4] / "contracts"
 TOOLS = ("catalog_search", "stats_query", "record_get", "docs_search", "docs_read", "analyze")
@@ -29,6 +31,35 @@ def closed(value, schema):
     return {k: value[k] for k in schema["required"]}
 
 
+def record_detail(row, evidence):
+    """Project TC's typed frozen record into the existing closed writer envelope."""
+    tables = {k: "entity." + k for k in ("entity", "entity_name", "entity_identifier", "organisation",
+        "project", "place", "funding_programme", "funding_record", "contract", "party_role")}
+    tables.update({k: "fact." + k for k in ("statement", "money_flow", "claim", "assertion")})
+    tables["observation"] = "stats.observation"
+    table = tables.get(row["kind"])
+    if table is None or not isinstance(row.get("data"), dict):
+        raise CalculationError("UNSUPPORTED_FEATURE", "This frozen record has no typed detail reader.")
+    schema = json.loads((ROOT / "schema/writers.schema.json").read_text())["$defs"][table]
+    record = closed(row, json.loads((ROOT / "schema/record.schema.json").read_text()))
+    for key in ("known_from", "recorded_at"):
+        record[key] = record[key].replace("+00:00", "Z")
+    payload = closed(row["data"], schema)
+    for key, value in payload.items():
+        prop = json.dumps(schema["properties"][key])
+        if value is not None and key.endswith("_period") and isinstance(value, str):
+            match = re.fullmatch(r"\[(\d{4}-\d\d-\d\d),(\d{4}-\d\d-\d\d)\)", value)
+            if not match:
+                raise CalculationError("UNSUPPORTED_FEATURE", "The stored period cannot be represented by this detail contract.")
+            payload[key] = dict(zip(("start", "end"), match.groups()))
+        elif isinstance(value, (float, int)) and not isinstance(value, bool) and '"pattern"' in prop:
+            if isinstance(value, float):
+                raise CalculationError("UNSUPPORTED_FEATURE", "An exact decimal detail projection is required.")
+            payload[key] = str(value)
+    return dict(record=record, statement_role=payload.get("statement_role"), retention=evidence["retention"],
+                payload=dict(table=table, record=record, row=payload))
+
+
 class EvidenceTools:
     def __init__(self, connection, *, manifest_handle=None, expires_at=None):
         self.connection = connection
@@ -42,8 +73,7 @@ class EvidenceTools:
 
     def result(self, context, handle):
         result = read_complete(self.store, context, handle)
-        if result["render_tables"].get("manifest_handle") != self.manifest_handle:
-            raise CalculationError("SCOPE_MISMATCH", "Handle is outside the frozen task.")
+        require_result(load(self.connection, context, self.manifest_handle), result, context, handle)
         return result
 
     def facts(self, context, handle):
@@ -78,11 +108,14 @@ class EvidenceTools:
             return exc.as_dict()
 
     def _save(self, name, args, ctx, rows, data, *, columns=(), extra=None, lineage=None, limitations=()):
-        extra = (extra or {}) | {"manifest_handle": self.manifest_handle}
+        manifest = load(self.connection, ctx, self.manifest_handle)
+        sha = manifest["evidence_manifest_sha"]
+        extra = (extra or {}) | {"manifest_handle": self.manifest_handle,
+                                "evidence_manifest_sha": sha, "task_id": ctx["task_id"]}
         stored_kind = {"catalog_search": "search_hits", "analyze": "analysis", "record_get": "record_detail"}.get(name, name)
         payload = dict(kind=stored_kind, normalised_args=args, source_time_basis="captured", engine_version="evidence/1",
             status="success", output=rows, row_count=len(rows), columns=list(columns), render_tables=extra,
-            coverage=data.get("coverage", {}), warnings=[], catalog_refs=[])
+            coverage=data.get("coverage", {}), warnings=[], catalog_refs=[], evidence_manifest_sha=sha)
         handle = self.store.save_result(ctx, payload, lineage or [])["handle"]
         count = len(data.get("rows", data.get("entries", [])))
         return dict(schema_version=1, ok=True, kind=name, handle=handle,
@@ -167,7 +200,8 @@ class EvidenceTools:
             refused=[dict(series=r["series"].get("geo", str(r["series"])), reason=r["reason"]) for r in result["refused"]],
             rows=[dict(row_id=r["row_id"], geo=r["values"]["geo"], value=r["values"][value_field], input_row_ids=r["input_row_ids"], evidence_ids=r["evidence_ids"]) for r in result["rows"][:8]])
         extra = deepcopy(stored["render_tables"])
-        extra.update(row_lineage=result["row_lineage"], calculation={"arguments": args, "formula": result["formula"], "refused": result["refused"]})
+        extra.update(row_lineage=result["row_lineage"], calculation={"arguments": args, "formula": result["formula"],
+                     "refused": result["refused"], "diagnostics": result["diagnostics"]})
         derived_column = deepcopy(source.columns[-1]) | {"name": value_field, "label": value_field}
         if value_field == "percent_change":
             derived_column.update(unit_code="percent", unit_dimension="dimensionless", scale_to_base="0.01", measure_kind="rate", additive_axes=[], time_rollup="none")
@@ -178,7 +212,23 @@ class EvidenceTools:
     def _record_get(self, args, ctx, manifest):
         capture = next((c for c in manifest["captures"] if c["record_id"] == args["record_id"]), None)
         if capture is None:
-            raise CalculationError("ITEM_NOT_FOUND", "Record is outside this frozen statistics manifest.")
+            records = self.connection.execute("SELECT agent_v.manifest_rows(%s,%s,'records',%s::uuid[])",
+                (Jsonb(ctx), manifest["evidence_manifest_sha"], [args["record_id"]])).fetchone()[0]
+            if not records:
+                raise CalculationError("ITEM_NOT_FOUND", "Record is outside the frozen task manifest.")
+            evidence = self.connection.execute("SELECT agent_v.manifest_rows(%s,%s,'evidence',%s::uuid[])",
+                (Jsonb(ctx), manifest["evidence_manifest_sha"], [r["evidence_id"] for r in records])).fetchone()[0]
+            by_id = {e["id"]: e for e in evidence}
+            if any(r["evidence_id"] not in by_id for r in records):
+                raise CalculationError("ITEM_NOT_FOUND", "Frozen record evidence is unavailable.")
+            details = [record_detail(r, by_id[r["evidence_id"]]) for r in records]
+            limitations = []
+            for detail in details:
+                if detail["payload"]["table"] == "fact.money_flow" and detail["payload"]["row"]["kind"] == "contribution_reported":
+                    limitations.append("EU contribution as reported; finality unknown")
+            return self._save("record_get", args, ctx,
+                [dict(row_id=d["record"]["id"], values={}, detail=d) for d in details],
+                dict(record_id=args["record_id"], rows=details), limitations=limitations)
         record = capture["record"]
         record = dict(record, known_from=record["known_from"].replace("+00:00", "Z"), recorded_at=record["recorded_at"].replace("+00:00", "Z"))
         detail = dict(record=record, statement_role="observation", retention=capture["retention"],

@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.calculations.contracts import validator
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
-from railway_engine.tools.evidence.snapshot import freeze, load, guard
+from railway_engine.tools.evidence.snapshot import freeze, load, guard, require_result
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
@@ -58,9 +58,9 @@ class Ports:
         row=await asyncio.to_thread(write)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
-    async def freeze(self, ctx):
+    async def freeze(self, ctx, *, widget_ref=None):
         self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel)
+        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
 
@@ -111,8 +111,7 @@ class Ports:
 
     def result(self,ctx,handle):
         result=read_complete(ServingStore(self.api),ctx,handle)
-        if result["render_tables"].get("manifest_handle")!=self.manifest_handle:
-            raise TurnFailure("SCOPE_MISMATCH","Handle is outside this task.")
+        require_result(self.manifest, result, ctx, handle)
         return result
 
     async def widget(self,ctx,widget_id,version):

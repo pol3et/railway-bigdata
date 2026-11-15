@@ -13,6 +13,7 @@ from uuid import UUID
 
 from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from railway_engine.db.time import CanonicalWriter
 from railway_engine.documents.parse.contracts import validate
@@ -39,6 +40,30 @@ class SearchService:
         self.connection, self.embedder = connection, embedder
         self.evidence_connection = evidence_connection or connection
         self.guard = guard or FusionGuard()
+        self.context = None
+        self.manifest_sha = None
+
+    @classmethod
+    def for_task(cls, connection, context, manifest_sha, *, embedder):
+        """Request readers use TC's capability-scoped manifest functions only.
+
+        The ordinary constructor remains the offline indexing/evaluation adapter.
+        There is deliberately no fallback to its live queries in this mode.
+        """
+        if (not isinstance(manifest_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_sha)
+                or not context.get("task_id")):
+            raise ValueError("A task evidence manifest is required")
+        service = cls(connection, embedder=embedder)
+        service.context, service.manifest_sha = dict(context), manifest_sha
+        return service
+
+    def _manifest_rows(self, family, ids):
+        if len(ids) > 256:
+            raise ValueError("At most 256 frozen identities may be read")
+        return self.connection.execute(
+            "SELECT agent_v.manifest_rows(%s,%s,%s,%s::uuid[])",
+            (Jsonb(self.context), self.manifest_sha, family, ids),
+        ).fetchone()[0]
 
     def _evidence_rows(self, query, params=()):
         with self.evidence_connection.cursor(row_factory=dict_row) as cur:
@@ -46,6 +71,8 @@ class SearchService:
             return cur.fetchall()
 
     def _active_readings(self):
+        if self.manifest_sha is not None:
+            raise ValueError("Task reads must use the manifest functions")
         return [
             row["id"]
             for row in self._evidence_rows("SELECT id FROM agent_v.document_readings()")
@@ -300,6 +327,16 @@ class SearchService:
             or not query.strip()
         ):
             raise ValueError("query must be 1..240 characters")
+        if self.manifest_sha is not None:
+            vector = None
+            if self.embedder is not None:
+                try:
+                    values = checked_vector(self.embedder.encode([query])[0])
+                    vector = Jsonb(dict(model=self.embedder.model, revision=self.embedder.revision, values=values))
+                except Exception:  # offline embedding failure retains frozen lexical search
+                    pass
+            return self.connection.execute("SELECT agent_v.manifest_search(%s,%s,%s,%s)",
+                (Jsonb(self.context), self.manifest_sha, Jsonb(dict(query=query, limit=50, **filters)), vector)).fetchone()[0]
         scope, params = self._scope(**filters)
         engine = self.keyword_engine()
         base = " FROM doc.chunk c JOIN doc.document d ON d.id=c.document_id "
@@ -384,6 +421,12 @@ class SearchService:
     def passage_ids(self, chunks):
         if not chunks:
             return []
+        if self.manifest_sha is not None:
+            rows = self._manifest_rows("chunks", chunks)
+            order = {key: n for n, key in enumerate(chunks)}
+            rows.sort(key=lambda row: order[str(row["id"])])
+            return list(dict.fromkeys(str(p["passage_id"]) for row in rows
+                                     for p in sorted(row["passages"], key=lambda p: p["ordinal"])))
         rows = self._rows(
             "SELECT cp.chunk_id,cp.passage_id,cp.ordinal FROM doc.chunk_passage cp JOIN doc.chunk c ON c.id=cp.chunk_id WHERE cp.chunk_id=ANY(%s::uuid[]) AND c.reading_id=ANY(%s::uuid[])",
             (chunks, self._active_readings()),
@@ -399,6 +442,8 @@ class SearchService:
         )
 
     def _passages(self, ids):
+        if self.manifest_sha is not None:
+            return self._manifest_rows("passages", ids)
         return self._rows(
             """SELECT p.*,pg.width_pt,pg.height_pt,pg.status AS page_status,
             d.title,d.issuer_label,lower(d.issued_period) AS issued_date,
@@ -441,7 +486,8 @@ class SearchService:
             date_to=date_to,
         )
         ids = self.passage_ids(lists["merged"])
-        passages = {str(p["id"]): p for p in self._passages(ids)} if ids else {}
+        passages = {str(p["id"]): p for start in range(0, len(ids), 256)
+                    for p in self._passages(ids[start:start+256])}
         hits = [
             project_hit(passages[key], lists["keyword_engine"])
             for key in ids

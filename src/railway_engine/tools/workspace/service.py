@@ -128,9 +128,10 @@ class WorkspaceTools:
     W owns transactions and idempotency; enclosing callers commit before emission.
     """
 
-    def __init__(self, versions, *, expires_at=None):
+    def __init__(self, versions, *, expires_at=None, manifest_handle=None):
         self.versions = versions
         self.expires_at = expires_at
+        self.manifest_handle = manifest_handle
 
     def tools(self):
         return [
@@ -164,14 +165,20 @@ class WorkspaceTools:
             # summary cannot leave behind a committed but unreported version.
             with self.versions.connection.transaction():
                 source_result = None
+                self.versions.manifest = None
                 if self.expires_at is not None:
-                    from railway_engine.tools.evidence.snapshot import guard
+                    from railway_engine.tools.evidence.snapshot import guard, load, require_result
                     from railway_engine.widgets.versions.storage import read_complete
                     from railway_engine.runtime.routing.checks import derived_title
+                    if not self.manifest_handle:
+                        raise CalculationError("SCOPE_MISMATCH", "Trusted task manifest metadata is required.")
                     guard(self.versions.connection, ctx, self.expires_at)
+                    manifest = load(self.versions.connection, ctx, self.manifest_handle)
+                    self.versions.manifest = manifest
                     if name != "render_widget" or arguments["preset"] != "line":
                         raise CalculationError("UNSUPPORTED_FEATURE", "The live statistics path creates native line charts only.")
                     source_result = read_complete(self.versions.store, ctx, arguments["handle"])
+                    require_result(manifest, source_result, ctx, arguments["handle"])
                     title = derived_title(source_result)
                     if arguments["title"] not in (None, title):
                         raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")

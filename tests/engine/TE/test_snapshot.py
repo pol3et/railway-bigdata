@@ -24,11 +24,11 @@ def test_freeze_values_identities_and_exact_capture_under_real_role(db, ctx):
     name = "te_" + uuid4().hex
     db.execute(sql.SQL("CREATE ROLE {} INHERIT").format(sql.Identifier(name)))
     try:
-        db.execute(sql.SQL("GRANT rail_stats_reader, rail_catalog_reader, rail_record_reader, rail_result_reader, rail_result_writer TO {}").format(sql.Identifier(name)))
+        db.execute(sql.SQL("GRANT rail_stats_reader, rail_catalog_reader, rail_record_reader, rail_document_reader, rail_result_reader, rail_result_writer TO {}").format(sql.Identifier(name)))
         db.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(name)))
         handle = freeze(db, ctx, expires_at=expiry())
         manifest = load(db, ctx, handle)
-        assert manifest["version"] == 1
+        assert manifest["version"] == 2
         assert len(manifest["observations"]) > 8
         assert all(isinstance(o["value_num"], str) for o in manifest["observations"] if o["value_num"] is not None)
         hu = next(o for o in manifest["observations"] if o["period_key"] == "2010" and o["value_num"] == "7653")
