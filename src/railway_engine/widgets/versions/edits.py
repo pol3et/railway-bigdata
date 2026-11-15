@@ -156,7 +156,8 @@ def add_step(executor, spec, args, tool, ident, resolved, actor):
 def annotate(spec, args, ident, execution, actor):
     from .display import annotation_text
     text = annotation_text(args)
-    cells = [cell for row in execution["table"] for cell in row["cells"].values()]
+    rows = [row for row in execution['table'] if args['row_id'] is None or row['row_id']==args['row_id']]
+    cells = [cell for row in rows for cell in row['cells'].values()]
     groups = set()
     for cell in cells:
         status = cell["value_status"]
@@ -210,7 +211,7 @@ def annotate(spec, args, ident, execution, actor):
             "text": text,
             "status": args["status"],
             "row_ids": [args["row_id"]] if args["row_id"] else [],
-            "evidence_ids": args["evidence_ids"] or [],
+            "evidence_ids": sorted({eid for row in rows for eid in row["evidence_ids"]}),
             "created_by": actor,
         }
     )

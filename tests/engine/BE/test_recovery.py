@@ -43,3 +43,8 @@ def test_resume_admission_retains_task_and_claims_once(h):
     assert admit(req)['run_id']==resumed['run_id']
     with pytest.raises(psycopg.errors.SerializationFailure),h.conn.transaction():
         admit(req|{'client_request_id':uuid4().hex})
+
+
+def test_manifest_authorization_refuses_unregistered_handle(h):
+    c=h.ctx(1)
+    assert h.conn.execute('SELECT conv.edit_manifest_allowed(%s,%s)',(Jsonb(c),h.left)).fetchone()[0] is False

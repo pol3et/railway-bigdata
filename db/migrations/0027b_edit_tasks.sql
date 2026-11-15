@@ -67,7 +67,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $
  JOIN serve.derived_result r ON r.handle=edit_manifest_allowed.handle AND r.agent_run_id=t.origin_run_id
  AND r.workspace_id=t.workspace_id AND r.conversation_id=t.conversation_id
  WHERE t.workspace_id=(c->>'workspace_id')::uuid AND t.conversation_id=(c->>'conversation_id')::uuid
- AND t.task_id=(c->>'task_id')::uuid AND t.payload->>'manifest_handle'=handle
+ AND t.task_id=(c->>'task_id')::uuid AND t.payload->>'manifest_handle'=edit_manifest_allowed.handle
  AND (t.origin_run_id=current_run.id OR t.claimed_run_id=current_run.id));
 END $$;
 REVOKE ALL ON conv.widget_edit_task FROM PUBLIC;

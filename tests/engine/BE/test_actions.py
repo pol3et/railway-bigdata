@@ -135,3 +135,24 @@ def test_public_http_limits_receipts_and_scope(database_url,monkeypatch):
         assert snapshot['widgets'][0]['version']==2
         read=client.get('/api/widgets/'+wid,params=dict(conversation_id=req['conversation_id'],report_id=rid))
         assert read.json()['widget']==result.json()['widget']
+
+
+def test_action_writer_grants_and_reader_denial(h):
+    import psycopg
+    from psycopg import sql
+    _,full,rid=setup(h);req=action(h,full,rid);wid=full['spec']['id']
+    role='be_writer_'+uuid4().hex
+    h.conn.execute(sql.SQL('CREATE ROLE {} NOLOGIN INHERIT').format(sql.Identifier(role)))
+    h.conn.execute(sql.SQL('GRANT rail_widget_writer,rail_step_runner,rail_result_reader TO {} WITH INHERIT TRUE').format(sql.Identifier(role)))
+    h.conn.execute(sql.SQL('SET LOCAL ROLE {}').format(sql.Identifier(role)))
+    try:
+        result=facade(h).mutate(h.context,wid,req)
+        assert result['ok'],result
+        with pytest.raises(psycopg.errors.InsufficientPrivilege),h.conn.transaction():
+            h.conn.execute('SELECT * FROM serve.widget_action')
+    finally:h.conn.execute('RESET ROLE')
+    h.conn.execute('SET LOCAL ROLE rail_result_reader')
+    try:
+        result=facade(h).mutate(h.context,wid,req|{'client_request_id':uuid4().hex})
+        assert not result['ok'] and result['error']['code']=='SCOPE_MISMATCH'
+    finally:h.conn.execute('RESET ROLE')
