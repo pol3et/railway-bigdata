@@ -1,0 +1,123 @@
+"""Boundary tests use the real guard and immutable stored results."""
+import asyncio
+from copy import deepcopy
+from uuid import uuid4
+import pytest
+import psycopg
+
+from railway_engine.db.serving import ServingStore
+from railway_engine.runtime.loop.ports import TurnFailure
+from railway_engine.runtime.loop.host import ask
+from railway_engine.runtime.loop.service import Loop
+from tests.engine.RL.support import LocalPorts, Scripted
+from .test_turn import turn, FullSpan
+from .fixtures import QUESTION, frozen_results
+
+
+@pytest.mark.parametrize("stage", ["before_render", "after_render"])
+def test_cancellation_and_timeout_boundaries(db, ctx, stage):
+    class Cancel(LocalPorts):
+        async def record(self, ctx, seq, name, arguments):
+            if name == "render_widget" and stage == "before_render": self.cancel.set()
+            return await super().record(ctx, seq, name, arguments)
+        async def widget(self, ctx, **ref):
+            full = await super().widget(ctx, **ref)
+            if stage == "after_render": self.cancel.set()
+            return full
+    events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Cancel))
+    assert events[-1]["data"]["status"] == "cancelled"
+    assert not any(e["type"] == "data-widget" for e in events)
+    assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == (0 if stage == "before_render" else 1)
+
+
+def test_timeout_before_model_and_provider_failure(db, ctx):
+    class Timeout(LocalPorts):
+        async def freeze(self, ctx):
+            manifest = await super().freeze(ctx)
+            self.deadline = 0
+            return manifest
+    model = Scripted()
+    events, _ = asyncio.run(turn(db, ctx, model=model, port_type=Timeout))
+    assert model.calls == 0 and events[-1]["data"]["finish_reason"] == "TIMEOUT"
+
+
+def test_provider_transport_failure_reserves_usage_without_retry(db, ctx):
+    class Unavailable(Scripted):
+        def complete(self, *a, **kw):
+            self.calls += 1
+            raise OSError("synthetic transport failure")
+    model = Unavailable()
+    events, _ = asyncio.run(turn(db, ctx, model=model))
+    assert model.calls == 1 and events[-1]["data"]["finish_reason"] == "MODEL_UNAVAILABLE"
+    assert events[-1]["data"]["budget"] == "reserved" and events[-1]["data"]["spend_micros"] is None
+
+
+def test_reader_cannot_record_scope_or_mutate_widget(db, ctx):
+    db.execute("SET ROLE rail_result_reader")
+    try:
+        events, _ = asyncio.run(turn(db, ctx))
+        assert events[-1]["data"]["status"] == "refused"
+        assert not any(e["type"] == "data-widget" for e in events)
+    finally:
+        db.execute("RESET ROLE")
+    assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == 0
+
+
+def test_foreign_task_cannot_read_admitted_handle(db, ctx):
+    _, source, _, _ = frozen_results(db, ctx)
+    for override in (dict(task_id=str(uuid4())), dict(workspace_id=str(uuid4())), dict(user_id=str(uuid4()))):
+        with pytest.raises(psycopg.Error): ServingStore(db).read_result(ctx | override, source["handle"])
+
+
+def test_actual_loop_replay_has_no_new_generation_or_version(db, ctx):
+    c = ctx | dict(agent_run_id=None, tool_call_id=None, task_id=None, turn_id=None)
+    c["conversation_id"] = str(ServingStore(db).create_conversation(c, "BT replay"))
+    model = FullSpan()
+    async def entry(workspace, conversation, message, *, context, cancel, deadline):
+        ports = LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
+        async for event in Loop(ports).run(workspace,conversation,message,context=context,cancel=cancel,deadline=deadline): yield event
+    client = str(uuid4())
+    first = asyncio.run(ask(db,c,QUESTION,client,entry=entry,seconds=60))
+    calls = model.calls
+    versions = db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0]
+    again = asyncio.run(ask(db,c,QUESTION,client,entry=entry))
+    assert first["events"] == again["events"] and again["replayed"]
+    assert model.calls == calls and versions == db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0]
+    assert first["events"][-1]["data"]["status"] == "partial"
+
+
+def test_catalogue_publication_after_freeze_does_not_change_scope(db, ctx):
+    class Publish(LocalPorts):
+        async def freeze(self, ctx):
+            manifest = await super().freeze(ctx)
+            # A later accepted alias is outside the already frozen reference.
+            db.execute("""INSERT INTO catalog.term(term,language,target_kind,target_key,is_default,weight,origin,version,status)
+                SELECT term,language,target_kind,target_key,is_default,weight,origin,version+1,'retired'
+                FROM catalog.term WHERE term='Hungary' AND status='accepted'""")
+            return manifest
+    events, _ = asyncio.run(turn(db,ctx,QUESTION.replace("2023","2014"),port_type=Publish))
+    assert events[-1]["data"]["status"] == "completed", events[-1]
+
+
+def test_concurrent_scopes_remain_independent(db, ctx):
+    class OneCountry(Scripted):
+        def complete(self, *a, **kw):
+            reply=super().complete(*a, **kw)
+            if reply["tool_call"]["name"] == "stats_query": reply["tool_call"]["arguments"]["geo"]=["HU"]
+            return reply
+    async def run_one(question, model):
+        with psycopg.connect(db.info.dsn, autocommit=True) as connection:
+            c=ctx | dict(agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None)
+            c["conversation_id"]=str(ServingStore(connection).create_conversation(c,"Concurrent BT scope"))
+            async def entry(workspace, conversation, message, *, context, cancel, deadline):
+                p=LocalPorts(connection,connection,connection,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
+                async for e in Loop(p).run(workspace,conversation,message,context=context,cancel=cancel,deadline=deadline): yield e
+            return await ask(connection,c,question,str(uuid4()),entry=entry,seconds=60)
+    async def both():
+        question=QUESTION.replace("2023","2014")
+        return await asyncio.gather(run_one(question,Scripted()),run_one(question.replace(" and Austria",""),OneCountry()))
+    results=asyncio.run(both())
+    for result, geos in zip(results, ({"AT","HU"},{"HU"})):
+        assert result["events"][-1]["data"]["status"] == "completed"
+        answer=next(e["data"] for e in result["events"] if e["type"] == "data-answer")
+        assert {c["id"].removeprefix("change-") for c in answer["claims"]} == geos
