@@ -158,6 +158,9 @@ async def scenario():
 def money_and_groups():
     from railway_engine.acquisition.projects.portfolio import money, money_total
     from railway_engine.calculations.group_scope import classify_group
+    from railway_engine.acquisition.projects import publication, registry
+    from railway_engine.tools.evidence.service import EvidenceTools
+    from tests.engine.B.test_projects import csv_bytes
     flow = money("57176627", context="synthetic-project", grain="project", field="PROJECT_EU_FUNDING")
     assert flow["kind"] == "contribution_reported"
     assert flow["amount"] == "57176627" and flow["currency"] == "EUR"
@@ -167,7 +170,37 @@ def money_and_groups():
     except ValueError:
         refused = True
     assert refused
-    write("money", dict(synthetic=True, flow=flow, mixed_grain_refused=True))
+    with admin() as db:
+        registry.install(db)
+        source = publication.register_source(db, "tf-money-" + uuid4().hex, "Synthetic TF grant", "registry")
+        data = csv_bytes("projects")
+        root = DATA / ("held-grant-" + uuid4().hex)
+        root.mkdir(parents=True)
+        artifact = Storage(root, db).put(BytesIO(data), dict(source_id=source, artifact_class="publisher_response",
+            durability="original", retention_class="original", run_id=None, media_type="text/csv"))
+        fetch = str(db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
+            VALUES(%s,'projects','https://example.invalid/tf-grant','{}','manual','http','new_bytes',%s) RETURNING id""",
+            (source, artifact["sha256"])).fetchone()[0])
+        first = publication.publish_csv(db, data, "projects", artifact["sha256"], source, fetch, parser_version="1")
+        old_id = str(db.execute("SELECT id FROM core.record WHERE reading_id=%s AND kind='money_flow'", (first["reading_id"],)).fetchone()[0])
+        old_context = context(db)
+        exp = (datetime.now(UTC) + timedelta(seconds=40)).isoformat()
+        old_manifest = freeze(db, old_context, expires_at=exp)
+        second = publication.publish_csv(db, data, "projects", artifact["sha256"], source, fetch, parser_version="2")
+        assert first["reading_id"] != second["reading_id"]
+        new_id = str(db.execute("SELECT id FROM core.record WHERE reading_id=%s AND kind='money_flow'", (second["reading_id"],)).fetchone()[0])
+        new_context = context(db)
+        new_manifest = freeze(db, new_context, expires_at=exp)
+        old = EvidenceTools(db, manifest_handle=old_manifest, expires_at=exp).call("record_get",
+            dict(record_id=old_id, as_of=None), next_call(db, old_context, "record_get", 2))
+        new = EvidenceTools(db, manifest_handle=new_manifest, expires_at=exp).call("record_get",
+            dict(record_id=new_id, as_of=None), next_call(db, new_context, "record_get", 2))
+        assert old["ok"] and new["ok"], (old, new)
+        assert old["data"]["rows"][0]["payload"]["row"]["kind"] == "commitment"
+        assert new["data"]["rows"][0]["payload"]["row"]["kind"] == "contribution_reported"
+        assert "EU contribution as reported; finality unknown" in new["limitations"]
+    write("money", dict(synthetic=True, flow=flow, mixed_grain_refused=True,
+                         old_reading=first["reading_id"], new_reading=second["reading_id"], old=old, corrected=new))
     members = ["M" + str(i).zfill(2) for i in range(27)]
     group = classify_group(dict(origin="computed_group", published_series_id=None, definition_id="synthetic-group",
         expected_member_ids={p: members for p in ("2010", "2023")},
