@@ -279,7 +279,7 @@ def test_all_role_views_are_readable(db):
 
 
 def test_fetch_registered_processor_enqueues_once(db,context):
-    from test_views import processor
+    from .test_views import processor
     processor(db,'acq.fetch@1')
     link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/a','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
     with role(db,'rail_fetch_requester'):
@@ -293,7 +293,7 @@ def test_fetch_registered_processor_enqueues_once(db,context):
 
 
 def test_lineage_roundtrip_keeps_transitive_roles(db,context):
-    from test_views import Publication
+    from .test_views import Publication
     f=Publication(db)
     row=f.record('entity',{'entity_type':'project'})
     f.publish([row])
@@ -361,7 +361,8 @@ def test_logged_revoke_and_trash(db,context):
         request2=uuid4()
         action=call(db,'admin.trash_conversation',ctx,uuid_from(context['conversation_id']),request2,'Synthetic check')
         assert action==call(db,'admin.trash_conversation',ctx,uuid_from(context['conversation_id']),request2,'Synthetic check')
-    assert db.execute('SELECT count(*) FROM ops.admin_action').fetchone()[0]==2
+    # G's policy seed is unrelated; these two request IDs must each audit once.
+    assert db.execute('SELECT count(*) FROM ops.admin_action WHERE request_id IN (%s,%s)',(request,request2)).fetchone()[0]==2
     assert db.execute('SELECT status FROM conv.conversation WHERE id=%s',(context['conversation_id'],)).fetchone()[0]=='trashed'
     assert db.execute('SELECT count(*) FROM serve.derived_result WHERE id=%s',(saved['id'],)).fetchone()[0]==1
 
@@ -438,7 +439,7 @@ def test_signal_writer_is_scoped_and_bounded(db,context):
 
 
 def test_job_role_can_change_only_operational_columns(db,context):
-    from test_views import processor
+    from .test_views import processor
     processor(db,'acq.fetch@1')
     link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/b','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
     with role(db,'rail_fetch_requester'):

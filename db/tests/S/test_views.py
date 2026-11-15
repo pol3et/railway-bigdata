@@ -3,7 +3,7 @@ from uuid import uuid4
 import hashlib
 import psycopg
 from psycopg.types.json import Jsonb
-from test_serving import insert, call, role, context, refused
+from .test_serving import insert, call, role, context, refused
 
 
 def processor(db,key='test.s@1',owner='acq_writer'):
@@ -21,7 +21,7 @@ class Publication:
         processor(db,self.processor)
         source=insert(db,'raw.source',source_key=uuid4().hex,publisher_label='Synthetic S',kind='statistical')
         sha=hashlib.sha256(uuid4().bytes).hexdigest()
-        db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,1,'text/plain',%s,'publisher_response','original')",(sha,f'sha256/{sha[:2]}/{sha[2:4]}/{sha}'))
+        db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",(sha,f'sha256/{sha[:2]}/{sha[2:4]}/{sha}',source))
         fetch=insert(db,'raw.fetch',source_id=source,request_key='synthetic',requested_uri='https://example.org/synthetic',request=Jsonb({}),trigger='manual',capture_kind='http',outcome='new_bytes',artifact_sha=sha,captured_at='2026-01-01')
         self.evidence=insert(db,'raw.evidence',artifact_sha=sha,selector_type='json_pointer',selector=Jsonb({'pointer':'/synthetic'}),selector_digest='e'*64,retention='original_bytes',display='full',strength='native_verified')
         with role(db,'acq_writer'):
@@ -92,7 +92,7 @@ def test_statistics_28_cells_preserve_gap_and_raw_flags(db):
 
 
 def test_link_lineage_rejects_unrelated_or_unaccepted_decision(db,context):
-    from test_serving import save
+    from .test_serving import save
     f=Publication(db)
     a,b=[f.record('entity',{'entity_type':'project'}) for _ in range(2)]
     link=f.record('assertion',dict(subject_id=a['id'],predicate='funds',object_id=b['id'],basis='inferred',method='synthetic'))
