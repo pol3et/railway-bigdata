@@ -1,0 +1,150 @@
+"""Bounded checkpoint collection. Six publisher captures; no roll-ups or models."""
+
+from datetime import UTC, datetime
+
+from psycopg.rows import tuple_row
+
+from .adapter import StatisticsAdapter
+from .fetch import fetch_complete
+from .parser import SchemaDrift, parse_bytes, read_toc, reconcile, structure_codes
+from .service import pause_source, publish_batch, source_specs
+
+
+def collect_slice(db, store, gateway, *, actor_context):
+    manifest = {
+        "slice": "checkpoint-statistics",
+        "captured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "ok": True,
+        "captures": [],
+        "datasets": {},
+        "reconciliation": {},
+        "drift": [],
+        "failures": [],
+    }
+    for spec in source_specs():
+        with db.cursor(row_factory=tuple_row) as cur:
+            source_id = cur.execute(
+                "SELECT id FROM raw.source WHERE source_key=%s", (spec["source_key"],)
+            ).fetchone()[0]
+        adapter = StatisticsAdapter(source_id)
+        toc = {}
+        structures = {}
+        batches = {}
+        captures = {}
+        try:
+            # Finish and validate the metadata/data of one source before any of
+            # its readings are published. An invalid TOC cannot publish numbers.
+            def capture(ref, source_id=source_id):
+                outcome = gateway.fetch(ref, source_id=str(source_id), trigger="manual")
+                sha = outcome.get("artifact_sha")
+                if not sha or outcome["kind"] not in (
+                    "new_bytes",
+                    "unchanged_hash",
+                    "not_modified",
+                ):
+                    raise RuntimeError(
+                        "STATISTICS_FETCH_FAILED:"
+                        + str(outcome.get("error_code", "unknown"))
+                    )
+                with db.cursor(row_factory=tuple_row) as cur:
+                    fetch_id = cur.execute(
+                        "SELECT id FROM raw.fetch WHERE source_id=%s AND request_key=%s AND artifact_sha=%s ORDER BY captured_at,id LIMIT 1",
+                        (source_id, ref["item_key"], sha),
+                    ).fetchone()[0]
+                capture = {
+                    "source_id": str(source_id),
+                    "item_key": ref["item_key"],
+                    "url": ref["url"],
+                    "params": ref["params"],
+                    "sha256": sha,
+                    "byte_count": outcome["byte_count"],
+                    "fetch_id": str(fetch_id),
+                    "outcome": outcome["kind"],
+                }
+                manifest["captures"].append(capture)
+                with store.open(
+                    sha,
+                    {
+                        "purpose": "statistics_collection",
+                        "actor_context": actor_context,
+                    },
+                ) as stream:
+                    data = stream.read()
+                return capture, data
+
+            for ref in adapter.discover(None, spec, None):
+                captured, data = fetch_complete(capture, ref)
+                fetch_id = captured["fetch_id"]
+                dataset, kind = ref["item_key"].split(":", 1)
+                if kind == "toc":
+                    toc = read_toc(data)
+                elif kind == "structure":
+                    codes = structure_codes(data, dataset)
+                    if not codes:
+                        raise SchemaDrift("Referenced codelists absent")
+                    structures[dataset] = len(codes)
+                else:
+                    batch = parse_bytes(data, dataset)
+                    batches[dataset] = batch
+                    captures[dataset] = fetch_id
+            for dataset, batch in batches.items():
+                if dataset != "sza0016":
+                    if dataset not in toc or dataset not in structures:
+                        raise SchemaDrift("Required statistics metadata missing")
+                    check = reconcile(batch, toc[dataset]["values"])
+                    manifest["reconciliation"][dataset] = check
+                    if not check["matches"]:
+                        raise SchemaDrift("TOC value count differs from captured data")
+                else:
+                    manifest["reconciliation"][dataset] = reconcile(
+                        batch, batch.counters["source_values"]
+                    )
+            published = {}
+            source_drift = []
+            with db.transaction():
+                for dataset, batch in batches.items():
+                    result = publish_batch(
+                        db, batch, source_id=source_id, fetch_id=captures[dataset]
+                    )
+                    published[dataset] = dict(
+                        result,
+                        codelists=structures.get(dataset, 0),
+                        toc=toc.get(dataset),
+                    )
+                    quoted = {
+                        "rail_pa_total": {"source_values": 1328},
+                        "rail_pa_quartal": {
+                            "source_values": 5324,
+                            "publisher_rows": 5741,
+                        },
+                        "sza0016": {"source_values": 50, "publisher_rows": 25},
+                    }[dataset]
+                    for counter, expected in quoted.items():
+                        actual = batch.counters[counter]
+                        if actual != expected:
+                            source_drift.append(
+                                {
+                                    "dataset": dataset,
+                                    "counter": counter,
+                                    "quoted": expected,
+                                    "actual": actual,
+                                }
+                            )
+            manifest["datasets"].update(published)
+            manifest["drift"].extend(source_drift)
+        except SchemaDrift as exc:
+            pause_source(db, source_id)
+            manifest["ok"] = False
+            manifest["failures"].append(
+                {"source": spec["source_key"], "code": exc.code, "detail": str(exc)}
+            )
+        except RuntimeError as exc:
+            manifest["ok"] = False
+            manifest["failures"].append(
+                {
+                    "source": spec["source_key"],
+                    "code": "COLLECTION_FAILED",
+                    "detail": str(exc),
+                }
+            )
+    return manifest
