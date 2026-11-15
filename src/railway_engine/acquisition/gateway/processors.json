@@ -1,0 +1,315 @@
+[
+  {
+    "owner_role": "acq_writer",
+    "lane": "net",
+    "queue_key": "net",
+    "priority_class": "scheduled",
+    "max_attempts": 3,
+    "retryable_errors": [
+      "NETWORK_ERROR",
+      "TIMEOUT",
+      "RATE_LIMITED",
+      "HOST_BUSY",
+      "HOST_PAUSED",
+      "HTTP_SERVER_ERROR"
+    ],
+    "backoff": {
+      "base_s": 2,
+      "cap_s": 300
+    },
+    "timeout_s": 180,
+    "heartbeat_s": 10,
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 8,
+    "network": "egress",
+    "processor_key": "acq.discover@1",
+    "idempotency_template": "{source_id}:{window}",
+    "payload_schema": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "window": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "window"
+      ],
+      "additionalProperties": false
+    },
+    "result_schema": {
+      "type": "object",
+      "properties": {
+        "discovered": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "discovered"
+      ],
+      "additionalProperties": false
+    },
+    "event_fields": [
+      "discovered"
+    ],
+    "continuations": [
+      "acq.fetch@1"
+    ],
+    "handler": "railway_engine.acquisition.gateway.handlers:discover",
+    "test_ref": {
+      "duplicate": "db/tests/R/test_handlers.py::test_discovery_duplicate_and_killed_publication",
+      "killed": "db/tests/R/test_handlers.py::test_discovery_duplicate_and_killed_publication"
+    }
+  },
+  {
+    "owner_role": "acq_writer",
+    "lane": "net",
+    "queue_key": "net",
+    "priority_class": "scheduled",
+    "max_attempts": 3,
+    "retryable_errors": [
+      "NETWORK_ERROR",
+      "TIMEOUT",
+      "RATE_LIMITED",
+      "HOST_BUSY",
+      "HOST_PAUSED",
+      "HTTP_SERVER_ERROR"
+    ],
+    "backoff": {
+      "base_s": 2,
+      "cap_s": 300
+    },
+    "timeout_s": 180,
+    "heartbeat_s": 10,
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 8,
+    "network": "egress",
+    "processor_key": "acq.fetch@1",
+    "idempotency_template": "{source_id}:{item[item_key]}:{window}",
+    "payload_schema": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "item_key": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "method": {
+              "enum": [
+                "GET",
+                "POST"
+              ]
+            },
+            "params": {
+              "type": "object"
+            },
+            "upstream_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "expected_media": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "size_hint": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "member_of": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "item_key",
+            "url",
+            "method",
+            "params"
+          ],
+          "additionalProperties": false
+        },
+        "window": {
+          "type": "string"
+        },
+        "artifact_class": {
+          "enum": [
+            "publisher_response",
+            "document_original",
+            "package",
+            "notice"
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "source_id",
+        "item",
+        "window",
+        "artifact_class"
+      ],
+      "additionalProperties": false
+    },
+    "result_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "new_bytes",
+            "unchanged_hash",
+            "not_modified",
+            "gone"
+          ]
+        },
+        "artifact_sha": {
+          "type": "string"
+        },
+        "byte_count": {
+          "type": "integer"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "headers_subset": {
+          "type": "object"
+        },
+        "injection_suspect": {
+          "type": "boolean"
+        },
+        "handoff": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "artifact_sha256": {
+                  "type": "string"
+                },
+                "media_type": {
+                  "type": "string"
+                },
+                "source_url": {
+                  "type": "string"
+                },
+                "captured_at": {
+                  "type": "string"
+                },
+                "retention": {
+                  "enum": [
+                    "original_bytes"
+                  ]
+                },
+                "display": {
+                  "enum": [
+                    "full",
+                    "excerpt"
+                  ]
+                },
+                "rights_case": {
+                  "enum": [
+                    "R3"
+                  ]
+                },
+                "priority_class": {
+                  "type": "string"
+                },
+                "trigger": {
+                  "type": "string"
+                },
+                "conversation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "turn_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "artifact_sha256",
+                "media_type",
+                "source_url",
+                "captured_at",
+                "retention",
+                "display",
+                "rights_case",
+                "priority_class",
+                "trigger",
+                "conversation_id",
+                "turn_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "http_status",
+        "headers_subset",
+        "handoff"
+      ],
+      "additionalProperties": false
+    },
+    "event_fields": [
+      "kind",
+      "artifact_sha",
+      "byte_count",
+      "injection_suspect"
+    ],
+    "continuations": [
+      "doc.page_images@1",
+      "doc.parse@1",
+      "doc.parse_on_request@1",
+      "acq.stats_parse@1",
+      "acq.projects_parse@1",
+      "acq.notice_parse@1"
+    ],
+    "handler": "railway_engine.acquisition.gateway.handlers:fetch",
+    "test_ref": {
+      "duplicate": "db/tests/R/test_handlers.py::test_duplicate_fetch_handler_no_second_effect",
+      "killed": "db/tests/R/test_handlers.py::test_killed_fetch_publication_no_half_publish"
+    }
+  }
+]
