@@ -72,14 +72,7 @@ class Prelabeller:
         }
 
     def room_left(self, role):
-        room = self.gateway.room_left(role)
-        # G uses null for the explicitly unbilled course profile. J expects an
-        # integer even for a zero-estimate job; paid admission still happens in G.
-        if room["money_left"] is None:
-            room = dict(room, money_left=0)
-            if self.gateway.profile.name != "course":
-                room["state"] = "off"
-        return room
+        return self.gateway.room_left(role)
 
     def propose(self, payload, run_ref, *, images=None):
         item = self.item(payload["item_id"])

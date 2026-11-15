@@ -13,6 +13,12 @@ def service(lp, env):
     return lp.Prelabeller(env.api, env.gateway, lp.Prompt.load())
 
 
+def test_budget_adapter_preserves_course_uncapped_money(lp, env):
+    actual = service(lp, env).room_left('label.prelabel')
+    assert actual == env.gateway.room_left('label.prelabel')
+    assert actual['money_left'] is None
+
+
 def run(lp, env, item):
     from railway_engine.jobs.runner import JobContext, Jobs
     from railway_engine.jobs.worker import HandlerContext

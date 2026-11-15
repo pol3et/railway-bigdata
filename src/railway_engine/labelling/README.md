@@ -18,8 +18,8 @@ The host constructs `Prelabeller(review, gateway, Prompt.load())`, registers
 that prelabeller as `HandlerContext.prelabeller` when invoking `prelabel_job`.
 Use `Jobs(..., budget=prelabeller.room_left)` for actual G admission. LP adapts
 J's host identity names without changing C's five-field serialized job payload.
-It maps G's explicitly unbilled course money balance from null to zero for J;
-unknown paid balances fail closed. The gateway still performs atomic admission.
+G's nullable course money balance passes through unchanged to J: null means no
+monetary cap, while call limits still apply. G performs atomic admission.
 The stored processor manifest validates against C; its loader translates C's
 backoff/test-reference names into J's existing runtime representation.
 The generic J worker does not inject component ports; final host composition must
