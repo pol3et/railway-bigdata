@@ -4,3 +4,8 @@
 web/node_modules
 web/.next
 web/.env*
+# Repository tests keep their external fixtures and strict typecheck locally;
+# the production web image contains application source only.
+web/**/__tests__
+web/**/*.test.ts
+web/**/*.test.tsx
