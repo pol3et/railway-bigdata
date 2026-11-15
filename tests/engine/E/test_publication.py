@@ -69,7 +69,7 @@ def test_killed_publication(publication, db, database):
 
         storage.db = retry
         result = DocumentPublisher(retry, storage).publish_document(
-            draft, images, tables, context
+            draft, images, tables, context, **publication_inputs(draft, images, context)
         )
         assert result["status"] == "text_ready"
         assert retry.execute("SELECT count(*) FROM doc.parse_run").fetchone()[0] == 1
@@ -170,7 +170,22 @@ def test_doc_type_hint_reaches_document(publication, db):
 
     _, draft, images, tables, context, storage = publication
     publisher = DocumentPublisher(db, storage, doc_type="audit_report")
-    publisher.publish_document(draft, images, tables, context)
+    publisher.publish_document(
+        draft, images, tables, context, **publication_inputs(draft, images, context)
+    )
     assert (
         db.execute("SELECT doc_type FROM doc.document").fetchone()[0] == "audit_report"
+    )
+
+
+def publication_inputs(draft, images, context):
+    from railway_engine.documents.publication.lineage import parse_inputs
+
+    return dict(
+        input_manifest=parse_inputs(
+            draft, images, context, settings={"fixture": "E"}, code_path=__file__
+        ),
+        family_update=dict(
+            families=["passages", "tables"], pages=None, expected_manifest_sha=None
+        ),
     )

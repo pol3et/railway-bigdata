@@ -14,6 +14,14 @@ def publish_html(harness, html=None):
     from railway_engine.db.time import CanonicalWriter
     from railway_engine.documents.news.publication import NewsPublisher
 
+    # CLI/extractor tests import this helper through an older partial fixture.
+    if (
+        harness["db"].execute("SELECT to_regclass('raw.manifest')").fetchone()[0]
+        is None
+    ):
+        from infra.containers.platform_ops import migrate, ROOT
+
+        migrate(ROOT, harness["db"].info.dsn, owners=None)
     data = warc_bytes() if html is None else warc_bytes(html)
     artifact = harness["storage"].put(
         BytesIO(data),
@@ -78,7 +86,12 @@ def publish_html(harness, html=None):
     }
     publisher = NewsPublisher(db, harness["storage"])
     with db.transaction():
-        result = publisher.publish(handoff, str(edition), harness["run_id"])
+        result = publisher.publish(
+            handoff,
+            str(edition),
+            harness["run_id"],
+            **news_inputs(harness, handoff, edition),
+        )
     return result, handoff, str(edition)
 
 
@@ -129,7 +142,7 @@ def test_html_publication_and_f19(harness):
 
     result, handoff, edition = publish_html(harness)
     again = NewsPublisher(harness["db"], harness["storage"]).publish(
-        handoff, edition, harness["run_id"]
+        handoff, edition, harness["run_id"], **news_inputs(harness, handoff, edition)
     )
     assert result == again
     db = harness["db"]
@@ -259,7 +272,11 @@ def test_killed_at_publication(harness):
     victim = psycopg.connect(harness["database"])
     pid = victim.info.backend_pid
     ClaimPublisher(victim, Storage(harness["storage"].root, victim)).publish(
-        inputs, payload, report, harness["run_id"]
+        inputs,
+        payload,
+        report,
+        harness["run_id"],
+        **claim_inputs(harness, inputs, payload, report),
     )
     assert harness["db"].execute("SELECT count(*) FROM fact.claim").fetchone()[0] == 0
     harness["db"].execute("SELECT pg_terminate_backend(%s)", (pid,))
@@ -268,7 +285,11 @@ def test_killed_at_publication(harness):
     db = harness["db"]
     with db.transaction():
         result = ClaimPublisher(db, harness["storage"]).publish(
-            inputs, payload, report, harness["run_id"]
+            inputs,
+            payload,
+            report,
+            harness["run_id"],
+            **claim_inputs(harness, inputs, payload, report),
         )
     assert result["record_count"] == 2
     assert db.execute("SELECT count(*) FROM fact.claim").fetchone()[0] == 1
@@ -379,6 +400,7 @@ def test_old_parse_cannot_replace_newer_claim_reading(harness):
             handoff,
             edition,
             harness["run_id"],
+            **news_inputs(harness, handoff, edition),
             reading_context={
                 "processor_key": "doc.parse@1",
                 "processor_version": "1",
@@ -498,3 +520,57 @@ def test_exact_budget_has_money_kind_and_claim_reference(harness):
     assert harness["db"].execute(
         "SELECT m.kind,m.amount,m.currency FROM fact.claim c JOIN fact.statement s ON s.id=c.statement_id JOIN fact.money_flow m ON m.id=s.value_ref"
     ).fetchone() == ("budget", Decimal(1200000), "EUR")
+
+
+@pytest.fixture
+def database():
+    from infra.containers.test_support import migrated_test_database
+
+    with migrated_test_database(
+        None, "postgresql://postgres@127.0.0.1:55430/postgres"
+    ) as url:
+        yield url
+
+
+def news_inputs(harness, handoff, edition):
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+
+    parent = (
+        harness["db"]
+        .execute(
+            "SELECT generation_manifest_sha FROM doc.document WHERE edition_id=%s",
+            (edition,),
+        )
+        .fetchone()
+    )
+    body = input_manifest(
+        [input_entry(handoff["artifact_sha256"], "data", "synthetic-warc/1")],
+        processor_key="doc.parse@1",
+        processor_version="1",
+        code_path=__file__,
+        settings={"fixture": "N-html"},
+        pages=[],
+        models=[],
+        parents=[],
+    )
+    return dict(
+        input_manifest=body,
+        family_update=dict(
+            families=["passages", "tables"],
+            pages=None,
+            expected_manifest_sha=parent[0] if parent else None,
+        ),
+    )
+
+
+def claim_inputs(harness, inputs, payload, report):
+    from railway_engine.documents.news.service import claim_inputs as recipe
+
+    return dict(
+        input_manifest=recipe(harness["db"], inputs, payload, report),
+        family_update=dict(
+            families=["claims"],
+            pages=None,
+            expected_manifest_sha=inputs["generation_manifest_sha"],
+        ),
+    )

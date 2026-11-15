@@ -31,7 +31,7 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "G", "R", "J", "H"},
+        None,
         "postgresql://postgres@127.0.0.1:55450/postgres",
     ) as dsn:
         yield dsn
@@ -152,7 +152,19 @@ def seeded(database, make_draft, config, request):
             "context": actor,
         }
         original = DocumentPublisher(db, store).publish_document(
-            draft, images, normalized, context
+            draft,
+            images,
+            normalized,
+            context,
+            input_manifest=__import__(
+                "railway_engine.documents.publication.lineage",
+                fromlist=["parse_inputs"],
+            ).parse_inputs(
+                draft, images, context, settings={"fixture": "Q"}, code_path=__file__
+            ),
+            family_update=dict(
+                families=["passages", "tables"], pages=None, expected_manifest_sha=None
+            ),
         )
         db.commit()
         db.autocommit = True
@@ -237,8 +249,8 @@ def test_killed_publication_rolls_back_reading_and_job(seeded):
     from railway_engine.storage import Storage
 
     class KilledPublisher(DocumentPublisher):
-        def publish_document(self, *args):
-            result = super().publish_document(*args)
+        def publish_document(self, *args, **kwargs):
+            result = super().publish_document(*args, **kwargs)
             with psycopg.connect(seeded["dsn"], autocommit=True) as killer:
                 assert (
                     killer.execute("SELECT count(*) FROM doc.parse_run").fetchone()[0]

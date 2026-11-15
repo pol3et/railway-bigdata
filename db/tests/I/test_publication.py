@@ -242,7 +242,7 @@ def test_concurrent_import_reuses_committed_receipt(store, manifest):
     prepared = prepare(manifest)
     with (
         migrated_test_database(
-            {"DA", "DB", "DC", "T", "S", "R", "G", "J", "H", "I"},
+            None,
             "postgresql://postgres@127.0.0.1:55449/postgres",
         ) as url,
         psycopg.connect(url) as first,
@@ -313,3 +313,13 @@ def test_pending_relations_use_h_contract_and_label_space(db, store, manifest):
     assert db.execute(
         "SELECT DISTINCT status FROM fact.link_status_at('infinity')"
     ).fetchall() == [("undecided",)]
+
+
+@pytest.fixture
+def database():
+    from infra.containers.test_support import migrated_test_database
+
+    with migrated_test_database(
+        None, "postgresql://postgres@127.0.0.1:55430/postgres"
+    ) as url:
+        yield url
