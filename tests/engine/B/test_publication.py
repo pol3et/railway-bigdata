@@ -40,6 +40,52 @@ def captured(db, data, key="projects"):
     return source, artifact["sha256"], str(fetch), root
 
 
+def test_real_acquisition_role_captures_and_publishes(db, tmp_path, monkeypatch):
+    import psycopg
+    from psycopg.conninfo import make_conninfo
+    from psycopg.rows import dict_row
+    from railway_engine.acquisition.gateway import FetchGateway
+    from railway_engine.storage import Storage
+    from db.tests.R.test_gateway import Transport
+
+    monkeypatch.setenv('RAIL_JOB_DATABASE_URL', make_conninfo(db.info.dsn, user='job_runner'))
+    marker = tmp_path / 'README.md'
+    marker.touch()
+    raw = tmp_path / 'raw'
+    raw.mkdir()
+    data = csv_bytes('projects')
+    with psycopg.connect(make_conninfo(db.info.dsn, user='acq_writer'), autocommit=True, row_factory=dict_row) as writer:
+        assert writer.execute('SELECT current_user').fetchone()['current_user'] == 'acq_writer'
+        source = publication.register_source(writer, 'role-'+uuid4().hex, 'Synthetic B', 'registry')
+        transport = Transport([
+            ('https://public.example/robots.txt',200,{'content-type':'text/plain'},b'User-agent: *\nAllow: /\n'),
+            ('https://public.example/projects.csv',200,{'content-type':'text/csv'},data),
+        ])
+        gateway = FetchGateway(Storage(raw, writer, mount_marker=marker), transport=transport,
+                               resolver=lambda host, port: ['93.184.216.34'])
+        result = gateway.fetch({'item_key':'projects','url':'https://public.example/projects.csv',
+                                'method':'GET','params':{}}, source_id=source, trigger='manual')
+        fetch = writer.execute('SELECT id FROM raw.fetch WHERE artifact_sha=%s', (result['artifact_sha'],)).fetchone()['id']
+        published = publication.publish_csv(writer, data, 'projects', result['artifact_sha'], source, str(fetch))
+        assert published['counters']['source_rows'] == 1
+    assert db.execute('SELECT count(*) AS n FROM entity.funding_record').fetchone()['n'] == 1
+
+
+def test_cli_capture_uses_deployed_processors_without_registry_writes(db, tmp_path, monkeypatch):
+    from psycopg.conninfo import make_conninfo
+    from railway_engine.acquisition.projects import cli
+
+    from tempfile import TemporaryDirectory
+    parent = Path.home() / 't9/<user>/data/RAILWAY/eng-int/tests'
+    parent.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv('RAIL_DATABASE_URL', make_conninfo(db.info.dsn, user='acq_writer'))
+    # Empty selection isolates startup authority; full real-role capture is above.
+    monkeypatch.setattr(cli.seeds, 'load', lambda path: [])
+    with TemporaryDirectory(dir=parent) as raw:
+        assert cli.main(['--raw-root',raw,'--output',str(tmp_path/'capture.json'),
+                         'fetch','--seed','synthetic-empty-selection']) == 0
+
+
 def test_repeat_parse_no_new_reading(db):
     data = csv_bytes("projects")
     source, sha, fetch, _root = captured(db, data)

@@ -60,9 +60,10 @@ def setup_job(db, monkeypatch, key):
     ).fetchone()["id"]
     context = JobContext(workspace_id=workspace, request_id=str(uuid4()))
     if key == "feed_poll":
+        source = publication.register_source(db, "orf-steiermark", "Synthetic ORF feed", "news")
         payload = {
             "source_id": source,
-            "feed_url": "https://example.org/rss",
+            "feed_url": "https://rss.orf.at/steiermark.xml",
             "keywords": ["bahn"],
             "window": {"from": "2026-11-13T00:00:00Z", "to": "2026-11-14T00:00:00Z"},
         }

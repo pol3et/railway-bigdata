@@ -31,10 +31,9 @@ explicit Koralm railway/tunnel name in the procurement project text.
 continuations in R. P/Z must call this in each worker process (or provide their
 owned package entry point). There is no private source registry copy here.
 
-Runtime dependencies already pinned by P: psycopg, PyYAML, jsonschema, pypdf
-(development group). Additional dependencies exercised here and needing P's
-runtime pinning: warcio 1.8.2, cryptography 50.0.2 (the public KSH PDF uses AES),
-fonttools 4.68.0 (PDF font inspection). R already documents warcio. Raw acquisition
+P pins psycopg, PyYAML, jsonschema, pypdf 7.1.0, warcio 1.8.1 and
+cryptography 50.0.2 in the runtime (the public KSH PDF uses AES). The document
+extra pins fonttools 4.68.0 for PDF font inspection. R already documents warcio. Raw acquisition
 and structured parsing do not require PDF models. `certifi` supplies the current
 CA bundle for the live CINEA retry; TLS verification remains enabled.
 
@@ -81,3 +80,11 @@ source/link lookup and registration operations to an acquisition runtime role.
 B's acceptance uses a disposable bootstrap database, never claims runtime-role
 qualification. No new B migration is reserved or necessary. Tests use P's
 manifest runner with the actual DA/DB/DC/T/S/R/J owner closure.
+
+Integrated role setup: deployment calls `registry.install` with the deployment
+connection before acquisition. The acquisition CLI uses `RAIL_DATABASE_URL` as
+`acq_writer`; processor registration is not a runtime privilege. R uses the
+separate `RAIL_JOB_DATABASE_URL` for host-budget operations. Canonical publication
+still uses T, with source/fetch/link registrations restricted to S-granted fields.
+The retained fixtures now exercise RSS under the registered ORF feed identity
+and exact URL, rather than expecting any arbitrary host to accept feed media.

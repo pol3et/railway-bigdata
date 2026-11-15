@@ -14,7 +14,7 @@ from psycopg.rows import dict_row
 from railway_engine.acquisition.gateway import FetchGateway
 from railway_engine.storage import Storage
 
-from . import capture, feeds, notices, publication, registry, seeds
+from . import capture, feeds, notices, publication, seeds
 from .contracts import ROOT
 from .portfolio import parse_csv, rows, semantic_hash
 
@@ -65,7 +65,7 @@ def main(argv=None):
         )
 
     with psycopg.connect(url, autocommit=True, row_factory=dict_row) as db:
-        registry.install(db)
+        # Processor manifests are installed by the deployment role, never acq_writer.
         gateway = FetchGateway(Storage(root, db), timeout=30)
         if args.action == "fetch":
             documents = seeds.load(args.seed)
