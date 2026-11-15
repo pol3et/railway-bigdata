@@ -1246,6 +1246,16 @@
       "path": "db/migrations/0026c_contribution_kind.sql",
       "owner": "TC",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0024a_stream_control.sql",
+      "owner": "ST",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0025a_eval_truth.sql",
+      "kind": "file",
+      "owner": "EH"
     }
   ],
   "exclusions": [

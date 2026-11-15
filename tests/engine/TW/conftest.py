@@ -13,6 +13,10 @@ from infra.containers.test_support import migrated_test_database
 
 from .fixtures import Harness
 
+# Live tool guards require a fully migrated task manifest and public K data.
+# The older unmanifested Harness remains for explicit legacy widget tests.
+from tests.engine.TE.conftest import db, ctx  # noqa: F401
+
 
 @pytest.fixture
 def implementation():

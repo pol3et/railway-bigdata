@@ -1,0 +1,68 @@
+[
+  {
+    "processor_key": "eval.run@1",
+    "owner_role": "rail_eval_runner",
+    "lane": "cpu",
+    "queue_key": "batch.eval.run",
+    "priority_class": "eval",
+    "max_attempts": 1,
+    "retryable_errors": [],
+    "backoff": {
+      "initial_s": 1,
+      "maximum_s": 10,
+      "multiplier": "2",
+      "honor_retry_after": true
+    },
+    "timeout_s": 3600,
+    "heartbeat_s": 10,
+    "idempotency_template": "eval:{suite}:{corpus_digest}:{arm}:{config_digest}:{repeat}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/eval.run.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/eval.run.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.evaluation.checkpoint.handlers:execute_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/EH/test_runner.py::test_duplicate_job_reads_receipt_without_runtime",
+      "killed_at_publication": "tests/engine/EH/test_runner.py::test_killed_job_keeps_outcome_before_publication"
+    }
+  },
+  {
+    "processor_key": "eval.case@1",
+    "owner_role": "rail_eval_runner",
+    "lane": "model",
+    "queue_key": "batch.eval.case",
+    "priority_class": "eval",
+    "max_attempts": 1,
+    "retryable_errors": [],
+    "backoff": {
+      "initial_s": 1,
+      "maximum_s": 10,
+      "multiplier": "2",
+      "honor_retry_after": true
+    },
+    "timeout_s": 60,
+    "heartbeat_s": 10,
+    "idempotency_template": "eval:{suite}:{corpus_digest}:{arm}:{config_digest}:{repeat}:{case_id}:{case_version}:{role_label}:{prompt_version}:{model_id}:{input_digest}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/eval.case.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/eval.case.result.schema.json",
+    "cost_class": "model",
+    "model_role_label": "evaluation",
+    "concurrency_cap": 1,
+    "network": "egress",
+    "event_fields": [
+      "record_count"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.evaluation.checkpoint.handlers:execute_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/EH/test_runner.py::test_duplicate_job_reads_receipt_without_runtime",
+      "killed_at_publication": "tests/engine/EH/test_runner.py::test_killed_job_keeps_outcome_before_publication"
+    }
+  }
+]

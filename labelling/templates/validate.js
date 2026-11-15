@@ -27,6 +27,7 @@ function validateContract(name, value, schemas) {
       if (schema.pattern && !new RegExp(schema.pattern).test(value)) fail("invalid text format");
       if (schema.format === "uuid" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) fail("invalid UUID");
       if (schema.format === "date-time" && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value) || Number.isNaN(Date.parse(value)))) fail("invalid UTC timestamp");
+      if (schema.format === "date" && (!/^\d{4}-\d\d-\d\d$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value)) fail("invalid calendar date");
     }
     if (typeof value === "number" && (schema.minimum !== undefined && value < schema.minimum || schema.maximum !== undefined && value > schema.maximum)) fail("outside numeric bounds");
     if (Array.isArray(value)) {

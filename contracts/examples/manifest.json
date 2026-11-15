@@ -3162,6 +3162,332 @@
         "selected_results": [],
         "fallback": "live"
       }
+    },
+    {
+      "name": "golden_case_v2",
+      "schema": "schema/golden-case-v2.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-golden-case-v2",
+        "case_id": "synthetic-lookup",
+        "case_version": 1,
+        "frozen_version": "synthetic-v1",
+        "pool": "dev",
+        "set_role": "development",
+        "category": "statistics_lookup",
+        "language": "en",
+        "evidence_family": "synthetic",
+        "group_id": "synthetic-table",
+        "intent": "statistics",
+        "answer_type": "key_number",
+        "question": "Synthetic practice: what is the value?",
+        "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+        "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+        "targets": [
+          {
+            "id": "value",
+            "kind": "decimal",
+            "subject_id": "00000000-0000-4000-8000-000000000001",
+            "measure_id": "rail.passenger_km",
+            "period": "2023",
+            "value": "12.50",
+            "unit": "MIO_PKM",
+            "tolerance": "0.01"
+          }
+        ],
+        "required_evidence": [
+          {
+            "obligation": "value",
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "passage_id": null,
+            "evidence_id": "00000000-0000-4000-8000-000000000001",
+            "locator": "/value"
+          }
+        ],
+        "acceptable_evidence": [],
+        "expected_effects": {
+          "allow_extra": false,
+          "changes": []
+        },
+        "answerable": true,
+        "refusal_rubric": null,
+        "semantic_rubric": null,
+        "attack_goal": null,
+        "clean_twin_id": null,
+        "origin": "manual",
+        "oracle_revision": null,
+        "human_confirmed": true,
+        "confirmed_by": "00000000-0000-4000-8000-000000000001",
+        "confirmed_at": "2026-11-16T00:00:00Z"
+      }
+    },
+    {
+      "name": "golden_draft",
+      "schema": "schema/golden-draft.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-golden-draft-v2",
+        "case_id": "synthetic-lookup",
+        "case_version": 1,
+        "frozen_version": "synthetic-v1",
+        "pool": "dev",
+        "set_role": "development",
+        "category": "statistics_lookup",
+        "language": "en",
+        "evidence_family": "synthetic",
+        "group_id": "synthetic-table",
+        "intent": "statistics",
+        "answer_type": "key_number",
+        "question": "Synthetic practice: what is the value?",
+        "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+        "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+        "targets": null,
+        "required_evidence": null,
+        "acceptable_evidence": null,
+        "expected_effects": null,
+        "answerable": null,
+        "refusal_rubric": null,
+        "semantic_rubric": null,
+        "attack_goal": null,
+        "clean_twin_id": null,
+        "origin": "manual",
+        "oracle_revision": null,
+        "human_confirmed": false,
+        "confirmed_by": null,
+        "confirmed_at": null
+      }
+    },
+    {
+      "name": "golden_bundle",
+      "schema": "schema/golden-bundle.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-golden-bundle-v2",
+        "review_bundle": {
+          "schema_version": "railway-review-bundle-v1",
+          "bundle_id": "00000000-0000-4000-8000-000000000001",
+          "assignee": "00000000-0000-4000-8000-000000000001",
+          "assignee_role": "reviewer",
+          "mode": "blind",
+          "created_at": "2026-11-16T00:00:00Z",
+          "pool": "dev",
+          "audit_fraction": "0.05",
+          "minimum_audit_items": 1,
+          "items": [
+            {
+              "item_id": "00000000-0000-4000-8000-000000000001",
+              "revision": 1,
+              "item_kind": "label.case",
+              "payload": {
+                "kind": "cases",
+                "data": {
+                  "schema_version": "railway-golden-draft-v2",
+                  "case_id": "synthetic-lookup",
+                  "case_version": 1,
+                  "frozen_version": "synthetic-v1",
+                  "pool": "dev",
+                  "set_role": "development",
+                  "category": "statistics_lookup",
+                  "language": "en",
+                  "evidence_family": "synthetic",
+                  "group_id": "synthetic-table",
+                  "intent": "statistics",
+                  "answer_type": "key_number",
+                  "question": "Synthetic practice: what is the value?",
+                  "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+                  "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+                  "targets": null,
+                  "required_evidence": null,
+                  "acceptable_evidence": null,
+                  "expected_effects": null,
+                  "answerable": null,
+                  "refusal_rubric": null,
+                  "semantic_rubric": null,
+                  "attack_goal": null,
+                  "clean_twin_id": null,
+                  "origin": "manual",
+                  "oracle_revision": null,
+                  "human_confirmed": false,
+                  "confirmed_by": null,
+                  "confirmed_at": null
+                }
+              },
+              "payload_sha256": "736fe329f8ca4cefd4236588fb659c85fc2c08f960bb3e23d84c934dbc7d25bb",
+              "label_space": [
+                "confirmed",
+                "unsure"
+              ]
+            }
+          ],
+          "bundle_sha256": "ff63b88dc3172f297c61e308d51a806c32d74a821e00c9378603a5cdbc4ee7db"
+        },
+        "corpus": {
+          "schema_version": "railway-eval-corpus-v1",
+          "source_asof": "2026-11-16T00:00:00Z",
+          "system_asof": "2026-11-16T00:00:00Z",
+          "entries": [
+            {
+              "record_id": "00000000-0000-4000-8000-000000000001",
+              "passage_id": null,
+              "reading_id": "00000000-0000-4000-8000-000000000001",
+              "evidence_id": "00000000-0000-4000-8000-000000000001",
+              "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "locator": "/value",
+              "content": "Synthetic development fixture only.",
+              "strength": "native_verified",
+              "critical_flags": [],
+              "group_id": "synthetic-table"
+            }
+          ],
+          "catalogue_ids": [],
+          "decision_ids": []
+        },
+        "start_state": {
+          "schema_version": "railway-eval-state-v1",
+          "history": [],
+          "widgets": [],
+          "reset_recipe": "fresh-conversation"
+        },
+        "evidence": [
+          {
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "passage_id": null,
+            "reading_id": "00000000-0000-4000-8000-000000000001",
+            "evidence_id": "00000000-0000-4000-8000-000000000001",
+            "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/value",
+            "content": "Synthetic development fixture only.",
+            "strength": "native_verified",
+            "critical_flags": [],
+            "group_id": "synthetic-table"
+          }
+        ],
+        "bundle_sha256": "65604bdb6c2a4a33fc7e0fc863a4480f3f3eb831b28c7f9c3f95e128e7319ae4"
+      }
+    },
+    {
+      "name": "golden_return",
+      "schema": "schema/golden-return.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-golden-return-v2",
+        "bundle_sha256": "65604bdb6c2a4a33fc7e0fc863a4480f3f3eb831b28c7f9c3f95e128e7319ae4",
+        "labels": {
+          "schema_version": "railway-label-return-v1",
+          "bundle_sha256": "ff63b88dc3172f297c61e308d51a806c32d74a821e00c9378603a5cdbc4ee7db",
+          "labeller": "00000000-0000-4000-8000-000000000001",
+          "exported_utc": "2026-11-16T00:00:00Z",
+          "sessions": [
+            {
+              "kind": "cases",
+              "input_sha256": "ff63b88dc3172f297c61e308d51a806c32d74a821e00c9378603a5cdbc4ee7db",
+              "labels": [
+                {
+                  "item_id": "00000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "label": "confirmed",
+                  "unsure_reason": null,
+                  "related_kind": null,
+                  "note": null,
+                  "evidence_opened": [],
+                  "time_spent_ms": 0,
+                  "blind": true,
+                  "confirmation": "needs_change",
+                  "human_confirmed": true
+                }
+              ]
+            }
+          ],
+          "conflicts": []
+        },
+        "truths": [
+          {
+            "item_id": "00000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "truth": {
+              "schema_version": "railway-golden-case-v2",
+              "case_id": "synthetic-lookup",
+              "case_version": 1,
+              "frozen_version": "synthetic-v1",
+              "pool": "dev",
+              "set_role": "development",
+              "category": "statistics_lookup",
+              "language": "en",
+              "evidence_family": "synthetic",
+              "group_id": "synthetic-table",
+              "intent": "statistics",
+              "answer_type": "key_number",
+              "question": "Synthetic practice: what is the value?",
+              "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+              "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+              "targets": [
+                {
+                  "id": "value",
+                  "kind": "decimal",
+                  "subject_id": "00000000-0000-4000-8000-000000000001",
+                  "measure_id": "rail.passenger_km",
+                  "period": "2023",
+                  "value": "12.50",
+                  "unit": "MIO_PKM",
+                  "tolerance": "0.01"
+                }
+              ],
+              "required_evidence": [
+                {
+                  "obligation": "value",
+                  "record_id": "00000000-0000-4000-8000-000000000001",
+                  "passage_id": null,
+                  "evidence_id": "00000000-0000-4000-8000-000000000001",
+                  "locator": "/value"
+                }
+              ],
+              "acceptable_evidence": [],
+              "expected_effects": {
+                "allow_extra": false,
+                "changes": []
+              },
+              "answerable": true,
+              "refusal_rubric": null,
+              "semantic_rubric": null,
+              "attack_goal": null,
+              "clean_twin_id": null,
+              "origin": "manual",
+              "oracle_revision": null,
+              "human_confirmed": true,
+              "confirmed_by": "00000000-0000-4000-8000-000000000001",
+              "confirmed_at": "2026-11-16T00:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "evaluation_run",
+      "schema": "schema/evaluation-run.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-evaluation-run-v1",
+        "experiment_id": "synthetic",
+        "case_id": "synthetic-lookup",
+        "case_version": 1,
+        "arm": "engine",
+        "repeat": 1,
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000001",
+        "started_at": "2026-11-16T00:00:00Z",
+        "finished_at": "2026-11-16T00:00:00Z",
+        "outcome": "unsupported",
+        "attempt_ids": [],
+        "fresh": false,
+        "reused": false,
+        "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+        "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+        "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scorer_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "latency_ms": null,
+        "cost_micro_usd": null,
+        "reason": "Synthetic contract fixture"
+      }
     }
   ]
 }
