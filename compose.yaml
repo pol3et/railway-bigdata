@@ -1,0 +1,237 @@
+name: ${COMPOSE_PROJECT_NAME:-railway-engine}
+
+x-provider-env: &provider-env
+  RAIL_COURSE_BASE_URL: ${RAIL_COURSE_BASE_URL:-}
+  RAIL_COURSE_API_KEY: ${RAIL_COURSE_API_KEY:-}
+  RAIL_COURSE_MODEL: ${RAIL_COURSE_MODEL:-}
+  RAIL_HOSTED_BASE_URL: ${RAIL_HOSTED_BASE_URL:-}
+  RAIL_HOSTED_API_KEY: ${RAIL_HOSTED_API_KEY:-}
+  RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-}
+
+x-runtime: &runtime
+  build: {context: ., dockerfile: infra/containers/runtime.Dockerfile}
+  image: ${COMPOSE_PROJECT_NAME:-railway-engine}-runtime:local
+  init: true
+  restart: "no"
+  mem_limit: 512m # starting estimate, not measured
+  cpus: 1
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+  environment: &runtime-env
+    PYTHONDONTWRITEBYTECODE: "1"
+    PYTHONUNBUFFERED: "1"
+    RAIL_RAW_ROOT: /rail/raw
+    RAIL_OUTPUT_ROOT: /rail/output
+    RAIL_KEYWORD_ENGINE: builtin
+  volumes: &runtime-volumes
+    - type: bind
+      source: ./config
+      target: /app/config
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: ./contracts
+      target: /app/contracts
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}
+      target: /rail/raw
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${RAIL_OUTPUT_ROOT:-./output}
+      target: /rail/output
+  depends_on: &migrated
+    migrate: {condition: service_completed_successfully}
+  healthcheck: &job-health
+    test: ["CMD", "python", "-m", "railway_engine", "component", "jobs", "health"]
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 15s
+
+x-worker: &worker
+  <<: *runtime
+  environment: &worker-env
+    <<: *runtime-env
+    RAIL_JOB_DATABASE_URL: ${RAIL_JOB_DATABASE_URL:-}
+    RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-}
+    RAIL_WORKER_CONCURRENCY: "1"
+
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    environment:
+      POSTGRES_DB: railway
+      POSTGRES_USER: rail_migrator
+      POSTGRES_PASSWORD: ${RAIL_POSTGRES_PASSWORD:-}
+    ports: ["127.0.0.1:${RAIL_POSTGRES_PORT:-55411}:5432"]
+    volumes: ["database-data:/var/lib/postgresql"]
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "work_mem=8MB", "-c", "max_connections=60"]
+    mem_limit: 1g # starting estimate, not measured
+    cpus: 2
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rail_migrator -d railway"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  extension-probe:
+    <<: *runtime
+    command: ["python", "infra/containers/platform_ops.py", "probe"]
+    environment: {RAIL_MIGRATOR_DATABASE_URL: "${RAIL_MIGRATOR_DATABASE_URL:-}"}
+    volumes: []
+    depends_on:
+      database: {condition: service_healthy}
+    healthcheck: {disable: true}
+  migrate:
+    <<: *runtime
+    command: ["python", "infra/containers/platform_ops.py", "migrate"]
+    environment: {RAIL_MIGRATOR_DATABASE_URL: "${RAIL_MIGRATOR_DATABASE_URL:-}"}
+    volumes:
+      - type: bind
+        source: ./contracts
+        target: /app/contracts
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./db
+        target: /app/db
+        read_only: true
+        bind: {create_host_path: false}
+    depends_on:
+      extension-probe: {condition: service_completed_successfully}
+    healthcheck: {disable: true}
+  api:
+    <<: *runtime
+    command: ["python", "-m", "railway_engine", "component", "api.stream", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: [*runtime-env, *provider-env]
+      RAIL_API_DATABASE_URL: ${RAIL_API_DATABASE_URL:-}
+      RAIL_EVIDENCE_URL: http://rail-evidence:8001
+      RAIL_WORKSPACE_URL: http://rail-workspace:8002
+      RAIL_PUBLIC_ORIGIN: ${RAIL_PUBLIC_ORIGIN:-http://web:3000}
+    depends_on:
+      <<: *migrated
+      rail-evidence: {condition: service_healthy}
+      rail-workspace: {condition: service_healthy}
+    healthcheck:
+      <<: *job-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+  rail-evidence:
+    <<: *runtime
+    command: ["python", "-m", "railway_engine", "component", "tools.evidence", "serve", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *runtime-env
+      RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
+    healthcheck:
+      <<: *job-health
+      test: ["CMD", "python", "-m", "railway_engine", "component", "tools.evidence", "health"]
+  rail-workspace:
+    <<: *runtime
+    command: ["python", "-m", "railway_engine", "component", "tools.workspace", "serve", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      <<: *runtime-env
+      RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
+    healthcheck:
+      <<: *job-health
+      test: ["CMD", "python", "-m", "railway_engine", "component", "tools.workspace", "health"]
+  worker-net:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "net", "--queue", "acquisition"]
+  worker-cpu:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "cpu", "--queue", "cpu"]
+  worker-doc: &document-worker
+    <<: *worker
+    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-document:local
+    build:
+      context: .
+      dockerfile: infra/containers/document.Dockerfile
+      additional_contexts:
+        model_assets: ${RAIL_MODEL_CACHE_ROOT:-/nonexistent/railway-models}
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "doc", "--queue", "documents"]
+    environment: &document-env
+      <<: *worker-env
+      RAIL_MODEL_CACHE_ROOT: /opt/rail-models
+      DOCLING_ARTIFACTS_PATH: /opt/rail-models/docling
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      RAIL_OCR_LANGUAGES: hun+deu+eng
+    mem_limit: 6g # unmeasured starting estimate, one document at a time
+    cpus: 2
+    tmpfs: ["/tmp:size=512m"]
+  worker-embed:
+    <<: *document-worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "embed", "--queue", "embeddings"]
+    mem_limit: 4g # unmeasured starting estimate
+  worker-model:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "interactive"]
+    environment: &model-env
+      <<: [*worker-env, *provider-env]
+  worker-matcher:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-matcher"]
+    environment: *model-env
+  worker-judge:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-judge"]
+    environment: *model-env
+  worker-triage:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-triage"]
+    environment: *model-env
+  worker-prelabel:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-prelabel"]
+    environment:
+      <<: *model-env
+      RAIL_PRELABEL_MODEL: ${RAIL_PRELABEL_MODEL:-}
+      RAIL_PRELABEL_MODEL_FAMILY: ${RAIL_PRELABEL_MODEL_FAMILY:-}
+  reaper:
+    <<: *worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "reaper"]
+  admin:
+    image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
+    entrypoint: ["/usr/bin/pgweb"]
+    command: ["--bind=0.0.0.0", "--listen=8080", "--readonly", "--lock-session", "--no-ssh", "--skip-open"]
+    environment:
+      PGWEB_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:-}
+    depends_on: *migrated
+    volumes:
+      - type: bind
+        source: ./infra/admin
+        target: /queries
+        read_only: true
+        bind: {create_host_path: false}
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 256m # starting estimate, not measured
+    cpus: 1
+    healthcheck:
+      <<: *job-health
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/"]
+  web:
+    build: {context: ., dockerfile: infra/containers/web.Dockerfile}
+    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-web:local
+    command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
+    environment:
+      RAIL_API_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 1g # starting estimate
+    cpus: 1
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  database-data:

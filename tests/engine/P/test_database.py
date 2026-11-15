@@ -92,3 +92,42 @@ def test_applied_migration_order_cannot_change(tmp_path, database):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="reordered"):
         ops.migrate(tmp_path, database)
+
+
+def test_invalid_history_cannot_execute_new_migrations(tmp_path, database):
+    path = fixture_migrations(tmp_path)
+    ops = platform()
+    ops.migrate(tmp_path, database)
+    data = json.loads(path.read_text())
+    data["migrations"].insert(0, {"file": "0000_forbidden.sql", "owner": "P-test"})
+    path.write_text(json.dumps(data))
+    (tmp_path / "db/migrations/0000_forbidden.sql").write_text("CREATE TABLE p_forbidden (n int);")
+    with pytest.raises(ValueError, match="reordered"):
+        ops.migrate(tmp_path, database)
+    with psycopg.connect(database) as conn:
+        assert conn.execute("SELECT to_regclass('p_forbidden')").fetchone() == (None,)
+
+
+def test_migrations_cannot_escape_runner_transaction(tmp_path, database):
+    path = fixture_migrations(tmp_path)
+    data = json.loads(path.read_text())
+    data["migrations"] = [{"file": "0003_escape.sql", "owner": "P-test"}]
+    path.write_text(json.dumps(data))
+    (tmp_path / "db/migrations/0003_escape.sql").write_text(
+        "CREATE TABLE p_forbidden (n int); /* transaction escape */ COMMIT; SELECT 1/0;")
+    with pytest.raises(ValueError, match="transaction"):
+        platform().migrate(tmp_path, database)
+    with psycopg.connect(database) as conn:
+        assert conn.execute("SELECT to_regclass('p_forbidden')").fetchone() == (None,)
+
+
+def test_quoted_function_bodies_keep_their_begin_and_end(tmp_path, database):
+    path = fixture_migrations(tmp_path)
+    data = json.loads(path.read_text())
+    data["migrations"].append({"file": "0003_block.sql", "owner": "P-test"})
+    path.write_text(json.dumps(data))
+    (tmp_path / "db/migrations/0003_block.sql").write_text(
+        "DO $$ BEGIN PERFORM 'COMMIT'; INSERT INTO p_fixture VALUES (43); END $$;")
+    platform().migrate(tmp_path, database)
+    with psycopg.connect(database) as conn:
+        assert conn.execute("SELECT n FROM p_fixture ORDER BY n").fetchall() == [(42,), (43,)]

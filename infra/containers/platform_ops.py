@@ -98,7 +98,18 @@ def migration_files(root):
 def migrate(root, url):
     """Manifest order, checksummed history, serialized and transactional per step."""
     import psycopg
+    import sqlparse
     files = migration_files(root)
+    steps = []
+    transaction_words = {"BEGIN", "START", "COMMIT", "END", "ROLLBACK", "ABORT", "PREPARE", "SAVEPOINT", "RELEASE"}
+    for path in files:
+        content = path.read_bytes()
+        text = content.decode("utf-8")
+        for statement in sqlparse.parse(text):
+            first = statement.token_first(skip_ws=True, skip_cm=True)
+            if first and first.value.upper().split()[0] in transaction_words:
+                raise ValueError("migration transaction control belongs to the runner")
+        steps.append((path, hashlib.sha256(content).hexdigest(), text))
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute("SELECT pg_advisory_lock(727018001)")
         try:
@@ -111,16 +122,15 @@ def migrate(root, url):
             names = [p.name for p in files]
             if any(name not in names for name in known):
                 raise ValueError("migration history contains files absent from manifest")
-            seen_pending = False
-            for position, path in enumerate(files):
-                digest = file_hash(path)
+            # Validate the whole applied prefix before executing any pending SQL.
+            for position, (path, digest, _) in enumerate(steps):
+                if position < len(known) and known.get(path.name) != (position, digest):
+                    raise ValueError("applied migration changed or manifest reordered")
+            for position, (path, digest, text) in enumerate(steps):
                 if path.name in known:
-                    if seen_pending or known[path.name] != (position, digest):
-                        raise ValueError("applied migration changed or manifest reordered")
                     continue
-                seen_pending = True
                 with conn.transaction():
-                    conn.execute(path.read_text(), prepare=False)
+                    conn.execute(text, prepare=False)
                     conn.execute("INSERT INTO rail_migrations.applied(file,position,sha256) VALUES (%s,%s,%s)",
                                  (path.name, position, digest))
                 print(f"migration applied: {path.name}")
@@ -153,7 +163,7 @@ def check_commands(lane, root):
     commands = [[sys.executable, "-m", "pytest", f"tests/engine/{lane}"]]
     sql = Path(root) / "db/tests" / lane
     if sql.is_dir() and any(sql.glob("*.sql")):
-        commands.append([sys.executable, str(Path(root) / "infra/containers/platform.py"), "sql-tests", lane])
+        commands.append([sys.executable, str(Path(root) / "infra/containers/platform_ops.py"), "sql-tests", lane])
     return commands
 
 
@@ -168,15 +178,27 @@ def dev():
     migration_files(ROOT)
     required = ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
                 "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
-                "RAIL_ADMIN_RO_DATABASE_URL")
+                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND")
     for name in required:
         if not os.environ.get(name):
             raise ValueError(f"{name} must be supplied through the environment")
-    env = {**os.environ, **{k: str(v) for k, v in paths.items()}}
+    output = Path(os.environ.get("RAIL_OUTPUT_ROOT", ROOT / "output")).expanduser().resolve()
+    evidence = output / "checkpoint/platform/extensions.json"
+    env = {**os.environ, **{k: str(v) for k, v in paths.items()}, "RAIL_OUTPUT_ROOT": str(output)}
     # Migrations/probe are one-shots, so do not pass them to `up --wait`.
     command = compose_command()
     subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "120", "database"], env=env, check=True)
-    subprocess.run([*command, "run", "--rm", "--build", "extension-probe"], env=env, check=True)
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        probe = subprocess.run([*command, "run", "--rm", "--build", "extension-probe"],
+                               env=env, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError:
+        evidence.write_text(json.dumps({"vector": "fail", "keyword_engine": "builtin", "bm25_probe": "fail"}) + "\n")
+        raise
+    record = json.loads(probe.stdout)
+    evidence.write_text(json.dumps(record, sort_keys=True) + "\n")
+    if not isinstance(record, dict) or record.get("vector") != "pass":
+        raise ValueError("required extension probe failed; see platform extension evidence")
     subprocess.run([*command, "run", "--rm", "--build", "migrate"], env=env, check=True)
     services = ["rail-evidence", "rail-workspace", "worker-net", "worker-cpu", "worker-doc", "worker-embed",
                 "worker-model", "worker-matcher", "worker-judge", "worker-triage", "worker-prelabel", "reaper",

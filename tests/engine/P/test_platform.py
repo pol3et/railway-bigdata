@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def platform():
-    path = ROOT / "infra/containers/platform.py"
+    path = ROOT / "infra/containers/platform_ops.py"
     assert path.is_file(), "platform operations have not been implemented"
     spec = importlib.util.spec_from_file_location("rail_platform", path)
     module = importlib.util.module_from_spec(spec)
@@ -126,6 +126,15 @@ def test_scoped_check_dispatch():
     assert "lane" in result.stdout.lower()
 
 
+def test_platform_helpers_do_not_shadow_standard_library():
+    result = subprocess.run(
+        [sys.executable, "-c", "import platform; print(platform.system())"],
+        cwd=ROOT / "infra/containers", capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() in {"Darwin", "Linux", "Windows"}
+
+
 def test_default_stack_uses_engine():
     config = compose()
     services = config["services"]
@@ -141,6 +150,95 @@ def test_default_stack_uses_engine():
         assert "healthcheck" in services[name]
         assert services[name]["mem_limit"]
     assert services["worker-model"]["command"] != services["worker-prelabel"]["command"]
+
+
+def test_api_waits_for_tools_and_can_read_integrated_configuration():
+    service = compose()["services"]["api"]
+    for tool in ("rail-evidence", "rail-workspace"):
+        assert service["depends_on"][tool]["condition"] == "service_healthy"
+    targets = {v["target"]: v for v in service["volumes"]}
+    assert targets["/app/config"]["read_only"] is True
+    assert targets["/app/contracts"]["read_only"] is True
+    assert "RAIL_COURSE_BASE_URL" in service["environment"]
+
+
+def test_admin_uses_read_only_browser_and_ad_owned_saved_queries():
+    service = compose()["services"]["admin"]
+    assert service["image"].startswith("sosedoff/pgweb:")
+    assert "@sha256:" in service["image"]
+    assert "--readonly" in service["command"]
+    assert "--lock-session" in service["command"]
+    assert service["environment"]["PGWEB_DATABASE_URL"] == "${RAIL_ADMIN_RO_DATABASE_URL:-}"
+    assert service["volumes"] == [{"type": "bind", "source": "./infra/admin", "target": "/queries",
+                                    "read_only": True, "bind": {"create_host_path": False}}]
+
+
+def configure_dev(tmp_path, monkeypatch):
+    drive = tmp_path / "drive"
+    drive.mkdir()
+    (drive / "README.md").touch()
+    (drive / "raw").mkdir()
+    models = drive / "models"
+    models.mkdir()
+    write_assets(models)
+    monkeypatch.setenv("RAIL_EXTERNAL_DRIVE_MARKER", str(drive / "README.md"))
+    monkeypatch.setenv("RAIL_RAW_ROOT", str(drive / "raw"))
+    monkeypatch.setenv("RAIL_MODEL_CACHE_ROOT", str(models))
+    monkeypatch.setenv("RAIL_OUTPUT_ROOT", str(tmp_path / "output"))
+    for key in ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
+                "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
+                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND"):
+        monkeypatch.setenv(key, "synthetic-stand-in")
+    (tmp_path / "contracts").mkdir()
+    (tmp_path / "contracts/migrations.json").write_text('{"migrations":[{"file":"0001.sql"}]}')
+    (tmp_path / "db/migrations").mkdir(parents=True)
+    (tmp_path / "db/migrations/0001.sql").write_text("SELECT 1;")
+    ops = platform()
+    monkeypatch.setattr(ops, "ROOT", tmp_path)
+    return ops
+
+
+def test_dev_stops_before_migrations_when_database_is_unhealthy(tmp_path, monkeypatch):
+    ops = configure_dev(tmp_path, monkeypatch)
+    calls = []
+
+    def unhealthy(command, **kwargs):
+        calls.append(command)
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(ops.subprocess, "run", unhealthy)
+    with pytest.raises(subprocess.CalledProcessError):
+        ops.dev()
+    assert len(calls) == 1
+    assert calls[0][-1] == "database"
+
+
+def test_dev_requires_the_job_backend_selected_by_j(tmp_path, monkeypatch):
+    ops = configure_dev(tmp_path, monkeypatch)
+    monkeypatch.delenv("RAIL_JOB_BACKEND", raising=False)
+    monkeypatch.setattr(ops.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(
+        a[0], 0, stdout='{"vector":"pass"}', stderr=""))
+    with pytest.raises(ValueError, match="RAIL_JOB_BACKEND"):
+        ops.dev()
+
+
+def test_dev_records_probe_before_starting_application_services(tmp_path, monkeypatch):
+    ops = configure_dev(tmp_path, monkeypatch)
+    calls = []
+    record = {"vector": "pass", "keyword_engine": "builtin", "bm25_probe": "fail"}
+
+    def docker(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(record), stderr="")
+
+    monkeypatch.setattr(ops.subprocess, "run", docker)
+    ops.dev()
+    assert calls[0][-1] == "database"
+    assert calls[1][-1] == "extension-probe"
+    assert calls[2][-1] == "migrate"
+    assert "api" in calls[3] and "--wait" in calls[3]
+    saved = tmp_path / "output/checkpoint/platform/extensions.json"
+    assert json.loads(saved.read_text()) == record
 
 
 def test_retired_dashboard_not_linked():

@@ -2,6 +2,6 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ -x "$root/.venv/bin/python" ]; then
-  exec "$root/.venv/bin/python" "$root/infra/containers/platform.py" check "$@"
+  exec "$root/.venv/bin/python" "$root/infra/containers/platform_ops.py" check "$@"
 fi
-exec python3 "$root/infra/containers/platform.py" check "$@"
+exec python3 "$root/infra/containers/platform_ops.py" check "$@"
