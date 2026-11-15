@@ -12,7 +12,7 @@ Role tests make transaction-local grants in place of S's forthcoming grant step.
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python pytest 'psycopg[binary]'
 docker compose -p eng-t -f db/tests/T/compose.yaml up -d --wait
-.venv/bin/python -m pytest -q tests/engine/T db/tests/T --tb=short
+.venv/bin/python -B -m pytest -p no:cacheprovider -q tests/engine/T db/tests/T --tb=short
 docker compose -p eng-t -f db/tests/T/compose.yaml down -v
 ```
 
