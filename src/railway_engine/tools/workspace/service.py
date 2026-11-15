@@ -128,8 +128,9 @@ class WorkspaceTools:
     W owns transactions and idempotency; enclosing callers commit before emission.
     """
 
-    def __init__(self, versions):
+    def __init__(self, versions, *, expires_at=None):
         self.versions = versions
+        self.expires_at = expires_at
 
     def tools(self):
         return [
@@ -162,6 +163,19 @@ class WorkspaceTools:
             # Projection is part of the same atomic publication. A malformed
             # summary cannot leave behind a committed but unreported version.
             with self.versions.connection.transaction():
+                source_result = None
+                if self.expires_at is not None:
+                    from railway_engine.tools.evidence.snapshot import guard
+                    from railway_engine.widgets.versions.storage import read_complete
+                    from railway_engine.runtime.routing.checks import derived_title
+                    guard(self.versions.connection, ctx, self.expires_at)
+                    if name != "render_widget" or arguments["preset"] != "line":
+                        raise CalculationError("UNSUPPORTED_FEATURE", "The live statistics path creates native line charts only.")
+                    source_result = read_complete(self.versions.store, ctx, arguments["handle"])
+                    title = derived_title(source_result)
+                    if arguments["title"] not in (None, title):
+                        raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
+                    arguments = arguments | {"title": title}
                 args = (
                     resolve_auto(self.versions, arguments, ctx)
                     if name == "render_widget"
@@ -169,6 +183,10 @@ class WorkspaceTools:
                 )
                 full = self.versions.call(name, args, ctx)
                 full = materialize(self.versions, full, ctx)
+                if source_result is not None:
+                    from railway_engine.runtime.routing.checks import check_widget
+                    check_widget(full, source_result, self.versions, ctx)
+                    guard(self.versions.connection, ctx, self.expires_at)
                 return compact(name, full, ctx)
         except CalculationError as exc:
             return exc.as_dict()

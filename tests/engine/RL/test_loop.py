@@ -1,0 +1,66 @@
+import asyncio
+import importlib.util
+import time
+import os
+from datetime import UTC, datetime, timedelta
+
+from railway_engine.calculations.contracts import validator
+
+
+def test_full_sequence_checked_answer_and_widget(db,ctx):
+    assert importlib.util.find_spec("railway_engine.runtime.loop.service"), "Turn loop missing"
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx))
+    assert [e["seq"] for e in events]==list(range(1,len(events)+1))
+    for event in events:
+        validator("schema/stream.schema.json").validate(event)
+    assert events[-1]["type"]=="data-run" and events[-1]["data"]["status"]=="completed",events[-1]
+    assert len([e for e in events if e["type"]=="data-widget"])==1
+    answer=next(e["data"] for e in events if e["type"]=="data-answer")
+    assert any("was 57 MIO_PKM" in c["text"] for c in answer["claims"])
+    assert any("was 1718 MIO_PKM" in c["text"] for c in answer["claims"])
+    assert next(i for i,e in enumerate(events) if e["type"]=="data-source") < next(i for i,e in enumerate(events) if e["type"]=="data-widget")
+
+
+def test_missing_endpoint_refuses_and_poison_never_streams(db,ctx):
+    assert importlib.util.find_spec("railway_engine.runtime.loop.service"), "Turn loop missing"
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx,missing=True))
+    assert events[-1]["data"]["finish_reason"]=="ENDPOINT_MISSING"
+    assert not any(e["type"]=="data-widget" for e in events)
+
+
+def test_cancel_before_admission_makes_no_model_call(db,ctx):
+    assert importlib.util.find_spec("railway_engine.runtime.loop.service"), "Turn loop missing"
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx,cancelled=True))
+    assert events[-1]["data"]["status"]=="cancelled"
+    assert not any(e["type"]=="data-widget" for e in events)
+
+
+def test_poisoned_final_is_replaced_by_local_partial(db,ctx):
+    assert importlib.util.find_spec("railway_engine.runtime.loop.service"), "Turn loop missing"
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx,poison=True))
+    assert events[-1]["data"]["status"]=="partial"
+    assert not any("999999" in str(e) for e in events)
+
+
+def test_public_port_has_terminal_on_configuration_failure(ctx,monkeypatch):
+    from railway_engine.runtime.loop import run_turn
+    monkeypatch.delenv('RAIL_API_DATABASE_URL',raising=False)
+    async def execute():
+        return [e async for e in run_turn(ctx['workspace_id'],ctx['conversation_id'],{},context=ctx,cancel=asyncio.Event(),deadline=time.monotonic()+45)]
+    events=asyncio.run(execute())
+    assert len(events)==1 and events[0]['data']['status']=='failed'
+    assert events[0]['data']['finish_reason']=='CONFIGURATION_MISSING'
+    validator('schema/stream.schema.json').validate(events[0])
+
+
+def test_unknown_model_usage_stops_without_tools_or_another_call(db,ctx):
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx,unknown_usage=True))
+    terminal=events[-1]['data']
+    assert terminal['status']=='failed' and terminal['finish_reason']=='USAGE_UNKNOWN'
+    assert terminal['spend_micros'] is None and terminal['budget']=='reserved'
+    assert not any(e['type']=='data-widget' for e in events)

@@ -10,6 +10,7 @@ from jsonschema import validate, ValidationError
 from .health import Health
 from .settings import ModelUnavailable
 from .transport import HTTPTransport, build_request
+from .ledger import remaining
 
 
 def encoded(value):
@@ -24,7 +25,7 @@ class Gateway:
     unavailable = ModelUnavailable
 
     def __init__(self, ledger, storage, settings, profile, *, workspace_id, source_id,
-                 transport=None, evaluated_family=None, interactive_window=True):
+                 transport=None, evaluated_family=None, interactive_window=True, budget_limits=None):
         self.ledger, self.storage, self.settings, self.profile = ledger, storage, settings, profile
         self.workspace_id, self.source_id = str(workspace_id), str(source_id)
         self.transport = transport or HTTPTransport()
@@ -32,6 +33,7 @@ class Gateway:
         self.interactive_window = interactive_window
         self.health = Health()
         self.last_probe = None
+        self.budget_limits = dict(budget_limits or {})
 
     def _store(self, value, ref):
         artifact = self.storage.put(BytesIO(encoded(value)), {
@@ -57,7 +59,9 @@ class Gateway:
                 'state': room['state'] if self.profile.name == 'hosted' else 'normal'}
 
     def complete(self, role, messages, tools, output_schema, images, run_ref, priority,
-                 *, prompt_version='1', tool_choice=None, max_output_tokens=None, reuse=True):
+                 *, prompt_version='1', tool_choice=None, max_output_tokens=None, reuse=False, deadline=None, cancel=None):
+        remaining(deadline, cancel)
+        bounds = {'deadline':deadline, 'cancel':cancel} if deadline is not None or cancel is not None else {}
         setting = self.settings.role(role)
         role = setting['label']
         if setting['priority'] != priority:
@@ -89,7 +93,7 @@ class Gateway:
             if type(image_bound) is not int or image_bound <= 0:
                 raise ModelUnavailable('Image token upper bound unverified')
             image_bound *= len(images)
-        with self.ledger.request_lock(identity):
+        with self.ledger.request_lock(identity, **bounds):
             if not self.profile.capability_record_sha:
                 self.profile.capability_record_sha = self._store({
                     'schema_version':1,'profile':self.profile.name,'provider':self.profile.provider,
@@ -101,9 +105,11 @@ class Gateway:
                 role_setting_version=self.settings.version,capability_record_sha=self.profile.capability_record_sha,
                 run_ref=run_ref,priority=priority,input_bound=input_bound+image_bound,
                 max_output_tokens=output_limit,attempt_no=1,retry_reason=None)
+            request.update(self.budget_limits)
             # Capacity is acquired before reserving money, and held across the request.
-            with self.ledger.capacity(self.profile,setting,self.interactive_window):
-                reservation = self.ledger.reserve(request)
+            with self.ledger.capacity(self.profile,setting,self.interactive_window, **bounds):
+                remaining(deadline, cancel)
+                reservation = self.ledger.reserve(request, **bounds)
                 attempt = reservation['attempt_id']
                 if reservation['reason'] == 'reused':
                     with self.storage.open(reservation['response_artifact_sha'],{
@@ -115,7 +121,9 @@ class Gateway:
                 start = time.monotonic()
                 result, error, status = None, None, 'ok'
                 try:
-                    result = self.transport(self.profile,payload)
+                    remaining(deadline, cancel)
+                    result = self.transport(self.profile,payload, **bounds)
+                    remaining(deadline, cancel)
                     if result.get('validation_error'):
                         raise ValueError(result['validation_error'])
                     call = result.get('tool_call')

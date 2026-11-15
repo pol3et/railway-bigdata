@@ -158,6 +158,14 @@
     {
       "file": "0022_seed_import.sql",
       "owner": "I"
+    },
+    {
+      "file": "0023a_live_turn.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0023b_live_model_budget.sql",
+      "owner": "G"
     }
   ],
   "business_table_count": 80,

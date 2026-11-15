@@ -1,0 +1,172 @@
+"""One bounded statistics turn; ST persists yielded contract events."""
+import asyncio
+from copy import deepcopy
+import json
+import time
+import logging
+from collections.abc import AsyncIterator
+from jsonschema import ValidationError
+import httpx
+import psycopg
+
+from railway_engine.calculations.contracts import validator
+from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
+from railway_engine.runtime.routing.service import ROOT, route
+from railway_engine.runtime.routing.checks import validate_answer
+from .ports import TurnFailure, open_ports
+
+TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
+
+
+def definitions():
+    from railway_engine.calculations.contracts import _schemas
+    schemas,_=_schemas()
+    def expand(node):
+        if isinstance(node,list): return [expand(x) for x in node]
+        if not isinstance(node,dict): return node
+        if "$ref" in node:
+            uri,_,fragment=node["$ref"].partition("#")
+            target=schemas[uri]
+            if fragment:
+                for k in fragment.lstrip("/").split("/"): target=target[k]
+            return expand(target)
+        return {k:expand(v) for k,v in node.items() if k not in ("$schema","$id","$defs")}
+    return [dict(name=name,description="Frozen railway statistics tool.",parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in TOOL_NAMES]
+
+
+def local_answer(status, reason, widgets, message):
+    return dict(status=status,reason=reason,answer_type="refusal" if status=="refused" else "comparison",
+        claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[message],question=None,next_actions=[])
+
+
+class Loop:
+    def __init__(self, ports): self.ports=ports
+
+    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline):
+        start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
+        def event(kind,data,part):
+            nonlocal seq
+            e=dict(seq=seq+1,part_id=part,type=kind,data=data)
+            validator("schema/stream.schema.json").validate(e)
+            seq+=1
+            return e
+        run_id=context["agent_run_id"]
+        status,reason="failed","INTERNAL_ERROR"
+        try:
+            validator("schema/request-context.schema.json").validate(context)
+            validator("schema/stream.schema.json#/$defs/ChatRequest").validate(user_message)
+            if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
+                raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
+            self.ports.check()
+            yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
+                label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
+            question=user_message["message"]["text"]
+            if route(question)!="statistics" or user_message["selection"] or user_message["answer_to"]:
+                raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
+            ctx=await self.ports.record(context,1,"snapshot",{})
+            manifest=await self.ports.freeze(ctx)
+            if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
+                raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
+            messages=[dict(role="system",content=(ROOT/"config/prompts/analyst.md").read_text()),dict(role="user",content=question)]
+            tools=definitions(); seen=set(); claims=[]; selected=None; tool_count=0
+            for step in range(20):
+                self.ports.check(6)
+                try:
+                    reply=await self.ports.complete(messages,tools,ctx,step)
+                except TurnFailure:
+                    # Admission or provider completion may have left a reservation.
+                    # Only G's ledger can reconcile it; never label it zero spend.
+                    known=False
+                    raise
+                charge=reply.get("cost",{}).get("settled")
+                known &= charge is not None
+                if charge is None:
+                    raise TurnFailure('USAGE_UNKNOWN','Provider usage is incomplete; the reservation is retained and exploration stops.')
+                cost+=charge or 0
+                call=reply.get("tool_call")
+                if not call or call["name"] not in TOOL_NAMES or not call.get("call_id"):
+                    raise TurnFailure("INVALID_MODEL_OUTPUT","The model did not return one permitted typed call.")
+                name,args=call["name"],call["arguments"]
+                validator(f"tools/{name}.model.schema.json").validate(args)
+                signature=json.dumps([name,args],sort_keys=True)
+                if signature in seen:
+                    raise TurnFailure("NO_PROGRESS","A repeated tool call stopped exploration.")
+                seen.add(signature)
+                if name=="final_answer":
+                    if not selected or not claims:
+                        raise TurnFailure("CHECK_FAILED","The comparison lacks recorded changes.")
+                    checked=await asyncio.to_thread(validate_answer,args,lambda h:self.ports.result(ctx,h),manifest_handle=self.ports.manifest_handle,widgets=widgets)
+                    # Every selected country's exact change must be accounted for.
+                    if {c['value_refs'][0]['row_id'] for c in checked['claims']} != {c['value_refs'][0]['row_id'] for c in claims}:
+                        raise TurnFailure("CHECK_FAILED","The answer omits selected country changes.")
+                    self.ports.check()
+                    yield event("data-answer",checked,"a:"+run_id)
+                    status,reason="completed","answered"
+                    break
+                if tool_count>=16:
+                    raise TurnFailure("BUDGET_REACHED","The tool-call limit was reached.")
+                tool_count+=1
+                ctx=await self.ports.record(context,tool_count+1,name,args)
+                if name=="render_widget":
+                    if not selected or args["handle"]!=selected["handle"] or not claims:
+                        raise TurnFailure("CHECK_FAILED","Draw only the analyzed native series.")
+                payload,meta=await self.ports.tool(name,args,ctx)
+                if not payload["ok"]:
+                    raise TurnFailure(payload["code"],payload["message"])
+                if name=="catalog_search" and not payload["row_count"]:
+                    raise TurnFailure("NO_EVIDENCE","No matching accepted metric is held.")
+                if name=="stats_query":
+                    selected=payload
+                    stored=await asyncio.to_thread(self.ports.result,ctx,payload["handle"])
+                    for c in stored["render_tables"]["captures"]:
+                        selector=deepcopy(c["selector"])
+                        yield event("data-source",dict(source_id=c["fetch_id"],evidence_id=c["evidence_id"],kind="table_cell",title=c["title"],
+                            publisher=c["publisher"],edition_ref=c["edition_id"],known_from=c["known_from"].replace("+00:00","Z"),
+                            locator=dict(page=None,page_size_pt=None,boxes_pt=[],boxes_norm=[],char_offsets={"start":0,"end":0},selector=selector),
+                            retention=c["retention"],display="full",strength=c["strength"],publisher_url=c["requested_uri"],flags=[],role="observation"),"ev:"+c["evidence_id"])
+                    gaps=[dict(subject=m["geo"],needed=m["period"]+": "+m["missing_reason"],candidates=[],action="fetch") for m in payload["data"]["coverage"]["missing"]]
+                    yield event("data-coverage",dict(scope_key="statistics",gaps=gaps),"cov:"+run_id+":statistics")
+                if name=="analyze":
+                    if not selected or args["handle"]!=selected["handle"]:
+                        raise TurnFailure("CHECK_FAILED","Analysis must use the selected native series.")
+                    if payload["data"]["refused"]:
+                        raise TurnFailure(payload["data"]["refused"][0]["reason"],"Requested comparison endpoints are unavailable; no substitution was made.")
+                    claims=meta.get("railway/claims",[])
+                if name=="render_widget":
+                    ref=dict(widget_id=payload["data"]["widget_id"],version=payload["data"]["version"])
+                    full=await self.ports.widget(ctx,**ref)
+                    packet=full["presentation"]
+                    spec=deepcopy(full["spec"]); spec["view"]=packet["view"]
+                    self.ports.check()
+                    widgets.append(ref); first_widget=int((time.monotonic()-start)*1000)
+                    yield event("data-widget",dict(**ref,slot_id=None,state="ready",spec=spec,render_tables=packet["render_tables"],cells=packet["cells"],
+                        layout_hints=dict(min_cols=4,min_rows=3,pref_cols=8,pref_rows=5,aspect=None,compact_preset=None,compact_below_cols=None),
+                        placement=dict(mode="append",anchor_widget_id=None),diagnostics=full["execution"]["diagnostics"]),f"w:{ref['widget_id']}:{ref['version']}")
+                messages.append(dict(role="assistant",content=None,tool_calls=[dict(id=call["call_id"],type="function",function=dict(name=name,arguments=json.dumps(args)))]))
+                messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps({"result":payload,"metadata":meta})))
+            else:
+                raise TurnFailure("BUDGET_REACHED","The model-call limit was reached.")
+        except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
+            logging.getLogger(__name__).debug("Turn stopped", exc_info=True)
+            reason=exc.code if isinstance(exc,TurnFailure) else ('CANCELLED' if cancel.is_set() else 'TIMEOUT') if isinstance(exc,TimeoutError) else "CHECK_FAILED"
+            status="cancelled" if reason=="CANCELLED" else "partial" if widgets or reason in ("TIMEOUT","BUDGET_REACHED","NO_PROGRESS") else "failed" if reason in ("MODEL_UNAVAILABLE","TOOL_UNAVAILABLE","CONFIGURATION_MISSING","MODEL_UNQUALIFIED","USAGE_UNKNOWN") else "refused"
+            if status in ("partial","refused"):
+                yield event("data-answer",local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if status=="partial" else None,
+                    widgets,"Checked work is retained. "+(str(exc) if isinstance(exc,TurnFailure) else "The proposed answer failed the implemented checks.")),"a:"+run_id)
+        yield event("data-run",dict(status=status,finish_reason=reason,widget_ids=[r["widget_id"] for r in widgets],
+            latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=first_widget,spend_micros=cost if known else None,budget="settled" if known else "reserved"),"r:"+run_id)
+
+
+async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
+                   cancel: asyncio.Event, deadline: float) -> AsyncIterator[StreamEvent]:
+    started=False
+    try:
+        async with open_ports(context,cancel,deadline) as ports:
+            started=True
+            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):
+                yield event
+    except (TurnFailure,ValueError,KeyError,OSError,psycopg.Error) as exc:
+        if started: raise
+        yield dict(seq=1,part_id='r:'+context['agent_run_id'],type='data-run',data=dict(status='failed',
+            finish_reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING',widget_ids=[],
+            latency_ms=0,first_widget_ms=None,spend_micros=0,budget='settled'))

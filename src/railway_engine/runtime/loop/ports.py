@@ -1,0 +1,152 @@
+"""Real database/MCP/model ports, with one cancellation/deadline per turn."""
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+import json
+import os
+from pathlib import Path
+import time
+
+import httpx
+import psycopg
+from psycopg.types.json import Jsonb
+
+from railway_engine.calculations.contracts import validator
+from railway_engine.db.serving import ServingStore
+from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
+from railway_engine.tools.evidence.snapshot import freeze, load, guard
+from railway_engine.widgets.versions import WidgetVersions
+from railway_engine.tools.workspace.service import WorkspaceTools
+from railway_engine.widgets.versions.storage import read_complete
+from .host import ModelStorage
+
+ROOT=Path(__file__).resolve().parents[4]
+
+
+class TurnFailure(RuntimeError):
+    def __init__(self, code, message, retryable=False):
+        self.code,self.retryable=code,retryable
+        super().__init__(message)
+
+
+class Ports:
+    def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline):
+        self.api,self.evidence,self.workspace,self.gateway=api,evidence,workspace,gateway
+        self.evidence_url,self.workspace_url=evidence_url,workspace_url
+        self.cancel,self.deadline=cancel,deadline
+        self.expires_at=(datetime.now(UTC)+timedelta(seconds=max(0,deadline-time.monotonic()))).isoformat()
+        self.manifest_handle=None
+        self.manifest=None
+
+    def check(self, reserve=0):
+        if self.cancel.is_set():
+            raise TurnFailure("CANCELLED","The turn was cancelled.")
+        if time.monotonic()>=self.deadline-reserve:
+            raise TurnFailure("TIMEOUT","The turn deadline was reached.")
+
+    async def record(self, ctx, seq, name, arguments):
+        self.check()
+        def write():
+            with self.api.transaction():
+                guard(self.api,ctx,self.expires_at)
+                row=ServingStore(self.api).record_tool_call(ctx | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
+                    mcp_server="rail-workspace" if name=="render_widget" else "rail-evidence",
+                    tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
+                self.check()
+                return row
+        row=await asyncio.to_thread(write)
+        return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
+
+    async def freeze(self, ctx):
+        self.check()
+        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel)
+        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
+        return self.manifest
+
+    async def complete(self, messages, tools, ctx, step):
+        self.check(6)
+        try:
+            return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
+                {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
+                reuse=False,deadline=self.deadline-6,cancel=self.cancel)
+        except TimeoutError as exc:
+            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.") from exc
+        except Exception as exc:
+            # Never expose provider bodies/URLs or driver text to a client.
+            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.") from exc
+
+    async def tool(self, name, arguments, ctx):
+        self.check(6)
+        url=self.workspace_url if name=="render_widget" else self.evidence_url
+        ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
+        headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}
+        meta={"railway/context":ctx,"railway/turn":{"manifest_handle":self.manifest_handle,
+            "expires_at":self.expires_at,"cancellation_id":ctx["agent_run_id"]}}
+        async with httpx.AsyncClient(timeout=max(.001,self.deadline-time.monotonic()-6),trust_env=False) as client:
+            pending=asyncio.create_task(client.post(url.rstrip('/')+"/mcp",headers=headers,
+                json={"jsonrpc":"2.0","id":ident,"method":"tools/call","params":{"name":name,"arguments":arguments,"_meta":meta}}))
+            try:
+                while not pending.done():
+                    self.check(6)
+                    await asyncio.wait({pending},timeout=.025)
+                response=await pending
+                if response.status_code!=200:
+                    raise TurnFailure("TOOL_UNAVAILABLE","Private tool did not complete.")
+                body=response.json()
+                if "error" in body:
+                    raise TurnFailure("TOOL_UNAVAILABLE","Private tool protocol failed.")
+                reply=body["result"]
+                payload=reply["structuredContent"]
+                validator("schema/result.schema.json" if payload["ok"] else "schema/widget-error.schema.json").validate(payload)
+                return payload,reply.get("_meta",{})
+            finally:
+                if not pending.done():
+                    try:
+                        await client.post(url.rstrip('/')+"/mcp",headers=headers,timeout=1,
+                            json={"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":ident}})
+                    finally:
+                        pending.cancel()
+                        await asyncio.gather(pending,return_exceptions=True)
+
+    def result(self,ctx,handle):
+        result=read_complete(ServingStore(self.api),ctx,handle)
+        if result["render_tables"].get("manifest_handle")!=self.manifest_handle:
+            raise TurnFailure("SCOPE_MISMATCH","Handle is outside this task.")
+        return result
+
+    async def widget(self,ctx,widget_id,version):
+        return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+
+
+@asynccontextmanager
+async def open_ports(context, cancel, deadline):
+    names=("RAIL_API_DATABASE_URL","RAIL_EVIDENCE_DATABASE_URL","RAIL_WORKSPACE_DATABASE_URL", "RAIL_MODEL_SOURCE_ID", "RAIL_RAW_ROOT")
+    missing=[name for name in names if not os.environ.get(name)]
+    if missing:
+        raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
+    settings=load_settings()
+    profile_name="course" if os.environ.get("RAIL_COURSE_API_KEY") else "hosted"
+    config=settings.data["profiles"][profile_name]
+    # Qualification is explicit public evidence, never guessed from credentials.
+    qualification=Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
+    if not qualification.is_file():
+        raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
+    record=json.loads(qualification.read_text())
+    model=os.environ.get(config["model_env"])
+    if record.get("model_id")!=model or not all(record.get("outcomes",{}).get(k) is True for k in ("tool_calling","named_tool_choice")):
+        raise TurnFailure("MODEL_UNQUALIFIED","The qualification does not match the configured model.")
+    options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+    with psycopg.connect(os.environ[names[0]],**options) as api, \
+         psycopg.connect(os.environ[names[1]],**options) as evidence, \
+         psycopg.connect(os.environ[names[2]],**options) as workspace:
+        for connection in (api,evidence,workspace):
+            if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+                raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
+        profile=Profile(profile_name,record["provider"],model,record.get("family"),capabilities=record["outcomes"],
+            adapter=config["adapter"],revision=record.get("model_revision"),base_url=os.environ.get(config["base_url_env"]),api_key=os.environ.get(config["api_key_env"]))
+        gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api),settings,profile,
+            workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
+            budget_limits={"budget_scope":"b-xchain","scope_cap_micro_usd":500000,"run_cap_micro_usd":20000})
+        gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})
+        yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
+            workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline)
