@@ -117,3 +117,26 @@ def test_dev_selects_images_once_and_never_implicitly_builds(tmp_path, monkeypat
         assert kwargs['env']['RAIL_RUNTIME_IMAGE'] == 'shared-runtime:verified'
         assert kwargs['env']['RAIL_LIFECYCLE'] == 'lane'
         assert kwargs['timeout'] > 0
+
+
+def test_shared_up_can_fetch_missing_pinned_base_without_building(monkeypatch):
+    mod = environment()
+    calls = []
+    monkeypatch.setattr(mod, 'project_containers', lambda _: [])
+    monkeypatch.setattr(mod, 'run', lambda command, **kw: calls.append(command))
+    monkeypatch.setattr(mod, 'shared_container', lambda *a, **kw: {'id': 'fixture', 'mounts': []})
+    mod.shared('up', project='rail-shared-benv', port=55461)
+    assert len(calls) == 1
+    assert calls[0][-1] == 'database'
+    assert '--no-build' in calls[0]
+    assert calls[0][calls[0].index('--pull')+1] == 'missing'
+
+
+def test_shared_up_refuses_legacy_cutover_without_mutation(monkeypatch):
+    mod = environment()
+    monkeypatch.setattr(mod, 'project_containers', lambda _: [{'labels': {'com.docker.compose.service': 'db'}}])
+    def unexpected(*args, **kwargs):
+        pytest.fail('legacy server must not be changed')
+    monkeypatch.setattr(mod, 'run', unexpected)
+    with pytest.raises(ValueError, match='cutover'):
+        mod.shared('up', project='rail-shared', port=55430)

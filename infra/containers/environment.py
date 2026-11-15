@@ -158,7 +158,7 @@ def shared(action, *, project=None, port=None):
             if any(any((c['labels'] or {}).get(k) != v for k, v in labels('shared').items())
                    for c in current):
                 raise Refused('foreign resource in shared project')
-            run([*compose(project, 'shared'), 'up', '--no-build', '--pull', 'never',
+            run([*compose(project, 'shared'), 'up', '--no-build', '--pull', 'missing',
                  '--wait', '--wait-timeout', '120', 'database'],
                 env=shared_environment(project, port), timeout=150)
         if action == 'stop':
