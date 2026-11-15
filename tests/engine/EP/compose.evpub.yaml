@@ -1,0 +1,27 @@
+services:
+  runner:
+    image: b-evpub-runner:local
+    build:
+      context: .
+      args:
+        RAIL_EVPUB_IMAGE: ${RAIL_EVPUB_IMAGE:?Select an existing document/test image}
+    working_dir: /workspace
+    environment:
+      PYTHONPATH: /workspace/src:/workspace
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTEST_ADDOPTS: "-p no:cacheprovider --import-mode=importlib"
+      RAIL_TEST_POSTGRES_PORT: "55430"
+      RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+      RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/raw
+      RAIL_MOUNT_MARKER: /root/t9/README.md
+      RAIL_OUTPUT_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/output
+      RAIL_MODEL_CACHE_ROOT: /models
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - ../../..:/workspace:ro
+      - ${RAIL_EVPUB_DATA:?Set lane T9 data root}:/root/<data-drive>/data/RAILWAY/b-evpub
+      - <data-drive>/README.md:/root/t9/README.md:ro
+      - ${RAIL_EVPUB_EVIDENCE:?Set text evidence directory}:/evidence
+    extra_hosts:
+      - host.docker.internal:host-gateway

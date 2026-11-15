@@ -1246,6 +1246,61 @@
       "path": "db/migrations/0026c_contribution_kind.sql",
       "owner": "TC",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029a_manifest_registry.sql",
+      "owner": "EI",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029b_reading_inputs.sql",
+      "owner": "EI",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029c_document_families.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029e_input_cleanup.sql",
+      "owner": "EI",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/EI",
+      "owner": "EI",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/EI",
+      "owner": "EI",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/EP",
+      "owner": "EP",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/EP",
+      "owner": "EP",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/publication",
+      "owner": "EP",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0029d_family_reads.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029f_publication_grants.sql",
+      "owner": "EP",
+      "kind": "file"
     }
   ],
   "exclusions": [

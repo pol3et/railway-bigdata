@@ -32,6 +32,10 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "input_manifest_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
@@ -77,6 +81,10 @@
         "fetch_id": {
           "type": "string",
           "format": "uuid"
+        },
+        "input_manifest_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
@@ -94,6 +102,6 @@
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {
-    "^(artifact_sha|parser_id|parser_version|config_digest|source_id|captured_at|fetch_id)$": {}
+    "^(artifact_sha|parser_id|parser_version|config_digest|source_id|captured_at|fetch_id|input_manifest_sha)$": {}
   }
 }

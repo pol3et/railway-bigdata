@@ -226,6 +226,24 @@ class Storage:
                 except FileNotFoundError:
                     pass
 
+    def verify_integrity(self, sha256):
+        """Validate publication inputs without impersonating a user access.
+
+        The publication transaction holds the graph lock until commit. This
+        check returns no bytes and therefore creates no user access event.
+        """
+        key = self.key(sha256)
+        self.db.execute("SELECT raw.storage_lock(%s)", (sha256,))
+        row = self._row(sha256)
+        if row is None:
+            raise ArtifactUnavailable("Unregistered artifact")
+        with self._directory(key.split("/")[:-1]) as parent:
+            fd = os.open(
+                sha256, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent
+            )
+        with os.fdopen(fd, "rb") as stream:
+            self._verify(stream, sha256, row["byte_count"])
+
     def open(self, sha256, options):
         key = self.key(sha256)
         with self.db.transaction():
@@ -313,7 +331,8 @@ class Storage:
                         (options["before"], sha),
                     ):
                         continue
-                    if cited and not force:
+                    required = self.scalar("SELECT raw.storage_required(%s)", (sha,))
+                    if required or (cited and not force):
                         result["protected"].append(sha)
                         state = "protected"
                     else:
