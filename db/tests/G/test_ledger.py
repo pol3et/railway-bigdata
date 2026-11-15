@@ -197,3 +197,38 @@ def test_repeated_finish_with_conflicting_payload_is_refused(db, request_factory
     finish(db,attempt['attempt_id'])
     with pytest.raises(psycopg.Error,match='Conflicting'):
         finish(db,attempt['attempt_id'],status='error')
+
+
+def test_retries_get_distinct_numbered_attempts(db, request_factory):
+    req = request_factory()
+    first = reserve(db,req)
+    finish(db,first['attempt_id'],status='error',usage=None)
+    second = reserve(db,req)
+    finish(db,second['attempt_id'],status='ok')
+    assert first['attempt_id'] != second['attempt_id']
+    assert db.execute('SELECT attempt_no FROM ops.model_call ORDER BY created_at,id').fetchall() == [(1,),(2,)]
+
+
+def test_rolling_window_and_earlier_campaign_threshold(db, request_factory):
+    req = request_factory()
+    card = db.execute("SELECT id FROM ops.rate_card WHERE provider_profile='hosted'").fetchone()[0]
+    db.execute("""INSERT INTO ops.spend_entry(workspace_id,kind,allowance,role_label,amount_micro_usd,rate_card_id,created_at)
+                 VALUES(%s,'settlement','evaluation','eval.case',3500000,%s,now()-interval '8 days')""",(req['workspace_id'],card))
+    assert room(db,req)['state'] == 'normal'
+    reserve(db,dict(req,input_bound=250000,max_output_tokens=0))
+    assert room(db,req)['state'] == 'restricted'  # $4 campaign, only $0.5 recent
+
+
+def test_functions_add_no_business_tables(db):
+    assert db.execute("""SELECT count(*) FROM information_schema.tables WHERE table_type='BASE TABLE'
+        AND table_schema IN ('raw','acq','core','stats','entity','fact','doc','catalog','review','eval','app','conv','serve','ops')""").fetchone()[0] == 80
+
+
+def test_lower_configured_campaign_cap_is_enforced(db, request_factory):
+    req = request_factory()
+    db.execute("""INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,request_id,params,result,at)
+        SELECT workspace_id,action,target_kind,target_id,uuidv7(),
+        jsonb_set(params,'{caps,campaign_micro_usd}','600'),'{}',clock_timestamp()
+        FROM ops.admin_action WHERE action='set_policy' ORDER BY at DESC LIMIT 1""")
+    assert reserve(db,req)['admitted']
+    assert reserve(db,dict(req,input_digest='9'*64))['reason'] == 'campaign_cap'

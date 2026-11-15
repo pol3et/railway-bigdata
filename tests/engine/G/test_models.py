@@ -124,3 +124,9 @@ def test_responses_adapter_translates_tool_history(models):
     payload = build_request(profile,history,None,None,None,10)
     assert payload['input'] == [{'type':'function_call','call_id':'call_1','name':'lookup','arguments':'{"q":"x"}'},
                                {'type':'function_call_output','call_id':'call_1','output':'{"value":"1"}'}]
+
+
+def test_family_identity_is_normalized(models):
+    profile = models.Profile('hosted','synthetic','m','Same ',capabilities={})
+    with pytest.raises(models.ModelUnavailable,match='family'):
+        profile.check('label.prelabel',evaluated_family='same')

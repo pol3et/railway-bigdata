@@ -50,8 +50,10 @@ class Profile:
             raise ModelUnavailable('Analyst requires verified tool qualification')
         if images and self.capabilities.get('image_input') is not True:
             raise ModelUnavailable('Profile image input is unverified')
+        own_family = (self.family or '').strip().casefold()
+        other_family = (evaluated_family or '').strip().casefold()
         if role in ('label.prelabel','judge') and (
-                not self.family or not evaluated_family or self.family == evaluated_family):
+                not own_family or not other_family or own_family == other_family):
             raise ModelUnavailable('Independent, known model family required')
 
 

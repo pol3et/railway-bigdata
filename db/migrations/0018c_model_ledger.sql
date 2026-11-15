@@ -2,19 +2,30 @@
 -- ops.admin_action holds the durable start envelope; no pending mutable call row.
 SET LOCAL ROLE data_owner;
 
-CREATE FUNCTION ops.model_policy(p_role text) RETURNS jsonb
+CREATE FUNCTION ops.model_config() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
- SELECT params->'roles'->p_role FROM ops.admin_action
+ SELECT params FROM ops.admin_action
  WHERE action='set_policy' AND target_kind='model_policy' AND target_id='gateway'
  ORDER BY at DESC,id DESC LIMIT 1
+$$;
+
+CREATE FUNCTION ops.model_policy(p_role text) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT ops.model_config()->'roles'->p_role
 $$;
 
 CREATE FUNCTION ops.model_room_left(p_workspace uuid,p_role text,p_profile text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE pol jsonb; known bigint; held bigint; recent bigint; daily bigint; role_used bigint;
-        calls bigint; state text; money bigint;
+        calls bigint; state text; money bigint; caps jsonb; campaign bigint; daily_cap bigint; rolling_cap bigint; restricted_at bigint;
 BEGIN
  pol := ops.model_policy(p_role);
+ caps:=ops.model_config()->'caps';
+ campaign:=least(5000000,(caps->>'campaign_micro_usd')::bigint);
+ daily_cap:=least(2000000,(caps->>'document_daily_micro_usd')::bigint);
+ rolling_cap:=least(3000000,(caps->>'rolling_seven_days_restricted_above')::bigint);
+ restricted_at:=least(4000000,campaign*8/10,(caps->>'campaign_restricted_at')::bigint);
+ IF campaign<=0 OR daily_cap<=0 OR rolling_cap<=0 OR restricted_at<=0 THEN RAISE EXCEPTION 'Invalid budget policy'; END IF;
  IF pol IS NULL OR p_profile NOT IN ('course','hosted') THEN RAISE EXCEPTION 'Unknown role/profile'; END IF;
  -- Outstanding reservations never age out: an unknown bill is not free tomorrow.
  WITH balances AS (
@@ -28,17 +39,17 @@ BEGIN
      (kind IN ('reservation','release') OR (kind='settlement' AND created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'))),0),
   coalesce(sum(amount_micro_usd) FILTER(WHERE role_label=p_role),0)
  INTO known,held,recent,daily,role_used FROM balances WHERE provider_profile='hosted';
- state := CASE WHEN known+held>=5000000 THEN 'off'
-               WHEN recent>3000000 OR known+held>=4000000 THEN 'restricted' ELSE 'normal' END;
+ state := CASE WHEN known+held>=campaign THEN 'off'
+               WHEN recent>rolling_cap OR known+held>=restricted_at THEN 'restricted' ELSE 'normal' END;
  SELECT count(*) INTO calls FROM ops.admin_action WHERE action='model_attempt_started'
    AND params->>'role'=p_role AND params->>'profile'=p_profile AND params->>'admitted'='true'
    AND at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';
- money := greatest(0,5000000-known-held);
- IF p_role LIKE 'doc.%' THEN money:=least(money,greatest(0,2000000-daily)); END IF;
+ money := greatest(0,campaign-known-held);
+ IF p_role LIKE 'doc.%' THEN money:=least(money,greatest(0,daily_cap-daily)); END IF;
  IF pol->>'cap_micro_usd' IS NOT NULL THEN money:=least(money,greatest(0,(pol->>'cap_micro_usd')::bigint-role_used)); END IF;
  RETURN jsonb_build_object('money_left',CASE WHEN p_profile='hosted' THEN money ELSE NULL END,
    'calls_left_today',greatest(0,(pol->>'calls_per_day')::bigint-calls),'state',state,
-   'known_spend',known,'reserved',held,'document_daily',daily,'role_used',role_used);
+   'known_spend',known,'reserved',held,'document_daily',daily,'role_used',role_used,'campaign_cap',campaign,'document_daily_cap',daily_cap);
 END $$;
 
 CREATE FUNCTION ops.model_log_state(p_workspace uuid) RETURNS void
@@ -127,12 +138,12 @@ CREATE FUNCTION ops.reserve_model_call(p_request jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE req jsonb:=p_request; pol jsonb; ref jsonb; ws uuid; attempt uuid:=uuidv7();
         rate ops.rate_card; amount bigint; info jsonb; reason text; prior record;
-        owner_session boolean:=false; budget text; agent uuid; job uuid;
+        owner_session boolean:=false; budget text; agent uuid; job uuid; attempt_number integer;
 BEGIN
  IF current_setting('transaction_isolation')<>'read committed' THEN RAISE EXCEPTION 'Model ledger requires READ COMMITTED'; END IF;
  PERFORM pg_advisory_xact_lock(718020001);
  ws := (req->>'workspace_id')::uuid; ref:=req->'run_ref'; pol:=ops.model_policy(req->>'role');
- IF pol IS NULL OR req->>'role_setting_version'<>'2026-11-15.1'
+ IF pol IS NULL OR req->>'role_setting_version' IS DISTINCT FROM ops.model_config()->>'version'
    OR req->>'priority' IS DISTINCT FROM pol->>'priority'
    OR req->>'profile' NOT IN ('course','hosted') OR req->>'profile' IS NULL
    OR nullif(req->>'provider','') IS NULL OR nullif(req->>'model_id','') IS NULL
@@ -185,14 +196,18 @@ BEGIN
  IF reason IS NULL AND (info->>'calls_left_today')::bigint=0 THEN reason:='daily_calls'; END IF;
  IF reason IS NULL AND req->>'profile'='hosted' THEN
   IF NOT (pol->>'hosted_allowed')::boolean THEN reason:='hosted_disabled';
-  ELSIF (info->>'known_spend')::bigint+(info->>'reserved')::bigint+amount>5000000 OR info->>'state'='off' THEN reason:='campaign_cap';
-  ELSIF req->>'role' LIKE 'doc.%' AND (info->>'document_daily')::bigint+amount>2000000 THEN reason:='document_daily_cap';
+  ELSIF (info->>'known_spend')::bigint+(info->>'reserved')::bigint+amount>(info->>'campaign_cap')::bigint OR info->>'state'='off' THEN reason:='campaign_cap';
+  ELSIF req->>'role' LIKE 'doc.%' AND (info->>'document_daily')::bigint+amount>(info->>'document_daily_cap')::bigint THEN reason:='document_daily_cap';
   ELSIF pol->>'cap_micro_usd' IS NOT NULL AND (info->>'role_used')::bigint+amount>(pol->>'cap_micro_usd')::bigint THEN reason:='role_cap';
   ELSIF info->>'state'='restricted' AND NOT (pol->>'allowance'='evaluation' OR
         (owner_session AND req->>'priority'='interactive' AND budget IN ('quick','standard'))) THEN reason:='restricted';
   END IF;
  END IF;
- req:=req||jsonb_build_object('admitted',reason IS NULL,'reserved',amount,'queue',pol->>'queue');
+ SELECT coalesce(max(c.attempt_no),0)+1 INTO attempt_number FROM ops.model_call c
+ WHERE c.workspace_id=ws AND c.role_label=req->>'role' AND c.model_profile=req->>'profile'
+   AND c.model_id=req->>'model_id' AND c.input_digest=req->>'input_digest'
+   AND c.prompt_version=req->>'prompt_version';
+ req:=req||jsonb_build_object('attempt_no',attempt_number,'admitted',reason IS NULL,'reserved',amount,'queue',pol->>'queue');
  INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,request_id,params,result,at)
  VALUES(ws,'model_attempt_started','model_call',attempt::text,attempt,req,
         jsonb_build_object('admitted',reason IS NULL,'reason',reason),clock_timestamp());

@@ -40,6 +40,17 @@ class Gateway:
             'run_id':ref.get('run_id'),'media_type':'application/json'})
         return artifact['sha256'] if isinstance(artifact, dict) else artifact.sha256
 
+    def install_qualification(self, record, run_ref):
+        if any(record.get(key) != value for key,value in (
+                ('profile',self.profile.name),('provider',self.profile.provider),
+                ('model_id',self.profile.model_id),('model_revision',self.profile.revision),
+                ('family',self.profile.family))) or not record.get('qualified_at'):
+            raise ValueError('Qualification identity mismatch')
+        sha = self._store(record,run_ref)
+        self.profile.capability_record_sha = sha
+        self.profile.capabilities.update(record['outcomes'])
+        return sha
+
     def room_left(self, role):
         return self.ledger.room_left(self.workspace_id,self.settings.role(role)['label'],self.profile.name)
 
@@ -61,6 +72,7 @@ class Gateway:
         identity = digest({'payload':payload,'role':role,'prompt_version':prompt_version,
                            'settings':self.settings.version,'revision':self.profile.revision,
                            'workspace':self.workspace_id,'family':self.evaluated_family,
+                           'provider':self.profile.provider,'endpoint':self.profile.base_url,
                            'fresh_request':None if reuse else str(uuid4())})
         # Reserve the qualified context bound, never a guessed tokenizer ratio.
         input_bound = self.profile.capabilities.get('input_token_upper_bound')
@@ -145,15 +157,18 @@ class Gateway:
         if not self.health.available(now=now):
             return None
         self.last_probe = now
+        attempted = False
         try:
             models = self.transport.list_models(self.profile)
             if self.profile.model_id not in models:
                 raise ModelUnavailable('Configured model not advertised')
             role = 'final' if run_ref['kind']=='agent' else 'eval.case'
+            attempted = True
             result = self.complete(role,[{'role':'system','content':'Railway model health probe v1.'},
                         {'role':'user','content':'Reply OK.'}],None,None,None,run_ref,
                         self.settings.role(role)['priority'],prompt_version='health/1',max_output_tokens=1,reuse=False)
             return {'ok':True,'attempt_id':result['attempt_id']}
         except Exception:
-            self.health.record(ok=False,now=now)
+            if not attempted:
+                self.health.record(ok=False,now=now)
             return {'ok':False,'profile':self.profile.name}

@@ -155,3 +155,16 @@ def test_gateway_qualification_probe_uses_ledger(db, gateway):
     assert record['outcomes']['json_schema'] is True
     assert record['outcomes']['image_input'] is None
     assert db.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] >= 6
+
+
+def test_qualification_update_registers_exact_record(db, gateway):
+    from railway_engine.models import qualify
+    obj,ref,_ = gateway
+    record = qualify(obj.profile)
+    record['outcomes']['tool_calling'] = True
+    record['outcomes']['named_tool_choice'] = True
+    sha = obj.install_qualification(record,ref)
+    assert obj.profile.capability_record_sha == sha
+    assert db.execute('SELECT artifact_class FROM raw.artifact WHERE sha256=%s',(sha,)).fetchone()[0] == 'model_response'
+    with pytest.raises(ValueError,match='identity'):
+        obj.install_qualification(dict(record,model_id='other-model'),ref)

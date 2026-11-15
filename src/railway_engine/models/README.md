@@ -1,0 +1,103 @@
+# Shared model gateway
+
+`Gateway.complete(role, messages, tools, output_schema, images, run_ref, priority)`
+is the remote-call entry point. Construct one gateway with a pinned `Profile` per
+task. `select_profile` runs at task boundaries and returns an explicit fallback
+announcement. The host owns rerunning a task before workspace changes or offering
+“Retry on fallback” afterwards; this library never switches a running task.
+
+`ModelRunRef` uses the frozen tagged agent/job shape. The host supplies workspace,
+registered system source, role settings, profile identity/family and R's `Storage`.
+`room_left(role)` returns integer micro-dollar room, calls remaining today, state,
+and separate known spend and outstanding reservations. It is advisory; the SQL
+reservation performs the authoritative atomic check.
+
+## Database and admission
+
+Apply G's `0018c_model_ledger.sql` and `0021c_model_reference.sql` in the canonical
+manifest order. They add functions and a dated policy reference, no business
+tables. `config/roles.yaml` is JSON-compatible YAML. The reference migration holds
+the same role policy; each attempt records its version. A changed policy must be
+installed through a new dated migration/admin action and matched configuration.
+Configured caps may be lower than F17, never higher. Optional per-role campaign
+allowances and daily call limits are enforced in the same transaction.
+
+S's `0019` must grant the trusted host/worker roles schema usage and EXECUTE on:
+
+- `ops.reserve_model_call(jsonb)`
+- `ops.record_model_call(uuid,jsonb)`
+- `ops.model_room_left(uuid,text,text)`
+
+Helper functions stay private. No table writes or public execution are granted
+by G. Hosts must authenticate/inject the scope; these are trusted service ports,
+not public user SQL. All ledger calls require READ COMMITTED. Transaction advisory
+locks serialize campaign-wide admission across workspaces and processes.
+
+Before a remote request, a start envelope is appended to `ops.admin_action` and
+its reservation to `ops.spend_entry`. The reservation ID becomes the final
+`ops.model_call.id`; the call table remains append-only. On completion, append the
+call, settlement and full negative reservation release atomically. Missing price
+blocks the call. Incomplete usage keeps its reservation. Known partial counters
+remain nullable; `usage_known` indicates that at least one counter was observed,
+not that the complete bill can be settled. Arithmetic uses numeric intermediates
+and rounds the total charge upwards once to an integer micro-dollar.
+
+A lost worker leaves the start envelope and reservation. A replay with that
+request identity returns `unresolved_attempt`, not a second paid call. The host's
+recovery path calls `record_model_call(attempt_id, {status:"timeout", usage:null,
+retry_reason:"worker_lost"})` after confirming the worker is gone. This preserves
+the liability. Completion replay must carry the same payload; conflicting
+completion is rejected. No automatic time-based release exists. Successful
+responses reuse their registered artifact within the same workspace, role,
+profile, model, settings and input digest; reuse returns zero new cost.
+
+Per-provider session locks enforce the qualified concurrency limit across
+processes. Queue locks apply each role's concurrency setting. Batch queues leave
+one slot for interactive work; a single-slot or unverified provider cannot run
+batch work during the interactive service window. No background workers are
+created here. After idle/startup and while active, hosts call `probe_health`;
+it lists models and makes a fresh one-output-token ledger-backed request at
+most once per 60 seconds. Health failures enforce the 120-second retest delay.
+
+## Profiles, qualification and composition
+
+No rate, family, image capability or capacity is inferred from a model name.
+Before calls, install an owner-verified, dated `ops.rate_card` and supply a
+qualified/provider-documented `input_token_upper_bound`. Reserving the entire
+bound is conservative; images additionally require their own per-image bound.
+No production prices are seeded. Actual identities, role, attempt, token fields,
+nullable TTFT, latency and capability artifact hash are retained. Buffered HTTP
+cannot measure first-token latency, so it reports null. Keys are injected from
+the environment by the host; no credential files are opened.
+
+`qualify(profile, GatewayProbe(gateway, run_ref))` exercises named tools, forced
+final/route, repeated prefix, JSON, usage and mid-conversation system behavior.
+Optional bounded image, overflow, cancellation, repair, out-of-set and
+vendor-specific cases can be supplied as ledger-backed probe extensions.
+Absent cases are **null**, request failures **false**, checked observations
+**true/false**. `install_qualification` registers the exact result with R and
+rejects a mismatched profile/model/revision/family. Requalify after any identity,
+server or template change; callers must create a fresh profile at that boundary.
+The prelabel and judge gates require a known, distinct normalized model family.
+
+P's command loader can use `models.cli.COMMANDS` or `models.cli.main(argv,
+profiles=..., probes=...)`. Until the root command exists, the component runs as:
+
+```sh
+PYTHONPATH=src .venv/bin/python -m railway_engine.models qualify \
+  --profiles course,hosted --out <qualification-output-directory>
+```
+
+Without host-composed probes it writes explicit null records and exits 2. This
+is not live qualification. No endpoint credentials or provider names are guessed.
+The full ~30-call qualification campaign, including optional probes, remains a
+future authorized operational run. Production dependencies for P's lock file:
+`psycopg[binary]` and `jsonschema` (tested here with 3.3.9 and 4.26.0).
+
+## References checked
+
+Ref reported “Not enough credits”; official primary documentation was used:
+[Postgres locks](https://www.postgresql.org/docs/18/explicit-locking.html),
+[function security](https://www.postgresql.org/docs/18/sql-createfunction.html),
+[Responses](https://developers.openai.com/api/reference/resources/responses/methods/create),
+[Chat](https://developers.openai.com/api/reference/resources/chat).
