@@ -1,0 +1,7 @@
+Specification quotations, not current captures. Source: approved 17 November plan, wave-zero fixtures; M 2.4/3.6.
+AT annual passenger-km 2010=10263, 2023=14435. HU annual 2010=7653, 2014=7710; 2015-2023 missing.
+HU quarterly 2023-Q2=2607, raw flag b. National sza0016 interurban 2010=7692, 2014=7738, 2023=10403.
+EU27_2020 annual 2010 suppressed; 2011=363380.
+Contract B0106-01 is unrelated to the example project: contract_value before=103999881.54 EUR, after=106997040.09 EUR; neither a payment nor project-wide cost.
+May 2025 announcement: regular service from 2025-12-14; actual regular service reported from 2025-12-14. Excerpts only. Conditional forecast 8000 passengers/day, early use 7000/day; condition cannot be assumed satisfied.
+CEF identifier 2014-AT-TM-0003-W / 2526279: commitment 57176627 EUR; project and participant grains must not be added together.

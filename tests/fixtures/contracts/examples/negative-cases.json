@@ -1,0 +1,282 @@
+{
+  "schema_version": "railway-development-fixture-v1",
+  "name": "negative-cases",
+  "pool": "dev",
+  "course_evidence": false,
+  "truth_basis": "synthetic",
+  "source_manifest": [
+    {
+      "path": "tests/fixtures/contracts/sources/quote.html",
+      "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+      "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+      "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+      "truth_basis": "specification_quoted",
+      "original_publisher_capture": false
+    }
+  ],
+  "scope": {
+    "workspace_id": "00000000-0000-4000-8000-000000000001",
+    "conversation_id": "00000000-0000-4000-8000-000000000003",
+    "source_asof": "2026-11-15T00:00:00Z",
+    "system_asof": "2026-11-15T00:00:00Z"
+  },
+  "notes": [
+    "Contextual failures are service conformance expectations, not proof that services ran. Structural counterexamples are executed separately in contracts/examples/manifest.json."
+  ],
+  "cases": [
+    {
+      "id": "stale_scope",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [],
+        "details": {
+          "handle_workspace_id": "00000000-0000-4000-8000-0000000003e7",
+          "request_workspace_id": "00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "expected": {
+        "code": "SCOPE_MISMATCH",
+        "allowed": false
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "stale_version",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "step_append",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "handle": "x"
+          }
+        },
+        "records": [],
+        "details": {
+          "request_base_version": 1,
+          "current_head": 4
+        }
+      },
+      "expected": {
+        "code": "STALE_VERSION",
+        "retry_allowed": false
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": 4,
+        "head_after": 4,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "partial_status",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [],
+        "details": {
+          "value_status": "partial"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "INVALID_ARGUMENT"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "unsolicited_ir",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [],
+        "details": {
+          "client_supplied_ir": true
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "INVALID_ARGUMENT"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "unknown_enum",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [],
+        "details": {
+          "value_status": "final"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "INVALID_ARGUMENT"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "scope_in_model_arguments",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [],
+        "details": {
+          "model_supplied_workspace_id": "00000000-0000-4000-8000-0000000003e7"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "INVALID_ARGUMENT"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    }
+  ]
+}

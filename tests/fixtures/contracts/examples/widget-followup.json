@@ -1,0 +1,725 @@
+{
+  "schema_version": "railway-development-fixture-v1",
+  "name": "widget-followup",
+  "pool": "dev",
+  "course_evidence": false,
+  "truth_basis": "mixed_explicit",
+  "source_manifest": [
+    {
+      "path": "tests/fixtures/contracts/sources/quote.html",
+      "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+      "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+      "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+      "truth_basis": "specification_quoted",
+      "original_publisher_capture": false
+    }
+  ],
+  "scope": {
+    "workspace_id": "00000000-0000-4000-8000-000000000001",
+    "conversation_id": "00000000-0000-4000-8000-000000000003",
+    "source_asof": "2026-11-15T00:00:00Z",
+    "system_asof": "2026-11-15T00:00:00Z"
+  },
+  "notes": [
+    "The real EU base is suppressed. Only the separate synthetic complete-series case fixes the 1–5 version count.",
+    "model_calls counts live calls made by this fixture, not simulated runtime tool planning."
+  ],
+  "cases": [
+    {
+      "id": "eu_ambiguity",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "geo": "AT",
+            "period": "2010",
+            "value": "10263",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2023",
+            "value": "14435",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2010",
+            "value": "7653",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2014",
+            "value": "7710",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2015",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2016",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2017",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2018",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2019",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2020",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2021",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2022",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "decision": "ask",
+        "options": [
+          "published_aggregate",
+          "unweighted_mean"
+        ],
+        "unweighted_mean": "UNSUPPORTED_FEATURE"
+      },
+      "expected_calls": [
+        {
+          "tool": "step_rescale",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "field": null,
+            "method": "index_base",
+            "base_period": "2010",
+            "base_item": null,
+            "per": null,
+            "scale": "100"
+          }
+        }
+      ],
+      "expected_stream": [
+        "data-question",
+        "data-widget",
+        "data-answer",
+        "data-run"
+      ],
+      "state_effects": {
+        "new_versions": [
+          2
+        ],
+        "head_before": 1,
+        "head_after": 2,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "eu_suppressed_base",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "step_append",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "handle": "x"
+          }
+        },
+        "records": [
+          {
+            "geo": "EU27_2020",
+            "period": "2010",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "suppressed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "EU27_2020",
+            "period": "2011",
+            "value": "363380",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "ok": false,
+        "code": "BASE_MISSING",
+        "period": "2010",
+        "missing_reason": "suppressed",
+        "synthetic_eu_index": false
+      },
+      "expected_calls": [
+        {
+          "tool": "step_append",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "handle": "x"
+          }
+        }
+      ],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": 2,
+        "head_after": 2,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "index_preserves_missing_years",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "step_rescale",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "field": null,
+            "method": "index_base",
+            "base_period": "2010",
+            "base_item": null,
+            "per": null,
+            "scale": "100"
+          }
+        },
+        "records": [
+          {
+            "geo": "AT",
+            "period": "2010",
+            "value": "10263",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2023",
+            "value": "14435",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2010",
+            "value": "7653",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2014",
+            "value": "7710",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2015",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2016",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2017",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2018",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2019",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2020",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2021",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2022",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "missing": [
+          {
+            "geo": "HU",
+            "period": "2015",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2016",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2017",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2018",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2019",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2020",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2021",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2022",
+            "missing_reason": "not_observed"
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "missing_reason": "not_observed"
+          }
+        ],
+        "base_period": "2010"
+      },
+      "expected_calls": [
+        {
+          "tool": "step_rescale",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "field": null,
+            "method": "index_base",
+            "base_period": "2010",
+            "base_item": null,
+            "per": null,
+            "scale": "100"
+          }
+        }
+      ],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [
+          2
+        ],
+        "head_before": 1,
+        "head_after": 2,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "synthetic_versions_and_turn_undo",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "geo": "A",
+            "period": "2010",
+            "value": "10",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "A",
+            "period": "2023",
+            "value": "12",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "B",
+            "period": "2010",
+            "value": "20",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "B",
+            "period": "2023",
+            "value": "24",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "C",
+            "period": "2010",
+            "value": "30",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "C",
+            "period": "2023",
+            "value": "36",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "versions": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "operations": [
+          "create",
+          "index",
+          "append",
+          "annotation",
+          "undo_turn"
+        ],
+        "undo_reverts": [
+          2,
+          3,
+          4
+        ],
+        "restores_spec_version": 1,
+        "turn_id": "00000000-0000-4000-8000-000000000005"
+      },
+      "expected_calls": [
+        {
+          "tool": "render_widget",
+          "arguments": {
+            "handle": "x",
+            "preset": "line",
+            "title": "Annual passenger-km"
+          }
+        },
+        {
+          "tool": "step_rescale",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "field": null,
+            "method": "index_base",
+            "base_period": "2010",
+            "base_item": null,
+            "per": null,
+            "scale": "100"
+          }
+        },
+        {
+          "tool": "step_append",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "position": "auto",
+            "show": true,
+            "handle": "x"
+          }
+        },
+        {
+          "tool": "widget_annotate",
+          "arguments": {
+            "widget_id": "00000000-0000-4000-8000-000000000001",
+            "kind": "note",
+            "text": "Synthetic complete-series fixture",
+            "axis": null,
+            "value": null,
+            "value_end": null,
+            "row_id": null,
+            "status": null,
+            "evidence_ids": null
+          }
+        }
+      ],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "head_before": null,
+        "head_after": 5,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    }
+  ]
+}
