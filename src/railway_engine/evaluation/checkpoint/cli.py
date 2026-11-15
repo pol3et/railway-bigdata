@@ -29,8 +29,9 @@ def main(argv=None):
     p=sub.add_parser('bundle');p.add_argument('--selection',type=Path,required=True);p.add_argument('--assignee',required=True);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('import');p.add_argument('--return',dest='returned',type=Path,required=True)
     p=sub.add_parser('generate');p.add_argument('--corpus',type=Path,required=True);p.add_argument('--seed',type=int,default=1);p.add_argument('--out',type=Path,required=True)
-    p=sub.add_parser('run');p.add_argument('--suite',type=Path,required=True);p.add_argument('--runtime',choices=['engine'],default='engine');p.add_argument('--out',type=Path,required=True)
-    p=sub.add_parser('score');p.add_argument('--run',type=Path,required=True)
+    p=sub.add_parser('run');p.add_argument('--suite',type=Path,required=True);p.add_argument('--runtime',choices=['engine','lexical','suite'],default='engine');p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course']);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int);p.add_argument('--qualification',type=Path);p.add_argument('--deadline-s',type=float,default=45)
+    p=sub.add_parser('score');p.add_argument('--run',type=Path,required=True);p.add_argument('--judgments',type=Path)
     args=parser.parse_args(argv)
     try:
         if args.command=='import':
@@ -52,23 +53,32 @@ def main(argv=None):
             suite=load_json(args.run/'suite.json')
             # Aggregate disclosure is audited before an operator sees the result.
             with psycopg.connect(env('RAIL_EVAL_DATABASE_URL')) as db:
-                result=replay(args.run)
+                result=replay(args.run,judgments=load_json(args.judgments) if args.judgments else None)
                 from .runtime_adapter import log_report
                 log_report(db,suite,result,actor_id=env('RAIL_USER_ID'))
         else:
             suite=load_json(args.suite);validate_suite(suite)
-            if any(arm.get('config',{}).get('live',False) for arm in suite['arms']):
-                raise RuntimeError('live baseline awaits orchestrator authorization and evaluation-budget runtime configuration')
-            # Offline runs deliberately require missing provider configuration.
-            if os.environ.get('RAIL_API_DATABASE_URL'):
-                raise RuntimeError('offline run requires an environment without runtime provider configuration')
+            if args.runtime!='suite' and [a['id'] for a in suite['arms']]!=[args.runtime]:
+                raise ValueError('runtime must exactly match a single-arm suite; use --runtime suite for dispatch')
+            config=None
+            if args.live:
+                from .live import preflight
+                config=preflight(suite,profile=args.model_profile,budget=args.budget_micro_usd,run_budget=args.run_budget_micro_usd,qualification=args.qualification)
+                for arm in suite['arms']:
+                    arm.setdefault('config',{}).update(live=True,profile=config.profile,budget_micro_usd=config.budget,run_budget_micro_usd=config.run_budget,qualification_sha256=__import__('railway_engine.review',fromlist=['digest']).digest(load_json(config.qualification)))
+            else:
+                if any(arm.get('config',{}).get('live',False) for arm in suite['arms']):
+                    raise RuntimeError('live suite requires explicit --live and budgets')
+                if os.environ.get('RAIL_API_DATABASE_URL'):
+                    raise RuntimeError('offline run requires an environment without runtime provider configuration')
+                if any(a['id']!='engine' for a in suite['arms']):raise RuntimeError('lexical requires explicit live composition')
             from .runtime_adapter import EngineStore,run_turn,log_report
             with ExitStack() as stack:
                 api=stack.enter_context(psycopg.connect(env('RAIL_EVAL_API_DATABASE_URL'),autocommit=True))
                 ev=stack.enter_context(psycopg.connect(env('RAIL_EVAL_DATABASE_URL'),autocommit=True))
                 evidence=stack.enter_context(psycopg.connect(env('RAIL_EVAL_EVIDENCE_DATABASE_URL'),autocommit=True))
                 store=EngineStore(args.out,api_db=api,eval_db=ev,evidence_db=evidence,actor_id=env('RAIL_USER_ID'),workspace_id=env('RAIL_WORKSPACE_ID'))
-                asyncio.run(run_suite(suite,runtime=run_turn,store=store,deadline_s=45))
+                asyncio.run(run_suite(suite,store=store,deadline_s=args.deadline_s,**({'arm_factory':config.arm_factory} if config else {'runtime':run_turn})))
                 result=replay(store.directory);log_report(ev,suite,result,actor_id=env('RAIL_USER_ID'))
                 result=dict(directory=str(store.directory),scheduled=result['scheduled'],complete=result['complete'])
         print(json.dumps(result,ensure_ascii=False))

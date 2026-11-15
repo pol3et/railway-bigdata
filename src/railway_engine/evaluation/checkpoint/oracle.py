@@ -59,3 +59,58 @@ def generate(corpus, *, seed=1):
         if candidates:sample.append(rng.choice(candidates))
     return dict(schema_version='railway-oracle-proposals-v1',seed=seed,oracle_revision=REVISION,
         proposals=proposals,review_sample=sample,sample_status='pending')
+
+
+class WidgetOracle:
+    """Independent proposal model; values are exact fractions, never production outputs."""
+    def __init__(self,cells):
+        from copy import deepcopy
+        if not cells:raise ValueError('empty series')
+        self._validate(cells)
+        self.history=[dict(cells=deepcopy(cells),base_period=None,estimate_keys=[])]
+        self.version=1
+
+    @staticmethod
+    def _validate(cells):
+        keys=[(c['series'],c['period']) for c in cells]
+        if len(keys)!=len(set(keys)):raise ValueError('duplicate series period')
+        for c in cells:
+            if c['value'] is not None:
+                if not isinstance(c['value'],str):raise ValueError('exact decimal strings required')
+                Fraction(c['value'])
+
+    @property
+    def state(self):
+        from copy import deepcopy
+        return deepcopy(self.history[-1])
+
+    def apply(self,operation,*,base_version,**params):
+        from copy import deepcopy
+        if base_version!=self.version:return dict(ok=False,code='STALE_VERSION')
+        state=self.state
+        if operation=='undo':
+            if self.version<2:return dict(ok=False,code='NO_UNDO')
+            state=deepcopy(self.history[-2])
+        elif operation=='annotate':
+            state['estimate_keys']=[[c['series'],c['period']] for c in state['cells'] if c['status'] in ('estimated_publisher','estimated_chart_read')]
+        elif operation in ('append','rescale'):
+            cells=deepcopy(params['cells']) if operation=='append' else state['cells']
+            self._validate(cells)
+            if operation=='append' and {(c['series'],c['period']) for c in cells}&{(c['series'],c['period']) for c in state['cells']}:
+                return dict(ok=False,code='DUPLICATE_KEYS')
+            base=params.get('base_period') if operation=='rescale' else state['base_period']
+            if base is not None:
+                bases={c['series']:c for c in cells if c['period']==base}
+                for series in {c['series'] for c in cells}:
+                    c=bases.get(series)
+                    if c is None or c['value'] is None or c['status'] in ('suppressed','not_observed','not_applicable','incomplete_period'):
+                        return dict(ok=False,code='BASE_MISSING')
+                    if Fraction(c['value'])==0:return dict(ok=False,code='BASE_ZERO')
+                denominators={series:Fraction(c['value']) for series,c in bases.items()}
+                for c in cells:
+                    if c['value'] is not None:c['value']=decimal(Fraction(c['value'])/denominators[c['series']]*100)
+            state['cells']=state['cells']+cells if operation=='append' else cells
+            state['base_period']=base
+        else:return dict(ok=False,code='UNSUPPORTED_OPERATION')
+        self.history.append(state);self.version+=1
+        return dict(ok=True,version=self.version,state=self.state,origin='generated',human_confirmed=False,oracle_revision='widget-fraction/1')

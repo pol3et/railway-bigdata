@@ -1,6 +1,8 @@
 """Real database/MCP/model ports, with one cancellation/deadline per turn."""
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from types import MappingProxyType
 from datetime import UTC, datetime, timedelta
 import json
 import os
@@ -24,6 +26,19 @@ from railway_engine.models.settings import profile_from_environment, budget_limi
 ROOT=Path(__file__).resolve().parents[4]
 
 
+@dataclass(frozen=True)
+class ModelOptions:
+    profile_name: str
+    qualification_path: Path
+    budget_limits: dict
+    request_namespace: str
+
+    def __post_init__(self):
+        if self.profile_name not in ('hosted','course') or not self.request_namespace:
+            raise ValueError('explicit model profile and request namespace required')
+        object.__setattr__(self,'budget_limits',MappingProxyType(dict(self.budget_limits)))
+
+
 class TurnFailure(RuntimeError):
     def __init__(self, code, message, retryable=False):
         self.code,self.retryable=code,retryable
@@ -31,11 +46,12 @@ class TurnFailure(RuntimeError):
 
 
 class Ports:
-    def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline):
+    def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline, model_options=None):
         self.api,self.evidence,self.workspace,self.gateway=api,evidence,workspace,gateway
         self.evidence_url,self.workspace_url=evidence_url,workspace_url
         self.cancel,self.deadline=cancel,deadline
         self.expires_at=(datetime.now(UTC)+timedelta(seconds=max(0,deadline-time.monotonic()))).isoformat()
+        self.model_options=model_options
         self.manifest_handle=None
         self.manifest=None
 
@@ -69,7 +85,8 @@ class Ports:
         try:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
-                reuse=False,deadline=self.deadline-6,cancel=self.cancel)
+                reuse=False,deadline=self.deadline-6,cancel=self.cancel,
+                **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.") from exc
         except Exception as exc:
@@ -120,20 +137,24 @@ class Ports:
 
 
 @asynccontextmanager
-async def open_ports(context, cancel, deadline):
+async def open_ports(context, cancel, deadline, model_options=None):
     names=("RAIL_API_DATABASE_URL","RAIL_EVIDENCE_DATABASE_URL","RAIL_WORKSPACE_DATABASE_URL", "RAIL_MODEL_SOURCE_ID", "RAIL_RAW_ROOT")
     missing=[name for name in names if not os.environ.get(name)]
     if missing:
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
     settings=load_settings()
-    profile_name="course" if os.environ.get("RAIL_COURSE_API_KEY") else "hosted"
+    profile_name=model_options.profile_name if model_options else ("course" if os.environ.get("RAIL_COURSE_API_KEY") else "hosted")
     config=settings.data["profiles"][profile_name]
     # Qualification is explicit public evidence, never guessed from credentials.
-    qualification=Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
+    qualification=model_options.qualification_path if model_options else Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
     if not qualification.is_file():
         raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
     record=json.loads(qualification.read_text())
-    profile=profile_from_environment(profile_name,settings=settings,record=record)
+    environment=dict(os.environ)
+    if model_options and profile_name=='hosted':
+        for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):environment.pop(key,None)
+        if not environment.get('RAIL_HOSTED_ENV_FILE'):raise TurnFailure('CONFIGURATION_MISSING','RAIL_HOSTED_ENV_FILE is required')
+    profile=profile_from_environment(profile_name,settings=settings,record=record,environ=environment)
     if record.get("model_id")!=profile.model_id or record.get('reasoning_effort')!=profile.reasoning_effort or not all(record.get("outcomes",{}).get(k) is True for k in ("tool_calling","named_tool_choice")):
         raise TurnFailure("MODEL_UNQUALIFIED","The qualification does not match the configured model.")
     options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
@@ -145,7 +166,7 @@ async def open_ports(context, cancel, deadline):
                 raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
         gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
-            budget_limits=budget_limits_from_environment())
+            budget_limits=dict(model_options.budget_limits) if model_options else budget_limits_from_environment())
         gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
-            workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline)
+            workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline,model_options=model_options)

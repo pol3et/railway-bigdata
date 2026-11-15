@@ -3,6 +3,7 @@ import asyncio
 from copy import deepcopy
 from contextlib import asynccontextmanager
 from .types import TrialIdentity
+from .reset import ResetUnsupported
 from datetime import UTC, datetime
 import json
 import os
@@ -32,6 +33,7 @@ class Journal:
         self.directory=self.root/(datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')+'-'+uuid4().hex[:8])
         self.directory.mkdir(mode=0o700)
         atomic(self.directory/'suite.json',suite);atomic(self.directory/'schedule.json',schedule)
+        atomic(self.directory/'implementation.json',{name:digest(Path(__file__).with_name(name+'.py').read_text()) for name in ('runner','runtime_adapter','scorer','bound_targets','effects','reset')})
     def append(self,name,row):
         with (self.directory/name).open('a') as f:
             f.write(canonical(row)+'\n');f.flush();os.fsync(f.fileno())
@@ -100,6 +102,7 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
                 if reason=='TIMEOUT':row['outcome']='timed_out'
                 if reason=='UNSUPPORTED_FEATURE':row['outcome']='unsupported'
                 if reason=='USAGE_UNKNOWN':row['outcome']='unresolved'
+        except ResetUnsupported:row.update(outcome='unsupported',reason='RESET_UNSUPPORTED')
         except TimeoutError:cancel.set();row.update(outcome='timed_out',reason='absolute deadline expired')
         except asyncio.CancelledError:cancel.set();cancelled=True;stopped=True;row.update(outcome='cancelled',reason='host cancellation')
         except Exception as exc:cancel.set();row.update(outcome='failed',reason=type(exc).__name__)
@@ -141,10 +144,21 @@ class ReplayResolver:
     def evidence(self,ident):return self.row.get('resolved_evidence',{}).get(ident)
     def quote(self,ref):return self.row.get('resolved_quotes',{}).get(canonical(ref))
 
-def replay(directory):
+def replay(directory, *, judgments=None):
     directory=Path(directory);suite=load_json(directory/'suite.json');rows=recover(directory)
     validate_suite(suite)
     cases={c['case_id']:c for c in suite['cases']}
-    scores=[score_case(cases[r['case_id']],r,resolver=ReplayResolver(r),judgments=r.get('judgments',{})) for r in rows]
+    labels={};indexed={r['run_id']:r for r in rows}
+    for label in judgments or []:
+        required={'run_id','case_version','answer_sha256','rubric_sha256','reviewer_id','semantic','support','refusal'}
+        if set(label)!=required or not isinstance(label['reviewer_id'],str) or not label['reviewer_id'].strip():raise ValueError('judgment attribution missing')
+        if label['run_id'] in labels or label['run_id'] not in indexed:raise ValueError('duplicate or unknown judgment run')
+        row=indexed[label['run_id']];case=cases[row['case_id']]
+        rubric=digest({k:case[k] for k in ('semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')})
+        if label['case_version']!=case['case_version'] or label['answer_sha256']!=digest(row.get('answer')) or label['rubric_sha256']!=rubric:
+            raise ValueError('stale judgment identity')
+        if any(label[k] is not None and type(label[k]) is not bool for k in ('semantic','support','refusal')):raise ValueError('invalid judgment label')
+        labels[label['run_id']]=label
+    scores=[score_case(cases[r['case_id']],r,resolver=ReplayResolver(r),judgments=labels.get(r['run_id'],{})) for r in rows]
     report=aggregate(scores);atomic(directory/'scores.json',report)
     return report

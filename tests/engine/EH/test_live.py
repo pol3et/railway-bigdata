@@ -1,0 +1,95 @@
+"""Explicit live admission. Opt-in smoke fails on absent prerequisites."""
+import asyncio
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+from test_runner import suite
+
+
+def configuration(tmp_path):
+    record=dict(profile='hosted',model_id='gpt-6-luna',reasoning_effort='low',model_revision=None,
+        outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1))
+    path=tmp_path/'qualification.json';path.write_text(json.dumps(record))
+    env={name:'postgresql://role@localhost/rail_eval_fixture' for name in ('RAIL_EVAL_API_DATABASE_URL','RAIL_EVAL_EVIDENCE_DATABASE_URL','RAIL_EVAL_DATABASE_URL','RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')}
+    env.update(RAIL_HOSTED_ENV_FILE='/owner-provisioned/not-read-by-preflight',RAIL_MODEL_SOURCE_ID='source',RAIL_RAW_ROOT='/external/raw',RAIL_EVIDENCE_URL='http://evidence:8001',RAIL_WORKSPACE_URL='http://workspace:8002',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low')
+    return path,env
+
+@pytest.mark.parametrize('total,run',[(0,1),(200001,1),(200000,200001),(None,1000),(-1,-1)])
+def test_live_budget_never_defaults_or_exceeds_lane_cap(truth,tmp_path,total,run):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path)
+    with pytest.raises(ValueError,match='budget'):preflight(suite(truth),profile='hosted',budget=total,run_budget=run,qualification=path,environ=env)
+
+
+def test_explicit_options_no_process_mutation(truth,tmp_path):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path);env['RAIL_COURSE_MODEL']='unselected'
+    before=dict(os.environ)
+    config=preflight(suite(truth),profile='hosted',budget=200000,run_budget=20000,qualification=path,environ=env)
+    options=config.options_for(dict(experiment_id='x',case_id='c',case_version=1,arm='engine',repeat=1))
+    assert options.profile_name=='hosted' and options.budget_limits['scope_cap_micro_usd']==200000
+    assert options.request_namespace!=config.options_for(dict(experiment_id='x',case_id='c',case_version=1,arm='engine',repeat=2)).request_namespace
+    assert dict(os.environ)==before
+    with pytest.raises(TypeError):options.budget_limits['scope_cap_micro_usd']=999999
+
+
+@pytest.mark.parametrize('name',['RAIL_HOSTED_ENV_FILE','RAIL_EVIDENCE_URL','RAIL_MODEL_SOURCE_ID'])
+def test_missing_live_configuration_refuses_before_call(truth,tmp_path,name):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path);env.pop(name)
+    with pytest.raises(RuntimeError):preflight(suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
+
+
+def test_production_or_crossed_database_refused(truth,tmp_path):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path);env['RAIL_WORKSPACE_DATABASE_URL']='postgresql://role@localhost/production'
+    with pytest.raises(ValueError,match='database'):preflight(suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
+
+
+def test_wrong_qualification_refused(truth,tmp_path):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path);d=json.loads(path.read_text());d['model_id']='other';path.write_text(json.dumps(d))
+    with pytest.raises(RuntimeError,match='qualification'):preflight(suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
+
+
+def test_runtime_includes_trial_identity_in_gateway_prompt():
+    from railway_engine.runtime.loop.ports import ModelOptions, Ports
+    import time
+    captured=[]
+    class Gateway:
+        def complete(self,*args,**kwargs):captured.append(kwargs);return {}
+    options=ModelOptions('hosted',Path('/public/qualification'),{'budget_scope':'test','scope_cap_micro_usd':1000,'run_cap_micro_usd':1000},'trial-digest')
+    ports=Ports(None,None,None,Gateway(),evidence_url='',workspace_url='',cancel=asyncio.Event(),deadline=time.monotonic()+20,model_options=options)
+    asyncio.run(ports.complete([],[],{'agent_run_id':'run'},1))
+    assert 'trial-digest' in captured[0]['prompt_version']
+    assert captured[0]['reuse'] is False
+
+
+@pytest.mark.skipif(os.environ.get('RAIL_EVAL_LIVE')!='1',reason='explicit live opt-in required')
+def test_authorized_live_smoke():
+    required=['RAIL_EVAL_RETURN','RAIL_EVAL_SUITE','RAIL_EVAL_BUDGET_MICRO_USD','RAIL_EVAL_RUN_BUDGET_MICRO_USD','RAIL_MODEL_QUALIFICATION','RAIL_HOSTED_ENV_FILE']
+    missing=[k for k in required if not os.environ.get(k)]
+    assert not missing,'Missing authorized live prerequisites: '+', '.join(missing)
+    from railway_engine.evaluation.checkpoint.cli import main
+    from railway_engine.evaluation.checkpoint.contracts import load_json
+    s=load_json(Path(os.environ['RAIL_EVAL_SUITE']))
+    assert len(s['cases'])==2 and s['repeats']==1, 'one two-exposed-case smoke only'
+    assert all(c['set_role'] in ('development','promotion_check') and c['human_confirmed'] for c in s['cases'])
+    assert main(['import','--return',os.environ['RAIL_EVAL_RETURN']])==0
+    assert main(['run','--suite',os.environ['RAIL_EVAL_SUITE'],'--runtime','suite','--live','--model-profile','hosted','--budget-micro-usd',os.environ['RAIL_EVAL_BUDGET_MICRO_USD'],'--run-budget-micro-usd',os.environ['RAIL_EVAL_RUN_BUDGET_MICRO_USD'],'--qualification',os.environ['RAIL_MODEL_QUALIFICATION'],'--out','output/checkpoint/eval-close'])==0
+
+
+def test_cli_live_reaches_preflight_without_reading_keys(truth,tmp_path,monkeypatch):
+    from railway_engine.evaluation.checkpoint.cli import main
+    path=tmp_path/'suite.json';path.write_text(json.dumps(suite(truth)))
+    for name in ('RAIL_MODEL_SOURCE_ID','RAIL_HOSTED_ENV_FILE'):monkeypatch.delenv(name,raising=False)
+    assert main(['run','--suite',str(path),'--runtime','suite','--live','--model-profile','hosted','--budget-micro-usd','200000','--run-budget-micro-usd','10000','--qualification',str(tmp_path/'missing'),'--out',str(tmp_path/'out')])==78
+
+
+def test_cli_single_arm_never_silently_filters(truth,tmp_path):
+    from railway_engine.evaluation.checkpoint.cli import main
+    s=suite(truth);s['arms'].append(dict(id='lexical',config={'live':False},model='synthetic'))
+    path=tmp_path/'suite.json';path.write_text(json.dumps(s))
+    assert main(['run','--suite',str(path),'--runtime','engine','--out',str(tmp_path/'out')])==2
