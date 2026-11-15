@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "recipe_revision",
+    "original_batch",
+    "captures",
+    "datasets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "recipe_revision": {
+      "const": "retained-statistics/1"
+    },
+    "original_batch": {
+      "type": "object"
+    },
+    "captures": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_key",
+          "source_id",
+          "url",
+          "params",
+          "sha256",
+          "byte_count",
+          "role"
+        ],
+        "properties": {
+          "item_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "params": {
+            "type": "object"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "byte_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "role": {
+            "enum": [
+              "data",
+              "structure",
+              "catalogue"
+            ]
+          }
+        }
+      }
+    },
+    "datasets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rail_pa_total",
+        "rail_pa_quartal",
+        "sza0016"
+      ],
+      "properties": {
+        "rail_pa_total": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "data",
+            "structure",
+            "catalogue"
+          ],
+          "properties": {
+            "data": {
+              "type": "string",
+              "minLength": 1
+            },
+            "structure": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "catalogue": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "rail_pa_quartal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "data",
+            "structure",
+            "catalogue"
+          ],
+          "properties": {
+            "data": {
+              "type": "string",
+              "minLength": 1
+            },
+            "structure": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "catalogue": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "sza0016": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "data",
+            "structure",
+            "catalogue"
+          ],
+          "properties": {
+            "data": {
+              "type": "string",
+              "minLength": 1
+            },
+            "structure": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "catalogue": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -28,47 +28,41 @@ web dependencies and AI SDK protocol version 6 are pinned in `web/package-lock.j
 
 ## Starting the configured laptop
 
-With the T9 drive mounted and dependencies installed, start the answer path:
+With the T9 drive mounted and dependencies installed, select verified runtime and
+web image references through `RAIL_RUNTIME_IMAGE` and `RAIL_WEB_IMAGE`, then run:
 
 ```sh
-./scripts/dev
+RAIL_MODEL_PROFILE=scripted ./scripts/dev
 ```
 
-Open http://localhost:3000. Startup selects database, migrations, the evidence and
-workspace tool servers, API and web. It imports the retained statistics through the
-i-w4 loader, verifies their hashes and accepts the reference catalogue once. It
-uses the original T9 raw root, without another capture copy or network collection.
-Workers and the reaper remain excluded until their health command exists.
-
-For the isolated browser lane, the tested command is:
-
-```sh
-COMPOSE_PROJECT_NAME=b-xweb RAIL_POSTGRES_PORT=55457 RAIL_WEB_PORT=3457 RAIL_RUNTIME=engine ./scripts/dev
-```
+Open http://localhost:3000. Startup uses tracked bootstrap code and the packaged
+six-capture manifest. It verifies the retained originals on the external raw store,
+publishes through `acq_writer`, and audits catalogue acceptance. Repeating startup
+reuses the captures and readings. No network collection or extra raw copy is made.
+The default path starts the database, evidence/workspace services, API and web;
+worker startup remains a separate `--full` operation.
 
 Ask: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014;
-show both series and each country's change.” This returns one line chart with its
-calculated summary and bound period changes. The country gap is visual.
+show both series and each country's change.” The smoke mode runs the real
+statistics/tool path with a synthetic provider and displays “Scripted model · no
+real model call”. It is not live model qualification.
 
+For a live profile, explicitly select `RAIL_MODEL_PROFILE=hosted` or `course`.
+Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
+`RAIL_COURSE_ENV_FILE`), `RAIL_MODEL_RATE_CARD`, and all three budget variables:
+`RAIL_MODEL_BUDGET_SCOPE`, `RAIL_MODEL_SCOPE_CAP_MICRO_USD`, and
+`RAIL_MODEL_RUN_CAP_MICRO_USD`. Startup preserves these caps. Hosted defaults are
+`gpt-6-luna` with low reasoning effort. The course file must supply its endpoint,
+model, key and configured input bound. After owner setup, selecting a profile with its matching rate card and running
+startup qualifies it inside the API container. Automatic rate-card routing for a
+one-variable switch remains a design decision.
+There is no automatic fallback or retry after an unresolved provider attempt.
+
+The launcher never reads model key files. Only the selected consuming process
+loads one, through a read-only mount. No repository environment file is discovered.
 Unset local database credentials are generated once into
-`~/.local/state/railway-engine/dev-db.env` with mode 600; explicitly set variables
-win. Runtime logins are non-superuser. For a live model, pass the owner-managed file through the shared loader:
+`~/.local/state/railway-engine/dev-db.env` with mode 600; explicit values win.
+Runtime logins are non-superuser. Only database and web ports bind loopback.
 
-```sh
-RAIL_HOSTED_ENV_FILE=<home>/orca/workspaces/railway-bigdata/main/local.env ./scripts/dev
-```
-
-The file is mounted read-only into the API container; the shared model settings
-loader consumes it there. The launcher uses the public defaults in
-`infra/config/hosted.dev.env.example`: `gpt-6-luna`, low reasoning effort. It installs
-the reviewed rate card and performs or reuses ledgered qualification. Qualification
-and turns share the `b-xweb-live` budget scope, capped at $0.30. Without hosted
-configuration, the engine uses RL's scripted provider and the browser visibly says
-“Scripted model · no real model call”. No repository `.env`
-is discovered. Only database and web ports are published on loopback.
-
-`RAIL_RUNTIME=scripted` selects the deterministic ST runtime; `engine` imports
-`railway_engine.runtime.loop.run_turn`. Reports, edits, undo and general document
-viewers remain outside this first path. See
-[src/railway_engine/api/stream/README.md](src/railway_engine/api/stream/README.md)
-for endpoints, replay, checks, data overrides and cleanup.
+See [the configuration runbook](infra/config/README.md#portable-browser-bootstrap)
+for owner setup, qualification limits, data overrides and lane cleanup.
