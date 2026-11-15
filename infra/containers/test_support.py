@@ -20,7 +20,15 @@ def migrated_test_database(owners, default_url):
     with psycopg.connect(base, autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
         try:
-            migrate(ROOT, url, owners=owners)
+            # Roles are cluster-wide. The runner's lock in each isolated test
+            # database cannot serialize CREATE/ALTER ROLE across databases.
+            # Coordinate only setup on the shared base connection; release it
+            # before yielding so independent test bodies still run concurrently.
+            admin.execute("SELECT pg_advisory_lock(727018002)")
+            try:
+                migrate(ROOT, url, owners=owners)
+            finally:
+                admin.execute("SELECT pg_advisory_unlock(727018002)")
             yield url
         finally:
             admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))

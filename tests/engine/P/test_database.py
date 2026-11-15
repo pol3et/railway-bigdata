@@ -50,6 +50,33 @@ def test_extension_probe_records_builtin_fallback(database):
     assert result["keyword_engine"] == "builtin"
 
 
+def test_shared_server_migrates_separate_databases_and_runs_bodies_concurrently(database):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from infra.containers.test_support import migrated_test_database
+
+    barrier = Barrier(2)
+    owners = {"DA", "DB", "DC", "T", "S", "G", "R", "J"}
+
+    def run(value):
+        with migrated_test_database(owners, database) as url:
+            with psycopg.connect(url, autocommit=True) as db:
+                name = db.execute('SELECT current_database()').fetchone()[0]
+                db.execute('CREATE TABLE public.parallel_probe(value integer)')
+                db.execute('INSERT INTO public.parallel_probe VALUES (%s)', (value,))
+                # Both bodies must be active: a setup lock held across yield
+                # would deadlock here instead of allowing independent tests.
+                barrier.wait(timeout=15)
+                assert db.execute('SELECT value FROM public.parallel_probe').fetchall() == [(value,)]
+                return name
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        names = list(pool.map(run, [1, 2]))
+    assert len(set(names)) == 2
+    with psycopg.connect(os.environ['RAIL_TEST_DATABASE_URL']) as admin:
+        assert admin.execute('SELECT datname FROM pg_database WHERE datname=ANY(%s)', (names,)).fetchall() == []
+
+
 def test_migrations_run_manifest_order_and_are_idempotent(tmp_path, database):
     fixture_migrations(tmp_path)
     ops = platform()
