@@ -37,7 +37,7 @@ def guard(db, context, expires_at):
     db.execute("SELECT conv.guard_run(%s,%s)", (Jsonb(context), expires_at))
 
 
-def freeze(db, context, *, expires_at):
+def freeze(db, context, *, expires_at, cancel=None):
     """Caller supplies a connection with no open transaction; commits before G."""
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
@@ -60,9 +60,12 @@ def freeze(db, context, *, expires_at):
             source_time_basis="captured", engine_version="live-manifest/1", status="success",
             output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
             render_tables={"manifest": manifest})
-        return ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
+        handle=ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
             output_column="*", input_record_id=str(r["record_id"]), role="value", step_id=None, decision_id=None)
             for r in rows])["handle"]
+        if cancel is not None and cancel.is_set():
+            raise TimeoutError('Snapshot cancelled')
+        return handle
 
 
 def load(db, context, handle):

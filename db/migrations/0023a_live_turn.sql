@@ -113,3 +113,27 @@ GRANT EXECUTE ON FUNCTION raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) TO
 GRANT USAGE ON SCHEMA raw TO rail_agent_writer;
 GRANT EXECUTE ON FUNCTION raw.model_artifact(text),raw.storage_lock(text),raw.storage_write_lock(text) TO rail_agent_writer;
 RESET ROLE;
+-- CLI hosts admit one turn under the conversation lock. ST owns its own host.
+SET ROLE data_owner;
+CREATE FUNCTION conv.cli_admit(c jsonb, message jsonb, request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE old conv.agent_run; m jsonb; r jsonb;
+BEGIN
+ PERFORM serve._context(c-'agent_run_id'-'tool_call_id');
+ PERFORM 1 FROM conv.conversation WHERE id=(c->>'conversation_id')::uuid
+ AND workspace_id=(c->>'workspace_id')::uuid AND created_by=(c->>'user_id')::uuid FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'conversation owner required' USING ERRCODE='42501'; END IF;
+ m:=conv.append_user_message(c||jsonb_build_object('agent_run_id',null,'tool_call_id',null),message);
+ SELECT * INTO old FROM conv.agent_run WHERE conversation_id=(c->>'conversation_id')::uuid AND client_request_id=request_id;
+ IF old.id IS NOT NULL THEN RETURN jsonb_build_object('run',to_jsonb(old),'message',m,'seen',true); END IF;
+ IF EXISTS(SELECT FROM conv.agent_run WHERE conversation_id=(c->>'conversation_id')::uuid AND status='running') THEN
+  RAISE EXCEPTION 'one active turn per conversation' USING ERRCODE='55000';
+ END IF;
+ r:=conv.start_run(c,jsonb_build_object('trigger_message_id',m->'id','client_request_id',request_id,
+ 'model_profile','configured','prompt_profile','evidence','budget_profile','standard',
+ 'prompt_manifest_version','1','runtime_version','live-turn/1'));
+ RETURN jsonb_build_object('run',r,'message',m,'seen',false);
+END $$;
+REVOKE ALL ON FUNCTION conv.cli_admit(jsonb,jsonb,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION conv.cli_admit(jsonb,jsonb,text) TO rail_agent_writer;
+RESET ROLE;
