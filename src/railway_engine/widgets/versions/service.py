@@ -1,0 +1,687 @@
+"""Atomic widget calls, replayable versions and explanations over merged S/V."""
+
+from copy import deepcopy
+from datetime import datetime
+from uuid import NAMESPACE_URL, uuid5
+
+import psycopg
+
+from railway_engine.calculations import CalculationError, Executor, result_hashes
+from railway_engine.db.serving import ServingStore
+
+from . import edits
+from .patches import apply_patches, diff, digest, item_changes, spec_hash, validate
+from .projection import project
+from .storage import (
+    find_render,
+    load_source,
+    project_lineage,
+    read_complete,
+    source_metadata,
+    utc,
+)
+
+TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
+
+
+class WidgetVersions:
+    """One connection with S's step-runner and widget-writer privileges.
+
+    Each mutation uses a transaction/savepoint. The caller owns any surrounding
+    transaction and must commit before transmitting events. No source network I/O.
+    """
+
+    def __init__(self, connection):
+        self.connection = connection
+        self.store = ServingStore(connection)
+        self.executor = Executor(connection)
+
+    def _safe(self, action):
+        try:
+            with self.connection.transaction():
+                return action()
+        except CalculationError as exc:
+            return exc.as_dict()
+        except psycopg.errors.InsufficientPrivilege:
+            return CalculationError(
+                "SCOPE_MISMATCH", "Workspace, conversation or handle scope refused."
+            ).as_dict()
+        except psycopg.errors.SerializationFailure:
+            return CalculationError(
+                "STALE_VERSION", "The widget changed; re-read its head and retry."
+            ).as_dict()
+        except psycopg.errors.InvalidParameterValue:
+            return CalculationError(
+                "INVALID_ARGUMENT",
+                "Stored request identity or writer arguments differ.",
+            ).as_dict()
+
+    def _context(self, context, *, mutation=False, mode=None):
+        validate("schema/request-context.schema.json", context)
+        if not context["user_id"] or not context["conversation_id"]:
+            raise CalculationError(
+                "INVALID_ARGUMENT", "A user and conversation are required."
+            )
+        if mutation and (not context["source_asof"] or not context["system_asof"]):
+            raise CalculationError(
+                "INVALID_ARGUMENT", "The host must freeze both task clocks."
+            )
+        if mode == "chat":
+            if (
+                context["origin"] != "chat"
+                or not context["agent_run_id"]
+                or not context["tool_call_id"]
+                or not context["task_id"]
+                or context["turn_id"] != context["task_id"]
+            ):
+                raise CalculationError(
+                    "INVALID_ARGUMENT",
+                    "Chat edits require a call and the same task/turn identity.",
+                )
+        elif mode in ("control", "undo"):
+            if context["origin"] != mode or any(
+                context[k] is not None
+                for k in ("turn_id", "task_id", "tool_call_id", "agent_run_id")
+            ):
+                raise CalculationError(
+                    "INVALID_ARGUMENT", "Direct actions have no chat run, call or turn."
+                )
+        elif mode == "render":
+            if context["origin"] == "chat":
+                self._context(context, mutation=True, mode="chat")
+            elif context["origin"] != "template" or any(
+                context[k] is not None
+                for k in ("turn_id", "task_id", "tool_call_id", "agent_run_id")
+            ):
+                raise CalculationError(
+                    "INVALID_ARGUMENT",
+                    "Creation requires a chat call or a direct template action.",
+                )
+        return deepcopy(context)
+
+    def _lock(self, context, key):
+        # Transaction lock is also used on creation, before a widget ID exists.
+        identity = digest([context["workspace_id"], context["conversation_id"], key])
+        self.connection.execute(
+            "SELECT pg_advisory_xact_lock(%s)", (int(identity[:16], 16) - (1 << 63),)
+        )
+
+    def _edit_id(self, context):
+        return str(
+            uuid5(
+                NAMESPACE_URL,
+                "railway-widget:"
+                + digest(
+                    [
+                        context["workspace_id"],
+                        context["conversation_id"],
+                        context["idempotency_key"],
+                    ]
+                ),
+            )
+        )
+
+    def _request(self, tool, args, context):
+        return {"tool": tool, "arguments": deepcopy(args), "context": deepcopy(context)}
+
+    def call(self, tool, arguments, context):
+        def action():
+            if tool not in TOOLS:
+                raise CalculationError(
+                    "UNSUPPORTED_FEATURE",
+                    "This widget tool is deferred.",
+                    allowed_values=TOOLS,
+                )
+            validate(
+                "tools/" + tool + ".host.schema.json",
+                {"arguments": arguments, "context": context},
+            )
+            ctx = self._context(
+                context,
+                mutation=True,
+                mode="render" if tool == "render_widget" else "chat",
+            )
+            request = self._request(tool, arguments, ctx)
+            if tool == "render_widget":
+                return self._create(arguments, ctx, request)
+            return self._edit(tool, arguments, ctx, request)
+
+        return self._safe(action)
+
+    def control(self, context, widget_id, *, kind, preset, base_period):
+        def action():
+            args = {
+                "widget_id": widget_id,
+                "kind": kind,
+                "preset": preset,
+                "base_period": base_period,
+            }
+            validate(
+                "schema/widget.schema.json#/$defs/ControlEdit",
+                dict(args, context=context),
+            )
+            ctx = self._context(context, mutation=True, mode="control")
+            return self._edit("control", args, ctx, self._request("control", args, ctx))
+
+        return self._safe(action)
+
+    def undo(self, context, widget_id, scope="turn"):
+        def action():
+            validate(
+                "schema/widget.schema.json#/$defs/Undo",
+                {"widget_id": widget_id, "scope": scope, "context": context},
+            )
+            ctx = self._context(context, mutation=True, mode="undo")
+            args = {"widget_id": widget_id, "scope": scope}
+            return self._edit("undo", args, ctx, self._request("undo", args, ctx))
+
+        return self._safe(action)
+
+    def _history(self, ctx, wid):
+        head = self.store.read_widget(ctx, wid)
+        return [
+            self.store.read_widget(ctx, wid, n) for n in range(1, head["version"])
+        ] + [head]
+
+    def _retry(self, ctx, history, request):
+        for saved in reversed(history):
+            if saved["edit_id"] == self._edit_id(ctx) or (
+                ctx["tool_call_id"] is not None
+                and saved["call_id"] == ctx["tool_call_id"]
+            ):
+                result = read_complete(
+                    self.store, ctx, saved["spec"]["provenance"]["lineage_root"]
+                )
+                if result["normalised_args"] != request:
+                    raise CalculationError(
+                        "INVALID_ARGUMENT",
+                        "Idempotency identity was reused for a different request.",
+                    )
+                return self._response(ctx, saved, result, history)
+        return None
+
+    def _resolved(self, ctx, spec):
+        resolved = {}
+        for descriptor in spec["sources"]:
+            source = load_source(
+                self.store, ctx, descriptor["handle"], descriptor["id"]
+            )
+            if source.descriptor["snapshot_hash"] != descriptor["snapshot_hash"]:
+                raise CalculationError(
+                    "INVALID_ARGUMENT", "An immutable source snapshot changed."
+                )
+            resolved[descriptor["id"]] = source
+        return resolved
+
+    def _create(self, args, ctx, request):
+        if ctx["base_version"] not in (None, 0):
+            raise CalculationError("INVALID_ARGUMENT", "Creation has no base version.")
+        self._lock(ctx, "create:" + ctx["idempotency_key"])
+        source = load_source(self.store, ctx, args["handle"], "source")
+        resolved = {"source": source}
+        spec = {
+            "schema_version": 2,
+            "id": None,
+            "version": 1,
+            "parent_version": None,
+            "title": args["title"] or "Widget",
+            "sources": [source.descriptor],
+            "steps": [],
+            "params": [],
+            "controls": [],
+            "annotations": [],
+            "interactions": [],
+            "layout_hints": {
+                "min_cols": 2,
+                "min_rows": 2,
+                "pref_cols": 6,
+                "pref_rows": 4,
+                "aspect": None,
+                "compact_preset": None,
+                "compact_below_cols": None,
+            },
+        }
+        execution = edits.execute(self.executor, spec, resolved)
+        spec["view"] = project(args["preset"], execution, source.source)
+        probe = self._result_payload(ctx, request, execution, resolved, None)
+        existing = find_render(self.store, ctx, probe, project_lineage(execution))
+        if existing:
+            stored = read_complete(self.store, ctx, existing["handle"])
+            saved = self.store.read_widget(ctx, stored["render_tables"]["widget_id"], 1)
+            return self._response(ctx, saved, stored, [saved])
+        spec["id"] = str(self.store.create_widget(ctx, spec["title"]))
+        return self._commit(
+            ctx,
+            request,
+            spec,
+            execution,
+            resolved,
+            None,
+            [],
+            "Create " + spec["view"]["preset"],
+            [],
+            [],
+        )
+
+    def _edit(self, tool, args, ctx, request):
+        wid = args["widget_id"]
+        self._lock(ctx, "widget:" + wid)
+        history = self._history(ctx, wid)
+        retry = self._retry(ctx, history, request)
+        if retry:
+            return retry
+        head = history[-1]
+        if ctx["base_version"] != head["version"]:
+            raise CalculationError(
+                "STALE_VERSION",
+                f"This widget is now at version {head['version']}. Re-read it and retry.",
+            )
+        previous = read_complete(
+            self.store, ctx, head["spec"]["provenance"]["lineage_root"]
+        )
+        before = deepcopy(head["spec"])
+        spec = deepcopy(before)
+        resolved = self._resolved(ctx, spec)
+        reverts = []
+        ident = "s" + self._edit_id(ctx).replace("-", "")
+        if tool in ("step_rescale", "step_append"):
+            if tool == "step_append":
+                resolved[ident + "-source"] = load_source(
+                    self.store, ctx, args["handle"], ident + "-source"
+                )
+            summary = edits.add_step(
+                self.executor, spec, args, tool, ident, resolved, "agent"
+            )
+        elif tool == "widget_annotate":
+            summary = edits.annotate(
+                spec, args, ident, previous["render_tables"]["execution"], "agent"
+            )
+        elif tool == "control":
+            summary = edits.control(spec, args)
+        else:
+            targets = self._undo_targets(history, args["scope"])
+            for target in reversed(targets):
+                spec = apply_patches(spec, target["inverse_operations"])
+            reverts = [v["widget_version_id"] for v in targets]
+            summary = "undo: " + " · ".join(v["summary"] for v in targets)
+            resolved = self._resolved(ctx, spec)
+        try:
+            execution = edits.execute(self.executor, spec, resolved)
+        except CalculationError as exc:
+            if tool == "step_rescale" and exc.code in ("BASE_MISSING", "BASE_ZERO"):
+                raise edits.base_refusal(
+                    self.executor, spec, resolved, args, ident, exc
+                ) from exc
+            raise
+        if tool != "undo":
+            edits.update_projection(
+                spec,
+                execution,
+                resolved,
+                dict(before, execution_columns=previous["columns"]),
+            )
+        else:
+            # Validate restored view against output without rewriting the inverse.
+            project(
+                spec["view"]["preset"],
+                execution,
+                resolved["source"].source,
+                spec["view"]["slots"]["y"],
+            )
+        operations = diff(before, spec)
+        coupled = [
+            p
+            for p in operations
+            if p["path"].split("/")[1] in ("view", "params", "controls", "annotations")
+        ]
+        if tool == "widget_annotate":
+            coupled = []
+        return self._commit(
+            ctx,
+            request,
+            spec,
+            execution,
+            resolved,
+            before,
+            history,
+            summary,
+            reverts,
+            coupled,
+            operations,
+        )
+
+    def _undo_targets(self, history, scope):
+        head = history[-1]
+        if head["version"] == 1 or head["origin"] == "undo":
+            raise CalculationError(
+                "UNSUPPORTED_FEATURE",
+                "There is no enabled edit to undo; redo is deferred.",
+            )
+        if scope == "call":
+            return [head]
+        latest = next((v for v in reversed(history) if v["turn_id"] is not None), None)
+        if latest is None:
+            raise CalculationError(
+                "ITEM_NOT_FOUND", "There is no chat turn to undo; use call undo."
+            )
+        targets = [v for v in history if v["turn_id"] == latest["turn_id"]]
+        if targets[0]["version"] == 1:
+            raise CalculationError(
+                "UNSUPPORTED_FEATURE", "Undoing widget creation is deferred."
+            )
+        intervening = [
+            v
+            for v in history
+            if targets[0]["version"] <= v["version"] <= head["version"]
+            and v not in targets
+        ]
+        if intervening:
+            raise CalculationError(
+                "DEPENDENT_ITEMS",
+                "Another edit intervened in this turn; use call undo.",
+            )
+        return targets
+
+    def _result_payload(self, ctx, request, execution, resolved, wid):
+        citations, values = {}, {}
+        for item in resolved.values():
+            citations.update(item.citations)
+            values.update(item.record_values)
+        meta = source_metadata(resolved["source"].source)
+        # A result may be rendered again using its original measure metadata;
+        # the visible measure is held by the widget spec, never guessed here.
+        return {
+            "kind": "widget_execution",
+            "normalised_args": request,
+            "source_time_basis": "captured",
+            "engine_version": execution["executor_version"],
+            "columns": execution["columns"],
+            "status": "success",
+            "output": execution["table"],
+            "row_count": len(execution["table"]),
+            "coverage": {"scopes": execution["coverage"]},
+            "warnings": execution["diagnostics"],
+            "catalog_refs": [],
+            "render_tables": {
+                "widget_id": wid,
+                "execution": execution,
+                "source_metadata": meta,
+                "row_lineage": execution["row_lineage"],
+                "citations": [citations[k] for k in sorted(citations)],
+                "record_values": values,
+            },
+        }
+
+    def _commit(
+        self,
+        ctx,
+        request,
+        spec,
+        execution,
+        resolved,
+        before,
+        history,
+        summary,
+        reverts,
+        coupled,
+        operations=None,
+    ):
+        base = history[-1]["version"] if history else 0
+        spec.update(version=base + 1, parent_version=base or None)
+        data_hash = result_hashes(execution)["value_hash"]
+        metadata_hash = digest(
+            {
+                "columns": execution["columns"],
+                "coverage": execution["coverage"],
+                "lineage": execution["row_lineage"],
+            }
+        )
+        payload = self._result_payload(ctx, request, execution, resolved, spec["id"])
+        payload["render_tables"]["source_metadata"]["value_field"] = (
+            spec["view"]["slots"]["y"] or ""
+        )
+        saved = self.store.save_result(ctx, payload, project_lineage(execution))
+        spec["provenance"] = {
+            "run_id": ctx["agent_run_id"],
+            "spec_hash": spec_hash(spec),
+            "data_hash": data_hash,
+            "metadata_hash": metadata_hash,
+            "executor": execution["executor_version"],
+            "computed_at": utc(
+                self.connection.execute("SELECT clock_timestamp()").fetchone()[0]
+            ),
+            "source_handles": [s["handle"] for s in spec["sources"]],
+            "lineage_root": saved["handle"],
+            "coverage": execution["coverage"],
+            "warnings": execution["diagnostics"],
+        }
+        validate("schema/widget.schema.json", spec)
+        ops = operations or []
+        inverse = diff(spec, before) if before else []
+        changes = item_changes(before, spec) if before else []
+        summary = " ".join(summary.splitlines())[:80]
+        row = self.store.append_widget_version(
+            ctx,
+            spec["id"],
+            base,
+            {
+                "edit_id": self._edit_id(ctx),
+                "actor": "agent" if ctx["origin"] == "chat" else "user",
+                "summary": summary,
+                "spec": spec,
+                "schema_version": 2,
+                "spec_hash": spec_hash(spec),
+                "data_hash": data_hash,
+                "metadata_hash": metadata_hash,
+                "result_id": saved["id"],
+                "operations": ops,
+                "inverse_operations": inverse,
+                "coupled_updates": coupled,
+                "item_changes": changes,
+                "reverts": reverts,
+                "diagnostics": execution["diagnostics"],
+            },
+        )
+        result = read_complete(self.store, ctx, saved["handle"])
+        return self._response(ctx, row, result, history + [row])
+
+    def _version_entry(self, row):
+        keys = (
+            "widget_version_id",
+            "widget_id",
+            "version",
+            "parent_version",
+            "parent_version_id",
+            "edit_id",
+            "turn_id",
+            "call_id",
+            "actor",
+            "actor_id",
+            "origin",
+            "reverts",
+            "summary",
+            "operations",
+            "inverse_operations",
+            "coupled_updates",
+            "item_changes",
+            "spec_hash",
+            "data_hash",
+            "metadata_hash",
+            "diagnostics",
+        )
+        entry = {k: row[k] for k in keys}
+        entry.update(execution_id=row["result_id"], created_at=utc(row["created_at"]))
+        validate("schema/widget.schema.json#/$defs/VersionEntry", entry)
+        return entry
+
+    def _events(self, row, history):
+        data = {
+            k: row[k]
+            for k in (
+                "widget_version_id",
+                "widget_id",
+                "version",
+                "parent_version_id",
+                "turn_id",
+                "origin",
+                "summary",
+            )
+        }
+        data.update(actor_kind=row["actor"], created_at=utc(row["created_at"]))
+        events = [
+            {
+                "id": "w:" + row["widget_id"] + ":" + str(row["version"]),
+                "type": "widget.version_committed",
+                "data": data,
+            }
+        ]
+        if row["reverts"]:
+            reverted = [v for v in history if v["widget_version_id"] in row["reverts"]]
+            elapsed = (
+                datetime.fromisoformat(row["created_at"])
+                - max(datetime.fromisoformat(v["created_at"]) for v in reverted)
+            ).total_seconds()
+            events.append(
+                {
+                    "id": "wr:" + row["widget_version_id"],
+                    "type": "widget.reverted",
+                    "data": {
+                        "widget_version_id": row["widget_version_id"],
+                        "reverts": row["reverts"],
+                        "reverted_actor_kinds": sorted({v["actor"] for v in reverted}),
+                        "item_id": None,
+                        "actor_kind": row["actor"],
+                        "seconds_since_reverted_commit": max(0, elapsed),
+                    },
+                }
+            )
+        return events
+
+    def _response(self, ctx, row, result, history):
+        return {
+            "ok": True,
+            "version": self._version_entry(row),
+            "spec": row["spec"],
+            "execution": result["render_tables"]["execution"],
+            "handle": result["handle"],
+            "events": self._events(row, history),
+        }
+
+    def read(self, context, widget_id, version=None):
+        def action():
+            ctx = self._context(context)
+            history = self._history(ctx, widget_id)
+            row = (
+                history[-1]
+                if version is None
+                else next((v for v in history if v["version"] == version), None)
+            )
+            if row is None:
+                raise CalculationError("ITEM_NOT_FOUND", "No such widget version.")
+            result = read_complete(
+                self.store, ctx, row["spec"]["provenance"]["lineage_root"]
+            )
+            return self._response(ctx, row, result, history)
+
+        return self._safe(action)
+
+    def events(self, context, widget_id, after_version=0):
+        def action():
+            ctx = self._context(context)
+            if type(after_version) is not int or after_version < 0:
+                raise CalculationError(
+                    "INVALID_ARGUMENT", "after_version must be a nonnegative integer."
+                )
+            history = self._history(ctx, widget_id)
+            return [
+                event
+                for row in history
+                if row["version"] > after_version
+                for event in self._events(row, history)
+            ]
+
+        return self._safe(action)
+
+    def explain(self, context, widget_id, version, row_id, column):
+        def action():
+            validate(
+                "schema/widget.schema.json#/$defs/ExplainRequest",
+                {
+                    "widget_id": widget_id,
+                    "version": version,
+                    "row_id": row_id,
+                    "column": column,
+                    "context": context,
+                },
+            )
+            ctx = self._context(context)
+            saved = self.store.read_widget(ctx, widget_id, version)
+            result = read_complete(
+                self.store, ctx, saved["spec"]["provenance"]["lineage_root"]
+            )
+            extra = result["render_tables"]
+            execution = extra["execution"]
+            row = next((r for r in execution["table"] if r["row_id"] == row_id), None)
+            if row is None:
+                raise CalculationError(
+                    "ITEM_NOT_FOUND", "No row with this ID.", field="row_id"
+                )
+            if column not in row["values"]:
+                raise CalculationError(
+                    "COLUMN_NOT_AT_POSITION",
+                    "No such output column.",
+                    field="column",
+                    allowed_values=list(row["values"]),
+                )
+            inputs = execution["row_lineage"][row_id]
+            citations = {c["evidence_id"]: c for c in extra["citations"]}
+            evidence = set(row["evidence_ids"])
+            for usage in inputs:
+                evidence.update(
+                    extra["record_values"]
+                    .get(usage["record_id"], {})
+                    .get("evidence_ids", [])
+                )
+            if not evidence <= citations.keys():
+                raise CalculationError(
+                    "DOCUMENT_NOT_STORED",
+                    "Citation metadata is unavailable for this saved result.",
+                )
+            step = next(
+                (s for s in reversed(saved["spec"]["steps"]) if s.get("as") == column),
+                None,
+            )
+            derivation = None
+            if step:
+                derivation = {
+                    "step_id": step["id"],
+                    "op": "rescale.index_base",
+                    "formula_text": step["scale"] + " × value / base",
+                    "inputs": [
+                        {
+                            "record_id": i["record_id"],
+                            "role": i["role"],
+                            "value": extra["record_values"]
+                            .get(i["record_id"], {})
+                            .get("value"),
+                            "status": extra["record_values"]
+                            .get(i["record_id"], {})
+                            .get("status"),
+                        }
+                        for i in inputs
+                    ],
+                    "population_note": None,
+                }
+            response = {
+                "widget_id": widget_id,
+                "version": version,
+                "row_id": row_id,
+                "column": column,
+                "inputs": inputs,
+                "citations": [citations[k] for k in sorted(evidence)],
+                "derivation": derivation,
+            }
+            validate("schema/widget.schema.json#/$defs/ExplainResult", response)
+            return response
+
+        return self._safe(action)

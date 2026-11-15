@@ -1,0 +1,293 @@
+"""Provider boundaries that simple one-turn tests cannot catch."""
+
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from threading import Barrier, Event
+from uuid import uuid4
+
+import psycopg
+import pytest
+from helpers import Harness, annotation, col, create, followup, rescale
+from psycopg import sql
+
+from railway_engine.calculations.contracts import validator
+
+
+def test_full_step_usages_survive_normalized_lineage(service, h):
+    first = create(service, h)
+    wid = first["spec"]["id"]
+    second = service.call("step_rescale", rescale(wid), h.ctx(1))
+    third = service.call("step_rescale", rescale(wid, base_period="2015"), h.ctx(2))
+    assert third["ok"], third
+    saved = h.store.read_result(h.context, third["handle"])
+    assert saved["render_tables"]["execution"] == third["execution"]
+    row = third["execution"]["table"][2]
+    usages = third["execution"]["row_lineage"][row["row_id"]]
+    assert {s["id"] for s in third["spec"]["steps"]} <= {x["step_id"] for x in usages}
+    edges = h.store.result_lineage(h.context, third["handle"])
+    keys = [
+        (x["output_row_key"], x["output_column"], x["input_record_id"], x["role"])
+        for x in edges
+    ]
+    assert len(keys) == len(set(keys))
+    assert {x["record_id"] for x in usages} == {
+        x["input_record_id"] for x in edges if x["output_row_key"] == row["row_id"]
+    }
+    explanation = service.explain(
+        h.context, wid, 3, row["row_id"], third["spec"]["view"]["slots"]["y"]
+    )
+    assert explanation["inputs"] == usages
+    assert second["version"]["spec_hash"] != third["version"]["spec_hash"]
+
+
+def generic_result(h, *, rows=2, comparison=False):
+    columns = [col("quote")]
+    if comparison:
+        columns.append(col("statement_role"))
+    data = [
+        {
+            "row_id": str(n),
+            "values": {"quote": "Synthetic passage"}
+            | (
+                {"statement_role": "promise" if n == 0 else "outcome"}
+                if comparison
+                else {}
+            ),
+            "cells": {},
+            "evidence_ids": [],
+        }
+        for n in range(rows)
+    ]
+    return h.store.save_result(
+        h.context | {"idempotency_key": str(uuid4())},
+        {
+            "kind": "record_detail",
+            "normalised_args": {},
+            "source_time_basis": "captured",
+            "engine_version": "test/1",
+            "status": "success",
+            "output": data,
+            "row_count": len(data),
+            "columns": columns,
+            "render_tables": {"row_lineage": {r["row_id"]: [] for r in data}},
+        },
+        [],
+    )["handle"]
+
+
+def test_source_comparison_and_passage_table_need_no_numeric_executor(service, h):
+    comparison = create(
+        service, h, "source_comparison", generic_result(h, comparison=True)
+    )
+    assert comparison["ok"], comparison
+    assert comparison["spec"]["view"]["slots"]["compare_by"] == "statement_role"
+    assert [
+        r["values"]["statement_role"] for r in comparison["execution"]["table"]
+    ] == ["promise", "outcome"]
+    table = create(service, h, "table", generic_result(h))
+    assert (
+        table["ok"]
+        and table["execution"]["table"][0]["values"]["quote"] == "Synthetic passage"
+    )
+    assert table["spec"]["steps"] == []
+
+
+def test_all_pages_are_saved(service, h):
+    result = create(service, h, "table", generic_result(h, rows=10003))
+    assert result["ok"], result
+    assert len(result["execution"]["table"]) == 10003
+    reopened = service.read(h.context, result["spec"]["id"])
+    assert reopened == result
+
+
+def test_repair_is_complete_and_can_be_executed(service, h):
+    first = create(service, h)
+    args = rescale(first["spec"]["id"], field="misspelling")
+    failed = service.call("step_rescale", args, h.ctx(1))
+    assert failed["code"] == "COLUMN_NOT_AT_POSITION"
+    assert failed["repair"] is not None
+    validator("schema/model.schema.json#/$defs/ToolCall").validate(failed["repair"])
+    repaired = service.call(
+        failed["repair"]["tool"], failed["repair"]["arguments"], h.ctx(1)
+    )
+    assert repaired["ok"] and repaired["version"]["version"] == 2
+
+
+def test_missing_base_offers_real_usable_periods(service, h):
+    first = create(service, h)
+    failed = service.call(
+        "step_rescale", rescale(first["spec"]["id"], base_period="2000"), h.ctx(1)
+    )
+    assert failed["ask"] is not None
+    assert {
+        o["call"]["arguments"]["base_period"] for o in failed["ask"]["options"]
+    } == {"2010", "2015", "2023"}
+    validator("schema/widget-error.schema.json").validate(failed)
+
+
+def test_view_metadata_uses_requested_scale(service, h):
+    first = create(service, h)
+    result = service.call(
+        "step_rescale", rescale(first["spec"]["id"], scale="1"), h.ctx(1)
+    )
+    assert result["spec"]["view"]["ir"]["axes"]["y"]["title"] == "index, 2010 = 1"
+    assert result["spec"]["annotations"][0]["value"] == "1"
+
+
+def test_rendering_execution_handle_keeps_visible_measure(service, h):
+    first = create(service, h)
+    indexed = service.call("step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
+    rendered = create(service, h, handle=indexed["handle"])
+    field = rendered["spec"]["view"]["slots"]["y"]
+    assert [r["values"][field] for r in rendered["execution"]["table"]] == [
+        "100",
+        "125",
+        "150",
+    ]
+
+
+def test_turn_undo_does_not_masquerade_as_control_undo(service, h):
+    versions = followup(service, h)
+    wid = versions[0]["spec"]["id"]
+    service.control(
+        h.ctx(4, control=True), wid, kind="view", preset="table", base_period=None
+    )
+    before = h.counts()
+    refused = service.undo(h.ctx(5, control=True, origin="undo"), wid, "turn")
+    assert refused.get("code") == "DEPENDENT_ITEMS"
+    assert h.counts() == before
+
+
+def test_only_existing_function_grants_are_required(service, h):
+    role = "w_client_" + uuid4().hex
+    h.conn.execute(
+        sql.SQL("CREATE ROLE {} NOLOGIN INHERIT").format(sql.Identifier(role))
+    )
+    h.conn.execute(
+        sql.SQL(
+            "GRANT rail_step_runner,rail_widget_writer TO {} WITH INHERIT TRUE"
+        ).format(sql.Identifier(role))
+    )
+    create_ctx = h.ctx(None, control=True, origin="template")
+    edit_ctx = h.ctx(1)
+    h.conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
+    try:
+        args = {"handle": h.left, "preset": "line", "title": None}
+        first = service.call("render_widget", args, create_ctx)
+        assert first["ok"], first
+        assert service.call("render_widget", args, create_ctx) == first
+        second = service.call("step_rescale", rescale(first["spec"]["id"]), edit_ctx)
+        assert second["ok"], second
+        assert service.read(h.context, first["spec"]["id"])["version"]["version"] == 2
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), h.conn.transaction():
+            h.conn.execute("SELECT * FROM serve.widget_version")
+    finally:
+        h.conn.execute("RESET ROLE")
+
+
+def test_two_sessions_cannot_commit_one_base_twice(database_url):
+    from railway_engine.widgets.versions import WidgetVersions
+
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        h = Harness(conn)
+        first = create(WidgetVersions(conn), h)
+        wid = first["spec"]["id"]
+        contexts = [h.ctx(1), h.ctx(1)]
+    barrier = Barrier(2)
+
+    def worker(ctx):
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            barrier.wait(timeout=10)
+            return WidgetVersions(conn).call("widget_annotate", annotation(wid), ctx)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(worker, contexts))
+    assert sorted(r.get("code", "ok") for r in results) == ["STALE_VERSION", "ok"]
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM serve.widget_version WHERE widget_id=%s", (wid,)
+            ).fetchone()[0]
+            == 2
+        )
+
+
+def test_concurrent_create_retry_recovers_same_commit(database_url):
+    from railway_engine.widgets.versions import WidgetVersions
+
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        h = Harness(conn)
+        ctx = h.ctx(None, control=True, origin="template")
+        args = {"handle": h.left, "preset": "line", "title": None}
+    barrier = Barrier(2)
+
+    def worker(_):
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            barrier.wait(timeout=10)
+            return WidgetVersions(conn).call("render_widget", args, ctx)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a, b = list(pool.map(worker, range(2)))
+    assert a == b and a["ok"]
+
+
+def test_killed_publication_rolls_back_result_and_can_retry(database_url):
+    from railway_engine.widgets.versions import WidgetVersions
+
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        h = Harness(conn)
+        first = create(WidgetVersions(conn), h)
+        wid = first["spec"]["id"]
+        ctx = h.ctx(1)
+    ready, release = Event(), Event()
+    backend = []
+
+    def worker():
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            backend.append(conn.info.backend_pid)
+            service = WidgetVersions(conn)
+            original = service.store.append_widget_version
+
+            def paused(*a, **kw):
+                ready.set()
+                assert release.wait(10)
+                return original(*a, **kw)
+
+            service.store.append_widget_version = paused
+            return service.call("step_rescale", rescale(wid), ctx)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(worker)
+        assert ready.wait(10)
+        try:
+            with psycopg.connect(database_url, autocommit=True) as conn:
+                conn.execute("SELECT pg_terminate_backend(%s)", (backend[0],))
+        finally:
+            release.set()
+        with pytest.raises(psycopg.OperationalError):
+            future.result(timeout=10)
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM serve.widget_version WHERE widget_id=%s", (wid,)
+            ).fetchone()[0]
+            == 1
+        )
+        service = WidgetVersions(conn)
+        result = service.call("step_rescale", rescale(wid), ctx)
+        assert result["ok"] and result["version"]["version"] == 2
+
+
+def test_foreign_conversation_cannot_read_widget_or_result(service, h):
+    result = create(service, h)
+    foreign = deepcopy(h.context)
+    foreign["conversation_id"] = str(h.store.create_conversation(h.context, "Another"))
+    assert service.read(foreign, result["spec"]["id"])["code"] == "SCOPE_MISMATCH"
+    assert (
+        service.call(
+            "render_widget",
+            {"handle": result["handle"], "preset": "line", "title": None},
+            foreign | {"origin": "template"},
+        )["code"]
+        == "SCOPE_MISMATCH"
+    )
