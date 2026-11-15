@@ -4,6 +4,20 @@ import pytest
 from uuid import uuid4
 
 
+def test_statistics_writer_can_read_publication_identity_but_not_write_tables(migrated_database):
+    with psycopg.connect(**dict(migrated_database, user='acq_writer', autocommit=True)) as db:
+        db.execute('SELECT id,dimensions,unit_code,unit_multiplier,population_note FROM stats.series WHERE dataset_id IS NULL AND series_key IS NULL')
+        assert db.execute('SELECT count(*) FROM stats.edition_observation WHERE reading_id IS NULL').fetchone() == (0,)
+        for query in (
+            'INSERT INTO stats.series DEFAULT VALUES',
+            'DELETE FROM stats.edition_observation',
+            'UPDATE stats.observation SET value_num=0',
+            'SELECT * FROM stats.observation',
+        ):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                db.execute(query)
+
+
 @pytest.mark.parametrize('role,allowed', [
     ('acq_writer', True), ('doc_writer', True), ('job_runner', False),
     ('admin_ro', False), ('rail_result_writer', False),
