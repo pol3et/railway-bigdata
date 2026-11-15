@@ -1,6 +1,7 @@
 """Postgres owns atomic money admission; session locks bound shared capacity."""
 from contextlib import contextmanager
 import hashlib
+import time
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -12,18 +13,29 @@ def lock_key(text):
     return int.from_bytes(hashlib.sha256(text.encode()).digest()[:8], 'big', signed=True)
 
 
+def remaining(deadline=None, cancel=None):
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError('Model call cancelled')
+    seconds = 45 if deadline is None else deadline - time.monotonic()
+    if seconds <= 0:
+        raise TimeoutError('Model deadline expired')
+    return seconds
+
+
 class PostgresLedger:
     def __init__(self, connection):
         # A DSN is supplied by the host/environment, never read from a file.
         self.connection = connection
 
-    def connect(self):
+    def connect(self, *, deadline=None, cancel=None):
+        timeout = max(1, int(min(3, remaining(deadline, cancel)) * 1000))
+        options = f'-c statement_timeout={timeout} -c lock_timeout={timeout}'
         if isinstance(self.connection, dict):
-            return psycopg.connect(**dict(self.connection, autocommit=True))
-        return psycopg.connect(self.connection, autocommit=True)
+            return psycopg.connect(**dict(self.connection, autocommit=True, connect_timeout=3, options=options))
+        return psycopg.connect(self.connection, autocommit=True, connect_timeout=3, options=options)
 
-    def reserve(self, request):
-        with self.connect() as db:
+    def reserve(self, request, *, deadline=None, cancel=None):
+        with self.connect(deadline=deadline, cancel=cancel) as db:
             return db.execute('SELECT ops.reserve_model_call(%s)', (Jsonb(request),)).fetchone()[0]
 
     def finish(self, attempt, result):
@@ -35,23 +47,25 @@ class PostgresLedger:
             return db.execute('SELECT ops.model_room_left(%s,%s,%s)', (workspace, role, profile)).fetchone()[0]
 
     @contextmanager
-    def request_lock(self, identity):
-        with self.connect() as db:
+    def request_lock(self, identity, *, deadline=None, cancel=None):
+        with self.connect(deadline=deadline, cancel=cancel) as db:
             # Same paid step has one in-flight sender. Process loss releases this
             # lock, but leaves its reservation and start envelope intact.
-            db.execute('SELECT pg_advisory_lock(%s)', (lock_key('model-request:'+identity),))
+            while not db.execute('SELECT pg_try_advisory_lock(%s)', (lock_key('model-request:'+identity),)).fetchone()[0]:
+                time.sleep(min(.025, remaining(deadline, cancel)))
+            remaining(deadline, cancel)
             try:
                 yield
             finally:
                 db.execute('SELECT pg_advisory_unlock(%s)', (lock_key('model-request:'+identity),))
 
     @contextmanager
-    def capacity(self, profile, role, interactive_window=True):
+    def capacity(self, profile, role, interactive_window=True, *, deadline=None, cancel=None):
         maximum = profile.capabilities.get('concurrency') or 1
         if type(maximum) is not int or not 1 <= maximum <= 64:
             raise ModelUnavailable('Invalid qualified provider capacity')
         first = 1 if role['priority'] == 'batch' and interactive_window else 0
-        with self.connect() as db:
+        with self.connect(deadline=deadline, cancel=cancel) as db:
             acquired = []
             try:
                 for namespace, slots in (
