@@ -1,6 +1,7 @@
 """Reconstruct typed structural cells without altering the parser's draft."""
 
 import io
+import re
 from copy import deepcopy
 from decimal import Decimal, localcontext
 
@@ -10,6 +11,7 @@ from railway_engine.documents.parse.geometry import PageGeometry
 from railway_engine.documents.parse.publication import stable_id
 
 from .numbers import column_has_context, nfc, parse_number, scaled, unit_hint
+from .quality import numeric_quality, verdict_eligible
 
 TOTALS = {"summe", "gesamt", "insgesamt", "total", "összesen", "együtt"}
 DERIVED_FLAGS = {
@@ -33,15 +35,10 @@ DERIVED_FLAGS = {
     "page_needs_review",
     "total_mismatch",
     "percent_mismatch",
+    "unit_conflict",
+    "header_unresolved",
+    "year_unresolved",
 }
-
-
-def verdict_eligible(strength, page_status, retention):
-    return (
-        strength in {"text_layer_verified", "native_verified"}
-        and page_status in {"accepted", "accepted_with_flags"}
-        and retention == "original_bytes"
-    )
 
 
 def _check(code, status, detail):
@@ -119,6 +116,16 @@ class TableNormalizer:
                     raise ValueError("overlapping structural cells")
                 occupied |= slots
             headers = [c for c in cells if c["is_header"]]
+            for header in headers:
+                header["text_norm"] = nfc(header["text_raw"])
+            def grounded_header(header):
+                if header["bbox"] is None or page_no not in words:
+                    return False
+                x0, y0, x1, y1 = header["bbox"]
+                text = " ".join(t for t, box in words[page_no]
+                                if x0 <= box[0] and box[2] <= x1
+                                and y0 <= box[1] and box[3] <= y1)
+                return " ".join(header["text_norm"].split()) == text
             half_steps = {}
             for cell in cells:
                 cell["text_norm"] = nfc(cell["text_raw"])
@@ -190,6 +197,18 @@ class TableNormalizer:
                         break
                 if cell["unit"] == "unknown":
                     cell["flags"].append("unit_unknown")
+                hints = {hint for _, candidate in candidates if (hint := unit_hint(candidate))}
+                currencies = set(re.findall(r"\b(?:EUR|HUF|USD|GBP|CHF)\b", " ".join(candidate or "" for _, candidate in candidates)))
+                if len(currencies) > 1 or len({unit for unit, _ in hints if unit != "unknown"}) > 1 or len({scale for _, scale in hints if scale != "1"}) > 1:
+                    cell["flags"].append("unit_conflict")
+                # Associations must have a located header with the same text.
+                located_rows = [h["text_norm"] for h in headers if grounded_header(h) and h["c"] < cell["c"] and h["r"] <= cell["r"] < h["r"] + h["rowspan"]]
+                located_cols = [h["text_norm"] for h in headers if grounded_header(h) and h["r"] < cell["r"] and h["c"] <= cell["c"] < h["c"] + h["colspan"]]
+                if not any(s.strip() for s in cell["row_path"]) or any(s not in located_rows for s in cell["row_path"]) or any(s not in located_cols for s in cell["col_path"]):
+                    cell["flags"].append("header_unresolved")
+                years = set(re.findall(r"(?<!\d)(?:18|19|20|21)\d{2}(?!\d)", " ".join(located_rows + located_cols)))
+                if len(years) != 1:
+                    cell["flags"].append("year_unresolved")
                 if cell["value_num"] is not None:
                     printed = cell["value_num"]
                     with localcontext() as context:
@@ -265,6 +284,11 @@ class TableNormalizer:
                     }
                 )
             checks.extend(_arithmetic_checks(cells, half_steps))
+            # Arithmetic and association checks run before the final strength gate.
+            for cell in cells:
+                if not cell["is_header"]:
+                    cell["strength"] = numeric_quality(cell, page["status"], draft["source"]["retention"])["effective_strength"]
+            checks.append(_check("numeric_quality_v1", "pass", "fresh normalization; critical flags downgrade numeric strength"))
             for code in (
                 "unit_unknown",
                 "number_ungrounded",

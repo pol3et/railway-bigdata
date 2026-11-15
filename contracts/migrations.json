@@ -170,6 +170,14 @@
     {
       "file": "0024a_stream_control.sql",
       "owner": "ST"
+    },
+    {
+      "file": "0031a_document_numeric_quality.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0031b_reader_comparison_rows.sql",
+      "owner": "ED"
     }
   ],
   "business_table_count": 82,
