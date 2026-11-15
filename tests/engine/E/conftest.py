@@ -171,7 +171,7 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "J", "R"},
+        {"DA", "DB", "DC", "T", "S", "J", "R", "G"},
         "postgresql://postgres@127.0.0.1:55445/postgres",
     ) as dsn:
         yield dsn
