@@ -337,3 +337,18 @@ def test_wave_one_component_entry_points(name, prefix):
                             cwd=ROOT, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert 'usage:' in result.stdout
+
+
+def test_page_image_dependencies_in_default_locked_environment():
+    from importlib.metadata import version
+    assert version('warcio') == '1.8.1'
+    assert version('pypdfium2') == '5.15.2'
+    assert version('Pillow') == '13.0.0'
+
+
+def test_documented_statistics_loader_command():
+    result = subprocess.run([sys.executable, '-m', 'railway_engine',
+                             'acquisition.stats', 'collect', '--help'],
+                            cwd=ROOT, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert 'checkpoint-statistics' in result.stdout

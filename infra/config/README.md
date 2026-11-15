@@ -14,6 +14,15 @@ python -m railway_engine component jobs worker --lane net --queue acquisition
 python -m railway_engine component tools.evidence serve --host 0.0.0.0 --port 8001
 ```
 
+The statistics command is `python -m railway_engine acquisition.stats collect
+--slice checkpoint-statistics` (or the equivalent `component acquisition.stats`
+form). This is the executable spelling of the plan's proposed `acq collect`;
+`acq` is not a component package. Project acquisition will expose its own component
+command. The loader does not infer a source from an alias.
+
+D's PDFium and Pillow renderer dependencies, and R's warcio, are pinned in the
+default locked environment so the scoped checks need no ad-hoc installs.
+
 No shared registration or CLI edit is needed. `api.stream`, `tools.evidence`,
 `tools.workspace` and `jobs` are the Compose component names. Server
 components implement `serve` and `health`; jobs implements `worker`, `reaper`

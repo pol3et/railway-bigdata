@@ -19,6 +19,8 @@ dependencies = [
   "pydantic-ai-slim[openai]==2.68.0",
   "pgqueuer==2.0.0",
   "warcio==1.8.1",
+  "pypdfium2==5.15.2",
+  "Pillow==13.0.0",
 ]
 
 [project.scripts]
