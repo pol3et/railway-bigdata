@@ -91,3 +91,15 @@ def test_catalogue_versions_coexist(db):
     with pytest.raises(psycopg.errors.UniqueViolation):
         with db.transaction():
             db.execute("INSERT INTO catalog.term(term,language,target_kind,target_key,origin,version) VALUES ('SYNTHETIC','en','metric','test','curated',3)")
+
+
+def test_builtin_keyword_index_and_vector_dimensions(db):
+    s = seed(db)
+    chunk = db.execute("INSERT INTO doc.chunk(reading_id,ordinal,document_id,search_text,language,search_cfg,token_count) VALUES (%s,0,%s,'Railways carrying passengers','en','english',3) RETURNING id",(s['reading'],s['document'])).fetchone()[0]
+    assert db.execute("SELECT lex @@ plainto_tsquery('english','passenger') FROM doc.chunk WHERE id=%s",(chunk,)).fetchone() == (True,)
+    index = db.execute("SELECT indexdef FROM pg_indexes WHERE schemaname='doc' AND indexname='chunk_lex'").fetchone()[0]
+    assert 'USING gin (lex)' in index
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db.transaction():
+            db.execute("INSERT INTO doc.chunk_embedding(chunk_id,model,model_revision,dimension,input_digest,vec,state) VALUES (%s,'synthetic','1',3,%s,'[1,2]','ready')",(chunk,'a'*64))
+    db.execute("INSERT INTO doc.chunk_embedding(chunk_id,model,model_revision,dimension,input_digest,vec,state) VALUES (%s,'synthetic','1',2,%s,'[1,2]','ready')",(chunk,'a'*64))

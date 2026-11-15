@@ -83,7 +83,7 @@ def test_reader_shadow_not_served(db):
     for table in ['parse_run','page','passage','doc_table','chunk','reader_cell']:
         constraints = db.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid=%s::regclass AND contype='f'",(f'doc.{table}',)).fetchall()
         assert any('reading_id' in row[0] for row in constraints)
-    assert not db.execute("SELECT has_table_privilege('rail_evidence_reader','doc.reader_cell','SELECT')").fetchone()[0]
+    assert not db.execute("SELECT has_table_privilege('rail_document_reader','doc.reader_cell','SELECT')").fetchone()[0]
     assert db.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='fact' AND table_name='assertion' AND column_name IN ('status','review_status')").fetchall() == []
 
 
@@ -135,3 +135,9 @@ def test_all_evidence_tables_append_only(db):
                     with db.transaction():
                         db.execute(operation)
                 assert error.value.sqlstate in ('55000','23503'), (table,operation,error.value)
+
+
+def test_eval_view_owner_and_exposure_writer(db):
+    assert db.execute("SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='eval.dev_cases'::regclass").fetchone() == ('view_owner',)
+    assert db.execute("SELECT has_table_privilege('rail_eval_runner','eval.case_exposure','INSERT')").fetchone() == (True,)
+    assert db.execute("SELECT has_table_privilege('rail_prompt_builder','eval.case_exposure','INSERT')").fetchone() == (False,)

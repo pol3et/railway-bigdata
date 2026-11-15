@@ -4,7 +4,7 @@ CREATE ROLE data_owner NOLOGIN;
 CREATE ROLE view_owner NOLOGIN;
 CREATE ROLE rail_eval_runner NOLOGIN;
 CREATE ROLE rail_prompt_builder NOLOGIN;
-CREATE ROLE rail_evidence_reader NOLOGIN;
+CREATE ROLE rail_document_reader NOLOGIN;
 CREATE SCHEMA app AUTHORIZATION data_owner;
 CREATE SCHEMA ops AUTHORIZATION data_owner;
 CREATE SCHEMA raw AUTHORIZATION data_owner;
