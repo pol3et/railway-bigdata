@@ -26,9 +26,9 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
       dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !readOnly }}
       resizeConfig={{ enabled: !readOnly, handles: ['e', 's', 'se'] }}
       layout={state.layout.filter(i => state.widgets[i.item_id]).map(item => ({ i: item.item_id,
-        x: item.col, y: item.row, w: item.width, h: item.height,
+        x: item.col, y: item.row, w: item.width, h: readOnly ? Math.max(item.height, state.widgets[item.item_id].current.layoutHints.prefRows + 2) : item.height,
         minW: state.widgets[item.item_id].current.layoutHints.minCols,
-        minH: state.widgets[item.item_id].current.layoutHints.minRows }))}
+        minH: state.widgets[item.item_id].current.layoutHints.minRows + (readOnly ? 2 : 0) }))}
       onDragStop={(layout, _old, _new, _placeholder, event) => {
         const bounds = containerRef.current?.getBoundingClientRect();
         const pointer = event as MouseEvent;

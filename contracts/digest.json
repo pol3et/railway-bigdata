@@ -1,8 +1,8 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "1be3cc6edd800a952a1f4ba63b1c8f1f18fa7542286004572df77c0139bd4a94",
+  "contract_digest": "d0cbbae11356e6666be017e49e155857e1f773e5c60b667ab546e17b442a75c7",
   "files": {
-    "contracts/endpoints.json": "1a503a309068b5a1cfe1039c0e0a5c99cbad80e28f2d5cafb5c1a3c4569a8c04",
+    "contracts/endpoints.json": "840400657d0fc29c9f9155307e3a5f32b191d9fc8e66db5a432f5da73861eea3",
     "contracts/examples/manifest.json": "0e046334df5808821f337d7274604d5b963cc339a61767674bd77e8aa9e95017",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",

@@ -65,6 +65,9 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(database_url,scen
             assert calls==1
             return
         assert events[-1]['data']['status']==('completed' if scenario=='success' else 'partial'),events
+        if scenario=='provider_failure':
+            assert events[-1]['data']['spend_micros'] is None
+            assert events[-1]['data']['budget']=='reserved'
         updates=[e['data'] for e in events if e['type']=='data-widget']
         assert len(updates)==1 and updates[0]['version']==2
         assert updates[0]['placement']['mode']=='replace' and calls==(1 if scenario=='cancel_after_commit' else 2)

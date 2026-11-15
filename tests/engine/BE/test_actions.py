@@ -156,3 +156,23 @@ def test_action_writer_grants_and_reader_denial(h):
         result=facade(h).mutate(h.context,wid,req|{'client_request_id':uuid4().hex})
         assert not result['ok'] and result['error']['code']=='SCOPE_MISMATCH'
     finally:h.conn.execute('RESET ROLE')
+
+
+def test_concurrent_direct_actions_have_one_winner(database_url):
+    import psycopg
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from tests.engine.W.helpers import Harness
+    from railway_engine.api.stream.widget_actions import WidgetActions
+    with psycopg.connect(database_url,autocommit=True) as db:
+        h=Harness(db);_,full,rid=setup(h);wid=full['spec']['id']
+        requests=[action(h,full,rid,preset=preset) for preset in ('table','bar')];scope=h.context
+    gate=Barrier(2)
+    def worker(req):
+        with psycopg.connect(database_url,autocommit=True) as db:
+            gate.wait(timeout=5);return WidgetActions(db).mutate(scope,wid,req)
+    with ThreadPoolExecutor(2) as pool:results=list(pool.map(worker,requests))
+    assert sum(r['ok'] for r in results)==1,results
+    assert next(r for r in results if not r['ok'])['error']['code']=='STALE_VERSION'
+    with psycopg.connect(database_url) as db:
+        assert db.execute('SELECT count(*) FROM serve.widget_version WHERE widget_id=%s',(wid,)).fetchone()[0]==2

@@ -75,7 +75,13 @@ async def run(ports,user_message,context,cancel,deadline):
             tools=definitions(EDIT_TOOLS)
             seen=set()
             while model_count<20:
-                check();reply=await ports.complete(messages,tools,ctx,model_count);model_count+=1
+                check()
+                try:
+                    reply=await ports.complete(messages,tools,ctx,model_count)
+                except TurnFailure:
+                    known=False  # Only the gateway ledger can reconcile a failed attempt.
+                    raise
+                model_count+=1
                 charge=reply.get('cost',{}).get('settled');known &= charge is not None
                 if charge is None: raise TurnFailure('USAGE_UNKNOWN','Provider outcome is unresolved; no automatic retry.')
                 cost+=charge

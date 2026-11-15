@@ -51,10 +51,12 @@ class WidgetActions:
                 origin='undo' if undo else 'control',base_version=request['base_version'],agent_run_id=None,
                 task_id=None,turn_id=None,tool_call_id=None,task=None,source_asof=now,system_asof=now)
             with self.db.transaction():
+                # Receipt insertion takes a widget FK key-share lock. Serialize
+                # before that insert so two actions cannot deadlock on upgrade.
+                self.versions._lock(context,'widget:'+widget_id)
                 receipt=self.sql('widget_action_begin',context,request|dict(widget_id=widget_id,action='undo' if undo else 'edit'))
                 if receipt['reply'] is not None: return receipt['reply']
                 context=receipt['context']
-                self.versions._lock(context,'widget:'+widget_id)
                 full=self.tools.read(context,widget_id)
                 if not full['ok']: result=self.reply(full)
                 elif full['spec']['version']!=request['base_version'] or full['presentation']['render_hash']!=request['render_hash']:
