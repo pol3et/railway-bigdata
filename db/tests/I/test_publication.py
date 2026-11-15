@@ -191,10 +191,32 @@ def test_imported_series_supports_revision_and_reparse_asof(db, store, manifest)
                 JOIN core.edition e ON e.first_fetch_id=f.id WHERE e.id=%s""",
                 (edition,),
             ).fetchone()[0]
-        reading = writer.start_reading(edition, "seed.import@1", version, "a" * 64)
+        from railway_engine.documents.publication.lineage import (
+            register_capture_inputs,
+            config_digest,
+        )
+
+        sha = db.execute(
+            "SELECT f.artifact_sha FROM core.edition e JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE e.id=%s",
+            (edition,),
+        ).fetchone()[0]
+        pin = register_capture_inputs(
+            db,
+            store,
+            source_id=source,
+            sha=sha,
+            processor_key="seed.import@1",
+            processor_version=version,
+            settings={"fixture": "I-reparse", "synthetic_value": value},
+            code_path=__file__,
+        )
+        reading = writer.start_reading(
+            edition, "seed.import@1", version, config_digest("a" * 64, pin)
+        )
         result = writer.publish_reading(
             reading,
             {
+                "input_manifest_sha": pin,
                 "observations": [
                     {
                         "series_id": str(series),
@@ -204,7 +226,7 @@ def test_imported_series_supports_revision_and_reparse_asof(db, store, manifest)
                         "value_status": "observed",
                         "evidence_id": str(evidence),
                     }
-                ]
+                ],
             },
         )
         return edition, result["published_at"]

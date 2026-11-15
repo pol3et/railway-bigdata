@@ -157,6 +157,7 @@ def import_seed(connection, storage, prepared, *, handoff=None):
                 settings={
                     "seed_manifest_sha": prepared.manifest_sha,
                     "importer_version": VERSION,
+                    "source_id": source,
                 },
                 pages=[],
                 models=[],
