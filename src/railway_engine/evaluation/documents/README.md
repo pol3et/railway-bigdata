@@ -20,7 +20,8 @@ original inputs are retained separately from the 50-case evaluation set.
 
 The closed `document-quality/1` schema defines the run manifest. Freeze source/image
 hashes, physical page numbers, corrected labels and their intake digest, required
-facts, passage alternatives, active primary reading IDs, reader revisions, settings,
+facts, `required_quote_region_ids`, passage alternatives, active primary reading IDs,
+reader revisions, settings,
 and the current contract/numeric-policy digests before the run. `source_url` and
 `captured_at` must match the retained registered source. Required numeric associations
 are the full row/column headers and applicable year; legacy PageGold remains readable
@@ -34,8 +35,8 @@ containing `manifest` and `out`. No inference runs inside the retrieval transact
 
 R1 uses complete visible pdfplumber words inside gold cell boxes. Its cell score is
 conditional on that geometry. R2 uses the existing bounded offline Docling adapter and
-receives no gold boxes or text. Its installed package revision and local model cache
-are required. Native HTML pages are controls: eight PDF targets and two controls are
+receives no gold boxes or text. Its revision includes the installed package version
+and a content digest of the local model weights and configuration. Native HTML pages are controls: eight PDF targets and two controls are
 the planned denominator. Failed readers retain empty predictions, failure traces and
 missing-cell denominators; only successful drafts get published shadow readings.
 Measurement grids include null missing slots and unmatched native cells. Native
