@@ -138,7 +138,7 @@ def check_manifests(ownership):
             raise ValueError(f"Migration owner mismatch: {item['file']}")
     tables = read(CONTRACTS / "table-keys.json")["tables"]
     if len(tables) != migration["business_table_count"] or len({t["table"] for t in tables}) != len(tables):
-        raise ValueError("Business table count is not 80 distinct tables")
+        raise ValueError("Business table count differs from migration manifest or contains duplicate tables")
     actual = {}
     definitions = read(CONTRACTS / "schema/writers.schema.json")["$defs"]
     for table in tables:

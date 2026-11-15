@@ -184,8 +184,11 @@ The non-editable install supplies the locked dependencies and package metadata.
 ## Shared environment and image reuse
 
 Docker Compose 2.24.4 or newer is required. The root `compose.yaml` is the only
-database recipe: profile `shared` starts just PostgreSQL, while `scripts/dev`
-activates `system` and retains the complete migration/probe/health sequence.
+database recipe: profile `shared` starts just PostgreSQL. By default `scripts/dev`
+starts the minimal browser answer path, generates local database values, imports
+retained statistics and mounts `RAIL_HOSTED_ENV_FILE` read-only when configured.
+`./scripts/dev --full` selects the complete worker/offline-document stack and
+retains its migration/probe/health sequence. Both activate profile `system`.
 `compose.test.yaml` remains an inheritance-only adapter for older tests.
 
 The orchestrator starts the shared server once:
@@ -225,11 +228,16 @@ raw/model roots configured (model assets must already be provisioned):
 ```sh
 ./scripts/images build --shared --revision HEAD --output /absolute/evidence/images.json
 RAIL_IMAGES_MANIFEST=/absolute/evidence/images.json RAIL_POSTGRES_PORT=55458 \
-  RAIL_WEB_PORT=3458 ./scripts/dev --lane b-env
+  RAIL_WEB_PORT=3458 ./scripts/dev --full --lane b-env
 ```
 
 The owner supplies the usual system role URLs/password and backend selection.
-No arguments to `dev` retains the default system project/service behavior.
+No arguments to `dev` retains the browser bootstrap defaults. It selects only
+PostgreSQL, the two tool services, API and web; no model-cache/document-image build
+is required. `--lane ID` scopes project labels/locking for either startup mode.
+Use `--full --lane ID` for the complete worker stack and verified image-manifest
+selection described below. The minimal browser path retains its source mounts and
+existing runtime image selection; it does not consume a full image manifest.
 `RAIL_RUNTIME_IMAGE`, `RAIL_DOCUMENT_IMAGE`, and `RAIL_WEB_IMAGE` are selected by the
 launcher. Shared manifests pin commit, platform, actual image IDs and input hashes.
 Source, dependencies, COPY recipes/ignore rules and verified model manifests are

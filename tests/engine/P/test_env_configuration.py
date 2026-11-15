@@ -91,7 +91,7 @@ def test_system_rejects_trust_before_docker(tmp_path, monkeypatch):
     ops = configure_dev(tmp_path, monkeypatch)
     monkeypatch.setenv('RAIL_POSTGRES_HOST_AUTH_METHOD', 'trust')
     with pytest.raises(ValueError, match='trust'):
-        ops.dev()
+        ops.full_dev()
 
 
 def test_dev_selects_images_once_and_never_implicitly_builds(tmp_path, monkeypatch):
@@ -108,7 +108,7 @@ def test_dev_selects_images_once_and_never_implicitly_builds(tmp_path, monkeypat
         return '{"vector":"pass"}'
     monkeypatch.setattr(ops, 'resolve_images', resolve, raising=False)
     monkeypatch.setattr(ops, 'run', execute, raising=False)
-    ops.dev(lane='b-env')
+    ops.full_dev(lane='b-env')
     assert len(resolutions) == 1 and resolutions[0][2] == 'b-env'
     assert len(calls) == 4
     for command, kwargs in calls:
@@ -167,3 +167,19 @@ def test_script_refusal_uses_exit_two_without_credentials():
 def test_invalid_shared_port_refuses_instead_of_defaulting(port):
     with pytest.raises(ValueError):
         environment().shared_target('rail-shared', port)
+
+
+def test_default_dev_preserves_browser_bootstrap_and_scopes_lane(tmp_path, monkeypatch):
+    from test_platform import platform
+    from railway_engine.api.stream import bootstrap
+    ops = platform()
+    seen = []
+    previous = os.environ.get('COMPOSE_PROJECT_NAME')
+    monkeypatch.setattr(bootstrap, 'start', lambda root: seen.append((root, {
+        key: os.environ.get(key) for key in ('COMPOSE_PROJECT_NAME', 'RAIL_LIFECYCLE', 'RAIL_LANE',
+                                            'RAIL_HOSTED_ENV_FILE')})))
+    monkeypatch.setenv('RAIL_HOSTED_ENV_FILE', '/synthetic/owner.env')
+    ops.dev(lane='b-env')
+    assert seen == [(ROOT, {'COMPOSE_PROJECT_NAME': 'b-env', 'RAIL_LIFECYCLE': 'lane',
+                           'RAIL_LANE': 'b-env', 'RAIL_HOSTED_ENV_FILE': '/synthetic/owner.env'})]
+    assert os.environ.get('COMPOSE_PROJECT_NAME') == previous

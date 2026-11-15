@@ -158,9 +158,25 @@
     {
       "file": "0022_seed_import.sql",
       "owner": "I"
+    },
+    {
+      "file": "0023a_live_turn.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0023b_live_model_budget.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0024a_stream_control.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
     }
   ],
-  "business_table_count": 80,
+  "business_table_count": 82,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
@@ -173,7 +189,7 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 7,
+    "conv": 9,
     "serve": 7,
     "ops": 10
   },

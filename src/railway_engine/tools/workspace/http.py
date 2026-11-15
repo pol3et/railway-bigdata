@@ -2,6 +2,7 @@
 
 import json
 from contextlib import contextmanager
+from threading import Event, Lock
 
 import psycopg
 from fastapi import FastAPI, Request
@@ -61,7 +62,7 @@ def database_provider(database_url):
     return provider
 
 
-def create_app(provider):
+def create_app(provider, *, server_name="rail-workspace", service_type=WorkspaceTools, tool_names=TOOLS):
     """The transport trusts only the private agent host, never browser callers.
 
     RR injects C RequestContext at params._meta['railway/context']; it never
@@ -70,6 +71,10 @@ def create_app(provider):
     Deployment must keep this endpoint private as in P's Compose network.
     """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    active, active_lock = {}, Lock()
+
+    def connection_of(service):
+        return service.versions.connection if isinstance(service, WorkspaceTools) else service.connection
 
     @app.middleware("http")
     async def private_host(request, call_next):
@@ -82,26 +87,24 @@ def create_app(provider):
         try:
             with provider() as service:
                 # Probe the running service's real dependency, not just import.
-                connection = service.versions.connection
+                connection = connection_of(service)
                 connection.execute("SELECT 1").fetchone()
-                connection.execute(
-                    "SELECT 'serve.read_widget(jsonb,uuid,integer)'::regprocedure"
-                ).fetchone()
+                connection.execute("SELECT 'serve.read_result(jsonb,text,integer,integer)'::regprocedure").fetchone()
             return {
                 "ok": True,
-                "server": "rail-workspace",
+                "server": server_name,
                 "protocolVersion": PROTOCOL_VERSION,
             }
         except Exception:  # noqa: BLE001 -- sanitize the private HTTP boundary
             return JSONResponse(
-                {"ok": False, "server": "rail-workspace"}, status_code=503
+                {"ok": False, "server": server_name}, status_code=503
             )
 
     @app.get("/mcp")
     def no_event_feed():
         return Response(status_code=405, headers={"Allow": "POST"})
 
-    def dispatch(body):
+    def dispatch(body, state):
         ident, method, params = body.get("id"), body["method"], body.get("params", {})
         if method == "initialize":
             if (
@@ -116,18 +119,18 @@ def create_app(provider):
             result = {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "rail-workspace", "version": "1.0.0"},
+                "serverInfo": {"name": server_name, "version": "1.0.0"},
             }
         elif method == "ping" and not params:
             result = {}
         elif method == "tools/list" and not params:
-            result = {"tools": WorkspaceTools(None).tools()}
+            result = {"tools": service_type(None).tools()}
         elif method == "tools/call":
             if (
                 not {"name", "arguments"} <= params.keys()
                 or set(params) - {"name", "arguments", "_meta"}
                 or not isinstance(params.get("name"), str)
-                or params["name"] not in TOOLS
+                or params["name"] not in tool_names
             ):
                 return _error(
                     ident, -32602, "Unknown workspace tool or invalid call parameters."
@@ -136,6 +139,16 @@ def create_app(provider):
             context = meta.get("railway/context") if isinstance(meta, dict) else None
             try:
                 with provider() as service:
+                    state["connection"] = connection_of(service)
+                    turn = meta.get("railway/turn") if isinstance(meta, dict) else None
+                    if turn is not None:
+                        if not isinstance(turn, dict) or not isinstance(turn.get("expires_at"), str):
+                            return _error(ident, -32602, "Invalid trusted turn metadata.")
+                        service.expires_at = turn["expires_at"]
+                        if hasattr(service, "manifest_handle"):
+                            service.manifest_handle = turn.get("manifest_handle")
+                    if state["cancel"].is_set():
+                        raise psycopg.errors.QueryCanceled("Request cancelled")
                     payload = service.call(params["name"], params["arguments"], context)
                     result = {
                         "content": [
@@ -149,7 +162,22 @@ def create_app(provider):
                         "structuredContent": payload,
                         "isError": not payload["ok"],
                     }
+                    if payload["ok"] and hasattr(service, "facts"):
+                        facts = service.facts(context, payload["handle"])
+                        result["_meta"] = {"railway/facts": facts}
+                        if params["name"] == "analyze":
+                            from railway_engine.runtime.routing.checks import claim_template
+                            stored = service.result(context, payload["handle"])
+                            field = params["arguments"]["recipe"]
+                            result["_meta"]["railway/claims"] = [dict(id="change-"+row["values"]["geo"],
+                                text=claim_template(stored,row,field), relation="derived", evidence_ids=row["evidence_ids"],
+                                value_refs=[dict(ref="v1",handle=payload["handle"],row_id=row["row_id"],column=field)],
+                                quote_refs=[],corroborated_by=[],independence=None) for row in stored["data"]]
+                    if state["cancel"].is_set():
+                        raise psycopg.errors.QueryCanceled("Request cancelled")
             except (psycopg.errors.QueryCanceled, psycopg.errors.LockNotAvailable):
+                if state["cancel"].is_set():
+                    return Response(status_code=202)
                 payload = CalculationError(
                     "TIMEOUT",
                     "The widget operation timed out; retry only with the same request identity.",
@@ -287,7 +315,28 @@ def create_app(provider):
                 return _error(
                     None, -32600, "Only lifecycle notifications are accepted.", 400
                 )
+            if body["method"] == "notifications/cancelled":
+                request_id = body.get("params", {}).get("requestId")
+                if type(request_id) in (str, int):
+                    with active_lock:
+                        states = active.get(request_id, [])
+                        connections = []
+                        for state in states:
+                            state["cancel"].set()
+                            if state["connection"] is not None:
+                                connections.append(state["connection"])
+                    for connection in connections:
+                        await run_in_threadpool(connection.cancel_safe, timeout=1)
             return Response(status_code=202)
-        return await run_in_threadpool(dispatch, body)
+        state = {"cancel": Event(), "connection": None}
+        with active_lock:
+            active.setdefault(body["id"], []).append(state)
+        try:
+            return await run_in_threadpool(dispatch, body, state)
+        finally:
+            with active_lock:
+                active[body["id"]].remove(state)
+                if not active[body["id"]]:
+                    del active[body["id"]]
 
     return app

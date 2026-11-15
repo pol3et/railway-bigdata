@@ -1,9 +1,18 @@
 """Bounded chat/responses adapters. The gateway alone invokes this transport."""
 import json
 import urllib.request
+import asyncio
+import time
+import httpx
+from copy import deepcopy
+from .settings import ModelUnavailable
+
+from .ledger import remaining
 
 
 def build_request(profile, messages, tools, output_schema, images, max_output_tokens, tool_choice=None):
+    if profile.reasoning_effort is not None and profile.adapter!='responses':
+        raise ModelUnavailable('Reasoning effort requires the Responses adapter')
     messages = [dict(m) for m in messages]
     if images:
         kind = 'input_image' if profile.adapter == 'responses' else 'image_url'
@@ -22,7 +31,9 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
     elif profile.adapter == 'responses':
         inputs = []
         for message in messages:
-            if message.get('role') == 'tool':
+            if message.get('provider_items'):
+                inputs.extend(deepcopy(message['provider_items']))
+            elif message.get('role') == 'tool':
                 inputs.append({'type':'function_call_output','call_id':message['tool_call_id'],
                                'output':message['content']})
             elif message.get('tool_calls'):
@@ -32,9 +43,12 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
                               for call in message['tool_calls'])
             else:
                 inputs.append(message)
-        result = {'model':profile.model_id,'input':inputs,'max_output_tokens':max_output_tokens}
+        result = {'model':profile.model_id,'input':inputs,'max_output_tokens':max_output_tokens,'service_tier':'default'}
+        if profile.reasoning_effort is not None:
+            result['reasoning']={'effort':profile.reasoning_effort}
         if tools:
             result['tools'] = [{'type':'function',**t} for t in tools]
+            result['parallel_tool_calls']=False
         if output_schema:
             result['text'] = {'format':{'type':'json_schema','name':'result','strict':True,'schema':output_schema}}
         if tool_choice:
@@ -76,10 +90,13 @@ def normalize_response(profile, raw):
         inp = 'prompt_tokens' if profile.adapter == 'chat' else 'input_tokens'
         out = 'completion_tokens' if profile.adapter == 'chat' else 'output_tokens'
         usage = {'input':u.get(inp),'cached':(u.get(inp+'_details') or {}).get('cached_tokens'),
-                 'cache_write':u.get('cache_write_tokens'), 'output':u.get(out),
+                 'cache_write':(u.get(inp+'_details') or {}).get('cache_write_tokens',u.get('cache_write_tokens')), 'output':u.get(out),
                  'reasoning':(u.get(out+'_details') or {}).get('reasoning_tokens')}
-    return {'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
+    result={'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
             'provider_request_id':raw.get('id'),'ttft':None}
+    if profile.adapter=='responses':
+        result['provider_items']=deepcopy(raw.get('output',[]))
+    return result
 
 
 class HTTPTransport:
@@ -87,24 +104,36 @@ class HTTPTransport:
         self.timeout = timeout
         self.max_response_bytes = max_response_bytes
 
-    def __call__(self, profile, payload):
+    def __call__(self, profile, payload, *, deadline=None, cancel=None):
         if not profile.base_url or not profile.api_key:
             raise ValueError('Profile environment is unconfigured')
         if not profile.base_url.startswith('https://'):
             raise ValueError('Model endpoints require HTTPS')
         endpoint = 'chat/completions' if profile.adapter == 'chat' else 'responses'
-        request = urllib.request.Request(profile.base_url.rstrip('/')+'/'+endpoint,
-                  data=json.dumps(payload).encode(), headers={'Content-Type':'application/json',
-                  'Authorization':'Bearer '+profile.api_key},method='POST')
-        # No redirects: never forward credentials to another endpoint.
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None
-        with urllib.request.build_opener(NoRedirect).open(request, timeout=self.timeout) as response:
-            data = response.read(self.max_response_bytes+1)
-        if len(data) > self.max_response_bytes:
-            raise ValueError('Model response too large')
-        return normalize_response(profile, json.loads(data))
+        deadline = min(deadline or float('inf'), time.monotonic()+self.timeout)
+        async def send():
+            async with httpx.AsyncClient(follow_redirects=False, timeout=remaining(deadline, cancel)) as client:
+                async with client.stream('POST', profile.base_url.rstrip('/')+'/'+endpoint,
+                    json=payload, headers={'Authorization':'Bearer '+profile.api_key}) as response:
+                    response.raise_for_status()
+                    data = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        remaining(deadline, cancel)
+                        data.extend(chunk)
+                        if len(data)>self.max_response_bytes:
+                            raise ValueError('Model response too large')
+                    return normalize_response(profile, json.loads(data))
+        async def bounded():
+            task = asyncio.create_task(send())
+            try:
+                while not task.done():
+                    await asyncio.wait({task}, timeout=min(.025, remaining(deadline, cancel)))
+                return await task
+            finally:
+                if not task.done():
+                    task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        return asyncio.run(bounded())
 
     def list_models(self, profile):
         if not profile.base_url or not profile.api_key or not profile.base_url.startswith('https://'):

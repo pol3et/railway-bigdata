@@ -230,6 +230,7 @@ services:
   web:
     profiles: [system]
     labels: *managed-labels
+    ports: ["127.0.0.1:${RAIL_WEB_PORT:-3000}:3000"]
     build: {context: ., dockerfile: infra/containers/web.Dockerfile}
     image: ${RAIL_WEB_IMAGE:-railway-engine-web:local}
     command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]

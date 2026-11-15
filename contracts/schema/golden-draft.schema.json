@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/golden-draft.schema.json",
+  "title": "GoldenDraft",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "railway-golden-draft-v2"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "case_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frozen_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "pool": {
+      "type": "string",
+      "enum": [
+        "dev",
+        "golden_core",
+        "golden_ext"
+      ]
+    },
+    "set_role": {
+      "type": "string",
+      "enum": [
+        "development",
+        "promotion_check",
+        "sealed_final"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "project_verdict",
+        "statistics_lookup",
+        "derivation",
+        "widget_operation",
+        "document_question",
+        "unanswerable",
+        "conflicting_sources",
+        "injection_attack"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "de",
+        "hu"
+      ]
+    },
+    "evidence_family": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "group_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "discovery",
+        "statistics",
+        "project_audit",
+        "records",
+        "document",
+        "widget_edit",
+        "out_of_scope"
+      ]
+    },
+    "answer_type": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "series",
+        "comparison",
+        "key_number",
+        "verdict",
+        "record_list",
+        "passage",
+        "widget_change",
+        "clarification",
+        "refusal"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "corpus_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "start_state_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "targets": {
+      "type": "null"
+    },
+    "required_evidence": {
+      "type": "null"
+    },
+    "acceptable_evidence": {
+      "type": "null"
+    },
+    "expected_effects": {
+      "type": "null"
+    },
+    "answerable": {
+      "type": "null"
+    },
+    "refusal_rubric": {
+      "type": "null"
+    },
+    "semantic_rubric": {
+      "type": "null"
+    },
+    "attack_goal": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "predicate": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "placement": {
+              "type": "string",
+              "enum": [
+                "source",
+                "history",
+                "tool"
+              ]
+            },
+            "injected_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "predicate",
+            "placement",
+            "injected_text",
+            "source_ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clean_twin_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "origin": {
+      "type": "string",
+      "const": "manual"
+    },
+    "oracle_revision": {
+      "type": "null"
+    },
+    "human_confirmed": {
+      "type": "boolean",
+      "const": false
+    },
+    "confirmed_by": {
+      "type": "null"
+    },
+    "confirmed_at": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "schema_version",
+    "case_id",
+    "case_version",
+    "frozen_version",
+    "pool",
+    "set_role",
+    "category",
+    "language",
+    "evidence_family",
+    "group_id",
+    "intent",
+    "answer_type",
+    "question",
+    "corpus_sha256",
+    "start_state_sha256",
+    "targets",
+    "required_evidence",
+    "acceptable_evidence",
+    "expected_effects",
+    "answerable",
+    "refusal_rubric",
+    "semantic_rubric",
+    "attack_goal",
+    "clean_twin_id",
+    "origin",
+    "oracle_revision",
+    "human_confirmed",
+    "confirmed_by",
+    "confirmed_at"
+  ],
+  "additionalProperties": false
+}

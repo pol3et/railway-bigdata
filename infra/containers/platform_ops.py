@@ -203,17 +203,13 @@ def compose_command():
     return ["docker", "compose", "--env-file", os.devnull, "-f", str(ROOT / "compose.yaml")]
 
 
-def dev(lane=None):
-    if lane is not None:
-        validate_lane(lane)
-    project = lane or os.environ.get('COMPOSE_PROJECT_NAME', 'railway-engine')
-    if not re.fullmatch(r'[a-z][a-z0-9-]{0,47}', project) or project.startswith('rail-shared'):
-        raise ValueError('invalid or protected system project')
+def full_dev(lane=None):
+    project = system_project(lane)
     with lock('project-' + project):
-        _dev(project, lane)
+        _full_dev(project, lane)
 
 
-def _dev(project, lane):
+def _full_dev(project, lane):
     paths = external_paths(os.environ)
     verify_assets(paths["RAIL_MODEL_CACHE_ROOT"])
     migration_files(ROOT)
@@ -254,10 +250,39 @@ def _dev(project, lane):
     print("required services healthy; migrations complete")
 
 
+def system_project(lane):
+    if lane is not None:
+        validate_lane(lane)
+    project = lane or os.environ.get('COMPOSE_PROJECT_NAME', 'railway-engine')
+    if not re.fullmatch(r'[a-z][a-z0-9-]{0,47}', project) or project.startswith('rail-shared'):
+        raise ValueError('invalid or protected system project')
+    return project
+
+
+def dev(lane=None):
+    from railway_engine.api.stream.bootstrap import start
+    project = system_project(lane)
+    changes = dict(COMPOSE_PROJECT_NAME=project, COMPOSE_PROFILES='system',
+                   RAIL_LIFECYCLE='lane' if lane else 'system', RAIL_LANE=lane or '')
+    previous = {key: os.environ.get(key) for key in changes}
+    with lock('project-' + project):
+        try:
+            os.environ.update(changes)
+            start(ROOT)
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Platform checks and local startup")
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("dev").add_argument("--lane")
+    startup = sub.add_parser("dev")
+    startup.add_argument("--lane")
+    startup.add_argument("--full", action="store_true", help="start all workers and offline document services")
     checks = sub.add_parser("check", help="run only the named lane's tests")
     checks.add_argument("lane")
     checks.add_argument("args", nargs=argparse.REMAINDER)
@@ -270,7 +295,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "dev":
-            dev(lane=args.lane)
+            (full_dev if args.full else dev)(lane=args.lane)
         elif args.action == "assets":
             print("offline assets verified: " + ", ".join(verify_assets(args.root)))
         elif args.action == "check":
