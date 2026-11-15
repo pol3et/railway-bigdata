@@ -180,8 +180,6 @@ def log_report(db,suite,report,*,actor_id):
 def lexical_pins(store):
     """Read only the already verified corpus and immutable passage metadata."""
     from railway_engine.evaluation.arms.lexical.types import CorpusPins
-    from railway_engine.documents.search.projection import project_passage
-    from .contracts import validate
     passages=[e for e in store.entries.values() if e['passage_id']]
     ids=[e['passage_id'] for e in passages]
     rows=store.evidence.execute('SELECT eval.passage_metadata(%s::uuid[])',(ids,)).fetchone()[0]
@@ -191,9 +189,13 @@ def lexical_pins(store):
         entry=store.entries[row['id']]
         if row['reading_id']!=entry['reading_id'] or row['artifact_sha256']!=entry['artifact_sha256'] or row['evidence_id']!=entry['evidence_id'] or canonical(row['selector'])!=entry['locator']:
             raise ValueError('changed passage pins')
+        locator=dict(page=row['page_no'],page_size_pt=dict(width=float(row['width_pt']),height=float(row['height_pt'])) if row.get('width_pt') else None,
+            boxes_pt=[[float(v) for v in row['bbox']]] if row['bbox'] else [],
+            boxes_norm=[[float(v) for v in row['bbox_norm']]] if row['bbox_norm'] else [],
+            char_offsets=dict(start=0,end=min(len(row['text']),1500)),selector=row['selector'])
         source=dict(source_id=row['source_id'],evidence_id=row['evidence_id'],kind='passage',title=row['title'],
             publisher=row['publisher'],edition_ref=row['edition_ref'],known_from=row['known_from'].replace('+00:00','Z'),
-            locator=project_passage(row)['locator'],retention=row['retention'],display=row['display'],strength=row['strength'],
+            locator=locator,retention=row['retention'],display=row['display'],strength=row['strength'],
             publisher_url=row['publisher_url'],flags=row['flags'],role='context')
         from railway_engine.calculations.contracts import validator
         validator('schema/stream.schema.json#/$defs/Source').validate(source)
@@ -211,6 +213,9 @@ def make_live_factory(configuration,store):
             async with configuration.arm_factory(arm,identity,context) as runtime:yield runtime
             return
         if arm!='lexical':raise ValueError('unknown arm')
+        if store.suite['start_state']['widgets'] or store.suite['start_state']['history']:
+            from .reset import ResetUnsupported
+            raise ResetUnsupported('RESET_UNSUPPORTED: lexical supports an empty conversation only')
         from railway_engine.evaluation.arms.lexical import make_arm
         from railway_engine.evaluation.arms.lexical.types import TrialBinding,TrialIdentity,profile_digest
         from railway_engine.runtime.loop.ports import open_ports

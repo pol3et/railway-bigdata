@@ -137,7 +137,7 @@ python -m pytest labelling/tests
 python contracts/check.py
 ```
 
-D1 is `db/tests/EH/test_truth.py`. D2 is
+Historical checkpoint checks: D1 is `db/tests/EH/test_truth.py`. D2 is
 `tests/engine/EH/test_smoke.py::test_offline_roundtrip`; D3 is
 `tests/engine/EH/test_smoke.py::test_runtime_failures`. D3 exercises the actual
 runtime's missing-configuration failure, with two fresh identities and replay;
@@ -151,3 +151,20 @@ bound provenance and citation to belong to the same claim. Cancellation stops
 scheduling and journals the remaining trials before propagating. Unknown paid
 work remains unresolved. Gateway settlement can outlive cancellation; the suite
 stops and requires operator reconciliation rather than retrying.
+
+The close-lane checks are `./scripts/check EH`, `./scripts/check-contracts`,
+`./scripts/check RL`, `./scripts/check ST`, and (after integration) `./scripts/check BL`.
+`RAIL_EVAL_SYSTEM=1 python -m pytest tests/engine/EH/test_system.py -q` starts
+only compose project b-eval-close, uses retained publisher captures with a scripted
+model transport, and removes its containers and volumes. It verifies fresh ledger
+attempts, normal/refusal effects, duplicate admission, cancellation and replay with
+network access blocked. It is functional evidence, not a quality baseline.
+
+Lexical composition requires the b-lexical package and `rail_document_reader` on
+the runtime evidence connection, plus the existing evaluation reader roles.
+It exports source metadata for the verified frozen passages, keeps unavailable
+passages for the comparator's policy filter, and records retrieved passage IDs.
+Nonempty widget state is explicitly unsupported by the passage-only comparator.
+The final integration prerequisite is the shared b-bootstrap model resolver and
+its v2 qualification contract; bind and retest explicit evaluation options after
+that dependency is merged.

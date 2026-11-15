@@ -103,3 +103,35 @@ def test_suite_model_must_match_qualified_profile(truth,tmp_path):
     from railway_engine.evaluation.checkpoint.live import preflight
     path,env=configuration(tmp_path);s=live_suite(truth);s['arms'][0]['model']='other-model'
     with pytest.raises(ValueError,match='suite model'):preflight(s,profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
+
+
+@pytest.mark.parametrize('display',['excerpt','link_only'])
+def test_lexical_source_export_preserves_unavailable_passages(display):
+    pytest.importorskip('railway_engine.evaluation.arms.lexical')
+    from tests.engine.F.test_search import passage
+    from railway_engine.evaluation.checkpoint.runtime_adapter import lexical_pins
+    from railway_engine.review import canonical
+    row=passage(1,'Railway audit',display=display)
+    for key in ('id','reading_id','evidence_id','document_id'):row[key]=str(row[key])
+    row.update(artifact_sha256='a'*64,source_id='00000000-0000-4000-8000-000000000001',
+        title='Synthetic audit',publisher='Test',edition_ref='00000000-0000-4000-8000-000000000002',
+        known_from='2026-11-01T00:00:00+00:00',publisher_url='https://example.invalid/a.pdf')
+    entry=dict(passage_id=row['id'],record_id=None,reading_id=row['reading_id'],evidence_id=row['evidence_id'],artifact_sha256=row['artifact_sha256'],locator=canonical(row['selector']))
+    class Evidence:
+        def execute(self,*args):return self
+        def fetchone(self):return [ [row] ]
+    store=SimpleNamespace(entries={row['id']:entry},suite={'corpus':{'entries':[entry]}},evidence=Evidence())
+    pins=lexical_pins(store)
+    assert pins.passage_ids==(row['id'],)
+    assert pins.sources[row['evidence_id']]['display']==display
+    assert pins.sources[row['evidence_id']]['locator']['selector']==row['selector']
+
+
+def test_lexical_widget_state_is_explicitly_unsupported():
+    from railway_engine.evaluation.checkpoint.runtime_adapter import make_live_factory
+    from railway_engine.evaluation.checkpoint.reset import ResetUnsupported
+    store=SimpleNamespace(suite={'start_state':{'widgets':[{'alias':'seed'}],'history':[]}})
+    factory=make_live_factory(None,store)
+    async def run():
+        async with factory('lexical',{},{}):raise AssertionError('must not dispatch')
+    with pytest.raises(ResetUnsupported):asyncio.run(run())
