@@ -197,6 +197,8 @@ def dev():
     paths = external_paths(os.environ)
     verify_assets(paths["RAIL_MODEL_CACHE_ROOT"])
     migration_files(ROOT)
+    if os.environ.get('RAIL_POSTGRES_HOST_AUTH_METHOD', 'scram-sha-256') != 'scram-sha-256':
+        raise ValueError('system startup refuses trust authentication')
     required = ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
                 "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
                 "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND")
@@ -207,7 +209,7 @@ def dev():
     evidence = output / "checkpoint/platform/extensions.json"
     env = {**os.environ, **{k: str(v) for k, v in paths.items()}, "RAIL_OUTPUT_ROOT": str(output)}
     # Migrations/probe are one-shots, so do not pass them to `up --wait`.
-    command = compose_command()
+    command = [*compose_command(), "--profile", "system"]
     subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "120", "database"], env=env, check=True)
     evidence.parent.mkdir(parents=True, exist_ok=True)
     try:

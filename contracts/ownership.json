@@ -78,6 +78,26 @@
       "kind": "file"
     },
     {
+      "path": "scripts/shared",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/images",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/lane-clean",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/reap-test-dbs",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
       "path": "scripts/check",
       "owner": "P",
       "kind": "file"
