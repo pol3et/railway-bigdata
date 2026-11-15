@@ -46,7 +46,7 @@ def new_store(env):
 
     return Storage(
         env["store"].root,
-        psycopg.connect(env["jobs"].dsn, autocommit=True),
+        psycopg.connect(env["doc_dsn"], autocommit=True),
         mount_marker=env["store"].marker,
     )
 

@@ -78,3 +78,10 @@ with `RAIL_TEST_DATABASE_URL`. Synthetic fixture bytes and temporary marker/root
 are confined to the pytest scratch directory, with no real-source capture.
 Research: [official pypdfium2 API](https://pypdfium2.readthedocs.io/en/stable/python_api.html)
 (render scale/CropBox, intrinsic rotation, explicit closing and thread safety).
+
+Runtime connections: `RAIL_DATABASE_URL` must be the `doc_writer` connection;
+J separately uses `RAIL_JOB_DATABASE_URL`/its configured `job_runner` DSN.
+Never reuse the queue connection for storage. S's 0019b adds the two read-only
+job attribution columns for the CLI; `job_runner` retains no raw write grant.
+Tests seed/register processors with the deployment connection, then execute
+rendering, CLI and crash/retry acceptance under the real document/job logins.

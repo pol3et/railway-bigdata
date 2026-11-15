@@ -25,7 +25,7 @@ def new_store(env):
 
     return Storage(
         env["store"].root,
-        psycopg.connect(env["jobs"].dsn, autocommit=True),
+        psycopg.connect(env["doc_dsn"], autocommit=True),
         mount_marker=env["store"].marker,
     )
 
@@ -83,7 +83,7 @@ def test_page_images_killed_publication(env, monkeypatch):
     )
 
 
-def killed_child(dsn, root, marker, current, request, ready):
+def killed_child(dsn, doc_dsn, root, marker, current, request, ready):
     """Kill the real handler while J holds its publication transaction."""
     import psycopg
 
@@ -93,7 +93,7 @@ def killed_child(dsn, root, marker, current, request, ready):
 
     module = importlib.import_module("railway_engine.documents.images.jobs")
     module.configured_storage = lambda ctx: Storage(
-        root, psycopg.connect(dsn, autocommit=True), mount_marker=marker
+        root, psycopg.connect(doc_dsn, autocommit=True), mount_marker=marker
     )
     jobs = Jobs(dsn)
 
@@ -118,6 +118,7 @@ def test_page_images_sigkill_publication(env, monkeypatch):
         target=killed_child,
         args=(
             env["jobs"].dsn,
+            env["doc_dsn"],
             str(env["store"].root),
             str(env["store"].marker),
             current,
@@ -184,3 +185,20 @@ def test_renderer_failure_gets_one_retry(env):
         env["jobs"].wait(env["run_id"], 0, context=env["context"])["status"] == "failed"
     )
     assert claim(env) is None
+
+
+def test_handler_uses_document_role_connection(env, monkeypatch):
+    from railway_engine.jobs.worker import HandlerContext
+    module = importlib.import_module("railway_engine.documents.images.jobs")
+    monkeypatch.setenv("RAIL_DATABASE_URL", env["doc_dsn"])
+    monkeypatch.setenv("RAIL_RAW_ROOT", str(env["store"].root))
+    # The production mount marker is patched only for this synthetic drive.
+    real_storage = module.Storage
+    monkeypatch.setattr(module, "Storage", lambda root, db: real_storage(root, db, mount_marker=env["store"].marker))
+    store = module.configured_storage(HandlerContext(env["jobs"], claim(env)))
+    try:
+        assert store.db.execute("SELECT current_user").fetchone()[0] == "doc_writer"
+        with store.open(env["original"]["sha256"], {"purpose":"test", "actor_context":env["actor"]}) as stream:
+            assert stream.read(4) == b"%PDF"
+    finally:
+        store.db.close()

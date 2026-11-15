@@ -68,7 +68,7 @@ def register_processor(jobs, *, contracts_root=None):
 
 
 def configured_storage(ctx):
-    connection = psycopg.connect(ctx.jobs.dsn, autocommit=True)
+    connection = psycopg.connect(os.environ["RAIL_DATABASE_URL"], autocommit=True)
     try:
         return Storage(os.environ["RAIL_RAW_ROOT"], connection)
     except BaseException:

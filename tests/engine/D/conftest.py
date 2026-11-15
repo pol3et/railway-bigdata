@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from psycopg.conninfo import make_conninfo
 from pypdf import PdfWriter
 from pypdf.generic import (
     DecodedStreamObject,
@@ -107,8 +108,13 @@ def env(database, tmp_path, pdf_bytes, api):
                 "media_type": "application/pdf",
             },
         )
-        jobs = Jobs(database)
-        api.register_processor(jobs)
+        doc_dsn = make_conninfo(database, user='doc_writer')
+        job_dsn = make_conninfo(database, user='job_runner')
+        document_db = psycopg.connect(doc_dsn, autocommit=True)
+        store = Storage(root, document_db, mount_marker=marker)
+        assert document_db.execute('SELECT current_user').fetchone()[0] == 'doc_writer'
+        jobs = Jobs(job_dsn)
+        api.register_processor(Jobs(database))  # deployment registration, before runtime roles
         context = JobContext(workspace_id=workspace, request_id=uuid4())
         request = {
             "artifact_sha": original["sha256"],
@@ -119,6 +125,7 @@ def env(database, tmp_path, pdf_bytes, api):
         )
         yield {
             "db": db,
+            "doc_dsn": doc_dsn,
             "store": store,
             "actor": actor,
             "original": original,
@@ -130,3 +137,5 @@ def env(database, tmp_path, pdf_bytes, api):
                 store, actor_context=actor, run_id=submitted["run_id"]
             ),
         }
+
+        document_db.close()
