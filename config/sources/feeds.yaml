@@ -1,0 +1,8 @@
+version: 1
+model_calls: false
+max_items: 1000
+keywords: [rail, railway, train, bahn, zug, koralm, vasút, vonat]
+feeds:
+  - {id: orf-steiermark, url: 'https://rss.orf.at/steiermark.xml', rail_specific: false}
+  - {id: orf-kaernten, url: 'https://rss.orf.at/kaernten.xml', rail_specific: false}
+politeness: {rate_per_min: 6, max_concurrent: 1}

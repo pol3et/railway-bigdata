@@ -1,0 +1,21 @@
+version: 1
+source_key: cinea_portfolio
+publisher: CINEA
+kind: registry
+parser_version: '1'
+politeness: {rate_per_min: 60, max_concurrent: 1}
+currency: EUR
+currency_source: programme_rule
+semantic_exclude: [LOAD_DATE]
+items:
+  - {id: projects, url: 'https://ec.europa.eu/assets/cinea/open_data/cinea_projects.csv', expected_media: text/csv}
+  - {id: beneficiaries, url: 'https://ec.europa.eu/assets/cinea/open_data/cinea_projects_beneficiaries.csv', expected_media: text/csv}
+  - {id: locations, url: 'https://ec.europa.eu/assets/cinea/open_data/cinea_projects_location.csv', expected_media: text/csv}
+procurement:
+  source_key: ted_koralm
+  endpoint: https://api.ted.europa.eu/v3/notices/search
+  query: '(FT ~ "Koralmbahn") AND PD >= 20221114'
+  max_pages: 8
+  page_size: 250
+  format: eForms
+  empty_coverage: legitimate_empty
