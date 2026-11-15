@@ -1,0 +1,22 @@
+{
+  "kind": "public publisher extracts, not fresh captures",
+  "captured_at": "2026-11-15T18:29:49.706990Z",
+  "files": [
+    {
+      "file": "rail_pa_total.csv",
+      "sha256": "95ec23c897435bbd48fb15c6b54e7482e6e15986ae98c92cf4df5e9a90ae7372",
+      "source_sha256": "d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_total",
+      "rows": 107,
+      "selection": "geo in HU, AT, EU27_2020; all units and periods; newline normalized"
+    },
+    {
+      "file": "rail_pa_quartal.csv",
+      "sha256": "fa165b4579aca45c024f806dad0b94f580b9ce4aebd4c9be4e5de25d89d3878c",
+      "source_sha256": "7c5e6eb84dfb2ee5f65c2e54b813fa48b0fe03237ab2eca7917c1f966c23a731",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_quartal",
+      "rows": 442,
+      "selection": "geo in HU, AT, EU27_2020; all units and periods; newline normalized"
+    }
+  ]
+}
