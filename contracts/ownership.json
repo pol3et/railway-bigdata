@@ -1191,6 +1191,11 @@
       "path": "db/migrations/0019d_json_publication_grants.sql",
       "owner": "S",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0019e_search_type_grants.sql",
+      "owner": "S",
+      "kind": "file"
     }
   ],
   "exclusions": [

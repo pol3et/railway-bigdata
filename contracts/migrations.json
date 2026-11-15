@@ -132,6 +132,10 @@
       "owner": "S"
     },
     {
+      "file": "0019e_search_type_grants.sql",
+      "owner": "S"
+    },
+    {
       "file": "0021a_catalogue_reference.sql",
       "owner": "K"
     },
