@@ -151,13 +151,6 @@ def test_real_readonly_and_writer_roles(published, db, database, embedder, confi
 
     from railway_engine.documents.search import SearchService
 
-    # Deployment prerequisite missing from S at 8ed8cca, reproduced in
-    # jobs-green.txt. No production grant/migration is changed by F. This
-    # narrow fixture grant exercises the actual reader with the capability
-    # the integrator must provision; it grants no writes or helper execution.
-    db.execute("GRANT USAGE ON SCHEMA public TO admin_ro")
-    db.commit()
-
     with (
         psycopg.connect(
             make_conninfo(database, user="admin_ro"), autocommit=True
