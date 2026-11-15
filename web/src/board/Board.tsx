@@ -21,7 +21,7 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
       <span>{(slot.elapsedMs / 1000).toFixed(1)} s</span>
       {slot.completed != null && slot.total != null && <span>{slot.completed} of {slot.total}</span>}
     </div>)}
-    {mounted ? <GridLayout key={gridRevision} width={width} compactor={verticalCompactor}
+    {mounted && !(readOnly && width < 700) ? <GridLayout key={gridRevision} width={width} compactor={verticalCompactor}
       gridConfig={{ cols: 12, rowHeight: 72, margin: [12, 12], containerPadding: [12, 12] }}
       dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !readOnly }}
       resizeConfig={{ enabled: !readOnly, handles: ['e', 's', 'se'] }}

@@ -79,3 +79,33 @@ def test_producer_survives_no_subscriber_and_stop_is_unique(store):
         assert len(events)==1 and events[0]['event']['data']['status']=='cancelled'
         await host.shutdown()
     asyncio.run(exercise())
+
+
+def test_runtime_finalizer_runs_before_host_terminal(store):
+    from railway_engine.api.stream.http import Supervisor
+    import contextvars
+    state=contextvars.ContextVar('generator_scope',default=False)
+    closed=[]
+    async def runtime(*args,context,**kwargs):
+        token=state.set(True)
+        try: yield terminal(context['agent_run_id'],'completed','test')
+        finally:
+            state.reset(token)
+            closed.append(True)
+    async def exercise():
+        host=Supervisor(store,runtime);a=store.admit(request(store));host.start(a)
+        await host.tasks[a['run_id']]
+        assert closed==[True]
+    asyncio.run(exercise())
+
+
+def test_preflight_requires_effective_non_superuser_roles(store):
+    from railway_engine.api.stream.store import verify_role
+    with store.connection() as db:
+        with pytest.raises(ValueError,match='Superuser'):
+            verify_role(db,['app_rw'])
+        with db.transaction():
+            db.execute('SET LOCAL ROLE app_rw')
+            verify_role(db,['app_rw'])
+            with pytest.raises(ValueError,match='capability'):
+                verify_role(db,['rail_agent_writer'])

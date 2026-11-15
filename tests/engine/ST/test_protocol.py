@@ -50,6 +50,9 @@ def test_limits_before_admission():
     for text in ('','   ','x'*20001):
         with pytest.raises(ValueError): fn(req | {'message':req['message'] | {'text':text}})
 
+    selection=dict(kind='point',widget_id=str(uuid4()),version=1,render_hash='0'*64,row_ids=[str(i) for i in range(257)],keys={},column='value',range=None,passage_id=None,char_span=None)
+    with pytest.raises(ValueError): fn(req | {'selection':[selection]})
+
 
 def test_runtime_missing_is_distinct(monkeypatch):
     adapter=module('runtime_adapter')

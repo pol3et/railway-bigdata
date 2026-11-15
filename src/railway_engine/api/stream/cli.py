@@ -12,6 +12,7 @@ def main(argv=None):
         try: return 0 if httpx.get(f'http://127.0.0.1:{a.port}/health',timeout=3,trust_env=False).is_success else 1
         except httpx.HTTPError: return 1
     names=['RAIL_API_DATABASE_URL','RAIL_AGENT_DATABASE_URL','RAIL_DEMO_WORKSPACE_ID','RAIL_DEMO_USER_ID']
-    if any(not os.environ.get(n) for n in names): print('Missing stream environment configuration');return 78
-    uvicorn.run(create_app(Store(*(os.environ[n] for n in names))),host=a.host,port=a.port,access_log=False)
+    if any(not os.environ.get(n) for n in names+['RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL']): print('Missing stream environment configuration');return 78
+    store=Store(*(os.environ[n] for n in names));store.preflight()
+    uvicorn.run(create_app(store),host=a.host,port=a.port,access_log=False)
     return 0

@@ -1,10 +1,11 @@
 """Same-origin chat admission, durable SSE tails and pinned result reads."""
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, aclosing
 from datetime import UTC, datetime
 import json
 import logging
 import os
+import traceback
 from uuid import UUID
 import psycopg
 from fastapi import FastAPI, Request
@@ -48,19 +49,23 @@ class Supervisor:
         end=None
         try:
             async with asyncio.timeout_at(deadline-1):
-                async for event in self.runtime(ctx['workspace_id'],ctx['conversation_id'],a['request'],context=ctx,cancel=cancel,deadline=deadline):
-                    if cancel.is_set(): break
-                    if event['type']=='data-run': end=event; break
-                    await asyncio.to_thread(self.store.append,ctx,event)
-                    if event['type']=='data-widget':
-                        widgets.append(event['data']['widget_id'])
-                        if os.environ.get('RAIL_SCRIPTED_FAULT')=='once-after-widget' and not self.faulted:
-                            self.faulted=True; raise RuntimeError('Injected failure')
-                    delay=int(os.environ.get('RAIL_SCRIPTED_DELAY_MS','0'))/1000
-                    if delay: await asyncio.sleep(delay)
+                async with aclosing(self.runtime(ctx['workspace_id'],ctx['conversation_id'],a['request'],context=ctx,cancel=cancel,deadline=deadline)) as stream:
+                    async for event in stream:
+                        if cancel.is_set(): break
+                        if event['type']=='data-run': end=event; break
+                        await asyncio.to_thread(self.store.append,ctx,event)
+                        if event['type']=='data-widget':
+                            widgets.append(event['data']['widget_id'])
+                            if os.environ.get('RAIL_SCRIPTED_FAULT')=='once-after-widget' and not self.faulted:
+                                self.faulted=True; raise RuntimeError('Injected failure')
+                        delay=int(os.environ.get('RAIL_SCRIPTED_DELAY_MS','0'))/1000
+                        if delay: await asyncio.sleep(delay)
         except asyncio.CancelledError:
             cancel.set(); raise  # Process shutdown is reconciled by the persisted lease.
-        except Exception:
+        except Exception as exc:
+            frames=traceback.extract_tb(exc.__traceback__)
+            logging.getLogger(__name__).error('Producer failed: %s at %s',type(exc).__name__,
+                [(f.name,f.lineno) for f in frames])
             end=terminal(run,'partial' if widgets else 'failed','TIMEOUT' if asyncio.get_running_loop().time()>=deadline-1 else 'HOST_FAILED')
         finally:
             beat.cancel(); await asyncio.gather(beat,return_exceptions=True)

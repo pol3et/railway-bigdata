@@ -9,6 +9,14 @@ from railway_engine.widgets.versions.storage import read_complete
 from .display import resolve_display
 from .projection import client_part
 
+def verify_role(db, roles):
+    if db.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+        raise ValueError('Superuser runtime connections are forbidden')
+    for role in roles:
+        if not db.execute("SELECT pg_has_role(current_user,%s,'USAGE')",(role,)).fetchone()[0]:
+            raise ValueError('Runtime capability is not effective: '+role)
+
+
 class Store:
     def __init__(self, api_url, agent_url, workspace_id, user_id):
         self.api_url,self.agent_url=api_url,agent_url
@@ -17,6 +25,13 @@ class Store:
     def connection(self, producer=False):
         return psycopg.connect(self.agent_url if producer else self.api_url,autocommit=True,
             connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+
+    def preflight(self):
+        connections=[(self.api_url,['app_rw']),(self.agent_url,['rail_agent_writer']),
+            (os.environ['RAIL_EVIDENCE_DATABASE_URL'],['rail_stats_reader','rail_result_writer','rail_step_runner']),
+            (os.environ['RAIL_WORKSPACE_DATABASE_URL'],['rail_widget_writer','rail_result_reader','rail_step_runner'])]
+        for url,roles in connections:
+            with psycopg.connect(url,connect_timeout=3) as db: verify_role(db,roles)
 
     def call(self,name,*args,producer=False):
         # Function names are internal constants, never client input.
@@ -28,6 +43,20 @@ class Store:
 
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
     def admit(self,request,seconds=45):
+        if request.get('selection'):
+            from railway_engine.tools.workspace.service import WorkspaceTools
+            from railway_engine.widgets.versions import WidgetVersions
+            now=datetime.now(UTC).isoformat().replace('+00:00','Z')
+            c=self.scope | dict(conversation_id=request['conversation_id'],agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None,
+                idempotency_key=request['client_request_id'],origin='chat',base_version=None,task=None,source_asof=now,system_asof=now)
+            with psycopg.connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),autocommit=True,connect_timeout=3) as db:
+                for selection in request['selection']:
+                    full=WorkspaceTools(WidgetVersions(db)).read(c,selection['widget_id'],selection['version'])
+                    if not full.get('ok') or full['presentation']['render_hash']!=selection['render_hash']:
+                        raise psycopg.errors.SerializationFailure('Selection is unavailable or stale')
+                    rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
+                    if not set(selection['row_ids'])<=rows:
+                        raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
         return self.call('stream_admit',self.scope,request,datetime.now(UTC)+timedelta(seconds=seconds),producer=True)
     def read(self,run,after=0): return self.call('stream_read',self.scope,run,after)
     def snapshot(self,report):
@@ -68,15 +97,35 @@ class Store:
                     placement=dict(mode='append',anchor_widget_id=None),diagnostics=full['execution']['diagnostics']))
                 client_part(recovered);sql('stream_recover_append',c,recovered)
             if cancel: return sql('stream_cancel',c,run)
-            if event is None:
-                journal=sql('stream_read',c,run,0)
-                widgets=[p['event']['data']['widget_id'] for p in journal['events'] if p['event']['type']=='data-widget']
-                event=terminal(run,'partial' if widgets else 'failed','HOST_INTERRUPTED');event['data']['widget_ids']=widgets
+            journal=sql('stream_read',c,run,0)
+            widgets=[p['event']['data']['widget_id'] for p in journal['events'] if p['event']['type']=='data-widget']
+            event=deepcopy(event) if event is not None else terminal(run,'failed','HOST_INTERRUPTED')
+            if widgets:
+                event['data']['widget_ids']=widgets
+                if event['data']['status']=='failed': event['data']['status']='partial'
             return sql('stream_finish',c,event)
     def cancel(self,run): return self.finalize(run,cancel=True)
     def reconcile(self):
         for run in self.call('stream_candidates',self.scope,producer=True): self.finalize(run,reconcile=True)
-    def inspect(self,run,evidence): return self.call('stream_inspect',self.scope,run,evidence)
+    def inspect(self,run,evidence):
+        from pathlib import Path
+        from railway_engine.storage import Storage
+        result=self.call('stream_inspect',self.scope,run,evidence)
+        journal=self.read(run)['events']
+        for capture in result['captures']:
+            key=capture['selector'].get('key',{})
+            capture['observation'].update(geo=key.get('geo'),unit=key.get('unit'))
+            capture['artifact_available']=None
+            if os.environ.get('RAIL_RAW_ROOT'):
+                capture['artifact_available']=(Path(os.environ['RAIL_RAW_ROOT'])/Storage.key(capture['artifact_sha'])).is_file()
+            for entry in journal:
+                if entry['event']['type']!='data-widget': continue
+                widget=entry['event']['data']
+                if any(evidence in row['evidence_ids'] for row in widget['render_tables']['main']):
+                    for source in widget['spec']['sources']:
+                        query=source.get('query_ref',{})
+                        if query.get('tool')=='stats_query': capture['observation']['metric']=query['arguments']['metric_id']
+        return result
     def display(self,run):
         events=self.read(run)['events']
         return next((e['display'] for e in reversed(events) if e['display'] is not None),{'claims':[]})

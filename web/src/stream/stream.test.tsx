@@ -33,3 +33,13 @@ test('answer renders checked server segments including code-point quote',()=>{
   const html=renderToStaticMarkup(<Answer answer={answer} display={display} onEvidence={()=>{}}/>);
   assert.ok(html.includes('1718'));assert.ok(html.includes('😀B'));assert.ok(!html.includes('999'));assert.ok(html.includes('<button'));
 });
+
+test('SDK 6 accepts start metadata data parts and finish',async()=>{
+  const {readUIMessageStream}=await import('ai');
+  const chunks:any[]=[{type:'start',messageId:'run',messageMetadata:{runId:'run'}},
+    {type:'data-run',id:'r:run',data:{status:'completed'}},{type:'finish'}];
+  const stream=new ReadableStream<any>({start(c){chunks.forEach(x=>c.enqueue(x));c.close();}});
+  const messages=[];for await(const message of readUIMessageStream({stream,terminateOnError:true}))messages.push(message);
+  assert.equal(messages.at(-1)?.id,'run');assert.deepEqual(messages.at(-1)?.metadata,{runId:'run'});
+  assert.equal(messages.at(-1)?.parts[0].type,'data-run');
+});

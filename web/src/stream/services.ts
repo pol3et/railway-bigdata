@@ -13,6 +13,8 @@ async function json(url:string, payload?:unknown){
 }
 export function createServices(inspect:(data:Inspection)=>void):WorkspaceServices{
   const reports=new Map<string,Snapshot>();
+  const starts=new Map<string,{requestId:string;boot?:{report_id:string;conversation_id:string}}>();
+  const pending=new Map<string,{client_request_id:string;message:{id:string;text:string}}>();
   const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
@@ -27,12 +29,14 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   }
   async function submit(reportId:string,text:string,selected:Selection[]=[]){
     const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
-    const message={id:crypto.randomUUID(),text};
+    const key=JSON.stringify([reportId,text,selected]);
+    const attempt=pending.get(key)??{client_request_id:crypto.randomUUID(),message:{id:crypto.randomUUID(),text}};
+    pending.set(key,attempt);const message=attempt.message;
     const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
-      conversation_id:report.conversation_id,report_id:reportId,client_request_id:crypto.randomUUID(),message,selection:selected,answer_to:null})});
+      conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.client_request_id,message,selection:selected,answer_to:null})});
     if(!response.ok)throw new Error('Question unavailable');
     const run=response.headers.get('x-run-id');if(!run)throw new Error('Missing run');
-    await response.body?.cancel();
+    void response.body?.cancel();pending.delete(key);
     report.active_run_ids.push(run);report.cursors[run]=0;
     const user={...message,run_id:run};report.user_messages.push(user);
     sinks.get(reportId)?.user({...message,runId:run});sinks.get(reportId)?.start(run);
@@ -43,16 +47,18 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const row=Object.values(hit.widget.renderTables).flat().find(r=>r.row_id===mark.row_id);
     if(row?.evidence_ids.length)void open(row.evidence_ids,hit.run);
   }
+  const renderer=createRendererHost({onSelect:selection=>selections.set(selection.widget_id,selection),onOpenMark:mark});
   return {
     readOnly:true,
-    rendererHost:createRendererHost({onSelect:selection=>selections.set(selection.widget_id,selection),onOpenMark:mark}),
+    rendererHost:{...renderer,render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
     layoutRepository:{async load(reportId){let layout:LayoutItem[]=[];for(const p of reports.get(reportId)?.parts??[]){if(p.part.type==='data-widget'){const widget=p.part.data;if(!layout.some(i=>i.item_id===widget.widgetId))layout.push(appendItem(layout,widget));}}return layout;},async save(){throw new Error('Layout editing is not in this version');}},
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
-    async startReport(question){const boot=await json('/api/conversations',{client_request_id:crypto.randomUUID(),title:question.slice(0,120)});
+    async startReport(question){const start=starts.get(question)??{requestId:crypto.randomUUID()};starts.set(question,start);
+      const boot=start.boot??await json('/api/conversations',{client_request_id:start.requestId,title:question.slice(0,120)});start.boot=boot;
       reports.set(boot.report_id,{title:question,conversation_id:boot.conversation_id,user_messages:[],parts:[],cursors:{},active_run_ids:[]});
-      await submit(boot.report_id,question);return boot.report_id;},
+      await submit(boot.report_id,question);starts.delete(question);return boot.report_id;},
     subscribe(reportId,receive,receiveUserMessage){
       const report=reports.get(reportId)!;const controller=new AbortController();const following=new Set<string>();
       async function follow(run:string){
