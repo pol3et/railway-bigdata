@@ -171,3 +171,16 @@ def test_page_images_sigkill_publication(env, monkeypatch):
         .fetchone()[0]
         == count
     )
+
+
+def test_renderer_failure_gets_one_retry(env):
+    current = claim(env)
+    retry_id = env["jobs"].fail(current, "handler_error", retry_after=0)
+    assert retry_id is not None
+    retry = claim(env)
+    assert retry.run["id"] == retry_id and retry.run["attempt"] == 2
+    assert env["jobs"].fail(retry, "handler_error", retry_after=0) is None
+    assert (
+        env["jobs"].wait(env["run_id"], 0, context=env["context"])["status"] == "failed"
+    )
+    assert claim(env) is None

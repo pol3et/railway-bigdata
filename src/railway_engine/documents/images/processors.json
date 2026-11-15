@@ -5,7 +5,7 @@
   "queue_key": "documents",
   "priority_class": "scheduled",
   "max_attempts": 2,
-  "retryable_errors": ["lease_expired"],
+  "retryable_errors": ["handler_error", "lease_expired"],
   "backoff": {"initial_s": 2, "maximum_s": 60, "multiplier": "2", "honor_retry_after": false},
   "timeout_s": 900,
   "heartbeat_s": 15,
