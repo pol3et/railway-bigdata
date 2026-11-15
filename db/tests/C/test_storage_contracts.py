@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.fixture(scope="module")
 def storage():
     with migrated_test_database(
-        {"DA", "DB", "DC", "J"}, "postgresql://postgres@127.0.0.1:55430/postgres"
+        None, "postgresql://postgres@127.0.0.1:55430/postgres"
     ) as url, psycopg.connect(url) as conn:
         yield conn
 

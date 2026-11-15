@@ -193,7 +193,7 @@ def compose_command():
     return ["docker", "compose", "--env-file", os.devnull, "-f", str(ROOT / "compose.yaml")]
 
 
-def dev():
+def full_dev():
     paths = external_paths(os.environ)
     verify_assets(paths["RAIL_MODEL_CACHE_ROOT"])
     migration_files(ROOT)
@@ -226,6 +226,13 @@ def dev():
                 "api", "web", "admin"]
     subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "180", *services], env=env, check=True)
     print("required services healthy; migrations complete")
+
+
+def dev():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from railway_engine.api.stream.bootstrap import start
+    start(ROOT)
 
 
 def main(argv=None):

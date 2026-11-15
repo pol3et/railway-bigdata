@@ -1,0 +1,30 @@
+"""Display only server-resolved segments; no browser arithmetic or quote slicing."""
+from railway_engine.runtime.routing.checks import claim_template
+
+
+def resolve_quote(passage, ref):
+    if (passage['passage_id']!=ref['passage_id'] or passage['display']=='link_only'
+        or not passage['start']<=ref['start']<ref['end']<=passage['end']):
+        raise ValueError('Quote unavailable')
+    return passage['text'][ref['start']-passage['start']:ref['end']-passage['start']]
+
+
+def resolve_display(answer, resolve):
+    claims=[]
+    for claim in answer['claims']:
+        if len(claim['value_refs'])!=1 or claim['quote_refs']:
+            raise ValueError('Unsupported claim display')
+        ref=claim['value_refs'][0]
+        result=resolve(ref['handle'])
+        row=next(r for r in result['data'] if r['row_id']==ref['row_id'])
+        template=claim_template(result,row,ref['column'],ref['ref'])
+        value=row['values'][ref['column']]
+        if value is None or set(row['evidence_ids'])!=set(claim['evidence_ids']):
+            raise ValueError('Claim binding differs')
+        if claim['text']!=template.replace('{'+ref['ref']+'}',value):
+            raise ValueError('Unchecked claim text')
+        before,after=template.split('{'+ref['ref']+'}')
+        claims.append(dict(claim_id=claim['id'],segments=[dict(kind='text',text=before),
+            dict(kind='value',text=value,ref=ref,cell=row['cells'][ref['column']],evidence_ids=row['evidence_ids'],
+                 calculation=result['render_tables']['calculation']),dict(kind='text',text=after)]))
+    return dict(claims=claims)

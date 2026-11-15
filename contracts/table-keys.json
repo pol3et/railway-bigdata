@@ -687,6 +687,25 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.admin_action"
+    },
+    {
+      "table": "conv.run_control",
+      "key": [
+        "workspace_id",
+        "run_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.run_control"
+    },
+    {
+      "table": "conv.stream_event",
+      "key": [
+        "workspace_id",
+        "run_id",
+        "seq"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.stream_event"
     }
   ],
   "deferred_references": [
