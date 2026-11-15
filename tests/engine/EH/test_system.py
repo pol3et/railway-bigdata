@@ -43,7 +43,11 @@ def setup():
         accept_reference(db,actor_id=loaded['actor_id'],workspace_id=loaded['workspace_id'],request_id=str(uuid4()),reason='Evaluation system test against retained publisher captures')
         loaded['model_source_id']=str(db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()[0])
     (OUT/'loaded-data.json').write_text(json.dumps(loaded,indent=2)+'\n')
-    record=dict(schema_version=1,profile='hosted',provider='scripted-test',model_id='scripted-test',model_revision=None,family='scripted-test',qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1),measurements=[],limitation='SYNTHETIC system-test transport only')
+    from railway_engine.models.composition import scripted_profile,profile_identity,identity_sha256
+    profile=scripted_profile()
+    record=dict(profile_identity(profile),schema_version=2,identity_sha256=identity_sha256(profile),
+        qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1),
+        measurements=[],limitation='SYNTHETIC system-test transport only')
     (OUT/'scripted-qualification.json').write_text(json.dumps(record)+'\n')
 
 

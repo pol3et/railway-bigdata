@@ -12,24 +12,28 @@ def live_suite(truth):
     s=suite(truth);s['arms'][0]['model']='gpt-6-luna';return s
 
 
-def configuration(tmp_path):
-    record=dict(profile='hosted',model_id='gpt-6-luna',reasoning_effort='low',model_revision=None,
-        outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1))
-    path=tmp_path/'qualification.json';path.write_text(json.dumps(record))
+def configuration(tmp_path,monkeypatch):
+    from railway_engine.models import composition
     env={name:'postgresql://role@localhost/rail_eval_fixture' for name in ('RAIL_EVAL_API_DATABASE_URL','RAIL_EVAL_EVIDENCE_DATABASE_URL','RAIL_EVAL_DATABASE_URL','RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')}
-    env.update(RAIL_HOSTED_ENV_FILE='/owner-provisioned/not-read-by-preflight',RAIL_MODEL_SOURCE_ID='source',RAIL_RAW_ROOT='/external/raw',RAIL_EVIDENCE_URL='http://evidence:8001',RAIL_WORKSPACE_URL='http://workspace:8002',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low')
+    env.update(RAIL_HOSTED_ENV_FILE='/synthetic/not-a-real-credential-file',RAIL_MODEL_SOURCE_ID='source',RAIL_RAW_ROOT='/external/raw',RAIL_EVIDENCE_URL='http://evidence:8001',RAIL_WORKSPACE_URL='http://workspace:8002',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low')
+    monkeypatch.setattr(composition,'load_profile_environment',lambda name,environ:dict(environ,RAIL_HOSTED_API_KEY='synthetic-unit-test'))
+    profile=composition.resolve_profile(env,profile_name='hosted')
+    record=dict(composition.profile_identity(profile),schema_version=2,identity_sha256=composition.identity_sha256(profile),
+        qualified_at='2026-11-01T00:00:00Z',measurements=[],limitation='Synthetic unit test only',
+        outcomes=dict(tool_calling=True,named_tool_choice=True,forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1))
+    path=tmp_path/'qualification.json';path.write_text(json.dumps(record))
     return path,env
 
 @pytest.mark.parametrize('total,run',[(0,1),(200001,1),(200000,200001),(None,1000),(-1,-1)])
-def test_live_budget_never_defaults_or_exceeds_lane_cap(truth,tmp_path,total,run):
+def test_live_budget_never_defaults_or_exceeds_lane_cap(truth,tmp_path,total,run,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path)
+    path,env=configuration(tmp_path,monkeypatch)
     with pytest.raises(ValueError,match='budget'):preflight(live_suite(truth),profile='hosted',budget=total,run_budget=run,qualification=path,environ=env)
 
 
-def test_explicit_options_no_process_mutation(truth,tmp_path):
+def test_explicit_options_no_process_mutation(truth,tmp_path,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path);env['RAIL_COURSE_MODEL']='unselected'
+    path,env=configuration(tmp_path,monkeypatch);env['RAIL_COURSE_MODEL']='unselected'
     before=dict(os.environ)
     config=preflight(live_suite(truth),profile='hosted',budget=200000,run_budget=20000,qualification=path,environ=env)
     options=config.options_for(dict(experiment_id='x',case_id='c',case_version=1,arm='engine',repeat=1))
@@ -40,21 +44,21 @@ def test_explicit_options_no_process_mutation(truth,tmp_path):
 
 
 @pytest.mark.parametrize('name',['RAIL_HOSTED_ENV_FILE','RAIL_EVIDENCE_URL','RAIL_MODEL_SOURCE_ID'])
-def test_missing_live_configuration_refuses_before_call(truth,tmp_path,name):
+def test_missing_live_configuration_refuses_before_call(truth,tmp_path,name,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path);env.pop(name)
+    path,env=configuration(tmp_path,monkeypatch);env.pop(name)
     with pytest.raises(RuntimeError):preflight(live_suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
 
 
-def test_production_or_crossed_database_refused(truth,tmp_path):
+def test_production_or_crossed_database_refused(truth,tmp_path,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path);env['RAIL_WORKSPACE_DATABASE_URL']='postgresql://role@localhost/production'
+    path,env=configuration(tmp_path,monkeypatch);env['RAIL_WORKSPACE_DATABASE_URL']='postgresql://role@localhost/production'
     with pytest.raises(ValueError,match='database'):preflight(live_suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
 
 
-def test_wrong_qualification_refused(truth,tmp_path):
+def test_wrong_qualification_refused(truth,tmp_path,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path);d=json.loads(path.read_text());d['model_id']='other';path.write_text(json.dumps(d))
+    path,env=configuration(tmp_path,monkeypatch);d=json.loads(path.read_text());d['model_id']='other';path.write_text(json.dumps(d))
     with pytest.raises(RuntimeError,match='qualification'):preflight(live_suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
 
 
@@ -99,9 +103,9 @@ def test_cli_single_arm_never_silently_filters(truth,tmp_path):
     assert main(['run','--suite',str(path),'--runtime','engine','--out',str(tmp_path/'out')])==2
 
 
-def test_suite_model_must_match_qualified_profile(truth,tmp_path):
+def test_suite_model_must_match_qualified_profile(truth,tmp_path,monkeypatch):
     from railway_engine.evaluation.checkpoint.live import preflight
-    path,env=configuration(tmp_path);s=live_suite(truth);s['arms'][0]['model']='other-model'
+    path,env=configuration(tmp_path,monkeypatch);s=live_suite(truth);s['arms'][0]['model']='other-model'
     with pytest.raises(ValueError,match='suite model'):preflight(s,profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)
 
 
@@ -143,3 +147,11 @@ def test_missing_shared_live_dependency_refuses_before_connection(monkeypatch,mi
     monkeypatch.setattr(live,'find_spec',lambda name:None if name==missing else object(),raising=False)
     with pytest.raises(RuntimeError,match='dependency'):
         live.require_dependencies({'arms':[{'id':'engine'},{'id':'lexical'}]})
+
+
+@pytest.mark.parametrize('field,value',[('schema_version',1),('endpoint_sha256','f'*64),('identity_sha256','f'*64)])
+def test_preflight_uses_shared_qualification_identity(truth,tmp_path,monkeypatch,field,value):
+    from railway_engine.evaluation.checkpoint.live import preflight
+    path,env=configuration(tmp_path,monkeypatch);record=json.loads(path.read_text());record[field]=value;path.write_text(json.dumps(record))
+    with pytest.raises(RuntimeError,match='qualification'):
+        preflight(live_suite(truth),profile='hosted',budget=100000,run_budget=10000,qualification=path,environ=env)

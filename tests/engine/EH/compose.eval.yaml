@@ -17,6 +17,7 @@ x-runtime: &runtime
     RAIL_EVIDENCE_URL: http://rail-evidence:8001
     RAIL_WORKSPACE_URL: http://rail-workspace:8002
     RAIL_RAW_ROOT: /root/t9/lane/raw
+    RAIL_MODEL_PROFILE: scripted
     RAIL_HOSTED_MODEL: scripted-test
     RAIL_HOSTED_BASE_URL: http://unused.invalid
     RAIL_MODEL_QUALIFICATION: /evidence/scripted-qualification.json

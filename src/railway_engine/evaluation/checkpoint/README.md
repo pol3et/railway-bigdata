@@ -165,6 +165,6 @@ the runtime evidence connection, plus the existing evaluation reader roles.
 It exports source metadata for the verified frozen passages, keeps unavailable
 passages for the comparator's policy filter, and records retrieved passage IDs.
 Nonempty widget state is explicitly unsupported by the passage-only comparator.
-The final integration prerequisite is the shared b-bootstrap model resolver and
-its v2 qualification contract; bind and retest explicit evaluation options after
-that dependency is merged.
+Explicit evaluation profiles use the shared model resolver and its v2 qualification
+identity checks. Public records cannot supply or override configured endpoint,
+model, revision or input capacity.

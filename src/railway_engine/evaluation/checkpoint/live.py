@@ -46,7 +46,7 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
     env=dict(os.environ if environ is None else environ)
     required=DATABASE_NAMES+('RAIL_MODEL_SOURCE_ID','RAIL_RAW_ROOT','RAIL_EVIDENCE_URL','RAIL_WORKSPACE_URL')
     if profile=='hosted':required+=('RAIL_HOSTED_ENV_FILE','RAIL_HOSTED_MODEL','RAIL_HOSTED_REASONING_EFFORT')
-    else:required+=('RAIL_COURSE_BASE_URL','RAIL_COURSE_MODEL','RAIL_COURSE_API_KEY')
+    elif not env.get('RAIL_COURSE_ENV_FILE'):required+=('RAIL_COURSE_BASE_URL','RAIL_COURSE_MODEL','RAIL_COURSE_API_KEY','RAIL_COURSE_INPUT_TOKEN_UPPER_BOUND')
     missing=[name for name in required if not env.get(name)]
     if missing:raise RuntimeError('missing '+', '.join(missing))
     identities=[]
@@ -57,11 +57,14 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
     if len(set(identities))!=1:raise ValueError('live database endpoints differ')
     if qualification is None or not Path(qualification).is_file():raise RuntimeError('public model qualification required')
     record=load_json(Path(qualification))
-    prefix='RAIL_HOSTED_' if profile=='hosted' else 'RAIL_COURSE_'
-    model=env[prefix+'MODEL'];effort=env.get(prefix+'REASONING_EFFORT') or None
+    from railway_engine.models.composition import resolve_profile
+    if profile=='hosted':
+        for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):env.pop(key,None)
+    try:selected=resolve_profile(env,profile_name=profile,record=record)
+    except Exception as exc:raise RuntimeError('model qualification does not match explicit profile') from exc
+    model=selected.model_id;effort=selected.reasoning_effort
     if profile=='hosted' and (model!='gpt-6-luna' or effort!='low'):raise ValueError('hosted evaluation requires gpt-6-luna low')
-    if record.get('profile')!=profile or record.get('model_id')!=model or record.get('reasoning_effort')!=effort or not all(record.get('outcomes',{}).get(k) is True for k in ('tool_calling','named_tool_choice')):
-        raise RuntimeError('model qualification does not match explicit profile')
+    if record.get('outcomes',{}).get('tool_calling') is not True:raise RuntimeError('model qualification lacks tool calling')
     for arm in suite['arms']:
         declared=arm.get('model')
         if isinstance(declared,dict):
