@@ -97,6 +97,7 @@ def compact(tool, full, context):
         len(labels) > len(data["series"])
         or any(len(s) > 120 for s in labels)
         or len(diagnostics) > 100
+        or any(len(item["row_ids"]) > 8 for item in execution["diagnostics"])
     ):
         result["limitations"].append(
             "Compact labels or diagnostics are abbreviated; the saved widget retains the full result."

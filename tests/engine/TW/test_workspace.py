@@ -291,3 +291,34 @@ def test_only_existing_function_privileges_are_needed(server, h):
     h.conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
     result = server.call("step_rescale", rescale(wid), edit_context)
     assert result["ok"] and result["data"]["version"] == 2, result
+
+
+def test_abbreviated_diagnostic_row_ids_are_marked(implementation):
+    from railway_engine.tools.workspace.service import compact
+
+    full = {
+        "ok": True,
+        "handle": "h_fixture",
+        "version": {"version": 1},
+        "spec": {
+            "id": str(uuid4()),
+            "view": {"preset": "line", "slots": {"series": "geo"}},
+        },
+        "execution": {
+            "table": [{"values": {"geo": "A"}} for _ in range(12)],
+            "diagnostics": [
+                {
+                    "code": "MIXED_STATUS",
+                    "message": "Mixed statuses.",
+                    "step_id": None,
+                    "affected_count": 12,
+                    "row_ids": ["r" + str(i) for i in range(12)],
+                }
+            ],
+        },
+    }
+    result = compact("render_widget", full, {"source_asof": "2026-11-15T00:00:00Z"})
+    assert result["data"]["diagnostics"][0]["affected_count"] == 12
+    assert len(result["data"]["diagnostics"][0]["row_ids"]) == 8
+    assert result["limitations"]
+    assert len(full["execution"]["diagnostics"][0]["row_ids"]) == 12
