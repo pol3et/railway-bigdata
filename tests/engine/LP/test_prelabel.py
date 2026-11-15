@@ -4,7 +4,7 @@ import json
 from uuid import UUID, uuid4
 
 import pytest
-from conftest import returned
+from .conftest import returned
 
 from railway_engine.review import digest
 

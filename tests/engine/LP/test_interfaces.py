@@ -7,8 +7,8 @@ import subprocess
 import sys
 
 import pytest
-from conftest import returned
-from test_prelabel import run, service
+from .conftest import returned
+from .test_prelabel import run, service
 
 from railway_engine.review import digest
 

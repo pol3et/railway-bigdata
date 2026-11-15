@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from test_prelabel import run
+from .test_prelabel import run
 
 from labelling.build_pages import build_page
 
