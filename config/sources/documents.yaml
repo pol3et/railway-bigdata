@@ -1,0 +1,94 @@
+version: 1
+policy: F19-keep-full-excerpt-link
+# Selected originals, not claimed captures. CLI emits hashes and failed predicates.
+documents:
+  - id: koralm-audit-2025
+    kind: audit
+    publisher: Austrian Court of Audit
+    url: https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf
+    language: de
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, cost-table-chart]
+  - id: koralm-audit-baseline
+    kind: audit
+    publisher: Austrian Court of Audit
+    url: https://rechnungshof.gv.at/rh/home/home/OEBB_Infrastruktur_AG_Erste_Teilprojekte_der_Koralmbahn.pdf
+    language: de
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, baseline-cost-schedule]
+  - id: eu-megaprojects-2020
+    kind: audit
+    publisher: European Court of Auditors
+    url: https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf
+    language: en
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, tables-charts]
+  - id: koralm-grant-fiche
+    kind: grant_fiche
+    publisher: CINEA
+    url: https://ec.europa.eu/assets/cinea/project_fiches/cef/cef_transport/2014-AT-TM-0003-W.pdf
+    language: en
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, grant-identity]
+  - id: infrastructure-annual-2025
+    kind: annual_report
+    publisher: Austrian rail infrastructure manager
+    url: https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf
+    language: de
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, investment-tables]
+  - id: hungarian-transport-2019-q2
+    kind: periodic_report
+    publisher: Hungarian Central Statistical Office
+    url: https://www.ksh.hu/docs/hun/xftp/stattukor/sza/sza1906.pdf
+    language: hu
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, transport-chart]
+  - id: railway-archive-scan
+    kind: scan
+    publisher: Austrian Parliament archive
+    url: https://www.parlament.gv.at/dokument/XIV/I/1174/imfname_317105.pdf
+    language: de
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, majority-no-text, readable-page-images]
+  - id: baltic-adriatic-plan
+    kind: corridor_plan
+    publisher: European Commission
+    url: https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf
+    language: en
+    expected_media: application/pdf
+    retention: original_bytes
+    display: full
+    acceptance: [pdf, text, koralm-corridor-maps]
+  - id: operator-opening
+    kind: press
+    publisher: Austrian rail operator
+    url: https://presse-oebb.at/news-zwei-staedte-ein-fest-startschuss-fuer-koralmbahn-in-graz-und-klagenfurt?id=227405&menueid=27023&l=deutsch
+    language: de
+    expected_media: text/html
+    retention: original_bytes
+    display: excerpt
+    acceptance: [warc, html, embedded-images, opening-announcement]
+  - id: broadcaster-opening
+    kind: press
+    publisher: Austrian public broadcaster
+    url: https://orf.at/stories/3414238/
+    language: de
+    expected_media: text/html
+    retention: original_bytes
+    display: excerpt
+    acceptance: [warc, html, embedded-images, opening-report]
