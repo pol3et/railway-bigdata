@@ -374,3 +374,46 @@ def test_header_images_and_body_are_bounded(store, source):
     with pytest.raises(FetchError, match="TOO_MANY_IMAGES"):
         g.fetch(ref(), **options(source))
     assert len(g.transport.requests) == 2
+
+
+@pytest.mark.parametrize('source_key,url,media', [
+    ('eurostat-statistics', 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_pa_total/1.0', 'application/vnd.sdmx.structure+xml;version=2.1'),
+    ('eurostat-statistics', 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_quartal', 'application/vnd.sdmx.data+csv;version=1.0.0'),
+    ('ksh-statistics', 'https://www.ksh.hu/stadat_files/sza/en/sza0016.csv', 'application/octet-stream'),
+])
+def test_statistics_publisher_types_are_source_scoped(store, db, source, source_key, url, media):
+    from urllib.parse import urlsplit
+    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') RETURNING id", (source_key,)).fetchone()[0])
+    origin = 'https://' + urlsplit(url).netloc
+    g = gateway(store, [(origin + '/robots.txt', 200, {'content-type':'text/plain'}, b'User-agent: *\nAllow: /\n'),
+                        (url, 200, {'content-type':media}, b'synthetic publisher bytes')])
+    result = g.fetch(ref(url), **options(source))
+    assert result['kind'] == 'new_bytes'
+    assert db.execute('SELECT media_type FROM raw.artifact WHERE sha256=%s',
+                      (result['artifact_sha'],)).fetchone()[0] == media.split(';')[0]
+
+
+@pytest.mark.parametrize('source_key,url,media,redirect', [
+    ('unregistered', 'https://www.ksh.hu/stadat_files/sza/en/sza0016.csv', 'application/octet-stream', False),
+    ('ksh-statistics', 'https://public.example/sza0016.csv', 'application/octet-stream', False),
+    ('ksh-statistics', 'https://www.ksh.hu/unrelated.bin', 'application/octet-stream', False),
+    ('eurostat-statistics', 'https://ec.europa.eu/unrelated', 'application/vnd.sdmx.data+csv', False),
+    ('eurostat-statistics', 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_total', 'application/octet-stream', False),
+    ('ksh-statistics', 'https://www.ksh.hu/stadat_files/sza/en/sza0016.csv', 'application/octet-stream', True),
+])
+def test_source_type_exceptions_cannot_escape(store, db, source, source_key, url, media, redirect):
+    from urllib.parse import urlsplit
+    from railway_engine.acquisition.gateway import FetchError
+    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') RETURNING id", (source_key,)).fetchone()[0])
+    origin = 'https://' + urlsplit(url).netloc
+    responses = [(origin + '/robots.txt', 200, {'content-type':'text/plain'}, b'User-agent: *\nAllow: /\n')]
+    if redirect:
+        responses += [(url,302,{'location':'https://public.example/escaped.csv'},b''), robots()]
+        target = 'https://public.example/escaped.csv'
+    else:
+        target = url
+    responses += [(target, 200, {'content-type':media}, b'synthetic rejected bytes')]
+    g = gateway(store, responses)
+    with pytest.raises(FetchError, match='UNSUPPORTED_TYPE'):
+        g.fetch(dict(ref(url), expected_media=media), **options(source))
+    assert db.execute("SELECT count(*) FROM raw.artifact WHERE artifact_class='document_original'").fetchone()[0] == 0

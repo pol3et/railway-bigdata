@@ -52,6 +52,26 @@ MEDIA = {
 }
 
 
+def accepted_media(source_key, url):
+    """Publisher exceptions bind to a registered source and final resource URL.
+
+    No wildcard MIME types; robots and embedded resources retain MEDIA. Check
+    every redirect target rather than carrying an exception to another host.
+    """
+    target = urlsplit(url)
+    extra = set()
+    if target.scheme == "https" and target.port in (None, 443):
+        if source_key == "eurostat-statistics" and target.hostname == "ec.europa.eu":
+            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/data/rail_pa_(?:total|quartal)/?", target.path):
+                extra.add("application/vnd.sdmx.data+csv")
+            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/dataflow/ESTAT/rail_pa_(?:total|quartal)/1\.0/?", target.path):
+                extra.add("application/vnd.sdmx.structure+xml")
+        elif (source_key == "ksh-statistics" and target.hostname == "www.ksh.hu"
+              and target.path == "/stadat_files/sza/en/sza0016.csv"):
+            extra.add("application/octet-stream")
+    return MEDIA | extra
+
+
 @dataclass
 class Capture:
     url: str
@@ -175,6 +195,7 @@ class FetchGateway:
         cap=None,
         robots_check=None,
         deadline=None,
+        source_key=None,
     ):
         cap = self.byte_cap if cap is None else min(cap, self.byte_cap)
         deadline = deadline or time.monotonic() + self.timeout
@@ -239,7 +260,7 @@ class FetchGateway:
                             .split(";")[0]
                             .lower()
                             .strip()
-                            not in MEDIA
+                            not in accepted_media(source_key, url)
                         ):
                             raise FetchError("UNSUPPORTED_TYPE")
                         if (
@@ -439,6 +460,9 @@ class FetchGateway:
         }
         prior = None
         try:
+            source_key = self.store.scalar(
+                "SELECT source_key FROM raw.source WHERE id=%s AND kind='statistical'", (source_id,)
+            ) if self.store.scalar("SELECT kind FROM raw.source WHERE id=%s", (source_id,)) == "statistical" else None
             url, _, _, _ = validate_url(ref["url"], self.resolver)
             method = ref.get("method", "GET").upper()
             if method not in ("GET", "POST"):
@@ -489,6 +513,7 @@ class FetchGateway:
                     body=body,
                     robots_check=robots_check,
                     deadline=deadline,
+                    source_key=source_key,
                 )
                 if capture.status == 304:
                     if prior is None:
