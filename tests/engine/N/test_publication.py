@@ -35,7 +35,10 @@ def publish_html(harness, html=None):
             "EI",
             "EP",
         }
-        migrate(ROOT, harness["db"].info.dsn, owners=owners)
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with redirect_stdout(StringIO()):
+            migrate(ROOT, harness["db"].info.dsn, owners=owners)
     data = warc_bytes() if html is None else warc_bytes(html)
     artifact = harness["storage"].put(
         BytesIO(data),
