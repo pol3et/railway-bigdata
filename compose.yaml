@@ -1,12 +1,24 @@
 name: ${COMPOSE_PROJECT_NAME:-railway-engine}
 
 x-provider-env: &provider-env
-  RAIL_COURSE_BASE_URL: ${RAIL_COURSE_BASE_URL:-}
-  RAIL_COURSE_API_KEY: ${RAIL_COURSE_API_KEY:-}
-  RAIL_COURSE_MODEL: ${RAIL_COURSE_MODEL:-}
-  RAIL_HOSTED_BASE_URL: ${RAIL_HOSTED_BASE_URL:-}
-  RAIL_HOSTED_API_KEY: ${RAIL_HOSTED_API_KEY:-}
-  RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-}
+  # Null mappings preserve absence; empty defaults would shadow selected files.
+  RAIL_MODEL_PROFILE: ${RAIL_MODEL_PROFILE:-scripted}
+  RAIL_COURSE_BASE_URL:
+  RAIL_COURSE_API_KEY:
+  RAIL_COURSE_MODEL:
+  RAIL_COURSE_MODEL_REVISION:
+  RAIL_COURSE_SERVER_REVISION:
+  RAIL_COURSE_TEMPLATE_REVISION:
+  RAIL_COURSE_INPUT_TOKEN_UPPER_BOUND:
+  RAIL_COURSE_ALLOW_HTTP:
+  RAIL_HOSTED_BASE_URL: ${RAIL_HOSTED_BASE_URL:-https://api.openai.com/v1}
+  RAIL_HOSTED_API_KEY:
+  RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-gpt-6-luna}
+  RAIL_HOSTED_REASONING_EFFORT: ${RAIL_HOSTED_REASONING_EFFORT-low}
+  RAIL_HOSTED_MODEL_REVISION:
+  RAIL_HOSTED_SERVER_REVISION:
+  RAIL_HOSTED_TEMPLATE_REVISION:
+  RAIL_HOSTED_INPUT_TOKEN_UPPER_BOUND:
 
 x-managed-labels: &managed-labels
   io.railway.repo: railway-bigdata
@@ -27,16 +39,21 @@ x-runtime: &runtime
   environment: &runtime-env
     PYTHONDONTWRITEBYTECODE: "1"
     PYTHONUNBUFFERED: "1"
-    RAIL_RAW_ROOT: /rail/raw
+    RAIL_RAW_ROOT: /root/t9/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
     RAIL_OUTPUT_ROOT: /rail/output
     RAIL_KEYWORD_ENGINE: builtin
-    RAIL_EXTERNAL_DRIVE_MARKER: /rail/README.md
     RAIL_PARSE_CONFIG: /app/config/jobs/parse.json
     RAIL_TABLES_CONFIG: /app/config/jobs/tables.json
   volumes: &runtime-volumes
     - type: bind
-      source: ${RAIL_EXTERNAL_DRIVE_MARKER:-/nonexistent/README.md}
-      target: /rail/README.md
+      source: ./src
+      target: /app/src
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${RAIL_EXTERNAL_DRIVE_MARKER:-/nonexistent/railway-drive-marker}
+      target: /root/t9/README.md
       read_only: true
       bind: {create_host_path: false}
     - type: bind
@@ -51,7 +68,7 @@ x-runtime: &runtime
       bind: {create_host_path: false}
     - type: bind
       source: ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}
-      target: /rail/raw
+      target: /root/t9/raw
       bind: {create_host_path: false}
     - type: bind
       source: ${RAIL_OUTPUT_ROOT:-./output}
@@ -131,14 +148,68 @@ services:
   api:
     <<: *runtime
     command: ["python", "-m", "railway_engine", "component", "api.stream", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - type: bind
+        source: ./src
+        target: /app/src
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_EXTERNAL_DRIVE_MARKER:-/nonexistent/railway-drive-marker}
+        target: /root/t9/README.md
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./config
+        target: /app/config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./contracts
+        target: /app/contracts
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}
+        target: /root/t9/raw
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_OUTPUT_ROOT:-./output}
+        target: /rail/output
+      - type: bind
+        source: ${RAIL_HOSTED_ENV_FILE:-/dev/null}
+        target: /run/railway/hosted.env
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_COURSE_ENV_FILE:-/dev/null}
+        target: /run/railway/course.env
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_MODEL_RATE_CARD:-/dev/null}
+        target: /run/railway/rate-card.json
+        read_only: true
+        bind: {create_host_path: false}
     environment:
       <<: [*runtime-env, *provider-env]
-      RAIL_API_DATABASE_URL: ${RAIL_API_DATABASE_URL:-}
+      RAIL_HOSTED_ENV_FILE: ${RAIL_CONTAINER_HOSTED_ENV_FILE:-}
+      RAIL_COURSE_ENV_FILE: ${RAIL_CONTAINER_COURSE_ENV_FILE:-}
+      RAIL_MODEL_RATE_CARD: /run/railway/rate-card.json
+      RAIL_MODEL_QUALIFICATION: ${RAIL_MODEL_QUALIFICATION:-}
+      RAIL_QUALIFICATION_PREFLIGHT: ${RAIL_QUALIFICATION_PREFLIGHT:-}
+      RAIL_MODEL_BUDGET_SCOPE: ${RAIL_MODEL_BUDGET_SCOPE:-}
+      RAIL_MODEL_SCOPE_CAP_MICRO_USD: ${RAIL_MODEL_SCOPE_CAP_MICRO_USD:-}
+      RAIL_MODEL_RUN_CAP_MICRO_USD: ${RAIL_MODEL_RUN_CAP_MICRO_USD:-}
       RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL:-}
       RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
       RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
       RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
+      RAIL_RUNTIME: ${RAIL_RUNTIME:-engine}
+      RAIL_MODEL_NOTICE: ${RAIL_MODEL_NOTICE:-}
+      RAIL_MODEL_SOURCE_ID: ${RAIL_MODEL_SOURCE_ID:-}
+      RAIL_API_DATABASE_URL: ${RAIL_API_DATABASE_URL:-}
       RAIL_EVIDENCE_URL: http://rail-evidence:8001
       RAIL_WORKSPACE_URL: http://rail-workspace:8002
       RAIL_PUBLIC_ORIGIN: ${RAIL_PUBLIC_ORIGIN:-http://web:3000}
@@ -154,7 +225,6 @@ services:
     command: ["python", "-m", "railway_engine", "component", "tools.evidence", "serve", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       <<: *runtime-env
-      RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.evidence", "health"]
@@ -163,7 +233,6 @@ services:
     command: ["python", "-m", "railway_engine", "component", "tools.workspace", "serve", "--host", "0.0.0.0", "--port", "8002"]
     environment:
       <<: *runtime-env
-      RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.workspace", "health"]

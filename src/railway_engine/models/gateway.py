@@ -43,11 +43,8 @@ class Gateway:
         return artifact['sha256'] if isinstance(artifact, dict) else artifact.sha256
 
     def install_qualification(self, record, run_ref):
-        if any(record.get(key) != value for key,value in (
-                ('profile',self.profile.name),('provider',self.profile.provider),
-                ('model_id',self.profile.model_id),('model_revision',self.profile.revision),
-                ('reasoning_effort',self.profile.reasoning_effort),
-                ('family',self.profile.family))) or not record.get('qualified_at'):
+        from .composition import record_matches
+        if not record_matches(self.profile,record,require_critical=False):
             raise ValueError('Qualification identity mismatch')
         sha = self._store(record,run_ref)
         self.profile.capability_record_sha = sha
@@ -151,13 +148,16 @@ class Gateway:
                     sha = self._store(response,run_ref)
                 except Exception as exc:
                     error, status = error or exc, 'error'
-                settlement = self.ledger.finish(attempt,dict(status=status,usage=result.get('usage'),
+                # Without durable response bytes the outcome needs reconciliation;
+                # retain its reservation even when usage was seen in memory.
+                settlement = self.ledger.finish(attempt,dict(status=status,usage=result.get('usage') if sha else None,
                      latency_ms=elapsed,ttft_ms=result.get('ttft'),
                      provider_request_id=result.get('provider_request_id'),response_artifact_sha=sha))
                 # Read settlement result rather than estimating billable usage here.
                 settled = settlement['settled']
                 self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
                 if error:
+                    error.model_attempt_id=attempt
                     raise error
                 return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})
 

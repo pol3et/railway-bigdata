@@ -107,13 +107,13 @@ class HTTPTransport:
     def __call__(self, profile, payload, *, deadline=None, cancel=None):
         if not profile.base_url or not profile.api_key:
             raise ValueError('Profile environment is unconfigured')
-        if not profile.base_url.startswith('https://'):
-            raise ValueError('Model endpoints require HTTPS')
+        from .composition import endpoint_url
+        base = endpoint_url(profile.base_url, profile.name, profile.allow_http)
         endpoint = 'chat/completions' if profile.adapter == 'chat' else 'responses'
         deadline = min(deadline or float('inf'), time.monotonic()+self.timeout)
         async def send():
             async with httpx.AsyncClient(follow_redirects=False, timeout=remaining(deadline, cancel)) as client:
-                async with client.stream('POST', profile.base_url.rstrip('/')+'/'+endpoint,
+                async with client.stream('POST', base+'/'+endpoint,
                     json=payload, headers={'Authorization':'Bearer '+profile.api_key}) as response:
                     response.raise_for_status()
                     data = bytearray()
@@ -136,9 +136,11 @@ class HTTPTransport:
         return asyncio.run(bounded())
 
     def list_models(self, profile):
-        if not profile.base_url or not profile.api_key or not profile.base_url.startswith('https://'):
+        if not profile.base_url or not profile.api_key:
             raise ValueError('Profile environment is unconfigured')
-        request = urllib.request.Request(profile.base_url.rstrip('/')+'/models',
+        from .composition import endpoint_url
+        base = endpoint_url(profile.base_url, profile.name, profile.allow_http)
+        request = urllib.request.Request(base+'/models',
                     headers={'Authorization':'Bearer '+profile.api_key})
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):

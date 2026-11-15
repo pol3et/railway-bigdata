@@ -12,29 +12,37 @@ import psycopg
 from psycopg import sql
 
 SERVICES=('rail-evidence','rail-workspace','api','web')
-PACKET=Path.home()/'work/railway-bigdata/.ship/orchestration/railway-design'
+from railway_engine.models.composition import selected_profile_name, CRITICAL
 
 
 def model_environment(env,root):
-    """Public configuration only; the shared loader reads credentials in-container."""
+    """Public paths/settings only; selected credentials are read in the container."""
     env=dict(env)
+    name=selected_profile_name(env)
+    env['RAIL_MODEL_PROFILE']=name
     for line in (root/'infra/config/hosted.dev.env.example').read_text().splitlines():
         if line and not line.startswith('#'):
             key,value=line.split('=',1)
             env.setdefault(key,value)
-    live=env.get('RAIL_RUNTIME','engine')!='scripted' and bool(env.get('RAIL_HOSTED_ENV_FILE') or env.get('RAIL_HOSTED_API_KEY'))
+    live=name!='scripted'
+    for other in ('hosted','course'):
+        if name!=other:
+            env['RAIL_'+other.upper()+'_ENV_FILE']=''
+            env.pop('RAIL_'+other.upper()+'_API_KEY',None)
     env.update(RAIL_DEMO_SCRIPTED_PROVIDER='0' if live else '1',
         RAIL_STREAM_ENTRY='-m' if live else 'tests/engine/ST/test_server.py',
         RAIL_STREAM_MODULE='railway_engine' if live else 'serve',
-        RAIL_CONTAINER_HOSTED_ENV_FILE='/run/railway/hosted.env' if env.get('RAIL_HOSTED_ENV_FILE') and live else '',
-        RAIL_MODEL_BUDGET_SCOPE='b-xweb-live' if live else 'b-xweb',
-        RAIL_MODEL_SCOPE_CAP_MICRO_USD='300000',
+        RAIL_CONTAINER_HOSTED_ENV_FILE='/run/railway/hosted.env' if name=='hosted' and env.get('RAIL_HOSTED_ENV_FILE') else '',
+        RAIL_CONTAINER_COURSE_ENV_FILE='/run/railway/course.env' if name=='course' and env.get('RAIL_COURSE_ENV_FILE') else '',
         RAIL_MODEL_NOTICE='' if live else 'Scripted model · no real model call')
     if live:
-        env.setdefault('RAIL_MODEL_QUALIFICATION','/rail/output/checkpoint/stream/qualification/hosted.json')
+        env.setdefault('RAIL_MODEL_QUALIFICATION',f'/rail/output/checkpoint/stream/qualification/{name}.json')
     else:
         env.update(RAIL_HOSTED_MODEL='scripted-test',RAIL_HOSTED_REASONING_EFFORT='',
             RAIL_MODEL_QUALIFICATION='/rail/output/checkpoint/stream/scripted-qualification.json')
+        env.setdefault('RAIL_MODEL_BUDGET_SCOPE','b-bootstrap-synthetic')
+        env.setdefault('RAIL_MODEL_SCOPE_CAP_MICRO_USD','300000')
+        env.setdefault('RAIL_MODEL_RUN_CAP_MICRO_USD','20000')
     return env
 
 
@@ -79,27 +87,51 @@ def provision(env):
             VALUES('hosted','scripted-test','b-xweb-scripted',0,0,0,0,'SYNTHETIC test transport; no provider call',now())""")
         if env['RAIL_DEMO_SCRIPTED_PROVIDER']=='0':
             from railway_engine.models.settings import rate_card_from_config
-            rate=rate_card_from_config()
-            if rate['model_id']!=env['RAIL_HOSTED_MODEL']: raise ValueError('No reviewed rate card for configured model')
-            if not db.execute('SELECT 1 FROM ops.rate_card WHERE model_id=%s AND version=%s',(rate['model_id'],rate['version'])).fetchone():
+            rate=rate_card_from_config(env['RAIL_MODEL_RATE_CARD'])
+            if rate['provider_profile']!=env['RAIL_MODEL_PROFILE']:
+                raise ValueError('Rate card does not match selected profile')
+            if not db.execute('SELECT 1 FROM ops.rate_card WHERE provider_profile=%s AND model_id=%s AND version=%s',
+                    (rate['provider_profile'],rate['model_id'],rate['version'])).fetchone():
                 keys=list(rate)
                 db.execute(sql.SQL('INSERT INTO ops.rate_card({}) VALUES({})').format(
                     sql.SQL(',').join(map(sql.Identifier,keys)),sql.SQL(',').join(sql.Placeholder() for _ in keys)),list(rate.values()))
 
 
-def qualification_available(env, path):
-    """Verify public saved qualification against its original database and scope."""
-    if not path.is_file(): return False
-    record=json.loads(path.read_text())
-    attempts=[m.get('attempt_id') for m in record.get('measurements',[])]
-    if not (record.get('model_id')==env['RAIL_HOSTED_MODEL']
-        and record.get('reasoning_effort')==env.get('RAIL_HOSTED_REASONING_EFFORT')
-        and all(record.get('outcomes',{}).get(k) is True for k in ('named_tool_choice','forced_final','forced_route','usage_fields'))
-        and len(attempts)==4 and all(attempts)): return False
-    with psycopg.connect(env['RAIL_MIGRATOR_DATABASE_URL']) as db:
-        known=db.execute("""SELECT count(*) FROM ops.admin_action a JOIN ops.model_call c ON c.id=a.request_id
-            WHERE a.request_id=ANY(%s::uuid[]) AND a.params->>'budget_scope'='b-xweb-live' AND c.usage_known""",(attempts,)).fetchone()[0]
-    return known==4
+def check_unresolved(db, *, workspace_id, scope, identity):
+    """Host-only admin check. API credentials never receive ledger read grants."""
+    pending=db.execute("""SELECT count(*) FROM ops.admin_action a LEFT JOIN ops.model_call c ON c.id=a.request_id
+        WHERE a.action='model_attempt_started' AND a.workspace_id=%s
+        AND a.params->>'budget_scope'=%s AND a.params->>'prompt_version'=%s
+        AND a.params->>'admitted'='true' AND (c.id IS NULL OR NOT c.usage_known OR c.response_artifact_sha IS NULL
+            OR NOT EXISTS(SELECT 1 FROM ops.spend_entry s WHERE s.model_call_id=a.request_id AND s.kind='settlement'))""",
+        (workspace_id,scope,'qualification/2:'+identity)).fetchone()[0]
+    if pending: raise ValueError('Unresolved qualification attempts require operator reconciliation; no automatic repeat')
+
+
+def qualification_available(env, path, identity=None):
+    """Host verifies container-resolved identity and every recorded ledger attempt."""
+    if not identity or not identity.get('record_matches') or not path.is_file(): return False
+    try:
+        record=json.loads(path.read_text())
+        measurements=record['measurements']
+        attempts=[m['attempt_id'] for m in measurements]
+        if not (len(attempts)>=6 and len(set(attempts))==len(attempts) and all(attempts)
+                and record['identity_sha256']==identity['identity_sha256']
+                and record['workspace_id']==env['RAIL_DEMO_WORKSPACE_ID']
+                and record['budget_scope']==env['RAIL_MODEL_BUDGET_SCOPE']
+                and all(record['outcomes'].get(k) is True for k in (*CRITICAL,'repeat_prefix'))): return False
+        with psycopg.connect(env['RAIL_MIGRATOR_DATABASE_URL']) as db:
+            check_unresolved(db,workspace_id=record['workspace_id'],scope=record['budget_scope'],identity=record['identity_sha256'])
+            rows=db.execute("""SELECT c.id,c.input_tokens,c.output_tokens,s.amount_micro_usd FROM ops.admin_action a JOIN ops.model_call c ON c.id=a.request_id
+                JOIN ops.spend_entry s ON s.model_call_id=c.id AND s.kind='settlement'
+                WHERE a.request_id=ANY(%s::uuid[]) AND a.params->>'budget_scope'=%s AND c.workspace_id=%s
+                AND c.model_profile=%s AND c.model_id=%s AND c.status='ok' AND c.usage_known
+                AND c.response_artifact_sha IS NOT NULL AND c.prompt_version=%s""",
+                (attempts,record['budget_scope'],record['workspace_id'],identity['profile'],identity['model_id'],
+                 'qualification/2:'+identity['identity_sha256'])).fetchall()
+        actual={str(r[0]):(r[1],r[2],r[3]) for r in rows}
+        return len(actual)==len(attempts) and all(actual.get(m['attempt_id'])==(m['usage']['input'],m['usage']['output'],m['cost']['settled']) for m in measurements)
+    except (KeyError,TypeError,json.JSONDecodeError): return False
 
 
 def qualify_model():
@@ -108,77 +140,107 @@ def qualify_model():
     from railway_engine.db.serving import ServingStore
     from railway_engine.runtime.loop.host import admit
     from railway_engine.models.cli import main as qualify
+    from railway_engine.models.composition import resolve_profile, identity_sha256
+    from railway_engine.models.cli import require_live_configuration
+    profile=resolve_profile()
+    require_live_configuration(profile)
+    if os.environ.get('RAIL_QUALIFICATION_PREFLIGHT')!=identity_sha256(profile):
+        raise ValueError('Qualification requires host ledger preflight; start through scripts/dev')
     path=Path(os.environ['RAIL_MODEL_QUALIFICATION'])
     with psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True) as db:
         c=dict(workspace_id=os.environ['RAIL_DEMO_WORKSPACE_ID'],user_id=os.environ['RAIL_DEMO_USER_ID'],
             conversation_id=None,agent_run_id=None,task_id=None,turn_id=None,tool_call_id=None,idempotency_key=str(uuid4()),
             origin='chat',base_version=None,task=None,source_asof=None,system_asof=None)
-        c['conversation_id']=str(ServingStore(db).create_conversation(c,'Hosted browser qualification'))
-        c,_,_=admit(db,c,'Qualify bounded hosted browser calls',str(uuid4()))
+        c['conversation_id']=str(ServingStore(db).create_conversation(c,'Selected model text/tool qualification'))
+        c,_,_=admit(db,c,'Qualify bounded selected model calls',str(uuid4()))
         ok=False
         try:
-            result=qualify(['qualify','--live','--profiles','hosted','--checks','named_tool_choice,forced_final,forced_route,usage_fields',
+            result=qualify(['qualify','--live','--profiles',profile.name,'--checks','named_tool_choice,forced_final,forced_route,usage_fields,repeat_prefix',
                 '--workspace-id',c['workspace_id'],'--agent-run-id',c['agent_run_id'],'--out',str(path.parent)])
             ok=result==0
         finally:
             ServingStore(db).finish_run(c,c['agent_run_id'],dict(status='completed' if ok else 'failed',terminal_reason='model_qualification'))
-        if not ok: raise ValueError('Hosted qualification failed; inspect sanitized qualification and ledger')
-        print('Hosted qualification passed through the shared gateway',flush=True)
+        if not ok: raise ValueError('Model qualification failed; inspect sanitized qualification and ledger')
+        print('Selected model text/tool qualification passed through the shared gateway',flush=True)
 
 
 def start(root):
     marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',str(Path.home()/'t9/README.md'))).expanduser()
     if not marker.is_file(): raise ValueError('external drive marker missing; mount the external drive before starting')
-    env=model_environment(local_environment(dict(os.environ)),root)
+    public=model_environment(dict(os.environ),root)
+    if not public.get('RAIL_RUNTIME_IMAGE'): raise ValueError('RAIL_RUNTIME_IMAGE must name the current verified runtime image')
+    scripted=public['RAIL_MODEL_PROFILE']=='scripted'
+    if not scripted:
+        from railway_engine.models.settings import budget_limits_from_environment
+        for key in ('RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD','RAIL_MODEL_RATE_CARD'):
+            if not public.get(key): raise ValueError(key+' is required for live model startup')
+        budget_limits_from_environment(public)
+    env=local_environment(public)
+    env['RAIL_EXTERNAL_DRIVE_MARKER']=str(marker.resolve())
     env.setdefault('COMPOSE_PROJECT_NAME','railway-engine')
     env.setdefault('RAIL_POSTGRES_PORT','55411');env.setdefault('RAIL_WEB_PORT','3000')
     env.setdefault('RAIL_RUNTIME','engine');env.setdefault('RAIL_PUBLIC_ORIGIN','http://localhost:'+env['RAIL_WEB_PORT'])
-    env.setdefault('RAIL_RUNTIME_IMAGE','eng-int-runtime:local')
     env.setdefault('RAIL_RAW_ROOT',str(Path.home()/'t9/<user>/data/RAILWAY/raw'))
     raw=Path(env['RAIL_RAW_ROOT']).expanduser().resolve()
     if not raw.is_dir() or not raw.is_relative_to(marker.resolve().parent): raise ValueError('raw root must stay on the external drive')
     env['RAIL_RAW_ROOT']=str(raw)
-    env.setdefault('RAIL_CAPTURE_MANIFEST',str(PACKET/'lanes/i-w2/a1/live-capture.json'))
-    env.setdefault('RAIL_DEMO_LOADER',str(PACKET/'lanes/i-w4/a1/load_demo_data.py'))
-    for key in ('RAIL_CAPTURE_MANIFEST','RAIL_DEMO_LOADER'):
-        if not Path(env[key]).is_file(): raise ValueError(key+' is unavailable')
     env['RAIL_OUTPUT_ROOT']=str(Path(env.get('RAIL_OUTPUT_ROOT',root/'output')).resolve())
     output=Path(env['RAIL_OUTPUT_ROOT'])/'checkpoint/stream';output.mkdir(parents=True,exist_ok=True)
     env['RAIL_DEMO_RESULT']=str(output/'demo-data.json')
-    scripted=env['RAIL_DEMO_SCRIPTED_PROVIDER']=='1'
     from infra.containers.platform_ops import migration_files
     migration_files(root)
-    command=['docker','compose','--env-file',os.devnull,'-p',env['COMPOSE_PROJECT_NAME'],'-f',str(root/'compose.yaml'),'-f',str(root/'src/railway_engine/api/stream/compose.scripted.yaml')]
-    def run(args): subprocess.run(command+args,env=env,cwd=root,check=True)
+    command=['docker','compose','--env-file',os.devnull,'-p',env['COMPOSE_PROJECT_NAME'],'--profile','system','-f',str(root/'compose.yaml')]
+    if scripted: command += ['-f',str(root/'src/railway_engine/api/stream/compose.scripted.yaml')]
+    def run(args, capture=False):
+        return subprocess.run(command+args,env=env,cwd=root,check=True,text=True,capture_output=capture)
     run(['up','-d','--no-deps','--wait','database'])
     run(['run','--rm','--no-deps','extension-probe'])
     run(['run','--rm','--no-deps','migrate'])
     local={k:host_url(v,env['RAIL_POSTGRES_PORT']) if k.endswith('_DATABASE_URL') else v for k,v in env.items()}
     provision(local)
-    subprocess.run([sys.executable,env['RAIL_DEMO_LOADER']],env=local,cwd=root,check=True)
+    subprocess.run([sys.executable,'-m','railway_engine','bootstrap','load'],env=local,cwd=root,check=True)
     loaded=json.loads(Path(env['RAIL_DEMO_RESULT']).read_text())
-    from railway_engine.catalogue.reference import accept_reference
     with psycopg.connect(local['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:
-        accept_reference(db,actor_id=loaded['actor_id'],workspace_id=loaded['workspace_id'],
-          request_id=str(uuid5(UUID(loaded['workspace_id']),'stream-demo-reference/1')),reason='Accept verified retained statistics for local comparison')
         env['RAIL_MODEL_SOURCE_ID']=str(db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()[0])
     env.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])
+    local.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])
     if scripted:
-        qualification=dict(schema_version=1,profile='hosted',provider='scripted-test',model_id='scripted-test',model_revision=None,family='scripted-test',
-          qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1),
+        from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
+        profile=scripted_profile()
+        qualification=dict(schema_version=2,**profile_identity(profile),identity_sha256=identity_sha256(profile),
+          qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,
+          forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1),
           measurements=[],limitation='SYNTHETIC scripted transport only; no real model call')
         (output/'scripted-qualification.json').write_text(json.dumps(qualification)+'\n')
-        env.update(RAIL_HOSTED_MODEL='scripted-test',RAIL_MODEL_QUALIFICATION='/rail/output/checkpoint/stream/scripted-qualification.json')
-        print('No real model call: '+('engine runtime with the smoke provider boundary.' if env['RAIL_RUNTIME']=='engine' else 'scripted runtime.'),flush=True)
+        print('No real model call: synthetic smoke provider.',flush=True)
     else:
         qualification=Path(env['RAIL_MODEL_QUALIFICATION'])
-        if qualification.is_relative_to('/rail/output'):
-            qualification=Path(env['RAIL_OUTPUT_ROOT'])/qualification.relative_to('/rail/output')
-        if qualification_available(local,qualification):
-            print('Reusing ledgered hosted qualification; no additional calls',flush=True)
-        else:
-            run(['run','--rm','--no-deps','api','python','-m','railway_engine.api.stream.bootstrap','qualify'])
-    run(['build','web'])
+        if not qualification.is_relative_to('/rail/output'):
+            raise ValueError('Qualification record must be under the mounted /rail/output')
+        host_qualification=Path(env['RAIL_OUTPUT_ROOT'])/qualification.relative_to('/rail/output')
+        # Selected files are opened by this process in the actual API container.
+        identity=json.loads(run(['run','--rm','--no-deps','api','python','-m','railway_engine','bootstrap','profile-check',
+            '--record',str(qualification)],capture=True).stdout)
+        from railway_engine.models.settings import rate_card_from_config
+        rate=rate_card_from_config(env['RAIL_MODEL_RATE_CARD'])
+        if rate['model_id']!=identity['model_id'] or rate['provider_profile']!=identity['profile']:
+            raise ValueError('Reviewed rate card does not match container model')
+        # Hold one scope/identity lock until qualification finishes, preventing two
+        # concurrent launchers from admitting duplicate qualification runs.
+        with psycopg.connect(local['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:
+            lock='qualification:'+loaded['workspace_id']+':'+env['RAIL_MODEL_BUDGET_SCOPE']+':'+identity['identity_sha256']
+            db.execute('SELECT pg_advisory_lock(hashtextextended(%s,0))',(lock,))
+            check_unresolved(db,workspace_id=loaded['workspace_id'],scope=env['RAIL_MODEL_BUDGET_SCOPE'],identity=identity['identity_sha256'])
+            if qualification_available(local,host_qualification,identity):
+                print('Reusing verified ledgered qualification; no additional calls',flush=True)
+            else:
+                env['RAIL_QUALIFICATION_PREFLIGHT']=identity['identity_sha256']
+                run(['run','--rm','--no-deps','api','python','-m','railway_engine','bootstrap','qualify','--profile',env['RAIL_MODEL_PROFILE']])
+                # A fresh record may have unknown server revisions, requiring a new
+                # qualification next startup. Verify this run's ledger now.
+                identity['record_matches']=True
+                if not qualification_available(local,host_qualification,identity):
+                    raise ValueError('Qualification ledger verification failed')
     run(['up','-d','--no-build','--no-deps','--force-recreate','--wait','--wait-timeout','120',*SERVICES])
     (output/'startup.json').write_text(json.dumps(dict(project=env['COMPOSE_PROJECT_NAME'],services=SERVICES,runtime=env['RAIL_RUNTIME'],scripted_provider=scripted,
       workspace_id=loaded['workspace_id'],user_id=loaded['actor_id'],counts=loaded['counts']))+'\n')
