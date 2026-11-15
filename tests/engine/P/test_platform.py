@@ -195,6 +195,9 @@ def configure_dev(tmp_path, monkeypatch):
     (tmp_path / "db/migrations/0001.sql").write_text("SELECT 1;")
     ops = platform()
     monkeypatch.setattr(ops, "ROOT", tmp_path)
+    monkeypatch.setattr(ops, "resolve_images", lambda *a: {
+        "RAIL_RUNTIME_IMAGE": "fixture-runtime", "RAIL_DOCUMENT_IMAGE": "fixture-document",
+        "RAIL_WEB_IMAGE": "fixture-web"})
     return ops
 
 
@@ -206,7 +209,7 @@ def test_dev_stops_before_migrations_when_database_is_unhealthy(tmp_path, monkey
         calls.append(command)
         raise subprocess.CalledProcessError(1, command)
 
-    monkeypatch.setattr(ops.subprocess, "run", unhealthy)
+    monkeypatch.setattr(ops, "run", unhealthy)
     with pytest.raises(subprocess.CalledProcessError):
         ops.full_dev()
     assert len(calls) == 1
@@ -232,9 +235,9 @@ def test_dev_records_probe_before_starting_application_services(tmp_path, monkey
         prefix = ""
         if command[-1] == "extension-probe" and "--build" in command and "--quiet-build" not in command:
             prefix = "#1 [internal] load local bake definitions\n#1 DONE 0.0s\n"
-        return subprocess.CompletedProcess(command, 0, stdout=prefix + json.dumps(record), stderr="")
+        return prefix + json.dumps(record)
 
-    monkeypatch.setattr(ops.subprocess, "run", docker)
+    monkeypatch.setattr(ops, "run", docker)
     ops.full_dev()
     assert calls[0][-1] == "database"
     assert calls[1][-1] == "extension-probe"
