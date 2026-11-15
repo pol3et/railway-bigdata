@@ -21,6 +21,8 @@ dependencies = [
   "warcio==1.8.1",
   "pypdfium2==5.15.2",
   "Pillow==13.0.0",
+  "pypdf==7.1.0",
+  "cryptography==50.0.2",
 ]
 
 [project.scripts]
@@ -29,6 +31,8 @@ railway-engine = "railway_engine.cli:main"
 [project.optional-dependencies]
 documents = [
   "docling==2.150.1",
+  "lingua-language-detector==2.2.0",
+  "fonttools==4.68.0",
   "pypdfium2==5.15.2",
   "pdfplumber==0.11.10",
   "sentence-transformers==6.3.0",
@@ -87,11 +91,12 @@ include = ["railway_engine*", "railway_lakehouse*", "labelling*"]
 
 [tool.setuptools.package-data]
 labelling = ["templates/*"]
+railway_engine = ["**/*.json"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra"
-testpaths = ["tests"]
+testpaths = ["tests/engine", "db/tests"]
 pythonpath = ["src"]
 markers = [
   "unit: deterministic unit tests that do not require network or services",

@@ -358,3 +358,21 @@ def test_document_worker_has_separate_writer_and_queue_connections():
     env = compose()['services']['worker-doc']['environment']
     assert env.get('RAIL_DATABASE_URL') == '${RAIL_DATABASE_URL:-}'
     assert env['RAIL_JOB_DATABASE_URL'] == '${RAIL_JOB_DATABASE_URL:-}'
+
+
+def test_default_collection_is_scoped_to_the_engine():
+    import tomllib
+    config = tomllib.loads((ROOT / 'pyproject.toml').read_text())
+    assert config['tool']['pytest']['ini_options']['testpaths'] == ['tests/engine', 'db/tests']
+
+
+def test_container_builds_include_label_compiler_and_processor_manifests():
+    import tomllib
+    config = tomllib.loads((ROOT / 'pyproject.toml').read_text())
+    assert '**/*.json' in config['tool']['setuptools']['package-data']['railway_engine']
+    for image in ('runtime', 'document'):
+        text = (ROOT / f'infra/containers/{image}.Dockerfile').read_text()
+        ignore = (ROOT / f'infra/containers/{image}.Dockerfile.dockerignore').read_text()
+        assert 'COPY labelling ./labelling' in text
+        assert '!labelling' in ignore and '!labelling/**' in ignore
+        assert '!src/railway_lakehouse' not in ignore

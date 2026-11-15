@@ -8,9 +8,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m pip install --no-cache-dir uv==0.13.8
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY labelling ./labelling
 COPY infra/containers ./infra/containers
 RUN uv sync --frozen --no-dev --no-editable --extra documents
-ENV PATH="/app/.venv/bin:$PATH"
+ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app/src:/app"
 # Named context is the pre-provisioned external cache; never download model weights.
 COPY --from=model_assets . /opt/rail-models/
 RUN python infra/containers/platform_ops.py assets /opt/rail-models \

@@ -11,3 +11,9 @@
 **/__pycache__
 **/*.pyc
 **/.env*
+
+!labelling
+!labelling/**
+labelling/dist
+labelling/tests
+labelling/**/__pycache__

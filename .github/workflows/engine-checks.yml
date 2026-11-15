@@ -4,6 +4,11 @@ on:
     paths:
       - src/railway_engine/**
       - tests/engine/**
+      - tests/fixtures/contracts/**
+      - db/**
+      - contracts/**
+      - config/**
+      - labelling/**
       - infra/**
       - scripts/check*
       - scripts/dev

@@ -4,8 +4,9 @@ WORKDIR /app
 RUN python -m pip install --no-cache-dir uv==0.13.8
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY labelling ./labelling
 COPY infra/containers ./infra/containers
 RUN uv sync --frozen --no-dev --no-editable
-ENV PATH="/app/.venv/bin:$PATH"
+ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app/src:/app"
 ENTRYPOINT []
 CMD ["python", "-m", "railway_engine", "--help"]
