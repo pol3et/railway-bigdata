@@ -13,7 +13,7 @@ python -m labelling build-pages --bundle /absolute/issued-bundle.json --mode pag
 Without `--bundle`, the command builds four **synthetic practice pages**, not
 course evidence or generated gold. Real generated bundles must not be committed.
 `labelling.build_pages.main(argv)` is the compiler entry point for the platform
-dispatcher's future `python -m railway_engine labels build-pages` command. The
+dispatcher's `python -m railway_engine labels build-pages` command. The
 dispatcher and dependency manifests belong to lane P. The runtime dependency is
 `jsonschema`; the compiler reads C's actual schemas from `contracts/schema/`.
 
@@ -83,9 +83,8 @@ pool is held out; its return records the uncertainty for escalation.
 Run only this lane's tests:
 
 ```sh
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python pytest==9.2.0 playwright==1.65.2 jsonschema==4.26.0
-PYTHONPATH=. .venv/bin/python -m pytest tests/engine/LA/ -q --basetemp ~/.cache/agents/pytest-LA
+uv sync --frozen
+./scripts/check LA -q --basetemp ~/.cache/agents/pytest-LA
 ```
 
 Tests use an existing Chromium installation, or Playwright's installed browser.
