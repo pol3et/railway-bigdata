@@ -68,7 +68,7 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "R", "J"},
+        {"DA", "DB", "DC", "T", "S", "G", "R", "J"},
         "postgresql://postgres@127.0.0.1:55442/postgres",
     ) as url:
         yield url
