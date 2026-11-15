@@ -366,18 +366,6 @@ def test_default_collection_is_scoped_to_the_engine():
     assert config['tool']['pytest']['ini_options']['testpaths'] == ['tests/engine', 'db/tests']
 
 
-def test_container_builds_include_label_compiler_and_processor_manifests():
-    import tomllib
-    config = tomllib.loads((ROOT / 'pyproject.toml').read_text())
-    assert '**/*.json' in config['tool']['setuptools']['package-data']['railway_engine']
-    for image in ('runtime', 'document'):
-        text = (ROOT / f'infra/containers/{image}.Dockerfile').read_text()
-        ignore = (ROOT / f'infra/containers/{image}.Dockerfile.dockerignore').read_text()
-        assert 'COPY labelling ./labelling' in text
-        assert '!labelling' in ignore and '!labelling/**' in ignore
-        assert '!src/railway_lakehouse' not in ignore
-
-
 def test_admin_saved_queries_are_enabled_in_default_stack():
     command = compose()['services']['admin']['command']
     assert '--queries-dir=/queries/queries' in command
@@ -391,3 +379,22 @@ def test_missing_reserved_migration_names_owner_and_file(tmp_path):
         {'file': '0021a_catalogue_reference.sql', 'owner': 'K'}]}))
     with pytest.raises(ValueError, match=r'K.*0021a_catalogue_reference.sql'):
         platform().migration_files(tmp_path)
+
+
+def test_container_builds_include_label_compiler_and_processor_manifests():
+    import tomllib
+    config = tomllib.loads((ROOT / 'pyproject.toml').read_text())
+    assert '**/*.json' in config['tool']['setuptools']['package-data']['railway_engine']
+    for image in ('runtime', 'document'):
+        text = (ROOT / f'infra/containers/{image}.Dockerfile').read_text()
+        ignore = (ROOT / f'infra/containers/{image}.Dockerfile.dockerignore').read_text()
+        assert 'COPY labelling ./labelling' in text
+        assert '!labelling' in ignore and '!labelling/**' in ignore
+        assert '!src/railway_lakehouse' not in ignore
+
+
+def test_documented_seed_component_spelling():
+    result = subprocess.run([sys.executable, '-m', 'railway_engine', 'seed_import', 'import', '--help'],
+                            cwd=ROOT, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert 'seed_import import' in (ROOT / 'infra/config/README.md').read_text()

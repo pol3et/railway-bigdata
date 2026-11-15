@@ -157,3 +157,26 @@ define the plain browser deployment.
 Ref was unavailable (insufficient credits); official documentation and public
 package/registry metadata were used as the fallback. Public metadata was read
 without downloading model weights.
+
+## Integrated checkout and import command
+
+The fixed loader follows the plan's package layout: use
+`python -m railway_engine seed_import import --manifest prototype/datasets/seed.json`.
+The plan's provisional `seed import` spelling is superseded by this executable
+package spelling, as with `acquisition.stats collect`. No alias registry is needed.
+
+The default pytest collection is `tests/engine` and `db/tests`. Historical tests
+under `tests/` remain available explicitly with the legacy extra; they are not
+engine acceptance and the retired scheduler is not revived. Both source packages
+remain installable; Compose contexts include only the engine and label compiler.
+Use `uv sync --frozen --extra documents --group dev` for E/Q and combined checks.
+Processor JSON is wheel package data; public contracts/configuration are mounted
+by Compose. The read-only admin browser loads AD's `/queries/queries` templates.
+
+Startup requires the complete migration manifest. Owner subsets are only for
+disposable component databases, never a production deferral mechanism. A missing
+reserved migration names its owner and file before Docker is invoked.
+
+Container imports use the copied `/app/src` and `/app` roots so component
+repository-relative contract/config lookups resolve the mounted `/app` inputs.
+The non-editable install supplies the locked dependencies and package metadata.
