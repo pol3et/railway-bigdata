@@ -12,7 +12,7 @@ spec.loader.exec_module(smoke)
 def test_development_defaults_preserve_explicit_values():
     assert hasattr(smoke,'live_environment'), 'Live configuration missing'
     env=smoke.live_environment({'RAIL_HOSTED_ENV_FILE':'/dummy/not-read'})
-    assert env['RAIL_HOSTED_MODEL']=='gpt-6-luna' and env['RAIL_HOSTED_REASONING_EFFORT']=='medium'
+    assert env['RAIL_HOSTED_MODEL']=='gpt-6-luna' and env['RAIL_HOSTED_REASONING_EFFORT']=='low'
     assert env['RAIL_HOSTED_BASE_URL']=='https://api.openai.com/v1'
     assert env['RAIL_HOSTED_ENV_FILE']=='/dummy/not-read' and 'RAIL_HOSTED_API_KEY' not in env
     assert smoke.live_environment({'RAIL_HOSTED_REASONING_EFFORT':'low'})['RAIL_HOSTED_REASONING_EFFORT']=='low'

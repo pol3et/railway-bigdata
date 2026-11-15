@@ -16,7 +16,7 @@ def live_environment(environ):
     env=dict(environ)
     env.setdefault('RAIL_HOSTED_BASE_URL','https://api.openai.com/v1')
     env.setdefault('RAIL_HOSTED_MODEL','gpt-6-luna')
-    env.setdefault('RAIL_HOSTED_REASONING_EFFORT','medium')
+    env.setdefault('RAIL_HOSTED_REASONING_EFFORT','low')
     return env
 
 
