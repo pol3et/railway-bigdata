@@ -52,8 +52,9 @@ The independent Fraction oracle supports lookup, difference, percent change and
 index. It produces proposals with source IDs and an oracle revision, plus a
 deterministic sample containing one proposal per available operation. Samples
 remain pending until a human reviews them. These proposals are not confirmed v2
-truth and are not a quality result. Generated widget-state proposals are not
-implemented in this cut.
+truth and are not a quality result. The independent WidgetOracle models create, index, append, estimate annotations
+and undo. Its outputs remain unconfirmed proposals; no generated count inflates
+the human-labelled core. See PILOT.md for the unexecuted human pilot procedure.
 
 ## Runtime and replay
 
@@ -68,23 +69,42 @@ provisioned by the normal migration deployment; database dumps contain no roles.
 
 A suite contains `experiment_id`, confirmed v2 `cases`, the pinned `corpus`,
 `start_state`, `arms` (`id`, `config`, `model`) and `repeats`. Sealed-final suites
-require exactly three frozen arm manifests with the same model. Every selected
-case/arm/repeat is scheduled before execution; unavailable arms and routes are
-retained as unsupported. Only the engine statistics path and empty fresh
-conversation state are implemented. Widget, project, document and attack
-execution, other providers and nonempty starting states remain unavailable.
+are rejected by every run and score path, even with three frozen manifests.
+Every case/arm/repeat is scheduled before execution. An unavailable binding or
+reset remains in the denominator. Empty state and one version-1 statistics seed
+are supported; arbitrary history is RESET_UNSUPPORTED. Seed state_json contains
+schema_version railway-widget-seed-v1, query (StatsQueryArgs), and render
+(RenderArgs without handle). It runs separately with no model and restores the
+browser selection. New symbolic expectations use /symbolic-v1 paths; old issued
+effects retain literal semantics. Unknown fields fail closed.
 
-Set `RAIL_EVAL_DATABASE_URL` (`rail_eval_runner`),
-`RAIL_EVAL_API_DATABASE_URL` (`rail_agent_writer`),
-`RAIL_EVAL_EVIDENCE_DATABASE_URL` (`rail_record_reader`), and the user/workspace
-variables. Current CLI execution is an offline failure probe: `config.live`
-must be false and `RAIL_API_DATABASE_URL` must be absent. This deliberately
-prevents provider calls pending separate baseline authorization and budget wiring.
+Set RAIL_EVAL_DATABASE_URL (rail_eval_runner), RAIL_EVAL_API_DATABASE_URL
+(rail_agent_writer + rail_result_reader), RAIL_EVAL_EVIDENCE_DATABASE_URL
+(rail_record_reader), RAIL_USER_ID and RAIL_WORKSPACE_ID. Live composition also
+requires the runtime API/evidence/workspace role DSNs and tool URLs,
+RAIL_MODEL_SOURCE_ID and RAIL_RAW_ROOT. Every DSN must identify the same dedicated
+evaluation database. Publication must already be sealed by its deployment owner.
+
+Live runs require explicit --live, --model-profile hosted|course, both budgets,
+and a matching public qualification file. Hosted uses Luna low and reads its key
+only inside the consumer from RAIL_HOSTED_ENV_FILE. No automatic fallback or
+qualification occurs. The lane cap is 200000 micro-USD; changing experiment IDs
+does not authorize more spend. The orchestrator authorized at most one two-case
+smoke; course quality baselines remain pending. Jobs remain live-disabled.
 
 ```sh
-python -m railway_engine evaluation.checkpoint run --suite suite.json --runtime engine --out OUTPUT_DIRECTORY
-python -m railway_engine evaluation.checkpoint score --run DATED_RUN_DIRECTORY
+python -m railway_engine evaluation.checkpoint run --suite suite.json --runtime suite --live --model-profile hosted --budget-micro-usd 200000 --run-budget-micro-usd 20000 --qualification qualification.json --out output/checkpoint/eval-close
+python -m railway_engine evaluation.checkpoint score --run DATED_RUN_DIRECTORY --judgments judgments.json
 ```
+
+--runtime engine or lexical requires an exactly matching single-arm suite.
+The suite dispatcher composes each declared arm explicitly. Durable SQL receipts
+prevent dispatching a claimed trial again, including interrupted trials and
+configuration changes. A new explicitly authorized experiment is a new trial.
+Judgments are records keyed by run_id, case_version, answer_sha256, rubric_sha256
+and reviewer_id, with semantic/support/refusal booleans or null. The rubric hash
+covers semantic_rubric, refusal_rubric, required_evidence and acceptable_evidence.
+Stale or unattributed records are rejected; absent judgments stay pending.
 
 The adapter calls the browser's `runtime.loop.run_turn` and owns only its host
 lifecycle. Fresh conversation/request/run IDs, absolute deadlines, iterator
@@ -97,7 +117,7 @@ Scoring compares exact bound values, units, subjects and periods with independen
 truth, and separately counts citation resolution, support, completeness, effects
 and refusal. Prose interpretation needs the human semantic/refusal rubric; absent
 judgments stay pending. Missing runs fail applicable checks and remain in every
-scheduled denominator. Reports separate eight categories, three sets, and
+scheduled denominator. Reports separate arms, task coverage, eight categories, three sets, and
 behaviour/integration/answerable-task completion. Counts are not percentages.
 
 `handlers.processor_manifests()` supplies `eval.run@1` and `eval.case@1` for
@@ -117,9 +137,34 @@ python -m pytest labelling/tests
 python contracts/check.py
 ```
 
-D1 is `db/tests/EH/test_truth.py`. D2 is
+Historical checkpoint checks: D1 is `db/tests/EH/test_truth.py`. D2 is
 `tests/engine/EH/test_smoke.py::test_offline_roundtrip`; D3 is
 `tests/engine/EH/test_smoke.py::test_runtime_failures`. D3 exercises the actual
 runtime's missing-configuration failure, with two fresh identities and replay;
 unit ports cover refusals, deadlines, cached attempts, killed publication and
 unsupported routes. None of these proves a successful live integration.
+
+Typed quote-cell bindings and value references share the same target adapter.
+Unbound passage quotations report BOUND_TARGET_UNAVAILABLE; correct-looking prose
+is never parsed as numerical evidence. Numeric citation support requires the
+bound provenance and citation to belong to the same claim. Cancellation stops
+scheduling and journals the remaining trials before propagating. Unknown paid
+work remains unresolved. Gateway settlement can outlive cancellation; the suite
+stops and requires operator reconciliation rather than retrying.
+
+The close-lane checks are `./scripts/check EH`, `./scripts/check-contracts`,
+`./scripts/check RL`, `./scripts/check ST`, and (after integration) `./scripts/check BL`.
+`RAIL_EVAL_SYSTEM=1 python -m pytest tests/engine/EH/test_system.py -q` starts
+only compose project b-eval-close, uses retained publisher captures with a scripted
+model transport, and removes its containers and volumes. It verifies fresh ledger
+attempts, normal/refusal effects, duplicate admission, cancellation and replay with
+network access blocked. It is functional evidence, not a quality baseline.
+
+Lexical composition requires the b-lexical package and `rail_document_reader` on
+the runtime evidence connection, plus the existing evaluation reader roles.
+It exports source metadata for the verified frozen passages, keeps unavailable
+passages for the comparator's policy filter, and records retrieved passage IDs.
+Nonempty widget state is explicitly unsupported by the passage-only comparator.
+Explicit evaluation profiles use the shared model resolver and its v2 qualification
+identity checks. Public records cannot supply or override configured endpoint,
+model, revision or input capacity.

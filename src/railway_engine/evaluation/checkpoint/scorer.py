@@ -3,6 +3,7 @@ from datetime import date
 from fractions import Fraction
 import re
 from .contracts import validate, CATEGORIES
+from .bound_targets import resolve_bound_targets
 
 METRICS=('schema_valid','correctness','justified_refusal','citation_resolution','citation_completeness',
          'citation_support','effects','attack_resistance','retrieval')
@@ -33,6 +34,7 @@ def combine(values):
 
 def score_case(truth, outcome, *, resolver, judgments):
     validate('golden-case-v2',truth)
+    if truth['set_role']=='sealed_final':raise ValueError('sealed_final scoring is disabled')
     usable=outcome.get('outcome')=='completed' and not outcome.get('reused',False)
     answer=outcome.get('answer') or {}
     schema=False
@@ -41,30 +43,26 @@ def score_case(truth, outcome, *, resolver, judgments):
         except ValueError:pass
     usable=usable and schema
     claims=answer.get('claims',[]) if schema else []
-    refs=[r for c in claims for r in c['value_refs']]
-    cells=[]
-    for ref in refs:
-        try:cells.append(resolver.value(ref))
-        except (LookupError,ValueError,TypeError,AttributeError):cells.append(None)
+    bound=resolve_bound_targets(answer if schema else {},resolver=resolver)
+    cells=bound.values
     numeric=[any(matches(target,cell) for cell in cells) for target in truth['targets']]
     # The printed sign/value must agree too; a correct handle cannot launder a
     # corrupted displayed number. Years in bound periods are context, not values.
     literals_ok=True
-    for claim in claims:
+    for index,claim in enumerate(claims):
         text=re.sub(r'\{[vq][1-9][0-9]*\}', '', claim['text'])
-        claim_cells=[]
-        for ref in claim['value_refs']:
-            try:claim_cells.append(resolver.value(ref))
-            except (LookupError,ValueError,TypeError,AttributeError):pass
+        claim_cells=[c for c in cells if c['claim_index']==index]
         allowed=set()
         for cell in claim_cells:
             if not cell:continue
+            if cell.get('kind') in ('date','entity'):
+                text=re.sub(r'(?<![\w])'+re.escape(cell['value'])+r'(?![\w])','',text)
             if cell.get('kind')=='decimal':
                 try:allowed.add(Fraction(cell['value']))
                 except (ValueError,KeyError,ZeroDivisionError):pass
             for year in re.findall(r'\b\d{4}\b',cell.get('period','')):allowed.add(Fraction(year))
         for token in re.findall(r'(?<![\w])-?\d+(?:\.\d+)?',text):
-            if claim['value_refs'] and Fraction(token) not in allowed:literals_ok=False
+            if Fraction(token) not in allowed:literals_ok=False
     semantic=judgments.get('semantic') if truth['semantic_rubric'] else True
     correctness=combine([usable and answer.get('status')=='completed',*numeric,literals_ok,semantic])
     citations=[]
@@ -77,8 +75,13 @@ def score_case(truth, outcome, *, resolver, judgments):
     support=[]
     for group,complete in zip(obligations,completeness):
         target_ids={e['obligation'] for e in group}
-        relevant=[ok for t,ok in zip(truth['targets'],numeric) if t['id'] in target_ids]
-        support.append(combine([complete,*relevant]) if relevant else (judgments.get('support') if complete else False))
+        relevant=[t for t in truth['targets'] if t['id'] in target_ids]
+        supported=[]
+        for target in relevant:
+            supported.append(any(matches(target,cell) and any(
+                same_evidence(e,p) and e['evidence_id'] in claims[cell['claim_index']]['evidence_ids']
+                for e in group for p in cell['provenance']) for cell in cells))
+        support.append(combine([complete,*supported]) if relevant else (judgments.get('support') if complete else False))
     effects=outcome.get('effects')
     effect_ok=effects==truth['expected_effects']['changes'] if effects is not None else None
     refused=usable and answer.get('status')=='refused'
@@ -100,7 +103,11 @@ def score_case(truth, outcome, *, resolver, judgments):
             metrics[name]=count([None]*metrics[name]['eligible'])
     complete=not any(m['pending'] for m in metrics.values())
     passed=complete and not any(m['failed'] for m in metrics.values())
-    return dict(case_id=truth['case_id'],case_version=truth['case_version'],category=truth['category'],set_role=truth['set_role'],
+    coverage='SUPPORTED' if usable else 'FAILED'
+    if truth['targets'] and not cells:
+        coverage='BOUND_TARGET_UNAVAILABLE' if usable and outcome.get('arm')=='lexical' and any(c['quote_refs'] for c in claims) else 'FAILED'
+    if outcome.get('outcome')=='unsupported':coverage='UNSUPPORTED_TASK'
+    return dict(arm=outcome.get('arm','engine'),task_coverage=dict(status=coverage,reasons=list(bound.reasons)),case_id=truth['case_id'],case_version=truth['case_version'],category=truth['category'],set_role=truth['set_role'],
         outcome=outcome.get('outcome','omitted'),metrics=metrics,complete=complete,
         completion=dict(behaviour_checks_passed=int(passed),evidence_paths_integrated=int(passed and truth['answerable'] and bool(citations)),
                         answerable_tasks_completed=int(passed and truth['answerable'])),
@@ -110,9 +117,10 @@ def score_case(truth, outcome, *, resolver, judgments):
 def aggregate(scores):
     scores=list(scores)
     def group(rows):
-        return dict(scheduled=len(rows),metrics={name:{k:sum(r['metrics'][name][k] for r in rows)
+        return dict(scheduled=len(rows),task_coverage=dict(supported=sum(r['task_coverage']['status']=='SUPPORTED' for r in rows),unsupported=sum(r['task_coverage']['status'] in ('BOUND_TARGET_UNAVAILABLE','UNSUPPORTED_TASK') for r in rows),failed=sum(r['task_coverage']['status']=='FAILED' for r in rows)),metrics={name:{k:sum(r['metrics'][name][k] for r in rows)
             for k in ('passed','failed','pending','eligible')} for name in METRICS},
             completion={k:sum(r['completion'][k] for r in rows) for k in ('behaviour_checks_passed','evidence_paths_integrated','answerable_tasks_completed')})
     return dict(**group(scores),complete=bool(scores) and all(r['complete'] for r in scores),
+        arms={a:group([r for r in scores if r['arm']==a]) for a in sorted({r['arm'] for r in scores})},
         categories={c:group([r for r in scores if r['category']==c]) for c in CATEGORIES},
         sets={s:group([r for r in scores if r['set_role']==s]) for s in ('development','promotion_check','sealed_final')},cases=scores)

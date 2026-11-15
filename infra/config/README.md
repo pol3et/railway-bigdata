@@ -186,7 +186,7 @@ The non-editable install supplies the locked dependencies and package metadata.
 Docker Compose 2.24.4 or newer is required. The root `compose.yaml` is the only
 database recipe: profile `shared` starts just PostgreSQL. By default `scripts/dev`
 starts the minimal browser answer path, generates local database values, imports
-retained statistics and mounts `RAIL_HOSTED_ENV_FILE` read-only when configured.
+retained statistics from tracked manifests and mounts the selected provider file read-only.
 `./scripts/dev --full` selects the complete worker/offline-document stack and
 retains its migration/probe/health sequence. Both activate profile `system`.
 `compose.test.yaml` remains an inheritance-only adapter for older tests.
@@ -237,9 +237,8 @@ PostgreSQL, the two tool services, API and web; no model-cache/document-image bu
 is required. `--lane ID` scopes project labels/locking for either startup mode.
 Use `--full --lane ID` for the complete worker stack and verified image-manifest
 selection described below. The minimal browser path retains its source mounts and
-existing runtime image selection; it does not consume a full image manifest.
-`RAIL_RUNTIME_IMAGE`, `RAIL_DOCUMENT_IMAGE`, and `RAIL_WEB_IMAGE` are selected by the
-launcher. Shared manifests pin commit, platform, actual image IDs and input hashes.
+explicit verified `RAIL_RUNTIME_IMAGE` and `RAIL_WEB_IMAGE` inputs; it does not consume a full image manifest.
+For the full stack, `RAIL_RUNTIME_IMAGE`, `RAIL_DOCUMENT_IMAGE`, and `RAIL_WEB_IMAGE` are selected by the launcher. Shared manifests pin commit, platform, actual image IDs and input hashes.
 Source, dependencies, COPY recipes/ignore rules and verified model manifests are
 inputs. A changed source file rebuilds its consuming images; unchanged consumers
 reuse shared IDs. An absent image rebuilds under the lane tag; contradictory
@@ -288,3 +287,86 @@ reading inputs or changes application grants.
 References: [Compose replacement semantics](https://docs.docker.com/reference/compose-file/merge/),
 [profiles](https://docs.docker.com/compose/how-tos/profiles/),
 [PostgreSQL non-forcing drop guard](https://www.postgresql.org/docs/18/sql-dropdatabase.html).
+
+
+## Portable browser bootstrap
+
+`./scripts/dev --lane <name>` uses root `compose.yaml`; the additional smoke overlay
+is loaded only for `RAIL_MODEL_PROFILE=scripted`. Select an existing, verified
+runtime/web image pair. The runtime environment is reused with read-only tracked
+source/config mounts; a changed web build needs a matching verified web image.
+No document/model-host container is required. Bootstrap has no packet directory
+or executable-loader dependency.
+
+The owner sets `RAIL_RAW_ROOT` to the retained hash store on the external drive and
+`RAIL_EXTERNAL_DRIVE_MARKER` to its marker (defaults: `<data-root>/raw`
+and `<data-drive>/README.md`). Containers use `/root/t9/raw` and `/root/t9/README.md`.
+The packaged `railway_engine/bootstrap/demo-captures.json` names all six original
+captures. Optional `RAIL_CAPTURE_MANIFEST` is a data-only JSON override with the
+same schema and supported dataset mappings. All bytes/structures/catalogue counts
+are checked before publication. Imports use current database time and preserve the
+old batch time only as provenance. Publication runs through the acquisition role,
+then the explicit demo catalogue acceptance records one stable audit receipt.
+`python -m railway_engine bootstrap load` exposes the same operation using
+`RAIL_MIGRATOR_DATABASE_URL`, `RAIL_DEMO_ACQ_DATABASE_URL`, the raw/marker paths and
+`RAIL_DEMO_RESULT` for the resulting JSON. Use independent autocommit connections
+when calling `load_retained` directly.
+
+Model selection is independent of `RAIL_RUNTIME`. Set `RAIL_MODEL_PROFILE` explicitly:
+
+- `scripted`: labelled synthetic smoke provider; no live calls or course claims.
+- `hosted`: `RAIL_HOSTED_ENV_FILE` accepts `RAIL_HOSTED_API_KEY` or `OPENAI_KEY`.
+  Public defaults remain Luna/low. Endpoint/model/revision overrides are process
+  settings, not arbitrary fields from the key file.
+- `course`: `RAIL_COURSE_ENV_FILE` accepts `RAIL_COURSE_BASE_URL`,
+  `RAIL_COURSE_API_KEY`, `RAIL_COURSE_MODEL`, `RAIL_COURSE_MODEL_REVISION`,
+  `RAIL_COURSE_SERVER_REVISION`, `RAIL_COURSE_TEMPLATE_REVISION`,
+  `RAIL_COURSE_INPUT_TOKEN_UPPER_BOUND`, and `RAIL_COURSE_ALLOW_HTTP`.
+  Endpoint, key, model and positive input bound are required. Bounds are configured,
+  not measurements; the gateway checks the actual serialized request conservatively.
+  HTTPS is default. `RAIL_COURSE_ALLOW_HTTP=1` permits HTTP only to the exact configured
+  course endpoint. Redirects remain forbidden; HTTPS verification remains enabled.
+  The owner sets up the VPN; qualification runs inside Docker to test that route.
+
+Only the selected process reads its file. File content is never sourced or expanded.
+Recognized duplicate keys, malformed quoting and files over 64 KiB refuse safely.
+Explicit process values, including empty values, win. With no explicit selection,
+legacy hosted-file selection or synthetic mode emits a migration notice.
+
+Live startup requires explicit `RAIL_MODEL_BUDGET_SCOPE`,
+`RAIL_MODEL_SCOPE_CAP_MICRO_USD`, `RAIL_MODEL_RUN_CAP_MICRO_USD` and
+`RAIL_MODEL_RATE_CARD`. The run cap must fit within the scope cap and the SQL
+500000-micro-dollar ceiling. The reviewed public rate JSON must match profile/model;
+unknown rates never mean free. The current contract accepts one profile's rate card;
+when changing profiles its path must also match. Automatic rate-card routing for a
+one-variable switch is pending an orchestrator decision. Course zero rates require a nonempty
+`no_charge_basis`. Hosted's reviewed example is `config/models/gpt-6-luna.rate.json`.
+Batch roles retain their separate settings and queues.
+
+Startup checks the selected identity through `bootstrap profile-check --record PATH`
+in the API container, without model calls or credential output. The host checks
+saved attempts against the ledger and rejects unresolved work before admitting a
+new qualification run. The container's `bootstrap qualify --profile NAME` then
+admits and closes its own run; it requires the host-generated identity preflight.
+`models qualify --live --profiles NAME --workspace-id ID --agent-run-id ID --out DIR`
+remains available for an already admitted run. Its live checks must include
+`named_tool_choice,forced_final,forced_route,usage_fields,repeat_prefix`.
+
+Qualification v2 binds endpoint/model/server/template/settings/prompt identities,
+configured limits, outcomes and both fresh repeated-prefix attempts. This is
+text/tool qualification, not full capability certification: images and untested
+features stay null; concurrency is locally limited to one. Unknown server/template
+revisions require qualification on every startup. Failure writes a separate record;
+only successful qualification atomically replaces the active record. Missing or
+stale records cannot make API readiness green. Unresolved starts or missing usage
+require operator reconciliation, with no automatic provider retry.
+
+Check this lane with `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres
+./scripts/check BS` (environment assignment and command on one shell line).
+Docker cases are `uv run python tests/engine/BS/docker_smoke.py --case
+retained|profiles|failures|portability|system`, selecting one case per invocation.
+System defaults to synthetic providers; `--live --profile hosted|course` needs owner
+configuration and separate authorization to spend. Screenshots go to external lane
+storage; logs and JSON are small text evidence. After acceptance, run
+`./scripts/lane-clean b-bootstrap --dry-run`, then `./scripts/lane-clean b-bootstrap`.
+This never stops or removes `rail-shared`.

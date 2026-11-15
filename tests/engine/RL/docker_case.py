@@ -81,9 +81,13 @@ def context():
 
 
 def scripted_qualification():
-    record=dict(schema_version=1,profile='hosted',provider='scripted-test',model_id='scripted-test',model_revision=None,family='scripted-test',
-        qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1),
-        measurements=[],limitation='SYNTHETIC scripted transport only; no real model call')
+    from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
+    profile=scripted_profile()
+    record=dict(schema_version=2,**profile_identity(profile),identity_sha256=identity_sha256(profile),
+        qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,
+        forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1),
+        measurements=[],limitation='SYNTHETIC transport; no real model call')
+    os.environ['RAIL_MODEL_PROFILE']='scripted'
     (OUT/'scripted-qualification.json').write_text(json.dumps(record,indent=2)+'\n')
     os.environ.update(RAIL_MODEL_QUALIFICATION='/evidence/scripted-qualification.json',RAIL_HOSTED_MODEL='scripted-test')
     os.environ['RAIL_HOSTED_REASONING_EFFORT']=''
