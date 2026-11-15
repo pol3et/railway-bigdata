@@ -88,7 +88,10 @@ def intake_job(ctx, payload):
             {
                 "purpose": "review.intake",
                 "evidence_id": None,
-                "actor_context": ctx.request,
+                "actor_context": {
+                    "workspace_id": str(ctx.request.workspace_id),
+                    "user_id": str(ctx.request.user_id) if ctx.request.user_id else None,
+                },
             },
         )
     ) as stream:

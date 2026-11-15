@@ -23,6 +23,17 @@ def isolated():
         yield url
 
 
+@pytest.fixture
+def storage(isolated, tmp_path):
+    from railway_engine.storage import Storage
+    marker = tmp_path / 'README.md'
+    marker.write_text('Synthetic H drive')
+    root = tmp_path / 'raw'
+    root.mkdir()
+    with psycopg.connect(isolated, autocommit=True) as db:
+        yield Storage(root, db, mount_marker=marker)
+
+
 def seed(url):
     from railway_engine.review import Review
 
@@ -93,7 +104,7 @@ def context(url, key, payload, owner, ws):
     return jobs, HandlerContext(jobs, claim), request
 
 
-def job_fixture(url, job):
+def job_fixture(url, job, storage):
     import hashlib
 
     from .conftest import publish_pair
@@ -158,25 +169,19 @@ def job_fixture(url, job):
                 handler = apply_job
     jobs, ctx, request = context(url, key, payload, owner, ws)
     if job == "intake":
-
-        class Storage:
-            def open(self, sha, options):
-                if (
-                    sha != payload["return_artifact_sha"]
-                    or options["purpose"] != "review.intake"
-                ):
-                    raise ValueError("wrong artifact request")
-                return io.BytesIO(data)
-
-        ctx.storage = (
-            Storage()
-        )  # Only R's unavailable storage boundary is a test double.
+        source = storage.scalar("SELECT id FROM raw.source WHERE source_key='system-storage'")
+        registered = storage.put(io.BytesIO(data), {
+            'source_id':str(source), 'artifact_class':'upload',
+            'durability':'unique_derived', 'retention_class':'unique_derived',
+            'run_id':str(ctx.claim.run['id']), 'media_type':'application/json'})
+        assert registered['sha256'] == payload['return_artifact_sha']
+        ctx.storage = storage
     return jobs, ctx, request, handler, payload
 
 
 @pytest.mark.parametrize("job", ["bundle", "intake", "apply", "identifier"])
-def test_job_duplicate_effect(isolated, job):
-    _jobs, ctx, _request, handler, payload = job_fixture(isolated, job)
+def test_job_duplicate_effect(isolated, job, storage):
+    _jobs, ctx, _request, handler, payload = job_fixture(isolated, job, storage)
     first = handler(ctx, payload)
     with psycopg.connect(isolated) as db:
         before = [
@@ -206,10 +211,10 @@ def test_job_duplicate_effect(isolated, job):
 
 
 @pytest.mark.parametrize("job", ["bundle", "intake", "apply", "identifier"])
-def test_job_killed_at_publication(isolated, job):
+def test_job_killed_at_publication(isolated, job, storage):
     from railway_engine.jobs.runner import LeaseLost
 
-    jobs, ctx, request, handler, payload = job_fixture(isolated, job)
+    jobs, ctx, request, handler, payload = job_fixture(isolated, job, storage)
     with psycopg.connect(isolated) as db:
         before = [
             db.execute(f"SELECT count(*) FROM review.{table}").fetchone()[0]
