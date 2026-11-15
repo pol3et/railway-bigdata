@@ -55,6 +55,8 @@ def score_case(truth, outcome, *, resolver, judgments):
         allowed=set()
         for cell in claim_cells:
             if not cell:continue
+            if cell.get('kind') in ('date','entity'):
+                text=re.sub(r'(?<![\w])'+re.escape(cell['value'])+r'(?![\w])','',text)
             if cell.get('kind')=='decimal':
                 try:allowed.add(Fraction(cell['value']))
                 except (ValueError,KeyError,ZeroDivisionError):pass

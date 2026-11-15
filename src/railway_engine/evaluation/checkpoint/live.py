@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from importlib.util import find_spec
 import os
 from psycopg.conninfo import conninfo_to_dict
 from .contracts import load_json
@@ -70,3 +71,12 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
     if any(a['id'] not in ('engine','lexical') for a in suite['arms']):raise ValueError('unsupported live arm')
     if any(not c['human_confirmed'] for c in suite['cases']):raise ValueError('live cases require independent confirmation')
     return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'])
+
+
+def require_dependencies(suite):
+    modules=['railway_engine.models.composition']
+    if any(arm['id']=='lexical' for arm in suite['arms']):modules.append('railway_engine.evaluation.arms.lexical')
+    for module in modules:
+        try:available=find_spec(module) is not None
+        except ModuleNotFoundError:available=False
+        if not available:raise RuntimeError('missing approved live dependency: '+module)

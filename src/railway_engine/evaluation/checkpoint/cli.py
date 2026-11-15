@@ -62,8 +62,9 @@ def main(argv=None):
                 raise ValueError('runtime must exactly match a single-arm suite; use --runtime suite for dispatch')
             config=None
             if args.live:
-                from .live import preflight
+                from .live import preflight,require_dependencies
                 config=preflight(suite,profile=args.model_profile,budget=args.budget_micro_usd,run_budget=args.run_budget_micro_usd,qualification=args.qualification)
+                require_dependencies(suite)
                 for arm in suite['arms']:
                     arm.setdefault('config',{}).update(live=True,profile=config.profile,budget_micro_usd=config.budget,run_budget_micro_usd=config.run_budget,qualification_sha256=__import__('railway_engine.review',fromlist=['digest']).digest(load_json(config.qualification)))
             else:

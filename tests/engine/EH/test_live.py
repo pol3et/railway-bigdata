@@ -135,3 +135,11 @@ def test_lexical_widget_state_is_explicitly_unsupported():
     async def run():
         async with factory('lexical',{},{}):raise AssertionError('must not dispatch')
     with pytest.raises(ResetUnsupported):asyncio.run(run())
+
+
+@pytest.mark.parametrize('missing',['railway_engine.models.composition','railway_engine.evaluation.arms.lexical'])
+def test_missing_shared_live_dependency_refuses_before_connection(monkeypatch,missing):
+    from railway_engine.evaluation.checkpoint import live
+    monkeypatch.setattr(live,'find_spec',lambda name:None if name==missing else object(),raising=False)
+    with pytest.raises(RuntimeError,match='dependency'):
+        live.require_dependencies({'arms':[{'id':'engine'},{'id':'lexical'}]})
