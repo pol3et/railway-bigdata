@@ -76,11 +76,14 @@ def test_unresolved_never_generates(db, ctx):
     assert model.calls == 0 and events[-1]["data"]["finish_reason"] == "REQUEST_SCOPE_UNRESOLVED"
 
 
-def test_malformed_chart_response_not_displayed(db, ctx):
+@pytest.mark.parametrize("field", ["source", "version", "title"])
+def test_malformed_chart_response_not_displayed(db, ctx, field):
     class Broken(LocalPorts):
         async def widget(self, ctx, **kwargs):
             result = await super().widget(ctx, **kwargs)
-            result["spec"]["sources"][0]["handle"] = "foreign"
+            if field == "source": result["spec"]["sources"][0]["handle"] = "foreign"
+            if field == "version": result["version"]["version"] += 1
+            if field == "title": result["spec"]["title"] = "Wrong countries and dates"
             return result
     events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Broken))
     assert events[-1]["data"]["finish_reason"] == "REQUEST_SCOPE_MISMATCH"
@@ -100,3 +103,22 @@ def test_second_source_clears_previous_analysis(db, ctx):
     events, _ = asyncio.run(turn(db,ctx,QUESTION.replace("2023","2014"),Reselect()))
     assert events[-1]["data"]["finish_reason"] == "CHECK_FAILED"
     assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == 0
+
+
+def test_native_quarter_grid_and_exact_change(db, ctx):
+    class Quarters(Scripted):
+        def complete(self, *a, **kw):
+            reply=super().complete(*a, **kw)
+            call=reply["tool_call"]
+            if call["name"] == "stats_query": call["arguments"].update(frequency="Q",period_from="2010-Q1",period_to="2011-Q4")
+            if call["name"] == "analyze": call["arguments"].update(from_period="2010-Q1",to_period="2011-Q4")
+            return reply
+    question="Compare quarterly rail passenger kilometres HU and AT 2010-Q1 to 2011-Q4"
+    events, _=asyncio.run(turn(db,ctx,question,Quarters()))
+    assert events[-1]["data"]["status"] == "partial",events[-1]
+    widget=next(e["data"] for e in events if e["type"]=="data-widget")
+    assert len(widget["render_tables"]["main"])==16
+    answer=next(e["data"] for e in events if e["type"]=="data-answer")
+    assert any("was 195 MIO_PKM" in c["text"] for c in answer["claims"])
+    assert len(answer["claims"])==1
+    assert any(row["scope"]=="AT" and "suppressed" in row["detail"] for row in answer["coverage"])

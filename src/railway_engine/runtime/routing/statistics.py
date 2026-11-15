@@ -60,6 +60,9 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
     metrics = {m["metric_key"] for m in candidates["metrics"]}
     for t in candidates["terms"]:
         if t["target_kind"] in ("metric", "code"):
+            if t["target_kind"] == "code" and t["term"].upper() == t["target_key"]:
+                # ISO codes are handled below with their original case intact.
+                continue
             aliases.append((_tokens(t["term"]), t["target_kind"], t["target_key"], t.get("is_default", False)))
     if "rail.passenger_km" in metrics and any(t["term"] == "passenger traffic" for t in candidates["terms"]):
         for term in ("rail passenger transport", "passenger transport", "passenger traffic", "passenger kilometres", "passenger kilometers", "passenger km", "pkm"):
@@ -98,6 +101,8 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError(ambiguous)
     if len(found["metric"]) != 1 or not found["code"]:
         raise ScopeError(unresolved)
+    if "all" in words or ("total" in words and len(found["code"]) > 1):
+        raise ScopeError(unresolved, "A computed group total or membership expansion is unavailable; request explicit native series.")
     frequencies = set()
     for i, word in enumerate(words):
         if word in ("annual", "annually", "yearly", "jährlich", "jährliche", "jährlichen"):

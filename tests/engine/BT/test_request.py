@@ -71,6 +71,22 @@ def test_explicit_count_overrides_generic_traffic_reading():
     assert resolve_request("Compare passenger traffic in passengers HU and AT 2010–2014", candidates=candidates()).metric_id == "rail.passengers"
 
 
+def test_iso_alias_cannot_turn_lowercase_preposition_into_country():
+    from railway_engine.runtime.routing.statistics import resolve_request, ScopeError
+    c=candidates()
+    c["terms"].append(dict(term="AT",target_kind="code",target_key="AT",is_default=True,status="accepted"))
+    with pytest.raises(ScopeError): resolve_request("Compare passenger traffic HU at 2010–2014",candidates=c)
+
+
+def test_more_than_thirty_explicit_countries_refuse():
+    from railway_engine.runtime.routing.statistics import resolve_request, ScopeError
+    c=candidates()
+    codes=[f"XX{n}" for n in range(31)]
+    c["terms"].extend(dict(term=code,target_kind="code",target_key=code,is_default=True,status="accepted") for code in codes)
+    with pytest.raises(ScopeError) as exc: resolve_request("Compare passenger traffic "+", ".join(codes)+" 2010–2014",candidates=c)
+    assert exc.value.code=="REQUEST_SCOPE_TOO_LARGE"
+
+
 @pytest.mark.parametrize("question,code", [
     ("", "UNRESOLVED"), ("Compare rail passenger kilometres 2010–2014", "UNRESOLVED"),
     ("Compare Hungary and Austria 2010–2014", "UNRESOLVED"),
@@ -86,6 +102,8 @@ def test_explicit_count_overrides_generic_traffic_reading():
     ("Compare rail passenger kilometres HU and AT 1900–2023", "TOO_LARGE"),
     ("Compare rail passenger kilometres in Hungary at 2010–2014", "UNRESOLVED"),
     ("Compare rail passenger kilometres HU and AT 2010–2014 difference and percent change", "AMBIGUOUS"),
+    ("Compare total passenger traffic HU and AT 2010–2014", "UNRESOLVED"),
+    ("Compare passenger traffic in all countries HU and AT 2010–2014", "UNRESOLVED"),
 ])
 def test_refuse_unconsumed_or_ambiguous_scope(question, code):
     from railway_engine.runtime.routing.statistics import resolve_request, ScopeError

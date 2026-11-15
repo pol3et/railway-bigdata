@@ -230,9 +230,12 @@ def limitations(scope):
 
 
 def check_chart(scope, full, source, ref):
+    from railway_engine.runtime.routing.checks import derived_title
     check_source(scope, source)
     if not full.get("ok") or full.get("spec", {}).get("id") != ref["widget_id"] or full.get("version", {}).get("version") != ref["version"]:
         mismatch("Chart version differs from the admitted scope.")
+    if full["spec"]["title"] != derived_title(source):
+        mismatch("Chart title differs from the admitted scope.")
     sources = full["spec"]["sources"]
     if len(sources) != 1 or sources[0]["handle"] != source["handle"] or sources[0]["query_ref"] != source["render_tables"]["query_ref"]:
         mismatch("Chart source differs from the admitted scope.")
