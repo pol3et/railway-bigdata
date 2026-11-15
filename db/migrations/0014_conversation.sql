@@ -179,13 +179,12 @@ CREATE TABLE conv.signal (
 );
 CREATE INDEX signal_run_time ON conv.signal (workspace_id, agent_run_id, occurred_at);
 
--- Row and statement triggers also protect owners from accidental mutation.
+-- Statement triggers reject mutation even when no row matches.
 DO $$
 DECLARE table_name text;
 BEGIN
     FOREACH table_name IN ARRAY ARRAY['conversation','message','agent_run','tool_call','feedback','case','signal'] LOOP
-        EXECUTE format('CREATE TRIGGER reject_change BEFORE UPDATE OR DELETE ON conv.%I FOR EACH ROW EXECUTE FUNCTION core.reject_change()', table_name);
-        EXECUTE format('CREATE TRIGGER reject_truncate BEFORE TRUNCATE ON conv.%I FOR EACH STATEMENT EXECUTE FUNCTION core.reject_change()', table_name);
+        EXECUTE format('CREATE TRIGGER reject_change BEFORE UPDATE OR DELETE OR TRUNCATE ON conv.%I FOR EACH STATEMENT EXECUTE FUNCTION core.reject_change()', table_name);
         EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON conv.%I FROM PUBLIC', table_name);
         EXECUTE format('ALTER TABLE conv.%I OWNER TO data_owner', table_name);
     END LOOP;

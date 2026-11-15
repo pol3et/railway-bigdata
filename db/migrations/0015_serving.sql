@@ -175,8 +175,7 @@ DO $$
 DECLARE table_name text;
 BEGIN
     FOREACH table_name IN ARRAY ARRAY['derived_result','result_input','widget','widget_version','report','report_version','report_item'] LOOP
-        EXECUTE format('CREATE TRIGGER reject_change BEFORE UPDATE OR DELETE ON serve.%I FOR EACH ROW EXECUTE FUNCTION core.reject_change()', table_name);
-        EXECUTE format('CREATE TRIGGER reject_truncate BEFORE TRUNCATE ON serve.%I FOR EACH STATEMENT EXECUTE FUNCTION core.reject_change()', table_name);
+        EXECUTE format('CREATE TRIGGER reject_change BEFORE UPDATE OR DELETE OR TRUNCATE ON serve.%I FOR EACH STATEMENT EXECUTE FUNCTION core.reject_change()', table_name);
         EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON serve.%I FROM PUBLIC', table_name);
         EXECUTE format('ALTER TABLE serve.%I OWNER TO data_owner', table_name);
     END LOOP;

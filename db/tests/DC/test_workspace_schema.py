@@ -297,3 +297,14 @@ def test_deferred_cross_group_keys_are_present_and_restrict_deletion(db):
         WHERE c.contype='f' AND c.confdeltype='r'
     """).fetchall()
     assert required <= set(rows), required - set(rows)
+
+
+@pytest.mark.parametrize("table", [
+    "conv.conversation", "conv.message", "conv.agent_run", "conv.tool_call", "conv.feedback", "conv.case", "conv.signal",
+    "serve.derived_result", "serve.result_input", "serve.widget", "serve.widget_version",
+    "serve.report", "serve.report_version", "serve.report_item",
+])
+def test_mutation_statements_rejected_even_without_matching_rows(db, table):
+    for statement in ("DELETE FROM {} WHERE false", "UPDATE {} SET workspace_id=workspace_id WHERE false"):
+        with rejected(db, psycopg.errors.ObjectNotInPrerequisiteState):
+            db.execute(sql.SQL(statement).format(sql.Identifier(*table.split("."))))
