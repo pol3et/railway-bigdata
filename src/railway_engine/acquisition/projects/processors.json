@@ -1,0 +1,104 @@
+[
+  {
+    "processor_key": "acq.projects_parse@1",
+    "owner_role": "acq_writer",
+    "lane": "cpu",
+    "queue_key": "acq.projects_parse",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "handler_error"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 60
+    },
+    "timeout_s": 1800,
+    "heartbeat_s": 15,
+    "idempotency_template": "{source_id}:{artifact_sha}:{parser_id}:{parser_version}:{config_digest}",
+    "payload_schema": "jobs/acq.projects_parse.payload.schema.json",
+    "result_schema": "jobs/acq.projects_parse.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.acquisition.projects.handlers:parse_projects",
+    "test_ref": {
+      "duplicate": "tests/engine/B/test_jobs.py::test_handler_duplicate_effect[projects_parse]",
+      "killed": "tests/engine/B/test_jobs.py::test_handler_killed_at_publication[projects_parse]"
+    }
+  },
+  {
+    "processor_key": "acq.notice_parse@1",
+    "owner_role": "acq_writer",
+    "lane": "cpu",
+    "queue_key": "acq.notice_parse",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "handler_error"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 60
+    },
+    "timeout_s": 1800,
+    "heartbeat_s": 15,
+    "idempotency_template": "{source_id}:{artifact_sha}:{parser_id}:{parser_version}:{config_digest}",
+    "payload_schema": "jobs/acq.notice_parse.payload.schema.json",
+    "result_schema": "jobs/acq.notice_parse.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.acquisition.projects.handlers:parse_notice",
+    "test_ref": {
+      "duplicate": "tests/engine/B/test_jobs.py::test_handler_duplicate_effect[notice_parse]",
+      "killed": "tests/engine/B/test_jobs.py::test_handler_killed_at_publication[notice_parse]"
+    }
+  },
+  {
+    "processor_key": "acq.feed_poll@1",
+    "owner_role": "acq_writer",
+    "lane": "net",
+    "queue_key": "acq.feed_poll",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "handler_error"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 60
+    },
+    "timeout_s": 1800,
+    "heartbeat_s": 15,
+    "idempotency_template": "{source_id}:{feed_url}:{window}",
+    "payload_schema": "jobs/acq.feed_poll.payload.schema.json",
+    "result_schema": "jobs/acq.feed_poll.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "egress",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.acquisition.projects.handlers:poll_feed",
+    "test_ref": {
+      "duplicate": "tests/engine/B/test_jobs.py::test_handler_duplicate_effect[feed_poll]",
+      "killed": "tests/engine/B/test_jobs.py::test_handler_killed_at_publication[feed_poll]"
+    }
+  }
+]

@@ -1,0 +1,165 @@
+"""Real manifest migrations, T publication, R store and J processor registration."""
+
+import io
+import json
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from test_projects import csv_bytes
+
+from railway_engine.acquisition.projects import publication, registry
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def captured(db, data, key="projects"):
+    source = publication.register_source(
+        db, "test-" + uuid4().hex, "Synthetic B", "registry"
+    )
+    from railway_engine.storage import Storage
+
+    root = Path.home() / "t9/<user>/data/RAILWAY/eng-b/tests" / uuid4().hex
+    root.mkdir(parents=True)
+    store = Storage(root, db)
+    artifact = store.put(
+        io.BytesIO(data),
+        {
+            "source_id": source,
+            "artifact_class": "publisher_response",
+            "durability": "original",
+            "retention_class": "original",
+            "run_id": None,
+            "media_type": "text/csv",
+        },
+    )
+    fetch = db.execute(
+        "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,%s,'https://example.org/source','{}','manual','http','new_bytes',%s) RETURNING id",
+        (source, key, artifact["sha256"]),
+    ).fetchone()["id"]
+    return source, artifact["sha256"], str(fetch), root
+
+
+def test_repeat_parse_no_new_reading(db):
+    data = csv_bytes("projects")
+    source, sha, fetch, _root = captured(db, data)
+    first = publication.publish_csv(db, data, "projects", sha, source, fetch)
+    second = publication.publish_csv(db, data, "projects", sha, source, fetch)
+    assert first["reading_id"] == second["reading_id"]
+    assert second["duplicate"] is True
+    row = db.execute(
+        "SELECT amount::text,kind,qualifiers FROM fact.money_flow WHERE id IN (SELECT id FROM core.record WHERE reading_id=%s)",
+        (first["reading_id"],),
+    ).fetchone()
+    assert row["amount"] == "57176627" and row["kind"] == "commitment"
+    assert row["qualifiers"]["grain"] == "project"
+    assert (
+        db.execute(
+            "SELECT count(*) AS n FROM acq.link_ref WHERE found_in_artifact_sha=%s",
+            (sha,),
+        ).fetchone()["n"]
+        == 1
+    )
+
+
+def test_changed_load_date_reuses_edition(db):
+    data = csv_bytes("projects")
+    source, sha, fetch, root = captured(db, data)
+    first = publication.publish_csv(db, data, "projects", sha, source, fetch)
+    changed = csv_bytes("projects", LOAD_DATE="2026-11-14")
+    from railway_engine.storage import Storage
+
+    art = Storage(root, db).put(
+        io.BytesIO(changed),
+        {
+            "source_id": source,
+            "artifact_class": "publisher_response",
+            "durability": "original",
+            "retention_class": "original",
+            "run_id": None,
+            "media_type": "text/csv",
+        },
+    )
+    f = db.execute(
+        "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'projects','https://example.org/source','{}','manual','http','new_bytes',%s) RETURNING id",
+        (source, art["sha256"]),
+    ).fetchone()["id"]
+    second = publication.publish_csv(
+        db, changed, "projects", art["sha256"], source, str(f)
+    )
+    assert first["reading_id"] == second["reading_id"]
+    assert (
+        db.execute(
+            "SELECT count(*) AS n FROM core.edition WHERE dataset_id=%s",
+            (first["dataset_id"],),
+        ).fetchone()["n"]
+        == 1
+    )
+
+
+def test_killed_publication_rolls_back(db):
+    data = csv_bytes("projects")
+    source, sha, fetch, _root = captured(db, data)
+    with pytest.raises(RuntimeError), db.transaction():
+        publication.publish_csv(db, data, "projects", sha, source, fetch)
+        raise RuntimeError("Simulated death before transaction commit")
+    assert (
+        db.execute(
+            "SELECT count(*) AS n FROM core.dataset WHERE source_id=%s", (source,)
+        ).fetchone()["n"]
+        == 0
+    )
+    assert (
+        db.execute(
+            "SELECT count(*) AS n FROM acq.link_ref WHERE found_in_artifact_sha=%s",
+            (sha,),
+        ).fetchone()["n"]
+        == 0
+    )
+    result = publication.publish_csv(db, data, "projects", sha, source, fetch)
+    assert not result["duplicate"]
+
+
+def test_processor_manifests_use_real_contracts():
+    from railway_engine.jobs.registry import handler_for, validate_manifest
+
+    manifests = registry.manifests()
+    assert {m["processor_key"] for m in manifests} == {
+        "acq.projects_parse@1",
+        "acq.notice_parse@1",
+        "acq.feed_poll@1",
+    }
+    for m in manifests:
+        validate_manifest(m)
+        assert callable(handler_for(m))
+        assert m["cost_class"] == "none" and m["model_role_label"] is None
+        name = m["processor_key"].split("@")[0]
+        assert m["payload_schema"] == json.loads(
+            (ROOT / f"contracts/jobs/{name}.payload.schema.json").read_text()
+        )
+
+
+def test_participant_publication_uses_real_writer(db):
+    data = csv_bytes("beneficiaries")
+    source, sha, fetch, _root = captured(db, data, "beneficiaries")
+    first = publication.publish_csv(db, data, "beneficiaries", sha, source, fetch)
+    second = publication.publish_csv(db, data, "beneficiaries", sha, source, fetch)
+    assert first["reading_id"] == second["reading_id"]
+    assert (
+        db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 1
+    )
+
+
+def test_participant_killed_publication_rolls_back(db):
+    data = csv_bytes("beneficiaries")
+    source, sha, fetch, _root = captured(db, data, "beneficiaries")
+    with pytest.raises(RuntimeError), db.transaction():
+        publication.publish_csv(db, data, "beneficiaries", sha, source, fetch)
+        raise RuntimeError("Publication interrupted before commit")
+    assert (
+        db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 0
+    )
+    publication.publish_csv(db, data, "beneficiaries", sha, source, fetch)
+    assert (
+        db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 1
+    )
