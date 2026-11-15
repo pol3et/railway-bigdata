@@ -308,3 +308,14 @@ def test_mutation_statements_rejected_even_without_matching_rows(db, table):
     for statement in ("DELETE FROM {} WHERE false", "UPDATE {} SET workspace_id=workspace_id WHERE false"):
         with rejected(db, psycopg.errors.ObjectNotInPrerequisiteState):
             db.execute(sql.SQL(statement).format(sql.Identifier(*table.split("."))))
+
+
+@pytest.mark.parametrize("table,columns", [
+    ("result_input", ["workspace_id", "result_id", "output_row_key", "output_column", "input_record_id", "role"]),
+    ("report_item", ["workspace_id", "report_id", "version", "item_key"]),
+])
+def test_leaf_tables_accept_workspace_scoped_references(db, table, columns):
+    fields = sql.SQL(", ").join(map(sql.Identifier, columns))
+    target = sql.Identifier("serve", table)
+    db.execute(sql.SQL("CREATE TABLE public.dc_scoped_reference AS SELECT {} FROM {} WITH NO DATA").format(fields, target))
+    db.execute(sql.SQL("ALTER TABLE public.dc_scoped_reference ADD FOREIGN KEY ({}) REFERENCES {} ({})").format(fields, target, fields))
