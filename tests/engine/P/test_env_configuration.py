@@ -140,3 +140,24 @@ def test_shared_up_refuses_legacy_cutover_without_mutation(monkeypatch):
     monkeypatch.setattr(mod, 'run', unexpected)
     with pytest.raises(ValueError, match='cutover'):
         mod.shared('up', project='rail-shared', port=55430)
+
+
+def test_inspect_container_without_healthcheck():
+    mod = environment()
+    base = configuration()['services']['database']['image']
+    identifier = mod.docker('create', '--label', 'com.docker.compose.project=b-env',
+                            '--entrypoint', 'sleep', base, '60')
+    try:
+        result = mod.inspect_container(identifier)
+        assert result['health'] is None
+        assert result['status'] == 'created'
+        assert 'Env' not in result
+    finally:
+        mod.docker('container', 'rm', identifier)
+
+
+def test_script_refusal_uses_exit_two_without_credentials():
+    result = subprocess.run([str(ROOT / 'scripts/reap-test-dbs'), '--older-than-hours', '0', '--dry-run'],
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 2
+    assert json.loads(result.stdout)['action'] == 'refused'

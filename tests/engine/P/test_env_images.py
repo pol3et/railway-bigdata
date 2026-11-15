@@ -198,3 +198,17 @@ def test_partial_build_failure_does_not_publish(image_store):
     fake.fail = False
     mod.build_manifest(root, shared=True, lane=None, revision='HEAD', output=root / 'manifest.json')
     assert (root / 'manifest.json').exists()
+
+
+def test_repository_allowlist_excludes_metadata_and_retired_source(inputs):
+    root, _ = inputs
+    for relative in ('src/railway_engine.egg-info/PKG-INFO', 'src/railway_lakehouse/legacy.py'):
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('excluded fixture')
+    for kind in ('runtime', 'document'):
+        ignore = f'infra/containers/{kind}.Dockerfile.dockerignore'
+        (root / ignore).write_bytes((ROOT / ignore).read_bytes())
+        selected = {p.relative_to(root).as_posix() for p in images().copy_inputs(root, kind)}
+        assert not any('egg-info' in p or 'railway_lakehouse' in p for p in selected)
+        assert 'src/railway_engine/example.py' in selected

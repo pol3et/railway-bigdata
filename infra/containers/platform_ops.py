@@ -302,7 +302,7 @@ def main(argv=None):
     except subprocess.CalledProcessError as exc:
         print("platform subprocess failed", file=sys.stderr)
         return exc.returncode
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         # Driver exceptions can contain connection strings or SQL literals.
         print("platform operation failed; inspect the component locally without exposing credentials", file=sys.stderr)
         return 1
@@ -310,4 +310,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     raise SystemExit(main())

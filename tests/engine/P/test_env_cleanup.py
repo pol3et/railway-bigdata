@@ -151,3 +151,32 @@ def test_provider_error_does_not_echo_output():
     with pytest.raises(env.OperationError) as error:
         env.run([sys.executable, '-c', 'import sys; print("secret-canary"); sys.exit(1)'])
     assert 'secret-canary' not in str(error.value)
+
+
+def test_interrupt_reaps_child_and_releases_lock(tmp_path):
+    # A real SIGINT while the wrapper waits must never leave its child alive.
+    import subprocess
+    pidfile = tmp_path / 'interrupt-pid'
+    script = '''import os,sys
+from infra.containers.environment import lock,run
+with lock('test-interrupt'):
+    run([sys.executable,'-c','import os,time,pathlib; pathlib.Path(os.environ["PID_FILE"]).write_text(str(os.getpid())); time.sleep(60)'])
+'''
+    wrapper = subprocess.Popen([sys.executable, '-c', script], cwd=ROOT,
+                               env={**os.environ, 'PID_FILE': str(pidfile)},
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        deadline = time.monotonic() + 5
+        while not pidfile.exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+        assert pidfile.exists()
+        wrapper.send_signal(signal.SIGINT)
+        wrapper.communicate(timeout=5)
+        with pytest.raises(ProcessLookupError):
+            os.kill(int(pidfile.read_text()), 0)
+        with env.lock('test-interrupt', timeout=.1):
+            pass
+    finally:
+        if wrapper.poll() is None:
+            wrapper.kill()
+            wrapper.communicate()

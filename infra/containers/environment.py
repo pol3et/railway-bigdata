@@ -97,7 +97,7 @@ def inspect_container(identifier):
                 '"image":{{json .Image}},"mounts":{{json .Mounts}},'
                 '"networks":{{json .NetworkSettings.Networks}},'
                 '"ports":{{json .NetworkSettings.Ports}},"status":{{json .State.Status}},'
-                '"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}}')
+                '"health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}}')
     return json.loads(docker('container', 'inspect', '--format', template, identifier))
 
 
@@ -223,4 +223,5 @@ def main(argv=None):
 
 if __name__ == '__main__':
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
-    raise SystemExit(main())
+    from infra.containers.environment import main as entry
+    raise SystemExit(entry())
