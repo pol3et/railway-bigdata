@@ -149,8 +149,8 @@ class Harness:
         )
         digest = sha256(uuid4().bytes).hexdigest()
         conn.execute(
-            "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,1,'application/json',%s,'publisher_response','original')",
-            (digest, f"sha256/{digest[:2]}/{digest[2:4]}/{digest}"),
+            "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'application/json',%s,'publisher_response','original',%s,'original')",
+            (digest, f"sha256/{digest[:2]}/{digest[2:4]}/{digest}", source),
         )
         fetch = insert(
             conn,
