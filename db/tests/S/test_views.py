@@ -1,7 +1,7 @@
 """Small synthetic history; link decisions never become mutable assertion status."""
 from uuid import uuid4
 from psycopg.types.json import Jsonb
-from test_serving import insert, call, role
+from test_serving import insert, call, role, context
 
 
 def reading(db, version='1', capture='2026-01-01', published='2026-01-02', edition=None, processor='test.s@1', reading_role='primary'):
@@ -60,3 +60,41 @@ def test_records_use_both_clocks_and_hide_shadow(db):
         assert db.execute("SELECT id FROM agent_v.records_at('2026-02-01','2026-02-01')").fetchall()==[(old,)]
         assert db.execute("SELECT id FROM agent_v.records_at('2026-02-01','2026-05-01')").fetchall()==[(new,)]
         assert db.execute("SELECT id FROM agent_v.records_at('2025-12-31','2026-05-01')").fetchall()==[]
+
+
+def test_statistics_28_cells_preserve_gap_and_raw_flags(db):
+    """Synthetic shape fixture; intermediate numbers are not course evidence."""
+    rid,edition=reading(db)
+    dataset=db.execute('SELECT dataset_id FROM core.edition WHERE id=%s',(edition,)).fetchone()[0]
+    sha='d'*64
+    db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,1,'text/plain',%s,'publisher_response','original')",(sha,'sha256/dd/dd/'+sha))
+    evidence=insert(db,'raw.evidence',artifact_sha=sha,selector_type='json_pointer',selector=Jsonb({'pointer':'/synthetic'}),selector_digest='e'*64,retention='original_bytes',display='full',strength='native_verified')
+    for country in ('AT','HU'):
+        series=insert(db,'stats.series',dataset_id=dataset,series_key=country,dimensions=Jsonb({'freq':'A','geo':country}),unit_code='MIO_PKM')
+        for year in range(2010,2024):
+            missing=country=='HU' and year>=2015
+            value= None if missing else {('AT',2010):'10263',('AT',2023):'14435',('HU',2010):'7653',('HU',2014):'7710'}.get((country,year),'1')
+            oid=record(db,rid,'observation')
+            db.execute("""INSERT INTO stats.observation(id,series_id,period_key,valid_period,value_num,value_raw,value_status,missing_reason,flags,content_digest)
+                VALUES (%s,%s,%s,daterange(%s::date,%s::date),%s,%s,%s,%s,%s,%s)""",
+                (oid,series,str(year),f'{year}-01-01',f'{year+1}-01-01',value,':' if missing else value,None if missing else 'observed','not_observed' if missing else None,[':'] if missing else [],'f'*64))
+            db.execute("INSERT INTO stats.edition_observation(reading_id,series_id,period_key,observation_id,state,evidence_id) VALUES (%s,%s,%s,%s,'present',%s)",(rid,series,str(year),oid,evidence))
+    with role(db,'rail_stats_reader'):
+        rows=db.execute("SELECT value_num,missing_reason,flags FROM agent_v.observations_at('2026-12-01','2026-12-01')").fetchall()
+    assert len(rows)==28
+    assert sum(r[1]=='not_observed' for r in rows)==9
+    assert all(r[0] is None and r[2]==[':'] for r in rows if r[1])
+
+
+def test_link_lineage_rejects_unrelated_or_unaccepted_decision(db,context):
+    from test_serving import save,refused
+    import psycopg
+    rid,_=reading(db)
+    a,b=[record(db,rid,'entity') for _ in range(2)]
+    link=record(db,rid,'assertion')
+    db.execute("INSERT INTO fact.assertion(id,subject_id,predicate,object_id,basis,method) VALUES (%s,%s,'funds',%s,'inferred','synthetic')",(link,a,b))
+    db.execute("INSERT INTO review.item_kind(key,label_space,payload_schema,apply_action) VALUES ('synthetic',ARRAY['accept','reject'],'{}','link')")
+    item=insert(db,'review.item',kind='synthetic',subject_record_id=link,payload=Jsonb({}),payload_sha256='a'*64,origin='owner')
+    decision=insert(db,'review.decision',item_id=item,basis='human',label='reject',decided_by_user_id=context['user_id'],decided_at='2026-02-01')
+    with refused(db,psycopg.errors.InvalidParameterValue):
+        save(db,context,[{'x':'1'}],[{'output_row_key':'0','output_column':'x','input_record_id':str(link),'role':'link','decision_id':str(decision)}])

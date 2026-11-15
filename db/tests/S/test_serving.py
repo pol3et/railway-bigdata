@@ -11,7 +11,8 @@ import pytest
 def role(db, name):
     db.execute(sql.SQL('SET LOCAL ROLE {}').format(sql.Identifier(name)))
     try:
-        yield
+        with db.transaction():
+            yield
     finally:
         db.execute('RESET ROLE')
 
@@ -209,7 +210,7 @@ def test_closed_payload_rejects_scope_injection(db, context):
 
 def test_feedback_pins_and_clear_append(db, context):
     with role(db,'app_rw'):
-        message = call(db,'conv.append_message',context,{'role':'user','parts':[], 'client_request_id':'request'})
+        message = call(db,'conv.append_user_message',context,{'role':'user','parts':[], 'client_request_id':'request'})
         payload = dict(message_id=message['id'],polarity='dislike',reason_tags=['wrong_value'],text='Check',
             target_kind='message',target_id=message['id'],widget_versions_shown=[])
         call(db,'conv.record_feedback',context,payload)
@@ -234,3 +235,189 @@ def test_fetch_requires_registered_link_and_scopes_retries(db, context):
         assert result['refusal_code'] == 'processor_unavailable'
         with refused(db):
             call(db,'acq.fetch_status',dict(context,workspace_id=str(uuid4())),request_id)
+
+
+def test_result_retry_is_idempotent(db,context):
+    first=save(db,context,[{'x':'100'}])
+    assert save(db,context,[{'x':'100'}])==first
+    with refused(db,psycopg.errors.InvalidParameterValue):
+        save(db,context,[{'x':'98'}])
+
+
+def test_turn_tool_attempts_and_finish(db,context):
+    ctx=dict(context,task_id=str(uuid4()),turn_id=None)
+    with role(db,'rail_agent_writer'):
+        message=call(db,'conv.append_message',ctx,{'role':'user','parts':[],'client_request_id':'turn'})
+        payload=dict(trigger_message_id=message['id'],client_request_id='turn',model_profile='synthetic',
+            prompt_profile='evidence',budget_profile='standard',prompt_manifest_version='test',runtime_version='test')
+        run=call(db,'conv.start_run',ctx,payload)
+        assert call(db,'conv.start_run',ctx,payload)==run
+        ctx.update(agent_run_id=run['id'],turn_id=ctx['task_id'])
+        attempt=dict(seq=1,attempt_no=1,mcp_server='rail-evidence',tool_name='stats_query',contract_version='1',args={},allowed=True,status='ok')
+        tool=call(db,'conv.record_tool_call',ctx,attempt)
+        assert call(db,'conv.record_tool_call',ctx,attempt)==tool
+        final=call(db,'conv.append_message',ctx,{'role':'assistant','parts':[],'client_request_id':'answer'})
+        done=call(db,'conv.finish_run',ctx,uuid_from(run['id']),{'status':'completed','final_message_id':final['id'],'totals':{'calls':1}})
+        assert done['finished_at'] and done['status']=='completed'
+        assert call(db,'conv.finish_run',ctx,uuid_from(run['id']),{'status':'completed'})==done
+        with refused(db,psycopg.errors.InvalidParameterValue):
+            call(db,'conv.finish_run',ctx,uuid_from(run['id']),{'status':'failed'})
+    assert db.execute('SELECT count(*) FROM conv.tool_call').fetchone()[0]==1
+
+
+def test_all_role_views_are_readable(db):
+    surfaces={
+        'rail_catalog_reader':['catalog_entries','bindings','binding_coverage','aliases'],
+        'rail_stats_reader':['observations','catalog_entries','bindings','binding_coverage'],
+        'rail_record_reader':['records','statements','money_flows','assertions','evidence'],
+        'rail_document_reader':['chunks','chunk_passages','chunk_embeddings','passages','pages','tables','table_cells','figures','evidence'],
+    }
+    for r,views in surfaces.items():
+        with role(db,r):
+            for view in views:
+                db.execute(sql.SQL('SELECT * FROM agent_v.{} LIMIT 1').format(sql.Identifier(view)))
+
+
+def test_fetch_registered_processor_enqueues_once(db,context):
+    from test_views import reading
+    reading(db,processor='acq.fetch@1')
+    link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/a','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
+    with role(db,'rail_fetch_requester'):
+        request_id=uuid4()
+        result=call(db,'acq.request_fetch',context,link,request_id,'Requested')
+        assert result==call(db,'acq.request_fetch',context,link,request_id,'Requested')
+        status=call(db,'acq.fetch_status',context,request_id)
+        assert status['run_status']=='queued' and status['refusal_code'] is None
+    assert db.execute('SELECT count(*) FROM ops.run').fetchone()[0]==1
+    assert db.execute('SELECT count(*) FROM ops.run_event').fetchone()[0]==1
+
+
+def test_lineage_roundtrip_keeps_transitive_roles(db,context):
+    from test_views import reading,record
+    rd,_=reading(db)
+    rec=record(db,rd,'entity')
+    inputs=[{'output_row_key':'0','output_column':'value','input_record_id':str(rec),'role':r} for r in ('value','base','member','endpoint','selection_context')]
+    saved=save(db,context,[{'value':'100'}],inputs)
+    with role(db,'rail_result_reader'):
+        lineage=call(db,'serve.result_lineage',context,saved['handle'])
+    assert {i['role'] for i in lineage}=={i['role'] for i in inputs}
+
+
+def test_foreign_version_result_and_report_item_roll_back(db,context):
+    other=dict(context,conversation_id=str(insert(db,'conv.conversation',workspace_id=context['workspace_id'],created_by=context['user_id'],title='Other')))
+    saved=save(db,other,[{'x':'1'}])
+    wid=widget(db,context)
+    with refused(db):
+        append(db,context,wid,0,version_payload(result_id=saved['id']))
+    with role(db,'app_rw'):
+        rid=call(db,'serve.create_report',context,'Empty')
+        with refused(db,psycopg.errors.ForeignKeyViolation):
+            call(db,'serve.save_report_version',context,rid,0,{'actor':'user','origin':'control'},
+                [{'item_key':'bad','kind':'widget','widget_id':str(uuid4()),'widget_version':1}])
+    assert db.execute('SELECT count(*) FROM serve.report_version').fetchone()[0]==0
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0
+
+
+def test_concurrent_widget_writers_one_wins(migrated_database,context,db):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    wid=widget(db,context)
+    db.commit()
+    barrier=Barrier(2)
+    def worker():
+        with psycopg.connect(**dict(migrated_database,autocommit=False)) as conn:
+            barrier.wait(timeout=5)
+            try:
+                v=append(conn,context,wid,0,version_payload())
+                conn.commit()
+                return v['version']
+            except psycopg.errors.SerializationFailure:
+                conn.rollback()
+                return 'stale'
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results=list(pool.map(lambda _:worker(),range(2)))
+    assert sorted(results,key=str)==[1,'stale']
+
+
+def test_empty_mutations_and_private_helpers_refused(db):
+    for r in ('app_rw','admin_ro','rail_result_writer','rail_widget_writer','rail_agent_writer'):
+        with role(db,r):
+            for statement in ('DELETE FROM serve.widget_version','UPDATE conv.agent_run SET status=status','TRUNCATE serve.report_item',"SELECT serve._insert('conv.message','{}')"):
+                with refused(db): db.execute(statement)
+
+
+def test_logged_revoke_and_trash(db,context):
+    saved=save(db,context)
+    admin_id=db.execute("SELECT id FROM app.user_account WHERE platform_role='admin' ORDER BY id LIMIT 1").fetchone()[0]
+    ctx=dict(context,user_id=str(admin_id))
+    request=uuid4()
+    with role(db,'admin_ops'):
+        action=call(db,'admin.revoke_handle',ctx,saved['handle'],request,'Synthetic check')
+        assert action==call(db,'admin.revoke_handle',ctx,saved['handle'],request,'Synthetic check')
+    with refused(db): read(db,context,saved['handle'])
+    with role(db,'admin_ops'):
+        request2=uuid4()
+        action=call(db,'admin.trash_conversation',ctx,uuid_from(context['conversation_id']),request2,'Synthetic check')
+        assert action==call(db,'admin.trash_conversation',ctx,uuid_from(context['conversation_id']),request2,'Synthetic check')
+    assert db.execute('SELECT count(*) FROM ops.admin_action').fetchone()[0]==2
+    assert db.execute('SELECT status FROM conv.conversation WHERE id=%s',(context['conversation_id'],)).fetchone()[0]=='trashed'
+    assert db.execute('SELECT count(*) FROM serve.derived_result WHERE id=%s',(saved['id'],)).fetchone()[0]==1
+
+
+def test_oversized_page_is_explicitly_continued(db,context):
+    rows=[{'text':'x'*900000,'row':str(i)} for i in range(3)]
+    saved=save(db,context,rows)
+    first=read(db,context,saved['handle'])
+    assert first['page_count']==2 and first['next_offset']==2 and not first['complete']
+    assert first['data']+read(db,context,saved['handle'],2)['data']==rows
+
+
+def test_stored_handle_limit_is_not_silent_trimming(db,context):
+    with refused(db,psycopg.errors.CheckViolation):
+        save(db,context,[{'x':'1'}]*50001)
+    assert db.execute('SELECT count(*) FROM serve.derived_result WHERE conversation_id=%s',(context['conversation_id'],)).fetchone()[0]==0
+
+
+def test_view_owner_cannot_write_and_functions_have_fixed_search_path(db):
+    with role(db,'view_owner'):
+        with refused(db): db.execute("INSERT INTO conv.conversation(workspace_id,created_by,title) VALUES (NULL,NULL,'bad')")
+    rows=db.execute("""SELECT n.nspname,p.proname,p.proconfig,pg_get_userbyid(p.proowner) FROM pg_proc p
+        JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('serve','conv','agent_v') AND p.prosecdef""").fetchall()
+    assert rows
+    for schema,name,config,owner in rows:
+        assert 'search_path=pg_catalog, pg_temp' in config,(schema,name,config)
+        assert owner in ('data_owner','view_owner')
+
+
+def test_reordered_retry_payload_is_not_silently_accepted(db,context):
+    wid=widget(db,context)
+    payload=version_payload(operations=[{'op':'first'},{'op':'second'}])
+    append(db,context,wid,0,payload)
+    with refused(db,psycopg.errors.InvalidParameterValue):
+        append(db,context,wid,0,dict(payload,operations=list(reversed(payload['operations']))))
+
+
+def test_serving_python_facade_uses_real_database(db,context):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'src'))
+    from railway_engine.db.serving import ServingStore
+    with role(db,'rail_result_writer'):
+        saved=ServingStore(db).save_result(context,result_payload([{'x':'1.01'}]),[])
+    with role(db,'rail_result_reader'):
+        reopened=ServingStore(db).read_result(context,saved['handle'])
+    assert reopened['data']==[{'x':'1.01'}]
+
+
+def test_web_role_cannot_forge_assistant_message(db,context):
+    with role(db,'app_rw'):
+        with refused(db):
+            call(db,'conv.append_message',context,{'role':'assistant','parts':[],'client_request_id':'forged'})
+
+
+def test_result_retry_after_revocation_is_refused(db,context):
+    saved=save(db,context,[{'x':'1'}])
+    admin_id=db.execute("SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1").fetchone()[0]
+    with role(db,'admin_ops'):
+        call(db,'admin.revoke_handle',dict(context,user_id=str(admin_id)),saved['handle'],uuid4(),'Synthetic')
+    with refused(db): save(db,context,[{'x':'1'}])
