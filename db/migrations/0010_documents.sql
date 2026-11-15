@@ -133,6 +133,19 @@ CREATE TABLE doc.chunk (
     UNIQUE (reading_id,ordinal)
 );
 CREATE INDEX chunk_lex ON doc.chunk USING gin(lex);
+-- Keep the GIN fallback for other configurations. Build BM25 only after DA's
+-- actual language/index/query probe qualified the installed extension.
+DO $$ DECLARE lang text; probe jsonb; BEGIN
+    SELECT obj_description(oid,'pg_extension')::jsonb INTO probe
+    FROM pg_extension WHERE extname='vector';
+    IF probe->>'keyword_engine' = 'bm25' THEN
+        FOREACH lang IN ARRAY ARRAY['english','german','hungarian','simple'] LOOP
+            EXECUTE format('CREATE INDEX %I ON doc.chunk USING bm25(search_text)
+                WITH (text_config=%L) WHERE search_cfg=%L::regconfig',
+                'chunk_bm25_' || lang,lang,lang);
+        END LOOP;
+    END IF;
+END $$;
 CREATE TABLE doc.chunk_passage (
     chunk_id uuid NOT NULL REFERENCES doc.chunk(id) ON DELETE RESTRICT,
     passage_id uuid NOT NULL REFERENCES doc.passage(id) ON DELETE RESTRICT,

@@ -6,13 +6,23 @@ import pytest
 
 
 def seed(db):
-    dataset = db.execute('INSERT INTO core.dataset DEFAULT VALUES RETURNING id').fetchone()[0]
-    edition = db.execute('INSERT INTO core.edition(dataset_id) VALUES (%s) RETURNING id',(dataset,)).fetchone()[0]
-    reading = db.execute("INSERT INTO core.reading(edition_id,role,status,published_at) VALUES (%s,'primary','published','2026-11-15Z') RETURNING id",(edition,)).fetchone()[0]
-    shadow = db.execute("INSERT INTO core.reading(edition_id,role,status,published_at) VALUES (%s,'shadow','published','2026-11-15Z') RETURNING id",(edition,)).fetchone()[0]
-    evidence = db.execute('INSERT INTO raw.evidence DEFAULT VALUES RETURNING id').fetchone()[0]
+    db.execute("""INSERT INTO ops.processor(processor_key,owner_role,lane,queue_key,priority_class,max_attempts,
+        backoff,timeout_s,heartbeat_s,idempotency_template,payload_schema,result_schema,cost_class,
+        concurrency_cap,network,event_fields,handler,test_ref)
+        VALUES ('test.db@1','doc_writer','cpu','scheduled','scheduled',1,'{}',60,10,'test:{id}',
+        '{"type":"object","additionalProperties":false}',
+        '{"type":"object","additionalProperties":false}',
+        'none',1,'none','{}','test:synthetic','db/tests/DB')""")
+    source = db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES ('db-synthetic','Synthetic fixture','document') RETURNING id").fetchone()[0]
+    dataset = db.execute("INSERT INTO core.dataset(source_id,publisher_code,release_lineage,title,domain) VALUES (%s,'synthetic','fixture','Synthetic fixture','documents') RETURNING id",(source,)).fetchone()[0]
+    edition = db.execute("INSERT INTO core.edition(dataset_id,edition_key,captured_at,captured_basis,scope,completeness) VALUES (%s,'fixture','2026-11-14Z','import_time','{}','unknown') RETURNING id",(dataset,)).fetchone()[0]
+    readings = []
+    for role in ('primary','shadow'):
+        readings.append(db.execute("INSERT INTO core.reading(edition_id,processor_key,processor_version,config_digest,role,status,reason,published_at) VALUES (%s,'test.db@1','1',%s,%s,'published','initial','2026-11-15Z') RETURNING id",(edition,'b'*64,role)).fetchone()[0])
+    reading,shadow = readings
     sha = 'a'*64
-    db.execute('INSERT INTO raw.artifact(sha256) VALUES (%s)',(sha,))
+    db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,0,'text/plain',%s,'document_original','original')",(sha,'sha256/aa/aa/'+sha))
+    evidence = db.execute("INSERT INTO raw.evidence(artifact_sha,selector_type,selector,selector_digest,retention,display,strength) VALUES (%s,'text_span','{}',%s,'original_bytes','full','native_verified') RETURNING id",(sha,'b'*64)).fetchone()[0]
     doc = db.execute("INSERT INTO doc.document(edition_id,artifact_sha,doc_type) VALUES (%s,%s,'audit_report') RETURNING id",(edition,sha)).fetchone()[0]
     for rid in (reading,shadow):
         db.execute("INSERT INTO doc.parse_run(reading_id,pipeline_version,status) VALUES (%s,'synthetic@1','text_ready')",(rid,))
@@ -20,7 +30,7 @@ def seed(db):
 
 
 def record(db, seed, kind):
-    return db.execute('INSERT INTO core.record(kind,reading_id) VALUES (%s,%s) RETURNING id',(kind,seed['reading'])).fetchone()[0]
+    return db.execute("INSERT INTO core.record(kind,lineage_key,reading_id,evidence_id,known_from,known_from_basis,recorded_at,state) VALUES (%s,%s,%s,%s,'2026-11-14Z','import_time','2026-11-15Z','present') RETURNING id",(kind,str(uuid4()),seed['reading'],seed['evidence'])).fetchone()[0]
 
 
 def passage(db, seed, ordinal, shadow=False):
@@ -61,7 +71,7 @@ def test_link_status_time_and_reversal(db):
     db.execute("INSERT INTO fact.assertion(id,subject_id,predicate,object_id,basis,method) VALUES (%s,%s,'funds',%s,'declared','synthetic')",(a,subject,obj))
     db.execute("INSERT INTO review.item_kind(key,label_space,payload_schema,apply_action) VALUES ('match.funding_funds_project',ARRAY['accept','reject'],'{}','write_link')")
     item = db.execute("INSERT INTO review.item(kind,subject_record_id,payload,payload_sha256,origin) VALUES ('match.funding_funds_project',%s,'{}',%s,'owner') RETURNING id",(a,'a'*64)).fetchone()[0]
-    person = db.execute('INSERT INTO app.user_account DEFAULT VALUES RETURNING id').fetchone()[0]
+    person = db.execute("INSERT INTO app.user_account(display_name,platform_role) VALUES ('Synthetic reviewer','reviewer') RETURNING id").fetchone()[0]
     accepted = db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,effect_record_id,decided_at) VALUES (%s,'human','accept',%s,%s,'2026-11-15 10:00Z') RETURNING id",(item,person,a)).fetchone()[0]
     db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,effect_record_id,reverses_decision_id,decided_at) VALUES (%s,'reversal','reject',%s,%s,%s,'2026-11-15 11:00Z')",(item,person,a,accepted))
     for at,expected in [('09:59:59','undecided'),('10:00','human_accepted'),('11:00','rejected')]:
@@ -103,3 +113,23 @@ def test_builtin_keyword_index_and_vector_dimensions(db):
         with db.transaction():
             db.execute("INSERT INTO doc.chunk_embedding(chunk_id,model,model_revision,dimension,input_digest,vec,state) VALUES (%s,'synthetic','1',3,%s,'[1,2]','ready')",(chunk,'a'*64))
     db.execute("INSERT INTO doc.chunk_embedding(chunk_id,model,model_revision,dimension,input_digest,vec,state) VALUES (%s,'synthetic','1',2,%s,'[1,2]','ready')",(chunk,'a'*64))
+
+
+def test_real_provider_typed_key_rejects_mismatched_kind(db):
+    s = seed(db)
+    wrong = record(db,s,'claim')
+    sid = db.execute("INSERT INTO stats.series(dataset_id,series_key,dimensions,unit_code) VALUES (%s,'A.TEST','{\"freq\":\"A\"}','TEST') RETURNING id",(s['dataset'],)).fetchone()[0]
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        with db.transaction():
+            db.execute("INSERT INTO stats.observation(id,series_id,period_key,valid_period,value_num,value_status,content_digest) VALUES (%s,%s,'2023','[2023-01-01,2024-01-01)',42,'observed',%s)",(wrong,sid,'b'*64))
+
+
+def test_keyword_indexes_follow_foundation_probe(db):
+    probe = db.execute("SELECT obj_description(oid,'pg_extension')::jsonb FROM pg_extension WHERE extname='vector'").fetchone()[0]
+    if probe['keyword_engine'] == 'bm25':
+        for language in ['english','german','hungarian','simple']:
+            row = db.execute("SELECT indexdef FROM pg_indexes WHERE schemaname='doc' AND indexname=%s",('chunk_bm25_'+language,)).fetchone()
+            assert row and 'USING bm25' in row[0]
+    else:
+        assert probe['keyword_engine'] == 'builtin'
+        assert db.execute("SELECT count(*) FROM pg_indexes WHERE schemaname='doc' AND indexname='chunk_lex'").fetchone() == (1,)

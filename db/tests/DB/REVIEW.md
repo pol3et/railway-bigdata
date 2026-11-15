@@ -36,7 +36,7 @@ uses DELETE RESTRICT. No tier-3 table is created.
 | doc.passage | UUID; unique reading/ordinal; document, evidence, reading/page | same-edition trigger; offsets; PDF and normalised boxes; strength/rights enums |
 | doc.doc_table | UUID; unique reading/table key; reading/document/passage | composite FK prevents mixing readings/documents |
 | doc.table_cell | table/row/column; evidence | value XOR reason; finite numeric; publisher reasons plus not_yet_published; box/strength checks |
-| doc.chunk | UUID; unique reading/ordinal; document/reading | same-edition trigger; generated language-configured tsvector; GIN keyword index |
+| doc.chunk | UUID; unique reading/ordinal; document/reading | same-edition trigger; generated language-configured tsvector; GIN keyword index; qualified BM25 per language |
 | doc.chunk_passage | chunk/passage; unique chunk/ordinal | positive span; trigger requires same reading/document and offsets within chunk |
 | doc.chunk_embedding | chunk/model/revision | positive dimension; input hash; ready iff vector present; vector dimensions match |
 | doc.reader_cell | UUID; unique reading/table/row/column; reading/page; comparison run | F2; finite normalised number; boxes; independent shadow reading retained |
@@ -91,6 +91,9 @@ uses DELETE RESTRICT. No tier-3 table is created.
 
 Only the disposable `eng-db` compose project is used. It publishes loopback port
 55413, and no other host port. The image digest is pinned in the lane test compose.
+The merged DA provider is required: there is no foundation stand-in or fallback.
+The explicit test manifest applies 0001–0013 in its declared order. It and the
+test runner remain stand-ins for C/P; no files are applied by discovery order.
 The Python dependencies are test-local (`pytest`, `psycopg[binary]`); P owns the
 repository dependency manifest.
 
@@ -98,9 +101,9 @@ repository dependency manifest.
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python pytest 'psycopg[binary]'
 docker compose --project-name eng-db -f db/tests/DB/compose.yaml up -d --wait
-DB_REQUIRE_DA=1 .venv/bin/python -m pytest -q db/tests/DB
+.venv/bin/python -m pytest -q db/tests/DB
 # Repeat: digest/version records skip previously applied migrations.
-DB_REQUIRE_DA=1 .venv/bin/python -m pytest -q db/tests/DB
+.venv/bin/python -m pytest -q db/tests/DB
 docker compose --project-name eng-db -f db/tests/DB/compose.yaml down -v
 ```
 
@@ -111,3 +114,8 @@ harness refuses a changed digest rather than quietly accepting schema drift.
 Research: Ref returned `Not enough credits`. The fallback consulted the official
 [PostgreSQL constraints documentation](https://www.postgresql.org/docs/18/ddl-constraints.html)
 for composite FKs, null checks and cross-table constraints.
+
+Keyword indexes follow DA's recorded extension qualification. The built-in GIN
+path was executed here; an image with a qualified BM25 extension was not
+available. Conditional BM25 DDL follows the extension's
+[official index documentation](https://github.com/timescale/pg_textsearch#creating-indexes).
