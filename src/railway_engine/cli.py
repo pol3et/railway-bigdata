@@ -7,6 +7,10 @@ import sys
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # Short form uses the same fixed loader; no per-component registry.
+    if argv and argv[0] not in ("component", "-h", "--help"):
+        argv.insert(0, "component")
     parser = argparse.ArgumentParser(prog="railway-engine")
     commands = parser.add_subparsers(dest="command", required=True)
     component = commands.add_parser("component", help="load railway_engine.<name>.cli:main")

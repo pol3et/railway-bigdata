@@ -18,6 +18,7 @@ dependencies = [
   "PyYAML==6.0.3",
   "pydantic-ai-slim[openai]==2.68.0",
   "pgqueuer==2.0.0",
+  "warcio==1.8.1",
 ]
 
 [project.scripts]
@@ -67,14 +68,23 @@ dev = [
 [dependency-groups]
 dev = [
     "pypdf==7.1.0",
+    "playwright==1.65.2",
     "pytest==9.0.1",
 ]
 
 [tool.uv]
 conflicts = [[{ extra = "legacy" }, { extra = "documents" }]]
 
+[tool.setuptools.package-dir]
+"" = "src"
+"labelling" = "labelling"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["railway_engine*", "railway_lakehouse*", "labelling*"]
+
+[tool.setuptools.package-data]
+labelling = ["templates/*"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"

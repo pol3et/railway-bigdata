@@ -2,13 +2,16 @@
   "name": "railway-engine-web",
   "version": "0.1.0",
   "private": true,
-  "engines": {"node": "24.22.0", "npm": "11.19.1"},
+  "engines": {
+    "node": "24.22.0",
+    "npm": "11.19.1"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "node --import tsx --test src/board/__tests__/*.test.tsx"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -31,6 +34,9 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/node": "24.10.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "tsx": "4.23.15",
+    "jsdom": "31.0.1",
+    "@types/jsdom": "30.0.0"
   }
 }

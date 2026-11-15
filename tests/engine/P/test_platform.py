@@ -323,3 +323,17 @@ def test_cli_loads_component_without_central_registration(tmp_path, monkeypatch,
     monkeypatch.setattr(railway_engine, "__path__", [*railway_engine.__path__, str(tmp_path)])
     assert main(["component", "fixture_component", "one", "two"]) == 0
     assert capsys.readouterr().out == "fixture:one,two\n"
+
+
+def test_web_lane_runs_its_native_suite_and_typecheck():
+    assert platform().check_commands('U', ROOT) == [
+        ['npm', '--prefix', 'web', 'test'], ['npm', '--prefix', 'web', 'run', 'typecheck']]
+
+
+@pytest.mark.parametrize('name', ['storage', 'models', 'labels'])
+@pytest.mark.parametrize('prefix', [[], ['component']])
+def test_wave_one_component_entry_points(name, prefix):
+    result = subprocess.run([sys.executable, '-m', 'railway_engine', *prefix, name, '--help'],
+                            cwd=ROOT, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert 'usage:' in result.stdout

@@ -166,6 +166,8 @@ def probe_extensions(url):
 def check_commands(lane, root):
     if not re.fullmatch(r"[A-Z]{1,2}", lane):
         raise ValueError("lane must be its uppercase identifier")
+    if lane == "U" and (Path(root) / "web/package.json").is_file():
+        return [["npm", "--prefix", "web", "test"], ["npm", "--prefix", "web", "run", "typecheck"]]
     suites = [relative for relative in (f"tests/engine/{lane}", f"db/tests/{lane}")
               if any((Path(root) / relative).glob("test_*.py"))]
     commands = [[sys.executable, "-m", "pytest", *suites]] if suites else []
