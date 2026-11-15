@@ -322,6 +322,17 @@
               "type": "null"
             }
           ]
+        },
+        "fetch_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -333,7 +344,8 @@
         "upstream_version",
         "rights_check_id",
         "error_code",
-        "retry_after_s"
+        "retry_after_s",
+        "fetch_id"
       ],
       "additionalProperties": false,
       "allOf": [

@@ -1,0 +1,540 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/truth.schema.json",
+  "title": "EvidenceManifest",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "source_asof": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "system_asof": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "catalogue": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/CatalogueIdentities"
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 100000,
+      "uniqueItems": true
+    },
+    "captures": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/CaptureSelection"
+      },
+      "maxItems": 100000,
+      "uniqueItems": true
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 100000,
+      "uniqueItems": true
+    },
+    "representations": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/Representations"
+    },
+    "selected_results": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/SelectedResult"
+      },
+      "maxItems": 100000,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "version",
+    "source_asof",
+    "system_asof",
+    "catalogue",
+    "readings",
+    "captures",
+    "decisions",
+    "representations",
+    "selected_results"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CaptureSelection": {
+      "type": "object",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reading_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fetch_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "record_id",
+        "reading_id",
+        "fetch_id"
+      ],
+      "additionalProperties": false
+    },
+    "PageKey": {
+      "type": "object",
+      "properties": {
+        "reading_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "page_no": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "reading_id",
+        "page_no"
+      ],
+      "additionalProperties": false
+    },
+    "CellKey": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "r": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "c": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "table_id",
+        "r",
+        "c"
+      ],
+      "additionalProperties": false
+    },
+    "ChunkPassageKey": {
+      "type": "object",
+      "properties": {
+        "chunk_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "passage_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "passage_id"
+      ],
+      "additionalProperties": false
+    },
+    "EmbeddingKey": {
+      "type": "object",
+      "properties": {
+        "chunk_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "chunk_id",
+        "model",
+        "model_revision"
+      ],
+      "additionalProperties": false
+    },
+    "RuleKey": {
+      "type": "object",
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "policy_id",
+        "ordinal"
+      ],
+      "additionalProperties": false
+    },
+    "WidgetRef": {
+      "type": "object",
+      "properties": {
+        "widget_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "render_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "widget_id",
+        "version",
+        "render_hash"
+      ],
+      "additionalProperties": false
+    },
+    "SelectedResult": {
+      "type": "object",
+      "properties": {
+        "result_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "manifest_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "widget_ref": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/WidgetRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "result_id",
+        "manifest_sha",
+        "widget_ref"
+      ],
+      "additionalProperties": false
+    },
+    "CatalogueIdentities": {
+      "type": "object",
+      "properties": {
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "semantics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/RuleKey"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "metrics",
+        "bindings",
+        "semantics",
+        "policies",
+        "rules",
+        "terms",
+        "series"
+      ],
+      "additionalProperties": false
+    },
+    "Representations": {
+      "type": "object",
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/PageKey"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/CellKey"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "chunk_passages": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/ChunkPassageKey"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        },
+        "embeddings": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/EmbeddingKey"
+          },
+          "maxItems": 100000,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "records",
+        "evidence",
+        "documents",
+        "passages",
+        "pages",
+        "tables",
+        "cells",
+        "chunks",
+        "chunk_passages",
+        "embeddings"
+      ],
+      "additionalProperties": false
+    },
+    "ResolvedQuote": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "passage_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset_unit": {
+          "const": "unicode_code_point"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "text",
+        "passage_id",
+        "start",
+        "end",
+        "offset_unit",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "GroupProof": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "published_group",
+            "computed_group"
+          ]
+        },
+        "published_series_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "definition_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_members": {
+          "type": "object",
+          "x-map": true,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 100000,
+            "uniqueItems": true
+          }
+        },
+        "observed_members": {
+          "type": "object",
+          "x-map": true,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 100000,
+            "uniqueItems": true
+          }
+        }
+      },
+      "required": [
+        "origin",
+        "published_series_id",
+        "definition_id",
+        "expected_members",
+        "observed_members"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "K8 task identity fence. ID arrays are sorted before hashing PostgreSQL UTF-8 jsonb::text. At most 100000 identities and 8 MiB metadata; statistics at most 50000 rows. Merge candidate family sections by set union. widget_ref render_hash is verified by the host compiler; SQL pins widget/version/result identity."
+}

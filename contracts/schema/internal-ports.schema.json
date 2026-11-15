@@ -1726,6 +1726,18 @@
         "flags_legend"
       ],
       "additionalProperties": false
+    },
+    "EvidenceManifest": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json"
+    },
+    "CaptureSelection": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/CaptureSelection"
+    },
+    "ResolvedQuote": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/ResolvedQuote"
+    },
+    "GroupProof": {
+      "$ref": "https://railway.invalid/contracts/schema/truth.schema.json#/$defs/GroupProof"
     }
   },
   "description": "PD-W. Byte streams in Storage.put/open are in-process transport, not JSON fields. Python protocols are generated from contracts/ports.json; implementations belong to R/D/E/Q/F/N."

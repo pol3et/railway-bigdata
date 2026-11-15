@@ -129,11 +129,13 @@
                 },
                 "start": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
                 },
                 "end": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
                 }
               },
               "required": [
@@ -142,7 +144,8 @@
                 "start",
                 "end"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "x-offset-unit": "unicode_code_point"
             },
             "minItems": 0,
             "maxItems": 100
@@ -558,11 +561,13 @@
               },
               "start": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
               },
               "end": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
               }
             },
             "required": [
@@ -571,7 +576,8 @@
               "start",
               "end"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-offset-unit": "unicode_code_point"
           },
           "minItems": 0,
           "maxItems": 100
@@ -657,11 +663,13 @@
         },
         "start": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
         },
         "end": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
         }
       },
       "required": [
@@ -670,7 +678,8 @@
         "start",
         "end"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-offset-unit": "unicode_code_point"
     },
     "Verdict": {
       "type": "object",

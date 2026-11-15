@@ -1747,6 +1747,48 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "core.edition_capture",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.edition_capture"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "serve.evidence_manifest",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.evidence_manifest"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -4256,7 +4298,8 @@
             "amendment",
             "payment",
             "expenditure",
-            "final_value"
+            "final_value",
+            "contribution_reported"
           ]
         },
         "amount": {
@@ -11079,6 +11122,17 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "evidence_manifest_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -11109,7 +11163,8 @@
         "output_digest",
         "refreshed_from_id",
         "revoked_at",
-        "executed_at"
+        "executed_at",
+        "evidence_manifest_sha"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -14016,7 +14071,76 @@
       "x-key": [
         "id"
       ]
+    },
+    "core.edition_capture": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fetch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "registered_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "edition_id",
+        "fetch_id",
+        "registered_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "edition_id",
+        "fetch_id"
+      ]
+    },
+    "serve.evidence_manifest": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agent_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "body": {
+          "$ref": "https://railway.invalid/contracts/schema/truth.schema.json"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "task_id",
+        "agent_run_id",
+        "sha",
+        "body"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "task_id"
+      ]
     }
   },
-  "description": "M 3.1\u20133.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
+  "description": "M 3.1–3.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
 }
