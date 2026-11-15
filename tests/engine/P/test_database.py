@@ -60,6 +60,20 @@ def test_migrations_run_manifest_order_and_are_idempotent(tmp_path, database):
         assert conn.execute("SELECT count(*) FROM rail_migrations.applied").fetchone() == (2,)
 
 
+def test_selected_migrations_use_real_runner_history(tmp_path, database):
+    path = fixture_migrations(tmp_path)
+    data = json.loads(path.read_text())
+    data["migrations"].insert(1, {"file": "missing_future.sql", "owner": "future"})
+    path.write_text(json.dumps(data))
+    ops = platform()
+    ops.migrate(tmp_path, database, owners={"P-test"})
+    ops.migrate(tmp_path, database, owners={"P-test"})
+    with psycopg.connect(database) as conn:
+        assert conn.execute("SELECT n FROM p_fixture").fetchall() == [(42,)]
+        assert conn.execute("SELECT file,position FROM rail_migrations.applied ORDER BY position").fetchall() == [
+            ("0002_first.sql", 0), ("0001_second.sql", 1)]
+
+
 def test_migration_failure_rolls_back_step_and_its_metadata(tmp_path, database):
     path = fixture_migrations(tmp_path)
     data = json.loads(path.read_text())

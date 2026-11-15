@@ -118,7 +118,7 @@ def test_assets_reject_unregistered_files(tmp_path):
 def test_scoped_check_dispatch():
     ops = platform()
     assert ops.check_commands("P", ROOT) == [[sys.executable, "-m", "pytest", "tests/engine/P"]]
-    assert ops.check_commands("DA", ROOT)[0][-1] == "tests/engine/DA"
+    assert ops.check_commands("DA", ROOT) == [[sys.executable, "-m", "pytest", "db/tests/DA"]]
     with pytest.raises(ValueError, match="lane"):
         ops.check_commands("../", ROOT)
     result = run_script("check", "--help")
@@ -279,8 +279,37 @@ def test_manifest_missing_file_fails_before_database(tmp_path):
 
 def test_cli_reports_missing_component_without_claiming_health(capsys):
     from railway_engine.cli import main
-    assert main(["component", "jobs", "worker", "--lane", "net"]) == 78
+    assert main(["component", "missing_test_component"]) == 78
     assert "unavailable" in capsys.readouterr().err
+
+
+def test_sql_helpers_are_owned_by_python_harness(tmp_path):
+    folder = tmp_path / "db/tests/DA"
+    folder.mkdir(parents=True)
+    (folder / "test_foundation.py").touch()
+    (folder / "helpers.sql").touch()
+    assert platform().check_commands("DA", tmp_path) == [
+        [sys.executable, "-m", "pytest", "db/tests/DA"]]
+
+
+def test_explicit_migration_owners_preserve_manifest_order(tmp_path):
+    (tmp_path / "contracts").mkdir()
+    (tmp_path / "db/migrations").mkdir(parents=True)
+    (tmp_path / "contracts/migrations.json").write_text(json.dumps({"migrations": [
+        {"file": "0002_first.sql", "owner": "DA"},
+        {"file": "0001_later.sql", "owner": "T"},
+        {"file": "0003_last.sql", "owner": "J"}]}))
+    for name in ("0002_first.sql", "0003_last.sql"):
+        (tmp_path / "db/migrations" / name).write_text("SELECT 1;")
+    ops = platform()
+    assert [p.name for p in ops.migration_files(tmp_path, owners={"DA", "J"})] == [
+        "0002_first.sql", "0003_last.sql"]
+    with pytest.raises(ValueError, match="migration"):
+        ops.migration_files(tmp_path)
+    with pytest.raises(ValueError, match="migration"):
+        ops.migration_files(tmp_path, owners={"unknown"})
+    with pytest.raises(ValueError, match="migration"):
+        ops.migration_files(tmp_path, owners=set())
 
 
 def test_cli_loads_component_without_central_registration(tmp_path, monkeypatch, capsys):

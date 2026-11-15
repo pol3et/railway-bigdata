@@ -17,6 +17,7 @@ dependencies = [
   "jsonschema==4.25.1",
   "PyYAML==6.0.3",
   "pydantic-ai-slim[openai]==2.68.0",
+  "pgqueuer==2.0.0",
 ]
 
 [project.scripts]

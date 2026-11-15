@@ -72,13 +72,19 @@ def verify_assets(root):
     return sorted(models)
 
 
-def migration_files(root):
+def migration_files(root, *, owners=None):
     root = Path(root)
     try:
         manifest = json.loads((root / "contracts/migrations.json").read_text())
         entries = manifest["migrations"]
         if not isinstance(entries, list) or not entries:
             raise ValueError("empty migration manifest")
+        # Disposable component tests select a dependency-closed set explicitly.
+        # Startup always uses the complete manifest and fails on missing files.
+        if owners is not None:
+            if not owners or not set(owners) <= {entry["owner"] for entry in entries}:
+                raise ValueError("unknown or empty migration owner selection")
+            entries = [entry for entry in entries if entry["owner"] in owners]
         paths = []
         for entry in entries:
             relative = entry["file"]
@@ -95,11 +101,11 @@ def migration_files(root):
         raise ValueError("migration manifest or listed migration unavailable/invalid; integrate C/DDL lanes") from exc
 
 
-def migrate(root, url):
+def migrate(root, url, *, owners=None):
     """Manifest order, checksummed history, serialized and transactional per step."""
     import psycopg
     import sqlparse
-    files = migration_files(root)
+    files = migration_files(root, owners=owners)
     steps = []
     transaction_words = {"BEGIN", "START", "COMMIT", "END", "ROLLBACK", "ABORT", "PREPARE", "SAVEPOINT", "RELEASE"}
     for path in files:
@@ -160,10 +166,14 @@ def probe_extensions(url):
 def check_commands(lane, root):
     if not re.fullmatch(r"[A-Z]{1,2}", lane):
         raise ValueError("lane must be its uppercase identifier")
-    commands = [[sys.executable, "-m", "pytest", f"tests/engine/{lane}"]]
+    suites = [relative for relative in (f"tests/engine/{lane}", f"db/tests/{lane}")
+              if any((Path(root) / relative).glob("test_*.py"))]
+    commands = [[sys.executable, "-m", "pytest", *suites]] if suites else []
     sql = Path(root) / "db/tests" / lane
-    if sql.is_dir() and any(sql.glob("*.sql")):
+    if not suites and sql.is_dir() and any(sql.glob("*.sql")):
         commands.append([sys.executable, str(Path(root) / "infra/containers/platform_ops.py"), "sql-tests", lane])
+    if not commands:
+        raise ValueError(f"no checks found for lane {lane}")
     return commands
 
 
