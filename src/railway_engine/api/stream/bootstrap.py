@@ -107,7 +107,7 @@ def start(root):
           measurements=[],limitation='SYNTHETIC scripted transport only; no real model call')
         (output/'scripted-qualification.json').write_text(json.dumps(qualification)+'\n')
         env.update(RAIL_HOSTED_MODEL='scripted-test',RAIL_MODEL_QUALIFICATION='/rail/output/checkpoint/stream/scripted-qualification.json')
-        print('No real model call: engine runtime with the smoke provider boundary.',flush=True)
+        print('No real model call: '+('engine runtime with the smoke provider boundary.' if env['RAIL_RUNTIME']=='engine' else 'scripted runtime.'),flush=True)
     run(['build','web'])
     run(['up','-d','--no-build','--no-deps','--force-recreate','--wait','--wait-timeout','120',*SERVICES])
     (output/'startup.json').write_text(json.dumps(dict(project=env['COMPOSE_PROJECT_NAME'],services=SERVICES,runtime=env['RAIL_RUNTIME'],scripted_provider=scripted,
