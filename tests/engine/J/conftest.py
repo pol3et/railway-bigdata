@@ -6,6 +6,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 from test_runner import jobs_api
+from infra.containers.test_support import migrated_test_database
 
 ROOT = Path(__file__).resolve().parents[3]
 DSN = os.environ.get(
@@ -15,43 +16,13 @@ DSN = os.environ.get(
 
 @pytest.fixture(scope="session")
 def foundation():
-    jobs_api()  # Missing implementation is an assertion failure, before any database setup.
-    with psycopg.connect(DSN, autocommit=True) as db:
-        paths = [
-            ROOT / "db/migrations" / name
-            for name in (
-                "0001_extensions.sql",
-                "0002_roles.sql",
-                "0003_schemas.sql",
-                "0004_app.sql",
-                "0005_ops.sql",
-                "0006_raw_acq.sql",
-                "0007_core_tables.sql",
-                "0021d_job_reference.sql",
-            )
-        ]
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS j_test_versions(name text PRIMARY KEY,digest text)"
-        )
-        import hashlib
-
-        for path in paths:
-            content = path.read_text()
-            digest = hashlib.sha256(content.encode()).hexdigest()
-            old = db.execute(
-                "SELECT digest FROM j_test_versions WHERE name=%s", (path.name,)
-            ).fetchone()
-            if old:
-                assert old[0] == digest, (
-                    "Applied migration changed; recreate the disposable database"
-                )
-                continue
-            with db.transaction():
-                db.execute(content)
-                db.execute(
-                    "INSERT INTO j_test_versions VALUES (%s,%s)", (path.name, digest)
-                )
-        db.execute("CREATE TABLE IF NOT EXISTS j_test_effect(id uuid PRIMARY KEY)")
+    global DSN
+    jobs_api()
+    with migrated_test_database({"DA", "DB", "DC", "J"}, DSN) as url:
+        DSN = url
+        with psycopg.connect(DSN, autocommit=True) as db:
+            db.execute("CREATE TABLE j_test_effect(id uuid PRIMARY KEY)")
+        yield
 
 
 class Harness:

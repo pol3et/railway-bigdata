@@ -399,9 +399,8 @@ def test_cross_workspace_parent_is_refused(harness):
 
 def test_event_notifications_are_durable_and_metadata_only(harness):
     import psycopg
-    from conftest import DSN
 
-    with psycopg.connect(DSN, autocommit=True) as listener:
+    with psycopg.connect(harness.runner().dsn, autocommit=True) as listener:
         listener.execute("LISTEN ops_run_event")
         harness.submit("notify")
         notices = list(listener.notifies(timeout=1, stop_after=1))

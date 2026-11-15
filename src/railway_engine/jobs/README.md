@@ -45,3 +45,15 @@ PYTHONPATH=src .venv/bin/python -m railway_engine.jobs reaper
 ```
 
 Planner scheduling, UI/admin HTTP routing and production composition belong to later/platform lanes. The reaper runs every 30 seconds; it does not schedule collection.
+
+## Wave-zero integration
+
+P now pins PgQueuer 2.0.0 and loads `jobs.cli:main`; both
+`python -m railway_engine.jobs ...` and
+`python -m railway_engine component jobs ...` use the same command parser.
+The harness uses C's manifest through P's runner with DA/DB/DC/J selected in
+manifest order. `RAIL_TEST_DATABASE_URL` selects the disposable test server;
+a unique database is created and dropped per session. `./scripts/check J`
+also runs `db/tests/J/reference.sql` through its pytest harness. Set
+`RAIL_JOB_BACKEND=thin-ledger` and `pgqueuer` for the two acceptance passes.
+G's test-only budget callbacks remain until real gateway integration.
