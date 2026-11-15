@@ -2,10 +2,9 @@
 
 The default runtime is the new `railway_engine` Python package, Postgres 18 with
 pgvector, and a Next.js web app. `./scripts/dev` is the local startup command.
-This platform scaffold is wave zero: service implementations and the ordered
-migration manifest arrive from their owning lanes. Startup fails until those
-components and provisioned offline assets are present. A healthy full stack is
-not claimed by this scaffold.
+The first browser path compares native railway statistics using frozen evidence,
+checked numbers, a stored chart and a source inspector. The stream supports reload,
+explicit stop, interrupted-run reconciliation and retry with saved results retained.
 
 The course assignment remains in `TASK.md` and `task.png`. `src/railway_lakehouse/`,
 `prototype/`, the seed and original captures remain historical references and
@@ -29,56 +28,39 @@ web dependencies and AI SDK protocol version 6 are pinned in `web/package-lock.j
 
 ## Starting the configured laptop
 
-The owner supplies connection strings and model settings through the environment.
-Scripts do not read `.env` files. Set `COMPOSE_PROJECT_NAME=eng-p` for this lane;
-the only published host port is Postgres at `127.0.0.1:55411`. Web, API, tools and
-the read-only browser stay on the private Compose network. This lane adds no
-additional host listeners.
-
-Before startup, provision existing directories on the mounted external drive:
-`RAIL_RAW_ROOT` for original and derived captures, and `RAIL_MODEL_CACHE_ROOT` for
-versioned offline Docling and BGE-M3 assets. The mount marker defaults to
-`<data-drive>/README.md`; deployments may set `RAIL_EXTERNAL_DRIVE_MARKER`. Both configured
-roots must resolve under that marker's directory, including through symlinks.
-An `offline-assets.json` inventory records immutable model revisions, licenses and
-SHA-256 hashes. See `infra/config/README.md` for its format and component contracts.
-The document image copies this verified model cache at build time, installs
-Tesseract `hun+deu+eng`, and runs in offline mode. Startup never fetches weights.
-
-Supply `RAIL_POSTGRES_PASSWORD`, `RAIL_MIGRATOR_DATABASE_URL`,
-`RAIL_JOB_DATABASE_URL`, `RAIL_EVIDENCE_DATABASE_URL`,
-`RAIL_WORKSPACE_DATABASE_URL`, `RAIL_API_DATABASE_URL`, and
-`RAIL_ADMIN_RO_DATABASE_URL`. Also set `RAIL_JOB_BACKEND` to J's tested backend
-selection; the platform does not assume its custom runner passed. Container URLs use host `database`, port `5432`;
-host-side checks use port `55411`. Database names and role provisioning must match
-the migrations. Keep the migrator connection out of runtime services.
+With the T9 drive mounted and dependencies installed, start the answer path:
 
 ```sh
-export COMPOSE_PROJECT_NAME=eng-p
 ./scripts/dev
 ```
 
-Startup checks the external drive and assets, starts Postgres, probes extensions,
-applies only the files in `contracts/migrations.json`, and waits for required
-service health. Each migration commits with its checksum in a separate platform
-metadata schema. Optional BM25 remains disabled unless its complete day-one probe
-passes; the shipped database image uses the explicitly named `builtin` fallback.
-The extension probe emits a JSON pass/fail record. Model roles, qualification and
-spending limits belong to the model gateway; this scaffold makes no model calls.
+Open http://localhost:3000. Startup selects database, migrations, the evidence and
+workspace tool servers, API and web. It imports the retained statistics through the
+i-w4 loader, verifies their hashes and accepts the reference catalogue once. It
+uses the original T9 raw root, without another capture copy or network collection.
+Workers and the reaper remain excluded until their health command exists.
 
-Inspect services without printing resolved environment configuration:
+For the isolated browser lane, the tested command is:
 
 ```sh
-docker compose --env-file /dev/null -p eng-p ps
+COMPOSE_PROJECT_NAME=b-xweb RAIL_POSTGRES_PORT=55457 RAIL_WEB_PORT=3457 RAIL_RUNTIME=engine ./scripts/dev
 ```
 
-Stop without removing stored database evidence:
+Ask: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014;
+show both series and each country's change.” This returns one line chart with its
+calculated summary and bound period changes. The country gap is visual.
 
-```sh
-docker compose --env-file /dev/null -p eng-p down
-```
+Unset local database credentials are generated once into
+`~/.local/state/railway-engine/dev-db.env` with mode 600; explicitly set variables
+win. Runtime logins are non-superuser. The launcher loads the owner's optional
+`~/.config/railway/hosted.env` by path inside its process. With no configured model,
+local startup uses the engine runtime with RL's scripted provider boundary and
+labels that fact in startup output. This is not a real-model qualification. A live
+model still requires its matching qualification/rate records. No repository `.env`
+is discovered. Only database and web ports are published on loopback.
 
-Disposable lane test volumes may be removed with `down --volumes` after checking
-the project name. Database files use a Docker volume for this checkpoint; raw
-captures live on the external drive only. Memory limits are starting estimates,
-not measurements. Do not start long-running collection as a platform check.
+`RAIL_RUNTIME=scripted` selects the deterministic ST runtime; `engine` imports
+`railway_engine.runtime.loop.run_turn`. Reports, edits, undo and general document
+viewers remain outside this first path. See
+[src/railway_engine/api/stream/README.md](src/railway_engine/api/stream/README.md)
+for endpoints, replay, checks, data overrides and cleanup.
