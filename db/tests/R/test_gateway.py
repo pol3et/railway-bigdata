@@ -417,3 +417,43 @@ def test_source_type_exceptions_cannot_escape(store, db, source, source_key, url
     with pytest.raises(FetchError, match='UNSUPPORTED_TYPE'):
         g.fetch(dict(ref(url), expected_media=media), **options(source))
     assert db.execute("SELECT count(*) FROM raw.artifact WHERE artifact_class='document_original'").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('key,path', [('orf-steiermark','steiermark.xml'), ('orf-kaernten','kaernten.xml')])
+@pytest.mark.parametrize('media', ['application/rss+xml', 'application/atom+xml'])
+def test_registered_feed_media_is_allowed(store, db, key, path, media):
+    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic feed','news') RETURNING id", (key,)).fetchone()[0])
+    url = 'https://rss.orf.at/' + path
+    g = gateway(store, [('https://rss.orf.at/robots.txt',200,{'content-type':'text/plain'},b'User-agent: *\nAllow: /\n'),
+                        (url,200,{'content-type':media},b'<feed/>')])
+    result = g.fetch(ref(url), **options(source))
+    assert result['kind'] == 'new_bytes'
+    assert db.execute('SELECT media_type FROM raw.artifact WHERE sha256=%s', (result['artifact_sha'],)).fetchone()[0] == media
+
+
+@pytest.mark.parametrize('key,kind,url,redirect', [
+    ('unregistered','news','https://rss.orf.at/steiermark.xml',False),
+    ('orf-steiermark','statistical','https://rss.orf.at/steiermark.xml',False),
+    ('orf-steiermark','news','https://rss.orf.at/kaernten.xml',False),
+    ('orf-steiermark','news','https://public.example/steiermark.xml',False),
+    ('orf-steiermark','news','http://rss.orf.at/steiermark.xml',False),
+    ('orf-steiermark','news','https://rss.orf.at:444/steiermark.xml',False),
+    ('orf-steiermark','news','https://rss.orf.at/steiermark.xml',True),
+])
+@pytest.mark.parametrize('media', ['application/rss+xml','application/atom+xml'])
+def test_feed_media_cannot_escape_source_policy(store, db, key, kind, url, redirect, media):
+    from urllib.parse import urlsplit
+    from railway_engine.acquisition.gateway import FetchError
+    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic feed',%s) RETURNING id", (key,kind)).fetchone()[0])
+    parsed = urlsplit(url)
+    origin = parsed.scheme+'://'+parsed.netloc
+    responses = [(origin+'/robots.txt',200,{'content-type':'text/plain'},b'User-agent: *\nAllow: /\n')]
+    target = url
+    if redirect:
+        target = 'https://public.example/feed'
+        responses.extend([(url,302,{'location':target},b''),robots()])
+    responses.append((target,200,{'content-type':media},b'<feed/>'))
+    g = gateway(store,responses)
+    with pytest.raises(FetchError,match='UNSUPPORTED_TYPE|INVALID_URL|UNSAFE_PORT'):
+        g.fetch(dict(ref(url),expected_media=media),**options(source))
+    assert db.execute("SELECT count(*) FROM raw.artifact WHERE artifact_class='document_original'").fetchone()[0] == 0

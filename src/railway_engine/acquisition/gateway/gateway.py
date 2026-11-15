@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import re
 import time
 from contextlib import ExitStack, contextmanager
@@ -69,6 +70,12 @@ def accepted_media(source_key, url):
         elif (source_key == "ksh-statistics" and target.hostname == "www.ksh.hu"
               and target.path == "/stadat_files/sza/en/sza0016.csv"):
             extra.add("application/octet-stream")
+        elif (target.hostname == "rss.orf.at" and not target.query
+              and (source_key, target.path) in {
+                  ("orf-steiermark", "/steiermark.xml"),
+                  ("orf-kaernten", "/kaernten.xml"),
+              }):
+            extra.update({"application/rss+xml", "application/atom+xml"})
     return MEDIA | extra
 
 
@@ -114,7 +121,7 @@ class FetchGateway:
     ):
         self.store, self.db = store, store.db
         self.transport, self.resolver = transport or SafeTransport(), resolver
-        self.budget = budget or HostBudget(self.db.info.dsn)
+        self.budget = budget or HostBudget(os.environ.get("RAIL_JOB_DATABASE_URL", self.db.info.dsn))
         self.user_agent, self.byte_cap, self.timeout = user_agent, byte_cap, timeout
 
     def _prior(self, source_id, url, ref=None):
@@ -461,8 +468,10 @@ class FetchGateway:
         prior = None
         try:
             source_key = self.store.scalar(
-                "SELECT source_key FROM raw.source WHERE id=%s AND kind='statistical'", (source_id,)
-            ) if self.store.scalar("SELECT kind FROM raw.source WHERE id=%s", (source_id,)) == "statistical" else None
+                "SELECT (SELECT source_key FROM raw.source WHERE id=%s AND "
+                "((kind='statistical' AND source_key IN ('eurostat-statistics','ksh-statistics')) "
+                "OR (kind='news' AND source_key IN ('orf-steiermark','orf-kaernten'))))", (source_id,)
+            )
             url, _, _, _ = validate_url(ref["url"], self.resolver)
             method = ref.get("method", "GET").upper()
             if method not in ("GET", "POST"):
