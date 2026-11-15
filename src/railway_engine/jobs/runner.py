@@ -612,14 +612,14 @@ class Jobs:
             final=False,
             trigger="retry",
             status="queued",
-            run_after=datetime.now(UTC) + timedelta(seconds=delay),
+            run_after=db.execute("SELECT clock_timestamp() AS now").fetchone()["now"] + timedelta(seconds=delay),
         )
         is_flow = row["queue_key"] == "flow"
         if is_flow:
             values.update(
                 root_run_id=values["id"],
                 status="running",
-                started_at=datetime.now(UTC),
+                started_at=db.execute("SELECT clock_timestamp() AS now").fetchone()["now"],
                 checkpoint=row["checkpoint"],
             )
         elif root_override is not None:
@@ -998,7 +998,7 @@ class Jobs:
                     "status": "running",
                     "max_attempts": 1,
                     "cost_estimate_micro_usd": 0,
-                    "started_at": datetime.now(UTC),
+                    "started_at": db.execute("SELECT clock_timestamp() AS now").fetchone()["now"],
                 },
             )
             for job in jobs:

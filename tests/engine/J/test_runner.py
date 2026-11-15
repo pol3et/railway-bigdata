@@ -676,3 +676,28 @@ def test_course_admission_survives_hosted_cap_and_releases_hold(harness):
     harness.gateway.profile.name = 'course'
     assert runner.release_held() == 1
     assert runner.claim('profile-worker', lanes=['model'], queue_keys=['batch.judge']).run['id'] == run
+
+
+@pytest.mark.parametrize('operation', ['flow', 'retry'])
+def test_persisted_job_times_use_database_clock(harness, monkeypatch, operation):
+    import railway_engine.jobs.runner as module
+    from datetime import datetime, timedelta
+    class Ahead(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(minutes=5)
+    monkeypatch.setattr(module, 'datetime', Ahead)
+    runner = harness.runner()
+    if operation == 'flow':
+        runner.register_job('documents', 'clock-test', 'test.work@1', {'key':'clock'})
+        root = runner.launch('documents', job_key='clock-test', params={}, trigger='manual',
+                             requested_by='system', context=harness.context)
+        current = runner.claim('clock-worker', lanes=['cpu'], queue_keys=['cpu'])
+        runner.complete(current, {'value':1})
+        assert runner.wait(root, 0, context=harness.context)['status'] == 'succeeded'
+    else:
+        root = harness.submit('clock-retry')
+        current = runner.claim('clock-worker', lanes=['cpu'], queue_keys=['cpu'])
+        retry_id = runner.fail(current, 'parse_error', retry_after=0)
+        retry = runner.claim('retry-worker', lanes=['cpu'], queue_keys=['cpu'])
+        assert retry is not None and retry.run['id'] == retry_id
