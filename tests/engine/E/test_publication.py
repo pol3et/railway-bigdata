@@ -17,12 +17,14 @@ def publication(db,parser,handoff,hints,policy,pdf_bytes):
     source=db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic E','document') RETURNING id",(uuid4().hex,)).fetchone()[0]
     storage=MemoryStorage(pdf_bytes,db)
     sha=handoff['artifact_sha256']
-    db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,%s,'application/pdf',%s,'document_original','original')",(sha,len(pdf_bytes),f'sha256/{sha[:2]}/{sha[2:4]}/{sha}'))
+    db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,%s,'application/pdf',%s,'document_original','original') ON CONFLICT DO NOTHING",(sha,len(pdf_bytes),f'sha256/{sha[:2]}/{sha[2:4]}/{sha}'))
     fetch=db.execute("INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,captured_at) VALUES (%s,'fixture',%s,'{}','manual','http','new_bytes',%s,%s) RETURNING id",(source,handoff['source_url'],sha,handoff['captured_at'])).fetchone()[0]
     dataset=db.execute("INSERT INTO core.dataset(source_id,publisher_code,release_lineage,title,domain) VALUES (%s,'fixture','1','Synthetic','documents') RETURNING id",(source,)).fetchone()[0]
     edition=CanonicalWriter(db).register_edition(dict(dataset_id=str(dataset),edition_key=sha,first_fetch_id=str(fetch),captured_basis='captured',completeness='partial',scope={}))
     db.execute("INSERT INTO ops.processor(processor_key,owner_role,lane,queue_key,priority_class,max_attempts,backoff,timeout_s,heartbeat_s,idempotency_template,payload_schema,result_schema,cost_class,concurrency_cap,network,event_fields,handler,test_ref) VALUES ('doc.parse@1','doc_writer','doc','doc','scheduled',2,'{}',120,10,'fixture','{}','{}','none',1,'none','{}','fixture:parse','E') ON CONFLICT DO NOTHING")
     draft=parser.parse_structure(sha,hints,policy)
+    workspace=db.execute('SELECT id FROM app.workspace LIMIT 1').fetchone()[0]
+    db.execute("INSERT INTO ops.run(id,processor_key,workspace_id,trigger,requested_by_kind,lane,queue_key,priority,idempotency_key,payload,max_attempts) VALUES (%s,'doc.parse@1',%s,'manual','system','doc','doc',50,%s,'{}',2)",(draft['parse']['job_id'],workspace,str(uuid4())))
     # Frozen D image manifest, synthetic registered bytes until provider integration.
     image_sha=storage.put(__import__('io').BytesIO(b'synthetic image'),dict(source_id=str(source),artifact_class='page_image',durability='regenerable',retention_class='regenerable',source_artifact_sha=sha,run_id=draft['parse']['job_id'],media_type='image/png'))['sha256']
     images=dict(artifact_sha=sha,renderer_version='fixture/1',pages=[dict(page_no=p['page_no'],width_pt=p['width_pt'],height_pt=p['height_pt'],rotation=p['rotation'],image_sha_thumb=image_sha,image_sha_view=image_sha) for p in draft['pages']])
@@ -68,6 +70,7 @@ def test_killed_publication(publication,db,database):
     with psycopg.connect(database,autocommit=True) as observer:
         assert observer.execute('SELECT count(*) FROM doc.passage').fetchone()[0]==0
         observer.execute('SELECT pg_terminate_backend(%s)',(db.info.backend_pid,))
+    db.close()
     with psycopg.connect(database) as retry:
         from railway_engine.documents.parse import DocumentPublisher
         storage.connection=retry

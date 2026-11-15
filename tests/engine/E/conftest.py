@@ -60,7 +60,8 @@ class LayoutFixture:
 @pytest.fixture
 def parser(pdf_bytes, handoff):
     from railway_engine.documents.parse import DocumentParser
-    return DocumentParser(MemoryStorage(pdf_bytes), handoff, run_id=str(uuid4()), reader=LayoutFixture())
+    from geometry_standin import geometry
+    return DocumentParser(MemoryStorage(pdf_bytes), handoff, run_id=str(uuid4()), reader=LayoutFixture(), geometry=geometry)
 
 @pytest.fixture
 def hints():
@@ -80,4 +81,4 @@ def database():
 def db(database):
     with psycopg.connect(database) as conn:
         yield conn
-        conn.rollback()
+        if not conn.closed: conn.rollback()
