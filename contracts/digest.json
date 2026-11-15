@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "d9723fb2f85511d646fb17d686c2c7ead4cf80688a79875cdd07ff069756f142",
+  "contract_digest": "1be3cc6edd800a952a1f4ba63b1c8f1f18fa7542286004572df77c0139bd4a94",
   "files": {
     "contracts/endpoints.json": "1a503a309068b5a1cfe1039c0e0a5c99cbad80e28f2d5cafb5c1a3c4569a8c04",
     "contracts/examples/manifest.json": "0e046334df5808821f337d7274604d5b963cc339a61767674bd77e8aa9e95017",
@@ -46,8 +46,8 @@
     "contracts/jobs/review.bundle.result.schema.json": "8fa3555b80733f00210eb8d393a34f276d96976791b7ad136881d63801397da1",
     "contracts/jobs/review.intake.payload.schema.json": "377ef7475c712175325c87d7600c3541e30a4fcfcd744661abbe69f44c7b5cae",
     "contracts/jobs/review.intake.result.schema.json": "3e8caa454e47cdeb8a6688b175113c7324b03a843a27b7e580cb8e33a37c8a2c",
-    "contracts/migrations.json": "3364ab3555facf1c058c4d56c7645b0b43822646ed4d738e569bb7b3c59112ef",
-    "contracts/ownership.json": "ed8554a681db9728f3b8a8d4ef3c180b11860a049fbd4b7f989db7f953947b10",
+    "contracts/migrations.json": "ee9800260839b32a16b3f3a41d4189bd2d49451011f5de6efb4474dede2808ce",
+    "contracts/ownership.json": "6723d33898b968853c84bf3d60423de6e6784ec4697d1d5b4379a130c71afe3a",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
     "contracts/schema/acquisition.schema.json": "029b3bb97c44ccbcb34cc9e008ac7c4c006f04fbaf9aab46d15b4294ba5b7e79",
     "contracts/schema/answer.schema.json": "560c9cf7df5dae7f2bd03464ad50eeb27c5561c79767634795ef46ed515c7dc0",
@@ -84,6 +84,7 @@
     "contracts/schema/value.schema.json": "48e7af013c9b51e5efb89cc96b879c4143c1a3e21a5ae80d028a87616e03e86d",
     "contracts/schema/view.schema.json": "8628cb3c2c63838990d9677224e97bb961a9478e60054af69a97e71bf1e72467",
     "contracts/schema/widget-error.schema.json": "1669e566b4cf8f428a05f64603d85c36ba273406da9331156c2ceb5e3c733830",
+    "contracts/schema/widget-interaction.schema.json": "973a1ba3f6a32828d7ea32c1d09b05864836beaa9c3e051513ce92f856a4d449",
     "contracts/schema/widget.schema.json": "4b7b81928e66caf4593a90e9a8a09ac9b58f18a2bfc74140e07778f831a8cfad",
     "contracts/schema/writers.schema.json": "fb17843f9eb3aaf3cb9d68d4a27bca0e0dc40d6428968ce1d383faf96508d379",
     "contracts/signals.json": "55f8b478658debd81f9a8d124eaf975cbd679d7c1cf0a58fa2fc12ed7dfab74a",

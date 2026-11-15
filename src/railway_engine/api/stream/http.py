@@ -138,6 +138,40 @@ def create_app(store, runtime=None, origin=None):
         a=await asyncio.to_thread(store.admit,req)
         supervisor.start(a)
         return response(a['run_id'])
+    def widget_response(result):
+        if result['ok']: return JSONResponse(result)
+        status={'STALE_VERSION':409,'DEPENDENT_ITEMS':409,'SCOPE_MISMATCH':403,'INVALID_ARGUMENT':400,'TIMEOUT':504}.get(result['error']['code'],422)
+        return JSONResponse(result,status_code=status)
+    async def widget_action(widget_id,request,undo=False):
+        from .widget_actions import failure
+        from jsonschema import ValidationError
+        UUID(widget_id)
+        raw=bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw)>MAX_BODY: return JSONResponse(failure('INVALID_ARGUMENT','Request exceeds 128 KiB.'),status_code=413)
+        try:
+            req=json.loads(raw)
+            validator('schema/widget-interaction.schema.json#/$defs/'+('UndoRequest' if undo else 'EditRequest')).validate(req)
+            result=await asyncio.to_thread(store.widget_action,widget_id,req,undo)
+            return widget_response(result)
+        except (ValueError,ValidationError):
+            return JSONResponse(failure('INVALID_ARGUMENT','Malformed widget action.'),status_code=400)
+        except (psycopg.errors.QueryCanceled,psycopg.errors.LockNotAvailable):
+            return JSONResponse(failure('TIMEOUT','The action timed out. Retry with the same request identity.'),status_code=504)
+        except psycopg.Error:
+            return JSONResponse(failure('INVALID_ARGUMENT','Widget storage is unavailable.'),status_code=503)
+    @app.post('/api/widgets/{widget_id}/edits')
+    async def edit_widget(widget_id:str,request:Request): return await widget_action(widget_id,request)
+    @app.post('/api/widgets/{widget_id}/undo')
+    async def undo_widget(widget_id:str,request:Request): return await widget_action(widget_id,request,True)
+    @app.get('/api/widgets/{widget_id}')
+    async def read_widget(widget_id:str,conversation_id:str,report_id:str,version:int|None=None):
+        from .widget_actions import failure
+        UUID(widget_id); UUID(conversation_id); UUID(report_id)
+        if version is not None and version<1: return JSONResponse(failure('INVALID_ARGUMENT','Invalid version.'),status_code=400)
+        try: return widget_response(await asyncio.to_thread(store.widget_read,widget_id,conversation_id,report_id,version))
+        except psycopg.errors.InsufficientPrivilege: return JSONResponse(failure('SCOPE_MISMATCH','Widget or report scope refused.'),status_code=403)
     @app.get('/api/runs/{run}/events')
     async def events(run:str,after_seq:int=0):
         UUID(run); await asyncio.to_thread(store.read,run,after_seq)

@@ -174,9 +174,17 @@
     {
       "file": "0025a_eval_truth.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0027a_widget_actions.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "owner": "ST"
     }
   ],
-  "business_table_count": 82,
+  "business_table_count": 84,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
@@ -189,8 +197,8 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 9,
-    "serve": 7,
+    "conv": 10,
+    "serve": 8,
     "ops": 10
   },
   "view_schemas": [

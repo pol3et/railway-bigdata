@@ -1221,6 +1221,16 @@
       "path": "db/migrations/0025a_eval_truth.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0027a_widget_actions.sql",
+      "owner": "ST",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0027b_edit_tasks.sql",
+      "owner": "ST",
+      "kind": "file"
     }
   ],
   "exclusions": [
