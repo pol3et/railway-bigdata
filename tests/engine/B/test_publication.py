@@ -97,7 +97,7 @@ def test_repeat_parse_no_new_reading(db):
         "SELECT amount::text,kind,qualifiers FROM fact.money_flow WHERE id IN (SELECT id FROM core.record WHERE reading_id=%s)",
         (first["reading_id"],),
     ).fetchone()
-    assert row["amount"] == "57176627" and row["kind"] == "commitment"
+    assert row["amount"] == "57176627" and row["kind"] == "contribution_reported"
     assert row["qualifiers"]["grain"] == "project"
     assert (
         db.execute(
@@ -108,7 +108,7 @@ def test_repeat_parse_no_new_reading(db):
     )
 
 
-def test_changed_load_date_reuses_edition(db):
+def test_changed_load_date_preserves_exact_byte_edition(db):
     data = csv_bytes("projects")
     source, sha, fetch, root = captured(db, data)
     first = publication.publish_csv(db, data, "projects", sha, source, fetch)
@@ -133,13 +133,13 @@ def test_changed_load_date_reuses_edition(db):
     second = publication.publish_csv(
         db, changed, "projects", art["sha256"], source, str(f)
     )
-    assert first["reading_id"] == second["reading_id"]
+    assert first["reading_id"] != second["reading_id"]
     assert (
         db.execute(
             "SELECT count(*) AS n FROM core.edition WHERE dataset_id=%s",
             (first["dataset_id"],),
         ).fetchone()["n"]
-        == 1
+        == 2
     )
 
 

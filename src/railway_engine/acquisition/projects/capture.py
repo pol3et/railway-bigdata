@@ -9,7 +9,7 @@ from .contracts import validate
 from .seeds import inspect_pdf, item_ref
 
 
-def _capture_details(gateway, source_id, sha):
+def _capture_details(gateway, source_id, sha, fetch_id):
     from psycopg.rows import dict_row
 
     with gateway.db.cursor(row_factory=dict_row) as c:
@@ -17,8 +17,8 @@ def _capture_details(gateway, source_id, sha):
             """SELECT f.id,f.captured_at,a.byte_count,a.media_type,r.rights_case,r.retention,r.display
            FROM raw.fetch f JOIN raw.artifact a ON a.sha256=f.artifact_sha
            LEFT JOIN acq.rights_check r ON r.id=f.rights_check_id
-           WHERE f.source_id=%s AND f.artifact_sha=%s ORDER BY f.captured_at,f.id LIMIT 1""",
-            (source_id, sha),
+           WHERE f.id=%s AND f.source_id=%s AND f.artifact_sha=%s AND f.outcome<>'failed'""",
+            (fetch_id, source_id, sha),
         ).fetchone()
         if row is None:
             raise ValueError("Missing capture registration")
@@ -51,7 +51,7 @@ def fetch_documents(gateway, documents, *, source_for, observer=None):
             entry["outcome"] = outcome
             sha = outcome.get("artifact_sha")
             if sha:
-                details = _capture_details(gateway, source, sha)
+                details = _capture_details(gateway, source, sha, outcome.get("fetch_id"))
                 from uuid import uuid4
 
                 workspace = gateway.db.execute(
