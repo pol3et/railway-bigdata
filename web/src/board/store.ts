@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { appendItem, constrain, isLayout } from './layout';
-import type { LayoutItem, LayoutRepository, Selection, ShellPart, UserMessage, WidgetEntry } from './types';
+import type { LayoutItem, LayoutRepository, Selection, ShellPart, UserMessage, WidgetEntry, WidgetPart } from './types';
 
 type StoredPart = ShellPart & { runId: string };
 type Slot = { runId: string; label: string; elapsedMs: number; status: string;
@@ -11,6 +11,7 @@ export type BoardState = {
   userMessages: Record<string, UserMessage>;
   selection: Selection | null; activeRuns: Record<string, boolean>;
   saveState: 'saved' | 'saving' | 'retrying' | 'unavailable';
+  applyWidget(widget: WidgetPart): void;
   applyPart(part: ShellPart, runId: string): void;
   applyUserMessage(message: UserMessage): void;
   choose(questionId: string, choiceId: string): void;
@@ -56,6 +57,15 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
       reportId: options.reportId, widgets: {}, slots: {}, parts: {}, layout: [], choices: { ...options.choices },
       userMessages: Object.fromEntries((options.userMessages ?? []).map(message => [message.id, message])),
       selection: null, activeRuns: {}, saveState: repository ? 'saved' : 'unavailable',
+      applyWidget(widget) {
+        if (disposed) return;
+        const state=get(),old=state.widgets[widget.widgetId];
+        if(old && widget.version<old.current.version)return;
+        const lastGood=old?.current.state==='ready'?old.current:old?.lastGood;
+        const existing=state.layout.some(i=>i.item_id===widget.widgetId);
+        set({widgets:{...state.widgets,[widget.widgetId]:{current:widget,lastGood}},
+          layout:existing?state.layout.map(i=>i.item_id===widget.widgetId?constrain({...i,widget_version:widget.version},widget):i):[...state.layout,appendItem(state.layout,widget)]});
+      },
       applyPart(part, runId) {
         if (disposed) return;
         const state = get();

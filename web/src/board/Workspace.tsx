@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { Board } from './Board';
 import { Dock, type DockActions } from '../conversation/Dock';
@@ -10,6 +10,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
   readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost; title?: string;
   onUndo?: (request: { widgetId: string; scope: 'turn' }) => void | Promise<void>;
 } & DockActions) {
+  useLayoutEffect(()=>rendererHost?.attach?.(store),[store,rendererHost]);
   const saveState = useStore(store, state => state.saveState);
   const widgets = useStore(store, state => state.widgets);
   const parts = useStore(store, state => state.parts);

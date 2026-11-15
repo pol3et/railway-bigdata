@@ -18,6 +18,7 @@ export type LayoutRepository = {
   save(reportId: string, layout: LayoutItem[]): Promise<void>;
 };
 export type RendererHost = {
+  attach?(store: import('./store').BoardStore): () => void;
   supports(preset: string, irVersion?: number): boolean;
   render(widget: WidgetPart, size: { width: number; height: number }): ReactNode;
   skeleton?(widget: WidgetPart): ReactNode;

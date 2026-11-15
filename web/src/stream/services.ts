@@ -1,3 +1,5 @@
+import type {BoardStore} from '../board/store';
+import {clientWidget,readInteraction,mutateWidget} from '../widgets/actions';
 import type { WorkspaceServices } from '../board/WorkspaceProvider';
 import type { ShellPart, UserMessage, WidgetPart, LayoutItem } from '../board/types';
 import type { Selection, SelectionMarkKey } from '../generated/contracts';
@@ -12,6 +14,8 @@ async function json(url:string, payload?:unknown){
   return response.json();
 }
 export function createServices(inspect:(data:Inspection)=>void):WorkspaceServices{
+  let board:BoardStore|undefined;
+  const attempts=new Map<string,{id:string;hash:string}>();
   const reports=new Map<string,Snapshot>();
   const starts=new Map<string,{requestId:string;boot?:{report_id:string;conversation_id:string}}>();
   const pending=new Map<string,{client_request_id:string;message:{id:string;text:string}}>();
@@ -25,15 +29,15 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   }
   function remember(part:ShellPart,run:string){
     if(part.type==='data-source')sourceRuns.set(part.data.evidenceId,run);
-    if(part.type==='data-widget')widgets.set(part.data.widgetId,{widget:part.data,run});
+    if(part.type==='data-widget'&&part.data.version>=(widgets.get(part.data.widgetId)?.widget.version??0))widgets.set(part.data.widgetId,{widget:part.data,run});
   }
-  async function submit(reportId:string,text:string,selected:Selection[]=[]){
+  async function submit(reportId:string,text:string,selected:Selection[]=[],answerTo:string|null=null){
     const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
-    const key=JSON.stringify([reportId,text,selected]);
+    const key=JSON.stringify([reportId,text,selected,answerTo]);
     const attempt=pending.get(key)??{client_request_id:crypto.randomUUID(),message:{id:crypto.randomUUID(),text}};
     pending.set(key,attempt);const message=attempt.message;
     const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
-      conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.client_request_id,message,selection:selected,answer_to:null})});
+      conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.client_request_id,message,selection:selected,answer_to:answerTo})});
     if(!response.ok)throw new Error('Question unavailable');
     const run=response.headers.get('x-run-id');if(!run)throw new Error('Missing run');
     void response.body?.cancel();pending.delete(key);
@@ -47,13 +51,34 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const row=Object.values(hit.widget.renderTables).flat().find(r=>r.row_id===mark.row_id);
     if(row?.evidence_ids.length)void open(row.evidence_ids,hit.run);
   }
-  const renderer=createRendererHost({onSelect:selection=>selections.set(selection.widget_id,selection),onOpenMark:mark});
+  async function change(action:{widget_id:string;base_version:number;kind?:'view'|'base_period';preset?:any;base_period?:string|null;scope?:'turn'|'call'}){
+    if(!board)throw new Error('Report unavailable');const reportId=board.getState().reportId,report=reports.get(reportId)!;
+    const key=JSON.stringify([reportId,action]);let attempt=attempts.get(key);
+    if(!attempt){
+      const current=await readInteraction(action.widget_id,report.conversation_id,reportId);
+      if(!current.ok)throw new Error(current.error.message);
+      if(current.widget.version!==action.base_version)throw new Error('The widget changed. Reload before editing.');
+      attempt={id:crypto.randomUUID(),hash:current.interaction.render_hash};attempts.set(key,attempt);
+    }
+    const common={conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.id,base_version:action.base_version,render_hash:attempt.hash};
+    const reply=await mutateWidget(action.widget_id,action.scope?{...common,scope:action.scope}:{...common,kind:action.kind!,preset:action.preset??null,base_period:action.base_period??null},!!action.scope);
+    attempts.delete(key);
+    if(!reply.ok)throw new Error(reply.error.message+(reply.error.allowed_values.length?' Available: '+reply.error.allowed_values.join(', '):''));
+    const next=clientWidget(reply.widget);board.getState().applyWidget(next);
+    const previous=widgets.get(next.widgetId);if(previous&&next.version>=previous.widget.version)widgets.set(next.widgetId,{...previous,widget:next});
+    selections.delete(next.widgetId);
+  }
+  const renderer=createRendererHost({onSelect:selection=>{selections.set(selection.widget_id,selection);board?.getState().select({widgetId:selection.widget_id,version:selection.version});},onOpenMark:mark,
+    onEdit:change,onUndo:change,busy:()=>Object.values(board?.getState().activeRuns??{}).some(Boolean),
+    interaction:async widget=>{if(!board)throw new Error('Report unavailable');const rid=board.getState().reportId,report=reports.get(rid)!;
+      const reply=await readInteraction(widget.widgetId,report.conversation_id,rid);if(!reply.ok)throw new Error(reply.error.message);return reply.interaction;}});
   return {
     readOnly:true,
-    rendererHost:{...renderer,render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
+    rendererHost:{...renderer,attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store)board=undefined;};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
     layoutRepository:{async load(reportId){let layout:LayoutItem[]=[];for(const p of reports.get(reportId)?.parts??[]){if(p.part.type==='data-widget'){const widget=p.part.data;if(!layout.some(i=>i.item_id===widget.widgetId))layout.push(appendItem(layout,widget));}}return layout;},async save(){throw new Error('Layout editing is not in this version');}},
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
+      for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(previous&&w.version>=previous.widget.version)widgets.set(w.widget_id,{...previous,widget:clientWidget(w)});}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
     async startReport(question){const start=starts.get(question)??{requestId:crypto.randomUUID()};starts.set(question,start);
       const boot=start.boot??await json('/api/conversations',{client_request_id:start.requestId,title:question.slice(0,120)});start.boot=boot;
@@ -84,6 +109,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const selection=selections.get(s.widgetId);
       return selection??{kind:'widget' as const,widget_id:s.widgetId,version:s.version,render_hash:String(hit.widget.renderTables.main[0]?.values._vw_render_hash ?? ''),row_ids:[],keys:{},column:null,range:null,passage_id:null,char_span:null};
     });await submit(req.reportId,req.text,selected);},
+    async onAnswer(req){if(!board)throw new Error('Report unavailable');await submit(board.getState().reportId,req.answerTo.choiceId,[],req.answerTo.questionId);},
     displayFor:run=>displays.get(run),
     onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
     onBoundValue:(segment,run)=>{if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);},
