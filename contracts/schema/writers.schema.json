@@ -1747,6 +1747,48 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "conv.run_control",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.run_control"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "conv.stream_event",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.stream_event"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -14015,6 +14057,212 @@
       "additionalProperties": false,
       "x-key": [
         "id"
+      ]
+    },
+    "conv.run_control": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "request": {
+          "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChatRequest"
+        },
+        "request_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+        },
+        "lease_token": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "heartbeat_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "run_id",
+        "request",
+        "request_hash",
+        "context",
+        "lease_token",
+        "heartbeat_at",
+        "deadline_at",
+        "active"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "run_id"
+      ]
+    },
+    "conv.stream_event": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "event": {
+          "$ref": "https://railway.invalid/contracts/schema/stream.schema.json"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "claim_id": {
+                        "type": "string"
+                      },
+                      "segments": {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "text"
+                                },
+                                "text": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "value"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "ref": {
+                                  "$ref": "https://railway.invalid/contracts/schema/answer.schema.json#/$defs/ValueRef"
+                                },
+                                "cell": {
+                                  "$ref": "https://railway.invalid/contracts/schema/cell-view.schema.json"
+                                },
+                                "evidence_ids": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "calculation": {
+                                  "type": "object",
+                                  "properties": {
+                                    "arguments": {
+                                      "$ref": "https://railway.invalid/contracts/tools/analyze.model.schema.json"
+                                    },
+                                    "formula": {
+                                      "type": "string"
+                                    },
+                                    "refused": {
+                                      "type": "array",
+                                      "maxItems": 0,
+                                      "items": {
+                                        "type": "null"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "arguments",
+                                    "formula",
+                                    "refused"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text",
+                                "ref",
+                                "cell",
+                                "evidence_ids",
+                                "calculation"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "claim_id",
+                      "segments"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "claims"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspace_id",
+        "run_id",
+        "seq",
+        "event",
+        "display"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "run_id",
+        "seq"
       ]
     }
   },

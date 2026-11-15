@@ -5,6 +5,7 @@ CREATE TABLE conv.run_control (
  request jsonb NOT NULL, request_hash text NOT NULL, context jsonb NOT NULL,
  lease_token uuid NOT NULL DEFAULT gen_random_uuid(), heartbeat_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  deadline_at timestamptz NOT NULL, active boolean NOT NULL DEFAULT true,
+ UNIQUE(workspace_id,run_id),
  FOREIGN KEY(workspace_id,conversation_id,run_id) REFERENCES conv.agent_run(workspace_id,conversation_id,id)
 );
 CREATE UNIQUE INDEX stream_one_active ON conv.run_control(workspace_id,conversation_id) WHERE active;
