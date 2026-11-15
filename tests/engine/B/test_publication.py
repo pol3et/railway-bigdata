@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from test_projects import csv_bytes
+from .test_projects import csv_bytes
 
 from railway_engine.acquisition.projects import publication, registry
 

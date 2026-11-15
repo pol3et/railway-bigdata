@@ -8,8 +8,8 @@ from uuid import uuid4
 import psycopg
 import pytest
 from psycopg.rows import dict_row
-from test_projects import csv_bytes
-from test_publication import captured
+from .test_projects import csv_bytes
+from .test_publication import captured
 
 from railway_engine.acquisition.gateway import FetchGateway
 from railway_engine.acquisition.gateway.http import Response
