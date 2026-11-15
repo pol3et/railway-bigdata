@@ -1,0 +1,685 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "source_key": "eurostat-statistics",
+      "publisher_label": "Eurostat",
+      "kind": "statistical",
+      "home_url": "https://ec.europa.eu/eurostat/",
+      "reuse_class": "public_statistics"
+    },
+    {
+      "id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "source_key": "ksh-statistics",
+      "publisher_label": "Hungarian Central Statistical Office",
+      "kind": "statistical",
+      "home_url": "https://www.ksh.hu/",
+      "reuse_class": "public_statistics"
+    }
+  ],
+  "datasets": [
+    {
+      "id": "c8f1760c-103a-5016-ab94-a87df535037f",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "publisher_code": "rail_pa_total",
+      "release_lineage": "1",
+      "title": "rail_pa_total",
+      "domain": "stats"
+    },
+    {
+      "id": "97ee348b-78db-5478-a6b4-71edb9ab012d",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "publisher_code": "rail_pa_quartal",
+      "release_lineage": "1",
+      "title": "rail_pa_quartal",
+      "domain": "stats"
+    },
+    {
+      "id": "672967d5-fed0-54ea-85c3-d43553d3bb5f",
+      "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "publisher_code": "sza0016",
+      "release_lineage": "1",
+      "title": "sza0016",
+      "domain": "stats"
+    }
+  ],
+  "tables": {
+    "column_semantics": [
+      {
+        "id": "697943e5-bbdb-5045-ab84-6ad73a91302c",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "flow_passenger_km",
+        "measure_kind": "flow",
+        "unit_code": "MIO_PKM",
+        "unit_dimension": "passenger_distance",
+        "scale_to_base": "1000000",
+        "additive_axes": [
+          "time"
+        ],
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true
+        }
+      },
+      {
+        "id": "8593386b-6369-549b-9e2d-8abd740aaccb",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "flow_passengers",
+        "measure_kind": "flow",
+        "unit_code": "THS_PAS",
+        "unit_dimension": "passenger_count",
+        "scale_to_base": "1000",
+        "additive_axes": [
+          "time"
+        ],
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true
+        }
+      }
+    ],
+    "metric": [
+      {
+        "id": "313d9446-3977-57fc-9299-99f4ac5e702c",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.passenger_km",
+        "label": "Rail passenger-kilometres",
+        "definition": "Passengers carried by rail multiplied by distance travelled.",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c"
+      },
+      {
+        "id": "89deb11f-8b59-5af6-8c9f-e5370a5cb36b",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.passengers",
+        "label": "Rail passengers",
+        "definition": "Number of passengers carried by rail.",
+        "semantics_id": "8593386b-6369-549b-9e2d-8abd740aaccb"
+      }
+    ],
+    "metric_binding": [
+      {
+        "id": "331a59e6-b82e-55e1-82dc-4112ee5f296e",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_pa_total.mio_pkm",
+        "metric_id": "313d9446-3977-57fc-9299-99f4ac5e702c",
+        "dataset_id": "c8f1760c-103a-5016-ab94-a87df535037f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_PKM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passenger_km.annual",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": null,
+        "definition_note": null,
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "75afcdff-b710-5592-b82d-b093abef1330",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_pa_quartal.mio_pkm",
+        "metric_id": "313d9446-3977-57fc-9299-99f4ac5e702c",
+        "dataset_id": "97ee348b-78db-5478-a6b4-71edb9ab012d",
+        "native_filter": {
+          "freq": "Q",
+          "unit": "MIO_PKM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "Q",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passenger_km.detailed_quarterly",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": "Detailed reporting only",
+        "definition_note": "Quarterly reporting population differs from the annual table; no annual roll-up in this release.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "14a11130-be23-5b7a-bf41-afc8422172cf",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "ksh.sza0016.mio_pkm",
+        "metric_id": "313d9446-3977-57fc-9299-99f4ac5e702c",
+        "dataset_id": "672967d5-fed0-54ea-85c3-d43553d3bb5f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_PKM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passenger_km.interurban",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU"
+          ]
+        },
+        "population_note": "Interurban passenger transport",
+        "definition_note": "Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "d6f30d21-dec9-572f-bae8-b89d1ca4c3c0",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_pa_total.ths_pas",
+        "metric_id": "89deb11f-8b59-5af6-8c9f-e5370a5cb36b",
+        "dataset_id": "c8f1760c-103a-5016-ab94-a87df535037f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "THS_PAS"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "8593386b-6369-549b-9e2d-8abd740aaccb",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passengers.annual",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": null,
+        "definition_note": null,
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "8da38878-e04d-5788-9df7-457ba86850d7",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_pa_quartal.ths_pas",
+        "metric_id": "89deb11f-8b59-5af6-8c9f-e5370a5cb36b",
+        "dataset_id": "97ee348b-78db-5478-a6b4-71edb9ab012d",
+        "native_filter": {
+          "freq": "Q",
+          "unit": "THS_PAS"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "Q",
+        "semantics_id": "8593386b-6369-549b-9e2d-8abd740aaccb",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passengers.detailed_quarterly",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": "Detailed reporting only",
+        "definition_note": "Quarterly reporting population differs from the annual table; no annual roll-up in this release.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "25286ce8-418c-5f2c-85ec-3197470eab90",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "ksh.sza0016.mio_pas",
+        "metric_id": "89deb11f-8b59-5af6-8c9f-e5370a5cb36b",
+        "dataset_id": "672967d5-fed0-54ea-85c3-d43553d3bb5f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_PAS"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "8593386b-6369-549b-9e2d-8abd740aaccb",
+        "conversion_scale": "1000",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passengers.interurban",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU"
+          ]
+        },
+        "population_note": "Interurban passenger transport",
+        "definition_note": "Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      }
+    ],
+    "preference_policy": [
+      {
+        "id": "5a6d5199-cfdf-5316-9379-4190a8dd642b",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "pkm_default",
+        "metric_id": "313d9446-3977-57fc-9299-99f4ac5e702c",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.passenger_km.annual",
+            "Q": "rail.passenger_km.detailed_quarterly"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "One comparable binding across requested geographies; native frequency only. No publisher check in this release."
+      },
+      {
+        "id": "b8abd9f0-ef45-5ffe-a388-c0f60a7c73d6",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "passengers_default",
+        "metric_id": "89deb11f-8b59-5af6-8c9f-e5370a5cb36b",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.passengers.annual",
+            "Q": "rail.passengers.detailed_quarterly"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "One comparable binding across requested geographies; native frequency only. No publisher check in this release."
+      }
+    ],
+    "preference_rule": [
+      {
+        "policy_id": "5a6d5199-cfdf-5316-9379-4190a8dd642b",
+        "ordinal": 0,
+        "binding_id": "331a59e6-b82e-55e1-82dc-4112ee5f296e",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "5a6d5199-cfdf-5316-9379-4190a8dd642b",
+        "ordinal": 1,
+        "binding_id": "75afcdff-b710-5592-b82d-b093abef1330",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "Q"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "5a6d5199-cfdf-5316-9379-4190a8dd642b",
+        "ordinal": 2,
+        "binding_id": "14a11130-be23-5b7a-bf41-afc8422172cf",
+        "use_when": "named_only",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "b8abd9f0-ef45-5ffe-a388-c0f60a7c73d6",
+        "ordinal": 0,
+        "binding_id": "d6f30d21-dec9-572f-bae8-b89d1ca4c3c0",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "b8abd9f0-ef45-5ffe-a388-c0f60a7c73d6",
+        "ordinal": 1,
+        "binding_id": "8da38878-e04d-5788-9df7-457ba86850d7",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "Q"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "b8abd9f0-ef45-5ffe-a388-c0f60a7c73d6",
+        "ordinal": 2,
+        "binding_id": "25286ce8-418c-5f2c-85ec-3197470eab90",
+        "use_when": "named_only",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      }
+    ],
+    "term": [
+      {
+        "id": "4a2364ba-7029-5900-a393-e34044791513",
+        "version": 1,
+        "status": "proposed",
+        "term": "passenger traffic",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "03b7ce33-ffc6-55c3-9051-a504e54b4fca",
+        "version": 1,
+        "status": "proposed",
+        "term": "rail passenger kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": false,
+        "weight": "1",
+        "origin": "curated"
+      },
+      {
+        "id": "c114c0cc-ee67-517a-8642-b1a665ee8ddb",
+        "version": 1,
+        "status": "proposed",
+        "term": "Personenkilometer",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "dbe17486-2757-584b-b1c9-c8faa2435ea7",
+        "version": 1,
+        "status": "proposed",
+        "term": "Personenverkehr",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "a4d510d9-bb8f-50fd-a0ef-487d3417c3d4",
+        "version": 1,
+        "status": "proposed",
+        "term": "utaskilométer",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "11c5778d-4261-5556-ab4b-85235b920f44",
+        "version": 1,
+        "status": "proposed",
+        "term": "személyforgalom",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "5ce0c40b-8331-5b35-bd2d-22d54e92c368",
+        "version": 1,
+        "status": "proposed",
+        "term": "passengers",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "6e99ced8-3af1-5612-bcf1-eb47ababa3ce",
+        "version": 1,
+        "status": "proposed",
+        "term": "passenger counts",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "d52c55aa-a5a5-509c-bd54-21a45d7736e8",
+        "version": 1,
+        "status": "proposed",
+        "term": "Fahrgäste",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "39713892-7318-51b6-b541-b9e2f57475d7",
+        "version": 1,
+        "status": "proposed",
+        "term": "utasok",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "c0c080f9-f060-59d7-bda1-60a8d4f9e744",
+        "version": 1,
+        "status": "proposed",
+        "term": "Hungary",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "3f01deec-2930-5c36-8126-ffa648bca439",
+        "version": 1,
+        "status": "proposed",
+        "term": "Ungarn",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "e9439577-7ae6-50fc-891d-c45253c2ff8e",
+        "version": 1,
+        "status": "proposed",
+        "term": "Magyarország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "f74be76d-087d-53a2-a31b-51e27e8a5ca9",
+        "version": 1,
+        "status": "proposed",
+        "term": "Austria",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "a0995c98-7775-5456-9501-e3977f238796",
+        "version": 1,
+        "status": "proposed",
+        "term": "Österreich",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "c16fb827-218c-59c8-9fbc-e8f48be1bae2",
+        "version": 1,
+        "status": "proposed",
+        "term": "Ausztria",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "07c80dd5-3d0c-5219-af59-4cdbc5055bc9",
+        "version": 1,
+        "status": "proposed",
+        "term": "European Union",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "0b815f61-e7ba-5e79-9366-48bafc4ad897",
+        "version": 1,
+        "status": "proposed",
+        "term": "Europäische Union",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "1eb7d42f-d4bd-5f13-9158-913b59d52318",
+        "version": 1,
+        "status": "proposed",
+        "term": "Európai Unió",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "756c9e90-0575-506d-856c-bd8e8266d6db",
+        "version": 1,
+        "status": "proposed",
+        "term": "Koralm railway",
+        "language": "en",
+        "target_kind": "entity_type",
+        "target_key": "project:koralm",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "53b41faf-96fb-5b9c-88fe-bd5112b20215",
+        "version": 1,
+        "status": "proposed",
+        "term": "Koralm",
+        "language": "en",
+        "target_kind": "entity_type",
+        "target_key": "project:koralm",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "5b8e7891-f9c1-5aab-992a-35ef2b40597c",
+        "version": 1,
+        "status": "proposed",
+        "term": "Koralmbahn",
+        "language": "de",
+        "target_kind": "entity_type",
+        "target_key": "project:koralm",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "816681ae-7225-57e2-93eb-9f3809be66e1",
+        "version": 1,
+        "status": "proposed",
+        "term": "Koralm vasút",
+        "language": "hu",
+        "target_kind": "entity_type",
+        "target_key": "project:koralm",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      }
+    ]
+  }
+}
