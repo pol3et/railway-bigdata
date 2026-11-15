@@ -87,12 +87,12 @@ class PostgresTemplates:
                     group_key text NOT NULL, period text NOT NULL, value numeric
                 ) ON COMMIT DROP""").format(name)
                 )
-                with self.connection.cursor() as cursor:
-                    with cursor.copy(
-                        sql.SQL("COPY {} FROM STDIN").format(name)
-                    ) as copy:
-                        for row in rows:
-                            copy.write_row(row)
+                with (
+                    self.connection.cursor() as cursor,
+                    cursor.copy(sql.SQL("COPY {} FROM STDIN").format(name)) as copy,
+                ):
+                    for row in rows:
+                        copy.write_row(row)
                 yield name
                 self.connection.execute(sql.SQL("DROP TABLE {}").format(name))
                 self.connection.execute(

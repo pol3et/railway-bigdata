@@ -361,17 +361,14 @@ def test_coverage_counts_gaps_excludes_nonapplicable_and_edges(calc):
 def test_rollback_does_not_commit_caller_or_leak_temporary_tables(calc, connection):
     connection.execute("CREATE TEMP TABLE caller_owned (id integer)")
     try:
-        with pytest.raises(RuntimeError):
-            with connection.transaction():
-                connection.execute("INSERT INTO caller_owned VALUES (1)")
-                calc.execute([index()], {"s": source()})
-                assert (
-                    connection.execute("SELECT count(*) FROM caller_owned").fetchone()[
-                        0
-                    ]
-                    == 1
-                )
-                raise RuntimeError("caller rollback")
+        with pytest.raises(RuntimeError), connection.transaction():
+            connection.execute("INSERT INTO caller_owned VALUES (1)")
+            calc.execute([index()], {"s": source()})
+            assert (
+                connection.execute("SELECT count(*) FROM caller_owned").fetchone()[0]
+                == 1
+            )
+            raise RuntimeError("caller rollback")
         assert (
             connection.execute("SELECT count(*) FROM caller_owned").fetchone()[0] == 0
         )
@@ -417,3 +414,145 @@ def test_native_subannual_span_and_summary(calc, frequency, start, end, missing)
     assert (
         result["percent_change"]["rows"][0]["cells"]["percent_change"]["value"] == "50"
     )
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "not_row",
+        "not_cells",
+        "not_cell",
+        "missing_measure_cell",
+        "missing_column_metadata",
+    ],
+)
+def test_malformed_source_returns_guard_not_python_error(calc, mutation):
+    from railway_engine.calculations import CalculationError
+
+    s = source()
+    if mutation == "not_row":
+        s.table[0] = None
+    elif mutation == "not_cells":
+        s.table[0]["cells"] = None
+    elif mutation == "not_cell":
+        s.table[0]["cells"]["value"] = "20"
+    elif mutation == "missing_measure_cell":
+        from helpers import column
+
+        s.columns.append(column("other", "decimal"))
+        for row in s.table:
+            row["values"]["other"] = "5"
+    else:
+        del s.columns[-1]["unit_code"]
+    with pytest.raises(CalculationError) as error:
+        calc.execute(
+            [index(field="other" if mutation == "missing_measure_cell" else "value")],
+            {"s": s},
+        )
+    assert error.value.code == "INVALID_ARGUMENT"
+
+
+def test_run_op_decimal_scale_refusal_matches_execute(calc):
+    from railway_engine.calculations import CalculationError
+
+    with pytest.raises(CalculationError) as error:
+        calc.run_op("rescale.index_base", [source()], index(scale=0.1))
+    assert error.value.code == "DECIMAL_COERCION"
+
+
+def test_malformed_step_and_source_reference_are_guarded(calc):
+    refuse(calc, "INVALID_ARGUMENT", [None], {"s": source()})
+    refuse(calc, "INVALID_ARGUMENT", [append()], {"s": source(), "r": None})
+
+
+def test_append_warns_mixed_status_without_changing_cells(calc):
+    s = source([("A", "2010", "20")])
+    r = source([("A", "2023", cell("30", "estimated_publisher"))], source_id="r")
+    result = calc.execute([append()], {"s": s, "r": r})
+    assert result["table"][1]["cells"]["value"] == r.table[0]["cells"]["value"]
+    assert result["diagnostics"][0]["code"] == "MIXED_STATUSES"
+
+
+def test_source_metadata_scale_cannot_be_float(calc):
+    s = source()
+    s.columns[-1]["scale_to_base"] = 0.1
+    refuse(calc, "DECIMAL_COERCION", [index()], {"s": s})
+
+
+def test_timeout_rolls_back_temporary_work_and_preserves_connection(connection):
+    from railway_engine.calculations import CalculationError
+    from railway_engine.calculations.templates import PostgresTemplates
+
+    engine = PostgresTemplates(connection)
+    before = connection.execute("SHOW statement_timeout").fetchone()[0]
+    with pytest.raises(CalculationError) as error, engine._rows([]):
+        connection.execute("SELECT pg_sleep(10)")
+    assert error.value.code == "TIMEOUT"
+    assert connection.execute("SHOW statement_timeout").fetchone()[0] == before
+    assert (
+        connection.execute(
+            "SELECT count(*) FROM pg_class WHERE relnamespace=pg_my_temp_schema()"
+        ).fetchone()[0]
+        == 0
+    )
+
+
+def test_shared_statistics_fixture_and_split_chain(calc):
+    from railway_engine.calculations import result_hashes
+
+    root = Path(__file__).resolve().parents[3]
+    fixture = json.loads(
+        (root / "tests/fixtures/contracts/examples/statistics.json").read_text()
+    )
+    case = fixture["cases"][0]
+    points = [
+        (
+            r["geo"],
+            r["period"],
+            {
+                k: r[k]
+                for k in (
+                    "value",
+                    "value_status",
+                    "cell_flags",
+                    "missing_reason",
+                    "missing_detail",
+                    "flags",
+                )
+            },
+        )
+        for r in case["expected"]["rows"]
+    ]
+    s = source(points)
+    result = calc.execute([index()], {"s": s})
+    assert len(result["table"]) == case["expected"]["requested_rows"] == 28
+    missing = [
+        r
+        for r in result["table"]
+        if r["values"]["geo"] == "HU" and r["values"]["period"] >= "2015"
+    ]
+    assert len(missing) == 9 and all(
+        r["cells"]["indexed"]["missing_reason"] == "not_observed" for r in missing
+    )
+    summary = calc.summary(s, from_period="2010", to_period="2023")
+    assert (
+        summary["percent_change"]["rows"][0]["cells"]["percent_change"]["value"]
+        == case["expected"]["derived"][0]["percent_change"]
+    )
+    assert (
+        summary["percent_change"]["refused"][0]["reason"]
+        == case["expected"]["refused"][0]["code"]
+    )
+    next_step = index("j", field="indexed", **{"as": "again"})
+    chain = calc.execute([index(), next_step], {"s": s})
+    split = calc.execute(
+        [next_step], {"s": s.with_result(result, value_field="indexed")}
+    )
+    assert result_hashes(chain)["value_hash"] == result_hashes(split)["value_hash"]
+    assert result_hashes(chain)["lineage_hash"] == result_hashes(split)["lineage_hash"]
+
+
+def test_append_validates_column_shape_before_compatibility(calc):
+    s, r = source(), source([("B", "2010", "20")], source_id="r")
+    del r.columns[-1]["unit_code"]
+    refuse(calc, "INVALID_ARGUMENT", [append()], {"s": s, "r": r})

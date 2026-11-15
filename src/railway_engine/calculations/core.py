@@ -167,20 +167,49 @@ def _column(source, field):
     return column
 
 
-def _check_source(source):
+def _check_source_header(source):
     if not isinstance(source, Source):
         raise CalculationError("INVALID_ARGUMENT", "Expected a resolved Source.")
+    if (
+        not isinstance(source.table, list)
+        or not isinstance(source.columns, list)
+        or not isinstance(source.row_lineage, dict)
+    ):
+        raise CalculationError(
+            "INVALID_ARGUMENT",
+            "Source table, columns and lineage have invalid container types.",
+        )
     if len(source.table) > 50000:
         raise CalculationError(
             "ROW_LIMIT_EXCEEDED", "Stored inputs are bounded to 50,000 rows."
         )
     for col in source.columns:
+        if not isinstance(col, dict):
+            raise CalculationError(
+                "INVALID_ARGUMENT", "Column metadata must be objects."
+            )
+        if col.get("scale_to_base") is not None:
+            _decimal(col["scale_to_base"])
         if col.get("data_type") == "number":
             raise CalculationError(
                 "DECIMAL_COERCION",
                 "Binary floating point columns cannot enter a decimal chain.",
             )
+        _validate("schema/column.schema.json", col)
+
+
+def _check_source(source):
+    _check_source_header(source)
     for row in source.table:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("values"), dict)
+            or not isinstance(row.get("cells"), dict)
+            or any(not isinstance(c, dict) for c in row["cells"].values())
+        ):
+            raise CalculationError(
+                "INVALID_ARGUMENT", "Rows require value maps and cell objects."
+            )
         for value in row.get("values", {}).values():
             if isinstance(value, (float, Decimal)):
                 raise CalculationError(
@@ -218,6 +247,14 @@ def _check_source(source):
             raise CalculationError(
                 "INVALID_ARGUMENT",
                 "Rows must supply the declared columns and measure cell.",
+            )
+        if any(
+            c["data_type"] == "decimal" and c["name"] not in row["cells"]
+            for c in source.columns
+        ):
+            raise CalculationError(
+                "INVALID_ARGUMENT",
+                "Every decimal column requires a value/status or missing-reason cell.",
             )
         if not set(row["cells"]) <= set(names):
             raise CalculationError(
@@ -356,6 +393,8 @@ class Executor:
                 raise CalculationError(
                     "UNSUPPORTED_FEATURE", "Only index-to-base is enabled."
                 )
+            if op == "rescale.index_base":
+                _decimal(params.get("scale"))
             _validate("schema/widget.schema.json#/$defs/Step", params)
             if params["op"] != ("append" if op == "append" else "rescale"):
                 raise CalculationError(
@@ -383,6 +422,10 @@ class Executor:
             raise CalculationError(
                 "UNSUPPORTED_FEATURE", "Calculation is outside the enabled registry."
             )
+        if any(not isinstance(s, Source) for s in inputs):
+            raise CalculationError(
+                "INVALID_ARGUMENT", "Registry inputs must be resolved Sources."
+            )
         if len(inputs) != (2 if op == "append" else 1):
             raise CalculationError(
                 "INVALID_ARGUMENT", "Wrong number of calculation inputs."
@@ -402,7 +445,12 @@ class Executor:
         source_id continues that source's chain. The last enabled step is returned.
         No source, result, widget or caller transaction is mutated.
         """
-        if not isinstance(spec_steps, list) or len(spec_steps) > 256 or not sources:
+        if (
+            not isinstance(spec_steps, list)
+            or len(spec_steps) > 256
+            or not isinstance(sources, dict)
+            or not sources
+        ):
             raise CalculationError(
                 "INVALID_ARGUMENT", "Expected a bounded step list and resolved sources."
             )
@@ -413,6 +461,8 @@ class Executor:
         states, ids, diagnostics, durations = dict(sources), set(), [], {}
         current = None
         for step in spec_steps:
+            if not isinstance(step, dict):
+                raise CalculationError("INVALID_ARGUMENT", "Steps must be objects.")
             if step.get("op") not in ("append", "rescale"):
                 raise CalculationError(
                     "UNSUPPORTED_FEATURE",
@@ -467,6 +517,8 @@ class Executor:
         if len(inputs) != 2:
             raise CalculationError("INVALID_ARGUMENT", "Append requires two sources.")
         left, right = inputs
+        for source in inputs:
+            _check_source_header(source)
         # Compare catalogue identities before interpreting periods on either side.
         for field in ("metric_id", "definition_id", "frequency"):
             if getattr(left, field) != getattr(right, field):
@@ -528,7 +580,22 @@ class Executor:
             (slot, r["row_id"]): r for slot, s in enumerate(inputs) for r in s.table
         }
         combined.table = [deepcopy(lookup[key]) for key in order]
-        return combined, []
+        statuses = {
+            r["cells"][combined.value_field]["value_status"]
+            for r in combined.table
+            if r["cells"][combined.value_field]["value"] is not None
+        }
+        diagnostics = []
+        if len(statuses) > 1:
+            diagnostics.append(
+                _diagnostic(
+                    "MIXED_STATUSES",
+                    "Appended rows retain their different publisher statuses.",
+                    params["id"],
+                    [r["row_id"] for r in combined.table],
+                )
+            )
+        return combined, diagnostics
 
     def _index(self, source, params):
         _check_source(source)
@@ -926,7 +993,7 @@ class Executor:
             )
             observed = sum(counts.values())
 
-            def endpoint(period):
+            def endpoint(period, by_period=by_period):
                 row = by_period.get(period)
                 value = (
                     deepcopy(row["cells"][source.value_field])

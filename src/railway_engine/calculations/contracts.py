@@ -10,7 +10,7 @@ from referencing import Registry, Resource
 
 @lru_cache(maxsize=1)
 def _schemas():
-    # P ships the repository contracts beside src in the runtime image.
+    # P mounts the canonical repository contracts beside src in its runtime stack.
     root = Path(__file__).resolve().parents[3] / "contracts"
     schemas = [
         json.loads(path.read_text())
@@ -24,7 +24,7 @@ def _schemas():
 
 @lru_cache(maxsize=16)
 def validator(name):
-    schemas, registry = _schemas()
+    _schemas_by_id, registry = _schemas()
     uri = "https://railway.invalid/contracts/" + name
     return Draft202012Validator(
         {"$ref": uri}, registry=registry, format_checker=FormatChecker()
