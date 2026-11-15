@@ -376,3 +376,9 @@ def test_container_builds_include_label_compiler_and_processor_manifests():
         assert 'COPY labelling ./labelling' in text
         assert '!labelling' in ignore and '!labelling/**' in ignore
         assert '!src/railway_lakehouse' not in ignore
+
+
+def test_admin_saved_queries_are_enabled_in_default_stack():
+    command = compose()['services']['admin']['command']
+    assert '--queries-dir=/queries/queries' in command
+    assert '--query-timeout=10' in command

@@ -197,7 +197,7 @@ services:
   admin:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     entrypoint: ["/usr/bin/pgweb"]
-    command: ["--bind=0.0.0.0", "--listen=8080", "--readonly", "--lock-session", "--no-ssh", "--skip-open"]
+    command: ["--bind=0.0.0.0", "--listen=8080", "--readonly", "--lock-session", "--no-ssh", "--skip-open", "--queries-dir=/queries/queries", "--query-timeout=10"]
     environment:
       PGWEB_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:-}
     depends_on: *migrated
