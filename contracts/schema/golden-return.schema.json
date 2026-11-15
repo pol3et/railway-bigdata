@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/golden-return.schema.json",
+  "title": "GoldenReturn",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "railway-golden-return-v2"
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "labels": {
+      "$ref": "https://railway.invalid/contracts/schema/label-return.schema.json"
+    },
+    "truths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "truth": {
+            "$ref": "https://railway.invalid/contracts/schema/golden-case-v2.schema.json"
+          }
+        },
+        "required": [
+          "item_id",
+          "revision",
+          "truth"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "schema_version",
+    "bundle_sha256",
+    "labels",
+    "truths"
+  ],
+  "additionalProperties": false
+}

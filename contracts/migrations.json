@@ -166,6 +166,10 @@
     {
       "file": "0023b_live_model_budget.sql",
       "owner": "G"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
     }
   ],
   "business_table_count": 80,
