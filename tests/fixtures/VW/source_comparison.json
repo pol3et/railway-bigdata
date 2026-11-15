@@ -1,0 +1,203 @@
+{
+  "view": {
+    "preset": "source_comparison",
+    "slots": {
+      "source_id": "source",
+      "x": null,
+      "y": null,
+      "series": null,
+      "facet": null,
+      "value": null,
+      "label": "subject",
+      "columns": [
+        "subject",
+        "statement_role",
+        "statement",
+        "publisher",
+        "date"
+      ],
+      "compare_by": "statement_role",
+      "y_scale": "linear",
+      "label_points": "none",
+      "decimals": 1,
+      "status_styling": true,
+      "x_domain": null,
+      "visible_series": []
+    },
+    "ir": {
+      "ir_version": 1,
+      "coordinate": "table",
+      "scales": {
+        "x": null,
+        "y": null,
+        "color": {
+          "type": "nominal",
+          "grain": null,
+          "zero": null,
+          "domain": [
+            ""
+          ],
+          "palette": "categorical"
+        }
+      },
+      "axes": {
+        "x": {
+          "title": null
+        },
+        "y": {
+          "title": null
+        }
+      },
+      "layers": [
+        {
+          "id": "main",
+          "mark": "cell",
+          "data": "main",
+          "encoding": {
+            "x": {
+              "field": "statement_role",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "x2": null,
+            "y": {
+              "field": "subject",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "y2": null,
+            "color": {
+              "field": "_vw_series",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "fill": null,
+            "size": null,
+            "shape": null,
+            "opacity": null,
+            "stroke_dash": null,
+            "text": {
+              "field": "statement",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "detail": null,
+            "order": null,
+            "key": {
+              "field": "_vw_row_id",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "href": null,
+            "tooltip": [
+              "_vw_label",
+              "_vw_display",
+              "_vw_unit",
+              "_vw_description"
+            ]
+          },
+          "annotation_id": null
+        }
+      ],
+      "legends": [],
+      "facet": null,
+      "projection": null,
+      "geometry_set": null
+    }
+  },
+  "render_tables": {
+    "main": [
+      {
+        "row_id": "role-0",
+        "values": {
+          "subject": "Opening",
+          "statement_role": "promise",
+          "statement": "Open by the stated deadline.",
+          "publisher": "Synthetic public report",
+          "date": "2026-01-01",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "role-0",
+          "_vw_x": "",
+          "_vw_series": "",
+          "_vw_subject": "Opening",
+          "_vw_label": "Opening",
+          "_vw_render_hash": "75b2196d359c7b5445d347c880ecc1c8120fb40d6c3b282973f73c244069ee7d"
+        },
+        "cells": {},
+        "evidence_ids": []
+      },
+      {
+        "row_id": "role-1",
+        "values": {
+          "subject": "Opening",
+          "statement_role": "outcome",
+          "statement": "The source records the opening.",
+          "publisher": "Synthetic public report",
+          "date": "2026-01-01",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "role-1",
+          "_vw_x": "",
+          "_vw_series": "",
+          "_vw_subject": "Opening",
+          "_vw_label": "Opening",
+          "_vw_render_hash": "75b2196d359c7b5445d347c880ecc1c8120fb40d6c3b282973f73c244069ee7d"
+        },
+        "cells": {},
+        "evidence_ids": []
+      },
+      {
+        "row_id": "role-2",
+        "values": {
+          "subject": "Opening",
+          "statement_role": "condition",
+          "statement": "Subject to completion of safety checks.",
+          "publisher": "Synthetic public report",
+          "date": "2026-01-01",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "role-2",
+          "_vw_x": "",
+          "_vw_series": "",
+          "_vw_subject": "Opening",
+          "_vw_label": "Opening",
+          "_vw_render_hash": "75b2196d359c7b5445d347c880ecc1c8120fb40d6c3b282973f73c244069ee7d"
+        },
+        "cells": {},
+        "evidence_ids": []
+      }
+    ],
+    "gaps": [],
+    "annotations": [],
+    "endpoints": [],
+    "nodes": [],
+    "links": [],
+    "bands": []
+  },
+  "cells": [],
+  "render_hash": "75b2196d359c7b5445d347c880ecc1c8120fb40d6c3b282973f73c244069ee7d",
+  "layout_hints": {
+    "min_cols": 4,
+    "min_rows": 3,
+    "pref_cols": 6,
+    "pref_rows": 4,
+    "aspect": null,
+    "compact_preset": null,
+    "compact_below_cols": null
+  },
+  "allowed_presets": [
+    "table",
+    "source_comparison"
+  ]
+}

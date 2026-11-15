@@ -1,0 +1,227 @@
+import type { TopLevelSpec } from 'vega-lite';
+import type { View } from 'vega';
+import type { ExecutionRow, SelectionMarkKey, ViewIR, ViewPixelSize, ViewRenderTables, ViewThemeTokens } from '../../generated/contracts';
+import { defaultTokens } from '../theme';
+import { markers } from '../markers';
+
+type Layer = ViewIR['layers'][number];
+type Channel = Layer['encoding']['x'];
+type Draft = {row: ExecutionRow; layerId: string; column: string | null};
+export type ChartHandle = {view: View; container: HTMLElement; listeners: Set<(draft: Draft) => void>; dispose: () => void};
+// Library-specific options and SVG scene-item access are confined to this adapter.
+type Options = Record<string, any>;
+
+export const supports = () => ({marks: ['point', 'line', 'bar', 'rect', 'rule', 'text', 'tick'],
+  coordinates: ['cartesian'], channels: ['x', 'x2', 'y', 'y2', 'color', 'fill', 'opacity', 'stroke_dash', 'detail', 'order', 'key', 'tooltip', 'text']});
+
+function channel(c: Channel, tokens: ViewThemeTokens): Options | undefined {
+  if (!c) return undefined;
+  if ('field' in c) {
+    const result: Options = {field: c.field, ...(c.type ? {type: c.type === 'geo_key' ? 'nominal' : c.type} : {})};
+    if (c.map) result.scale = {domain: Object.keys(c.map), range: Object.values(c.map).map(v =>
+      v === 'solid' ? [1, 0] : v === 'dashed' ? [6, 4] : v === 'dotted' ? [2, 3] : v.startsWith('token:') ? tokens[v.slice(6)] : v)};
+    return result;
+  }
+  if ('value' in c) return {value: tokens[c.value.slice(6)]};
+  return {datum: typeof c.datum === 'string' ? Number(c.datum) : c.datum};
+}
+
+function rowsFor(layer: Layer, tables: ViewRenderTables): Options[] {
+  return tables[layer.data].filter(row => !layer.annotation_id || row.row_id === layer.annotation_id).map(row => {
+    const values: Options = {...row.values, _vw_source_row: row, _vw_layer: layer.id};
+    for (const c of Object.values(layer.encoding)) {
+      if (c && !Array.isArray(c) && 'field' in c && 'type' in c && c.type === 'quantitative') {
+        const value = values[c.field];
+        if (value === null || value === undefined) values[c.field] = null;
+        else {
+          const position = Number(value); // Decimal-to-pixel boundary only. Exact text stays in _vw_display.
+          if (!Number.isFinite(position)) throw new Error('UNSUPPORTED_VALUE: chart position is not finite');
+          values[c.field] = position;
+        }
+      }
+    }
+    return values;
+  });
+}
+
+export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: ViewThemeTokens, size: ViewPixelSize): Options {
+  if (ir.ir_version !== 1 || ir.coordinate !== 'cartesian') throw new Error('UNSUPPORTED_MARK: coordinate or IR version');
+  const tokens = {...defaultTokens, ...supplied};
+  const layers: Options[] = [];
+  const groupedBars = ir.layers.some(layer => layer.mark === 'bar') && (ir.scales.color?.domain?.length ?? 0) > 1;
+  for (const layer of ir.layers) {
+    if (!supports().marks.includes(layer.mark)) throw new Error('UNSUPPORTED_MARK: ' + layer.mark);
+    const rows = rowsFor(layer, tables);
+    const encoding: Options = {};
+    for (const [name, value] of Object.entries(layer.encoding)) {
+      if (name === 'key' || name === 'href' || !value) continue;
+      if (name === 'tooltip') {encoding.tooltip = layer.encoding.tooltip.map(field => ({field, type: 'nominal', title: field.replace('_vw_', '')})); continue;}
+      encoding[name === 'stroke_dash' ? 'strokeDash' : name] = channel(value as Channel, tokens);
+    }
+    for (const axis of ['x', 'y'] as const) {
+      if (!encoding[axis]) continue;
+      encoding[axis].axis = {title: ir.axes[axis]?.title ?? null, labelOverlap: true, labelLimit: 80, labelAngle: 0, tickCount: 6};
+      if (ir.scales[axis]) encoding[axis].scale = {type: ir.scales[axis]!.type === 'ordinal' ? 'point' : ir.scales[axis]!.type,
+        ...(ir.scales[axis]!.domain ? {domain: ir.scales[axis]!.domain} : {}),
+        ...(ir.scales[axis]!.zero !== null ? {zero: ir.scales[axis]!.zero} : {})};
+    }
+    if (encoding.color) encoding.color = {...encoding.color, scale: {domain: ir.scales.color?.domain ?? [],
+      range: Array.from({length: 8}, (_, i) => tokens[`series_${i + 1}`])},
+      legend: {title: null, orient: 'top', labelLimit: Math.max(100, size.width - 70)}};
+    if (layer.mark === 'line') encoding.strokeDash = {...encoding.strokeDash, legend: null};
+    if (layer.mark === 'bar') {
+      encoding.y.stack = null;
+      encoding.x.scale.type = 'band';
+      encoding.x.scale.paddingInner = 0.2;
+    }
+    const mark: Options = {type: layer.mark, invalid: 'break-paths-show-domains', aria: true};
+    if (layer.mark === 'rect') {
+      mark.opacity = 0.25;
+      encoding.x.scale.type = 'band';
+      encoding.color = undefined;
+    }
+    if (groupedBars && (layer.mark === 'bar' || layer.mark === 'rect')) {
+      encoding.xOffset = {field: '_vw_series', scale: {domain: ir.scales.color!.domain}};
+      encoding.x.scale.paddingInner = 0.2;
+    }
+    if (layer.mark === 'point' || layer.mark === 'bar') {
+      for (const status of ['observed', 'provisional', 'estimated_publisher', 'estimated_chart_read', 'filled']) {
+        if (layer.mark === 'point' && status === 'filled') continue;
+        const values = rows.filter(row => row._vw_status === status && row._vw_y !== null);
+        if (!values.length) continue;
+        const hollow = status === 'estimated_publisher' || status === 'estimated_chart_read';
+        layers.push({data: {values}, mark: {...mark, filled: layer.mark !== 'point' || !hollow,
+          ...(layer.mark === 'point' ? {size: 58, shape: status === 'estimated_chart_read' ? 'diamond' : 'circle', strokeWidth: 2} : {}),
+          ...(status === 'filled' ? {fillOpacity: 0, strokeWidth: 1.5} : {})},
+          encoding: {...encoding, ...(status === 'filled' ? {stroke: encoding.color} : {}),
+            opacity: {field: '_vw_partial', type: 'nominal', scale: {domain: [false, true], range: [1, 0.45]}, legend: null}}});
+      }
+      // Supplied uncertainty endpoints only; no band is invented in the browser.
+      const bounds = rows.filter(row => row._vw_low !== undefined && row._vw_high !== undefined);
+      if (bounds.length) layers.push({data: {values: bounds}, mark: {type: 'rule'}, encoding: {...encoding,
+        y: {field: '_vw_low', type: 'quantitative'}, y2: {field: '_vw_high'}, opacity: {value: 0.8}}});
+    } else layers.push({data: {values: rows}, mark, encoding});
+  }
+  return {width: size.width, height: size.height, background: tokens.surface,
+    padding: {left: 4, right: 10, top: 8, bottom: 4}, autosize: {type: 'fit', contains: 'padding'},
+    config: {font: tokens.font_ui, view: {stroke: null},
+      axis: {labelFontSize: 11, titleFontSize: 11, titleFontWeight: 'normal', labelColor: tokens.ink_2,
+        titleColor: tokens.ink_2, gridColor: tokens.hairline, tickColor: tokens.hairline, domainColor: tokens.hairline},
+      legend: {labelFontSize: 11, labelColor: tokens.ink_2, symbolStrokeWidth: 2}, line: {strokeWidth: 2},
+      rule: {color: tokens.ink_2, strokeDash: [3, 3]}}, layer: layers};
+}
+
+let sequence = 0;
+const svgNS = 'http://www.w3.org/2000/svg';
+function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
+  const svg = handle.container.querySelector('svg');
+  if (!svg) return;
+  const prefix = `vw-${++sequence}`;
+  const breakTicks = new Set<string>();
+  const defs = document.createElementNS(svgNS, 'defs'); svg.prepend(defs);
+  for (const pattern of ['hatch', 'dots', 'segmented']) {
+    const p = document.createElementNS(svgNS, 'pattern');
+    p.id = `${prefix}-${pattern}`; p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '7'); p.setAttribute('height', '7');
+    const shape = document.createElementNS(svgNS, pattern === 'dots' ? 'circle' : 'path');
+    if (pattern === 'dots') {shape.setAttribute('cx', '2'); shape.setAttribute('cy', '2'); shape.setAttribute('r', '1.2'); shape.setAttribute('fill', tokens.ink_2);}
+    else {shape.setAttribute('d', pattern === 'hatch' ? 'M-1,1 L1,-1 M0,7 L7,0 M6,8 L8,6' : 'M0,0 V7');
+      shape.setAttribute('stroke', tokens.ink_2); shape.setAttribute('stroke-width', '1');}
+    p.append(shape); defs.append(p);
+  }
+  for (const element of handle.container.querySelectorAll<SVGGraphicsElement>('path,rect,circle')) {
+    const item = (element as unknown as {__data__?: {datum?: Options}}).__data__;
+    const datum = item?.datum;
+    const row = datum?._vw_source_row as ExecutionRow | undefined;
+    if (!row || !datum) continue;
+    const term = (datum._vw_missing ?? datum._vw_status) as keyof typeof markers;
+    const isBar = !!element.closest('.mark-rect') && !datum._vw_missing;
+    const pattern = isBar && term === 'estimated_chart_read' ? 'hatch' : markers[term]?.pattern;
+    const isLine = element.closest('.mark-line');
+    if (!isLine && ['hatch', 'dots', 'segmented'].includes(pattern) && (datum._vw_missing || element.closest('.mark-rect'))) {
+      element.setAttribute('fill', `url(#${prefix}-${pattern})`);
+      element.setAttribute('data-pattern', pattern);
+    }
+    if (term === 'source_failed') {element.setAttribute('stroke', tokens.critical); element.setAttribute('stroke-width', '1.5');}
+    if (isLine || !datum._vw_row_id) continue;
+    element.setAttribute('tabindex', '0'); element.setAttribute('role', 'button');
+    element.setAttribute('aria-label', `${datum._vw_label}: ${datum._vw_display} ${datum._vw_unit ?? ''}; ${datum._vw_description ?? ''}. Open source`);
+    element.setAttribute('data-row-id', datum._vw_row_id);
+    element.setAttribute('data-widget-id', datum._vw_widget_id);
+    element.setAttribute('data-version', String(datum._vw_version));
+    element.setAttribute('data-layer-id', datum._vw_layer);
+    element.setAttribute('data-column', datum._vw_column ?? '');
+    const open = () => {for (const listener of handle.listeners) listener({row, layerId: datum._vw_layer, column: datum._vw_column ?? null});};
+    element.addEventListener('click', open);
+    element.addEventListener('keydown', event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); open();}});
+    // A native SVG title provides exact values without a second tooltip package.
+    const title = document.createElementNS(svgNS, 'title'); title.textContent = element.getAttribute('aria-label'); element.append(title);
+    if (datum._vw_break && !breakTicks.has(String(datum._vw_x))) {
+      breakTicks.add(String(datum._vw_x));
+      // Position a flag on the existing axis; this is pixel layout, not a data transform.
+      const xScale = handle.view.scale('x');
+      const domain = xScale.domain(), index = domain.indexOf(datum._vw_x);
+      const halfBand = typeof xScale.bandwidth === 'function' ? xScale.bandwidth() / 2 : 0;
+      const here = xScale(datum._vw_x) + halfBand;
+      const x = index > 0 ? (here + xScale(domain[index - 1]) + halfBand) / 2 : here;
+      const y = handle.view.height();
+      const tick = document.createElementNS(svgNS, 'line');
+      tick.setAttribute('x1', String(x)); tick.setAttribute('x2', String(x));
+      tick.setAttribute('y1', String(y + 1)); tick.setAttribute('y2', String(y + 8));
+      tick.setAttribute('stroke', tokens.ink_2); tick.setAttribute('data-break-tick', String(datum._vw_x));
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', String(x + 4)); label.setAttribute('y', String(y + 8));
+      label.setAttribute('font-size', '10'); label.setAttribute('fill', tokens.ink_2);
+      label.textContent = 'b';
+      element.parentNode?.append(tick, label);
+    }
+    if (datum._vw_status === 'provisional') {
+      const text = document.createElementNS(svgNS, 'text');
+      const box = element.getBBox();
+      text.setAttribute('x', String(box.x + box.width + 3)); text.setAttribute('y', String(box.y - 3));
+      if (element.getAttribute('transform')) text.setAttribute('transform', element.getAttribute('transform')!);
+      text.setAttribute('font-size', '10'); text.setAttribute('fill', tokens.ink_2); text.setAttribute('pointer-events', 'none');
+      text.textContent = 'p';
+      const tick = document.createElementNS(svgNS, 'line');
+      tick.setAttribute('x1', String(box.x + box.width / 2)); tick.setAttribute('x2', String(box.x + box.width / 2));
+      tick.setAttribute('y1', String(box.y - 4)); tick.setAttribute('y2', String(box.y));
+      tick.setAttribute('stroke', tokens.ink_2); tick.setAttribute('data-provisional-tick', 'true');
+      if (element.getAttribute('transform')) tick.setAttribute('transform', element.getAttribute('transform')!);
+      element.parentNode?.append(tick, text);
+    }
+    if (datum._vw_partial && datum._vw_coverage) {
+      const label = document.createElementNS(svgNS, 'text'), box = element.getBBox();
+      label.setAttribute('x', String(box.x + box.width / 2)); label.setAttribute('y', String(box.y - 7));
+      label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '10');
+      label.setAttribute('fill', tokens.ink_2); label.setAttribute('pointer-events', 'none');
+      label.setAttribute('data-coverage-label', 'true');
+      if (element.getAttribute('transform')) label.setAttribute('transform', element.getAttribute('transform')!);
+      label.textContent = datum._vw_coverage;
+      element.parentNode?.append(label);
+    }
+  }
+}
+
+export async function render(ir: ViewIR, tables: ViewRenderTables, supplied: ViewThemeTokens, container: HTMLElement, size: ViewPixelSize): Promise<ChartHandle> {
+  const {parse, View} = await import('vega');
+  const {compile} = await import('vega-lite');
+  const tokens = {...defaultTokens, ...supplied};
+  const spec = specification(ir, tables, tokens, size);
+  const compiled = compile(spec as TopLevelSpec).spec;
+  // Each asynchronous mount owns its own node; a late cancelled render cannot
+  // clear a newer view that was mounted into the same React container.
+  const mount = document.createElement('div'); container.append(mount);
+  const view = new View(parse(compiled), {renderer: 'svg', container: mount, hover: true});
+  const handle: ChartHandle = {view, container: mount, listeners: new Set(), dispose() {view.finalize(); mount.remove(); this.listeners.clear();}};
+  try {await view.runAsync(); enhance(handle, tokens); return handle;}
+  catch (error) {handle.dispose(); throw error;}
+}
+export function highlight(handle: ChartHandle, selection: SelectionMarkKey[]) {
+  for (const mark of handle.container.querySelectorAll<SVGElement>('[data-row-id]')) {
+    const selected = selection.some(s => s.row_id === mark.dataset.rowId && s.widget_id === mark.dataset.widgetId &&
+      String(s.version) === mark.dataset.version && s.layer_id === mark.dataset.layerId && (s.column ?? '') === mark.dataset.column);
+    mark.classList.toggle('vw-selected-mark', selected);
+    mark.setAttribute('aria-pressed', String(selected));
+  }
+}
+export function on(handle: ChartHandle, _kind: 'open', callback: (draft: Draft) => void) {handle.listeners.add(callback); return () => handle.listeners.delete(callback);}
+export function dispose(handle: ChartHandle) {handle.dispose();}
