@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from helpers import Harness
+from .helpers import Harness
 
 from infra.containers.test_support import migrated_test_database
 
@@ -16,7 +16,7 @@ from infra.containers.test_support import migrated_test_database
 @pytest.fixture(scope="session")
 def database_url():
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S"}, "postgresql://postgres@127.0.0.1:55446/postgres"
+        {"DA", "DB", "DC", "T", "S", "R", "G", "J"}, "postgresql://postgres@127.0.0.1:55446/postgres"
     ) as url:
         yield url
 

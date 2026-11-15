@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 import pytest
-from helpers import annotation, content, create, followup, rescale
+from .helpers import annotation, content, create, followup, rescale
 
 from railway_engine.calculations.contracts import validator
 

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from helpers import Harness, annotation, col, create, followup, rescale
+from .helpers import Harness, annotation, col, create, followup, rescale
 from psycopg import sql
 
 from railway_engine.calculations.contracts import validator
