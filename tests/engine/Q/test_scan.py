@@ -99,12 +99,14 @@ def test_actual_tesseract_hungarian_scan(monkeypatch):
     import railway_engine.documents.tables.scan as module
     from railway_engine.documents.tables import ScanReader
 
+    import os
+    container = os.environ.get("RAIL_TEST_OCR_CONTAINER", os.environ.get("COMPOSE_PROJECT_NAME", "eng-q") + "-ocr-1")
     run = subprocess.run
     font = run(
         [
             "docker",
             "exec",
-            "eng-q-ocr-1",
+            container,
             "cat",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         ],
@@ -124,7 +126,7 @@ def test_actual_tesseract_hungarian_scan(monkeypatch):
 
     def docker_tesseract(args, **kwargs):
         assert args[0] == "tesseract"
-        return run(["docker", "exec", "-i", "eng-q-ocr-1", *args], **kwargs)
+        return run(["docker", "exec", "-i", container, *args], **kwargs)
 
     monkeypatch.setattr(module.subprocess, "run", docker_tesseract)
     storage = MemoryStorage(data)
