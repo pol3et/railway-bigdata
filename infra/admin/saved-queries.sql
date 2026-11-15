@@ -151,3 +151,8 @@ SELECT host_key, rate_per_min, burst, max_concurrent, tokens, running,
 FROM admin.v_host_budgets
 ORDER BY host_key
 LIMIT 200;
+
+-- name: 17-document-quality
+-- pgweb: title="17 Document numeric quality" host="*" user="admin_ro" mode="readonly"
+SELECT * FROM admin.v_document_numeric_quality
+ORDER BY reading_id, table_id, r, c LIMIT 200;
