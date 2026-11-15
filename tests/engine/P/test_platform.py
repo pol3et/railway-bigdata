@@ -229,7 +229,10 @@ def test_dev_records_probe_before_starting_application_services(tmp_path, monkey
 
     def docker(command, **kwargs):
         calls.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(record), stderr="")
+        prefix = ""
+        if command[-1] == "extension-probe" and "--build" in command and "--quiet-build" not in command:
+            prefix = "#1 [internal] load local bake definitions\n#1 DONE 0.0s\n"
+        return subprocess.CompletedProcess(command, 0, stdout=prefix + json.dumps(record), stderr="")
 
     monkeypatch.setattr(ops.subprocess, "run", docker)
     ops.dev()

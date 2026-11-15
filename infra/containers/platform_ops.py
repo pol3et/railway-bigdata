@@ -190,7 +190,7 @@ def dev():
     subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "120", "database"], env=env, check=True)
     evidence.parent.mkdir(parents=True, exist_ok=True)
     try:
-        probe = subprocess.run([*command, "run", "--rm", "--build", "extension-probe"],
+        probe = subprocess.run([*command, "run", "--rm", "--build", "--quiet-build", "extension-probe"],
                                env=env, check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError:
         evidence.write_text(json.dumps({"vector": "fail", "keyword_engine": "builtin", "bm25_probe": "fail"}) + "\n")
