@@ -61,8 +61,8 @@ def main():
         test_container(a.case);return
     env=dict(os.environ,RAIL_MODEL_PROFILE=a.profile if a.live else 'scripted',RAIL_POSTGRES_PORT=a.postgres_port,RAIL_WEB_PORT=a.web_port)
     if a.live:
-        required=[f'RAIL_{a.profile.upper()}_ENV_FILE','RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD','RAIL_MODEL_RATE_CARD']
-        if any(not env.get(k) for k in required): raise ValueError('Live system test requires owner file path, reviewed rate card and orchestrator caps; no calls made')
+        required=[f'RAIL_{a.profile.upper()}_ENV_FILE','RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD']
+        if any(not env.get(k) for k in required): raise ValueError('Live system test requires owner file path and orchestrator caps; no calls made')
     subprocess.run([str(ROOT/'scripts/dev'),'--lane',a.project],env=env,cwd=ROOT,check=True)
     subprocess.run([sys.executable,str(ROOT/'tests/engine/BS/browser_smoke.py'),'--out',str(a.out)],env=env,cwd=ROOT,check=True)
 

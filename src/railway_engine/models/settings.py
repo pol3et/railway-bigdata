@@ -10,6 +10,15 @@ class ModelUnavailable(RuntimeError):
     """Explicit refusal; caller can wait or offer a new task on fallback."""
 
 
+class RateBasisNotConfigured(ModelUnavailable):
+    """The selected profile has no owner-reviewed public pricing basis."""
+    code = 'RATE_BASIS_NOT_CONFIGURED'
+
+    def __init__(self, profile):
+        self.profile = profile
+        super().__init__(f'{profile} rate basis not configured')
+
+
 @dataclass
 class Settings:
     data: dict
@@ -110,8 +119,29 @@ def budget_limits_from_environment(environ=None):
     return dict(budget_scope=scope,scope_cap_micro_usd=cap,run_cap_micro_usd=run_cap)
 
 
+def rate_card_path(profile_name, environ=None):
+    """Route public defaults; an explicit override is validated by the consumer."""
+    env=os.environ if environ is None else environ
+    if profile_name not in ('hosted','course'):
+        raise ModelUnavailable('No rate card for selected profile')
+    if env.get('RAIL_MODEL_RATE_CARD'):
+        return Path(env['RAIL_MODEL_RATE_CARD']).expanduser()
+    manifest=Path(__file__).resolve().parents[3]/'config/models/rates.json'
+    try:
+        data=json.loads(manifest.read_text())
+        if data['schema_version']!=1: raise ValueError()
+        card=data['profiles'][profile_name]['rate_card']
+        if card is None: raise RateBasisNotConfigured(profile_name)
+        if not isinstance(card,str) or not card: raise ValueError()
+        path=manifest.parent/card
+        if not path.resolve().is_relative_to(manifest.parent.resolve()): raise ValueError()
+        return path
+    except (OSError,KeyError,TypeError,ValueError):
+        raise ModelUnavailable('Invalid public model rate manifest') from None
+
+
 def rate_card_from_config(path=None, *, profile=None):
-    path=Path(path) if path else Path(__file__).resolve().parents[3]/'config/models/gpt-6-luna.rate.json'
+    path=Path(path) if path else rate_card_path(profile.name if profile else 'hosted',{})
     try:
         rate=json.loads(path.read_text())
         rate.pop('verified_on')

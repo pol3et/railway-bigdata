@@ -86,3 +86,77 @@ def test_legacy_profile_entry_cannot_copy_identity_from_stale_record():
         profile_from_environment('course',environ=course_env(),record={
             'profile':'course','provider':'forged','model_id':'Qwen-test','model_revision':'copied-from-record',
             'family':'forged','outcomes':{'tool_calling':True,'named_tool_choice':True}})
+
+
+def rate_scope():
+    return dict(RAIL_MODEL_BUDGET_SCOPE='rates-test',RAIL_MODEL_SCOPE_CAP_MICRO_USD='20000',
+                RAIL_MODEL_RUN_CAP_MICRO_USD='7000')
+
+
+def test_hosted_admission_uses_manifest_without_rate_override():
+    from railway_engine.models.cli import require_live_configuration
+    profile=composition().resolve_profile({'RAIL_MODEL_PROFILE':'hosted','RAIL_HOSTED_API_KEY':'synthetic'})
+    rate=require_live_configuration(profile,rate_scope())
+    assert (rate['provider_profile'],rate['model_id'])==('hosted','gpt-6-luna')
+    assert rate['input_micro_usd_per_million']==100000
+
+
+def test_course_default_refuses_with_typed_rate_basis_reason():
+    from railway_engine.models.cli import require_live_configuration
+    with pytest.raises(ModelUnavailable) as error:
+        require_live_configuration(composition().resolve_profile(course_env()),rate_scope())
+    assert type(error.value).__name__=='RateBasisNotConfigured'
+    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
+    assert str(error.value)=='course rate basis not configured'
+
+
+def test_reviewed_course_override_allows_explicit_free_basis(tmp_path):
+    from railway_engine.models.cli import require_live_configuration
+    card=tmp_path/'reviewed-course.json'
+    card.write_text(json.dumps(dict(provider_profile='course',model_id='Qwen-test',version='reviewed-test',
+        verified_on='2026-11-16',source_note='Synthetic reviewed fixture',no_charge_basis='Test-only free endpoint',
+        input_micro_usd_per_million=0,cached_micro_usd_per_million=0,
+        cache_write_micro_usd_per_million=0,output_micro_usd_per_million=0)))
+    rate=require_live_configuration(composition().resolve_profile(course_env()),rate_scope() | {'RAIL_MODEL_RATE_CARD':str(card)})
+    assert rate['output_micro_usd_per_million']==0
+    assert 'Test-only free endpoint' in rate['source_note']
+
+
+def test_explicit_rate_override_never_falls_back_for_wrong_profile_or_model(tmp_path):
+    from railway_engine.models.cli import require_live_configuration
+    card=tmp_path/'wrong.json'
+    original=Path(__file__).resolve().parents[3]/'config/models/gpt-6-luna.rate.json'
+    for changes in ({}, {'provider_profile':'course'}):
+        card.write_text(json.dumps(json.loads(original.read_text()) | changes))
+        with pytest.raises(ModelUnavailable,match='matching reviewed'):
+            require_live_configuration(composition().resolve_profile(course_env()),rate_scope() | {'RAIL_MODEL_RATE_CARD':str(card)})
+    with pytest.raises(ModelUnavailable):
+        require_live_configuration(composition().resolve_profile(course_env()),rate_scope() | {'RAIL_MODEL_RATE_CARD':str(tmp_path/'absent')})
+
+
+def test_course_task_refuses_before_database_or_provider_access(monkeypatch):
+    import asyncio
+    from railway_engine.runtime.loop.ports import open_ports, TurnFailure
+    for key in tuple(__import__('os').environ):
+        if key.startswith('RAIL_'): monkeypatch.delenv(key)
+    for key,value in course_env().items() | rate_scope().items(): monkeypatch.setenv(key,value)
+    for key in ('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL','RAIL_MODEL_SOURCE_ID','RAIL_RAW_ROOT'):
+        monkeypatch.setenv(key,'unreachable-test-only')
+    async def task():
+        async with open_ports({},asyncio.Event(),float('inf')):
+            pytest.fail('Unpriced course task admitted')
+    with pytest.raises(TurnFailure) as error: asyncio.run(task())
+    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
+    assert 'rate basis not configured' in str(error.value)
+
+
+def test_course_live_qualification_refuses_unpriced_before_database_access(tmp_path,monkeypatch):
+    from railway_engine.models.cli import main
+    for key in tuple(__import__('os').environ):
+        if key.startswith('RAIL_'): monkeypatch.delenv(key)
+    for key,value in (course_env() | rate_scope()).items(): monkeypatch.setenv(key,value)
+    # No database URL or provider transport exists: rate refusal must precede both.
+    with pytest.raises(ModelUnavailable,match='course rate basis not configured') as error:
+        main(['qualify','--live','--profiles','course','--workspace-id','not-accessed',
+              '--agent-run-id','not-accessed','--out',str(tmp_path)])
+    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'

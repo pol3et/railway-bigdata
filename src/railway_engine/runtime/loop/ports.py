@@ -128,6 +128,15 @@ async def open_ports(context, cancel, deadline):
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
     settings=load_settings()
     profile_name=selected_profile_name()
+    if profile_name!='scripted':
+        from railway_engine.models.settings import rate_card_path, rate_card_from_config, RateBasisNotConfigured, ModelUnavailable
+        try:
+            path=rate_card_path(profile_name)
+            rate_card_from_config(path,profile=resolve_profile())
+        except RateBasisNotConfigured as exc:
+            raise TurnFailure(exc.code,str(exc)) from exc
+        except ModelUnavailable as exc:
+            raise TurnFailure('CONFIGURATION_MISSING',str(exc)) from exc
     qualification=Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
     if not qualification.is_file():
         raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
