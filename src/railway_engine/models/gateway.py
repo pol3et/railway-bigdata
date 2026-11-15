@@ -36,11 +36,11 @@ class Gateway:
         self.last_probe = None
         self.budget_limits = dict(budget_limits or {})
 
-    def _io_config(self):
+    def _io_config(self, *, deadline, cancel):
         from .bounded_io import connection_config
         from railway_engine.runtime.loop.host import ModelStorage
         return dict(ledger=self.ledger.connection,storage=dict(root=str(self.storage.root),
-            marker=str(self.storage.marker),connection=connection_config(self.storage.db),
+            marker=str(self.storage.marker),connection=connection_config(self.storage.db,deadline=deadline,cancel=cancel),
             model=isinstance(self.storage,ModelStorage)))
 
     def _store(self, value, ref, *, deadline, cancel, _io=None):
@@ -51,7 +51,7 @@ class Gateway:
             'run_id':ref.get('run_id'),'media_type':'application/json'})
         if _io is not None:
             return _io.call('store',payload)
-        with BoundedIO('model',self._io_config(),deadline=deadline,cancel=cancel) as io:
+        with BoundedIO('model',self._io_config(deadline=deadline,cancel=cancel),deadline=deadline,cancel=cancel) as io:
             return io.call('store',payload)
 
     def install_qualification(self, record, run_ref, *, deadline=None, cancel=None):
@@ -109,7 +109,7 @@ class Gateway:
                 raise ModelUnavailable('Image token upper bound unverified')
             image_bound *= len(images)
         from .bounded_io import BoundedIO
-        with BoundedIO('model',self._io_config(),**bounds) as io:
+        with BoundedIO('model',self._io_config(deadline=deadline,cancel=cancel),**bounds) as io:
             io.call('lock_enter',{'identity':identity})
             if not self.profile.capability_record_sha:
                 self.profile.capability_record_sha = self._store({

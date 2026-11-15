@@ -35,10 +35,48 @@ def watch_parent(channel):
     threading.Thread(target=watch, daemon=True).start()
 
 
-def connection_config(db):
-    """In-memory settings, including the effective SET ROLE used by the host."""
-    return {'connection': db.info.get_parameters(),
-            'role': db.execute('SELECT current_user').fetchone()[0]}
+def connection_config(db, *, deadline=None, cancel=None):
+    """Copy settings and effective role without an unbounded parent-side query."""
+    from .ledger import remaining
+    from psycopg.pq import ExecStatus
+    deadline=time.monotonic()+45 if deadline is None else deadline
+    remaining(deadline,cancel)
+    settings=db.info.get_parameters()
+    # get_parameters() deliberately omits the host-supplied password. Copy it
+    # only in memory into private IPC; never resolve a password file.
+    if db.info.password:
+        settings['password']=db.info.password
+    settings['passfile']='/nonexistent/railway-no-password-file'
+    while not db.lock.acquire(timeout=.01):
+        remaining(deadline,cancel)
+    try:
+        pg=db.pgconn
+        pg.send_query(b'SELECT current_user')
+        while pg.flush():
+            remaining(deadline,cancel)
+            select.select([], [pg.socket], [], .01)
+        role=None
+        while True:
+            remaining(deadline,cancel)
+            pg.consume_input()
+            if pg.is_busy():
+                select.select([pg.socket], [], [], .01)
+                continue
+            result=pg.get_result()
+            if result is None:
+                break
+            if result.status != ExecStatus.TUPLES_OK:
+                raise RuntimeError('Cannot obtain effective database role')
+            role=result.get_value(0,0).decode()
+        if role is None:
+            raise RuntimeError('Cannot obtain effective database role')
+        return {'connection':settings,'role':role}
+    except BaseException:
+        # An interrupted protocol exchange cannot be safely reused.
+        db.close()
+        raise
+    finally:
+        db.lock.release()
 
 
 def connect(config, deadline):

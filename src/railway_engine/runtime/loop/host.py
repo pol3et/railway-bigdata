@@ -30,10 +30,10 @@ def request(context, question, client_request_id):
     return message
 
 
-def store_for(db, context):
+def store_for(db, context, *, deadline=None, cancel=None):
     from railway_engine.api.stream.store import Store
     from railway_engine.models.bounded_io import connection_config
-    config=connection_config(db)
+    config=connection_config(db,deadline=deadline,cancel=cancel)
     return Store(config,config,context['workspace_id'],context['user_id'])
 
 
@@ -56,7 +56,7 @@ async def ask(db, context, question, client_request_id, *, entry=None, cancel=No
     deadline=time.monotonic()+seconds
     message=request(context,question,client_request_id)
     cancel=cancel or asyncio.Event()
-    store=store_for(db,context)
+    store=store_for(db,context,deadline=deadline,cancel=cancel)
     with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=cancel) as io:
         await call(io,'reconcile')
         admission=await call(io,'admit',request=message)

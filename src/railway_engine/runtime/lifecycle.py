@@ -25,6 +25,12 @@ async def call(io, operation, **payload):
         raise
 
 
+async def maintenance(store, operation, *, deadline=None, **payload):
+    deadline=time.monotonic()+45 if deadline is None else deadline
+    with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=None) as io:
+        return await call(io,operation,**payload)
+
+
 async def produce(store, runtime, admission, cancel, *, _io=None, _deadline=None, _fault=None):
     a = admission
     run, ctx, widgets = a['run_id'], a['context'], []
@@ -34,7 +40,11 @@ async def produce(store, runtime, admission, cancel, *, _io=None, _deadline=None
     async def heartbeat():
         while True:
             await asyncio.sleep(3)
-            if not await call(io, 'heartbeat', c=ctx, token=a['lease_token']):
+            try:
+                alive=await call(io, 'heartbeat', c=ctx, token=a['lease_token'])
+            except Exception:
+                alive=False
+            if not alive:
                 cancel.set()
                 return
     beat = asyncio.create_task(heartbeat())

@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 import json
 import logging
 import os
-import traceback
 import time
 from uuid import UUID
 import psycopg
@@ -27,7 +26,7 @@ def validate_request(body):
     return body
 
 
-from railway_engine.runtime.lifecycle import terminal, produce
+from railway_engine.runtime.lifecycle import terminal, produce, maintenance
 
 class Supervisor:
     def __init__(self,store,runtime): self.store,self.runtime=store,runtime; self.tasks={}; self.signals={}; self.faulted=False
@@ -59,12 +58,12 @@ def create_app(store, runtime=None, origin=None):
     supervisor=Supervisor(store,runtime)
     async def reconcile():
         while True:
-            try: await asyncio.to_thread(store.reconcile)
-            except psycopg.Error: logging.getLogger(__name__).error('Lease reconciliation unavailable')
+            try: await maintenance(store,'reconcile')
+            except (psycopg.Error,RuntimeError,TimeoutError): logging.getLogger(__name__).error('Lease reconciliation unavailable')
             await asyncio.sleep(1)
     @asynccontextmanager
     async def lifespan(app):
-        await asyncio.to_thread(store.reconcile)
+        await maintenance(store,'reconcile')
         task=asyncio.create_task(reconcile())
         yield
         task.cancel(); await asyncio.gather(task,return_exceptions=True); await supervisor.shutdown()
@@ -111,7 +110,7 @@ def create_app(store, runtime=None, origin=None):
     async def chat(request:Request):
         req=validate_request(await body(request))
         supervisor.runtime=runtime or select_runtime(os.environ.get('RAIL_RUNTIME','engine'))
-        a=await asyncio.to_thread(store.admit,req)
+        a=await maintenance(store,'admit',deadline=time.monotonic()+45,request=req)
         supervisor.start(a)
         return response(a['run_id'])
     @app.get('/api/runs/{run}/events')

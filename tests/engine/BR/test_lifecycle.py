@@ -93,3 +93,23 @@ def test_setup_failure_preserves_unknown_spend(monkeypatch):
     events=asyncio.run(run())
     assert events[-1]['data']['spend_micros'] is None
     assert events[-1]['data']['budget']=='reserved'
+
+
+def test_heartbeat_error_cancels_runtime(db,ctx,monkeypatch):
+    from railway_engine.runtime import lifecycle
+    ctx=fresh_context(db,ctx)
+    s=host.store_for(db,ctx)
+    a=s.admit(host.request(ctx,'Compare passengers',str(uuid4())))
+    original=lifecycle.call
+    async def failing_heartbeat(io,operation,**payload):
+        if operation=='heartbeat':raise RuntimeError('Synthetic heartbeat outage')
+        return await original(io,operation,**payload)
+    monkeypatch.setattr(lifecycle,'call',failing_heartbeat)
+    observed=[]
+    async def runtime(*args,cancel,**kwargs):
+        try:await asyncio.wait_for(cancel.wait(),4)
+        except TimeoutError:pass
+        observed.append(cancel.is_set())
+        yield terminal(a['run_id'],'cancelled','CANCELLED')
+    asyncio.run(lifecycle.produce(s,runtime,a,asyncio.Event()))
+    assert observed==[True]
