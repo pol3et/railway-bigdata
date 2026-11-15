@@ -1,0 +1,80 @@
+[
+  {
+    "processor_key": "doc.parse@1",
+    "owner_role": "doc_writer",
+    "lane": "doc",
+    "queue_key": "documents",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "handler_error",
+      "lease_expired",
+      "timeout",
+      "structural_page_timeout"
+    ],
+    "backoff": {
+      "initial_s": 2,
+      "maximum_s": 60,
+      "multiplier": "2",
+      "honor_retry_after": false
+    },
+    "timeout_s": 1200,
+    "heartbeat_s": 10,
+    "idempotency_template": "doc:{artifact_sha256}:document-structure-1:{pages}:{language_hint}:{doc_type_hint}:{retention}:{display}:{rights_case}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.parse.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.parse.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [],
+    "continuations": [
+      "doc.embed@1",
+      "doc.claim_extract@1"
+    ],
+    "handler": "railway_engine.documents.parse.jobs:parse_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/E/test_publication.py::test_repeated_parse_no_second_effect",
+      "killed_at_publication": "tests/engine/E/test_publication.py::test_killed_publication"
+    }
+  },
+  {
+    "processor_key": "doc.parse_on_request@1",
+    "owner_role": "doc_writer",
+    "lane": "doc",
+    "queue_key": "documents-express",
+    "priority_class": "interactive",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "handler_error",
+      "lease_expired",
+      "timeout",
+      "structural_page_timeout"
+    ],
+    "backoff": {
+      "initial_s": 2,
+      "maximum_s": 60,
+      "multiplier": "2",
+      "honor_retry_after": false
+    },
+    "timeout_s": 1200,
+    "heartbeat_s": 10,
+    "idempotency_template": "doc:{artifact_sha256}:document-structure-1:{pages}:{language_hint}:{doc_type_hint}:{retention}:{display}:{rights_case}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.parse_on_request.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.parse_on_request.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [],
+    "continuations": [
+      "doc.embed@1",
+      "doc.claim_extract@1"
+    ],
+    "handler": "railway_engine.documents.parse.jobs:parse_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/E/test_publication.py::test_repeated_parse_no_second_effect",
+      "killed_at_publication": "tests/engine/E/test_publication.py::test_killed_publication"
+    }
+  }
+]
