@@ -1,0 +1,87 @@
+import type { WorkspaceServices } from '../board/WorkspaceProvider';
+import type { ShellPart, UserMessage, WidgetPart, LayoutItem } from '../board/types';
+import type { Selection, SelectionMarkKey } from '../generated/contracts';
+import { appendItem } from '../board/layout';
+import { createRendererHost } from '../widgets/host';
+import { readStream } from './transport';
+import type { Display, Inspection, Segment, Snapshot } from './types';
+
+async function json(url:string, payload?:unknown){
+  const response=await fetch(url,payload===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  if(!response.ok)throw new Error(`Request failed (${response.status})`);
+  return response.json();
+}
+export function createServices(inspect:(data:Inspection)=>void):WorkspaceServices{
+  const reports=new Map<string,Snapshot>();
+  const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
+  const sourceRuns=new Map<string,string>();
+  const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
+  const selections=new Map<string,Selection>();
+  async function open(ids:string[],run:string,calculation?:unknown){
+    const values=await Promise.all(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`)));
+    inspect({captures:values.flatMap(v=>v.captures),calculation});
+  }
+  function remember(part:ShellPart,run:string){
+    if(part.type==='data-source')sourceRuns.set(part.data.evidenceId,run);
+    if(part.type==='data-widget')widgets.set(part.data.widgetId,{widget:part.data,run});
+  }
+  async function submit(reportId:string,text:string,selected:Selection[]=[]){
+    const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
+    const message={id:crypto.randomUUID(),text};
+    const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
+      conversation_id:report.conversation_id,report_id:reportId,client_request_id:crypto.randomUUID(),message,selection:selected,answer_to:null})});
+    if(!response.ok)throw new Error('Question unavailable');
+    const run=response.headers.get('x-run-id');if(!run)throw new Error('Missing run');
+    await response.body?.cancel();
+    report.active_run_ids.push(run);report.cursors[run]=0;
+    const user={...message,run_id:run};report.user_messages.push(user);
+    sinks.get(reportId)?.user({...message,runId:run});sinks.get(reportId)?.start(run);
+  }
+  function mark(mark:SelectionMarkKey){
+    const hit=widgets.get(mark.widget_id);
+    if(!hit||hit.widget.version!==mark.version)return;
+    const row=Object.values(hit.widget.renderTables).flat().find(r=>r.row_id===mark.row_id);
+    if(row?.evidence_ids.length)void open(row.evidence_ids,hit.run);
+  }
+  return {
+    readOnly:true,
+    rendererHost:createRendererHost({onSelect:selection=>selections.set(selection.widget_id,selection),onOpenMark:mark}),
+    layoutRepository:{async load(reportId){let layout:LayoutItem[]=[];for(const p of reports.get(reportId)?.parts??[]){if(p.part.type==='data-widget'){const widget=p.part.data;if(!layout.some(i=>i.item_id===widget.widgetId))layout.push(appendItem(layout,widget));}}return layout;},async save(){throw new Error('Layout editing is not in this version');}},
+    async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
+      for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
+      return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
+    async startReport(question){const boot=await json('/api/conversations',{client_request_id:crypto.randomUUID(),title:question.slice(0,120)});
+      reports.set(boot.report_id,{title:question,conversation_id:boot.conversation_id,user_messages:[],parts:[],cursors:{},active_run_ids:[]});
+      await submit(boot.report_id,question);return boot.report_id;},
+    subscribe(reportId,receive,receiveUserMessage){
+      const report=reports.get(reportId)!;const controller=new AbortController();const following=new Set<string>();
+      async function follow(run:string){
+        if(following.has(run))return;following.add(run);
+        let ended=false;
+        while(!controller.signal.aborted&&!ended){
+          try{
+            const response=await fetch(`/api/runs/${run}/events?after_seq=${report.cursors[run]??0}`,{signal:controller.signal});
+            await readStream(response,report.cursors[run]??0,async(part,seq)=>{
+              if(part.type==='data-answer')displays.set(run,await json(`/api/runs/${run}/display`));
+              remember(part,run);receive({...part,seq},run);
+              if(part.type==='data-run')ended=true;
+            },seq=>{report.cursors[run]=seq;});
+          }catch{if(!controller.signal.aborted)await new Promise(r=>setTimeout(r,500));}
+        }
+      }
+      sinks.set(reportId,{part:receive,user:receiveUserMessage,start:run=>void follow(run)});
+      report.active_run_ids.forEach(run=>void follow(run));
+      return ()=>{controller.abort();sinks.delete(reportId);};
+    },
+    async onSend(req){const selected=req.selection.map(s=>{
+      const hit=widgets.get(s.widgetId);if(!hit||hit.widget.version!==s.version)throw new Error('Stale selection');
+      const selection=selections.get(s.widgetId);
+      return selection??{kind:'widget' as const,widget_id:s.widgetId,version:s.version,render_hash:String(hit.widget.renderTables.main[0]?.values._vw_render_hash ?? ''),row_ids:[],keys:{},column:null,range:null,passage_id:null,char_span:null};
+    });await submit(req.reportId,req.text,selected);},
+    displayFor:run=>displays.get(run),
+    onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
+    onBoundValue:(segment,run)=>{if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);},
+    async onStop(run){await json(`/api/runs/${run}/cancel`,{});},
+    async onRetry(run,reportId){const previous=reports.get(reportId)?.user_messages.find(m=>m.run_id===run);if(previous)await submit(reportId,previous.text);},
+  };
+}
