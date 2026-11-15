@@ -9,15 +9,13 @@ SELECT e.id,'test.fixture@1','1',repeat('a',64),'primary',r.id,'running','initia
 FROM core.edition e CROSS JOIN ops.run r;
 INSERT INTO core.record(kind,lineage_key,reading_id,known_from,known_from_basis,recorded_at,state)
 SELECT 'entity','fixture:entity',id,'2026-11-15Z','import_time','2026-11-16Z','present' FROM core.reading;
--- PostgreSQL forbids a temporary table's FK into permanent tables. This
--- transactional stand-in represents DB's typed table and is rolled back.
-CREATE TABLE da_test_migration.typed_entity(id uuid PRIMARY KEY, kind text NOT NULL CHECK(kind='entity'),
-    FOREIGN KEY(id,kind) REFERENCES core.record(id,kind) ON DELETE RESTRICT ON UPDATE RESTRICT);
-INSERT INTO da_test_migration.typed_entity SELECT id,kind FROM core.record;
-SELECT pg_temp.expect_error($q$INSERT INTO da_test_migration.typed_entity SELECT id,'entity' FROM core.record$q$, '23505');
+-- Use DB's real typed table and its composite envelope foreign key.
+INSERT INTO entity.entity(id,kind,entity_type) SELECT id,kind,'project' FROM core.record;
+SELECT pg_temp.expect_error($q$INSERT INTO entity.entity(id,kind,entity_type)
+    SELECT id,'entity','project' FROM core.record$q$, '23505');
 INSERT INTO core.record(kind,lineage_key,reading_id,known_from,known_from_basis,recorded_at,state)
 SELECT 'statement','fixture:statement',id,'2026-11-15Z','import_time','2026-11-16Z','present' FROM core.reading;
-SELECT pg_temp.expect_error($q$INSERT INTO da_test_migration.typed_entity SELECT id,'entity'
+SELECT pg_temp.expect_error($q$INSERT INTO entity.entity(id,kind,entity_type) SELECT id,'entity','project'
     FROM core.record WHERE kind='statement'$q$, '23503');
 SELECT pg_temp.expect_error($q$INSERT INTO core.record(kind,lineage_key,reading_id,known_from,
     known_from_basis,recorded_at,state) SELECT 'invented','bad',id,now(),'captured',now(),'present'

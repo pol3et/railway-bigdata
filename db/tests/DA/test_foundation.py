@@ -1,24 +1,22 @@
-"""Execute DA SQL contracts against a disposable Compose Postgres database.
+"""DA SQL contracts through C's manifest and P's real migration runner."""
 
-Run: .venv/bin/python -m pytest -q db/tests/DA
-Start/stop: docker compose -p eng-da -f db/tests/DA/compose.yaml up -d --wait
-           docker compose -p eng-da -f db/tests/DA/compose.yaml down -v
-Only the explicitly listed prefix is applied. The runner/version table here is
-a test stand-in, not a second production migration runner.
-"""
-
-import hashlib
-import json
+import os
 import subprocess
 import uuid
 from pathlib import Path
 
+import psycopg
+from psycopg.conninfo import make_conninfo
 import pytest
+
+from infra.containers.platform_ops import migrate
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-COMPOSE = ["docker", "compose", "-p", "eng-da", "-f", str(HERE / "compose.yaml")]
-PREFIX = json.loads((HERE / "manifest-prefix.json").read_text())["migrations"]
+COMPOSE = ["docker", "compose", "--env-file", os.devnull, "-p",
+           os.environ.get("COMPOSE_PROJECT_NAME", "eng-int"), "-f",
+           str(ROOT / "infra/containers/compose.test.yaml")]
+BASE_URL = os.environ.get("RAIL_TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:55430/postgres")
 
 
 def command(*args, input=None):
@@ -31,31 +29,13 @@ def command(*args, input=None):
 
 
 def sql(database, statement):
-    return command("psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres",
-                   "-d", database, input=statement)
+    with psycopg.connect(make_conninfo(BASE_URL, dbname=database), autocommit=True) as conn:
+        cur = conn.execute(statement)
+        return "\n".join("|".join(str(value) for value in row) for row in cur.fetchall()) if cur.description else ""
 
 
-def apply_prefix(database):
-    sql(database, """
-        CREATE SCHEMA IF NOT EXISTS da_test_migration;
-        CREATE TABLE IF NOT EXISTS da_test_migration.version (
-            name text PRIMARY KEY, digest text NOT NULL,
-            applied_at timestamptz NOT NULL DEFAULT now()
-        );
-    """)
-    for name in PREFIX:
-        path = ROOT / "db" / "migrations" / name
-        assert path.is_file(), f"Missing foundation migration: {name}"
-        content = path.read_text()
-        digest = hashlib.sha256(content.encode()).hexdigest()
-        old = sql(database, f"SELECT digest FROM da_test_migration.version WHERE name='{name}'")
-        if old:
-            assert old == digest, f"Previously applied migration changed: {name}"
-            continue
-        sql(database, "BEGIN;\n" + content + f"""
-            INSERT INTO da_test_migration.version(name,digest) VALUES ('{name}','{digest}');
-            COMMIT;
-        """)
+def apply_prefix(database, owners=frozenset({"DA"})):
+    migrate(ROOT, make_conninfo(BASE_URL, dbname=database), owners=owners)
 
 
 @pytest.fixture
@@ -100,10 +80,11 @@ def test_empty_database_migrates(empty_database):
     before = snapshot(empty_database)
     apply_prefix(empty_database)
     assert snapshot(empty_database) == before
-    assert sql(empty_database, "SELECT count(*) FROM da_test_migration.version") == "7"
+    assert sql(empty_database, "SELECT count(*) FROM rail_migrations.applied") == "7"
 
 
 def test_foundation_keys_and_checks(database):
+    apply_prefix(database, owners={"DA", "DB"})
     contract(database, "test_foundation_keys_and_checks")
 
 

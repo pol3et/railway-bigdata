@@ -2,17 +2,16 @@
 
 These tests execute migrations and SQL assertions against a disposable PostgreSQL
 18 database with vector support. All inserted source/model data is synthetic.
-No collector or model call runs. The test Compose file publishes no host port;
-`psql` connects over the container's local socket.
-
-From the worktree root:
+No collector or model call runs. Use the shared disposable Compose server and
+set `RAIL_TEST_DATABASE_URL` (loopback port 55430 by default). `pg_dump` runs inside
+that container; set `COMPOSE_PROJECT_NAME` if using another project.
 
 ```sh
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python pytest
-docker compose -p eng-da -f db/tests/DA/compose.yaml up -d --wait
-.venv/bin/python -m pytest -q -s db/tests/DA
-docker compose -p eng-da -f db/tests/DA/compose.yaml down -v
+uv sync --frozen
+docker compose --env-file /dev/null -p eng-int -f infra/containers/compose.test.yaml up -d --wait
+RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres ./scripts/check DA
+# After all integration checks:
+docker compose --env-file /dev/null -p eng-int -f infra/containers/compose.test.yaml down -v
 ```
 
 The six named acceptance tests plus queue-attribution and preference regressions
@@ -23,12 +22,10 @@ test database is dropped, including on failure. Always run Compose cleanup.
 
 ## Integration notes
 
-- `manifest-prefix.json` and `apply_prefix()` are local stand-ins for C's manifest
-  and P's migration runner. Replace their orchestration with the merged runner at
-  integration; do not install this test version table into production. Each
-  migration must execute atomically with its version entry, in manifest order.
-- SQL tests use `da_test_migration.typed_entity` as a transactional stand-in for
-  DB's typed-record foreign key. Remove it when testing the merged typed tables.
+- `apply_prefix()` delegates to P's `migrate(..., owners={"DA"})`, which reads
+  C's manifest and records checksums in `rail_migrations.applied`. The typed-key
+  test additionally applies DB through the same runner and uses `entity.entity`.
+  No migration/version or typed-table stand-in remains.
 - Extension and role bootstrap requires a deployment connection able to install
   extensions and create roles. Subsequent DDL explicitly uses `data_owner`.
   Runtime privileges remain denied until S's `0019_grants.sql`; this includes
