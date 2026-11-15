@@ -4,6 +4,21 @@ import pytest
 from uuid import uuid4
 
 
+@pytest.mark.parametrize('role,allowed', [
+    ('acq_writer', True), ('doc_writer', True), ('job_runner', False),
+    ('admin_ro', False), ('rail_result_writer', False),
+])
+def test_json_publication_has_only_canonical_writer_authority(migrated_database, role, allowed):
+    with psycopg.connect(**dict(migrated_database, autocommit=True)) as audit:
+        assert audit.execute(
+            "SELECT has_function_privilege(%s,'core.publish_reading_json(uuid,json)','EXECUTE')", (role,)
+        ).fetchone()[0] is allowed
+    with psycopg.connect(**dict(migrated_database, user=role, autocommit=True)) as db:
+        if not allowed:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                db.execute("SELECT core.publish_reading_json(NULL,'{}'::json)")
+
+
 def test_acquisition_can_register_sources_and_read_publication_dependencies(migrated_database):
     options = dict(migrated_database, user='acq_writer', autocommit=True)
     with psycopg.connect(**options) as db:
