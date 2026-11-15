@@ -1,0 +1,10 @@
+{
+  "text": "café",
+  "passage_id": "00000000-0000-4000-8000-000000000001",
+  "start": 20,
+  "end": 25,
+  "offset_unit": "unicode_code_point",
+  "evidence_ids": [
+    "00000000-0000-4000-8000-000000000002"
+  ]
+}

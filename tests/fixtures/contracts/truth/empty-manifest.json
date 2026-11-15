@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "source_asof": "2026-01-01T00:00:00Z",
+  "system_asof": "2026-01-01T00:00:00Z",
+  "catalogue": {
+    "metrics": [],
+    "bindings": [],
+    "semantics": [],
+    "policies": [],
+    "rules": [],
+    "terms": [],
+    "series": []
+  },
+  "readings": [],
+  "captures": [],
+  "decisions": [],
+  "representations": {
+    "records": [],
+    "evidence": [],
+    "documents": [],
+    "passages": [],
+    "pages": [],
+    "tables": [],
+    "cells": [],
+    "chunks": [],
+    "chunk_passages": [],
+    "embeddings": []
+  },
+  "selected_results": []
+}
