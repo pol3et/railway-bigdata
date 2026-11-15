@@ -118,3 +118,41 @@ def test_component_cli_queues_manifest(published, database, config, tmp_path):
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["documents"][0]["queued"]["run_id"]
+
+
+def test_killed_job_publication_retries(published, database, db, embedder, config):
+    import psycopg
+
+    from railway_engine.documents.search import SearchService
+    from railway_engine.documents.search.jobs import IndexJob
+    from railway_engine.jobs.worker import HandlerContext
+
+    jobs, context, submitted, claim, payload = claimed(
+        database, published[0]["parse_run_id"], config
+    )
+    service = SearchService(db, embedder=embedder)
+    prepared = service.prepare_index(payload["reading_id"], config)
+    with pytest.raises(psycopg.Error), jobs.publication(claim) as connection:
+        service.publish_index(prepared, connection=connection, writer_role="doc_writer")
+        db.execute("SELECT pg_terminate_backend(%s)", (connection.info.backend_pid,))
+        db.commit()
+        connection.execute("SELECT 1")
+    assert db.execute("SELECT count(*) FROM doc.chunk").fetchone()[0] == 0
+    db.execute(
+        "UPDATE ops.run SET lease_expires_at=clock_timestamp()-interval '1 minute' WHERE id=%s",
+        (submitted["run_id"],),
+    )
+    db.commit()
+    jobs.reap()
+    db.execute(
+        "UPDATE ops.run SET run_after=clock_timestamp()-interval '1 minute' WHERE id=%s",
+        (submitted["run_id"],),
+    )
+    db.commit()
+    retried = jobs.claim("F-retry", lanes=["embed"], queue_keys=["embeddings"])
+    assert retried
+    result = IndexJob(service, writer_role="doc_writer").run(
+        HandlerContext(jobs, retried), payload
+    )
+    assert result["counters"]["chunks"]
+    assert jobs.wait(submitted["run_id"], 0, context=context)["status"] == "succeeded"

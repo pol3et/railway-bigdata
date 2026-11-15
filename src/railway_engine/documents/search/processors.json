@@ -22,7 +22,7 @@
     "handler": "railway_engine.documents.search.jobs:embed_job",
     "test_ref": {
       "duplicate_effect": "tests/engine/F/test_jobs.py::test_job_publication_duplicate",
-      "killed_at_publication": "tests/engine/F/test_database.py::test_killed_publication"
+      "killed_at_publication": "tests/engine/F/test_jobs.py::test_killed_job_publication_retries"
     }
   }
 ]

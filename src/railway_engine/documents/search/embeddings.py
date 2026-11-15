@@ -63,8 +63,18 @@ class LocalEmbedder:
                 trust_remote_code=False,
                 revision=REVISION,
             )
+        texts = list(texts)
+        limit = min(8192, self._encoder.max_seq_length)
+        for text in texts:
+            ids = self._encoder.tokenizer(
+                text, truncation=False, add_special_tokens=True
+            )["input_ids"]
+            if len(ids) > limit:
+                raise ValueError(
+                    "embedding token limit exceeded; text retained for keyword search"
+                )
         values = self._encoder.encode(
-            list(texts),
+            texts,
             batch_size=4,
             show_progress_bar=False,
             normalize_embeddings=True,

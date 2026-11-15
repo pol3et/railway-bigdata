@@ -11,6 +11,7 @@ import unicodedata
 from datetime import date
 from uuid import UUID
 
+from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 
 from railway_engine.db.time import CanonicalWriter
@@ -159,6 +160,11 @@ class SearchService:
 
     def publish_index(self, prepared, *, connection=None, writer_role=None):
         writer = connection or self.connection
+        if (
+            writer.autocommit
+            and writer.info.transaction_status == TransactionStatus.IDLE
+        ):
+            raise ValueError("search publication requires an explicit transaction")
         reading = prepared["reading_id"]
         # Serialize all revisions for a reading, so shared chunks appear once.
         writer.execute(
@@ -234,6 +240,7 @@ class SearchService:
             "d.display <> 'link_only'",
             "d.retention <> 'metadata_only'",
             "c.reading_id=ANY(%s::uuid[])",
+            "EXISTS (SELECT FROM admin.v_storage s WHERE s.sha256=d.artifact_sha AND s.state='present')",
         ]
         params = [self._active_readings()]
         for key, value in (("document_id", document_id), ("project_id", project_id)):
@@ -262,13 +269,14 @@ class SearchService:
             conditions.append("c.language=%s")
             params.append(language)
         if doc_type is not None:
+            if doc_type in {"annual_report", "plan", "announcement"}:
+                raise SearchError(
+                    "DOCUMENT_TYPE_UNAVAILABLE: stored metadata does not distinguish this type"
+                )
             kinds = {
                 "audit_report": "audit_report",
-                "annual_report": "report",
-                "announcement": "web_page",
                 "news": "news_article",
                 "procurement_notice": "procurement_notice",
-                "plan": "report",
                 "other": "transcription",
             }
             if doc_type not in kinds:
@@ -394,9 +402,11 @@ class SearchService:
         return self._rows(
             """SELECT p.*,pg.width_pt,pg.height_pt,pg.status AS page_status,
             d.title,d.issuer_label,lower(d.issued_period) AS issued_date,
-            e.selector,d.display AS document_display,d.retention AS document_retention
+            e.selector,d.display AS document_display,d.retention AS document_retention,
+            s.state AS source_state
             FROM doc.passage p JOIN doc.document d ON d.id=p.document_id
             JOIN raw.evidence e ON e.id=p.evidence_id
+            JOIN admin.v_storage s ON s.sha256=d.artifact_sha
             LEFT JOIN doc.page pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)
             WHERE p.id=ANY(%s::uuid[]) AND p.reading_id=ANY(%s::uuid[])""",
             (ids, self._active_readings()),
@@ -456,6 +466,8 @@ class SearchService:
         if not rows:
             raise SearchError("PASSAGE_NOT_FOUND")
         p = rows[0]
+        if p["source_state"] != "present":
+            raise SearchError("DOCUMENT_NOT_STORED")
         if (
             p["document_display"] == "link_only"
             or p["document_retention"] == "metadata_only"

@@ -178,3 +178,147 @@ def test_real_readonly_and_writer_roles(published, db, database, embedder, confi
         assert service.read_passage(answer["hits"][0]["passage_id"])["text"]
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             reader.execute("DELETE FROM doc.chunk")
+
+
+def test_removed_source_not_served(indexed, publication):
+    from railway_engine.documents.search import SearchError
+
+    service, _, _ = indexed
+    first = service.search_passages("railway")["hits"][0]
+    _, _, _, _, context, storage = publication
+    removed = storage.cleanup(
+        {
+            "retention_class": "original",
+            "dry_run": False,
+            "force": True,
+            "reason": "Synthetic F removal regression",
+            "actor_context": context["context"],
+        }
+    )
+    assert removed["removed"] and not removed["failures"]
+    with pytest.raises(SearchError, match="DOCUMENT_NOT_STORED"):
+        service.read_passage(first["passage_id"])
+    assert not service.search_passages("railway")["hits"]
+
+
+def test_autocommit_publication_requires_transaction(
+    published, database, embedder, config
+):
+    from railway_engine.documents.search import SearchService
+
+    with psycopg.connect(database, autocommit=True) as connection:
+        service = SearchService(connection, embedder=embedder)
+        with pytest.raises(ValueError, match="transaction"):
+            service.index_reading(published[0]["parse_run_id"], config)
+        assert connection.execute("SELECT count(*) FROM doc.chunk").fetchone()[0] == 0
+        with connection.transaction():
+            assert service.index_reading(published[0]["parse_run_id"], config)["chunks"]
+
+
+def test_concurrent_index_one_effect(published, database, embedder, config):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from railway_engine.documents.search import SearchService
+
+    barrier = Barrier(2)
+
+    def run():
+        with psycopg.connect(database) as connection:
+            service = SearchService(connection, embedder=embedder)
+            prepared = service.prepare_index(published[0]["parse_run_id"], config)
+            barrier.wait(timeout=10)
+            return service.publish_index(prepared)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a, b = list(pool.map(lambda _: run(), range(2)))
+    assert a == b and a["chunks"]
+    with psycopg.connect(database) as connection:
+        assert (
+            connection.execute("SELECT count(*) FROM doc.chunk").fetchone()[0]
+            == a["chunks"]
+        )
+
+
+def test_ambiguous_document_types_are_explicit(indexed):
+    from railway_engine.documents.search import SearchError
+
+    service, _, _ = indexed
+    for kind in ("annual_report", "plan", "announcement"):
+        with pytest.raises(SearchError, match="DOCUMENT_TYPE_UNAVAILABLE"):
+            service.search_passages("railway", doc_type=kind)
+
+
+def test_project_requires_accepted_about_link(indexed, published, db):
+    from psycopg.types.json import Jsonb
+
+    from railway_engine.db.time import CanonicalWriter
+
+    service, _reading, _ = indexed
+    hit = service.search_passages("project cost")["hits"][0]
+    project, claim, assertion = [str(uuid4()) for _ in range(3)]
+    writer = CanonicalWriter(db)
+    fact_reading = writer.start_reading(
+        published[2]["edition_id"],
+        "doc.parse_on_request@1",
+        "test-facts",
+        "c" * 64,
+        role="primary",
+    )
+
+    def record(rid, kind, data):
+        return {
+            "id": rid,
+            "kind": kind,
+            "lineage_key": rid,
+            "evidence_id": hit["evidence_id"],
+            "data": data,
+        }
+
+    # N owns real claim publication. This synthetic T publication uses the
+    # registered alternate parse key to keep the document reading current.
+    writer.publish_reading(
+        fact_reading,
+        {
+            "records": [
+                record(project, "entity", {"entity_type": "project"}),
+                record(
+                    claim,
+                    "claim",
+                    {
+                        "passage_id": hit["passage_id"],
+                        "modality": "assertion",
+                        "polarity": "neutral",
+                        "quote_exact": hit["snippet"],
+                        "quote_verified": True,
+                    },
+                ),
+                record(
+                    assertion,
+                    "assertion",
+                    {
+                        "subject_id": claim,
+                        "object_id": project,
+                        "predicate": "about",
+                        "basis": "inferred",
+                        "method": "synthetic F fixture",
+                    },
+                ),
+            ]
+        },
+    )
+    assert not service.search_passages("project cost", project_id=project)["hits"]
+    item = db.execute(
+        "INSERT INTO review.item(kind,subject_record_id,payload,payload_sha256,origin) VALUES ('match.passage_about_project',%s,%s,%s,'owner') RETURNING id",
+        (assertion, Jsonb({"kind": "pairs", "data": {}}), "d" * 64),
+    ).fetchone()[0]
+    decision = db.execute(
+        "INSERT INTO review.decision(item_id,basis,label,decided_by_user_id) VALUES (%s,'human','about',(SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1)) RETURNING id",
+        (item,),
+    ).fetchone()[0]
+    assert service.search_passages("project cost", project_id=project)["hits"]
+    db.execute(
+        "INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,reverses_decision_id) VALUES (%s,'reversal','not_about',(SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1),%s)",
+        (item, decision),
+    )
+    assert not service.search_passages("project cost", project_id=project)["hits"]

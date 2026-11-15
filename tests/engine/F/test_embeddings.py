@@ -32,3 +32,24 @@ def test_local_revision_is_required(tmp_path):
     )
     with pytest.raises(ValueError, match="revision"):
         LocalEmbedder(tmp_path)
+
+
+def test_no_silent_token_truncation(real_embedder, monkeypatch):
+    from types import SimpleNamespace
+
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(
+        str(real_embedder.root / "bge-m3"), local_files_only=True
+    )
+
+    def denied(*args, **kwargs):
+        raise AssertionError("oversize input reached inference")
+
+    monkeypatch.setattr(
+        real_embedder,
+        "_encoder",
+        SimpleNamespace(tokenizer=tokenizer, max_seq_length=8192, encode=denied),
+    )
+    with pytest.raises(ValueError, match="token limit"):
+        real_embedder.encode(["railway " * 9000])
