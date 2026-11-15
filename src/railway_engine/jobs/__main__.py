@@ -41,6 +41,12 @@ def main(argv=None):
         p = commands.add_parser(action)
         p.add_argument("run", type=UUID)
         p.add_argument("--request-id", type=UUID, required=True)
+    fetch = commands.add_parser("fetch")
+    fetch.add_argument("--link", type=UUID, required=True)
+    fetch.add_argument("--purpose", choices=("read_page", "store_document"), default="read_page")
+    fetch.add_argument("--page", type=int)
+    status = commands.add_parser("fetch-status")
+    status.add_argument("request", type=UUID)
     worker = commands.add_parser("worker")
     worker.add_argument("--lanes", nargs="+", required=True)
     worker.add_argument("--queues", nargs="+", required=True)
@@ -86,6 +92,8 @@ def main(argv=None):
                 lanes=args.lanes,
                 queue_keys=args.queues,
                 min_priority=args.min_priority,
+                context_factory="railway_engine.jobs.components:handler_context",
+                health_path=__import__('railway_engine.jobs.health', fromlist=['STAMP']).STAMP,
             )
             if args.once:
                 instance.run_once()
@@ -93,6 +101,8 @@ def main(argv=None):
                 instance.run(stop)
         else:
             while not stop.is_set():
+                from .health import write_stamp
+                write_stamp("reaper", [])
                 jobs.reap()
                 jobs.release_held()
                 if args.once:
@@ -104,7 +114,13 @@ def main(argv=None):
         getattr(args, "request_id", None) or uuid4(),
         UUID(os.environ["RAIL_USER_ID"]) if os.environ.get("RAIL_USER_ID") else None,
     )
-    if args.command == "launch":
+    if args.command in ("fetch", "fetch-status"):
+        from .bootstrap import verify_fetch
+        from railway_engine.acquisition.requests import FetchService
+        fetch_jobs = Jobs(os.environ["RAIL_FETCH_DATABASE_URL"])
+        service = FetchService(fetch_jobs, runner_verified=verify_fetch(fetch_jobs))
+        result = service.request_fetch(args.link, args.purpose, context=context, page_hint=args.page) if args.command == "fetch" else service.fetch_status(args.request, context=context)
+    elif args.command == "launch":
         result = {
             "root_run_id": jobs.launch(
                 args.flow, args.job, json.loads(args.params), context=context

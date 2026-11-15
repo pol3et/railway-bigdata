@@ -54,39 +54,40 @@ def _parse(ctx, payload, notice=False):
             ).fetchone()
             if capture is None:
                 raise ValueError("Capture missing")
-            if notice:
-                records = list(
-                    notices.parse_notice(
-                        data, payload["artifact_sha"], payload["source_id"]
+            with ctx.writer(db):
+                if notice:
+                    records = list(
+                        notices.parse_notice(
+                            data, payload["artifact_sha"], payload["source_id"]
+                        )
                     )
-                )
-                published = publication.publish_records(
-                    db,
-                    records,
-                    source_id=payload["source_id"],
-                    sha=payload["artifact_sha"],
-                    fetch_id=str(capture["id"]),
-                    dataset_key="ted:koralm",
-                    semantic=digest(payload["artifact_sha"]),
-                    source_rows=1,
-                    processor="acq.notice_parse@1",
-                    config_digest=payload["config_digest"],
-                    run_id=str(ctx.claim.run["id"]),
-                )
-            else:
-                kind = payload["parser_id"].removeprefix("cinea_csv:")
-                if kind not in HEADERS:
-                    raise ValueError("Parser must name its CINEA file kind")
-                published = publication.publish_csv(
-                    db,
-                    data,
-                    kind,
-                    payload["artifact_sha"],
-                    payload["source_id"],
-                    str(capture["id"]),
-                    config_digest=payload["config_digest"],
-                    run_id=str(ctx.claim.run["id"]),
-                )
+                    published = publication.publish_records(
+                        db,
+                        records,
+                        source_id=payload["source_id"],
+                        sha=payload["artifact_sha"],
+                        fetch_id=str(capture["id"]),
+                        dataset_key="ted:koralm",
+                        semantic=digest(payload["artifact_sha"]),
+                        source_rows=1,
+                        processor="acq.notice_parse@1",
+                        config_digest=payload["config_digest"],
+                        run_id=str(ctx.claim.run["id"]),
+                    )
+                else:
+                    kind = payload["parser_id"].removeprefix("cinea_csv:")
+                    if kind not in HEADERS:
+                        raise ValueError("Parser must name its CINEA file kind")
+                    published = publication.publish_csv(
+                        db,
+                        data,
+                        kind,
+                        payload["artifact_sha"],
+                        payload["source_id"],
+                        str(capture["id"]),
+                        config_digest=payload["config_digest"],
+                        run_id=str(ctx.claim.run["id"]),
+                    )
             output = result(
                 payload["artifact_sha"],
                 len(data),

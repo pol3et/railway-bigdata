@@ -37,6 +37,14 @@ def _probe(jobs, path):
         row = stored.get(item['processor_key'])
         if not row or any(row[key] != item[key] for key in ('handler', 'queue_key', 'idempotency_template', 'payload_schema', 'result_schema')):
             raise ValueError('registry_configuration')
+    if value['component'] == 'worker':
+        from railway_engine.storage import Storage
+        from .components import DSNS
+        owners = {m['owner_role'] for m in expected if m['queue_key'] in value['queues'] and m['cost_class'] != 'model'}
+        if owners:
+            Storage(os.environ['RAIL_RAW_ROOT'], None)
+            if any(not os.environ.get(DSNS[owner]) for owner in owners):
+                raise ValueError('missing_worker_port')
     registered_queues = {p['queue_key'] for p in expected}
     absent = sorted(set(value['queues']) - registered_queues)
     return dict(component=value['component'], status='ready', queues=value['queues'], heartbeat_age_s=round(age, 3),
