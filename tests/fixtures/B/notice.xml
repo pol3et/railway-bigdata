@@ -1,0 +1,6 @@
+<!-- Synthetic eForms fixture. The amount is an arithmetic test oracle, not a project fact. -->
+<ContractAwardNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+<cbc:UBLVersionID>2.3</cbc:UBLVersionID><cbc:CustomizationID>eforms-sdk-1.13</cbc:CustomizationID><cbc:ID>00000000-0000-4000-8000-000000000001</cbc:ID><cbc:IssueDate>2025-02-01</cbc:IssueDate>
+<cac:ProcurementProject><cbc:Name>Koralmbahn synthetic works</cbc:Name></cac:ProcurementProject>
+<cac:AwardedTenderedProject><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID="EUR">106997040.09</cbc:PayableAmount></cac:LegalMonetaryTotal></cac:AwardedTenderedProject>
+</ContractAwardNotice>
