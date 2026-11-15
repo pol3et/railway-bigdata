@@ -1,0 +1,33 @@
+-- Synthetic test-only DA contract substitute. Never loaded when 0001-0007 exist.
+CREATE EXTENSION vector;
+CREATE ROLE data_owner NOLOGIN;
+CREATE ROLE view_owner NOLOGIN;
+CREATE ROLE rail_eval_runner NOLOGIN;
+CREATE ROLE rail_prompt_builder NOLOGIN;
+CREATE ROLE rail_evidence_reader NOLOGIN;
+CREATE SCHEMA app AUTHORIZATION data_owner;
+CREATE SCHEMA ops AUTHORIZATION data_owner;
+CREATE SCHEMA raw AUTHORIZATION data_owner;
+CREATE SCHEMA core AUTHORIZATION data_owner;
+CREATE SCHEMA stats AUTHORIZATION data_owner;
+CREATE SCHEMA entity AUTHORIZATION data_owner;
+CREATE SCHEMA fact AUTHORIZATION data_owner;
+CREATE SCHEMA doc AUTHORIZATION data_owner;
+CREATE SCHEMA catalog AUTHORIZATION data_owner;
+CREATE SCHEMA review AUTHORIZATION data_owner;
+CREATE SCHEMA eval AUTHORIZATION data_owner;
+SET ROLE data_owner;
+CREATE FUNCTION core.reject_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'append-only table' USING ERRCODE = '55000'; END $$;
+CREATE TABLE app.workspace (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE app.user_account (id uuid PRIMARY KEY DEFAULT uuidv7(), workspace_id uuid REFERENCES app.workspace(id), UNIQUE (workspace_id,id));
+CREATE TABLE ops.run (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE ops.model_call (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE raw.source (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE raw.artifact (sha256 text PRIMARY KEY);
+CREATE TABLE raw.evidence (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE core.dataset (id uuid PRIMARY KEY DEFAULT uuidv7());
+CREATE TABLE core.edition (id uuid PRIMARY KEY DEFAULT uuidv7(), dataset_id uuid REFERENCES core.dataset(id));
+CREATE TABLE core.reading (id uuid PRIMARY KEY DEFAULT uuidv7(), edition_id uuid REFERENCES core.edition(id), role text NOT NULL, status text NOT NULL, published_at timestamptz);
+CREATE TABLE core.record (id uuid PRIMARY KEY DEFAULT uuidv7(), kind text NOT NULL, reading_id uuid NOT NULL REFERENCES core.reading(id), UNIQUE(id,kind));
+RESET ROLE;
