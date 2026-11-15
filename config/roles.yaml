@@ -1,0 +1,180 @@
+{
+  "version": "2026-11-15.1",
+  "profiles": {
+    "course": {
+      "adapter": "chat",
+      "base_url_env": "RAIL_COURSE_BASE_URL",
+      "api_key_env": "RAIL_COURSE_API_KEY",
+      "model_env": "RAIL_COURSE_MODEL"
+    },
+    "hosted": {
+      "adapter": "responses",
+      "legacy_alias": "luna",
+      "base_url_env": "RAIL_HOSTED_BASE_URL",
+      "api_key_env": "RAIL_HOSTED_API_KEY",
+      "model_env": "RAIL_HOSTED_MODEL"
+    }
+  },
+  "aliases": {
+    "extract_claims": "doc.claim_extract",
+    "match": "match.propose"
+  },
+  "caps": {
+    "campaign_micro_usd": 5000000,
+    "rolling_seven_days_restricted_above": 3000000,
+    "campaign_restricted_at": 4000000,
+    "document_daily_micro_usd": 2000000
+  },
+  "roles": {
+    "analyst": {
+      "label": "analyst",
+      "priority": "interactive",
+      "queue": "interactive",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "interactive",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "router": {
+      "label": "router",
+      "priority": "interactive",
+      "queue": "interactive",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "interactive",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "repair": {
+      "label": "repair",
+      "priority": "interactive",
+      "queue": "interactive",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "interactive",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "final": {
+      "label": "final",
+      "priority": "interactive",
+      "queue": "interactive",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "interactive",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "doc.claim_extract": {
+      "label": "doc.claim_extract",
+      "priority": "batch",
+      "queue": "batch.doc.claim_extract",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "match.propose": {
+      "label": "match.propose",
+      "priority": "batch",
+      "queue": "batch.match.propose",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "judge": {
+      "label": "judge",
+      "priority": "batch",
+      "queue": "batch.judge",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "triage": {
+      "label": "triage",
+      "priority": "batch",
+      "queue": "batch.triage",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "label.prelabel": {
+      "label": "label.prelabel",
+      "priority": "batch",
+      "queue": "batch.label.prelabel",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "eval.case": {
+      "label": "eval.case",
+      "priority": "batch",
+      "queue": "batch.eval.case",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "evaluation",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 2048,
+      "concurrency": 1
+    }
+  }
+}
