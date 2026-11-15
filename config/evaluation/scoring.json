@@ -1,0 +1,10 @@
+{
+  "schema_version": "checkpoint-scoring/1",
+  "numeric_comparison": "exact rational with absolute tolerance",
+  "unit_conversion": false,
+  "semantic_judge": "human",
+  "missing_outcomes": "retain all scheduled denominators",
+  "zero_obligations": "eligible count zero; no perfect score",
+  "counts": ["passed", "failed", "pending", "eligible"],
+  "completion": ["behaviour_checks_passed", "evidence_paths_integrated", "answerable_tasks_completed"]
+}

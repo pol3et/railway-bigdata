@@ -50,3 +50,11 @@ def test_bad_json_rejected(raw):
 def test_return_size_limit():
     with pytest.raises(ValueError, match="20 MiB"):
         load_json(' ' * (20*1024*1024+1))
+
+def test_cli_incomplete_and_unavailable(tmp_path,monkeypatch):
+    from railway_engine.evaluation.checkpoint.cli import main
+    path=tmp_path/'bad.json';path.write_text('{}')
+    assert main(['import','--return',str(path)])==2
+    monkeypatch.delenv('RAIL_DATABASE_URL',raising=False)
+    path.write_text((__import__('pathlib').Path(__file__).resolve().parents[2]/'fixtures/EH/return.json').read_text())
+    assert main(['import','--return',str(path)])==78

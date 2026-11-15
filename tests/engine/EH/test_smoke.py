@@ -64,3 +64,40 @@ def test_offline_roundtrip(tmp_path):
             value['truths'][0]['truth']['targets'][0]['value']='NaN'
             with pytest.raises(ValueError): import_truth(db,value,actor_id=actor,workspace_id=workspace)
             db.rollback()
+
+def test_runtime_failures(tmp_path,monkeypatch):
+    """D3 binds the merged runtime: missing configuration is retained, never a fake answer."""
+    import asyncio
+    from psycopg.conninfo import make_conninfo
+    from infra.containers.test_support import migrated_test_database
+    from railway_engine.evaluation.checkpoint.intake import import_truth
+    from railway_engine.evaluation.checkpoint.runtime_adapter import EngineStore,run_turn,seal_database
+    from railway_engine.evaluation.checkpoint.runner import run_suite,replay
+    monkeypatch.delenv('RAIL_API_DATABASE_URL',raising=False)
+    with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
+        with psycopg.connect(url) as db:
+            bundle,doc,actor,workspace=db_helpers().issue(db)
+            import_truth(db,doc,actor_id=actor,workspace_id=workspace)
+            truth=db.execute('SELECT payload FROM eval.case_pool WHERE case_id=%s',(doc['truths'][0]['truth']['case_id'],)).fetchone()[0]
+            seal_database(db)
+        suite=dict(experiment_id='synthetic-runtime-smoke',cases=[truth],corpus=bundle['corpus'],start_state=bundle['start_state'],arms=[dict(id='engine',config={'live':False},model='unavailable')],repeats=2)
+        with psycopg.connect(make_conninfo(url,user='rail_agent_writer'),autocommit=True) as api, psycopg.connect(make_conninfo(url,user='rail_eval_runner'),autocommit=True) as ev, psycopg.connect(make_conninfo(url,user='rail_record_reader'),autocommit=True) as evidence:
+            store=EngineStore(tmp_path,api_db=api,eval_db=ev,evidence_db=evidence,actor_id=actor,workspace_id=workspace)
+            result=asyncio.run(run_suite(suite,runtime=run_turn,store=store,deadline_s=1))
+            assert len(result['outcomes'])==2
+            assert all(r['outcome']=='failed' and r['reason']=='CONFIGURATION_MISSING' for r in result['outcomes'])
+            before=ev.execute('SELECT count(*) FROM eval.case_exposure').fetchone()[0]
+            report=replay(store.directory)
+            assert report['metrics']['schema_valid']['eligible']==2
+            assert report['metrics']['schema_valid']['failed']==2
+            assert ev.execute('SELECT count(*) FROM eval.case_exposure').fetchone()[0]==before
+
+def test_runtime_rejects_mutable_canonical_database(tmp_path):
+    import pytest
+    from infra.containers.test_support import migrated_test_database
+    from railway_engine.evaluation.checkpoint.runtime_adapter import EngineStore
+    with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
+        with psycopg.connect(url) as db:
+            store=EngineStore(tmp_path,api_db=db,eval_db=db,evidence_db=db,actor_id='unused',workspace_id='unused')
+            with pytest.raises(ValueError,match='publication'):
+                store.prepare(dict(corpus={'entries':[]}),[])

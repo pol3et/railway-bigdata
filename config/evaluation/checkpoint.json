@@ -1,0 +1,14 @@
+{
+  "schema_version": "checkpoint-policy/1",
+  "deadline_s": 45,
+  "finish_reserve_s": 6,
+  "repeats": 1,
+  "live": false,
+  "manual_core_target": 50,
+  "promotion_check_target": 10,
+  "sealed_final_target": 40,
+  "whole_groups_required": true,
+  "automatic_promotion": false,
+  "automatic_link_bands": false,
+  "review_skipping": false
+}
