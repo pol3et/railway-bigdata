@@ -1196,6 +1196,11 @@
       "path": "db/migrations/0019e_search_type_grants.sql",
       "owner": "S",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0019f_statistics_read_grants.sql",
+      "owner": "S",
+      "kind": "file"
     }
   ],
   "exclusions": [

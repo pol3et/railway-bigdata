@@ -136,6 +136,10 @@
       "owner": "S"
     },
     {
+      "file": "0019f_statistics_read_grants.sql",
+      "owner": "S"
+    },
+    {
       "file": "0021a_catalogue_reference.sql",
       "owner": "K"
     },
