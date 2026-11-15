@@ -1,0 +1,28 @@
+[
+  {
+    "processor_key": "doc.claim_extract@1",
+    "owner_role": "doc_writer",
+    "lane": "model",
+    "queue_key": "batch.doc.claim_extract",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": ["handler_error", "lease_expired", "timeout"],
+    "backoff": {"initial_s": 2, "maximum_s": 60, "multiplier": "2", "honor_retry_after": false},
+    "timeout_s": 900,
+    "heartbeat_s": 10,
+    "idempotency_template": "claims:{reading_id}:{passage_ids}:{role}:{prompt_version}:{model}:{input_digest}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.claim_extract.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.claim_extract.result.schema.json",
+    "cost_class": "model",
+    "model_role_label": "doc.claim_extract",
+    "concurrency_cap": 1,
+    "network": "egress",
+    "event_fields": ["record_count", "byte_count"],
+    "continuations": [],
+    "handler": "railway_engine.documents.news.jobs:claim_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/N/test_publication.py::test_duplicate_effect",
+      "killed_at_publication": "tests/engine/N/test_publication.py::test_killed_at_publication"
+    }
+  }
+]
