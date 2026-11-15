@@ -155,4 +155,6 @@ def create_app(store, runtime=None, origin=None):
     @app.get('/api/evidence/{evidence}')
     async def evidence(evidence:str,run_id:str):
         UUID(evidence); UUID(run_id); return await asyncio.to_thread(store.inspect,run_id,evidence)
+    from railway_engine.api.evidence.routes import register_source_routes
+    register_source_routes(app,store)
     return app

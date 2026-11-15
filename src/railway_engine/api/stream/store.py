@@ -112,7 +112,9 @@ class Store:
         from railway_engine.storage import Storage
         result=self.call('stream_inspect',self.scope,run,evidence)
         journal=self.read(run)['events']
+        from railway_engine.api.evidence.statistics import source_target
         for capture in result['captures']:
+            capture['source_target']=source_target(run,capture)
             key=capture['selector'].get('key',{})
             capture['observation'].update(geo=key.get('geo'),unit=key.get('unit'))
             capture['artifact_available']=None
