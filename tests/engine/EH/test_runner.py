@@ -232,3 +232,25 @@ def test_replay_rejects_unattributed_or_stale_judgments(truth,tmp_path):
     rows=recover(host.directory)
     judgment=dict(run_id=rows[0]['run_id'],case_version=1,answer_sha256='a'*64,rubric_sha256='b'*64,reviewer_id='reviewer',semantic=True,support=None,refusal=None)
     with pytest.raises(ValueError,match='judgment'):replay(host.directory,judgments=[judgment])
+
+
+def test_explicit_single_lexical_runtime(truth,tmp_path):
+    s=suite(truth);s['arms'][0]['id']='lexical'
+    result=asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path)))
+    assert all(r['outcome']=='completed' for r in result['outcomes'])
+
+
+def test_multiple_arms_require_factory(truth,tmp_path):
+    s=suite(truth);s['arms'].append(dict(id='lexical',config={'live':False},model='synthetic'))
+    with pytest.raises(ValueError,match='factory'):
+        asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path)))
+
+
+def test_replay_retains_human_attribution(truth,tmp_path):
+    host=Host(tmp_path);s=suite(truth)
+    asyncio.run(run_suite(s,runtime=port,store=host))
+    row=recover(host.directory)[0];case=s['cases'][0]
+    label=dict(run_id=row['run_id'],case_version=case['case_version'],answer_sha256=digest(row['answer']),
+        rubric_sha256=digest({k:case[k] for k in ('semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')}),
+        reviewer_id='independent-reviewer',semantic=None,support=None,refusal=True)
+    assert replay(host.directory,judgments=[label])['human_judgments']==[label]

@@ -39,13 +39,14 @@ def generate(corpus, *, seed=1):
     grouped={}
     for e in corpus['entries']:
         row=json.loads(e['content'])
-        if row.get('value_num') is not None:
+        if 'series_id' in row and 'period_key' in row and 'value_num' in row:
             grouped.setdefault((e['group_id'],row['series_id']),[]).append((row,e))
     proposals=[]
     for (group,series),rows in sorted(grouped.items()):
         rows.sort(key=lambda x:x[0]['period_key'])
+        numeric_rows=[pair for pair in rows if pair[0]['value_num'] is not None]
         for operation in ('lookup','difference','percent_change','index'):
-            selected=rows[:1] if operation=='lookup' else rows[:2]
+            selected=numeric_rows[:1] if operation=='lookup' else numeric_rows[:2]
             if len(selected)!=(1 if operation=='lookup' else 2):continue
             values=[r['value_num'] for r,e in selected]
             try:value=calculate(operation,values)
@@ -57,8 +58,19 @@ def generate(corpus, *, seed=1):
     for operation in ('lookup','difference','percent_change','index'):
         candidates=[p['id'] for p in proposals if p['operation']==operation]
         if candidates:sample.append(rng.choice(candidates))
-    return dict(schema_version='railway-oracle-proposals-v1',seed=seed,oracle_revision=REVISION,
-        proposals=proposals,review_sample=sample,sample_status='pending')
+    widget_proposals=[]
+    for (group,series),rows in sorted(grouped.items()):
+        cells=[dict(series=series,period=r['period_key'],value=r['value_num'],status=r.get('value_status','observed'),flags=r.get('cell_flags',[])) for r,e in rows]
+        model=WidgetOracle(cells)
+        sequence=[dict(operation='create',result=dict(ok=True,version=1,state=model.state))]
+        for op,params in [('rescale',{'base_period':cells[0]['period']}),('annotate',{}),('undo',{})]:
+            sequence.append(dict(operation=op,result=model.apply(op,base_version=model.version,**params)))
+        widget_proposals.append(dict(id=digest([group,series,sequence,'widget-fraction/1']),origin='generated',
+            oracle_revision='widget-fraction/1',group_id=group,series_id=series,record_ids=[e['record_id'] for r,e in rows],
+            corpus_sha256=digest(corpus),case_version_required='new',sequence=sequence,human_confirmed=False))
+    return dict(schema_version='railway-oracle-proposals-v2',seed=seed,oracle_revision=REVISION,
+        proposals=proposals,widget_proposals=widget_proposals,review_sample=sample,
+        widget_review_sample=[rng.choice(widget_proposals)['id']] if widget_proposals else [],sample_status='pending')
 
 
 class WidgetOracle:

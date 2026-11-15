@@ -61,3 +61,23 @@ END $$;
 REVOKE ALL ON FUNCTION eval.run_audit(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION eval.run_audit(jsonb) TO rail_eval_runner;
 RESET ROLE;
+
+-- Bind immutable passage identities to display metadata without opening truth.
+SET ROLE data_owner;
+CREATE FUNCTION eval.passage_metadata(ids uuid[]) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+ SELECT coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('width_pt',pg.width_pt,'height_pt',pg.height_pt,
+  'selector',e.selector,'artifact_sha256',e.artifact_sha,'source_id',ds.source_id,'title',coalesce(d.title,ds.title),
+  'publisher',coalesce(d.issuer_label,s.publisher_label),'edition_ref',ed.id,'known_from',ed.captured_at,
+  'publisher_url',f.requested_uri) ORDER BY p.id),'[]')
+ FROM doc.passage p JOIN core.readings_at(statement_timestamp()) r ON r.id=p.reading_id
+ JOIN raw.evidence e ON e.id=p.evidence_id
+ JOIN doc.document d ON d.id=p.document_id JOIN core.edition ed ON ed.id=d.edition_id
+ JOIN core.dataset ds ON ds.id=ed.dataset_id JOIN raw.source s ON s.id=ds.source_id
+ LEFT JOIN raw.fetch f ON f.id=ed.first_fetch_id
+ LEFT JOIN doc.page pg ON pg.reading_id=p.reading_id AND pg.page_no=p.page_no
+ WHERE p.id=ANY(ids) AND ed.captured_at<=statement_timestamp()
+$$;
+REVOKE ALL ON FUNCTION eval.passage_metadata(uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION eval.passage_metadata(uuid[]) TO rail_record_reader;
+RESET ROLE;

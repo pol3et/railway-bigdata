@@ -31,6 +31,7 @@ class EngineStore(Journal):
         names=[db.execute('SELECT current_database()').fetchone()[0] for db in (self.api,self.eval,self.evidence)]
         if len(set(names))!=1 or not names[0].startswith(('rail_test_','rail_eval_')):
             raise ValueError('connections must share one dedicated evaluation database')
+        self.exposure_receipts={}
         self.suite=suite
         super().prepare(suite,schedule)
         # No production publication rights are granted to the evaluation reader.
@@ -39,7 +40,8 @@ class EngineStore(Journal):
     def expose(self,case,kind,ref,row):
         details=dict(actor_id=self.actor_id,config_sha256=row['config_sha256'],report_sha256=None)
         with self.eval.transaction():
-            self.eval.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,ref,Jsonb(details)))
+            receipt=self.eval.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,ref,Jsonb(details))).fetchone()[0]
+            if kind=='evaluation_run':self.exposure_receipts[ref]=str(receipt)
     async def begin(self,row,question,state):
         with self.evidence.transaction():
             current=self.evidence.execute('SELECT eval.snapshot(%s::uuid[])',(list(self.entries),)).fetchone()[0]
@@ -51,7 +53,7 @@ class EngineStore(Journal):
         with self.eval.transaction():
             receipt=self.eval.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(dict(workspace_id=self.workspace_id,user_id=self.actor_id)),Jsonb(trial))).fetchone()[0]
         if not receipt['admitted']:raise ValueError('trial already admitted; never dispatch twice')
-        self._row=row;self.start_snapshots=[]
+        self._row=row;self.start_snapshots=[];self.retrieved_passage_ids=None
         context,selection,self.aliases=await reset_state(self,state,corpus=self.suite['corpus'])
         context,request=self.start_run(context,row,question)
         request['selection']=selection
@@ -162,6 +164,7 @@ class EngineStore(Journal):
             attempt_ids=[a['id'] for a in attempts],fresh=bool(attempts),reused=False,
             critical_flags=sorted({flag for e in resolved_evidence.values() for flag in e['critical_flags']}),
             strengths=sorted({e['strength'] for e in resolved_evidence.values()}))
+        if self.retrieved_passage_ids is not None:result['retrieved_passage_ids']=self.retrieved_passage_ids
         if pin_error:result.update(outcome='failed',reason='unmatched frozen evidence pins')
         if any(r['unresolved'] for r in audit['reservations']) or any(not a['usage_known'] for a in attempts):result.update(outcome='unresolved',reason='provider usage unresolved',cost_micro_usd=None)
         if row['outcome']=='completed' and not attempts:result.update(outcome='failed',reason='no fresh outbound attempt')
@@ -172,3 +175,56 @@ def log_report(db,suite,report,*,actor_id):
         for kind in ('aggregate_disclosure',):
             db.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,suite['experiment_id'],
                 Jsonb(dict(actor_id=actor_id,config_sha256=digest(suite['arms']),report_sha256=digest(report)))))
+
+
+def lexical_pins(store):
+    """Read only the already verified corpus and immutable passage metadata."""
+    from railway_engine.evaluation.arms.lexical.types import CorpusPins
+    from railway_engine.documents.search.projection import project_passage
+    from .contracts import validate
+    passages=[e for e in store.entries.values() if e['passage_id']]
+    ids=[e['passage_id'] for e in passages]
+    rows=store.evidence.execute('SELECT eval.passage_metadata(%s::uuid[])',(ids,)).fetchone()[0]
+    if {r['id'] for r in rows}!=set(ids):raise ValueError('missing frozen passage metadata')
+    sources={}
+    for row in rows:
+        entry=store.entries[row['id']]
+        if row['reading_id']!=entry['reading_id'] or row['artifact_sha256']!=entry['artifact_sha256'] or row['evidence_id']!=entry['evidence_id'] or canonical(row['selector'])!=entry['locator']:
+            raise ValueError('changed passage pins')
+        source=dict(source_id=row['source_id'],evidence_id=row['evidence_id'],kind='passage',title=row['title'],
+            publisher=row['publisher'],edition_ref=row['edition_ref'],known_from=row['known_from'].replace('+00:00','Z'),
+            locator=project_passage(row)['locator'],retention=row['retention'],display=row['display'],strength=row['strength'],
+            publisher_url=row['publisher_url'],flags=row['flags'],role='context')
+        from railway_engine.calculations.contracts import validator
+        validator('schema/stream.schema.json#/$defs/Source').validate(source)
+        if row['evidence_id'] in sources and sources[row['evidence_id']]!=source:raise ValueError('ambiguous source metadata')
+        sources[row['evidence_id']]=source
+    return CorpusPins(digest(store.suite['corpus']),tuple(sorted({e['reading_id'] for e in passages})),tuple(ids),sources)
+
+
+def make_live_factory(configuration,store):
+    """Compose the approved lexical factory with identical qualified gateway caps."""
+    from contextlib import asynccontextmanager
+    @asynccontextmanager
+    async def factory(arm,identity,context):
+        if arm=='engine':
+            async with configuration.arm_factory(arm,identity,context) as runtime:yield runtime
+            return
+        if arm!='lexical':raise ValueError('unknown arm')
+        from railway_engine.evaluation.arms.lexical import make_arm
+        from railway_engine.evaluation.arms.lexical.types import TrialBinding,TrialIdentity,profile_digest
+        from railway_engine.runtime.loop.ports import open_ports
+        pins=lexical_pins(store)
+        options=configuration.options_for(identity)
+        async def runtime(*args,**kwargs):
+            async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:
+                ports.gateway.interactive_window=False
+                binding=TrialBinding(TrialIdentity(**{k:v for k,v in identity.items() if k!='arm'}),pins,
+                    digest(store.suite['start_state']),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']])
+                def record(value):
+                    store.append('lexical.jsonl',dict(run_id=context['agent_run_id'],record=value))
+                    if value.get('kind')=='retrieval':store.retrieved_passage_ids=value['passage_ids']
+                selected=make_arm(binding=binding,connection=ports.evidence,gateway=ports.gateway,record=record)
+                async for event in selected(*args,**kwargs):yield event
+        yield runtime
+    return factory

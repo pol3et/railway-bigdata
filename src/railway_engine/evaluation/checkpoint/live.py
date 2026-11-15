@@ -33,10 +33,6 @@ class LiveConfiguration:
             async def runtime(*args,**kwargs):
                 async for event in run_turn(*args,**kwargs,model_options=options):yield event
             yield runtime
-        elif arm=='lexical':
-            # Dependency is composed explicitly; absence is never an engine fallback.
-            from .runtime_adapter import lexical_runtime
-            async with lexical_runtime(context,identity,options) as runtime:yield runtime
         else:
             raise ValueError('unavailable evaluation arm')
 
@@ -65,6 +61,12 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
     if profile=='hosted' and (model!='gpt-6-luna' or effort!='low'):raise ValueError('hosted evaluation requires gpt-6-luna low')
     if record.get('profile')!=profile or record.get('model_id')!=model or record.get('reasoning_effort')!=effort or not all(record.get('outcomes',{}).get(k) is True for k in ('tool_calling','named_tool_choice')):
         raise RuntimeError('model qualification does not match explicit profile')
+    for arm in suite['arms']:
+        declared=arm.get('model')
+        if isinstance(declared,dict):
+            if declared.get('profile',profile)!=profile or declared.get('reasoning_effort',effort)!=effort:raise ValueError('suite model profile differs')
+            declared=declared.get('model_id')
+        if declared!=model:raise ValueError('suite model differs from qualified profile')
     if any(a['id'] not in ('engine','lexical') for a in suite['arms']):raise ValueError('unsupported live arm')
     if any(not c['human_confirmed'] for c in suite['cases']):raise ValueError('live cases require independent confirmation')
     return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'])

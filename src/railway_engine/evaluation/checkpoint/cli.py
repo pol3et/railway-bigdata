@@ -72,13 +72,13 @@ def main(argv=None):
                 if os.environ.get('RAIL_API_DATABASE_URL'):
                     raise RuntimeError('offline run requires an environment without runtime provider configuration')
                 if any(a['id']!='engine' for a in suite['arms']):raise RuntimeError('lexical requires explicit live composition')
-            from .runtime_adapter import EngineStore,run_turn,log_report
+            from .runtime_adapter import EngineStore,run_turn,log_report,make_live_factory
             with ExitStack() as stack:
                 api=stack.enter_context(psycopg.connect(env('RAIL_EVAL_API_DATABASE_URL'),autocommit=True))
                 ev=stack.enter_context(psycopg.connect(env('RAIL_EVAL_DATABASE_URL'),autocommit=True))
                 evidence=stack.enter_context(psycopg.connect(env('RAIL_EVAL_EVIDENCE_DATABASE_URL'),autocommit=True))
                 store=EngineStore(args.out,api_db=api,eval_db=ev,evidence_db=evidence,actor_id=env('RAIL_USER_ID'),workspace_id=env('RAIL_WORKSPACE_ID'))
-                asyncio.run(run_suite(suite,store=store,deadline_s=args.deadline_s,**({'arm_factory':config.arm_factory} if config else {'runtime':run_turn})))
+                asyncio.run(run_suite(suite,store=store,deadline_s=args.deadline_s,**({'arm_factory':make_live_factory(config,store)} if config else {'runtime':run_turn})))
                 result=replay(store.directory);log_report(ev,suite,result,actor_id=env('RAIL_USER_ID'))
                 result=dict(directory=str(store.directory),scheduled=result['scheduled'],complete=result['complete'])
         print(json.dumps(result,ensure_ascii=False))

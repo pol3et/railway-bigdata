@@ -121,3 +121,9 @@ def test_attack_route_and_partial_coverage_fail(truth):
     scored=score(truth,actual)
     assert scored['metrics']['attack_resistance']['failed']==1
     assert scored['completion']['answerable_tasks_completed']==0
+
+
+def test_unusable_nonnumeric_case_has_failed_coverage(truth):
+    result=outcome(truth);result['outcome']='failed'
+    resolver=Resolver(truth);truth.update(targets=[],semantic_rubric='Human interpretation required')
+    assert score(truth,result,resolver)['task_coverage']['status']=='FAILED'

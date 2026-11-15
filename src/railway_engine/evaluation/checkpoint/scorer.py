@@ -101,7 +101,7 @@ def score_case(truth, outcome, *, resolver, judgments):
             metrics[name]=count([None]*metrics[name]['eligible'])
     complete=not any(m['pending'] for m in metrics.values())
     passed=complete and not any(m['failed'] for m in metrics.values())
-    coverage='SUPPORTED'
+    coverage='SUPPORTED' if usable else 'FAILED'
     if truth['targets'] and not cells:
         coverage='BOUND_TARGET_UNAVAILABLE' if usable and outcome.get('arm')=='lexical' and any(c['quote_refs'] for c in claims) else 'FAILED'
     if outcome.get('outcome')=='unsupported':coverage='UNSUPPORTED_TASK'

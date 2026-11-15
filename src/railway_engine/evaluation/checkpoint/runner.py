@@ -64,10 +64,10 @@ def validate_suite(suite):
 async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=45):
     validate_suite(suite)
     if (runtime is None)==(arm_factory is None):raise ValueError('exactly one runtime source required')
+    if runtime is not None and len(suite['arms'])!=1:raise ValueError('multiple arms require an arm factory')
     if not 0<deadline_s<3600:raise ValueError('positive bounded deadline required')
     @asynccontextmanager
     async def single(arm,identity,context):
-        if arm!='engine':raise ValueError('single runtime only supports engine')
         yield runtime
     factory=arm_factory or single
     scorer_sha=digest(Path(__file__).with_name('scorer.py').read_text())
@@ -160,5 +160,6 @@ def replay(directory, *, judgments=None):
         if any(label[k] is not None and type(label[k]) is not bool for k in ('semantic','support','refusal')):raise ValueError('invalid judgment label')
         labels[label['run_id']]=label
     scores=[score_case(cases[r['case_id']],r,resolver=ReplayResolver(r),judgments=labels.get(r['run_id'],{})) for r in rows]
-    report=aggregate(scores);atomic(directory/'scores.json',report)
+    report=aggregate(scores);report['human_judgments']=[labels[k] for k in sorted(labels)]
+    atomic(directory/'scores.json',report)
     return report

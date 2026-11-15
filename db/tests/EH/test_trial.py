@@ -81,3 +81,27 @@ def test_started_without_terminal_attempt_is_unresolved(database_url):
         assert audit['reservations'][0]['unresolved'] is True
         assert audit['attempts']==[]
         db.rollback()
+
+
+def test_passage_metadata_is_narrow_reader_port(database_url):
+    with psycopg.connect(database_url) as db:
+        db.execute('SET ROLE rail_record_reader')
+        assert db.execute('SELECT eval.passage_metadata(ARRAY[]::uuid[])').fetchone()[0]==[]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):db.execute('SELECT * FROM eval.case_pool')
+
+
+def test_passage_metadata_preserves_publisher_and_source_identity(database_url):
+    with psycopg.connect(database_url) as db:
+        _,doc,_,_=issue(db)
+        evidence=doc['truths'][0]['truth']['required_evidence'][0]['evidence_id']
+        row=db.execute('SELECT r.reading_id,e.id,e.artifact_sha,rd.edition_id FROM core.record r JOIN raw.evidence e ON e.id=r.evidence_id JOIN core.reading rd ON rd.id=r.reading_id WHERE e.id=%s LIMIT 1',(evidence,)).fetchone()
+        reading,ev,artifact,edition=row
+        document=db.execute("INSERT INTO doc.document(edition_id,artifact_sha,doc_type,title,issuer_label) VALUES(%s,%s,'audit_report','Synthetic audit','Synthetic publisher') RETURNING id",(edition,artifact)).fetchone()[0]
+        db.execute("INSERT INTO doc.parse_run(reading_id,pipeline_version,status) VALUES(%s,'synthetic','published')",(reading,))
+        passage=db.execute("INSERT INTO doc.passage(reading_id,document_id,ordinal,kind,text,strength,evidence_id) VALUES(%s,%s,1,'paragraph','Synthetic railway audit','native_verified',%s) RETURNING id",(reading,document,ev)).fetchone()[0]
+        db.execute('SET LOCAL ROLE rail_record_reader')
+        rows=db.execute('SELECT eval.passage_metadata(%s::uuid[])',([passage],)).fetchone()[0]
+        assert len(rows)==1 and rows[0]['id']==str(passage)
+        assert rows[0]['title']=='Synthetic audit' and rows[0]['publisher']=='Synthetic publisher'
+        assert rows[0]['evidence_id']==str(ev) and rows[0]['artifact_sha256']==artifact
+        db.rollback()
