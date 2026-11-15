@@ -96,3 +96,31 @@ def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
     result=service.call('widget_annotate',annotation(wid,kind='status_callout',status='estimated',row_id=row['row_id']),h.ctx(2))
     assert result['code']=='UNKNOWN_STATUS_GROUP',result
     assert h.counts()==before
+
+
+def test_chat_undo_uses_no_model_and_restores_saved_values(database_url):
+    import asyncio,time
+    from uuid import uuid4
+    import psycopg
+    from railway_engine.runtime.loop.ports import Ports
+    from railway_engine.runtime.loop.service import Loop
+    from railway_engine.tools.workspace.service import WorkspaceTools
+    from tests.engine.W.helpers import Harness,rescale
+    class NoModel:
+        def complete(self,*args,**kwargs):
+            raise AssertionError('Undo must not invoke a model')
+    async def exercise(db,h,full):
+        signal=asyncio.Event();ports=Ports(db,db,db,NoModel(),evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text='Undo'),selection=[dict(kind='widget',widget_id=full['spec']['id'],version=2,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
+        context=h.context|dict(origin='chat',task_id=h.turn,turn_id=h.turn,agent_run_id=h.run)
+        return [e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
+    with psycopg.connect(database_url,autocommit=True) as db:
+        h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
+        v=WidgetVersions(db);first=create(v,h);wid=first['spec']['id']
+        assert v.call('step_rescale',rescale(wid),h.ctx(1))['ok']
+        events=asyncio.run(exercise(db,h,WorkspaceTools(v).read(h.context,wid)))
+        assert events[-1]['data']['status']=='completed'
+        assert events[-1]['data']['spend_micros']==0
+        saved=v.read(h.context,wid)
+        assert saved['spec']['version']==3
+        assert saved['version']['data_hash']==first['version']['data_hash']

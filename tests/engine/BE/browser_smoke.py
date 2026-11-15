@@ -57,6 +57,7 @@ async def main():
                 await page.goto(a.base_url+'/r/'+dependent['report_id'])
                 edited=page.locator('[data-widget-id="'+target+'"]')
                 await edited.get_by_text('Turn undo is blocked by',exact=False).wait_for()
+                assert await edited.get_by_label('Base period',exact=True).input_value()=='2011'
                 assert await edited.get_by_role('button',name='Undo turn',exact=True).is_disabled()
                 assert await edited.get_by_role('button',name='Undo last call',exact=True).is_enabled()
                 await page.screenshot(path=str(a.output_dir/'dependency.png'),full_page=True)

@@ -5,6 +5,7 @@ import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
 import {Controls} from '../Controls';
 import {createBoardStore} from '../../board/store';
+import {createRendererHost} from '../host';
 
 test('view drafts require Apply and Discard does not mutate',async()=>{
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'});
@@ -30,4 +31,17 @@ test('direct board updates never invent a run and ignore older versions',()=>{
  assert.equal(store.getState().widgets.w.current.version,2);
  assert.deepEqual(store.getState().activeRuns,{});assert.deepEqual(store.getState().parts,{});
  store.dispose();
+});
+
+test('base control follows the displayed index when earlier indices remain',async()=>{
+ const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'});
+ Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
+ const root=createRoot(document.getElementById('root')!);
+ const widget={widgetId:'w',version:4,spec:{view:{preset:'table',slots:{y:'index_second'}},
+  steps:[{id:'first',op:'rescale',as:'index_first'},{id:'second',op:'rescale',as:'index_second'}],
+  params:[{value:'2010',binds:[{item_id:'first',field:'base_period'}]},{value:'2011',binds:[{item_id:'second',field:'base_period'}]}]}} as any;
+ const host=createRendererHost({onSelect:()=>{},onOpenMark:()=>{},onEdit:async()=>{}});
+ await act(async()=>root.render(<>{host.controls!(widget)}</>));
+ assert.equal(document.querySelector<HTMLSelectElement>('select[aria-label="Base period"]')!.value,'2011');
+ await act(async()=>root.unmount());dom.window.close();
 });

@@ -42,7 +42,8 @@ function EditableControls({widget,options}:{widget:StreamClientWidget;options:Ho
  useEffect(()=>{let active=true;setInteraction(undefined);
   void options.interaction?.(widget).then(value=>{if(active&&value.version===widget.version)setInteraction(value);}).catch(()=>{if(active)setError('Controls are unavailable. Reopen the report to retry.');});
   return ()=>{active=false;};},[widget.widgetId,widget.version,options]);
- const spec=widget.spec!;const base=spec.params.find(p=>p.binds.some(b=>b.field==='base_period'));
+ const spec=widget.spec!;const step=spec.steps.find(s=>s.op==='rescale'&&s.as===spec.view.slots.y);
+ const base=spec.params.find(p=>p.binds.some(b=>b.field==='base_period'&&b.item_id===step?.id));
  return <>{error&&<span role="alert">{error}</span>}<Controls widgetId={widget.widgetId} version={widget.version} preset={spec.view.preset}
   allowedPresets={interaction?.allowed_presets??options.allowedPresets?.(widget)??[spec.view.preset]}
   basePeriod={typeof base?.value==='string'?base.value:undefined} basePeriods={interaction?.base_periods??[]}

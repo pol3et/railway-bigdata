@@ -48,3 +48,13 @@ def test_resume_admission_retains_task_and_claims_once(h):
 def test_manifest_authorization_refuses_unregistered_handle(h):
     c=h.ctx(1)
     assert h.conn.execute('SELECT conv.edit_manifest_allowed(%s,%s)',(Jsonb(c),h.left)).fetchone()[0] is False
+
+
+def test_expired_active_budget_cannot_consume_choice(h):
+    c=h.ctx(1);qid=str(uuid4())
+    state=dict(question_id=qid,widget_id=str(uuid4()),version=1,render_hash='a'*64,manifest_handle=h.left,
+               source_asof=c['source_asof'],system_asof=c['system_asof'],options=['published_eu','country_mean'],completed=[],active_ms=15000,tool_count=1,model_count=1)
+    h.conn.execute('SELECT conv.edit_task_put(%s,%s)',(Jsonb(c),Jsonb(state)))
+    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState),h.conn.transaction():
+        h.conn.execute('SELECT conv.edit_task_claim(%s,%s,%s)',(Jsonb(c),qid,'published_eu'))
+    assert h.conn.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(c),qid)).fetchone()[0]['claimed_run_id'] is None
