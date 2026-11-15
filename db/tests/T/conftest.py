@@ -10,32 +10,16 @@ from psycopg.types.json import Jsonb
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-# Test-only prefix until C/P's manifest runner is integrated. Never glob migrations.
-MIGRATIONS = (
-    '0001_extensions.sql', '0002_roles.sql', '0003_schemas.sql', '0004_app.sql',
-    '0005_ops.sql', '0006_raw_acq.sql', '0007_core_tables.sql', '0008_stats.sql',
-    '0009_entities_facts.sql', '0010_documents.sql', '0011_catalogue.sql',
-    '0012_review.sql', '0013_evaluation.sql', '0014_conversation.sql',
-    '0015_serving.sql', '0016_cross_keys.sql',
-    '0017a_time.sql', '0018a_canonical_writes.sql',
-)
+from infra.containers.test_support import migrated_test_database
+from psycopg.conninfo import conninfo_to_dict
+
+OWNERS = {"DA", "DB", "DC", "T", "S", "G", "R", "J"}
 
 @pytest.fixture(scope='session')
 def database():
-    options = dict(host='127.0.0.1', port=55420, user='postgres', autocommit=True)
-    name = 't_test_' + uuid4().hex
-    with psycopg.connect(dbname='postgres', **options) as admin:
-        admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
-        try:
-            with psycopg.connect(dbname=name, **options) as conn:
-                for filename in MIGRATIONS:
-                    path = ROOT / 'db/migrations' / filename
-                    assert path.is_file(), f'Missing migration: {filename}'
-                    with conn.transaction():
-                        conn.execute(path.read_text())
-            yield dict(options, dbname=name)
-        finally:
-            admin.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
+    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55420/postgres') as url:
+        options = dict(conninfo_to_dict(url), autocommit=True)
+        yield options
 
 @pytest.fixture
 def db(database):
@@ -58,7 +42,7 @@ class Factory:
 
     def capture(self, day='2026-01-01', *, outcome='new_bytes', prior=None, sha=None):
         sha = sha or hashlib.sha256(uuid4().bytes).hexdigest()
-        self.db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,1,'application/json',%s,'publisher_response','original') ON CONFLICT DO NOTHING", (sha, f'sha256/{sha[:2]}/{sha[2:4]}/{sha}'))
+        self.db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'application/json',%s,'publisher_response','original',%s,'original') ON CONFLICT DO NOTHING", (sha, f'sha256/{sha[:2]}/{sha[2:4]}/{sha}', self.source))
         fetch = self.scalar("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,prior_fetch_id,captured_at)
             VALUES (%s,'fixture','https://example.invalid/fixture','{}','manual','http',%s,%s,%s,%s) RETURNING id""", (self.source,outcome,sha,prior,day))
         evidence = self.scalar("""INSERT INTO raw.evidence(artifact_sha,selector_type,selector,selector_digest,retention,display,strength)

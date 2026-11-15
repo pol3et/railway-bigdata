@@ -5,7 +5,7 @@ import time
 
 import psycopg
 from psycopg.types.json import Jsonb
-from conftest import Factory
+from .conftest import Factory
 
 
 def test_uncommitted_publication_is_invisible_and_publishers_serialize(committed_database):

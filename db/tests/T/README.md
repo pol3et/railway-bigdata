@@ -138,3 +138,10 @@ Read-only documentation research: Ref returned “Not enough credits.” Fallbac
 sources were the official PostgreSQL 18 docs for
 [SECURITY DEFINER and search paths](https://www.postgresql.org/docs/18/sql-createfunction.html)
 and [row locking](https://www.postgresql.org/docs/18/explicit-locking.html).
+
+## Integrated checks
+
+Run `./scripts/check T` with `RAIL_TEST_DATABASE_URL` pointing to a disposable
+PostgreSQL 18 server. The fixture uses P's checksummed runner and C's manifest
+for the landed DA/DB/DC/T/S/G/R/J dependency set, including S's real grants.
+There is no private filename prefix. Each database is dropped after the test.

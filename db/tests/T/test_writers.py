@@ -186,8 +186,6 @@ def test_private_helpers_not_public_and_read_functions_stable(f):
 def test_acquisition_role_can_publish_only_via_public_function(f,db):
     e,ev,_ = f.edition()
     r = f.reading(e)
-    db.execute('GRANT USAGE ON SCHEMA core,stats TO acq_writer')
-    db.execute('GRANT EXECUTE ON FUNCTION core.publish_reading(uuid,jsonb) TO acq_writer')
     db.execute('SET LOCAL ROLE acq_writer')
     f.publish(r,observations=[f.obs(ev)])
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
@@ -201,8 +199,6 @@ def test_acquisition_role_can_publish_only_via_public_function(f,db):
 def test_acquisition_cannot_publish_document_group(f,db):
     e,ev,sha = f.edition()
     r = f.reading(e)
-    db.execute('GRANT USAGE ON SCHEMA core TO acq_writer')
-    db.execute('GRANT EXECUTE ON FUNCTION core.publish_reading(uuid,jsonb) TO acq_writer')
     db.execute('SET LOCAL ROLE acq_writer')
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
         f.publish(r,**document_rows(e,ev,sha))
@@ -252,8 +248,6 @@ def test_document_role_cannot_publish_statistics(f,db):
         FROM ops.processor WHERE processor_key=%s''',(processor,f.processor))
     e,ev,sha=f.edition()
     r=f.scalar('SELECT core.start_reading(%s,%s,%s,%s)',(e,processor,'1','0'*64))
-    db.execute('GRANT USAGE ON SCHEMA core TO doc_writer')
-    db.execute('GRANT EXECUTE ON FUNCTION core.publish_reading(uuid,jsonb) TO doc_writer')
     db.execute('SET LOCAL ROLE doc_writer')
     with pytest.raises(psycopg.errors.InsufficientPrivilege,match='cannot write statistics'),db.transaction():
         f.publish(r,observations=[f.obs(ev)])
