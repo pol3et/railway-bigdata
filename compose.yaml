@@ -216,6 +216,7 @@ services:
       <<: *job-health
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/"]
   web:
+    ports: ["127.0.0.1:${RAIL_WEB_PORT:-3000}:3000"]
     build: {context: ., dockerfile: infra/containers/web.Dockerfile}
     image: ${COMPOSE_PROJECT_NAME:-railway-engine}-web:local
     command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
