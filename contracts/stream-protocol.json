@@ -1,0 +1,40 @@
+{
+  "ui_message_protocol": 6,
+  "server_schema": "schema/stream.schema.json",
+  "client_schema": "schema/stream-client.schema.json",
+  "wire_id": "part_id",
+  "replay": [
+    "run_id",
+    "after_seq"
+  ],
+  "board_key": "widget_id",
+  "rendered_parts": [
+    "progress",
+    "widget",
+    "source",
+    "answer",
+    "question",
+    "error",
+    "run",
+    "coverage"
+  ],
+  "deferred_parts": [
+    "approval",
+    "route",
+    "checklist",
+    "budget",
+    "suggestions",
+    "evidence-card",
+    "model"
+  ],
+  "part_identity": {
+    "progress": "op:<operation_id>",
+    "widget": "w:<widget_id>:<version>",
+    "source": "ev:<evidence_id>",
+    "question": "q:<question_id>",
+    "answer": "a:<run_id>",
+    "run": "r:<run_id>",
+    "coverage": "cov:<run_id>:<scope_key>",
+    "error": "err:<run_id>:<operation_id>"
+  }
+}

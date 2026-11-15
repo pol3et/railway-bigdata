@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/execution.schema.json",
+  "title": "ExecutionResult",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+      },
+      "minItems": 0,
+      "maxItems": 50000
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/column.schema.json"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "row_lineage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "record_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "value",
+                "base",
+                "denominator",
+                "weight",
+                "corroboration",
+                "definition_context",
+                "link",
+                "member",
+                "endpoint",
+                "selection_context"
+              ]
+            },
+            "step_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decision_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "record_id",
+            "role",
+            "step_id",
+            "decision_id"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 0,
+        "maxItems": 50000
+      },
+      "maxProperties": 50000,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "x-map": true
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "row_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 0,
+            "maxItems": 256,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "step_id",
+          "affected_count",
+          "row_ids"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "observed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fraction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight_fraction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 0,
+            "maxItems": 256,
+            "uniqueItems": true
+          },
+          "not_applicable_members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 0,
+            "maxItems": 256,
+            "uniqueItems": true
+          },
+          "observed_periods": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_periods": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "count",
+              "weight",
+              "period"
+            ]
+          },
+          "floor": {
+            "const": "2/3",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "observed",
+          "expected",
+          "fraction",
+          "weight_fraction",
+          "missing_members",
+          "not_applicable_members",
+          "observed_periods",
+          "expected_periods",
+          "method",
+          "floor"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "executor_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "durations_ms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "x-map": true
+    }
+  },
+  "required": [
+    "table",
+    "columns",
+    "row_lineage",
+    "diagnostics",
+    "coverage",
+    "executor_version",
+    "durations_ms"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Row": {
+      "type": "object",
+      "properties": {
+        "row_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 256,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "x-map": true
+        },
+        "cells": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "https://railway.invalid/contracts/schema/value.schema.json"
+          },
+          "maxProperties": 256,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "x-map": true
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "row_id",
+        "values",
+        "cells",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "LineageInput": {
+      "type": "object",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "value",
+            "base",
+            "denominator",
+            "weight",
+            "corroboration",
+            "definition_context",
+            "link",
+            "member",
+            "endpoint",
+            "selection_context"
+          ]
+        },
+        "step_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "record_id",
+        "role",
+        "step_id",
+        "decision_id"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "step_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "affected_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "row_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "step_id",
+        "affected_count",
+        "row_ids"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "observed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_fraction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_members": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "not_applicable_members": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "observed_periods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_periods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "count",
+            "weight",
+            "period"
+          ]
+        },
+        "floor": {
+          "const": "2/3",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "observed",
+        "expected",
+        "fraction",
+        "weight_fraction",
+        "missing_members",
+        "not_applicable_members",
+        "observed_periods",
+        "expected_periods",
+        "method",
+        "floor"
+      ],
+      "additionalProperties": false
+    },
+    "Table": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+      },
+      "minItems": 0,
+      "maxItems": 50000
+    },
+    "Rounding": {
+      "$ref": "https://railway.invalid/contracts/schema/column.schema.json#/$defs/Rounding"
+    }
+  },
+  "description": "PD-H preserves all ten lineage roles. PD-R preserves unchanged missing reasons; failed calculations use undefined_calculation with input reason in detail. Coverage floor is compared as exact 2/3, the floor is serialized as the exact rational literal 2/3, never a rounded decimal."
+}

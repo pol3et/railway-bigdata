@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/widget-error.schema.json",
+  "title": "WidgetError",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "const": false,
+      "type": "boolean"
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "INVALID_ARGUMENT",
+        "ITEM_NOT_FOUND",
+        "COLUMN_NOT_AT_POSITION",
+        "PRESET_NOT_LISTED",
+        "VIEW_INCOMPATIBLE",
+        "BASE_MISSING",
+        "BASE_ZERO",
+        "UNITS_DIFFER",
+        "DEFINITION_DIFFERS",
+        "DUPLICATE_KEYS",
+        "AMBIGUOUS_AVERAGE",
+        "UNKNOWN_STATUS_GROUP",
+        "DEPENDENT_ITEMS",
+        "STALE_VERSION",
+        "SCOPE_MISMATCH",
+        "HANDLE_NOT_FOUND",
+        "UNSUPPORTED_FEATURE",
+        "UNSUPPORTED_FREQUENCY",
+        "ROLLUP_NOT_DECLARED",
+        "AMBIGUOUS_PRIMARY",
+        "ROW_LIMIT_EXCEEDED",
+        "PASSAGE_NOT_FOUND",
+        "PAGE_OUT_OF_RANGE",
+        "TEXT_UNAVAILABLE",
+        "DOCUMENT_NOT_STORED",
+        "QUOTE_MISMATCH",
+        "ENDPOINT_MISSING",
+        "PARTIAL_ENDPOINT",
+        "MEMBERSHIP_MISMATCH",
+        "DECIMAL_COERCION",
+        "TIMEOUT"
+      ]
+    },
+    "item_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "field": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "allowed_values": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "repair": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/model.schema.json#/$defs/ToolCall"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ask": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "call": {
+                    "$ref": "https://railway.invalid/contracts/schema/model.schema.json#/$defs/ToolCall"
+                  }
+                },
+                "required": [
+                  "label",
+                  "call"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "question",
+            "options"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "retryable": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "code",
+    "item_id",
+    "field",
+    "message",
+    "allowed_values",
+    "repair",
+    "ask",
+    "retryable"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/stats_query.model.schema.json",
+  "title": "StatsQueryArguments",
+  "type": "object",
+  "properties": {
+    "metric_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "binding_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "geo": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "minItems": 1,
+      "maxItems": 30,
+      "uniqueItems": true
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "A",
+        "Q"
+      ]
+    },
+    "period_from": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+    },
+    "period_to": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+    },
+    "rollup_to": {
+      "type": "null"
+    },
+    "dim1": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "values1": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 30,
+      "uniqueItems": true
+    },
+    "dim2": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "values2": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 30,
+      "uniqueItems": true
+    },
+    "group_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "other_publishers": {
+      "const": "none",
+      "type": "string"
+    },
+    "as_of": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "metric_id",
+    "binding_id",
+    "geo",
+    "frequency",
+    "period_from",
+    "period_to",
+    "rollup_to",
+    "dim1",
+    "values1",
+    "dim2",
+    "values2",
+    "group_by",
+    "other_publishers",
+    "as_of"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "frequency": {
+            "const": "A",
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "period_from": {
+            "pattern": "^[0-9]{4}$"
+          },
+          "period_to": {
+            "pattern": "^[0-9]{4}$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "period_from": {
+            "pattern": "^[0-9]{4}-Q[1-4]$"
+          },
+          "period_to": {
+            "pattern": "^[0-9]{4}-Q[1-4]$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dim1": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values1": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values1": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dim2": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values2": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values2": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

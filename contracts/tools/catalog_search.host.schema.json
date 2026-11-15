@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/catalog_search.host.schema.json",
+  "title": "CatalogSearchRequest",
+  "type": "object",
+  "properties": {
+    "arguments": {
+      "$ref": "https://railway.invalid/contracts/tools/catalog_search.model.schema.json"
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+    }
+  },
+  "required": [
+    "arguments",
+    "context"
+  ],
+  "additionalProperties": false
+}

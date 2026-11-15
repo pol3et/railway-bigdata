@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/selection.schema.json",
+  "title": "Selection",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "widget",
+        "point",
+        "range",
+        "row",
+        "cell",
+        "series",
+        "event",
+        "passage"
+      ]
+    },
+    "widget_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "render_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "row_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "keys": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "x-map": true
+    },
+    "column": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "range": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "from": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "to": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "field",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "passage_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "char_span": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "widget_id",
+    "version",
+    "render_hash",
+    "row_ids",
+    "keys",
+    "column",
+    "range",
+    "passage_id",
+    "char_span"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "widget",
+        "point",
+        "range",
+        "row",
+        "cell",
+        "series",
+        "event",
+        "passage"
+      ]
+    },
+    "MarkKey": {
+      "type": "object",
+      "properties": {
+        "widget_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "layer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "row_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "widget_id",
+        "version",
+        "layer_id",
+        "row_id",
+        "column"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "Resolve against the pinned widget version and render hash before use; stale selections fail without retargeting."
+}

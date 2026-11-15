@@ -1,0 +1,566 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/cell-view.schema.json",
+  "title": "CellView",
+  "type": "object",
+  "properties": {
+    "value": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "display": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "unit_label": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "observed",
+            "provisional",
+            "estimated_publisher",
+            "estimated_chart_read",
+            "filled"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cell_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "break",
+          "partial",
+          "derived"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "not_observed",
+            "not_applicable",
+            "not_covered",
+            "not_yet_published",
+            "outside_span",
+            "not_known_at_date",
+            "suppressed",
+            "source_failed",
+            "undefined_calculation",
+            "undefined_precision",
+            "below_coverage_floor",
+            "incomplete_period"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_detail": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "abs": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            "rel_to_axis_max": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            "basis": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "abs",
+            "rel_to_axis_max",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_origin": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "printed_label",
+            "linked_table",
+            "drawing_estimate"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Coverage"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "table_cell",
+              "passage",
+              "page_region",
+              "figure_read",
+              "record_field"
+            ]
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "edition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "known_from": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "locator_summary": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "open_route": {
+            "type": "string",
+            "pattern": "^/api/[A-Za-z0-9_/?=&.:%-]+$",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "evidence_id",
+          "kind",
+          "publisher",
+          "title",
+          "edition",
+          "known_from",
+          "locator_summary",
+          "open_route"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "derivation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "step_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "op": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "formula_text": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "record_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "value",
+                      "base",
+                      "denominator",
+                      "weight",
+                      "corroboration",
+                      "definition_context",
+                      "link",
+                      "member",
+                      "endpoint",
+                      "selection_context"
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "observed",
+                          "provisional",
+                          "estimated_publisher",
+                          "estimated_chart_read",
+                          "filled"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "record_id",
+                  "role",
+                  "value",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 50000
+            },
+            "population_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "step_id",
+            "op",
+            "formula_text",
+            "inputs",
+            "population_note"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "value",
+    "display",
+    "unit_label",
+    "status",
+    "cell_flags",
+    "missing_reason",
+    "missing_detail",
+    "flags",
+    "uncertainty",
+    "value_origin",
+    "coverage",
+    "citations",
+    "derivation"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "provisional",
+            "estimated_publisher",
+            "estimated_chart_read",
+            "filled"
+          ]
+        },
+        "missing_reason": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "value": {
+          "type": "null"
+        },
+        "status": {
+          "type": "null"
+        },
+        "missing_reason": {
+          "type": "string",
+          "enum": [
+            "not_observed",
+            "not_applicable",
+            "not_covered",
+            "not_yet_published",
+            "outside_span",
+            "not_known_at_date",
+            "suppressed",
+            "source_failed",
+            "undefined_calculation",
+            "undefined_precision",
+            "below_coverage_floor",
+            "incomplete_period"
+          ]
+        },
+        "cell_flags": {
+          "maxItems": 0
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "CitationRef": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "table_cell",
+            "passage",
+            "page_region",
+            "figure_read",
+            "record_field"
+          ]
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "known_from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "locator_summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "open_route": {
+          "type": "string",
+          "pattern": "^/api/[A-Za-z0-9_/?=&.:%-]+$",
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "evidence_id",
+        "kind",
+        "publisher",
+        "title",
+        "edition",
+        "known_from",
+        "locator_summary",
+        "open_route"
+      ],
+      "additionalProperties": false
+    },
+    "Derivation": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "op": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "formula_text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "record_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "value",
+                  "base",
+                  "denominator",
+                  "weight",
+                  "corroboration",
+                  "definition_context",
+                  "link",
+                  "member",
+                  "endpoint",
+                  "selection_context"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "observed",
+                      "provisional",
+                      "estimated_publisher",
+                      "estimated_chart_read",
+                      "filled"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "record_id",
+              "role",
+              "value",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 50000
+        },
+        "population_note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "step_id",
+        "op",
+        "formula_text",
+        "inputs",
+        "population_note"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
