@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source_root": "railway-design packet",
+  "sources": [
+    {
+      "path": "lanes/CODING-COMMON.md",
+      "sha256": "21eb8fc0ef6f26648e405fd572c61606f940690eca0ce585f59c48962f746ae6"
+    },
+    {
+      "path": "lanes/p-mvp-plan/a1/PLAN.md",
+      "sha256": "601c8d25ed5abc58d3ef1862c8b8ca24ff670777d09da13f47df74828c13dfee"
+    },
+    {
+      "path": "design/prd/RULINGS-FINAL.md",
+      "sha256": "75eb1c2762abc2aa65d9f812d55a2906d3344f434b42d2958e61b2c44831e418"
+    },
+    {
+      "path": "design/specs/acquisition.md",
+      "sha256": "ed417a69f9558e379566adbd6e33ef041d2d0904726a4f954111288e18c16b21"
+    },
+    {
+      "path": "design/specs/agent-runtime.md",
+      "sha256": "d194e585825f209fc80e97fc8d75853dfceed1967be4f966c26f78f7a318aa16"
+    },
+    {
+      "path": "design/specs/data-model.md",
+      "sha256": "f4ec6610348a0ef106f76ad8d56ee52443ef38bd70b5848ae3277cf8c12a258c"
+    },
+    {
+      "path": "design/specs/document-understanding.md",
+      "sha256": "ffff7004a6741b44e089a0a619a682f8d1560233becb72d91a632fb0cef48f7d"
+    },
+    {
+      "path": "design/specs/interface.md",
+      "sha256": "4dae555df306b1c66a095ce5f1fc670f48b993a06dcc83722440e0599c08cd12"
+    },
+    {
+      "path": "design/specs/review-and-learning.md",
+      "sha256": "116febd59379d2ab450849194306671a037057d8b9c329ef81b0230661aa8f07"
+    },
+    {
+      "path": "design/specs/widget-toolbox.md",
+      "sha256": "42e10b168c5b7c9ba45cb42c7c299ad72fafc4bbf8d860d86fca7ea26c343f90"
+    }
+  ]
+}

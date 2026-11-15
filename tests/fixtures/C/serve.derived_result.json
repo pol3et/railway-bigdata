@@ -1,0 +1,52 @@
+{
+  "workspace_id": "00000000-0000-4000-8000-000000000001",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "handle": "h_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "conversation_id": "00000000-0000-4000-8000-000000000001",
+  "agent_run_id": null,
+  "tool_call_id": null,
+  "kind": "stats_query",
+  "normalised_args": {
+    "tool": "final_answer",
+    "arguments": {
+      "status": "completed",
+      "reason": null,
+      "answer_type": "coverage",
+      "claims": [],
+      "verdicts": [],
+      "coverage": [],
+      "widget_refs": [],
+      "limitations": [],
+      "question": null,
+      "next_actions": []
+    }
+  },
+  "as_of": null,
+  "source_asof": "2026-11-15T00:00:00Z",
+  "source_time_basis": "captured",
+  "system_asof": "2026-11-15T00:00:00Z",
+  "engine": "postgres",
+  "engine_version": "x",
+  "catalog_refs": [],
+  "columns": [],
+  "status": "success",
+  "output": null,
+  "output_artifact_sha": null,
+  "render_tables": {
+    "main": [],
+    "gaps": [],
+    "annotations": [],
+    "endpoints": [],
+    "nodes": [],
+    "links": [],
+    "bands": []
+  },
+  "row_count": 0,
+  "coverage": [],
+  "warnings": [],
+  "input_manifest_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "output_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "refreshed_from_id": null,
+  "revoked_at": null,
+  "executed_at": "2026-11-15T00:00:00Z"
+}

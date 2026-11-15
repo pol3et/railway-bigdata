@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.tables_ocr.payload.schema.json",
+  "title": "JobDocTablesOcrPayload",
+  "type": "object",
+  "properties": {
+    "artifact_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reading_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 10000,
+      "uniqueItems": true
+    },
+    "reader": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "artifact_sha",
+    "reading_id",
+    "pages",
+    "reader",
+    "config_digest"
+  ],
+  "additionalProperties": false
+}

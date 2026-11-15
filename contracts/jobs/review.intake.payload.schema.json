@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/review.intake.payload.schema.json",
+  "title": "JobReviewIntakePayload",
+  "type": "object",
+  "properties": {
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "return_artifact_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "bundle_sha256",
+    "return_artifact_sha"
+  ],
+  "additionalProperties": false
+}

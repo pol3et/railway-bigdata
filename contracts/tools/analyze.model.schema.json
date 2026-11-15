@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/analyze.model.schema.json",
+  "title": "AnalyzeArguments",
+  "type": "object",
+  "properties": {
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "recipe": {
+      "type": "string",
+      "enum": [
+        "difference",
+        "percent_change"
+      ]
+    },
+    "left_row_id": {
+      "type": "null"
+    },
+    "right_row_id": {
+      "type": "null"
+    },
+    "from_period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+    },
+    "to_period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+    },
+    "base_period": {
+      "type": "null"
+    },
+    "per": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 8,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "handle",
+    "recipe",
+    "left_row_id",
+    "right_row_id",
+    "from_period",
+    "to_period",
+    "base_period",
+    "per"
+  ],
+  "additionalProperties": false
+}

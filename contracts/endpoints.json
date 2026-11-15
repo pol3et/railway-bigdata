@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/chat",
+      "owner": "ST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/runs/{id}/events?after_seq=",
+      "owner": "ST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/widgets/{id}/undo",
+      "owner": "ST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/widgets/{id}/edits",
+      "owner": "ST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/evidence/{id}",
+      "owner": "EV"
+    },
+    {
+      "method": "GET",
+      "path": "/api/artifacts/{sha}/pages/{n}?size=thumb|view",
+      "owner": "EV"
+    },
+    {
+      "method": "GET",
+      "path": "/api/editions/{id}/window?cell=",
+      "owner": "EV"
+    },
+    {
+      "method": "GET",
+      "path": "/api/lineage/{cell_key}",
+      "owner": "EV"
+    },
+    {
+      "method": "POST",
+      "path": "/api/fetch",
+      "owner": "ST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/fetch/{request_id}",
+      "owner": "ST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/{id}",
+      "owner": "EV"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/reports/{id}",
+      "owner": "EV"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/reports/{id}/layout",
+      "owner": "EV"
+    },
+    {
+      "method": "POST",
+      "path": "/api/feedback",
+      "owner": "EV"
+    }
+  ],
+  "fetch_service_owner": "R",
+  "image_sizes": {
+    "thumb_dpi": 36,
+    "view_dpi": 150
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/step_append.model.schema.json",
+  "title": "StepAppendArguments",
+  "type": "object",
+  "properties": {
+    "widget_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "position": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "show": {
+      "type": "boolean"
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "widget_id",
+    "position",
+    "show",
+    "handle"
+  ],
+  "additionalProperties": false
+}

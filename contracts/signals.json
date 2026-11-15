@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "source": "R 3.5.1 / F9",
+  "names": [
+    "router.classifier_used",
+    "router.low_margin",
+    "router.classifier_invalid",
+    "router.corrected",
+    "model.policy_rejected",
+    "model.repair_needed",
+    "model.repair_failed",
+    "model.reformulation",
+    "model.no_progress",
+    "model.loop_detected",
+    "model.unbound_number",
+    "model.citation_outside_evidence",
+    "answer.check_failed",
+    "answer.fallback_built",
+    "answer.partial",
+    "data.link_unreviewed",
+    "data.excerpt_only",
+    "data.coverage_conflict",
+    "tool.source_failed",
+    "cache.miss_unexpected",
+    "feedback.dislike",
+    "feedback.text",
+    "user.rephrase",
+    "user.correction",
+    "user.undo_after_agent",
+    "user.manual_override",
+    "admin.flagged",
+    "judge.disagrees",
+    "eval.case_failed",
+    "eval.judge_human_disagree",
+    "review.auto_reversed",
+    "review.blocking_miss",
+    "review.item_invalid"
+  ],
+  "deferred": [
+    "judge.disagrees"
+  ]
+}

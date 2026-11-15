@@ -1,0 +1,3095 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic wire examples only. This is validation evidence, not fetched source data. Nullable unused keys are explicit.",
+  "examples": [
+    {
+      "name": "acq.discover.payload",
+      "schema": "jobs/acq.discover.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "window": {
+          "from": "2026-11-15",
+          "to": "2026-11-15"
+        },
+        "watermark": null
+      }
+    },
+    {
+      "name": "acq.discover.result",
+      "schema": "jobs/acq.discover.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "acq.feed_poll.payload",
+      "schema": "jobs/acq.feed_poll.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "feed_url": "https://example.invalid/source",
+        "window": {
+          "from": "2026-11-15T00:00:00Z",
+          "to": "2026-11-15T00:00:00Z"
+        },
+        "keywords": []
+      }
+    },
+    {
+      "name": "acq.feed_poll.result",
+      "schema": "jobs/acq.feed_poll.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "acq.fetch.payload",
+      "schema": "jobs/acq.fetch.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "item": {
+          "item_key": "x",
+          "url": "https://example.invalid/source",
+          "method": "GET",
+          "params": {},
+          "upstream_version": null,
+          "expected_media": null,
+          "size_hint": null,
+          "member_of": null
+        },
+        "prior_fetch_id": null
+      }
+    },
+    {
+      "name": "acq.fetch.result",
+      "schema": "jobs/acq.fetch.result.schema.json",
+      "valid": true,
+      "instance": {
+        "kind": "new_bytes",
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byte_count": 0,
+        "http_status": null,
+        "headers_subset": {},
+        "upstream_version": null,
+        "rights_check_id": null,
+        "error_code": null,
+        "retry_after_s": null
+      }
+    },
+    {
+      "name": "acq.notice_parse.payload",
+      "schema": "jobs/acq.notice_parse.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "parser_id": "x",
+        "parser_version": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "captured_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "acq.notice_parse.result",
+      "schema": "jobs/acq.notice_parse.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "acq.projects_parse.payload",
+      "schema": "jobs/acq.projects_parse.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "parser_id": "x",
+        "parser_version": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "captured_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "acq.projects_parse.result",
+      "schema": "jobs/acq.projects_parse.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "acq.stats_parse.payload",
+      "schema": "jobs/acq.stats_parse.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "parser_id": "x",
+        "parser_version": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "captured_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "acq.stats_parse.result",
+      "schema": "jobs/acq.stats_parse.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "doc.claim_extract.payload",
+      "schema": "jobs/doc.claim_extract.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "reading_id": "00000000-0000-4000-8000-000000000001",
+        "passage_ids": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "role": "doc.claim_extract",
+        "prompt_version": "x",
+        "model": "x",
+        "input_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "doc.claim_extract.result",
+      "schema": "jobs/doc.claim_extract.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "doc.compare.payload",
+      "schema": "jobs/doc.compare.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "gold_set_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "left_reader_revision": "x",
+        "right_reader_revision": "x",
+        "page_ids": [
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "doc.compare.result",
+      "schema": "jobs/doc.compare.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "doc.embed.payload",
+      "schema": "jobs/doc.embed.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "reading_id": "00000000-0000-4000-8000-000000000001",
+        "embedding_model": "x",
+        "model_revision": "x",
+        "keyword_engine": "bm25"
+      }
+    },
+    {
+      "name": "doc.embed.result",
+      "schema": "jobs/doc.embed.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "doc.page_images.payload",
+      "schema": "jobs/doc.page_images.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "renderer_config": {
+          "renderer": "x",
+          "version": "x",
+          "thumb_dpi": 36,
+          "view_dpi": 150,
+          "background": "white"
+        }
+      }
+    },
+    {
+      "name": "doc.page_images.result",
+      "schema": "jobs/doc.page_images.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "renderer_version": "x",
+        "pages": [
+          {
+            "page_no": 1,
+            "width_pt": 1,
+            "height_pt": 1,
+            "rotation": 0,
+            "image_sha_thumb": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "image_sha_view": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      }
+    },
+    {
+      "name": "doc.parse.payload",
+      "schema": "jobs/doc.parse.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_type": "x",
+        "source_url": "https://example.invalid/source",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "language_hint": null,
+        "doc_type_hint": null,
+        "retention": "original_bytes",
+        "display": "full",
+        "rights_case": "R0",
+        "priority_class": "interactive",
+        "trigger": "batch",
+        "pages": null,
+        "conversation_id": null,
+        "turn_id": null,
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": null,
+          "conversation_id": null,
+          "agent_run_id": null,
+          "turn_id": null,
+          "root_run_id": null,
+          "request_id": "x"
+        }
+      }
+    },
+    {
+      "name": "doc.parse.result",
+      "schema": "jobs/doc.parse.result.schema.json",
+      "valid": true,
+      "instance": {
+        "parse_run_id": "00000000-0000-4000-8000-000000000001",
+        "status": "queued",
+        "doc_model_sha256": null,
+        "page_status": [],
+        "counts": {
+          "blocks": 0,
+          "tables": 0,
+          "figures": 0
+        },
+        "text_unavailable_pages": [],
+        "instruction_like_text": 0,
+        "cost": {
+          "model_calls": 0,
+          "tokens_in": null,
+          "tokens_out": null,
+          "est_usd": null,
+          "seconds": 1,
+          "ledger_call_ids": []
+        },
+        "flags": []
+      }
+    },
+    {
+      "name": "doc.parse_on_request.payload",
+      "schema": "jobs/doc.parse_on_request.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_type": "x",
+        "source_url": "https://example.invalid/source",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "language_hint": null,
+        "doc_type_hint": null,
+        "retention": "original_bytes",
+        "display": "full",
+        "rights_case": "R0",
+        "priority_class": "interactive",
+        "trigger": "batch",
+        "pages": null,
+        "conversation_id": null,
+        "turn_id": null,
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": null,
+          "conversation_id": null,
+          "agent_run_id": null,
+          "turn_id": null,
+          "root_run_id": null,
+          "request_id": "x"
+        }
+      }
+    },
+    {
+      "name": "doc.parse_on_request.result",
+      "schema": "jobs/doc.parse_on_request.result.schema.json",
+      "valid": true,
+      "instance": {
+        "parse_run_id": "00000000-0000-4000-8000-000000000001",
+        "status": "queued",
+        "doc_model_sha256": null,
+        "page_status": [],
+        "counts": {
+          "blocks": 0,
+          "tables": 0,
+          "figures": 0
+        },
+        "text_unavailable_pages": [],
+        "instruction_like_text": 0,
+        "cost": {
+          "model_calls": 0,
+          "tokens_in": null,
+          "tokens_out": null,
+          "est_usd": null,
+          "seconds": 1,
+          "ledger_call_ids": []
+        },
+        "flags": []
+      }
+    },
+    {
+      "name": "doc.tables_ocr.payload",
+      "schema": "jobs/doc.tables_ocr.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reading_id": "00000000-0000-4000-8000-000000000001",
+        "pages": [
+          1
+        ],
+        "reader": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "doc.tables_ocr.result",
+      "schema": "jobs/doc.tables_ocr.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "eval.case.payload",
+      "schema": "jobs/eval.case.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "suite": "x",
+        "corpus_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "arm": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "case_id": "x",
+        "case_version": 1,
+        "repeat": 1
+      }
+    },
+    {
+      "name": "eval.case.result",
+      "schema": "jobs/eval.case.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "eval.run.payload",
+      "schema": "jobs/eval.run.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "suite": "x",
+        "corpus_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "arm": "x",
+        "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "case_ids": [
+          "x"
+        ],
+        "repeat": 1
+      }
+    },
+    {
+      "name": "eval.run.result",
+      "schema": "jobs/eval.run.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "label.prelabel.payload",
+      "schema": "jobs/label.prelabel.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "proposer_version": "x",
+        "prompt_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "model_family": "x"
+      }
+    },
+    {
+      "name": "label.prelabel.result",
+      "schema": "jobs/label.prelabel.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "match.identifier.payload",
+      "schema": "jobs/match.identifier.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "subject_id": "00000000-0000-4000-8000-000000000001",
+        "object_id": "00000000-0000-4000-8000-000000000001",
+        "scheme": "x",
+        "namespace": "x",
+        "value": "x",
+        "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "match.identifier.result",
+      "schema": "jobs/match.identifier.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "processor",
+      "schema": "jobs/processor.schema.json",
+      "valid": true,
+      "instance": {
+        "processor_key": "acq.discover@1",
+        "owner_role": "x",
+        "lane": "net",
+        "queue_key": "x",
+        "priority_class": "interactive",
+        "max_attempts": 1,
+        "retryable_errors": [],
+        "backoff": {
+          "initial_s": 0,
+          "maximum_s": 1,
+          "multiplier": "1",
+          "honor_retry_after": false
+        },
+        "timeout_s": 1,
+        "heartbeat_s": 1,
+        "idempotency_template": "x",
+        "payload_schema": "https://example.invalid/source",
+        "result_schema": "https://example.invalid/source",
+        "cost_class": "none",
+        "model_role_label": null,
+        "concurrency_cap": 1,
+        "network": "none",
+        "event_fields": [],
+        "continuations": [],
+        "handler": "railway_engine.example:run",
+        "test_ref": {
+          "duplicate_effect": "x",
+          "killed_at_publication": "x"
+        }
+      }
+    },
+    {
+      "name": "review.apply.payload",
+      "schema": "jobs/review.apply.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "verdict_id": "00000000-0000-4000-8000-000000000001",
+        "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": 1
+      }
+    },
+    {
+      "name": "review.apply.result",
+      "schema": "jobs/review.apply.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "review.bundle.payload",
+      "schema": "jobs/review.bundle.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "item_ids": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "assignee": "x",
+        "mode": "assisted"
+      }
+    },
+    {
+      "name": "review.bundle.result",
+      "schema": "jobs/review.bundle.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "review.intake.payload",
+      "schema": "jobs/review.intake.payload.schema.json",
+      "valid": true,
+      "instance": {
+        "bundle_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "return_artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "review.intake.result",
+      "schema": "jobs/review.intake.result.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha": null,
+        "byte_count": 0,
+        "record_count": 0,
+        "upstream_version": null,
+        "reading_id": null,
+        "output_ids": [],
+        "counters": {},
+        "failures": []
+      }
+    },
+    {
+      "name": "acquisition",
+      "schema": "schema/acquisition.schema.json",
+      "valid": true,
+      "instance": {
+        "item_key": "x",
+        "url": "https://example.invalid/source",
+        "method": "GET",
+        "params": {},
+        "upstream_version": null,
+        "expected_media": null,
+        "size_hint": null,
+        "member_of": null
+      }
+    },
+    {
+      "name": "answer",
+      "schema": "schema/answer.schema.json",
+      "valid": true,
+      "instance": {
+        "status": "completed",
+        "reason": null,
+        "answer_type": "coverage",
+        "claims": [],
+        "verdicts": [],
+        "coverage": [],
+        "widget_refs": [],
+        "limitations": [],
+        "question": null,
+        "next_actions": []
+      }
+    },
+    {
+      "name": "artifact",
+      "schema": "schema/artifact.schema.json",
+      "valid": true,
+      "instance": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storage_key": "sha256/aa/aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byte_count": 0,
+        "media_type": "x",
+        "artifact_class": "publisher_response",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "durability": "original",
+        "retention_class": "original",
+        "stored_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "cell_view",
+      "schema": "schema/cell-view.schema.json",
+      "valid": true,
+      "instance": {
+        "value": "1",
+        "display": "x",
+        "unit_label": "x",
+        "status": "observed",
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": [],
+        "uncertainty": null,
+        "value_origin": null,
+        "coverage": null,
+        "citations": [],
+        "derivation": null
+      }
+    },
+    {
+      "name": "column",
+      "schema": "schema/column.schema.json",
+      "valid": true,
+      "instance": {
+        "name": "x",
+        "data_type": "decimal",
+        "label": "x",
+        "measure_kind": null,
+        "unit_code": null,
+        "unit_dimension": null,
+        "scale_to_base": null,
+        "additive_axes": [],
+        "time_rollup": "sum",
+        "geo_rollup": "sum",
+        "price_basis": null,
+        "currency": null,
+        "adjustment": null,
+        "flag_column": null,
+        "coverage_column": null,
+        "base_period": null,
+        "value_origin_column": null
+      }
+    },
+    {
+      "name": "common",
+      "schema": "schema/common.schema.json",
+      "valid": true,
+      "instance": null
+    },
+    {
+      "name": "doc_model",
+      "schema": "schema/doc-model.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "doc-model/1",
+        "document_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source": {
+          "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "media_type": "x",
+          "source_url": "https://example.invalid/source",
+          "captured_at": "2026-11-15T00:00:00Z",
+          "retention": "original_bytes",
+          "display": "full",
+          "rights_case": "R0"
+        },
+        "parse": {
+          "parse_run_id": "00000000-0000-4000-8000-000000000001",
+          "job_id": "00000000-0000-4000-8000-000000000001",
+          "pipeline_version": "x",
+          "started_at": "2026-11-15T00:00:00Z",
+          "finished_at": null,
+          "status": "queued",
+          "reader_plan": []
+        },
+        "languages": [],
+        "pages": [],
+        "blocks": [],
+        "tables": [],
+        "figures": []
+      }
+    },
+    {
+      "name": "document_read",
+      "schema": "schema/document-read.schema.json",
+      "valid": true,
+      "instance": {
+        "passage_id": "00000000-0000-4000-8000-000000000001",
+        "document_id": "00000000-0000-4000-8000-000000000001",
+        "page": null,
+        "text": "x",
+        "untrusted": true,
+        "instruction_like_text": false,
+        "start": 0,
+        "end": 0,
+        "next_offset": null,
+        "extraction": "parsed",
+        "strength": "text_layer_verified",
+        "evidence_id": "00000000-0000-4000-8000-000000000001",
+        "retention": "original_bytes",
+        "display": "full",
+        "heading_path": [],
+        "language": "x",
+        "locator": {
+          "page": null,
+          "page_size_pt": null,
+          "boxes_pt": [],
+          "boxes_norm": [],
+          "char_offsets": {
+            "start": 0,
+            "end": 0
+          },
+          "selector": {
+            "selector_type": "json_pointer",
+            "pointer": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "execution",
+      "schema": "schema/execution.schema.json",
+      "valid": true,
+      "instance": {
+        "table": [],
+        "columns": [],
+        "row_lineage": {},
+        "diagnostics": [],
+        "coverage": [],
+        "executor_version": "x",
+        "durations_ms": {}
+      }
+    },
+    {
+      "name": "feedback",
+      "schema": "schema/feedback.schema.json",
+      "valid": true,
+      "instance": {
+        "feedback_id": "00000000-0000-4000-8000-000000000001",
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "message_id": "00000000-0000-4000-8000-000000000001",
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "workspace_id": "00000000-0000-4000-8000-000000000001",
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "polarity": "like",
+        "reason_tags": [],
+        "text": null,
+        "target_kind": "message",
+        "target_id": "x",
+        "widget_versions_shown": [],
+        "created_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "golden_case",
+      "schema": "schema/golden-case.schema.json",
+      "valid": true,
+      "instance": {
+        "case_id": "x",
+        "case_version": 1,
+        "pool": "golden_core",
+        "frozen_version": null,
+        "intent": "discovery",
+        "answer_type": "coverage",
+        "question": "x",
+        "expected_answer": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "coverage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [],
+          "question": null,
+          "next_actions": []
+        },
+        "required_passages": [],
+        "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "human_confirmed": true,
+        "confirmed_by": "00000000-0000-4000-8000-000000000001",
+        "confirmed_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "handoff",
+      "schema": "schema/handoff.schema.json",
+      "valid": true,
+      "instance": {
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_type": "x",
+        "source_url": "https://example.invalid/source",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "language_hint": null,
+        "doc_type_hint": null,
+        "retention": "original_bytes",
+        "display": "full",
+        "rights_case": "R0",
+        "priority_class": "interactive",
+        "trigger": "batch",
+        "pages": null,
+        "conversation_id": null,
+        "turn_id": null,
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": null,
+          "conversation_id": null,
+          "agent_run_id": null,
+          "turn_id": null,
+          "root_run_id": null,
+          "request_id": "x"
+        }
+      }
+    },
+    {
+      "name": "internal_ports",
+      "schema": "schema/internal-ports.schema.json",
+      "valid": true,
+      "instance": {
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "artifact_class": "publisher_response",
+        "durability": "original",
+        "retention_class": "original",
+        "source_artifact_sha": null,
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "media_type": "x"
+      }
+    },
+    {
+      "name": "jobs",
+      "schema": "schema/jobs.schema.json",
+      "valid": true,
+      "instance": {
+        "seq": 1,
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "root_run_id": "00000000-0000-4000-8000-000000000001",
+        "workspace_id": "00000000-0000-4000-8000-000000000001",
+        "conversation_id": null,
+        "turn_id": null,
+        "kind": "queued",
+        "at": "2026-11-15T00:00:00Z",
+        "data": {
+          "processor_key": null,
+          "stage": null,
+          "completed": null,
+          "total": null,
+          "artifact_sha": null,
+          "byte_count": null,
+          "record_count": null,
+          "error_code": null,
+          "retry_after_s": null,
+          "hold_reason": null
+        }
+      }
+    },
+    {
+      "name": "label_return",
+      "schema": "schema/label-return.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-label-return-v1",
+        "bundle_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "labeller": "x",
+        "exported_utc": "2026-11-15T00:00:00Z",
+        "sessions": [
+          {
+            "kind": "cases",
+            "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "labels": [
+              {
+                "item_id": "00000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "label": "x",
+                "unsure_reason": null,
+                "related_kind": null,
+                "note": null,
+                "evidence_opened": [],
+                "time_spent_ms": 0,
+                "blind": false,
+                "confirmation": "correct",
+                "human_confirmed": false
+              }
+            ]
+          }
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "name": "locator",
+      "schema": "schema/locator.schema.json",
+      "valid": true,
+      "instance": {
+        "selector_type": "json_pointer",
+        "pointer": ""
+      }
+    },
+    {
+      "name": "model",
+      "schema": "schema/model.schema.json",
+      "valid": true,
+      "instance": {
+        "role": "analyst",
+        "messages": [
+          {
+            "role": "system",
+            "content": "x",
+            "tool_call_id": null
+          }
+        ],
+        "tools": null,
+        "output_schema": null,
+        "images": null,
+        "run_ref": {
+          "kind": "agent",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "tool_call_id": null,
+          "step": 1
+        },
+        "priority": "interactive",
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": null,
+          "conversation_id": null,
+          "agent_run_id": null,
+          "turn_id": null,
+          "root_run_id": null,
+          "request_id": "x"
+        }
+      }
+    },
+    {
+      "name": "page_gold",
+      "schema": "schema/page-gold.schema.json",
+      "valid": true,
+      "instance": {
+        "page_id": "x",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "page_no": 1,
+        "language": "en",
+        "page_kind": "text",
+        "pool": "golden_core",
+        "image_sha_view": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "regions": [],
+        "cells": [],
+        "reading_order": [],
+        "revision": 1,
+        "human_confirmed": true,
+        "confirmed_by": "00000000-0000-4000-8000-000000000001",
+        "confirmed_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "prelabel",
+      "schema": "schema/prelabel.schema.json",
+      "valid": true,
+      "instance": {
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "proposer_version": "x",
+        "model_family": "x",
+        "prompt_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "proposed_labels": [],
+        "abstained": false,
+        "complex": false,
+        "reason": null,
+        "created_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "record",
+      "schema": "schema/record.schema.json",
+      "valid": true,
+      "instance": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "observation",
+        "lineage_key": "x",
+        "reading_id": "00000000-0000-4000-8000-000000000001",
+        "evidence_id": "00000000-0000-4000-8000-000000000001",
+        "known_from": "2026-11-15T00:00:00Z",
+        "known_from_basis": "captured",
+        "recorded_at": "2026-11-15T00:00:00Z",
+        "state": "present"
+      }
+    },
+    {
+      "name": "request_context",
+      "schema": "schema/request-context.schema.json",
+      "valid": true,
+      "instance": {
+        "workspace_id": "00000000-0000-4000-8000-000000000001",
+        "user_id": "00000000-0000-4000-8000-000000000002",
+        "conversation_id": "00000000-0000-4000-8000-000000000003",
+        "agent_run_id": "00000000-0000-4000-8000-000000000004",
+        "task_id": "00000000-0000-4000-8000-000000000005",
+        "turn_id": "00000000-0000-4000-8000-000000000005",
+        "tool_call_id": "00000000-0000-4000-8000-000000000006",
+        "idempotency_key": "fixture-call-1",
+        "origin": "chat",
+        "base_version": 1,
+        "task": "trend",
+        "source_asof": "2026-11-15T00:00:00Z",
+        "system_asof": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "result",
+      "schema": "schema/result.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "ok": true,
+        "kind": "catalog_search",
+        "handle": "x",
+        "handle_kind": "table",
+        "as_of_resolved": "2026-11-15T00:00:00Z",
+        "row_count": 0,
+        "matched_count": 0,
+        "complete": false,
+        "next_cursor": null,
+        "preview_count": 0,
+        "preview_truncated": false,
+        "limitations": [],
+        "data": {
+          "entries": [],
+          "unavailable_reason": null
+        }
+      }
+    },
+    {
+      "name": "review_bundle_blind",
+      "schema": "schema/review-bundle.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-review-bundle-v1",
+        "bundle_id": "00000000-0000-4000-8000-000000000001",
+        "bundle_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "assignee": "x",
+        "assignee_role": "admin",
+        "mode": "blind",
+        "created_at": "2026-11-15T00:00:00Z",
+        "pool": "golden_core",
+        "audit_fraction": "0.05",
+        "minimum_audit_items": 1,
+        "items": [
+          {
+            "item_id": "00000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "item_kind": "x",
+            "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "label_space": [
+              "x"
+            ],
+            "payload": {
+              "kind": "pairs",
+              "data": {
+                "subject_id": "00000000-0000-4000-8000-000000000001",
+                "object_id": "00000000-0000-4000-8000-000000000001",
+                "predicate": "about",
+                "subject_label": "x",
+                "object_label": "x",
+                "evidence_ids": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "review_bundle",
+      "schema": "schema/review-bundle.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-review-bundle-v1",
+        "bundle_id": "00000000-0000-4000-8000-000000000001",
+        "bundle_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "assignee": "x",
+        "assignee_role": "admin",
+        "mode": "blind",
+        "created_at": "2026-11-15T00:00:00Z",
+        "pool": "golden_core",
+        "audit_fraction": "0.05",
+        "minimum_audit_items": 1,
+        "items": [
+          {
+            "item_id": "00000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "item_kind": "x",
+            "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "label_space": [
+              "x"
+            ],
+            "payload": {
+              "kind": "pairs",
+              "data": {
+                "subject_id": "00000000-0000-4000-8000-000000000001",
+                "object_id": "00000000-0000-4000-8000-000000000001",
+                "predicate": "about",
+                "subject_label": "x",
+                "object_label": "x",
+                "evidence_ids": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "selection",
+      "schema": "schema/selection.schema.json",
+      "valid": true,
+      "instance": {
+        "kind": "widget",
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "render_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "row_ids": [],
+        "keys": {},
+        "column": null,
+        "range": null,
+        "passage_id": null,
+        "char_span": null
+      }
+    },
+    {
+      "name": "stream_client",
+      "schema": "schema/stream-client.schema.json",
+      "valid": true,
+      "instance": {
+        "id": "x",
+        "type": "data-progress",
+        "data": {
+          "operationId": "x",
+          "toolCallId": null,
+          "slotId": null,
+          "stage": "x",
+          "status": "running",
+          "label": "x",
+          "elapsedMs": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      }
+    },
+    {
+      "name": "stream",
+      "schema": "schema/stream.schema.json",
+      "valid": true,
+      "instance": {
+        "seq": 1,
+        "part_id": "op:example",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "x",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "x",
+          "status": "running",
+          "label": "x",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      }
+    },
+    {
+      "name": "value",
+      "schema": "schema/value.schema.json",
+      "valid": true,
+      "instance": {
+        "value": "10263",
+        "value_status": "observed",
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "view",
+      "schema": "schema/view.schema.json",
+      "valid": true,
+      "instance": {
+        "ir_version": 1,
+        "coordinate": "cartesian",
+        "scales": {
+          "x": null,
+          "y": null,
+          "color": null
+        },
+        "axes": {
+          "x": null,
+          "y": null
+        },
+        "layers": [
+          {
+            "id": "x",
+            "mark": "point",
+            "data": "main",
+            "encoding": {
+              "x": null,
+              "x2": null,
+              "y": null,
+              "y2": null,
+              "color": null,
+              "fill": null,
+              "size": null,
+              "shape": null,
+              "opacity": null,
+              "stroke_dash": null,
+              "text": null,
+              "detail": null,
+              "order": null,
+              "key": null,
+              "tooltip": [],
+              "href": null
+            },
+            "annotation_id": null
+          }
+        ],
+        "legends": [],
+        "facet": null,
+        "projection": null,
+        "geometry_set": null
+      }
+    },
+    {
+      "name": "widget_error",
+      "schema": "schema/widget-error.schema.json",
+      "valid": true,
+      "instance": {
+        "ok": false,
+        "code": "INVALID_ARGUMENT",
+        "item_id": null,
+        "field": null,
+        "message": "x",
+        "allowed_values": [],
+        "repair": null,
+        "ask": null,
+        "retryable": false
+      }
+    },
+    {
+      "name": "widget",
+      "schema": "schema/widget.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 2,
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "parent_version": null,
+        "title": "x",
+        "sources": [
+          {
+            "id": "x",
+            "handle": "x",
+            "label": "x",
+            "query_ref": {
+              "tool": "final_answer",
+              "arguments": {
+                "status": "completed",
+                "reason": null,
+                "answer_type": "coverage",
+                "claims": [],
+                "verdicts": [],
+                "coverage": [],
+                "widget_refs": [],
+                "limitations": [],
+                "question": null,
+                "next_actions": []
+              }
+            },
+            "known_from": "2026-11-15T00:00:00Z",
+            "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "params": [],
+        "steps": [],
+        "view": {
+          "preset": "key_number",
+          "slots": {
+            "source_id": "x",
+            "x": null,
+            "y": null,
+            "series": null,
+            "facet": null,
+            "value": null,
+            "label": null,
+            "columns": [],
+            "compare_by": null,
+            "y_scale": "linear",
+            "label_points": "none",
+            "decimals": 0,
+            "status_styling": true,
+            "x_domain": null,
+            "visible_series": []
+          },
+          "ir": {
+            "ir_version": 1,
+            "coordinate": "cartesian",
+            "scales": {
+              "x": null,
+              "y": null,
+              "color": null
+            },
+            "axes": {
+              "x": null,
+              "y": null
+            },
+            "layers": [
+              {
+                "id": "x",
+                "mark": "point",
+                "data": "main",
+                "encoding": {
+                  "x": null,
+                  "x2": null,
+                  "y": null,
+                  "y2": null,
+                  "color": null,
+                  "fill": null,
+                  "size": null,
+                  "shape": null,
+                  "opacity": null,
+                  "stroke_dash": null,
+                  "text": null,
+                  "detail": null,
+                  "order": null,
+                  "key": null,
+                  "tooltip": [],
+                  "href": null
+                },
+                "annotation_id": null
+              }
+            ],
+            "legends": [],
+            "facet": null,
+            "projection": null,
+            "geometry_set": null
+          }
+        },
+        "controls": [],
+        "interactions": [],
+        "annotations": [],
+        "layout_hints": {
+          "min_cols": 1,
+          "min_rows": 1,
+          "pref_cols": 1,
+          "pref_rows": 1,
+          "aspect": null,
+          "compact_preset": null,
+          "compact_below_cols": null
+        },
+        "provenance": {
+          "run_id": null,
+          "spec_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "data_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "metadata_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "executor": "x",
+          "computed_at": "2026-11-15T00:00:00Z",
+          "source_handles": [
+            "x"
+          ],
+          "lineage_root": "x",
+          "coverage": [],
+          "warnings": []
+        }
+      }
+    },
+    {
+      "name": "writers",
+      "schema": "schema/writers.schema.json",
+      "valid": true,
+      "instance": {
+        "table": "raw.source",
+        "record": null,
+        "row": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "source_key": "x",
+          "publisher_label": "x",
+          "kind": "statistical",
+          "home_url": "https://example.invalid/source",
+          "licence_note": null,
+          "reuse_class": "x",
+          "created_at": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "analyze",
+      "schema": "tools/analyze.model.schema.json",
+      "valid": true,
+      "instance": {
+        "handle": "h_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "recipe": "percent_change",
+        "left_row_id": null,
+        "right_row_id": null,
+        "from_period": "2010",
+        "to_period": "2023",
+        "base_period": null,
+        "per": [
+          "geo"
+        ]
+      }
+    },
+    {
+      "name": "catalog_search",
+      "schema": "tools/catalog_search.model.schema.json",
+      "valid": true,
+      "instance": {
+        "query": "x",
+        "kind": "metrics",
+        "metric_id": null,
+        "binding_id": null,
+        "dimension_id": null,
+        "limit": 1,
+        "cursor": null,
+        "as_of": null
+      }
+    },
+    {
+      "name": "docs_read",
+      "schema": "tools/docs_read.model.schema.json",
+      "valid": true,
+      "instance": {
+        "passage_id": "00000000-0000-4000-8000-000000000001",
+        "document_id": null,
+        "page": null,
+        "offset": 0,
+        "max_chars": 1500
+      }
+    },
+    {
+      "name": "docs_search",
+      "schema": "tools/docs_search.model.schema.json",
+      "valid": true,
+      "instance": {
+        "query": "x",
+        "document_id": null,
+        "project_id": null,
+        "language": null,
+        "doc_type": null,
+        "date_from": null,
+        "date_to": null,
+        "limit": 1,
+        "cursor": null,
+        "as_of": null
+      }
+    },
+    {
+      "name": "final_answer",
+      "schema": "tools/final_answer.model.schema.json",
+      "valid": true,
+      "instance": {
+        "status": "completed",
+        "reason": null,
+        "answer_type": "coverage",
+        "claims": [],
+        "verdicts": [],
+        "coverage": [],
+        "widget_refs": [],
+        "limitations": [],
+        "question": null,
+        "next_actions": []
+      }
+    },
+    {
+      "name": "record_get",
+      "schema": "tools/record_get.model.schema.json",
+      "valid": true,
+      "instance": {
+        "record_id": "00000000-0000-4000-8000-000000000001",
+        "as_of": null
+      }
+    },
+    {
+      "name": "render_widget",
+      "schema": "tools/render_widget.model.schema.json",
+      "valid": true,
+      "instance": {
+        "handle": "x",
+        "preset": "line",
+        "title": "Annual passenger-km"
+      }
+    },
+    {
+      "name": "route_decision",
+      "schema": "tools/route_decision.model.schema.json",
+      "valid": true,
+      "instance": {
+        "intent": "discovery",
+        "answer_type": "coverage",
+        "target_widget": null,
+        "metric_text": null,
+        "project_text": null,
+        "document_text": null,
+        "publisher_text": null,
+        "geos": [],
+        "period_from": null,
+        "period_to": null,
+        "ambiguity": "none",
+        "question_for_user": null
+      }
+    },
+    {
+      "name": "stats_query",
+      "schema": "tools/stats_query.model.schema.json",
+      "valid": true,
+      "instance": {
+        "metric_id": "rail.passenger_km",
+        "binding_id": "eurostat.rail_pa_total.mio_pkm",
+        "geo": [
+          "HU",
+          "AT"
+        ],
+        "frequency": "A",
+        "period_from": "2010",
+        "period_to": "2023",
+        "rollup_to": null,
+        "dim1": null,
+        "values1": [],
+        "dim2": null,
+        "values2": [],
+        "group_by": [
+          "geo"
+        ],
+        "other_publishers": "none",
+        "as_of": null
+      }
+    },
+    {
+      "name": "step_append",
+      "schema": "tools/step_append.model.schema.json",
+      "valid": true,
+      "instance": {
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "position": "auto",
+        "show": true,
+        "handle": "x"
+      }
+    },
+    {
+      "name": "step_rescale",
+      "schema": "tools/step_rescale.model.schema.json",
+      "valid": true,
+      "instance": {
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "position": "auto",
+        "show": true,
+        "field": null,
+        "method": "index_base",
+        "base_period": "2010",
+        "base_item": null,
+        "per": null,
+        "scale": "100"
+      }
+    },
+    {
+      "name": "widget_annotate",
+      "schema": "tools/widget_annotate.model.schema.json",
+      "valid": true,
+      "instance": {
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "status_callout",
+        "text": null,
+        "axis": null,
+        "value": null,
+        "value_end": null,
+        "row_id": null,
+        "status": null,
+        "evidence_ids": null
+      }
+    },
+    {
+      "name": "final_answer_host",
+      "schema": "tools/final_answer.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "coverage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [],
+          "question": null,
+          "next_actions": []
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "route_decision_host",
+      "schema": "tools/route_decision.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "intent": "discovery",
+          "answer_type": "coverage",
+          "target_widget": null,
+          "metric_text": null,
+          "project_text": null,
+          "document_text": null,
+          "publisher_text": null,
+          "geos": [],
+          "period_from": null,
+          "period_to": null,
+          "ambiguity": "none",
+          "question_for_user": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "catalog_search_host",
+      "schema": "tools/catalog_search.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "query": "x",
+          "kind": "metrics",
+          "metric_id": null,
+          "binding_id": null,
+          "dimension_id": null,
+          "limit": 1,
+          "cursor": null,
+          "as_of": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "stats_query_host",
+      "schema": "tools/stats_query.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "metric_id": "rail.passenger_km",
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "geo": [
+            "HU",
+            "AT"
+          ],
+          "frequency": "A",
+          "period_from": "2010",
+          "period_to": "2023",
+          "rollup_to": null,
+          "dim1": null,
+          "values1": [],
+          "dim2": null,
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "other_publishers": "none",
+          "as_of": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "record_get_host",
+      "schema": "tools/record_get.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "record_id": "00000000-0000-4000-8000-000000000001",
+          "as_of": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "docs_search_host",
+      "schema": "tools/docs_search.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "query": "x",
+          "document_id": null,
+          "project_id": null,
+          "language": null,
+          "doc_type": null,
+          "date_from": null,
+          "date_to": null,
+          "limit": 1,
+          "cursor": null,
+          "as_of": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "docs_read_host",
+      "schema": "tools/docs_read.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "passage_id": "00000000-0000-4000-8000-000000000001",
+          "document_id": null,
+          "page": null,
+          "offset": 0,
+          "max_chars": 1500
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "analyze_host",
+      "schema": "tools/analyze.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "handle": "h_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "recipe": "percent_change",
+          "left_row_id": null,
+          "right_row_id": null,
+          "from_period": "2010",
+          "to_period": "2023",
+          "base_period": null,
+          "per": [
+            "geo"
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "render_widget_host",
+      "schema": "tools/render_widget.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "handle": "x",
+          "preset": "line",
+          "title": "Annual passenger-km"
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "step_rescale_host",
+      "schema": "tools/step_rescale.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "widget_id": "00000000-0000-4000-8000-000000000001",
+          "position": "auto",
+          "show": true,
+          "field": null,
+          "method": "index_base",
+          "base_period": "2010",
+          "base_item": null,
+          "per": null,
+          "scale": "100"
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "step_append_host",
+      "schema": "tools/step_append.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "widget_id": "00000000-0000-4000-8000-000000000001",
+          "position": "auto",
+          "show": true,
+          "handle": "x"
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "widget_annotate_host",
+      "schema": "tools/widget_annotate.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "widget_id": "00000000-0000-4000-8000-000000000001",
+          "kind": "status_callout",
+          "text": null,
+          "axis": null,
+          "value": null,
+          "value_end": null,
+          "row_id": null,
+          "status": null,
+          "evidence_ids": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "stale_scope",
+      "schema": "tools/stats_query.model.schema.json",
+      "valid": false,
+      "instance": {
+        "metric_id": "rail.passenger_km",
+        "binding_id": "eurostat.rail_pa_total.mio_pkm",
+        "geo": [
+          "HU",
+          "AT"
+        ],
+        "frequency": "A",
+        "period_from": "2010",
+        "period_to": "2023",
+        "rollup_to": null,
+        "dim1": null,
+        "values1": [],
+        "dim2": null,
+        "values2": [],
+        "group_by": [
+          "geo"
+        ],
+        "other_publishers": "none",
+        "as_of": null,
+        "workspace_id": "00000000-0000-4000-8000-0000000003e7"
+      }
+    },
+    {
+      "name": "partial_status",
+      "schema": "schema/value.schema.json",
+      "valid": false,
+      "instance": {
+        "value": "10263",
+        "value_status": "partial",
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "unsolicited_ir",
+      "schema": "tools/render_widget.model.schema.json",
+      "valid": false,
+      "instance": {
+        "handle": "x",
+        "preset": "line",
+        "title": "Annual passenger-km",
+        "ir": {
+          "ir_version": 1,
+          "coordinate": "cartesian",
+          "scales": {
+            "x": null,
+            "y": null,
+            "color": null
+          },
+          "axes": {
+            "x": null,
+            "y": null
+          },
+          "layers": [
+            {
+              "id": "x",
+              "mark": "point",
+              "data": "main",
+              "encoding": {
+                "x": null,
+                "x2": null,
+                "y": null,
+                "y2": null,
+                "color": null,
+                "fill": null,
+                "size": null,
+                "shape": null,
+                "opacity": null,
+                "stroke_dash": null,
+                "text": null,
+                "detail": null,
+                "order": null,
+                "key": null,
+                "tooltip": [],
+                "href": null
+              },
+              "annotation_id": null
+            }
+          ],
+          "legends": [],
+          "facet": null,
+          "projection": null,
+          "geometry_set": null
+        }
+      }
+    },
+    {
+      "name": "unknown_enum",
+      "schema": "schema/value.schema.json",
+      "valid": false,
+      "instance": {
+        "value": "10263",
+        "value_status": "final",
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "numeric_float",
+      "schema": "schema/value.schema.json",
+      "valid": false,
+      "instance": {
+        "value": 0.1,
+        "value_status": "observed",
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "both_value_and_reason",
+      "schema": "schema/value.schema.json",
+      "valid": false,
+      "instance": {
+        "value": "10263",
+        "value_status": "observed",
+        "cell_flags": [],
+        "missing_reason": "suppressed",
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "null_without_reason",
+      "schema": "schema/value.schema.json",
+      "valid": false,
+      "instance": {
+        "value": null,
+        "value_status": null,
+        "cell_flags": [],
+        "missing_reason": null,
+        "missing_detail": null,
+        "flags": []
+      }
+    },
+    {
+      "name": "omitted_nullable",
+      "schema": "tools/stats_query.model.schema.json",
+      "valid": false,
+      "instance": {
+        "metric_id": "rail.passenger_km",
+        "binding_id": "eurostat.rail_pa_total.mio_pkm",
+        "geo": [
+          "HU",
+          "AT"
+        ],
+        "frequency": "A",
+        "period_from": "2010",
+        "period_to": "2023",
+        "rollup_to": null,
+        "dim1": null,
+        "values1": [],
+        "dim2": null,
+        "values2": [],
+        "group_by": [
+          "geo"
+        ],
+        "other_publishers": "none"
+      }
+    },
+    {
+      "name": "deferred_rescale",
+      "schema": "tools/step_rescale.model.schema.json",
+      "valid": false,
+      "instance": {
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "position": "auto",
+        "show": true,
+        "field": null,
+        "method": "share_of_total",
+        "base_period": "2010",
+        "base_item": null,
+        "per": null,
+        "scale": "100"
+      }
+    },
+    {
+      "name": "legacy_snapshot",
+      "schema": "tools/record_get.model.schema.json",
+      "valid": false,
+      "instance": {
+        "record_id": "00000000-0000-4000-8000-000000000001",
+        "as_of": null,
+        "snapshot_id": "old"
+      }
+    },
+    {
+      "name": "unsafe_storage_key",
+      "schema": "schema/artifact.schema.json",
+      "valid": false,
+      "instance": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storage_key": "../../escape",
+        "byte_count": 0,
+        "media_type": "x",
+        "artifact_class": "publisher_response",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "durability": "original",
+        "retention_class": "original",
+        "stored_at": "2026-11-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "unscoped_host",
+      "schema": "tools/stats_query.host.schema.json",
+      "valid": false,
+      "instance": {
+        "arguments": {
+          "metric_id": "rail.passenger_km",
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "geo": [
+            "HU",
+            "AT"
+          ],
+          "frequency": "A",
+          "period_from": "2010",
+          "period_to": "2023",
+          "rollup_to": null,
+          "dim1": null,
+          "values1": [],
+          "dim2": null,
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "other_publishers": "none",
+          "as_of": null
+        },
+        "context": {
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "fixture",
+      "schema": "schema/fixture.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-development-fixture-v1",
+        "name": "statistics",
+        "pool": "dev",
+        "course_evidence": false,
+        "truth_basis": "specification_quoted",
+        "source_manifest": [
+          {
+            "path": "tests/fixtures/contracts/sources/quote.html",
+            "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+            "truth_basis": "synthetic",
+            "original_publisher_capture": false
+          },
+          {
+            "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+            "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+            "truth_basis": "synthetic",
+            "original_publisher_capture": false
+          },
+          {
+            "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+            "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+            "truth_basis": "specification_quoted",
+            "original_publisher_capture": false
+          }
+        ],
+        "scope": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "notes": [
+          "Only the values and missing years quoted in the approved plan are source inputs. Other requested cells are explicitly fixture-unavailable, not fabricated observations.",
+          "Times and UUIDs are synthetic scope pins; the source hash pins the quotation file, not a publisher capture."
+        ],
+        "cases": [
+          {
+            "id": "annual_requested_grid",
+            "truth_basis": "specification_quoted",
+            "input": {
+              "context": {
+                "workspace_id": "00000000-0000-4000-8000-000000000001",
+                "user_id": "00000000-0000-4000-8000-000000000002",
+                "conversation_id": "00000000-0000-4000-8000-000000000003",
+                "agent_run_id": "00000000-0000-4000-8000-000000000004",
+                "task_id": "00000000-0000-4000-8000-000000000005",
+                "turn_id": "00000000-0000-4000-8000-000000000005",
+                "tool_call_id": "00000000-0000-4000-8000-000000000006",
+                "idempotency_key": "fixture-call-1",
+                "origin": "chat",
+                "base_version": 1,
+                "task": "trend",
+                "source_asof": "2026-11-15T00:00:00Z",
+                "system_asof": "2026-11-15T00:00:00Z"
+              },
+              "request": {
+                "tool": "stats_query",
+                "arguments": {
+                  "metric_id": "rail.passenger_km",
+                  "binding_id": "eurostat.rail_pa_total.mio_pkm",
+                  "geo": [
+                    "HU",
+                    "AT"
+                  ],
+                  "frequency": "A",
+                  "period_from": "2010",
+                  "period_to": "2023",
+                  "rollup_to": null,
+                  "dim1": null,
+                  "values1": [],
+                  "dim2": null,
+                  "values2": [],
+                  "group_by": [
+                    "geo"
+                  ],
+                  "other_publishers": "none",
+                  "as_of": null
+                }
+              },
+              "records": [
+                {
+                  "geo": "AT",
+                  "period": "2010",
+                  "value": "10263",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2023",
+                  "value": "14435",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2010",
+                  "value": "7653",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2014",
+                  "value": "7710",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2015",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2016",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2017",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2018",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2019",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2020",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2021",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2022",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2023",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                }
+              ],
+              "details": {}
+            },
+            "expected": {
+              "requested_rows": 28,
+              "rows": [
+                {
+                  "geo": "HU",
+                  "period": "2010",
+                  "value": "7653",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2011",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2012",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2013",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2014",
+                  "value": "7710",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2015",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2016",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2017",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2018",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2019",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2020",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2021",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2022",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2023",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_observed",
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2010",
+                  "value": "10263",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2011",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2012",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2013",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2014",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2015",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2016",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2017",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2018",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2019",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2020",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2021",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2022",
+                  "value": null,
+                  "value_status": null,
+                  "cell_flags": [],
+                  "missing_reason": "not_covered",
+                  "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+                  "flags": []
+                },
+                {
+                  "geo": "AT",
+                  "period": "2023",
+                  "value": "14435",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                }
+              ],
+              "derived": [
+                {
+                  "geo": "AT",
+                  "difference": "4172",
+                  "percent_change": "40.650881808438"
+                }
+              ],
+              "refused": [
+                {
+                  "geo": "HU",
+                  "code": "ENDPOINT_MISSING",
+                  "period": "2023"
+                }
+              ],
+              "no_nearest_year_substitution": true
+            },
+            "expected_calls": [
+              {
+                "tool": "stats_query",
+                "arguments": {
+                  "metric_id": "rail.passenger_km",
+                  "binding_id": "eurostat.rail_pa_total.mio_pkm",
+                  "geo": [
+                    "HU",
+                    "AT"
+                  ],
+                  "frequency": "A",
+                  "period_from": "2010",
+                  "period_to": "2023",
+                  "rollup_to": null,
+                  "dim1": null,
+                  "values1": [],
+                  "dim2": null,
+                  "values2": [],
+                  "group_by": [
+                    "geo"
+                  ],
+                  "other_publishers": "none",
+                  "as_of": null
+                }
+              },
+              {
+                "tool": "analyze",
+                "arguments": {
+                  "handle": "h_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "recipe": "percent_change",
+                  "left_row_id": null,
+                  "right_row_id": null,
+                  "from_period": "2010",
+                  "to_period": "2023",
+                  "base_period": null,
+                  "per": [
+                    "geo"
+                  ]
+                }
+              }
+            ],
+            "expected_stream": [
+              "data-progress",
+              "data-widget",
+              "data-answer",
+              "data-run"
+            ],
+            "state_effects": {
+              "new_versions": [],
+              "head_before": null,
+              "head_after": null,
+              "model_calls": 0,
+              "canonical_writes": 0
+            }
+          },
+          {
+            "id": "quarterly_separate",
+            "truth_basis": "specification_quoted",
+            "input": {
+              "context": {
+                "workspace_id": "00000000-0000-4000-8000-000000000001",
+                "user_id": "00000000-0000-4000-8000-000000000002",
+                "conversation_id": "00000000-0000-4000-8000-000000000003",
+                "agent_run_id": "00000000-0000-4000-8000-000000000004",
+                "task_id": "00000000-0000-4000-8000-000000000005",
+                "turn_id": "00000000-0000-4000-8000-000000000005",
+                "tool_call_id": "00000000-0000-4000-8000-000000000006",
+                "idempotency_key": "fixture-call-1",
+                "origin": "chat",
+                "base_version": 1,
+                "task": "trend",
+                "source_asof": "2026-11-15T00:00:00Z",
+                "system_asof": "2026-11-15T00:00:00Z"
+              },
+              "request": {
+                "tool": "stats_query",
+                "arguments": {
+                  "metric_id": "rail.passenger_km",
+                  "binding_id": "eurostat.rail_pa_quartal.mio_pkm",
+                  "geo": [
+                    "HU"
+                  ],
+                  "frequency": "Q",
+                  "period_from": "2023-Q2",
+                  "period_to": "2023-Q2",
+                  "rollup_to": null,
+                  "dim1": null,
+                  "values1": [],
+                  "dim2": null,
+                  "values2": [],
+                  "group_by": [
+                    "geo"
+                  ],
+                  "other_publishers": "none",
+                  "as_of": null
+                }
+              },
+              "records": [
+                {
+                  "geo": "HU",
+                  "period": "2023-Q2",
+                  "value": "2607",
+                  "value_status": "observed",
+                  "cell_flags": [
+                    "break"
+                  ],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": [
+                    "b"
+                  ]
+                }
+              ],
+              "details": {}
+            },
+            "expected": {
+              "rows": [
+                {
+                  "geo": "HU",
+                  "period": "2023-Q2",
+                  "value": "2607",
+                  "value_status": "observed",
+                  "cell_flags": [
+                    "break"
+                  ],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": [
+                    "b"
+                  ]
+                }
+              ],
+              "annual_splice": false,
+              "definition": "quarterly reporting population"
+            },
+            "expected_calls": [
+              {
+                "tool": "stats_query",
+                "arguments": {
+                  "metric_id": "rail.passenger_km",
+                  "binding_id": "eurostat.rail_pa_quartal.mio_pkm",
+                  "geo": [
+                    "HU"
+                  ],
+                  "frequency": "Q",
+                  "period_from": "2023-Q2",
+                  "period_to": "2023-Q2",
+                  "rollup_to": null,
+                  "dim1": null,
+                  "values1": [],
+                  "dim2": null,
+                  "values2": [],
+                  "group_by": [
+                    "geo"
+                  ],
+                  "other_publishers": "none",
+                  "as_of": null
+                }
+              }
+            ],
+            "expected_stream": [],
+            "state_effects": {
+              "new_versions": [],
+              "head_before": null,
+              "head_after": null,
+              "model_calls": 0,
+              "canonical_writes": 0
+            }
+          },
+          {
+            "id": "national_interurban",
+            "truth_basis": "specification_quoted",
+            "input": {
+              "context": {
+                "workspace_id": "00000000-0000-4000-8000-000000000001",
+                "user_id": "00000000-0000-4000-8000-000000000002",
+                "conversation_id": "00000000-0000-4000-8000-000000000003",
+                "agent_run_id": "00000000-0000-4000-8000-000000000004",
+                "task_id": "00000000-0000-4000-8000-000000000005",
+                "turn_id": "00000000-0000-4000-8000-000000000005",
+                "tool_call_id": "00000000-0000-4000-8000-000000000006",
+                "idempotency_key": "fixture-call-1",
+                "origin": "chat",
+                "base_version": 1,
+                "task": "trend",
+                "source_asof": "2026-11-15T00:00:00Z",
+                "system_asof": "2026-11-15T00:00:00Z"
+              },
+              "request": null,
+              "records": [
+                {
+                  "geo": "HU",
+                  "period": "2010",
+                  "value": "7692",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2014",
+                  "value": "7738",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                },
+                {
+                  "geo": "HU",
+                  "period": "2023",
+                  "value": "10403",
+                  "value_status": "observed",
+                  "cell_flags": [],
+                  "missing_reason": null,
+                  "missing_detail": null,
+                  "flags": []
+                }
+              ],
+              "details": {}
+            },
+            "expected": {
+              "binding": "ksh.sza0016.interurban",
+              "population_note": "interurban",
+              "annual_splice": false
+            },
+            "expected_calls": [],
+            "expected_stream": [],
+            "state_effects": {
+              "new_versions": [],
+              "head_before": null,
+              "head_after": null,
+              "model_calls": 0,
+              "canonical_writes": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

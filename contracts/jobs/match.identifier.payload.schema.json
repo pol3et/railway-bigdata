@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/match.identifier.payload.schema.json",
+  "title": "JobMatchIdentifierPayload",
+  "type": "object",
+  "properties": {
+    "subject_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "object_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "scheme": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "namespace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "subject_id",
+    "object_id",
+    "scheme",
+    "namespace",
+    "value",
+    "payload_sha256"
+  ],
+  "additionalProperties": false
+}

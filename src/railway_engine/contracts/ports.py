@@ -1,0 +1,36 @@
+"""Generated port declarations. Contract SHA256 694b5b4372586f9a0bc7810086306ea08ef9a6ad92785959aff60076ef7bfc99; DO NOT EDIT."""
+from typing import BinaryIO, Protocol
+from . import generated as wire
+
+class StoragePutPort(Protocol):
+    def __call__(self, stream: BinaryIO, request: wire.InternalPortsStoragePutMetadata) -> wire.StoredArtifact: ...
+
+class StorageOpenPort(Protocol):
+    def __call__(self, request: wire.InternalPortsStorageOpen) -> BinaryIO: ...
+
+class StorageCleanupPort(Protocol):
+    def __call__(self, request: wire.InternalPortsStorageCleanup) -> wire.InternalPortsStorageCleanupResult: ...
+
+class RenderPagesPort(Protocol):
+    def __call__(self, request: wire.InternalPortsRenderPagesRequest) -> wire.InternalPortsPageImageManifest: ...
+
+class ParseStructurePort(Protocol):
+    def __call__(self, request: wire.InternalPortsParseStructureRequest) -> wire.DocModel: ...
+
+class NormalizeTablesPort(Protocol):
+    def __call__(self, request: wire.InternalPortsNormalizeTablesRequest) -> wire.InternalPortsNormalizedTables: ...
+
+class ReadScanPagePort(Protocol):
+    def __call__(self, request: wire.InternalPortsReadScanPageRequest) -> wire.InternalPortsScanPageResult: ...
+
+class PublishDocumentPort(Protocol):
+    def __call__(self, request: wire.InternalPortsPublishDocumentRequest) -> wire.DocModelParseResult: ...
+
+class IndexReadingPort(Protocol):
+    def __call__(self, request: wire.InternalPortsIndexReadingRequest) -> wire.InternalPortsIndexReadingResult: ...
+
+class ResolveEvidencePort(Protocol):
+    def __call__(self, request: wire.InternalPortsResolveEvidenceRequest) -> wire.InternalPortsEvidenceResolution: ...
+
+class CellWindowPort(Protocol):
+    def __call__(self, request: wire.InternalPortsCellWindowRequest) -> wire.InternalPortsCellWindowResult: ...

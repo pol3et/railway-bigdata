@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/docs_search.model.schema.json",
+  "title": "DocsSearchArguments",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "document_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "en",
+            "de",
+            "hu"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "doc_type": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "audit_report",
+            "annual_report",
+            "announcement",
+            "news",
+            "procurement_notice",
+            "plan",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "date_from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "date_to": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "cursor": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "as_of": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "query",
+    "document_id",
+    "project_id",
+    "language",
+    "doc_type",
+    "date_from",
+    "date_to",
+    "limit",
+    "cursor",
+    "as_of"
+  ],
+  "additionalProperties": false
+}

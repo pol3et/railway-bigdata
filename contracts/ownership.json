@@ -1,0 +1,1158 @@
+{
+  "schema_version": 1,
+  "matching": "exact files or directory descendants; no overlapping roots",
+  "paths": [
+    {
+      "path": "contracts",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/contracts",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/generated",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/contracts",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/C",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/C",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/C",
+      "owner": "C",
+      "kind": "tree"
+    },
+    {
+      "path": "compose.yaml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "pyproject.toml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "uv.lock",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "infra/containers",
+      "owner": "P",
+      "kind": "tree"
+    },
+    {
+      "path": "infra/config",
+      "owner": "P",
+      "kind": "tree"
+    },
+    {
+      "path": "scripts/dev",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/check",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/check-contracts",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "src/railway_engine/__init__.py",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "src/railway_engine/__main__.py",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "src/railway_engine/cli.py",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/package.json",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/package-lock.json",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/pnpm-lock.yaml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/yarn.lock",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/tsconfig.json",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/next.config.ts",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/next.config.js",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/next.config.mjs",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/postcss.config.mjs",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/eslint.config.mjs",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "web/.gitignore",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/engine-checks.yml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/dashboard-sync-reminder.yml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/pages.yml",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "README.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "AGENTS.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "docs/index.html",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "docs/TASKS.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "docs/PROGRESS_LOG.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": ".planning/COURSEWORK_PROGRESS.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": ".planning/coursework/research/bigdata/17-november-build.md",
+      "owner": "P",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/P",
+      "owner": "P",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/P",
+      "owner": "P",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/P",
+      "owner": "P",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0001_extensions.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0002_roles.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0003_schemas.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0004_app.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0005_ops.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0006_raw_acq.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0007_core_tables.sql",
+      "owner": "DA",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/DA",
+      "owner": "DA",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/DA",
+      "owner": "DA",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/DA",
+      "owner": "DA",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0008_stats.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0009_entities_facts.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0010_documents.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0011_catalogue.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0012_review.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0013_evaluation.sql",
+      "owner": "DB",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/DB",
+      "owner": "DB",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/DB",
+      "owner": "DB",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/DB",
+      "owner": "DB",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0014_conversation.sql",
+      "owner": "DC",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0015_serving.sql",
+      "owner": "DC",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0016_cross_keys.sql",
+      "owner": "DC",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/DC",
+      "owner": "DC",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/DC",
+      "owner": "DC",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/DC",
+      "owner": "DC",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/jobs",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0021d_job_reference.sql",
+      "owner": "J",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/J",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/J",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/J",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/db/time",
+      "owner": "T",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0017a_time.sql",
+      "owner": "T",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0018a_canonical_writes.sql",
+      "owner": "T",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/T",
+      "owner": "T",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/T",
+      "owner": "T",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/T",
+      "owner": "T",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/db/serving",
+      "owner": "S",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0017b_read_views.sql",
+      "owner": "S",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0018b_app_writes.sql",
+      "owner": "S",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0019_grants.sql",
+      "owner": "S",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/S",
+      "owner": "S",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/S",
+      "owner": "S",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/S",
+      "owner": "S",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/storage",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/acquisition/gateway",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/acquisition/requests",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0018e_storage_register.sql",
+      "owner": "R",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/R",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/R",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/R",
+      "owner": "R",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/models",
+      "owner": "G",
+      "kind": "tree"
+    },
+    {
+      "path": "config/roles.yaml",
+      "owner": "G",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0018c_model_ledger.sql",
+      "owner": "G",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0021c_model_reference.sql",
+      "owner": "G",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/G",
+      "owner": "G",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/G",
+      "owner": "G",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/G",
+      "owner": "G",
+      "kind": "tree"
+    },
+    {
+      "path": "web/app",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/board",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/conversation",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/design",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/U",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/U",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/U",
+      "owner": "U",
+      "kind": "tree"
+    },
+    {
+      "path": "labelling",
+      "owner": "LA",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/LA",
+      "owner": "LA",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/LA",
+      "owner": "LA",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/LA",
+      "owner": "LA",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/acquisition/stats",
+      "owner": "A",
+      "kind": "tree"
+    },
+    {
+      "path": "config/sources/statistics.yaml",
+      "owner": "A",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/A",
+      "owner": "A",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/A",
+      "owner": "A",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/A",
+      "owner": "A",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/acquisition/projects",
+      "owner": "B",
+      "kind": "tree"
+    },
+    {
+      "path": "config/sources/projects.yaml",
+      "owner": "B",
+      "kind": "file"
+    },
+    {
+      "path": "config/sources/documents.yaml",
+      "owner": "B",
+      "kind": "file"
+    },
+    {
+      "path": "config/sources/feeds.yaml",
+      "owner": "B",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/B",
+      "owner": "B",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/B",
+      "owner": "B",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/B",
+      "owner": "B",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/images",
+      "owner": "D",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/D",
+      "owner": "D",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/D",
+      "owner": "D",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/D",
+      "owner": "D",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/parse",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/E",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/E",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/E",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/review",
+      "owner": "H",
+      "kind": "tree"
+    },
+    {
+      "path": "config/review/item-kinds.yaml",
+      "owner": "H",
+      "kind": "file"
+    },
+    {
+      "path": "config/review/policies.yaml",
+      "owner": "H",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0018d_review_apply.sql",
+      "owner": "H",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0021b_review_reference.sql",
+      "owner": "H",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/H",
+      "owner": "H",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/H",
+      "owner": "H",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/H",
+      "owner": "H",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/labelling",
+      "owner": "LP",
+      "kind": "tree"
+    },
+    {
+      "path": "config/review/prelabel.yaml",
+      "owner": "LP",
+      "kind": "file"
+    },
+    {
+      "path": "config/review/prelabel-dev-examples.json",
+      "owner": "LP",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/LP",
+      "owner": "LP",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/LP",
+      "owner": "LP",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/LP",
+      "owner": "LP",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/calculations",
+      "owner": "V",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/V",
+      "owner": "V",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/V",
+      "owner": "V",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/V",
+      "owner": "V",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/catalogue",
+      "owner": "K",
+      "kind": "tree"
+    },
+    {
+      "path": "config/catalogue",
+      "owner": "K",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0021a_catalogue_reference.sql",
+      "owner": "K",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/K",
+      "owner": "K",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/K",
+      "owner": "K",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/K",
+      "owner": "K",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/news",
+      "owner": "N",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/N",
+      "owner": "N",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/N",
+      "owner": "N",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/N",
+      "owner": "N",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/tables",
+      "owner": "Q",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/Q",
+      "owner": "Q",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/Q",
+      "owner": "Q",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/Q",
+      "owner": "Q",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/search",
+      "owner": "F",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/F",
+      "owner": "F",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/F",
+      "owner": "F",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/F",
+      "owner": "F",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/widgets/versions",
+      "owner": "W",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/W",
+      "owner": "W",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/W",
+      "owner": "W",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/W",
+      "owner": "W",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/seed_import",
+      "owner": "I",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0022_seed_import.sql",
+      "owner": "I",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/I",
+      "owner": "I",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/I",
+      "owner": "I",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/I",
+      "owner": "I",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/tools/evidence",
+      "owner": "TE",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/TE",
+      "owner": "TE",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/TE",
+      "owner": "TE",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/TE",
+      "owner": "TE",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/tools/workspace",
+      "owner": "TW",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/TW",
+      "owner": "TW",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/TW",
+      "owner": "TW",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/TW",
+      "owner": "TW",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/runtime/routing",
+      "owner": "RR",
+      "kind": "tree"
+    },
+    {
+      "path": "config/prompts",
+      "owner": "RR",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/RR",
+      "owner": "RR",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/RR",
+      "owner": "RR",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/RR",
+      "owner": "RR",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/api/stream",
+      "owner": "ST",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/stream",
+      "owner": "ST",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/ST",
+      "owner": "ST",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/ST",
+      "owner": "ST",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/ST",
+      "owner": "ST",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/widgets/presets",
+      "owner": "VW",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/widgets",
+      "owner": "VW",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/VW",
+      "owner": "VW",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/VW",
+      "owner": "VW",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/VW",
+      "owner": "VW",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/runtime/loop",
+      "owner": "RL",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/RL",
+      "owner": "RL",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/RL",
+      "owner": "RL",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/RL",
+      "owner": "RL",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/api/evidence",
+      "owner": "EV",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/evidence",
+      "owner": "EV",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/EV",
+      "owner": "EV",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/EV",
+      "owner": "EV",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/EV",
+      "owner": "EV",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/evaluation/documents",
+      "owner": "ED",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/ED",
+      "owner": "ED",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/ED",
+      "owner": "ED",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/ED",
+      "owner": "ED",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/evaluation/checkpoint",
+      "owner": "EH",
+      "kind": "tree"
+    },
+    {
+      "path": "config/evaluation",
+      "owner": "EH",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/EH",
+      "owner": "EH",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/EH",
+      "owner": "EH",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/EH",
+      "owner": "EH",
+      "kind": "tree"
+    },
+    {
+      "path": "infra/admin",
+      "owner": "AD",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/AD",
+      "owner": "AD",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/AD",
+      "owner": "AD",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/AD",
+      "owner": "AD",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/integration/checkpoint",
+      "owner": "Z",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/composition.tsx",
+      "owner": "Z",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/package-checkpoint",
+      "owner": "Z",
+      "kind": "file"
+    },
+    {
+      "path": "docs/checkpoint/README.md",
+      "owner": "Z",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/Z",
+      "owner": "Z",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/Z",
+      "owner": "Z",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/Z",
+      "owner": "Z",
+      "kind": "tree"
+    }
+  ],
+  "exclusions": [
+    {
+      "path": "labelling/dist",
+      "reason": "Generated real bundles are outputs, not lane source ownership."
+    }
+  ],
+  "integration_exceptions": []
+}

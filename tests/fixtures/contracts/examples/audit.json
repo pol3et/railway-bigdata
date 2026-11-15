@@ -1,0 +1,318 @@
+{
+  "schema_version": "railway-development-fixture-v1",
+  "name": "audit",
+  "pool": "dev",
+  "course_evidence": false,
+  "truth_basis": "mixed_explicit",
+  "source_manifest": [
+    {
+      "path": "tests/fixtures/contracts/sources/quote.html",
+      "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+      "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+      "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+      "truth_basis": "specification_quoted",
+      "original_publisher_capture": false
+    }
+  ],
+  "scope": {
+    "workspace_id": "00000000-0000-4000-8000-000000000001",
+    "conversation_id": "00000000-0000-4000-8000-000000000003",
+    "source_asof": "2026-11-15T00:00:00Z",
+    "system_asof": "2026-11-15T00:00:00Z"
+  },
+  "notes": [
+    "Reported source facts are quoted; reviewer identities/decisions and the accepted/unreviewed link states are synthetic variants, not a claim of completed review.",
+    "A grant commitment is not a project-wide final cost."
+  ],
+  "cases": [
+    {
+      "id": "dated_statements",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "record_get",
+          "arguments": {
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "as_of": null
+          }
+        },
+        "records": [
+          {
+            "role": "promise",
+            "property": "opening_date",
+            "date": "2025-12-14",
+            "baseline": "May 2025 announcement",
+            "retention": "excerpt_only"
+          },
+          {
+            "role": "outcome",
+            "property": "opening_date",
+            "date": "2025-12-14",
+            "retention": "excerpt_only"
+          },
+          {
+            "role": "forecast",
+            "value": "8000",
+            "unit": "passengers/day",
+            "condition": "Conditional forecast; condition satisfaction not established by this fixture."
+          },
+          {
+            "role": "observation",
+            "value": "7000",
+            "unit": "passengers/day",
+            "period_note": "early use"
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "schedule_difference_days": 0,
+        "schedule_basis": "excerpts",
+        "cost": "not_covered",
+        "outcome": "insufficient_evidence",
+        "forecast_is_outcome": false
+      },
+      "expected_calls": [
+        {
+          "tool": "record_get",
+          "arguments": {
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "as_of": null
+          }
+        }
+      ],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "unreviewed_grant",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "identifier": "2014-AT-TM-0003-W",
+            "kind": "commitment",
+            "amount": "57176627",
+            "currency": "EUR",
+            "grain": "project",
+            "link_status": "undecided"
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "usable_in_numbers": false,
+        "cost_verdict": "insufficient_evidence",
+        "signal": "data.link_unreviewed"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "human_accepted_grant",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "identifier": "2014-AT-TM-0003-W",
+            "kind": "commitment",
+            "amount": "57176627",
+            "currency": "EUR",
+            "grain": "project",
+            "link_status": "human_accepted",
+            "decision_id": "00000000-0000-4000-8000-000000000058"
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "usable_in_numbers": true,
+        "description": "commitment",
+        "cost_verdict": "not_covered",
+        "project_total_cost": null
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "unrelated_contract",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "contract": "B0106-01",
+            "kind": "contract_value",
+            "balance_role": "before",
+            "amount": "103999881.54",
+            "currency": "EUR"
+          },
+          {
+            "contract": "B0106-01",
+            "kind": "contract_value",
+            "balance_role": "after",
+            "amount": "106997040.09",
+            "currency": "EUR"
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "link_status": "rejected",
+        "usable_for_project_cost": false,
+        "balance_difference": "2997158.55",
+        "payment": false,
+        "project_total_cost": false
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "project_participant_grain",
+      "truth_basis": "synthetic",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "kind": "commitment",
+            "grain": "project",
+            "amount": "100"
+          },
+          {
+            "kind": "commitment",
+            "grain": "participant",
+            "amount": "100"
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "sum": null,
+        "code": "DEFINITION_DIFFERS"
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,768 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/review-bundle.schema.json",
+  "title": "ReviewBundle",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "railway-review-bundle-v1",
+          "type": "string"
+        },
+        "bundle_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "bundle_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "assignee": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "assignee_role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "editor",
+            "reviewer"
+          ]
+        },
+        "mode": {
+          "const": "assisted",
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "pool": {
+          "type": "string",
+          "enum": [
+            "golden_core",
+            "golden_ext",
+            "dev",
+            "judge_calibration",
+            "judge_validation",
+            "canary"
+          ]
+        },
+        "audit_fraction": {
+          "const": "0.05",
+          "type": "string"
+        },
+        "minimum_audit_items": {
+          "const": 1,
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "item_kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "payload_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "label_space": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              "payload": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "pairs",
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "subject_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "predicate": {
+                            "type": "string",
+                            "enum": [
+                              "about",
+                              "funds",
+                              "has_contract",
+                              "same_as",
+                              "part_of"
+                            ]
+                          },
+                          "subject_label": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "object_label": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 0,
+                            "maxItems": 1000,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "subject_id",
+                          "object_id",
+                          "predicate",
+                          "subject_label",
+                          "object_label",
+                          "evidence_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "answers",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "cases",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "pages",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/page-gold.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "triage",
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "case_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "workspace_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "message_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 0,
+                            "maxItems": 1000,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "case_id",
+                          "workspace_id",
+                          "message_id",
+                          "summary",
+                          "evidence_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "prelabel": {
+                "$ref": "https://railway.invalid/contracts/schema/prelabel.schema.json"
+              }
+            },
+            "required": [
+              "item_id",
+              "revision",
+              "item_kind",
+              "payload_sha256",
+              "label_space",
+              "payload",
+              "prelabel"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "schema_version",
+        "bundle_id",
+        "bundle_sha256",
+        "assignee",
+        "assignee_role",
+        "mode",
+        "created_at",
+        "pool",
+        "audit_fraction",
+        "minimum_audit_items",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "railway-review-bundle-v1",
+          "type": "string"
+        },
+        "bundle_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "bundle_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "assignee": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "assignee_role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "editor",
+            "reviewer"
+          ]
+        },
+        "mode": {
+          "const": "blind",
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "pool": {
+          "type": "string",
+          "enum": [
+            "golden_core",
+            "golden_ext",
+            "dev",
+            "judge_calibration",
+            "judge_validation",
+            "canary"
+          ]
+        },
+        "audit_fraction": {
+          "const": "0.05",
+          "type": "string"
+        },
+        "minimum_audit_items": {
+          "const": 1,
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "item_kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "payload_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "label_space": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              "payload": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "pairs",
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "subject_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "predicate": {
+                            "type": "string",
+                            "enum": [
+                              "about",
+                              "funds",
+                              "has_contract",
+                              "same_as",
+                              "part_of"
+                            ]
+                          },
+                          "subject_label": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "object_label": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 0,
+                            "maxItems": 1000,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "subject_id",
+                          "object_id",
+                          "predicate",
+                          "subject_label",
+                          "object_label",
+                          "evidence_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "answers",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "cases",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "pages",
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "https://railway.invalid/contracts/schema/page-gold.schema.json"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "triage",
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "case_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "workspace_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "message_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 0,
+                            "maxItems": 1000,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "case_id",
+                          "workspace_id",
+                          "message_id",
+                          "summary",
+                          "evidence_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "item_id",
+              "revision",
+              "item_kind",
+              "payload_sha256",
+              "label_space",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "schema_version",
+        "bundle_id",
+        "bundle_sha256",
+        "assignee",
+        "assignee_role",
+        "mode",
+        "created_at",
+        "pool",
+        "audit_fraction",
+        "minimum_audit_items",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "Payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pairs",
+              "type": "string"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "subject_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "object_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "predicate": {
+                  "type": "string",
+                  "enum": [
+                    "about",
+                    "funds",
+                    "has_contract",
+                    "same_as",
+                    "part_of"
+                  ]
+                },
+                "subject_label": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "object_label": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "minItems": 0,
+                  "maxItems": 1000,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "subject_id",
+                "object_id",
+                "predicate",
+                "subject_label",
+                "object_label",
+                "evidence_ids"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "answers",
+              "type": "string"
+            },
+            "data": {
+              "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "cases",
+              "type": "string"
+            },
+            "data": {
+              "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pages",
+              "type": "string"
+            },
+            "data": {
+              "$ref": "https://railway.invalid/contracts/schema/page-gold.schema.json"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "triage",
+              "type": "string"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "case_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "message_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "summary": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "minItems": 0,
+                  "maxItems": 1000,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "case_id",
+                "workspace_id",
+                "message_id",
+                "summary",
+                "evidence_ids"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "description": "PD-J: blind payload has no prelabel or model identity anywhere. Independent proposals remain in owner records, not hidden HTML. Issued hash is computed over canonical bytes excluding its own hash field."
+}

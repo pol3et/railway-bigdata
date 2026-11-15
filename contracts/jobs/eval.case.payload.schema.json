@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/eval.case.payload.schema.json",
+  "title": "JobEvalCasePayload",
+  "type": "object",
+  "properties": {
+    "suite": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "corpus_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arm": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "case_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "repeat": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "suite",
+    "corpus_digest",
+    "arm",
+    "config_digest",
+    "case_id",
+    "case_version",
+    "repeat"
+  ],
+  "additionalProperties": false
+}

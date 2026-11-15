@@ -1,0 +1,41 @@
+{
+  "workspace_id": "00000000-0000-4000-8000-000000000001",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "agent_run_id": "00000000-0000-4000-8000-000000000001",
+  "seq": 1,
+  "attempt_no": 1,
+  "mcp_server": "rail-evidence",
+  "tool_name": "final_answer",
+  "contract_version": "x",
+  "args": {
+    "tool": "final_answer",
+    "arguments": {
+      "status": "completed",
+      "reason": null,
+      "answer_type": "coverage",
+      "claims": [],
+      "verdicts": [],
+      "coverage": [],
+      "widget_refs": [],
+      "limitations": [],
+      "question": null,
+      "next_actions": []
+    }
+  },
+  "args_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "allowed": false,
+  "prerequisites_checked": [],
+  "status": "ok",
+  "error_code": null,
+  "repair_of_id": null,
+  "handles_in": [],
+  "handles_out": [],
+  "evidence_ids": [],
+  "rows_returned": 0,
+  "bytes_returned": 0,
+  "truncated": false,
+  "as_of": null,
+  "system_asof": "2026-11-15T00:00:00Z",
+  "started_at": "2026-11-15T00:00:00Z",
+  "finished_at": null
+}

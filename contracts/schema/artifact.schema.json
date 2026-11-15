@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/artifact.schema.json",
+  "title": "StoredArtifact",
+  "type": "object",
+  "properties": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "storage_key": {
+      "type": "string",
+      "pattern": "^sha256/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{64}$"
+    },
+    "byte_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "media_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "artifact_class": {
+      "type": "string",
+      "enum": [
+        "publisher_response",
+        "document_original",
+        "package",
+        "notice",
+        "warc",
+        "robots_txt",
+        "terms_page",
+        "page_image",
+        "figure_crop",
+        "parse_output",
+        "ocr_words",
+        "model_response",
+        "trace_log",
+        "legacy_export",
+        "geometry",
+        "upload"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "durability": {
+      "type": "string",
+      "enum": [
+        "original",
+        "unique_derived",
+        "regenerable"
+      ]
+    },
+    "retention_class": {
+      "type": "string",
+      "enum": [
+        "original",
+        "unique_derived",
+        "regenerable"
+      ]
+    },
+    "stored_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "sha256",
+    "storage_key",
+    "byte_count",
+    "media_type",
+    "artifact_class",
+    "source_id",
+    "durability",
+    "retention_class",
+    "stored_at"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Registration": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "storage_key": {
+          "type": "string",
+          "pattern": "^sha256/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{64}$"
+        },
+        "byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "artifact_class": {
+          "type": "string",
+          "enum": [
+            "publisher_response",
+            "document_original",
+            "package",
+            "notice",
+            "warc",
+            "robots_txt",
+            "terms_page",
+            "page_image",
+            "figure_crop",
+            "parse_output",
+            "ocr_words",
+            "model_response",
+            "trace_log",
+            "legacy_export",
+            "geometry",
+            "upload"
+          ]
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "durability": {
+          "type": "string",
+          "enum": [
+            "original",
+            "unique_derived",
+            "regenerable"
+          ]
+        },
+        "retention_class": {
+          "type": "string",
+          "enum": [
+            "original",
+            "unique_derived",
+            "regenerable"
+          ]
+        },
+        "stored_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "source_artifact_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stored_by_run_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "sha256",
+        "storage_key",
+        "byte_count",
+        "media_type",
+        "artifact_class",
+        "source_id",
+        "durability",
+        "retention_class",
+        "stored_at",
+        "source_artifact_sha",
+        "stored_by_run_id"
+      ],
+      "additionalProperties": false
+    },
+    "Inventory": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "storage_key": {
+          "type": "string",
+          "pattern": "^sha256/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{64}$"
+        },
+        "byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "artifact_class": {
+          "type": "string",
+          "enum": [
+            "publisher_response",
+            "document_original",
+            "package",
+            "notice",
+            "warc",
+            "robots_txt",
+            "terms_page",
+            "page_image",
+            "figure_crop",
+            "parse_output",
+            "ocr_words",
+            "model_response",
+            "trace_log",
+            "legacy_export",
+            "geometry",
+            "upload"
+          ]
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "durability": {
+          "type": "string",
+          "enum": [
+            "original",
+            "unique_derived",
+            "regenerable"
+          ]
+        },
+        "retention_class": {
+          "type": "string",
+          "enum": [
+            "original",
+            "unique_derived",
+            "regenerable"
+          ]
+        },
+        "stored_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "source_artifact_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_use": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "present",
+            "removed"
+          ]
+        }
+      },
+      "required": [
+        "sha256",
+        "storage_key",
+        "byte_count",
+        "media_type",
+        "artifact_class",
+        "source_id",
+        "durability",
+        "retention_class",
+        "stored_at",
+        "source_artifact_sha",
+        "last_use",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "PD-C/F22. Storage key prefix must match sha256; last_use is derived from append-only access audit. No expiry or mutable access counter."
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.embed.payload.schema.json",
+  "title": "JobDocEmbedPayload",
+  "type": "object",
+  "properties": {
+    "reading_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "embedding_model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "model_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "keyword_engine": {
+      "type": "string",
+      "enum": [
+        "bm25",
+        "builtin"
+      ]
+    }
+  },
+  "required": [
+    "reading_id",
+    "embedding_model",
+    "model_revision",
+    "keyword_engine"
+  ],
+  "additionalProperties": false
+}

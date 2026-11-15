@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/golden-case.schema.json",
+  "title": "GoldenCase",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "case_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pool": {
+      "type": "string",
+      "enum": [
+        "golden_core",
+        "golden_ext",
+        "dev",
+        "judge_calibration",
+        "judge_validation",
+        "canary"
+      ]
+    },
+    "frozen_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "discovery",
+        "statistics",
+        "project_audit",
+        "records",
+        "document",
+        "widget_edit",
+        "out_of_scope"
+      ]
+    },
+    "answer_type": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "series",
+        "comparison",
+        "key_number",
+        "verdict",
+        "record_list",
+        "passage",
+        "widget_change",
+        "clarification",
+        "refusal"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "expected_answer": {
+      "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+    },
+    "required_passages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "minItems": 0,
+      "maxItems": 1000,
+      "uniqueItems": true
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "human_confirmed": {
+      "type": "boolean"
+    },
+    "confirmed_by": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confirmed_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "case_id",
+    "case_version",
+    "pool",
+    "frozen_version",
+    "intent",
+    "answer_type",
+    "question",
+    "expected_answer",
+    "required_passages",
+    "payload_sha256",
+    "human_confirmed",
+    "confirmed_by",
+    "confirmed_at"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "pool": {
+            "type": "string",
+            "enum": [
+              "golden_core",
+              "golden_ext"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "human_confirmed": {
+            "const": true,
+            "type": "boolean"
+          },
+          "confirmed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        }
+      }
+    }
+  ],
+  "description": "F21/PD-T. The canonical expected answer is T 3.9. Frozen held-out answers require a real human confirmation; schemas cannot fabricate proof of review."
+}

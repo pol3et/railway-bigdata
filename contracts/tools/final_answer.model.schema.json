@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/final_answer.model.schema.json",
+  "title": "FinalAnswerArguments",
+  "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+}

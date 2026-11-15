@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/step_rescale.model.schema.json",
+  "title": "StepRescaleArguments",
+  "type": "object",
+  "properties": {
+    "widget_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "position": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "show": {
+      "type": "boolean"
+    },
+    "field": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "method": {
+      "const": "index_base",
+      "type": "string"
+    },
+    "base_period": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "base_item": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "per": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scale": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "widget_id",
+    "position",
+    "show",
+    "field",
+    "method",
+    "base_period",
+    "base_item",
+    "per",
+    "scale"
+  ],
+  "additionalProperties": false
+}

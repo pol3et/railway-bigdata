@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/acq.fetch.payload.schema.json",
+  "title": "JobAcqFetchPayload",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "item": {
+      "$ref": "https://railway.invalid/contracts/schema/acquisition.schema.json#/$defs/ItemRef"
+    },
+    "prior_fetch_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "source_id",
+    "item",
+    "prior_fetch_id"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/processor.schema.json",
+  "title": "ProcessorManifest",
+  "type": "object",
+  "properties": {
+    "processor_key": {
+      "type": "string",
+      "enum": [
+        "acq.discover@1",
+        "acq.fetch@1",
+        "acq.stats_parse@1",
+        "acq.projects_parse@1",
+        "acq.notice_parse@1",
+        "acq.feed_poll@1",
+        "doc.page_images@1",
+        "doc.parse@1",
+        "doc.parse_on_request@1",
+        "doc.tables_ocr@1",
+        "doc.embed@1",
+        "doc.claim_extract@1",
+        "doc.compare@1",
+        "review.bundle@1",
+        "review.intake@1",
+        "review.apply@1",
+        "match.identifier@1",
+        "label.prelabel@1",
+        "eval.run@1",
+        "eval.case@1"
+      ]
+    },
+    "owner_role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "lane": {
+      "type": "string",
+      "enum": [
+        "net",
+        "cpu",
+        "doc",
+        "embed",
+        "model"
+      ]
+    },
+    "queue_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "priority_class": {
+      "type": "string",
+      "enum": [
+        "interactive",
+        "admin",
+        "scheduled",
+        "eval",
+        "learning",
+        "backfill"
+      ]
+    },
+    "max_attempts": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "retryable_errors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "backoff": {
+      "type": "object",
+      "properties": {
+        "initial_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximum_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "multiplier": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        "honor_retry_after": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "initial_s",
+        "maximum_s",
+        "multiplier",
+        "honor_retry_after"
+      ],
+      "additionalProperties": false
+    },
+    "timeout_s": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "heartbeat_s": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idempotency_template": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "payload_schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "result_schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "cost_class": {
+      "type": "string",
+      "enum": [
+        "none",
+        "model"
+      ]
+    },
+    "model_role_label": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "analyst",
+            "router",
+            "repair",
+            "final",
+            "doc.claim_extract",
+            "match.propose",
+            "judge",
+            "triage",
+            "label.prelabel",
+            "eval.case"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "concurrency_cap": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "none",
+        "egress"
+      ]
+    },
+    "event_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "processor_key",
+          "stage",
+          "completed",
+          "total",
+          "artifact_sha",
+          "byte_count",
+          "record_count",
+          "error_code",
+          "retry_after_s",
+          "hold_reason"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 10,
+      "uniqueItems": true
+    },
+    "continuations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "acq.discover@1",
+          "acq.fetch@1",
+          "acq.stats_parse@1",
+          "acq.projects_parse@1",
+          "acq.notice_parse@1",
+          "acq.feed_poll@1",
+          "doc.page_images@1",
+          "doc.parse@1",
+          "doc.parse_on_request@1",
+          "doc.tables_ocr@1",
+          "doc.embed@1",
+          "doc.claim_extract@1",
+          "doc.compare@1",
+          "review.bundle@1",
+          "review.intake@1",
+          "review.apply@1",
+          "match.identifier@1",
+          "label.prelabel@1",
+          "eval.run@1",
+          "eval.case@1"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 20,
+      "uniqueItems": true
+    },
+    "handler": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "test_ref": {
+      "type": "object",
+      "properties": {
+        "duplicate_effect": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "killed_at_publication": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "duplicate_effect",
+        "killed_at_publication"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "processor_key",
+    "owner_role",
+    "lane",
+    "queue_key",
+    "priority_class",
+    "max_attempts",
+    "retryable_errors",
+    "backoff",
+    "timeout_s",
+    "heartbeat_s",
+    "idempotency_template",
+    "payload_schema",
+    "result_schema",
+    "cost_class",
+    "model_role_label",
+    "concurrency_cap",
+    "network",
+    "event_fields",
+    "continuations",
+    "handler",
+    "test_ref"
+  ],
+  "additionalProperties": false,
+  "description": "Component-owned manifests reference C payload/result schemas; J validates queue/heartbeat/idempotency semantics and loads only the cut registry."
+}
