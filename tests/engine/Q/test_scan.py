@@ -61,9 +61,9 @@ def test_low_confidence_not_verdict_evidence(ocr_config):
     )
     assert result["status"] == "needs_review"
     assert "low_ocr_confidence" in result["blocks"][0]["flags"]
-    assert not verdict_eligible("ocr_read", "accepted", "original_bytes")
-    assert not verdict_eligible("text_layer_verified", "needs_review", "original_bytes")
-    assert verdict_eligible("text_layer_verified", "accepted", "original_bytes")
+    assert not verdict_eligible("ocr_read", "accepted", "original_bytes", flags=[])
+    assert not verdict_eligible("text_layer_verified", "needs_review", "original_bytes", flags=[])
+    assert verdict_eligible("text_layer_verified", "accepted", "original_bytes", flags=[])
 
 
 def test_accent_errors_are_flagged_not_repaired(ocr_config):
