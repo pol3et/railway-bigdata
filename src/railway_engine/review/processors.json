@@ -1,0 +1,142 @@
+[
+  {
+    "processor_key": "review.bundle@1",
+    "owner_role": "review_writer",
+    "lane": "cpu",
+    "queue_key": "review.admin",
+    "priority_class": "admin",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "serialization_failure",
+      "deadlock_detected"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 10
+    },
+    "timeout_s": 60,
+    "heartbeat_s": 10,
+    "idempotency_template": "review.bundle:{assignee}:{mode}:{item_ids}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/review.bundle.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/review.bundle.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.review.handlers:bundle_job",
+    "test_ref": {
+      "duplicate": "db/tests/H/test_interfaces.py::test_job_duplicate_effect",
+      "killed": "db/tests/H/test_interfaces.py::test_job_killed_at_publication"
+    }
+  },
+  {
+    "processor_key": "review.intake@1",
+    "owner_role": "review_writer",
+    "lane": "cpu",
+    "queue_key": "review.admin",
+    "priority_class": "admin",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "serialization_failure",
+      "deadlock_detected"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 10
+    },
+    "timeout_s": 60,
+    "heartbeat_s": 10,
+    "idempotency_template": "review.intake:{bundle_sha256}:{return_artifact_sha}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/review.intake.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/review.intake.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.review.handlers:intake_job",
+    "test_ref": {
+      "duplicate": "db/tests/H/test_interfaces.py::test_job_duplicate_effect",
+      "killed": "db/tests/H/test_interfaces.py::test_job_killed_at_publication"
+    }
+  },
+  {
+    "processor_key": "review.apply@1",
+    "owner_role": "review_writer",
+    "lane": "cpu",
+    "queue_key": "review.admin",
+    "priority_class": "admin",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "serialization_failure",
+      "deadlock_detected"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 10
+    },
+    "timeout_s": 60,
+    "heartbeat_s": 10,
+    "idempotency_template": "review.apply:{item_id}:{payload_sha256}:{revision}:{verdict_id}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/review.apply.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/review.apply.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.review.handlers:apply_job",
+    "test_ref": {
+      "duplicate": "db/tests/H/test_interfaces.py::test_job_duplicate_effect",
+      "killed": "db/tests/H/test_interfaces.py::test_job_killed_at_publication"
+    }
+  },
+  {
+    "processor_key": "match.identifier@1",
+    "owner_role": "review_writer",
+    "lane": "cpu",
+    "queue_key": "review.admin",
+    "priority_class": "admin",
+    "max_attempts": 2,
+    "retryable_errors": [
+      "serialization_failure",
+      "deadlock_detected"
+    ],
+    "backoff": {
+      "base_s": 1,
+      "cap_s": 10
+    },
+    "timeout_s": 60,
+    "heartbeat_s": 10,
+    "idempotency_template": "match.identifier:{subject_id}:{object_id}:{scheme}:{namespace}:{value}:{payload_sha256}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/match.identifier.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/match.identifier.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [
+      "record_count",
+      "counters"
+    ],
+    "continuations": [],
+    "handler": "railway_engine.review.handlers:identifier_job",
+    "test_ref": {
+      "duplicate": "db/tests/H/test_interfaces.py::test_job_duplicate_effect",
+      "killed": "db/tests/H/test_interfaces.py::test_job_killed_at_publication"
+    }
+  }
+]

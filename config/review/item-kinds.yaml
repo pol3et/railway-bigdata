@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "item_kinds": [
+    {
+      "key": "match.funding_funds_project",
+      "label_space": [
+        "yes",
+        "no",
+        "partial",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_assertion",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "match.contract_implements_project",
+      "label_space": [
+        "yes",
+        "no",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_assertion",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "match.org_same_as",
+      "label_space": [
+        "same",
+        "different",
+        "related",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_assertion",
+      "allow_auto_accept": true,
+      "allow_auto_reject": true,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "match.passage_about_project",
+      "label_space": [
+        "about",
+        "not_about",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_assertion",
+      "allow_auto_accept": true,
+      "allow_auto_reject": true,
+      "two_key": true,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "match.project_same_as",
+      "label_space": [
+        "same",
+        "different",
+        "related",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_assertion",
+      "allow_auto_accept": true,
+      "allow_auto_reject": true,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "judge.claim_support",
+      "label_space": [
+        "supports",
+        "partial",
+        "not_supported",
+        "cannot_tell"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_judge_label",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "judge.refusal",
+      "label_space": [
+        "justified",
+        "unjustified",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_judge_label",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "judge.verdict",
+      "label_space": [
+        "justified",
+        "unjustified",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_judge_label",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "judge.question",
+      "label_space": [
+        "justified",
+        "unjustified",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_judge_label",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_page_gold",
+      "allow_auto_accept": false,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "parse.value_check",
+      "label_space": [
+        "candidate_value",
+        "other_value",
+        "unreadable"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_value_status",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "claim.check",
+      "label_space": [
+        "correct",
+        "wrong_value",
+        "not_supported",
+        "wrong_modality",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_claim_status",
+      "allow_auto_accept": false,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "news.relevance",
+      "label_space": [
+        "rail_related",
+        "not_rail",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_news_decision",
+      "allow_auto_accept": true,
+      "allow_auto_reject": true,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "catalog.metric_binding",
+      "label_space": [
+        "same_definition",
+        "different_scope",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_binding_status",
+      "allow_auto_accept": false,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "label.route",
+      "label_space": [
+        "route_correct",
+        "route_wrong",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_route_label",
+      "allow_auto_accept": false,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "triage.case",
+      "label_space": [
+        "yes",
+        "no",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_case_disposition",
+      "allow_auto_accept": true,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    },
+    {
+      "key": "label.case",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_schema": {
+        "$ref": "https://railway.invalid/contracts/schema/review-bundle.schema.json#/$defs/Payload"
+      },
+      "scope_keys": [
+        "kind"
+      ],
+      "apply_action": "write_case_gold",
+      "allow_auto_accept": false,
+      "allow_auto_reject": false,
+      "two_key": false,
+      "blind_review": true,
+      "minutes_hint": null,
+      "version": 1
+    }
+  ]
+}
