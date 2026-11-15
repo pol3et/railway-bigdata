@@ -1,5 +1,6 @@
 -- J owns the registry loader and flow definitions. Component manifests remain
 -- in their owners' packages and are installed by jobs register after migrations.
+SET LOCAL ROLE data_owner;
 CREATE OR REPLACE FUNCTION ops.register_processor(p jsonb)
 RETURNS text LANGUAGE plpgsql SET search_path = pg_catalog, ops AS $$
 DECLARE existing ops.processor; candidate ops.processor;
@@ -34,3 +35,4 @@ INSERT INTO ops.flow (flow_key,title,kind,owner_role,description,enabled) VALUES
  ('matching','Matching','process','review','Deterministic matching and review',true),
  ('evaluation','Evaluation','evaluate','evaluation','Evaluation runs',true)
 ON CONFLICT (flow_key) DO NOTHING;
+RESET ROLE;
