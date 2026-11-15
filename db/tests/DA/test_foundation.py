@@ -6,10 +6,11 @@ import uuid
 from pathlib import Path
 
 import psycopg
-from psycopg.conninfo import make_conninfo
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
 
 from infra.containers.platform_ops import migrate
+from infra.containers.environment import shared_container
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -20,8 +21,16 @@ BASE_URL = os.environ.get("RAIL_TEST_DATABASE_URL", "postgresql://postgres@127.0
 
 
 def command(*args, input=None):
+    parts = conninfo_to_dict(BASE_URL)
+    if parts.get('host') == '127.0.0.1' and parts.get('port') in {'55430', '55461'}:
+        port = int(parts['port'])
+        project = 'rail-shared' if port == 55430 else 'rail-shared-benv'
+        container = shared_container(project, port, allow_legacy=True)
+        prefix = ['docker', 'exec', '-i', container['id']]
+    else:
+        prefix = [*COMPOSE, 'exec', '-T', 'db']
     result = subprocess.run(
-        [*COMPOSE, "exec", "-T", "db", *args],
+        [*prefix, *args],
         input=input, text=True, capture_output=True, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
