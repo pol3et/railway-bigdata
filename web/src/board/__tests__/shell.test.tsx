@@ -9,7 +9,8 @@ import { Tile } from '../Tile';
 import { Workspace } from '../Workspace';
 import { Answer } from '../../conversation/cards/Answer';
 import { Question } from '../../conversation/cards/Question';
-import { answer, examples, part, question, widget } from './fixtures';
+import { answer, bindings, cell, examples, part, progress, question, run, widget } from './fixtures';
+import type { LayoutItem, LayoutRepository } from '../types';
 
 const host = { supports: () => true,
   render: () => <div aria-label="Supplied renderer">Server layer table</div> };
@@ -19,7 +20,7 @@ test('board_replays_each_example', () => {
   for (const example of examples) {
     const store = createBoardStore({ reportId: example.name });
     example.parts.forEach(p => store.getState().applyPart(p, example.name));
-    const markup = html(<Workspace store={store} rendererHost={host} />);
+    const markup = html(<Workspace store={store} rendererHost={host} answerBindings={bindings} />);
     const dom = new JSDOM(markup);
     assert.equal(dom.window.document.querySelectorAll('[data-widget-id]').length, example.tiles);
     assert.match(markup, /Conversation/);
@@ -39,11 +40,13 @@ test('same_part_replay_is_idempotent', () => {
   const first = store.getState();
   store.getState().applyPart(p, 'r1');
   assert.equal(store.getState(), first);
-  store.getState().applyPart(part('progress', { operationId: 'o1', status: 'running',
+  store.getState().applyPart(part('progress', { ...progress, operationId: 'o1', status: 'running',
     stage: 'read', label: 'Reading', elapsedMs: 2 }, 'op:o1', 2), 'r1');
-  store.getState().applyPart(part('progress', { operationId: 'o1', status: 'done',
+  store.getState().applyPart(part('progress', { ...progress, operationId: 'o1', status: 'done',
     stage: 'read', label: 'Read', elapsedMs: 4 }, 'op:o1', 3), 'r1');
-  assert.equal(store.getState().parts['r1:op:o1'].data.status, 'done');
+  const applied = store.getState().parts['r1:op:o1'];
+  assert.ok(applied.type === 'data-progress');
+  assert.equal(applied.data.status, 'done');
 });
 
 test('new_version_replaces_same_tile', () => {
@@ -74,10 +77,9 @@ test('all_tile_states_visible', () => {
   store.getState().applyPart(part('question', question, 'q:choice-1', 2), 'r1');
   markup = html(<Workspace store={store} rendererHost={host} />);
   assert.match(markup, /Waiting for your choice/);
-  store.getState().applyPart(part('run', { status: 'completed', widgetIds: [], finishReason: '',
-    latencyMs: 1, spendMicros: null, budget: 'reserved' }, 'r:r1', 3), 'r1');
+  store.getState().applyPart(part('run', run, 'r:r1', 3), 'r1');
   assert.equal(Object.keys(store.getState().slots).length, 0);
-  const partial = { ...widget(), cells: [{ value: null, missingReason: 'not_observed' }] };
+  const partial = { ...widget(), cells: [cell(null)] };
   assert.match(html(<Tile entry={{ current: partial }} rendererHost={host} />), /gap 1/);
 });
 
@@ -103,14 +105,13 @@ test('question_pick_preserves_choice', async () => {
 });
 
 test('answer_has_only_resolved_values', () => {
-  const valid = html(<Answer answer={answer()} />);
+  const valid = html(<Answer answer={answer()} bindings={bindings} />);
   assert.match(valid, /3\.000000000001/);
   assert.doesNotMatch(valid, /\{v1\}/);
   assert.match(valid, /data-value-ref="v1"/);
   const malicious = answer();
   malicious.claims[0].text = 'The result is 999 and {v1}.';
-  malicious.claims[0].resolvedText = 'The result is 999 and 3.000000000001.';
-  assert.doesNotMatch(html(<Answer answer={malicious} />), /999/);
+  assert.doesNotMatch(html(<Answer answer={malicious} bindings={bindings} />), /999/);
   const unresolved = answer();
   unresolved.claims[0].text = 'Unknown {v999}.';
   assert.doesNotMatch(html(<Answer answer={unresolved} />), /\{v999\}/);
@@ -118,8 +119,8 @@ test('answer_has_only_resolved_values', () => {
 });
 
 test('layout_survives_reload', async () => {
-  let saved: unknown = null;
-  const repository = { load: async () => saved ?? [], save: async (_: string, items: unknown) => { saved = structuredClone(items); } };
+  let saved: LayoutItem[] | null = null;
+  const repository: LayoutRepository = { load: async () => saved ?? [], save: async (_, items) => { saved = structuredClone(items); } };
   const store = createBoardStore({ reportId: 'layout', layoutRepository: repository });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4, width: 2, height: 1 }]);
@@ -138,7 +139,7 @@ test('layout_survives_reload', async () => {
 
 test('unknown_preset_has_safe_fallback', () => {
   const unknown = widget();
-  unknown.spec.view.preset = 'future_view';
+  (unknown.spec!.view as { preset: string }).preset = 'future_view';
   const before = structuredClone(unknown);
   const markup = html(<Tile entry={{ current: unknown }} rendererHost={{ ...host, supports: () => false }} />);
   assert.match(markup, /needs a newer app/);

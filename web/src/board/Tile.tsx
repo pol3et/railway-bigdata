@@ -1,0 +1,58 @@
+'use client';
+import React, { useEffect, useRef, useState } from 'react';
+import type { RendererHost, WidgetEntry, WidgetPart } from './types';
+
+export function Tile({ entry, rendererHost, onSelect }: { entry: WidgetEntry; rendererHost?: RendererHost;
+  onSelect?: (widget: WidgetPart) => void }) {
+  const widget = entry.current;
+  const [showPrevious, setShowPrevious] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => {
+      const { width, height } = body.getBoundingClientRect();
+      setSize(current => current.width === width && current.height === height ? current : { width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  const preset = widget.spec?.view.preset ?? 'unknown';
+  const updating = widget.state === 'previous_version' || (widget.state === 'loading' && !!entry.lastGood);
+  const shown = (showPrevious || updating) && entry.lastGood ? entry.lastGood : widget;
+  const cells = widget.cells ?? [];
+  const missing = cells.filter(c => c.value === null && c.missing_reason !== 'not_applicable').length;
+  const partial = cells.some(c => c.cell_flags.includes('partial'));
+  const supported = shown.spec && rendererHost?.supports(shown.spec.view.preset, shown.spec.view.ir.ir_version);
+  const render = () => supported ? rendererHost!.render(shown, size)
+    : <div className="empty-view" role="status">This view needs a newer app</div>;
+  return <article className={`tile tile-${updating ? 'updating' : widget.state}`} data-tile-state={widget.state}>
+    <header className="tile-header">
+      <span className="tile-drag" aria-label="Drag tile">⠿</span>
+      <button className="tile-title" onClick={() => onSelect?.(widget)}>{widget.spec?.title ?? 'Result'}</button>
+      <span className="version">v{widget.version}</span>
+    </header>
+    <div className="tile-subtitle">{preset}</div>
+    <div className="tile-badges">
+      {!!missing && <span className="badge">▧ gap {missing}</span>}
+      {partial && <span className="badge">◐ Partial coverage</span>}
+    </div>
+    <div className="tile-body" ref={bodyRef}>
+      {updating ? <><div role="status" className="update-label">Previous version · Updating</div><div className="previous-render">{render()}</div></>
+        : widget.state === 'loading' ? <div className={`skeleton skeleton-${preset}`} role="status" aria-label="Loading view">
+          {rendererHost?.skeleton?.(widget) ?? <><span /><span /><span /></>}</div>
+        : widget.state === 'empty' ? <div className="empty-view">○ No observations match this view.
+          {widget.diagnostics?.map((d, i) => <p key={i}>{d.message}</p>)}</div>
+        : widget.state === 'error' ? <div role="alert">⊗ This view could not be read.
+          {widget.diagnostics?.map((d, i) => <p key={i}>{d.message}</p>)}
+          {entry.lastGood && <><button onClick={() => setShowPrevious(!showPrevious)}>Last good: v{entry.lastGood.version} · {showPrevious ? 'Hide' : 'Show'}</button>
+            {showPrevious && render()}</>}</div>
+        : render()}
+    </div>
+    {rendererHost?.controls && <div className="tile-controls">{rendererHost.controls(widget)}</div>}
+    <footer className="tile-footer">{widget.spec?.sources.length ?? 0} source{widget.spec?.sources.length === 1 ? '' : 's'}</footer>
+  </article>;
+}
