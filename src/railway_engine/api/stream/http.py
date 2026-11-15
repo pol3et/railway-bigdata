@@ -95,7 +95,7 @@ def create_app(store, runtime=None, origin=None):
     app=FastAPI(lifespan=lifespan); app.state.supervisor=supervisor
     @app.middleware('http')
     async def boundary(request,call_next):
-        if request.method=='POST' and request.headers.get('origin')!=origin:
+        if request.method in {'POST','PUT'} and request.headers.get('origin')!=origin:
             return JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
         try: return await call_next(request)
         except RuntimeUnavailable: return JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)
@@ -155,4 +155,7 @@ def create_app(store, runtime=None, origin=None):
     @app.get('/api/evidence/{evidence}')
     async def evidence(evidence:str,run_id:str):
         UUID(evidence); UUID(run_id); return await asyncio.to_thread(store.inspect,run_id,evidence)
+    from railway_engine.api.evidence.reports import ReportService
+    from railway_engine.api.evidence.reports_http import create_router
+    app.include_router(create_router(ReportService(store),origin))
     return app

@@ -1,0 +1,7 @@
+{
+  "version": "numeric_quality_v1",
+  "informational": ["symbol_zero", "rounded_to_zero", "symbol_dot", "not_applicable", "empty_cell", "low_reliability", "revised", "read_ocr"],
+  "conditional": {"year_not_applicable": ["human", "source_policy"]},
+  "critical": ["header_unresolved", "year_unresolved", "unit_conflict", "symbol_unresolved", "locale_unresolved", "ambiguous_number", "number_unresolved", "unit_unknown", "bbox_clipped", "bbox_unavailable", "grounding_unchecked", "number_ungrounded", "page_needs_review", "total_mismatch", "percent_mismatch"],
+  "unknown": "critical"
+}

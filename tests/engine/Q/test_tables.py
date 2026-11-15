@@ -215,10 +215,12 @@ def test_grounding_rejects_wrong_digits_and_boxes(make_draft):
         "publisher_family": "unknown",
         "symbol_policy_version": "1",
     }
-    assert (
-        values(normalizer.normalize_tables(draft, options))[0]["strength"]
-        == "text_layer_verified"
-    )
+    # Grounded digits alone do not resolve value/unit/year/row associations (K11).
+    grounded = values(normalizer.normalize_tables(draft, options))[0]
+    assert grounded["value_num"] == "12.50"
+    assert "number_ungrounded" not in grounded["flags"]
+    assert {"header_unresolved", "year_unresolved"} <= set(grounded["flags"])
+    assert grounded["strength"] == "text_layer_unchecked"
     cell["flags"] = ["grounding_unchecked", "number_ungrounded", "total_mismatch"]
     fresh = values(normalizer.normalize_tables(draft, options))[0]
     assert not set(cell["flags"]) & set(fresh["flags"])

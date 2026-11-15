@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/report-workspace.schema.json",
+  "title": "ReportWorkspace",
+  "$defs": {
+    "LayoutItem": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widget_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "breakpoint": {
+          "type": "string",
+          "const": "desktop"
+        }
+      },
+      "required": [
+        "item_id",
+        "widget_version",
+        "col",
+        "row",
+        "width",
+        "height",
+        "breakpoint"
+      ],
+      "additionalProperties": false
+    },
+    "Layout": {
+      "type": "object",
+      "properties": {
+        "report_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
+          },
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "report_version",
+        "layout"
+      ],
+      "additionalProperties": false
+    },
+    "LayoutPut": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
+          },
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "client_request_id",
+        "base_version",
+        "layout"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackPost": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "polarity": {
+          "type": "string",
+          "enum": [
+            "like",
+            "dislike",
+            "cleared"
+          ]
+        },
+        "reason_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "wrong_number",
+              "wrong_source",
+              "missing_data",
+              "slow",
+              "unclear",
+              "other"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "widget_versions_shown": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "widget_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "widget_id",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 40,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "client_request_id",
+        "report_id",
+        "run_id",
+        "polarity",
+        "reason_tags",
+        "text",
+        "widget_versions_shown"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/Layout"
+    },
+    {
+      "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutPut"
+    },
+    {
+      "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/FeedbackPost"
+    }
+  ]
+}
