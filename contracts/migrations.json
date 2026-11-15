@@ -104,6 +104,10 @@
       "owner": "R"
     },
     {
+      "file": "0018g_funding_record_kind.sql",
+      "owner": "T"
+    },
+    {
       "file": "0019_grants.sql",
       "owner": "S"
     },
@@ -113,6 +117,10 @@
     },
     {
       "file": "0019b_document_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019c_acquisition_grants.sql",
       "owner": "S"
     },
     {
