@@ -44,98 +44,201 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "item_id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "revision": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 120
-                },
-                "unsure_reason": {
-                  "anyOf": [
-                    {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
                       "type": "string",
-                      "maxLength": 2000
+                      "format": "uuid"
                     },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "related_kind": {
-                  "anyOf": [
-                    {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "label": {
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 120
                     },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "note": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 2000
+                    "unsure_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
-                    {
-                      "type": "null"
+                    "related_kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidence_opened": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "minItems": 0,
+                      "maxItems": 1000,
+                      "uniqueItems": true
+                    },
+                    "time_spent_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "blind": {
+                      "type": "boolean"
+                    },
+                    "confirmation": {
+                      "type": "string",
+                      "enum": [
+                        "correct",
+                        "needs_change",
+                        "unsure"
+                      ]
+                    },
+                    "human_confirmed": {
+                      "type": "boolean"
                     }
-                  ]
-                },
-                "evidence_opened": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "format": "uuid"
                   },
-                  "minItems": 0,
-                  "maxItems": 1000,
-                  "uniqueItems": true
+                  "required": [
+                    "item_id",
+                    "revision",
+                    "label",
+                    "unsure_reason",
+                    "related_kind",
+                    "note",
+                    "evidence_opened",
+                    "time_spent_ms",
+                    "blind",
+                    "confirmation",
+                    "human_confirmed"
+                  ],
+                  "additionalProperties": false
                 },
-                "time_spent_ms": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "blind": {
-                  "type": "boolean"
-                },
-                "confirmation": {
-                  "type": "string",
-                  "enum": [
-                    "correct",
-                    "needs_change",
-                    "unsure"
-                  ]
-                },
-                "human_confirmed": {
-                  "type": "boolean"
+                {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "unsure_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "related_kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidence_opened": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "minItems": 0,
+                      "maxItems": 1000,
+                      "uniqueItems": true
+                    },
+                    "time_spent_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "blind": {
+                      "type": "boolean"
+                    },
+                    "confirmation": {
+                      "type": "string",
+                      "enum": [
+                        "correct",
+                        "needs_change",
+                        "unsure"
+                      ]
+                    },
+                    "human_confirmed": {
+                      "type": "boolean"
+                    },
+                    "annotation_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": [
+                    "item_id",
+                    "revision",
+                    "label",
+                    "unsure_reason",
+                    "related_kind",
+                    "note",
+                    "evidence_opened",
+                    "time_spent_ms",
+                    "blind",
+                    "confirmation",
+                    "human_confirmed",
+                    "annotation_sha256"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "item_id",
-                "revision",
-                "label",
-                "unsure_reason",
-                "related_kind",
-                "note",
-                "evidence_opened",
-                "time_spent_ms",
-                "blind",
-                "confirmation",
-                "human_confirmed"
-              ],
-              "additionalProperties": false
+              ]
             },
             "minItems": 1,
             "maxItems": 10000
@@ -196,98 +299,201 @@
   "additionalProperties": false,
   "$defs": {
     "Label": {
-      "type": "object",
-      "properties": {
-        "item_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "unsure_reason": {
-          "anyOf": [
-            {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "item_id": {
               "type": "string",
-              "maxLength": 2000
+              "format": "uuid"
             },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "related_kind": {
-          "anyOf": [
-            {
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "label": {
               "type": "string",
               "minLength": 1,
               "maxLength": 120
             },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "note": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 2000
+            "unsure_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            {
-              "type": "null"
+            "related_kind": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence_opened": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 0,
+              "maxItems": 1000,
+              "uniqueItems": true
+            },
+            "time_spent_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blind": {
+              "type": "boolean"
+            },
+            "confirmation": {
+              "type": "string",
+              "enum": [
+                "correct",
+                "needs_change",
+                "unsure"
+              ]
+            },
+            "human_confirmed": {
+              "type": "boolean"
             }
-          ]
-        },
-        "evidence_opened": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uuid"
           },
-          "minItems": 0,
-          "maxItems": 1000,
-          "uniqueItems": true
+          "required": [
+            "item_id",
+            "revision",
+            "label",
+            "unsure_reason",
+            "related_kind",
+            "note",
+            "evidence_opened",
+            "time_spent_ms",
+            "blind",
+            "confirmation",
+            "human_confirmed"
+          ],
+          "additionalProperties": false
         },
-        "time_spent_ms": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "blind": {
-          "type": "boolean"
-        },
-        "confirmation": {
-          "type": "string",
-          "enum": [
-            "correct",
-            "needs_change",
-            "unsure"
-          ]
-        },
-        "human_confirmed": {
-          "type": "boolean"
+        {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "unsure_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "related_kind": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence_opened": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 0,
+              "maxItems": 1000,
+              "uniqueItems": true
+            },
+            "time_spent_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blind": {
+              "type": "boolean"
+            },
+            "confirmation": {
+              "type": "string",
+              "enum": [
+                "correct",
+                "needs_change",
+                "unsure"
+              ]
+            },
+            "human_confirmed": {
+              "type": "boolean"
+            },
+            "annotation_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "item_id",
+            "revision",
+            "label",
+            "unsure_reason",
+            "related_kind",
+            "note",
+            "evidence_opened",
+            "time_spent_ms",
+            "blind",
+            "confirmation",
+            "human_confirmed",
+            "annotation_sha256"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "item_id",
-        "revision",
-        "label",
-        "unsure_reason",
-        "related_kind",
-        "note",
-        "evidence_opened",
-        "time_spent_ms",
-        "blind",
-        "confirmation",
-        "human_confirmed"
-      ],
-      "additionalProperties": false
+      ]
     }
   },
   "description": "R 3.1.6. H validates issued hash, assignment, membership, increasing revision and per-kind label space; duplicate return imports are no-ops. Human confirmation is never inferred from proposal acceptance."
