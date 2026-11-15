@@ -17,6 +17,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="jobs")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("install-transport")
+    commands.add_parser("setup")
+    commands.add_parser("health")
     register = commands.add_parser("register")
     register.add_argument("manifests", nargs="+")
     check = commands.add_parser("conformance")
@@ -58,6 +60,15 @@ def main(argv=None):
         print(result.stdout, end="")
         print(result.stderr, end="", file=sys.stderr)
         return result.returncode
+    if args.command == "health":
+        from .health import check
+        result = check(Jobs(os.environ["RAIL_JOB_DATABASE_URL"])) if os.environ.get("RAIL_JOB_DATABASE_URL") else {"component": "jobs", "status": "unhealthy", "error": "missing_database"}
+        print(json.dumps(result))
+        return 0 if result["status"] == "ready" else 1
+    if args.command == "setup":
+        from .bootstrap import setup
+        print(json.dumps({"registered": setup(Jobs(os.environ["RAIL_MIGRATOR_DATABASE_URL"]))}))
+        return 0
     jobs = Jobs(os.environ["RAIL_JOB_DATABASE_URL"])
     if args.command == "install-transport":
         jobs.install_transport()
