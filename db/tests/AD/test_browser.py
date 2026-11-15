@@ -15,8 +15,8 @@ ORIGIN = 'http://eng-ad.internal'
 @pytest.fixture(scope='session')
 def browser_page(database):
     env = dict(os.environ, RAIL_AD_TEST_DATABASE=conninfo_to_dict(database['url'])['dbname'],
-               RAIL_TEST_POSTGRES_PORT='55448')
-    command = ['docker','compose','--env-file',os.devnull,'-p','eng-ad',
+               RAIL_TEST_POSTGRES_PORT=conninfo_to_dict(database['url']).get('port','55448'))
+    command = ['docker','compose','--env-file',os.devnull,'-p',os.environ.get('COMPOSE_PROJECT_NAME','eng-ad'),
                '-f',str(ROOT/'db/tests/AD/compose.yaml'),
                '-f',str(ROOT/'infra/admin/compose.yaml')]
     # P owns the pinned image, base service and /queries mount; AD only adds its query flags.
