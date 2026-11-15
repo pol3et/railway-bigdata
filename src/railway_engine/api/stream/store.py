@@ -1,6 +1,7 @@
 """Short scoped transactions. Credentials never enter error responses or logs."""
 from datetime import UTC, datetime, timedelta
 import os
+import time
 from copy import deepcopy
 import psycopg
 from psycopg.types.json import Jsonb
@@ -22,9 +23,18 @@ class Store:
         self.api_url,self.agent_url=api_url,agent_url
         self.scope=dict(workspace_id=workspace_id,user_id=user_id)
 
-    def connection(self, producer=False):
-        return psycopg.connect(self.agent_url if producer else self.api_url,autocommit=True,
-            connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+    def config(self):
+        return dict(api_url=self.api_url, agent_url=self.agent_url, **self.scope)
+
+    def connection(self, producer=False, *, deadline=None):
+        from railway_engine.models.bounded_io import connect
+        return connect(self.agent_url if producer else self.api_url,
+                       deadline if deadline is not None else time.monotonic()+3)
+
+    def workspace_connection(self, deadline=None):
+        from railway_engine.models.bounded_io import connect
+        return connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),
+                       deadline if deadline is not None else time.monotonic()+3)
 
     def preflight(self):
         connections=[(self.api_url,['app_rw']),(self.agent_url,['rail_agent_writer']),
@@ -33,23 +43,26 @@ class Store:
         for url,roles in connections:
             with psycopg.connect(url,connect_timeout=3) as db: verify_role(db,roles)
 
-    def call(self,name,*args,producer=False):
+    def call(self,name,*args,producer=False,deadline=None,cancel=None):
         # Function names are internal constants, never client input.
-        with self.connection(producer) as db:
+        with self.connection(producer,deadline=deadline) as db:
             with db.transaction():
-                db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' if name=='stream_snapshot' else 'SET LOCAL statement_timeout=3000')
+                if name=='stream_snapshot': db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
                 return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',
                     tuple(Jsonb(a) if isinstance(a,(dict,list)) else a for a in args)).fetchone()[0]
 
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
-    def admit(self,request,seconds=45):
+    def admit(self,request,seconds=45,*,deadline=None,cancel=None):
+        from railway_engine.models.ledger import remaining
+        deadline = time.monotonic()+seconds if deadline is None else deadline
+        expires = datetime.now(UTC)+timedelta(seconds=remaining(deadline,cancel))
         if request.get('selection'):
             from railway_engine.tools.workspace.service import WorkspaceTools
             from railway_engine.widgets.versions import WidgetVersions
             now=datetime.now(UTC).isoformat().replace('+00:00','Z')
             c=self.scope | dict(conversation_id=request['conversation_id'],agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None,
                 idempotency_key=request['client_request_id'],origin='chat',base_version=None,task=None,source_asof=now,system_asof=now)
-            with psycopg.connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),autocommit=True,connect_timeout=3) as db:
+            with self.workspace_connection(deadline) as db:
                 for selection in request['selection']:
                     full=WorkspaceTools(WidgetVersions(db)).read(c,selection['widget_id'],selection['version'])
                     if not full.get('ok') or full['presentation']['render_hash']!=selection['render_hash']:
@@ -57,39 +70,39 @@ class Store:
                     rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
                     if not set(selection['row_ids'])<=rows:
                         raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
-        return self.call('stream_admit',self.scope,request,datetime.now(UTC)+timedelta(seconds=seconds),producer=True)
-    def read(self,run,after=0): return self.call('stream_read',self.scope,run,after)
+        return self.call('stream_admit',self.scope,request,expires,producer=True,deadline=deadline)
+    def read(self,run,after=0,*,deadline=None,cancel=None): return self.call('stream_read',self.scope,run,after,deadline=deadline)
     def snapshot(self,report):
         result=self.call('stream_snapshot',self.scope,report)
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
         return result
-    def heartbeat(self,c,token): return self.call('stream_heartbeat',c,token,producer=True)
-    def append(self,c,event):
+    def heartbeat(self,c,token,*,deadline=None,cancel=None): return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
+    def append(self,c,event,*,deadline=None,cancel=None):
         client_part(event)  # Reject invalid canonical/client envelopes before persistence.
         display=None
         if event['type']=='data-answer':
-            with self.connection() as db:
+            with self.connection(deadline=deadline) as db:
                 def resolve(handle):
                     result=read_complete(ServingStore(db),c,handle)
                     if result['agent_run_id']!=c['agent_run_id']: raise ValueError('Wrong run')
                     return result
                 display=resolve_display(event['data'],resolve)
-        return self.call('stream_append',c,event,display,producer=True)
-    def finish(self,c,event):
+        return self.call('stream_append',c,event,display,producer=True,deadline=deadline)
+    def finish(self,c,event,*,deadline=None,cancel=None):
         client_part(event)
-        return self.finalize(c['agent_run_id'],event)
-    def finalize(self,run,event=None,*,cancel=False,reconcile=False):
+        return self.finalize(c['agent_run_id'],event,deadline=deadline)
+    def finalize(self,run,event=None,*,cancel=False,reconcile=False,deadline=None):
         from railway_engine.tools.workspace.service import WorkspaceTools
         from railway_engine.widgets.versions import WidgetVersions
-        from .http import terminal
-        with self.connection(True) as db, db.transaction():
+        from railway_engine.runtime.lifecycle import terminal
+        with self.connection(True,deadline=deadline) as db, db.transaction():
             def sql(name,*args):
                 return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',tuple(Jsonb(a) if isinstance(a,dict) else a for a in args)).fetchone()[0]
             state=sql('stream_recovery',self.scope,run)
             c=state['context']
             if reconcile and (not state['active'] or not state['expired']): return
             for ref in state['widgets'] if state['active'] else []:
-                with psycopg.connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),autocommit=True,connect_timeout=3) as workspace:
+                with self.workspace_connection(deadline) as workspace:
                     full=WorkspaceTools(WidgetVersions(workspace)).read(c,ref['widget_id'],ref['version'])
                 packet=full['presentation'];spec=deepcopy(full['spec']);spec['view']=packet['view']
                 recovered=dict(seq=1,part_id=f"w:{ref['widget_id']}:{ref['version']}",type='data-widget',data=dict(**ref,slot_id=None,state='ready',spec=spec,
@@ -105,8 +118,10 @@ class Store:
                 if event['data']['status']=='failed': event['data']['status']='partial'
             return sql('stream_finish',c,event)
     def cancel(self,run): return self.finalize(run,cancel=True)
-    def reconcile(self):
-        for run in self.call('stream_candidates',self.scope,producer=True): self.finalize(run,reconcile=True)
+    def reconcile(self,*,deadline=None,cancel=None):
+        runs=self.call('stream_candidates',self.scope,producer=True,deadline=deadline)
+        for run in runs: self.finalize(run,reconcile=True,deadline=deadline)
+        return runs
     def inspect(self,run,evidence):
         from pathlib import Path
         from railway_engine.storage import Storage

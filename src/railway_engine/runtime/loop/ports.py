@@ -25,8 +25,9 @@ ROOT=Path(__file__).resolve().parents[4]
 
 
 class TurnFailure(RuntimeError):
-    def __init__(self, code, message, retryable=False):
+    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None):
         self.code,self.retryable=code,retryable
+        self.unresolved_attempt_id=unresolved_attempt_id
         super().__init__(message)
 
 
@@ -71,10 +72,10 @@ class Ports:
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel)
         except TimeoutError as exc:
-            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.") from exc
+            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
         except Exception as exc:
             # Never expose provider bodies/URLs or driver text to a client.
-            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.") from exc
+            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
@@ -146,6 +147,6 @@ async def open_ports(context, cancel, deadline):
         gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
             budget_limits=budget_limits_from_environment())
-        gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})
+        await asyncio.to_thread(gateway.install_qualification,record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"},deadline=deadline-6,cancel=cancel)
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
             workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline)
