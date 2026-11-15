@@ -67,4 +67,22 @@ def main():
     subprocess.run([sys.executable,str(ROOT/'tests/engine/BS/browser_smoke.py'),'--out',str(a.out)],env=env,cwd=ROOT,check=True)
 
 
-if __name__=='__main__': main()
+def serve_stub():
+    """Test-only course endpoint; never used by application composition."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args): pass
+        def do_POST(self):
+            payload=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            choice=payload.get('tool_choice',{}).get('function',{}).get('name')
+            calls=[{'id':'stub-call','type':'function','function':{'name':choice,'arguments':'{"ok":true}'}}] if choice else []
+            body=json.dumps({'choices':[{'message':{'content':None if calls else 'ok','tool_calls':calls}}],
+                'usage':{'prompt_tokens':3,'completion_tokens':2,'prompt_tokens_details':{'cached_tokens':0,'cache_write_tokens':0}}}).encode()
+            self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)))
+            self.end_headers();self.wfile.write(body)
+    ThreadingHTTPServer(('0.0.0.0',8099),Handler).serve_forever()
+
+
+if __name__=='__main__':
+    if sys.argv[1:]==['--serve-stub']: serve_stub()
+    else: main()

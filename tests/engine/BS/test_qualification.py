@@ -244,3 +244,13 @@ def test_qualification_record_validates_against_packaged_schema():
     assert schema.is_file(), 'Versioned qualification schema missing'
     _,record=qualified()
     validate(record,json.loads(schema.read_text()))
+
+
+def test_repeat_probe_measures_fresh_calls_without_requiring_identical_generation():
+    replies=iter(['{"ok":true}', '{ "ok": true }'])
+    def fresh(case,payload):
+        return {'output':next(replies),'attempt_id':str(uuid4()),'cost':{'settled':1},'usage':{'cached':None}}
+    record=qualify(resolve_profile(course_env()),fresh,cases=['repeat_prefix'],fail_fast=True)
+    assert record['outcomes']['repeat_prefix'] is True
+    assert len({m['attempt_id'] for m in record['measurements']})==2
+    assert record['outcomes']['observed_prefix_caching'] is None

@@ -33,7 +33,8 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                 elif case == 'repeat_prefix':
                     second = probe(case,payload)
                     measure(case,second)
-                    outcomes[case] = reply.get('output') == second.get('output') and reply.get('output') is not None
+                    # Repeated input is the probe; generated text need not be byte-identical.
+                    outcomes[case] = reply.get('output') is not None and second.get('output') is not None
                     if fail_fast:
                         outcomes[case] &= bool(second.get('attempt_id') and second['attempt_id'] != reply.get('attempt_id')
                                                and (second.get('cost') or {}).get('settled') is not None)

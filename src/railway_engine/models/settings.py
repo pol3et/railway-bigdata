@@ -78,7 +78,10 @@ def load_hosted_environment(environ=None):
 
 
 def profile_from_environment(name, *, settings=None, record=None, environ=None):
-    """One composition path for CLI, qualification and browser runtime hosts."""
+    """Legacy unqualified construction; records always use the live resolver."""
+    if record is not None:
+        from .composition import resolve_profile
+        return resolve_profile(environ, profile_name=name, record=record)
     env=load_hosted_environment(environ) if name=='hosted' else dict(os.environ if environ is None else environ)
     config=(settings or load_settings()).data['profiles'][name]
     record=record or {}

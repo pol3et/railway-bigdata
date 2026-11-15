@@ -77,3 +77,12 @@ def test_supplied_caps_win_and_invalid_run_cap_refuses():
     assert budget_limits_from_environment(env)['run_cap_micro_usd'] == 7000
     for value in ('0','20001','garbage'):
         with pytest.raises(ModelUnavailable): budget_limits_from_environment(env | {'RAIL_MODEL_RUN_CAP_MICRO_USD':value})
+
+
+def test_legacy_profile_entry_cannot_copy_identity_from_stale_record():
+    from railway_engine.models.settings import profile_from_environment
+    # Compatibility consumers must use the same independently resolved identity.
+    with pytest.raises(ModelUnavailable):
+        profile_from_environment('course',environ=course_env(),record={
+            'profile':'course','provider':'forged','model_id':'Qwen-test','model_revision':'copied-from-record',
+            'family':'forged','outcomes':{'tool_calling':True,'named_tool_choice':True}})
