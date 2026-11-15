@@ -388,8 +388,8 @@ class WidgetVersions:
             citations.update(item.citations)
             values.update(item.record_values)
         meta = source_metadata(resolved["source"].source)
-        # A result may be rendered again using its original measure metadata;
-        # the visible measure is held by the widget spec, never guessed here.
+        # Commit replaces value_field with the explicitly displayed measure so
+        # rendering this execution handle preserves the user's indexed view.
         return {
             "kind": "widget_execution",
             "normalised_args": request,
@@ -440,7 +440,9 @@ class WidgetVersions:
         payload["render_tables"]["source_metadata"]["value_field"] = (
             spec["view"]["slots"]["y"] or ""
         )
-        saved = self.store.save_result(ctx, payload, project_lineage(execution))
+        saved = self.store.save_result(
+            ctx, payload, project_lineage(execution, [s["id"] for s in spec["steps"]])
+        )
         spec["provenance"] = {
             "run_id": ctx["agent_run_id"],
             "spec_hash": spec_hash(spec),

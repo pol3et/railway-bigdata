@@ -127,9 +127,14 @@ def load_source(store, context, handle, source_id):
     return Resolved(source, descriptor, citations, record_values)
 
 
-def project_lineage(execution):
+def project_lineage(execution, step_order=()):
     """S's index is row-level ('*'); complete step usages stay in the execution."""
     edges = {}
+    order = {step_id: index for index, step_id in enumerate(step_order)}
+
+    def rank(step_id):
+        return (order.get(step_id, -1), step_id or "")
+
     for row_id, usages in execution["row_lineage"].items():
         for usage in usages:
             key = (row_id, usage["record_id"], usage["role"])
@@ -147,7 +152,7 @@ def project_lineage(execution):
                 "step_id": usage["step_id"],
             }
             # Deterministic last consuming step; never drop the full execution usages.
-            if prior is None or (usage["step_id"] or "") > (prior["step_id"] or ""):
+            if prior is None or rank(usage["step_id"]) > rank(prior["step_id"]):
                 edges[key] = edge
     return [edges[k] for k in sorted(edges)]
 
@@ -201,6 +206,17 @@ def execution_from_source(source):
         "durations_ms": {},
     }
     validate("schema/execution.schema.json", execution)
+    ids = [row["row_id"] for row in execution["table"]]
+    names = [column["name"] for column in execution["columns"]]
+    if len(ids) != len(set(ids)) or len(names) != len(set(names)):
+        raise CalculationError(
+            "DUPLICATE_KEYS", "Row and column identities must be unique."
+        )
+    for row in execution["table"]:
+        if set(row["values"]) != set(names) or not set(row["cells"]) <= set(names):
+            raise CalculationError(
+                "INVALID_ARGUMENT", "Rows must match their declared columns."
+            )
     if set(execution["row_lineage"]) != {r["row_id"] for r in execution["table"]}:
         raise CalculationError(
             "INVALID_ARGUMENT", "Every output row must have explicit lineage."

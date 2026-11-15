@@ -291,3 +291,117 @@ def test_foreign_conversation_cannot_read_widget_or_result(service, h):
         )["code"]
         == "SCOPE_MISMATCH"
     )
+
+
+def test_normalized_index_uses_latest_consuming_step(service, h):
+    """Choose IDs whose lexical order disagrees with execution order."""
+    first = create(service, h)
+    wid = first["spec"]["id"]
+    contexts = [h.ctx(1) for _ in range(2)]
+    contexts.sort(key=service._edit_id, reverse=True)
+    earlier = service.call("step_rescale", rescale(wid), contexts[0])
+    later_ctx = contexts[1] | {"base_version": 2}
+    later = service.call("step_rescale", rescale(wid, base_period="2015"), later_ctx)
+    assert earlier["ok"] and later["ok"]
+    last_step = later["spec"]["steps"][-1]["id"]
+    row = later["execution"]["table"][2]
+    edges = h.store.result_lineage(h.context, later["handle"])
+    value_edge = next(
+        x
+        for x in edges
+        if x["output_row_key"] == row["row_id"]
+        and x["input_record_id"] == row["row_id"]
+        and x["role"] == "value"
+    )
+    assert value_edge["step_id"] == last_step
+
+
+def test_generic_duplicate_row_ids_are_refused(service, h):
+    handle = generic_result(h)
+    original = h.store.read_result(h.context, handle)
+    rows = deepcopy(original["data"])
+    rows[1]["row_id"] = rows[0]["row_id"]
+    payload = {
+        "kind": "record_detail",
+        "normalised_args": {},
+        "source_time_basis": "captured",
+        "engine_version": "test/1",
+        "status": "success",
+        "output": rows,
+        "row_count": 2,
+        "columns": original["columns"],
+        "render_tables": {"row_lineage": {rows[0]["row_id"]: []}},
+    }
+    bad = h.store.save_result(
+        h.context | {"idempotency_key": str(uuid4())}, payload, []
+    )["handle"]
+    before = h.counts()
+    failed = create(service, h, "table", bad)
+    assert failed.get("code") == "DUPLICATE_KEYS"
+    assert h.counts() == before
+
+
+def test_replay_reexecutes_data_and_metadata_hashes(service, h):
+    import hashlib
+    import json
+
+    from railway_engine.calculations import Executor, Source, result_hashes
+    from railway_engine.widgets.versions import apply_patches
+
+    versions = followup(service, h)
+    spec = versions[0]["spec"]
+    for result in versions:
+        spec = apply_patches(spec, result["version"]["operations"])
+        sources = {}
+        for descriptor in spec["sources"]:
+            saved = h.store.read_result(h.context, descriptor["handle"])
+            sources[descriptor["id"]] = Source(
+                table=saved["data"],
+                columns=saved["columns"],
+                row_lineage=saved["render_tables"]["row_lineage"],
+                **saved["render_tables"]["source_metadata"],
+            )
+        execution = Executor(h.conn).execute(spec["steps"], sources)
+        assert result_hashes(execution)["value_hash"] == result["version"]["data_hash"]
+        meta = {
+            "columns": execution["columns"],
+            "coverage": execution["coverage"],
+            "lineage": execution["row_lineage"],
+        }
+        expected = hashlib.sha256(
+            json.dumps(
+                meta, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode()
+        ).hexdigest()
+        assert expected == result["version"]["metadata_hash"]
+
+
+def test_missing_eu_base_after_index_preserves_successful_head(service, h):
+    first = create(service, h)
+    wid = first["spec"]["id"]
+    indexed = service.call("step_rescale", rescale(wid), h.ctx(1))
+    unavailable = h.source(
+        [("EU", "2010", None), ("EU", "2015", "4"), ("EU", "2023", "8")]
+    )
+    before = h.counts()
+    refused = service.call(
+        "step_append",
+        {"widget_id": wid, "position": "auto", "show": True, "handle": unavailable},
+        h.ctx(2),
+    )
+    assert refused["code"] == "BASE_MISSING"
+    assert h.counts() == before
+    assert service.read(h.context, wid) == indexed
+
+
+def test_existing_gap_reason_and_raw_flags_survive_index(service, h):
+    source = h.source(
+        [("HU", "2010", "10"), ("HU", "2015", None), ("HU", "2023", "20")],
+        estimated=True,
+    )
+    first = create(service, h, handle=source)
+    indexed = service.call("step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
+    field = indexed["spec"]["view"]["slots"]["y"]
+    gap = indexed["execution"]["table"][1]["cells"][field]
+    assert gap["value"] is None and gap["missing_reason"] == "not_observed"
+    assert gap["flags"] == ["e"]
