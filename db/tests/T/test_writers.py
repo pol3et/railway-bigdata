@@ -23,6 +23,35 @@ def test_entity_fact_writer_derives_envelope_and_preserves_money(f):
     assert f.scalar('SELECT bool_and(lineage_key LIKE %s) FROM core.record',(str(f.dataset)+':%',))
 
 
+def test_funding_record_business_kind_is_distinct_from_envelope(f, db):
+    e, ev, _ = f.edition()
+    identity = str(uuid4())
+    rows = [dict(id=identity, kind='entity', lineage_key='grant', evidence_id=str(ev),
+                 data=dict(entity_type='funding_record')),
+            dict(kind='funding_record', lineage_key='grant-detail', evidence_id=str(ev),
+                 data=dict(entity_id=identity, record_kind='grant', native_number='fixture-1'))]
+    reading = f.reading(e)
+    db.execute('SET LOCAL ROLE acq_writer')
+    f.publish(reading, records=rows)
+    db.execute('RESET ROLE')
+    assert f.scalar('SELECT record_kind FROM entity.funding_record') == 'grant'
+    assert f.scalar('SELECT kind FROM entity.funding_record') == 'funding_record'
+
+
+@pytest.mark.parametrize('kind,field', [('statement', 'record_kind'),
+                                     ('money_flow', 'record_kind'),
+                                     ('funding_record', 'kind'),
+                                     ('funding_record', 'id')])
+def test_typed_record_cannot_override_discriminator(f, db, kind, field):
+    e, ev, _ = f.edition()
+    reading = f.reading(e)
+    row = dict(kind=kind, lineage_key='bad-envelope', evidence_id=str(ev),
+               data={field: 'forged'})
+    with pytest.raises(psycopg.errors.InvalidParameterValue, match='override its envelope'), db.transaction():
+        f.publish(reading, records=[row])
+    assert f.scalar('SELECT count(*) FROM core.record') == 0
+
+
 def test_nonstat_complete_scope_writes_tombstone(f):
     e, ev, _ = f.edition()
     f.publish(f.reading(e),records=[statement(ev),statement(ev,key='keep')])
