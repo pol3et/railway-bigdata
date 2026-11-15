@@ -202,3 +202,35 @@ def test_unavailable_retention_and_unknown_source(configured):
     assert decode_resolved(r|{'retention':'metadata_only'},*args)['unavailable']['code']=='NOT_STORED'
     r['artifact']['source_id']=str(uuid4())
     assert decode_resolved(r,*args)['unavailable']['code']=='FORMAT_UNSUPPORTED'
+
+
+def test_authorization_cancels_before_any_worker(configured):
+    from railway_engine.api.evidence.statistics import SourceViewer, SourceError
+    async def run(cancel_early):
+        viewer=SourceViewer(SimpleNamespace(api_url=configured.api_url,scope=configured.context));cancel=asyncio.Event()
+        task=asyncio.create_task(viewer.window(target_for(configured),dict(rows_before=2,rows_after=2,columns=[]),deadline=asyncio.get_running_loop().time()+.2,cancel=cancel))
+        if cancel_early:
+            await asyncio.sleep(.05);cancel.set()
+            with pytest.raises(asyncio.CancelledError):await task
+        else:
+            with pytest.raises(SourceError) as error:await task
+            assert error.value.code=='TIMEOUT'
+        assert viewer.workers.active==0
+    for cancel_early in (True,False):
+        with configured.db.transaction(force_rollback=True):
+            configured.db.execute('LOCK raw.evidence IN ACCESS EXCLUSIVE MODE')
+            asyncio.run(run(cancel_early))
+        assert configured.db.execute("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND state='active' AND query LIKE '%conv.stream_source_target%'").fetchone()[0]==0
+
+
+def test_ksh_accents_are_preserved(configured):
+    from railway_engine.acquisition.stats.parser import NATIONAL_HEADER,NATIONAL_TITLE
+    from railway_engine.api.evidence.statistics import decode_resolved
+    _,r=resolved(configured)
+    import csv,io
+    out=io.StringIO(newline='');writer=csv.writer(out,delimiter=';');writer.writerow([NATIONAL_TITLE]+['']*10);writer.writerow(NATIONAL_HEADER)
+    row=['2014','Árvíztűrő tükörfúrógép']+['']*9;writer.writerow(row);data=out.getvalue().encode('iso-8859-2')
+    artifact=Storage(configured.root/'raw',configured.db,mount_marker=configured.root/'README.md').put(BytesIO(data),dict(source_id=r['artifact']['source_id'],artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
+    r['artifact']=artifact;r['capture']['artifact_sha']=artifact['sha256'];r['capture']['selector']=dict(selector_type='csv_cell',key={'Year':'2014'},column=NATIONAL_HEADER[1],row_ordinal=1,header_digest=digest(NATIONAL_HEADER),encoding='iso-8859-2')
+    result=decode_resolved(r,dict(rows_before=2,rows_after=2,columns=[]),configured.db,str(configured.root/'raw'),str(configured.root/'README.md'),configured.context)
+    assert result['window']['rows'][0][1]=='Árvíztűrő tükörfúrógép'

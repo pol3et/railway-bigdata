@@ -42,3 +42,42 @@ def test_resolver_keeps_saved_fetch_after_repeat_capture(retained):
         result = resolve(retained.db, retained.context, t)
         assert result['capture']['reading_id'] == t['reading_id']
         assert result['capture']['fetch_id'] == t['fetch_id']
+
+
+def test_saved_capture_survives_publication_return_and_corrected_reading(retained):
+    from io import BytesIO
+    from dataclasses import replace
+    from railway_engine.acquisition.stats import parse_bytes, publish_batch
+    from railway_engine.storage import Storage
+    f=retained
+    cap=next(c for c in f.captures if c['title']=='rail_pa_total' and c['selector']['row_ordinal']>0)
+    t=target_for(f,cap)
+    before=resolve(f.db,f.context,t)
+    original=(f.root/'raw'/Storage.key(t['artifact_sha'])).read_bytes()
+    # Synthetic change to the public miniature fixture only; no real retained file changes.
+    import csv,io
+    from decimal import Decimal
+    rows=list(csv.reader(io.StringIO(original.decode('utf-8-sig'))))
+    index=rows[0].index('OBS_VALUE')
+    changed=False
+    for row in rows[1:]:
+        if row[index].replace('.','',1).isdigit():row[index]=str(Decimal(row[index])+1);changed=True;break
+    assert changed
+    out=io.StringIO(newline='');writer=csv.writer(out);writer.writerows(rows);other=out.getvalue().encode()
+    source=before['artifact']['source_id']
+    store=Storage(f.root/'raw',f.db,mount_marker=f.root/'README.md')
+    with f.db.transaction(force_rollback=True):
+        for data,outcome in ((other,'new_bytes'),(original,'unchanged')):
+            artifact=store.put(BytesIO(data),dict(source_id=source,artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
+            fetch=f.db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
+                VALUES (%s,'rail_pa_total','https://example.test/synthetic-history','{}','manual','http',%s,%s) RETURNING id""",(source,outcome,artifact['sha256'])).fetchone()[0]
+            publish_batch(f.db,parse_bytes(data,'rail_pa_total'),source_id=source,fetch_id=fetch)
+            assert resolve(f.db,f.context,t)==before
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), f.db.transaction():
+                resolve(f.db,f.context,t|{'fetch_id':str(fetch)})
+        corrected=replace(parse_bytes(original,'rail_pa_total'),config_digest='d'*64)
+        publication=publish_batch(f.db,corrected,source_id=source,fetch_id=fetch)
+        assert publication['reading_id']!=t['reading_id']
+        assert resolve(f.db,f.context,t)==before
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), f.db.transaction():
+            resolve(f.db,f.context,t|{'reading_id':publication['reading_id']})
