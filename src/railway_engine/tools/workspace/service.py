@@ -9,6 +9,8 @@ from jsonschema import ValidationError
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
 
+from .rendering import materialize, resolve_auto
+
 TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
 _DESCRIPTIONS = (
     "Create one widget from a stored, scoped handle using a listed preset. No implicit row selection or fetching.",
@@ -160,25 +162,44 @@ class WorkspaceTools:
             # Projection is part of the same atomic publication. A malformed
             # summary cannot leave behind a committed but unreported version.
             with self.versions.connection.transaction():
-                full = self.versions.call(name, deepcopy(arguments), ctx)
+                args = (
+                    resolve_auto(self.versions, arguments, ctx)
+                    if name == "render_widget"
+                    else deepcopy(arguments)
+                )
+                full = self.versions.call(name, args, ctx)
+                full = materialize(self.versions, full, ctx)
                 return compact(name, full, ctx)
+        except CalculationError as exc:
+            return exc.as_dict()
+
+    def _full(self, context, action):
+        try:
+            with self.versions.connection.transaction():
+                return materialize(self.versions, action(), context)
         except CalculationError as exc:
             return exc.as_dict()
 
     def control(self, context, widget_id, *, kind, preset, base_period):
         """User-only view/base operation, deliberately absent from MCP discovery."""
-        return self.versions.control(
-            deepcopy(context),
-            widget_id,
-            kind=kind,
-            preset=preset,
-            base_period=base_period,
+        ctx = deepcopy(context)
+        return self._full(
+            ctx,
+            lambda: self.versions.control(
+                ctx,
+                widget_id,
+                kind=kind,
+                preset=preset,
+                base_period=base_period,
+            ),
         )
 
     def undo(self, context, widget_id, scope="turn"):
         """User-only turn/call undo; never dispatchable through tools/call."""
-        return self.versions.undo(deepcopy(context), widget_id, scope=scope)
+        ctx = deepcopy(context)
+        return self._full(ctx, lambda: self.versions.undo(ctx, widget_id, scope=scope))
 
     def read(self, context, widget_id, version=None):
-        """Host-only complete snapshot for ST; never appears in a model manifest."""
-        return self.versions.read(deepcopy(context), widget_id, version)
+        """Host-only coherent W snapshot plus VW presentation; absent from prompts."""
+        ctx = deepcopy(context)
+        return self._full(ctx, lambda: self.versions.read(ctx, widget_id, version))

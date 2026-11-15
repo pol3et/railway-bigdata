@@ -188,7 +188,7 @@ def test_compact_result_schema_and_three_calls_one_turn(server, h):
         assert "table" not in reply["data"] and "spec" not in reply["data"]
         assert len(json.dumps(reply).encode()) <= 8000
     full = server.read(h.context, wid, 4)
-    assert full["ok"] and len(full["execution"]["table"]) == 6
+    assert full["ok"] and len(full["execution"]["table"]) == 28
     assert full["version"]["turn_id"] == h.turn
     assert replies[-1]["data"]["series"] == ["A", "B"]
 
@@ -204,7 +204,8 @@ def test_model_cannot_use_direct_context(server, h):
     assert h.counts() == before
 
 
-def test_scoped_handles_cannot_be_transferred(server, h):
+@pytest.mark.parametrize("preset", ["table", "auto"])
+def test_scoped_handles_cannot_be_transferred(server, h, preset):
     other = h.context | {"idempotency_key": uuid4().hex}
     other["conversation_id"] = str(
         h.store.create_conversation(other, "Another TW conversation")
@@ -212,7 +213,7 @@ def test_scoped_handles_cannot_be_transferred(server, h):
     ctx = h.ctx(None) | {"conversation_id": other["conversation_id"]}
     before = h.counts()
     result = server.call(
-        "render_widget", {"handle": h.left, "preset": "table", "title": None}, ctx
+        "render_widget", {"handle": h.left, "preset": preset, "title": None}, ctx
     )
     assert not result["ok"] and result["code"] == "SCOPE_MISMATCH"
     assert h.counts() == before

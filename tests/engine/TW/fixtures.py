@@ -83,10 +83,16 @@ class Harness:
         self.run = self.new_run(self.turn)
         self.seq = 0
         self.left = self.source(
-            [("A", "2010", "20"), ("A", "2015", "25"), ("A", "2023", "30")]
+            [
+                ("A", str(year), {2010: "20", 2015: "25", 2023: "30"}.get(year))
+                for year in range(2010, 2024)
+            ]
         )
         self.right = self.source(
-            [("B", "2010", "40"), ("B", "2015", "60"), ("B", "2023", "80")],
+            [
+                ("B", str(year), {2010: "40", 2015: "60", 2023: "80"}.get(year))
+                for year in range(2010, 2024)
+            ],
             estimated=True,
         )
 

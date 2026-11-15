@@ -32,7 +32,7 @@ The host counts repairs and decides whether to retry. Reuse the **same complete
 context and arguments** after a lost response; changed identity/payload is a new
 request or a refusal, never an implicit substitution of the latest head.
 
-TW adds an outer transaction around execution plus compact projection. Projection
+TW adds an outer transaction around execution, real VW materialization and compact projection. Projection or VW guard
 failure cannot commit a widget. An enclosing caller must commit before emitting
 anything. The HTTP provider owns this boundary and returns only after commit;
 commit/connection failures return a generic transport error without driver text.
@@ -98,6 +98,26 @@ Only view/base controls and call/turn undo execute. W's deferred redo, restore,
 item/cascade edits and undo-of-creation remain deferred. `read` is host-only and
 returns the complete saved snapshot for stream composition; it does not fetch
 or read canonical source evidence. W's events must be delivered after commit.
+
+Successful full replies add `presentation`, the real VW `materialize_snapshot`
+packet: `view`, `render_tables`, `cells`, `render_hash`, `layout_hints` and
+`allowed_presets`. ST uses that packet as one coherent projection: copy the
+saved spec with `view=packet.view`, pass `renderTables`/`cells` from the packet,
+map layout hint keys to C's camelCase stream fields, and retain the saved IDs.
+U's mount is `rendererHost` in `WorkspaceProvider`; Z owns final wiring. Neither
+TW nor the materializer changes W's saved spec, hashes or version history.
+
+VW's stricter preset guards run **inside** the write transaction. A sparse line,
+a two-period line, an oversized bar or an incompatible picker choice refuses
+without publishing a version. Synthetic fixtures carry explicit missing rows
+for the whole native-period grid. `auto` is resolved by VW over the immutable
+input before W, so a short series becomes a table. W stores that effective
+canonical preset; semantically equivalent auto/concrete choices share replay.
+A nonnumeric role comparison fills its subject label in the presentation copy.
+Single-period views omit the optional span summary because V requires distinct
+endpoints. These are TW composition decisions; no W/V/VW files were changed.
+Established `cell_metadata` comes only from the pinned input handles. Missing
+coverage/uncertainty refuses; no source facts or numerical metadata are invented.
 
 Health checks the running HTTP service, a real database connection and the S
 reader function. The CLI probes that endpoint and cannot claim healthy from
