@@ -92,3 +92,28 @@ def test_system_rejects_trust_before_docker(tmp_path, monkeypatch):
     monkeypatch.setenv('RAIL_POSTGRES_HOST_AUTH_METHOD', 'trust')
     with pytest.raises(ValueError, match='trust'):
         ops.dev()
+
+
+def test_dev_selects_images_once_and_never_implicitly_builds(tmp_path, monkeypatch):
+    from test_platform import configure_dev
+    ops = configure_dev(tmp_path, monkeypatch)
+    calls = []
+    resolutions = []
+    def resolve(root, manifest, lane):
+        resolutions.append((root, manifest, lane))
+        return {'RAIL_RUNTIME_IMAGE': 'shared-runtime:verified',
+                'RAIL_DOCUMENT_IMAGE': 'shared-document:verified', 'RAIL_WEB_IMAGE': 'shared-web:verified'}
+    def execute(command, **kwargs):
+        calls.append((command, kwargs))
+        return '{"vector":"pass"}'
+    monkeypatch.setattr(ops, 'resolve_images', resolve, raising=False)
+    monkeypatch.setattr(ops, 'run', execute, raising=False)
+    ops.dev(lane='b-env')
+    assert len(resolutions) == 1 and resolutions[0][2] == 'b-env'
+    assert len(calls) == 4
+    for command, kwargs in calls:
+        assert '--build' not in command
+        assert command[command.index('-p')+1] == 'b-env'
+        assert kwargs['env']['RAIL_RUNTIME_IMAGE'] == 'shared-runtime:verified'
+        assert kwargs['env']['RAIL_LIFECYCLE'] == 'lane'
+        assert kwargs['timeout'] > 0

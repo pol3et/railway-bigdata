@@ -17,7 +17,7 @@ x-runtime: &runtime
   profiles: [system]
   labels: *managed-labels
   build: {context: ., dockerfile: infra/containers/runtime.Dockerfile}
-  image: ${COMPOSE_PROJECT_NAME:-railway-engine}-runtime:local
+  image: ${RAIL_RUNTIME_IMAGE:-railway-engine-runtime:local}
   init: true
   restart: "no"
   mem_limit: 512m # starting estimate, not measured
@@ -153,7 +153,7 @@ services:
     command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "cpu", "--queue", "cpu"]
   worker-doc: &document-worker
     <<: *worker
-    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-document:local
+    image: ${RAIL_DOCUMENT_IMAGE:-railway-engine-document:local}
     build:
       context: .
       dockerfile: infra/containers/document.Dockerfile
@@ -231,7 +231,7 @@ services:
     profiles: [system]
     labels: *managed-labels
     build: {context: ., dockerfile: infra/containers/web.Dockerfile}
-    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-web:local
+    image: ${RAIL_WEB_IMAGE:-railway-engine-web:local}
     command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
     environment:
       RAIL_API_URL: http://api:8000
