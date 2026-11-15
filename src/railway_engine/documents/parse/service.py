@@ -177,6 +177,7 @@ def configured_service(ctx, payload):
     Metadata reads use the explicitly configured read-only connection.
     """
     from railway_engine.documents.images import PageImages, renderer_config
+    from railway_engine.documents.tables import ScanReader, TableNormalizer
     from railway_engine.storage import Storage
 
     raw_root = os.environ["RAIL_RAW_ROOT"]
@@ -235,10 +236,11 @@ def configured_service(ctx, payload):
             artifacts_path=config["docling_artifacts_path"],
         )
         if config.get("ocr_config") is not None:
-            from railway_engine.documents.tables import read_scan_page
-
-            parser.scan_reader = read_scan_page
+            parser.scan_reader = ScanReader(
+                store, actor_context=actor, run_id=run_id
+            ).read_scan_page
             parser.ocr_config = config["ocr_config"]
+        normalizer = TableNormalizer(store, actor_context=actor)
         image_service = PageImages(store, actor_context=actor, run_id=run_id)
         identity = {
             "config": config,
@@ -280,10 +282,12 @@ def configured_service(ctx, payload):
         yield ParseService(
             parser,
             lambda sha: image_service.render_pages(sha, renderer_config()),
-            lambda draft: empty_or_normalize(
-                draft,
-                publisher_family=config["publisher_family"],
-                locale=payload["language_hint"] or "und",
+            lambda draft: normalizer.normalize_tables(
+                draft, {
+                    "publisher_family": config["publisher_family"],
+                    "locale": payload["language_hint"] or "und",
+                    "symbol_policy_version": "1",
+                },
             ),
             publisher,
             context,

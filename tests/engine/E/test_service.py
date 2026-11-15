@@ -4,6 +4,47 @@ from uuid import uuid4
 import pytest
 
 
+def test_configured_parse_binds_storage_aware_q_ports(publication, db, database, handoff, policy, tmp_path, monkeypatch):
+    import json
+    from psycopg.conninfo import make_conninfo
+    from railway_engine.documents.parse.jobs import processor_manifests
+    from railway_engine.documents.parse.service import configured_service
+    from railway_engine.documents.tables import ScanReader
+    from railway_engine.jobs import JobContext
+
+    _publisher, draft, _images, _tables, _context, storage = publication
+    db.commit()
+    config = {
+        'policy': policy, 'embedding': {'embedding_model':'synthetic','model_revision':'fixture/1','keyword_engine':'builtin'},
+        'claims': {'model':'synthetic','prompt_version':'fixture/1'},
+        'publisher_family':'generic', 'docling_artifacts_path':str(tmp_path),
+        'output_dir':str(tmp_path),
+        'ocr_config':{'engine':'tesseract','version':'5.3.0','languages':['hun','deu','eng'],'dpi':300},
+    }
+    path = tmp_path / 'parser.json'
+    path.write_text(json.dumps(config))
+    monkeypatch.setenv('RAIL_PARSE_CONFIG', str(path))
+    monkeypatch.setenv('RAIL_RAW_ROOT', str(storage.root))
+    monkeypatch.setenv('RAIL_ADMIN_RO_DATABASE_URL', make_conninfo(database, user='admin_ro'))
+    monkeypatch.setenv('RAIL_DATABASE_URL', make_conninfo(database, user='doc_writer'))
+    ctx = SimpleNamespace(request=JobContext(**handoff['context']), claim=SimpleNamespace(
+        run={'id':draft['parse']['job_id']}, processor=processor_manifests(config)[0]))
+    with configured_service(ctx, handoff) as service:
+        scanner = getattr(service.parser.scan_reader, '__self__', None)
+        assert isinstance(scanner, ScanReader)
+        assert scanner.storage is service.parser.storage
+        assert scanner.run_id == draft['parse']['job_id']
+        opened = []
+        original = service.parser.storage.open
+        def traced(sha, options):
+            opened.append((sha, options))
+            return original(sha, options)
+        monkeypatch.setattr(service.parser.storage, 'open', traced)
+        service.tables(draft)
+        assert opened and opened[0][0] == handoff['artifact_sha256']
+        assert opened[0][1]['actor_context']['workspace_id'] == handoff['context']['workspace_id']
+
+
 def test_parse_job_publishes_and_continues_under_same_fence(
     publication, parser, db, handoff, hints, policy, tmp_path
 ):
