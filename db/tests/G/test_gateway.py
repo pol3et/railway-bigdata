@@ -1,6 +1,4 @@
-"""Gateway + real ledger; remote wire and R's frozen Storage port are test boundaries."""
-from io import BytesIO
-import hashlib
+"""Gateway + real ledger; R's actual hash store; only remote wire is synthetic."""
 import importlib
 from pathlib import Path
 
@@ -8,36 +6,29 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 
-class FrozenStorage:
-    """Temporary R stand-in; final acceptance must replace this fixture."""
-    def __init__(self, db):
-        self.db = db
-        self.files = {}
-    def put(self, stream, metadata):
-        data = stream.read()
-        sha = hashlib.sha256(data).hexdigest()
-        self.files[sha] = data
-        self.db.execute('INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING', (sha,len(data),'application/json',f'sha256/{sha[:2]}/{sha[2:4]}/{sha}','model_response','unique_derived'))
-        return {'sha256':sha}
-    def open(self, sha, context):
-        return BytesIO(self.files[sha])
-
 @pytest.fixture
-def gateway(db, database, request_factory):
+def gateway(db, database, request_factory, tmp_path):
     assert (ROOT/'src/railway_engine/models/__init__.py').exists(), 'Missing model gateway'
     models = importlib.import_module('railway_engine.models')
     req = request_factory()
+    from railway_engine.storage import Storage
+    marker = tmp_path/'README.md'
+    marker.write_text('Synthetic isolated drive fixture; no live captures')
+    raw_root = tmp_path/'raw'
+    raw_root.mkdir()
+    storage = Storage(raw_root,db,mount_marker=marker)
+    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES ('g-models','Synthetic G models','document') RETURNING id").fetchone()[0])
     calls = []
     def remote(profile, payload):
         calls.append(payload)
         return {'output':'synthetic reply', 'tool_call':None,
                 'usage':{'input':100,'cached':0,'cache_write':0,'output':10,'reasoning':None},
                 'provider_request_id':'synthetic', 'ttft':None}
-    obj = models.Gateway(models.PostgresLedger(database), FrozenStorage(db),
+    obj = models.Gateway(models.PostgresLedger(database), storage,
           models.load_settings(ROOT/'config/roles.yaml'),
           models.Profile('hosted','synthetic','synthetic','independent',
                          capabilities={'tool_calling':True,'named_tool_choice':True,'concurrency':2,'input_token_upper_bound':32768}),
-          workspace_id=req['workspace_id'], source_id='test', transport=remote,
+          workspace_id=req['workspace_id'], source_id=source, transport=remote,
           evaluated_family='different')
     return obj, req['run_ref'], calls
 

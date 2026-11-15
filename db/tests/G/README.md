@@ -21,7 +21,7 @@ read-committed isolation, source/run attribution, append-only history, restricte
 state audit, unknown pricing, response reuse, family independence, qualification
 admission, shared capacity, health probing and both wire adapters.
 
-Before R integration, `FrozenStorage` in `test_gateway.py` is a temporary port
-stand-in which writes synthetic artifact register rows. It must be replaced by
-R's actual store for final acceptance when R completes. No fixture fakes model
-billing as course evidence.
+Final acceptance uses R's real `Storage` and migration 0018e. Its tiny synthetic
+files live under an explicit test mount marker in pytest scratch; no live captures
+or external-drive availability are implied. No provider stand-in remains. The
+C/P migration runner is still represented by the explicit ordered prefix.

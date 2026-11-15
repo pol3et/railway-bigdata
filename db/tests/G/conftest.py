@@ -13,7 +13,7 @@ PREFIX = (
     "0008_stats.sql", "0009_entities_facts.sql", "0010_documents.sql",
     "0011_catalogue.sql", "0012_review.sql", "0013_evaluation.sql",
     "0014_conversation.sql", "0015_serving.sql", "0016_cross_keys.sql",
-    "0018c_model_ledger.sql", "0021c_model_reference.sql",
+    "0018c_model_ledger.sql", "0018e_storage_register.sql", "0021c_model_reference.sql",
 )
 
 @pytest.fixture
@@ -28,10 +28,6 @@ def database():
                     path = ROOT / "db/migrations" / filename
                     assert path.is_file(), f"Missing implementation: {filename}"
                     conn.execute(path.read_text())
-                # R is required for final acceptance, but not for the initial RED.
-                storage = ROOT / "db/migrations/0018e_storage_register.sql"
-                if storage.exists():
-                    conn.execute(storage.read_text())
                 conn.execute("""INSERT INTO ops.processor
                     (processor_key,owner_role,lane,queue_key,priority_class,max_attempts,
                     backoff,timeout_s,heartbeat_s,idempotency_template,payload_schema,
