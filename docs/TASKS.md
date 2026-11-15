@@ -1,4 +1,7 @@
-# Task Board
+# Historical Task Board
+
+Retired snapshot: this file is retained as historical coursework evidence, not a live
+engine progress board. Engine progress is recorded by the build orchestrator.
 
 Snapshot: 2026-06-25. Canonical named task list for `bigdata/course_proj`.
 
@@ -135,7 +138,7 @@ The `undocumented-gap-hunt` workflow surfaced **19 verified undocumented gaps**
 
 Ordered batches with a **stop-and-sync** between each. Tasks in a wave run in parallel;
 merge them all, then verify the wave **contract** (the audit checklist) before the next wave.
-Mirrors the dashboard "Execution plan" section. Urgency: `[!]` urgent · `H` high · `M` mid · `L` low.
+Historical execution-plan priorities. Urgency: `[!]` urgent · `H` high · `M` mid · `L` low.
 
 ### Wave 1 — Unblock & pin (parallel)
 - `[x]` GAP-012 — documented Bronze→Gold regen recipe fixed
@@ -215,7 +218,7 @@ Multi-model news feature pipeline (extract-wide in Silver → filter/dedup/clust
 - `[P2]` GAP-032 `silver/news-capture-widening` ‖ GAP-036 `silver/news-embeddings-dedup` (**e5/bge-m3, NOT LaBSE**) ‖ GAP-041 `silver/uic-pdf-widen-and-stage`
 - `[P3]` GAP-037 `spark/news-clustering` (separate artifact, not a Gold column — SPARK-21679) ‖ GAP-038 `silver/news-ner` (conditional) ‖ GAP-031-v2 GKG csv.zip history parser
 
-**Contract D (verify before claiming the news-model track done):** `[x]` real `NewsFeature` rows reach Gold from a live Ollama run (GAP-033); `[x]` GDELT GKG parser/passthrough has fixture-backed production-runner coverage (GAP-031); `[x]` the eval harness reports per-feature metrics on a parameterized held-out TEST set with synthetic seed evidence (GAP-043); `[ ]` real Sonnet-labeled quality numbers require owner-approved title/body re-extraction; `[ ]` dedup is shown to deflate inflated `(geo,year)` counts; `[x]` closed gaps sync `docs/TASKS.md` + `docs/index.html`.
+**Contract D (verify before claiming the news-model track done):** `[x]` real `NewsFeature` rows reach Gold from a live Ollama run (GAP-033); `[x]` GDELT GKG parser/passthrough has fixture-backed production-runner coverage (GAP-031); `[x]` the eval harness reports per-feature metrics on a parameterized held-out TEST set with synthetic seed evidence (GAP-043); `[ ]` real Sonnet-labeled quality numbers require owner-approved title/body re-extraction; `[ ]` dedup is shown to deflate inflated `(geo,year)` counts.
 
 ### Wave 7 — Spark EDA → hypotheses → analysis → report (GAP-045…049, the finale)
 

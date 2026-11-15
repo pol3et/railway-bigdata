@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!src/railway_engine
+!src/railway_engine/**
+!infra
+!infra/containers
+!infra/containers/**
+**/__pycache__
+**/*.pyc
+**/.env*

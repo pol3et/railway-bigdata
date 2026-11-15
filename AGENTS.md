@@ -1,6 +1,13 @@
 # Railway Big Data Course Project - Agent Guide
 
-Read this file first when working inside `bigdata/course_proj`.
+Read this file first when working in this repository.
+
+The current default runtime is `railway_engine`, started with `./scripts/dev`. The
+`railway_lakehouse` package and `prototype/` are historical references; do not repair
+the retired scheduler as part of the engine build. Engine lanes use their assigned
+plan and `./scripts/check <LANE>`; component commands live in their owned
+`src/railway_engine/<component>/cli.py` and export `main(argv)`. See `infra/config/README.md`
+for the platform integration contract. Lane briefs override the historical workflow below.
 
 ## Project Goal
 
@@ -78,7 +85,6 @@ Use this table to pick the right surface before editing:
 - Do not move files or change imports without a written plan. The tree is already split; accidental moves can break relative imports.
 - Put runtime outputs under `output/` or a documented lakehouse bucket/path, not next to source modules.
 - Preserve user changes and do not revert unrelated files.
-- Keep the live dashboard in sync. Any PR (or direct push) that changes pipeline state — advances or closes a gap, adds or wires a parser, persists a layer, lands Spark/report evidence, or changes a source's collection status — must update `docs/TASKS.md` (task status) and `docs/index.html` (the matching stage chip, source row, or metric signal) in the same change. `docs/` is published via GitHub Pages, so merging to `main` republishes the dashboard at https://pol3et.github.io/railway-bigdata/. Treat this as part of Definition of Done, alongside the `docs/PROGRESS_LOG.md` handoff entry. A non-blocking CI check (`.github/workflows/dashboard-sync-reminder.yml`) comments on any PR that touches `src/railway_lakehouse/**` or `docs/GAP_REGISTER.md` without updating `docs/index.html` / `docs/TASKS.md`.
 
 ## Recommended Checks
 
@@ -92,7 +98,7 @@ For future implementation, add project-local tests and document exact commands i
 
 ## Handoff Template
 
-When stopping, append to `docs/PROGRESS_LOG.md` (and, if stage/gap/source status changed, also update `docs/TASKS.md` and `docs/index.html` — see Hard Rules):
+For historical coursework sessions, append to `docs/PROGRESS_LOG.md` unless the assigned lane brief reserves it to the orchestrator:
 
 ```md
 ## YYYY-MM-DD - <short session title>

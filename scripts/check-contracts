@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+if [ -x "$root/.venv/bin/python" ]; then
+  exec "$root/.venv/bin/python" -m pytest tests/engine/C "$@"
+fi
+exec python3 -m pytest tests/engine/C "$@"

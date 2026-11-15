@@ -1,0 +1,41 @@
+name: Engine scoped checks
+on:
+  pull_request:
+    paths:
+      - src/railway_engine/**
+      - tests/engine/**
+      - infra/**
+      - scripts/check*
+      - scripts/dev
+      - pyproject.toml
+      - uv.lock
+      - compose.yaml
+      - Dockerfile
+      - web/package*.json
+      - .github/workflows/engine-checks.yml
+permissions:
+  contents: read
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+        env:
+          POSTGRES_USER: rail_migrator
+          POSTGRES_DB: railway
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:55411:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rail_migrator -d railway"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      RAIL_TEST_DATABASE_URL: postgresql://rail_migrator@127.0.0.1:55411/railway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.8"
+      - run: uv sync --python 3.12.15 --frozen
+      - run: ./scripts/check P
+      - run: docker compose --env-file /dev/null -p eng-p config --quiet

@@ -1,14 +1,36 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "railway-lakehouse"
+name = "railway-engine"
 version = "0.1.0"
-description = "Railway Big Data course project with Bronze, Silver, and Gold lakehouse layers."
+description = "Railway evidence engine and historical course-project sources."
 readme = "README.md"
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<3.13"
 dependencies = [
+  "fastapi==0.163.1",
+  "uvicorn==0.54.0",
+  "psycopg[binary]==3.3.9",
+  "sqlparse==0.6.0",
+  "httpx==0.28.1",
+  "jsonschema==4.25.1",
+  "PyYAML==6.0.3",
+  "pydantic-ai-slim[openai]==2.68.0",
+]
+
+[project.scripts]
+railway-engine = "railway_engine.cli:main"
+
+[project.optional-dependencies]
+documents = [
+  "docling==2.150.1",
+  "pypdfium2==5.15.2",
+  "pdfplumber==0.11.10",
+  "sentence-transformers==6.3.0",
+]
+# Historical runtime is preserved as an explicit extra, never a startup dependency.
+legacy = [
   "pandas>=2.2,<4",
   "openpyxl>=3.1,<4",
   "pdfplumber>=0.11,<1",
@@ -24,10 +46,8 @@ dependencies = [
   "transformers>=4.40,<5",
   "lingua-language-detector==2.2.0",
 ]
-
-[project.optional-dependencies]
 test = [
-  "pytest>=8.2",
+  "pytest==9.0.1",
 ]
 # GAP-017: Spark 4.1 requires JDK 17 or 21 with JAVA_HOME set.
 # S3A uses JVM/Maven packages, not pip deps; see railway_lakehouse.spark_config.
@@ -40,8 +60,14 @@ news = [
   "sentence-transformers>=3.0",
 ]
 dev = [
-  "pytest>=8.2",
+  "pytest==9.0.1",
 ]
+
+[dependency-groups]
+dev = ["pytest==9.0.1"]
+
+[tool.uv]
+conflicts = [[{ extra = "legacy" }, { extra = "documents" }]]
 
 [tool.setuptools.packages.find]
 where = ["src"]
