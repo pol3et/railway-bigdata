@@ -86,7 +86,7 @@ def fetch(ctx, payload):
 
         def publish(write):
             with ctx.jobs.publication(ctx.claim) as connection:
-                from .handoff import document_handoff, register_document_edition
+                from .handoff import document_handoff, register_document_edition, continuation_payload
                 with ctx.writer(connection):
                     result = write(connection)
                 handoff = None
@@ -153,7 +153,7 @@ def fetch(ctx, payload):
                                 (key,),
                             ).fetchone():
                                 continuations.append(
-                                    {"processor_key": key, "payload": canonical}
+                                    {"processor_key": key, "payload": continuation_payload(key, canonical)}
                                 )
                 result["handoff"] = handoff
                 ctx.jobs.complete(

@@ -49,3 +49,14 @@ def test_unknown_and_private_links_never_queue(jobs, identity):
     assert api.request_fetch(link,'read_page',context=identity)['status']=='refused'
     with jobs.connection() as db:
         assert db.execute('SELECT count(*) AS n FROM ops.run WHERE workspace_id=%s', (identity.workspace_id,)).fetchone()['n']==0
+
+
+def test_image_continuation_uses_image_owner_payload():
+    from railway_engine.acquisition.gateway import handoff
+    from railway_engine.jobs.bootstrap import manifests
+    from jsonschema import validate
+    assert hasattr(handoff,'continuation_payload'), 'image and parse ports require distinct payloads'
+    payload=handoff.continuation_payload('doc.page_images@1',{'artifact_sha256':'a'*64})
+    schema=next(m['payload_schema'] for m in manifests() if m['processor_key']=='doc.page_images@1')
+    validate(payload,schema)
+    assert payload['artifact_sha']=='a'*64

@@ -61,3 +61,30 @@ def test_cancelling_unresolved_hold_does_not_unlock_resubmission(jobs, identity)
     assert duplicate['run_id'] == run
     with jobs.connection() as db:
         assert db.execute('SELECT status,cancel_requested FROM ops.run WHERE id=%s',(run,)).fetchone() == {'status':'held','cancel_requested':True}
+
+
+def test_sigterm_busy_publisher_rolls_back_then_retries(jobs, identity, monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).parent))
+    from smoke import scoped_environment, killed_publisher
+    from railway_engine.jobs.bootstrap import setup
+    setup(jobs)
+    root=tmp_path/'raw';root.mkdir();marker=tmp_path/'README.md';marker.touch()
+    monkeypatch.setenv('RAIL_RAW_ROOT',str(root));monkeypatch.setenv('RAIL_EXTERNAL_DRIVE_MARKER',str(marker))
+    with scoped_environment(jobs) as env:
+        for key,value in env.items():monkeypatch.setenv(key,value)
+        killed_publisher(jobs,identity)
+
+
+def test_retry_ancestry_keeps_uncertain_attempt_held(jobs, identity):
+    run,claim=create_run(jobs,identity)
+    admitted_attempt(jobs,identity,run)
+    # Simulate an attempt retried by a pre-guard runner before this migration.
+    with jobs.connection() as db, db.transaction():
+        jobs._finish(db,claim.run,'failed',error_code='timeout',final=False)
+        child=jobs._retry_row(db,claim.run,0)
+    second=jobs.claim('restarted',lanes=['net'],queue_keys=['net'])
+    assert second is None, 'a retry with an unresolved ancestor must never reach a handler'
+    with jobs.connection() as db:
+        assert db.execute('SELECT status FROM ops.run WHERE id=%s',(child['id'],)).fetchone()['status']=='held'

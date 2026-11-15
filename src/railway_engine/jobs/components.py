@@ -18,6 +18,7 @@ def handler_context(jobs, claim):
     dsn = os.environ[DSNS[role]]
     with ExitStack() as resources:
         connection = resources.enter_context(psycopg.connect(dsn, autocommit=True))
+        validate_connection(connection, role)
         ctx = HandlerContext(Jobs(dsn, backend=jobs.backend), claim)
         ctx.storage = Storage(os.environ['RAIL_RAW_ROOT'], connection)
         previous = os.environ.get('RAIL_DATABASE_URL')
@@ -45,3 +46,11 @@ def register_sources(db):
             register_source(source, StatisticsAdapter(source), spec, continuations=continuations_for(spec, source))
     for (source,) in db.execute("SELECT id FROM raw.source WHERE source_key='cinea_portfolio'"):
         register(str(source))
+
+
+def validate_connection(db, role):
+    from psycopg.rows import tuple_row
+    with db.cursor(row_factory=tuple_row) as cursor:
+        allowed = cursor.execute("SELECT NOT rolsuper AND NOT pg_has_role(current_user,'data_owner','MEMBER') AND pg_has_role(current_user,'job_runner','USAGE') AND pg_has_role(current_user,%s,'USAGE') FROM pg_roles WHERE rolname=current_user", (role,)).fetchone()
+    if not allowed or not allowed[0]:
+        raise PermissionError('worker requires scoped non-superuser capabilities')

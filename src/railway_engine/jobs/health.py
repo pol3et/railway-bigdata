@@ -39,12 +39,16 @@ def _probe(jobs, path):
             raise ValueError('registry_configuration')
     if value['component'] == 'worker':
         from railway_engine.storage import Storage
-        from .components import DSNS
+        from .components import DSNS, validate_connection
         owners = {m['owner_role'] for m in expected if m['queue_key'] in value['queues'] and m['cost_class'] != 'model'}
         if owners:
             Storage(os.environ['RAIL_RAW_ROOT'], None)
             if any(not os.environ.get(DSNS[owner]) for owner in owners):
                 raise ValueError('missing_worker_port')
+            for owner in owners:
+                with psycopg.connect(os.environ[DSNS[owner]], autocommit=True, connect_timeout=2,
+                                     options='-c statement_timeout=1000 -c lock_timeout=500') as worker_db:
+                    validate_connection(worker_db, owner)
     registered_queues = {p['queue_key'] for p in expected}
     absent = sorted(set(value['queues']) - registered_queues)
     return dict(component=value['component'], status='ready', queues=value['queues'], heartbeat_age_s=round(age, 3),

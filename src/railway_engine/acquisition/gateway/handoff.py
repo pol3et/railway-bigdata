@@ -37,3 +37,10 @@ def register_document_edition(db, payload, capture):
     edition_id = writer.register_edition({'dataset_id':str(dataset_id), 'edition_key':str(capture['id']),
         'first_fetch_id':str(capture['id']), 'captured_basis':'captured', 'scope':{}, 'completeness':'partial'})
     return db.execute('SELECT captured_at FROM core.edition WHERE id=%s', (edition_id,)).fetchone()['captured_at']
+
+
+def continuation_payload(processor_key, handoff):
+    if processor_key == 'doc.page_images@1':
+        from railway_engine.documents.images import renderer_config
+        return {'artifact_sha':handoff['artifact_sha256'], 'renderer_config':renderer_config()}
+    return handoff

@@ -82,17 +82,26 @@ def intake(jobs, ctx, bad=None):
     if bad=='oversize': data=b' '*(20*1024*1024+1)
     sha=hashlib.sha256(data).hexdigest()
     payload={'bundle_sha256':bundle['bundle_sha256'],'return_artifact_sha':sha}
+    if bad=='wrong_actor':
+        with jobs.connection() as db:
+            other=db.execute("INSERT INTO app.user_account(display_name,platform_role) VALUES ('Wrong synthetic actor','reviewer') RETURNING id").fetchone()['id']
+        ctx=replace(ctx,user_id=other)
     run=jobs.submit('review.intake@1',payload,'admin',context=ctx)['run_id']
     with jobs.connection() as db:
         source=db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()['id']
         Storage(os.environ['RAIL_RAW_ROOT'],db).put(io.BytesIO(data),dict(source_id=str(source),artifact_class='upload',durability='unique_derived',retention_class='unique_derived',run_id=str(run),media_type='application/json'))
     worker=Worker(Jobs(os.environ['RAIL_JOB_DATABASE_URL']),lanes=['cpu'],queue_keys=['review.admin'],context_factory=FACTORY)
-    assert worker.run_once()
+    previous=os.environ['RAIL_REVIEW_WORKER_DATABASE_URL']
+    if bad=='wrong_role':os.environ['RAIL_REVIEW_WORKER_DATABASE_URL']=os.environ['RAIL_JOB_DATABASE_URL']
+    try:
+        assert worker.run_once()
+    finally:
+        os.environ['RAIL_REVIEW_WORKER_DATABASE_URL']=previous
     result=jobs.wait(run,0,context=ctx)
     with jobs.connection() as db:
         verdicts=db.execute('SELECT count(*) AS n FROM review.verdict WHERE item_id=%s',(item,)).fetchone()['n']
         audits=db.execute("SELECT count(*) AS n FROM ops.admin_action WHERE action='storage.access' AND target_id=%s",(sha,)).fetchone()['n']
-    if bad in ('empty','invalid','oversize','wrong_bundle'):
+    if bad in ('empty','invalid','oversize','wrong_bundle','wrong_actor','wrong_role'):
         assert result['status']=='failed' and verdicts==0, result
     elif bad=='partial':
         assert result['status']=='succeeded' and verdicts==1, result
@@ -129,6 +138,58 @@ def health(jobs, ctx):
     return {'worker':'ready','reaper':'ready','stale':'unhealthy','unreachable':'unhealthy','stop':'bounded'}
 
 
+def slow_publish(ctx, payload):
+    def write(db):
+        db.execute('INSERT INTO public.js_kill_effect(id) VALUES (%s)', (ctx.claim.run['root_run_id'],))
+        if db.execute('SELECT 1 FROM public.js_pause').fetchone():
+            db.execute('SELECT pg_sleep(30) /* js-kill */')
+    return ctx.publish({'discovered':1}, write)
+
+
+def killed_publisher(jobs,ctx):
+    from railway_engine.jobs.bootstrap import manifests
+    manifest=dict(next(m for m in manifests() if m['processor_key']=='acq.discover@1'))
+    manifest.update(processor_key='js.kill@1',owner_role='doc_writer',lane='cpu',queue_key='js.kill',handler='smoke:slow_publish',network='none')
+    jobs.register(manifest)
+    with jobs.connection() as db:
+        db.execute('CREATE TABLE public.js_kill_effect(id uuid PRIMARY KEY)')
+        db.execute('CREATE TABLE public.js_pause(value integer)')
+        db.execute('INSERT INTO public.js_pause VALUES (1)')
+        db.execute('GRANT USAGE ON SCHEMA public TO doc_writer')
+        db.execute('GRANT SELECT ON public.js_pause TO doc_writer')
+        db.execute('GRANT INSERT ON public.js_kill_effect TO doc_writer')
+    run=jobs.submit('js.kill@1',{'source_id':str(uuid4()),'window':uuid4().hex},'admin',context=ctx)['run_id']
+    command=[sys.executable,'-m','railway_engine','component','jobs','worker','--lanes','cpu','--queues','js.kill']
+    env=dict(os.environ, PYTHONPATH=str(Path(__file__).parent)+os.pathsep+os.environ.get('PYTHONPATH',''))
+    worker=subprocess.Popen(command,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        deadline=time.monotonic()+10
+        while time.monotonic()<deadline:
+            with jobs.connection() as db:
+                sleeping=db.execute("SELECT count(*) AS n FROM pg_stat_activity WHERE datname=current_database() AND query LIKE 'SELECT pg_sleep(30) /* js-kill */' AND state='active'").fetchone()['n']
+            if sleeping: break
+            time.sleep(.05)
+        assert sleeping, 'child never entered fenced publication'
+        with jobs.connection() as db:
+            assert db.execute('SELECT count(*) AS n FROM public.js_kill_effect').fetchone()['n']==0
+        stopped=time.monotonic();worker.terminate();worker.wait(timeout=5)
+        stop_elapsed=time.monotonic()-stopped
+        assert stop_elapsed<5
+    finally:
+        if worker.poll() is None: worker.kill();worker.wait()
+    with jobs.connection() as db:
+        assert db.execute('SELECT count(*) AS n FROM public.js_kill_effect').fetchone()['n']==0
+        db.execute('DELETE FROM public.js_pause')
+        db.execute("UPDATE ops.run SET lease_expires_at=now()-interval '1 second' WHERE id=%s",(run,))
+    runner=Jobs(os.environ['RAIL_JOB_DATABASE_URL']);runner.reap()
+    subprocess.run(command+['--once'],env=env,check=True,timeout=10)
+    with jobs.connection() as db:
+        assert db.execute('SELECT count(*) AS n FROM public.js_kill_effect').fetchone()['n']==1
+    events=runner.events(ctx,root_run_id=run)
+    assert len({e['seq'] for e in events})==len(events)
+    return {'run_id':str(run),'rollback':True,'effects_after_retry':1,'stop_seconds':round(stop_elapsed,3)}
+
+
 def recovery(jobs, ctx):
     payload={'source_id':str(uuid4()),'window':uuid4().hex}
     run=jobs.submit('acq.discover@1',payload,'admin',context=ctx)['run_id']
@@ -148,7 +209,7 @@ def recovery(jobs, ctx):
     else: raise AssertionError('stale publication succeeded')
     events=runner.events(ctx,root_run_id=run)
     assert [e['kind'] for e in events]==['queued','started','held']
-    return {'run_id':str(run),'status':'held','stale_publication':'fenced','events':[e['kind'] for e in events],'provider_calls':0}
+    return {'run_id':str(run),'status':'held','stale_publication':'fenced','events':[e['kind'] for e in events],'provider_calls':0,'kill_restart':killed_publisher(jobs,replace(ctx,request_id=uuid4()))}
 
 
 def unsafe(jobs,ctx):
@@ -162,7 +223,7 @@ def unsafe(jobs,ctx):
     return {'unknown':unknown['refusal_code'],'private':private['refusal_code'],'network_requests':0}
 
 
-def source(jobs,ctx):
+def source(jobs,ctx,parse_document=True,diagnose=False):
     import yaml
     from railway_engine.acquisition.requests import FetchService
     doc=next(d for d in yaml.safe_load((ROOT/'config/sources/documents.yaml').read_text())['documents'] if d['id']=='koralm-grant-fiche')
@@ -175,10 +236,17 @@ def source(jobs,ctx):
     states=[api.fetch_status(request['request_id'],context=ctx)['status']]
     runner=Jobs(os.environ['RAIL_JOB_DATABASE_URL'])
     net=Worker(runner,lanes=['net'],queue_keys=['net'],min_priority=100,context_factory=FACTORY)
-    assert net.run_once()
+    if diagnose:
+        from railway_engine.jobs.components import handler_context
+        from railway_engine.jobs.registry import handler_for
+        claim=runner.claim('diagnostic',lanes=['net'],queue_keys=['net'],min_priority=100)
+        with handler_context(runner,claim) as context:
+            handler_for(claim.processor)(context,claim.run['payload'])
+    else:
+        assert net.run_once()
     states.append(api.fetch_status(request['request_id'],context=ctx)['status'])
     parse=Worker(runner,lanes=['doc'],queue_keys=['documents-express'],min_priority=100,context_factory=FACTORY)
-    parsed=parse.run_once()
+    parsed=parse.run_once() if parse_document else False
     final=api.fetch_status(request['request_id'],context=ctx)
     states.append(final['status'])
     with jobs.connection() as db:
@@ -189,6 +257,9 @@ def source(jobs,ctx):
     data={'request':request,'states':states,'final':final,'duplicate':duplicate,'runs':runs,'counts':counts|passages,'provider_calls':0,'parse_attempted':parsed}
     # Record failures before asserting: a public-source failure is never replaced by a fixture.
     Path(os.environ['JS_OUT'],'source-chain.json').write_text(json.dumps(data,default=str,indent=2)+'\n')
+    if not parse_document:
+        assert final['status'] in ('stored','parsing'),data
+        return data
     assert final['status']=='ready',data
     assert duplicate['status']=='duplicate' and duplicate['existing_document_id']==final['document_id']
     assert api.fetch_status(request['request_id'],context=ctx)['document_id']==final['document_id']
@@ -200,7 +271,11 @@ def inside(case,out):
     jobs=Jobs(os.environ['JS_DATABASE_URL']);setup(jobs);ctx=identity(jobs)
     started=time.monotonic()
     if case=='intake':
-        result=[intake(jobs,ctx,bad) for bad in (None,'empty','invalid','wrong_bundle','oversize','partial')]
+        result=[intake(jobs,ctx,bad) for bad in (None,'empty','invalid','wrong_bundle','oversize','partial','wrong_actor','wrong_role')]
+    elif case=='diagnose':
+        result=source(jobs,ctx,False,True)
+    elif case=='capture':
+        result=source(jobs,ctx,False)
     else:
         result=globals()[case](jobs,ctx)
     record={'case':case,'elapsed_s':round(time.monotonic()-started,3),'result':result,'spend_micro_usd':0,'provider_calls':0}
@@ -209,7 +284,7 @@ def inside(case,out):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe'],required=True);p.add_argument('--inside',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe','capture','diagnose'],required=True);p.add_argument('--inside',action='store_true');a=p.parse_args()
     if a.inside:
         inside(a.case,a.out);return
     from infra.containers.test_support import migrated_test_database
@@ -229,6 +304,8 @@ def main():
                 args+=['-e',key]
             for local,remote in [(ROOT/'config','/app/config'),(ROOT/'contracts','/app/contracts'),(ROOT/'tests/engine/JS','/app/tests/engine/JS'),(Path.home()/'t9/README.md','/rail/README.md')]:
                 args+=['-v',str(local)+':'+remote+':ro']
+            if a.case=='diagnose':
+                args+=['-v',str(ROOT/'src')+':/app/src:ro']
             args+=['-v',str(raw)+':/rail/raw','-v',str(a.out.resolve())+':/rail/output',image,'python','tests/engine/JS/smoke.py','--inside','--case',a.case,'--out','/rail/output']
             subprocess.run(args,env=env,check=True,timeout=1200)
 

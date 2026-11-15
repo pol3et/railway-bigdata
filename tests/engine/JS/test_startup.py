@@ -23,12 +23,12 @@ def test_setup_repeat_is_immutable(jobs):
         assert db.execute('SELECT count(*) AS n FROM ops.processor').fetchone()['n'] == len(first)
 
 
-def test_health_idle_and_busy_and_dead(jobs, tmp_path, monkeypatch):
+def test_health_idle_and_busy_and_dead(jobs, tmp_path, monkeypatch, login):
     marker=tmp_path/'README.md';marker.touch()
     raw=tmp_path/'raw';raw.mkdir()
     monkeypatch.setenv('RAIL_RAW_ROOT',str(raw))
     monkeypatch.setenv('RAIL_EXTERNAL_DRIVE_MARKER',str(marker))
-    monkeypatch.setenv('RAIL_ACQ_WORKER_DATABASE_URL',jobs.dsn)
+    monkeypatch.setenv('RAIL_ACQ_WORKER_DATABASE_URL',login('rail_worker_acq'))
     bootstrap = component('bootstrap')
     health = component('health')
     bootstrap.setup(jobs)
@@ -128,3 +128,13 @@ def test_health_refuses_missing_worker_mount(jobs, tmp_path, monkeypatch):
     monkeypatch.setenv('RAIL_RAW_ROOT',str(tmp_path/'missing'))
     monkeypatch.setenv('RAIL_EXTERNAL_DRIVE_MARKER',str(tmp_path/'missing-marker'))
     assert health.check(jobs,stamp)['status']=='unhealthy'
+
+
+def test_configuration_drift_refuses_re_registration(jobs, monkeypatch, tmp_path):
+    import psycopg
+    bootstrap=component('bootstrap');bootstrap.setup(jobs)
+    changed=bootstrap.config('parse');changed['policy']['deadline_s']+=1
+    path=tmp_path/'parse.json';path.write_text(json.dumps(changed))
+    monkeypatch.setenv('RAIL_PARSE_CONFIG',str(path))
+    with pytest.raises(psycopg.Error,match='already registered'):
+        bootstrap.setup(jobs)

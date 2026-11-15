@@ -65,5 +65,15 @@ def test_spawned_intake_valid_duplicate_and_invalid(jobs, identity, monkeypatch,
     monkeypatch.setenv('RAIL_RAW_ROOT',str(root));monkeypatch.setenv('RAIL_EXTERNAL_DRIVE_MARKER',str(marker))
     with scoped_environment(jobs) as env:
         for key,value in env.items(): monkeypatch.setenv(key,value)
-        for case in (None,'empty','invalid','wrong_bundle','oversize','partial'):
+        for case in (None,'empty','invalid','wrong_bundle','oversize','partial','wrong_actor','wrong_role'):
             intake(jobs,identity,case)
+
+
+def test_child_factory_rejects_superuser(jobs, identity, monkeypatch, tmp_path):
+    from railway_engine.jobs.components import handler_context
+    monkeypatch.setenv('RAIL_REVIEW_WORKER_DATABASE_URL',jobs.dsn)
+    root=tmp_path/'raw';root.mkdir();marker=tmp_path/'README.md';marker.touch()
+    monkeypatch.setenv('RAIL_RAW_ROOT',str(root));monkeypatch.setenv('RAIL_EXTERNAL_DRIVE_MARKER',str(marker))
+    claim=SimpleNamespace(processor={'owner_role':'review_writer'})
+    with pytest.raises(PermissionError):
+        with handler_context(jobs,claim): pass

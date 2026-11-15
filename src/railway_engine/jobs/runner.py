@@ -318,6 +318,10 @@ class Jobs:
                 if not run:
                     return None
             processor = self._processor(db, run["processor_key"])
+            # A queued retry may have been created by an older runner before an
+            # admitted attempt was reconciled. Fence it before invoking a handler.
+            if self._hold_unresolved(db, run, job):
+                return None
             # Lock order: run -> processor/resource -> host -> event sequence.
             capacity_key = (
                 "heavy-local"
