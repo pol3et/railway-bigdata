@@ -56,11 +56,8 @@ class Gateway:
 
     def install_qualification(self, record, run_ref, *, deadline=None, cancel=None):
         deadline=time.monotonic()+45 if deadline is None else deadline
-        if any(record.get(key) != value for key,value in (
-                ('profile',self.profile.name),('provider',self.profile.provider),
-                ('model_id',self.profile.model_id),('model_revision',self.profile.revision),
-                ('reasoning_effort',self.profile.reasoning_effort),
-                ('family',self.profile.family))) or not record.get('qualified_at'):
+        from .composition import record_matches
+        if not record_matches(self.profile,record,require_critical=False):
             raise ValueError('Qualification identity mismatch')
         sha = self._store(record,run_ref,deadline=deadline,cancel=cancel)
         self.profile.capability_record_sha = sha
@@ -179,11 +176,13 @@ class Gateway:
                 settlement=io.call('finish',dict(attempt=attempt,result=completion))
             except Exception as exc:
                 exc.unresolved_attempt_id=attempt
+                exc.model_attempt_id=attempt
                 raise
             # Read settlement result rather than estimating billable usage here.
             settled = settlement['settled']
             self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
             if error:
+                error.model_attempt_id=attempt
                 if settled is None: error.unresolved_attempt_id=attempt
                 raise error
             return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})

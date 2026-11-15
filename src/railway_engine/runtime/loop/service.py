@@ -168,10 +168,10 @@ class Loop:
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
-                   cancel: asyncio.Event, deadline: float) -> AsyncIterator[StreamEvent]:
+                   cancel: asyncio.Event, deadline: float, model_options=None) -> AsyncIterator[StreamEvent]:
     started=False
     try:
-        async with open_ports(context,cancel,deadline) as ports:
+        async with open_ports(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):
                 yield event

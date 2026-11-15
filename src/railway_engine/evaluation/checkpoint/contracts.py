@@ -2,8 +2,8 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-from jsonschema import Draft202012Validator, FormatChecker
-from railway_engine.review import schemas, digest
+from railway_engine.calculations.contracts import validator
+from railway_engine.review import digest
 
 ROOT = Path(__file__).resolve().parents[4]
 MAX_BYTES = 20 * 1024 * 1024
@@ -32,9 +32,7 @@ def load_json(raw):
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
 
 def validate(name, document):
-    schema = json.loads((ROOT / "contracts/schema" / f"{name}.schema.json").read_text())
-    errors = sorted(Draft202012Validator(schema, registry=schemas(), format_checker=FormatChecker())
-                    .iter_errors(document), key=lambda e: str(list(e.absolute_path)))
+    errors = sorted(validator(f"schema/{name}.schema.json").iter_errors(document), key=lambda e: str(list(e.absolute_path)))
     if errors:
         raise ValueError("\n".join('/' + '/'.join(str(p).replace('~','~0').replace('/','~1')
             for p in e.absolute_path) + ': ' + e.message[:400] for e in errors))

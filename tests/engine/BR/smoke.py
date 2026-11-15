@@ -32,7 +32,7 @@ class Stack:
         self.env.update(COMPOSE_PROJECT_NAME=project,RAIL_POSTGRES_PORT=str(port),RAIL_WEB_PORT='3478',
             RAIL_POSTGRES_PASSWORD=password,RAIL_RUNTIME_IMAGE='eng-int-runtime:local',RAIL_RUNTIME='engine',
             RAIL_RAW_ROOT=str(Path.home()/'t9/<user>/data/RAILWAY/raw'),RAIL_OUTPUT_ROOT=str(DATA/'output'),
-            RAIL_BR_DATA=str(DATA),RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_HOSTED_ENV_FILE='/dev/null',
+            RAIL_BR_DATA=str(DATA),RAIL_MODEL_PROFILE='scripted',RAIL_EXTERNAL_DRIVE_MARKER=str(Path.home()/'t9/README.md'),RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_HOSTED_ENV_FILE='/dev/null',
             RAIL_CONTAINER_HOSTED_ENV_FILE='',RAIL_HOSTED_API_KEY='',RAIL_COURSE_API_KEY='',
             RAIL_HOSTED_MODEL='scripted-test',RAIL_HOSTED_REASONING_EFFORT='',RAIL_STREAM_ENTRY='tests/engine/ST/test_server.py',
             RAIL_STREAM_MODULE='serve',RAIL_PUBLIC_ORIGIN='http://localhost:3478',
@@ -71,10 +71,12 @@ class Stack:
             self.env['RAIL_MODEL_SOURCE_ID']=str(db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()[0])
             legacy=db.execute('SELECT count(*) FROM conv.agent_run a WHERE status=\'running\' AND NOT EXISTS(SELECT FROM conv.run_control r WHERE r.run_id=a.id)').fetchone()[0]
         self.env.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])
-        record=dict(schema_version=1,profile='hosted',provider='scripted-test',model_id='scripted-test',model_revision=None,
-                    reasoning_effort=None,family='scripted-test',qualified_at=datetime.now(UTC).isoformat(),
-                    outcomes=dict(tool_calling=True,named_tool_choice=True,input_token_upper_bound=262144,concurrency=1),measurements=[],
-                    limitation='Synthetic provider wire; no hosted call')
+        from railway_engine.models.composition import scripted_profile,profile_identity,identity_sha256
+        profile=scripted_profile()
+        record=dict(schema_version=2,**profile_identity(profile),identity_sha256=identity_sha256(profile),
+            qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,
+            forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1),
+            measurements=[],limitation='Synthetic provider wire; no hosted call')
         (DATA/'output/checkpoint/stream/scripted-qualification.json').write_text(json.dumps(record))
         self.compose('up','-d','--no-build','--no-deps','--wait','--wait-timeout','120','rail-evidence','rail-workspace','api')
         print(json.dumps(dict(legacy_unleased_running=legacy,loaded=loaded['counts'])),flush=True)

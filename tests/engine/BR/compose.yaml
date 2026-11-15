@@ -35,6 +35,8 @@ services:
       RAIL_RAW_ROOT: /root/t9/raw
       RAIL_MODEL_QUALIFICATION: /rail/output/checkpoint/stream/scripted-qualification.json
       RAIL_MODEL_SOURCE_ID: ${RAIL_MODEL_SOURCE_ID:-}
+      RAIL_MODEL_PROFILE: scripted
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
       RAIL_HOSTED_MODEL: scripted-test
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
       RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}

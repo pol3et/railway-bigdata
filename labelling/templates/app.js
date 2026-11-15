@@ -231,6 +231,12 @@
     field(tools, "Numeric value (decimal text)", cell.value_num, value => update("value_num", value || null));
     field(tools, "Printed value", cell.text, value => update("text", value));
     field(tools, "Unit", cell.unit, value => update("unit", value || null));
+    field(tools, "Row headers (one per line)", (cell.row_header || []).join("\n"), value => update("row_header", value.split("\n").filter(Boolean)));
+    field(tools, "Column headers (one per line)", (cell.col_header || []).join("\n"), value => update("col_header", value.split("\n").filter(Boolean)));
+    field(tools, "Year", cell.year, value => update("year", value === "" ? null : Number(value)), "number");
+    const yearLabel = document.createElement("label"); yearLabel.textContent = "Year required";
+    const yearRequired = document.createElement("input"); yearRequired.type = "checkbox"; yearRequired.checked = cell.year_required !== false;
+    yearRequired.onchange = () => update("year_required", yearRequired.checked); yearLabel.append(yearRequired); tools.append(yearLabel);
     const boxes = document.createElement("div"); boxes.className = "cell-grid"; tools.append(boxes);
     ["Left", "Top", "Right", "Bottom"].forEach((label, index) => field(boxes, label, cell.bbox_norm?.[index], value => {
       cell.bbox_norm ??= [null, null, null, null]; cell.bbox_norm[index] = value === "" ? null : Number(value);
@@ -252,13 +258,38 @@
       }
     }
     if (mode === "pages") {
+      const regionTools = document.createElement("div"); area.append(regionTools);
+      setText(regionTools, "h2", "Regions and reading order");
+      const addRegion = setText(regionTools, "button", "Add region"); addRegion.type = "button";
+      addRegion.onclick = () => {
+        annotation.regions ??= [];
+        const id = "region-" + (annotation.regions.length + 1);
+        annotation.regions.push({id, kind: "text", block_kind: "paragraph", text: "", bbox_norm: [0, 0, 1, 1]});
+        annotation.reading_order ??= []; annotation.reading_order.push(id);
+        syncAnnotation(); draftChange(); renderModeFields(); editable(editing);
+      };
+      field(regionTools, "Reading order", (annotation.reading_order || []).join(","), value => {
+        annotation.reading_order = value.split(",").map(s => s.trim()).filter(Boolean); syncAnnotation(); draftChange();
+      });
+      for (const region of annotation.regions || []) {
+        const holder = document.createElement("fieldset"); regionTools.append(holder);
+        setText(holder, "legend", region.id);
+        field(holder, "Region text", region.text, value => { region.text = value; syncAnnotation(); draftChange(); });
+        const label = document.createElement("label"); label.textContent = "Region block kind";
+        const kind = document.createElement("select"); kind.setAttribute("aria-label", "Region block kind");
+        for (const name of ["heading", "paragraph", "table", "caption", "footnote", "figure", "list_item", "header", "footer"]) kind.add(new Option(name, name));
+        kind.value = region.block_kind || "paragraph";
+        kind.onchange = () => { region.block_kind = kind.value; region.kind = kind.value === "table" ? "table" : kind.value === "figure" ? "figure" : "text"; syncAnnotation(); draftChange(); };
+        label.append(kind); holder.append(label);
+        ["Region left", "Region top", "Region right", "Region bottom"].forEach((name, index) => field(holder, name, region.bbox_norm[index], value => { region.bbox_norm[index] = Number(value); syncAnnotation(); draftChange(); }, "number"));
+      }
       const tools = document.createElement("div"); tools.id = "cell-tools"; area.append(tools);
       setText(tools, "h2", "Table cells and normalized regions");
       const add = setText(tools, "button", "Add cell"); add.type = "button";
       add.onclick = () => {
         try { readAnnotation(); annotation.cells ??= []; if (!Array.isArray(annotation.cells)) throw new Error("cells must be an array"); }
         catch (cause) { error(cause.message); return; }
-        annotation.cells.push({table_id: "table-1", r: 0, c: 0, text: "", value_num: null, unit: null, bbox_norm: null});
+        annotation.cells.push({table_id: "table-1", r: 0, c: 0, text: "", value_num: null, unit: null, bbox_norm: null, row_header: [], col_header: [], year: null, year_required: true});
         selectedCell = annotation.cells.length - 1; syncAnnotation(); renderCellFields(); drawBoxes(); draftChange();
       };
       setText(tools, "p", "Choose a cell, then drag its rectangle on the page or enter 0–1 coordinates.", "hint");
@@ -297,17 +328,17 @@
   }
   function validateAnnotation(value) {
     const schema = {pages: "page-gold", cases: "golden-case", answers: "answer"}[mode];
-    if (schema) contract(schema, value);
     const original = current().payload.data;
     if (mode === "pages" && ["page_id", "artifact_sha256", "page_no", "image_sha_view"].some(key => value[key] !== original[key]) || mode === "cases" && value.case_id !== original.case_id) throw new Error("Source identity is immutable");
     if (mode === "pages") {
-      for (const entry of [...value.cells, ...value.regions]) {
+      for (const entry of [...(value.cells || []), ...(value.regions || [])]) {
         const box = entry.bbox_norm;
-        if (box[0] >= box[2] || box[1] >= box[3]) throw new Error("Cell box needs left < right and top < bottom");
+        if (!Array.isArray(box) || box.length !== 4 || box.some(n => typeof n !== "number" || n < 0 || n > 1) || box[0] >= box[2] || box[1] >= box[3]) throw new Error("Cell box needs left < right and top < bottom");
       }
     }
+    if (schema) contract(schema, value);
   }
-  function save(confirmedCorrect = false) {
+  async function save(confirmedCorrect = false) {
     if (!ready) return;
     try {
       readAnnotation(); validateAnnotation(annotation);
@@ -335,6 +366,7 @@
         validateAnnotation(annotation);
       }
       const row = {item_id: item.item_id, revision: previous ? previous.revision + 1 : item.revision, label, unsure_reason: $("reason").value || null, related_kind: null, note, evidence_opened: [...evidenceOpened], time_spent_ms: (previous?.time_spent_ms || 0) + Math.round(performance.now() - opened), blind, confirmation: ["unsure", "cannot_tell"].includes(label) ? "unsure" : confirmedCorrect ? "correct" : "needs_change", human_confirmed: true, annotation: clone(annotation)};
+      if (mode === "pages") row.annotation_sha256 = await hash(row.annotation);
       const wireRow = clone(row); delete wireRow.annotation;
       contract("label-return", {schema_version: "railway-label-return-v1", bundle_sha256: issuedHash, labeller: bundle.assignee, exported_utc: new Date().toISOString(), sessions: [{kind: mode, input_sha256: issuedHash, labels: [wireRow]}], conflicts: []});
       state.labels[item.item_id] = row; state.history.push(clone(row)); delete state.drafts[item.item_id];

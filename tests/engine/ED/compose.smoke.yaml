@@ -1,0 +1,28 @@
+services:
+  runner:
+    image: b-doc-quality-runner:local
+    build:
+      context: ../../..
+      dockerfile_inline: |
+        FROM eng-int-ocr:latest
+        WORKDIR /opt/quality
+        RUN python -m pip install --no-cache-dir uv==0.13.8
+        COPY pyproject.toml uv.lock README.md ./
+        RUN uv venv .venv && uv pip install --python .venv/bin/python pytest==9.0.1 psycopg[binary]==3.3.9 jsonschema==4.25.1 PyYAML==6.0.3 sqlparse==0.6.0 httpx==0.28.1 pypdf==7.1.0 pdfplumber==0.11.10 pypdfium2==5.15.2 Pillow==13.0.0 lingua-language-detector==2.2.0 fonttools==4.68.0 playwright==1.65.2 pydantic==2.14.3
+        ENV PATH="/opt/quality/.venv/bin:$PATH"
+    working_dir: /app
+    environment:
+      PYTHONPATH: /app/src:/app
+      RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+      RAIL_TEST_POSTGRES_PORT: "55430"
+      RAIL_MODEL_CACHE_ROOT: /models
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../../..:/app:ro
+      - <data-drive>/models/hf/railway-17nov:/models:ro
+      - <data-drive>/README.md:/root/t9/README.md:ro
+      - <data-root>/b-doc-quality/tests:/root/<data-drive>/data/RAILWAY/eng-q/tests
+      - <data-root>/b-doc-quality:/data
+      - <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-doc-quality/a2-impl:/evidence

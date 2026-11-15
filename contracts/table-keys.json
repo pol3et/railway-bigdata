@@ -712,6 +712,17 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.stream_event"
+    },
+    {
+      "table": "serve.report_action",
+      "key": [
+        "workspace_id",
+        "user_id",
+        "report_id",
+        "client_request_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.report_action"
     }
   ],
   "deferred_references": [
