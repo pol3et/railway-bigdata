@@ -396,3 +396,41 @@ def test_actual_docling_rotated_cropbox_adapter():
     finally:
         page.unload()
         document._backend.unload()
+
+
+def test_structural_furniture_preserves_header_and_footer_order():
+    from railway_engine.documents.parse.structure import ordered_items
+
+    export = {
+        "texts": [
+            {"label": "text", "text": "body"},
+            {"label": "page_header", "text": "header"},
+            {"label": "page_footer", "text": "footer"},
+        ],
+        "body": {"children": [{"$ref": "#/texts/0"}]},
+        "furniture": {"children": [{"$ref": "#/texts/1"}, {"$ref": "#/texts/2"}]},
+    }
+    assert [x["text"] for x in ordered_items(export)] == ["header", "body", "footer"]
+
+
+def test_failed_q_scan_cannot_publish_partial_blocks(parser, handoff, hints, policy):
+    baseline = parser.parse_structure(handoff["artifact_sha256"], hints, policy)
+    block = copy.deepcopy(baseline["blocks"][0])
+    block["regions"][0]["page_no"] = 3
+    parser.ocr_config = {
+        "engine": "tesseract",
+        "version": "synthetic",
+        "languages": ["eng"],
+        "dpi": 300,
+    }
+    parser.scan_reader = lambda *_: {
+        "words": [],
+        "mean_conf": 90,
+        "word_artifact_sha": "d" * 64,
+        "blocks": [block],
+        "status": "failed",
+    }
+    model = parser.parse_structure(handoff["artifact_sha256"], hints, policy)
+    assert model["pages"][2]["status"] == "failed"
+    assert model["pages"][2]["text_available"] is False
+    assert not [b for b in model["blocks"] if b["regions"][0]["page_no"] == 3]

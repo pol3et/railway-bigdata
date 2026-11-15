@@ -136,8 +136,13 @@ def ordered_items(export):
         for child in item.get("children", []):
             yield from visit(child["$ref"])
 
+    furniture = []
+    for child in export.get("furniture", {}).get("children", []):
+        furniture.extend(visit(child["$ref"]))
+    yield from (item for item in furniture if item.get("label") == "page_header")
     for child in export.get("body", {}).get("children", []):
         yield from visit(child["$ref"])
+    yield from (item for item in furniture if item.get("label") != "page_header")
 
 
 class DocumentParser:
@@ -330,6 +335,8 @@ class DocumentParser:
                         }:
                             scan = self.scan_reader(artifact_sha, no, self.ocr_config)
                             validate("internal-ports", scan, "ScanPageResult")
+                            if scan["status"] == "failed":
+                                raise ValueError("OCR page failed")
                             if (
                                 scan["status"] != "unsupported_reader"
                                 and scan["blocks"]
