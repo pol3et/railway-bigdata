@@ -68,6 +68,10 @@
       "owner": "DC"
     },
     {
+      "file": "0016a_scoped_keys.sql",
+      "owner": "DC"
+    },
+    {
       "file": "0017a_time.sql",
       "owner": "T"
     },

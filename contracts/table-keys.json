@@ -15,7 +15,12 @@
         "sha256"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/raw.artifact"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/raw.artifact",
+      "column_migrations": {
+        "source_id": "0018e_storage_register.sql",
+        "retention_class": "0018e_storage_register.sql",
+        "source_artifact_sha": "0018e_storage_register.sql"
+      }
     },
     {
       "table": "raw.fetch",
@@ -202,7 +207,8 @@
         "id"
       ],
       "record_kind": "money_flow",
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/fact.money_flow"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/fact.money_flow",
+      "record_kind_column": "record_kind"
     },
     {
       "table": "fact.claim",
@@ -287,7 +293,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/doc.chunk"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/doc.chunk",
+      "storage_only_columns": [
+        "lex"
+      ]
     },
     {
       "table": "doc.chunk_passage",
@@ -363,7 +372,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/catalog.term"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/catalog.term",
+      "storage_only_columns": [
+        "lex"
+      ]
     },
     {
       "table": "review.item_kind",

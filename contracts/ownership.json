@@ -333,6 +333,11 @@
       "kind": "file"
     },
     {
+      "path": "db/migrations/0016a_scoped_keys.sql",
+      "owner": "DC",
+      "kind": "file"
+    },
+    {
       "path": "tests/engine/DC",
       "owner": "DC",
       "kind": "tree"

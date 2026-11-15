@@ -59,7 +59,7 @@ than treated as runtime implementation.
    stores flat arguments, with `tool_name` in its own column. Variable property
    qualifiers need the producing component's declared property-schema check.
 
-6. **Migrations.** Apply only the 29 entries in manifest order. Names for the
+6. **Migrations.** Apply only the manifest entries in manifest order. Names for the
    otherwise unexpanded DA reservations are `0002_roles.sql`,
    `0003_schemas.sql`, `0004_app.sql`, `0005_ops.sql`, `0006_raw_acq.sql`.
    There is no production `0020_tests.sql`. The 80-table inventory includes
@@ -130,3 +130,35 @@ The validator was checked against the official [jsonschema referencing
 documentation](https://python-jsonschema.readthedocs.io/en/latest/referencing/).
 Ref returned `Not enough credits`; the fallback search located this primary
 source. No source data fetch or hosted-model call was made.
+
+## Wave-zero integration amendments
+
+- The 17 implemented migration filenames matched the frozen manifest. No file
+  was renamed or edited after merging. `0016a_scoped_keys.sql` is a new DC
+  correction: it adds the two missing workspace-inclusive unique keys on
+  `serve.result_input` and `serve.report_item` without replacing their primary
+  keys (M 3.1/3.10/3.12). C reserves it between 0016 and 0017a; 30 reservations
+  now exist, of which 18 are implemented in wave zero.
+- Writer rows use the real `acq.rights_check` signal columns (`tdm_header`,
+  `tdm_meta`, `content_signal`, `terms_url`, `terms_review_status`,
+  `policy_version`), as named by A 3.12 and delegated by M 3.2. They replace the
+  invented `header_signals`/`meta_signals` maps. F19's retention/display defaults
+  and absence of opt-out processing remain unchanged.
+- `core.edition.publisher_released_precision` follows DA's existing column;
+  M 3.3 requires precision beside `publisher_released_at` without fixing its
+  spelling. No database column was renamed.
+- Database writer `serve.widget_version` uses `result_id` (M 3.12); the wire
+  VersionEntry's `execution_id` maps to it and is not a second stored column.
+- Writer rows now include `ops.run.request_id` (PD-D attribution) and
+  `ops.admin_action.workspace_id` (scoped audit/idempotency).
+- `table-keys.json` explicitly records storage-only search vectors `lex` on
+  `doc.chunk`/`catalog.term` and the `record_kind` discriminator on money flows.
+  Other typed rows use the default `kind` discriminator from the separate
+  record envelope. These are representation mappings, not missing business data.
+- The three `raw.artifact` fields `source_id`, `retention_class`, and
+  `source_artifact_sha` remain reserved for R's `0018e_storage_register.sql`
+  (PD-C/F22). Column availability is explicit in `table-keys.json`; a wave-zero
+  pass does not claim that R's storage integration exists.
+- The live C storage audit checks all 80 table names, projected writer columns,
+  scoped reference keys, and typed envelope foreign keys using P's runner.
+  It reports every unclassified difference rather than dropping unknown fields.

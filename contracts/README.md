@@ -7,20 +7,23 @@ then regenerate bindings. Do not edit generated Python or TypeScript.
 Run from the repository root, using Python 3.12:
 
 ```sh
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python pytest==9.2.0 jsonschema==4.26.0 pypdf==7.1.0
-npm install --prefix tests/engine/C/.tools --no-save --package-lock=false typescript@7.0.2
-.venv/bin/python contracts/generate.py
+uv sync --python 3.12.15 --frozen
+npm install --prefix tests/engine/C/.tools --no-save --package-lock=false --ignore-scripts typescript@5.9.3
 .venv/bin/python contracts/generate.py --check
-.venv/bin/python contracts/check.py
-.venv/bin/python -m pytest tests/engine/C/ -q
+./scripts/check-contracts -q
+# Live table/key integration checks additionally require the disposable server:
+docker compose --env-file /dev/null -p eng-int -f infra/containers/compose.test.yaml up -d --wait
+RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres ./scripts/check C -q
+# At the end of the integration session:
+docker compose --env-file /dev/null -p eng-int -f infra/containers/compose.test.yaml down -v
 ```
 
-Lane P can dispatch `scripts/check-contracts` to `contracts/check.py` and
-`scripts/check C` to the pytest command. The TypeScript test also recognizes
-`web/node_modules/typescript/bin/tsc` or `tsc` on PATH. These checks are local,
-make no network requests, start no services and require no secrets. No SQL
-suite belongs to C: it reserves migrations but does not implement them.
+`./scripts/check C` runs both the standalone contract tests and the live
+`db/tests/C` storage audit through C's manifest and P's runner. The TypeScript
+test also recognizes `web/node_modules/typescript/bin/tsc` or `tsc` on PATH.
+`./scripts/check-contracts` remains the standalone offline contract suite.
+No test fetches source data or calls a model. The storage audit creates and drops
+its own database; it does not apply migrations to an existing application database.
 
 The contract checker validates all schemas and local references, the valid and
 invalid examples, fixture hashes, table counts, migration order, ownership and
