@@ -78,3 +78,20 @@ def test_rate_card_effective_time_is_when_it_is_provisioned():
     rate=settings.rate_card_from_config()
     assert before<=datetime.fromisoformat(rate['valid_from'])<=datetime.now(UTC)
     assert 'verified 2026-11-16' in rate['source_note']
+
+
+def test_responses_reasoning_items_survive_the_tool_round_trip():
+    profile=settings.Profile('hosted','openai','gpt-6-luna',None,adapter='responses')
+    items=[{'type':'reasoning','id':'rs_test','summary':[]},
+        {'type':'function_call','id':'fc_test','call_id':'call_test','name':'lookup','arguments':'{}','status':'completed'}]
+    reply=normalize_response(profile,{'output':items})
+    assert reply['provider_items']==items
+    history=[{'role':'assistant','provider_items':reply['provider_items'],'tool_calls':[]},
+        {'role':'tool','tool_call_id':'call_test','content':'{}'}]
+    payload=build_request(profile,history,None,None,None,1024)
+    assert payload['input']==items+[{'type':'function_call_output','call_id':'call_test','output':'{}'}]
+
+
+def test_existing_turn_budget_remains_unchanged_outside_live_scope():
+    assert settings.budget_limits_from_environment({})['run_cap_micro_usd']==20000
+    assert settings.budget_limits_from_environment({'RAIL_MODEL_BUDGET_SCOPE':'b-xchain-live'})['run_cap_micro_usd']==100000

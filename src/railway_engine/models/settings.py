@@ -119,7 +119,8 @@ def budget_limits_from_environment(environ=None):
             raise ValueError()
     except (ValueError,TypeError):
         raise ModelUnavailable('Invalid model scope cap') from None
-    return dict(budget_scope=env.get('RAIL_MODEL_BUDGET_SCOPE','b-xchain'),scope_cap_micro_usd=cap,run_cap_micro_usd=min(cap,100000))
+    scope=env.get('RAIL_MODEL_BUDGET_SCOPE','b-xchain')
+    return dict(budget_scope=scope,scope_cap_micro_usd=cap,run_cap_micro_usd=min(cap,100000 if scope=='b-xchain-live' else 20000))
 
 
 def rate_card_from_config(path=None):

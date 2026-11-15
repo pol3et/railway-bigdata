@@ -65,10 +65,31 @@ services:
       RAIL_DEMO_RESULT: /evidence/loaded-data.json
       RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
       RAIL_TEST_POSTGRES_PORT: 55430
-      RAIL_HOSTED_API_KEY: ${RAIL_HOSTED_API_KEY:-}
+      RAIL_HOSTED_API_KEY:
       RAIL_HOSTED_BASE_URL: ${RAIL_HOSTED_BASE_URL:-}
       RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-}
-      RAIL_MODEL_QUALIFICATION: /evidence/qualification.json
+      RAIL_HOSTED_REASONING_EFFORT: ${RAIL_HOSTED_REASONING_EFFORT:-}
+      RAIL_HOSTED_ENV_FILE: /support/hosted.env
+      RAIL_MODEL_QUALIFICATION: /evidence/qualification/hosted.json
+      RAIL_MODEL_BUDGET_SCOPE: ${RAIL_MODEL_BUDGET_SCOPE:-b-xchain}
+      RAIL_MODEL_SCOPE_CAP_MICRO_USD: ${RAIL_MODEL_SCOPE_CAP_MICRO_USD:-500000}
+      RAIL_LIVE_BUDGET_FILE: ${RAIL_LIVE_BUDGET_FILE:-}
+    volumes:
+      - ${RAIL_SMOKE_ROOT}/src:/app/src:ro
+      - ${RAIL_SMOKE_ROOT}/contracts:/app/contracts:ro
+      - ${RAIL_SMOKE_ROOT}/config:/app/config:ro
+      - ${RAIL_SMOKE_ROOT}/infra:/app/infra:ro
+      - ${RAIL_SMOKE_ROOT}/db:/app/db:ro
+      - ${RAIL_SMOKE_ROOT}/tests:/app/tests:ro
+      - ${RAIL_SMOKE_ROOT}/scripts:/app/scripts:ro
+      - ${RAIL_SMOKE_ROOT}/pyproject.toml:/app/pyproject.toml:ro
+      - ${RAIL_SMOKE_ATTEMPT}:/evidence
+      - ${RAIL_SMOKE_DATA}:/root/t9/lane
+      - ${RAIL_CAPTURE_ROOT}:/captures:ro
+      - ${RAIL_SMOKE_LOADER}:/support/load_demo_data.py:ro
+      - ${RAIL_SMOKE_MANIFEST}:/support/capture.json:ro
+      - ${RAIL_T9_MARKER}:/root/t9/README.md:ro
+      - ${RAIL_SMOKE_HOSTED_FILE:-/dev/null}:/support/hosted.env:ro
     command: [python, tests/engine/RL/docker_case.py, scripted]
 volumes:
   database:

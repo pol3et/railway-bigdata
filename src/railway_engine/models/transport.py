@@ -4,6 +4,7 @@ import urllib.request
 import asyncio
 import time
 import httpx
+from copy import deepcopy
 from .settings import ModelUnavailable
 
 from .ledger import remaining
@@ -30,7 +31,9 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
     elif profile.adapter == 'responses':
         inputs = []
         for message in messages:
-            if message.get('role') == 'tool':
+            if message.get('provider_items'):
+                inputs.extend(deepcopy(message['provider_items']))
+            elif message.get('role') == 'tool':
                 inputs.append({'type':'function_call_output','call_id':message['tool_call_id'],
                                'output':message['content']})
             elif message.get('tool_calls'):
@@ -89,8 +92,11 @@ def normalize_response(profile, raw):
         usage = {'input':u.get(inp),'cached':(u.get(inp+'_details') or {}).get('cached_tokens'),
                  'cache_write':(u.get(inp+'_details') or {}).get('cache_write_tokens',u.get('cache_write_tokens')), 'output':u.get(out),
                  'reasoning':(u.get(out+'_details') or {}).get('reasoning_tokens')}
-    return {'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
+    result={'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
             'provider_request_id':raw.get('id'),'ttft':None}
+    if profile.adapter=='responses':
+        result['provider_items']=deepcopy(raw.get('output',[]))
+    return result
 
 
 class HTTPTransport:
