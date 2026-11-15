@@ -86,7 +86,7 @@ def test_proposal_with_bands_off_stays_undecided(review, pair, db):
 )
 def test_identifier_proposes_only_compatible_exact_ids(review, pair, db, field, value):
     # Same-looking source labels cannot override incompatible acquired identifiers.
-    from conftest import publish_pair
+    from .conftest import publish_pair
 
     api, _ = review
     different = publish_pair(db, right_identifier={field: value})

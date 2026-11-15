@@ -17,7 +17,7 @@ from infra.containers.test_support import migrated_test_database
 @pytest.fixture(scope="session")
 def database_url():
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "H"},
+        {"DA", "DB", "DC", "T", "S", "G", "R", "J", "H"},
         "postgresql://postgres@127.0.0.1:55440/postgres",
     ) as url:
         yield url
@@ -62,8 +62,8 @@ def publish_pair(db, right_identifier=None):
     ).fetchone()[0]
     sha = hashlib.sha256(uuid4().bytes).hexdigest()
     db.execute(
-        "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,1,'text/plain',%s,'publisher_response','original')",
-        (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}"),
+        "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",
+        (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}", source),
     )
     fetch = db.execute(
         """INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,captured_at)

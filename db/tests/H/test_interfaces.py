@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
-from test_review import case_payload, returned
+from .test_review import case_payload, returned
 
 from infra.containers.test_support import migrated_test_database
 
@@ -17,7 +17,7 @@ from infra.containers.test_support import migrated_test_database
 @pytest.fixture
 def isolated():
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "H", "J"},
+        {"DA", "DB", "DC", "T", "S", "G", "R", "J", "H"},
         "postgresql://postgres@127.0.0.1:55440/postgres",
     ) as url:
         yield url
@@ -96,7 +96,7 @@ def context(url, key, payload, owner, ws):
 def job_fixture(url, job):
     import hashlib
 
-    from conftest import publish_pair
+    from .conftest import publish_pair
 
     from railway_engine.review import Review
     from railway_engine.review.handlers import (
