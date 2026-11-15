@@ -64,7 +64,7 @@ class IndexJob:
                 "record_count": 0,
                 "upstream_version": config["model_revision"],
                 "reading_id": payload["reading_id"],
-                "output_ids": [x["id"] for x in prepared["chunks"]],
+                "output_ids": prepared["published_chunk_ids"],
                 "counters": {
                     "chunks": indexed["chunks"],
                     "embeddings": indexed["embeddings"],

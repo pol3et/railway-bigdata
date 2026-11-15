@@ -6,7 +6,14 @@ from psycopg.rows import tuple_row
 
 from .adapter import StatisticsAdapter
 from .fetch import fetch_complete
-from .parser import SchemaDrift, parse_bytes, read_toc, reconcile, structure_codes
+from .parser import (
+    VERSION,
+    SchemaDrift,
+    parse_bytes,
+    read_toc,
+    reconcile,
+    structure_codes,
+)
 from .service import pause_source, publish_batch, source_specs
 
 
@@ -31,6 +38,7 @@ def collect_slice(db, store, gateway, *, actor_context):
         structures = {}
         batches = {}
         captures = {}
+        retained = {}
         try:
             # Finish and validate the metadata/data of one source before any of
             # its readings are published. An invalid TOC cannot publish numbers.
@@ -74,6 +82,7 @@ def collect_slice(db, store, gateway, *, actor_context):
                 captured, data = fetch_complete(capture, ref)
                 fetch_id = captured["fetch_id"]
                 dataset, kind = ref["item_key"].split(":", 1)
+                retained[(dataset, kind)] = captured["sha256"]
                 if kind == "toc":
                     toc = read_toc(data)
                 elif kind == "structure":
@@ -101,8 +110,41 @@ def collect_slice(db, store, gateway, *, actor_context):
             source_drift = []
             with db.transaction():
                 for dataset, batch in batches.items():
+                    from railway_engine.documents.publication.lineage import (
+                        register_capture_inputs,
+                        input_entry,
+                    )
+
+                    extras = []
+                    for (key, kind), sha in retained.items():
+                        if kind == "toc" or (key == dataset and kind == "structure"):
+                            extras.append(
+                                input_entry(sha, "structure", "sha256:" + sha)
+                            )
+                            if kind == "structure":
+                                extras.append(
+                                    input_entry(sha, "codes", "sha256:" + sha)
+                                )
+                    input_sha = register_capture_inputs(
+                        db,
+                        store,
+                        source_id=source_id,
+                        sha=batch.artifact_sha,
+                        processor_key="acq.stats_parse@1",
+                        processor_version=VERSION,
+                        settings={
+                            "dataset": dataset,
+                            "config_digest": batch.config_digest,
+                        },
+                        code_path=__file__,
+                        extras=extras,
+                    )
                     result = publish_batch(
-                        db, batch, source_id=source_id, fetch_id=captures[dataset]
+                        db,
+                        batch,
+                        source_id=source_id,
+                        fetch_id=captures[dataset],
+                        input_manifest_sha=input_sha,
                     )
                     published[dataset] = dict(
                         result,

@@ -138,7 +138,7 @@ class TablesService:
             raise ValueError("registered tables configuration differs")
         with self.reader.cursor(row_factory=dict_row) as cursor:
             source = cursor.execute(
-                "SELECT r.edition_id,r.role,r.status,p.parse_output_sha,d.artifact_sha,d.doc_type "
+                "SELECT r.edition_id,r.role,r.status,p.parse_output_sha,r.input_manifest_sha,d.generation_manifest_sha,d.artifact_sha,d.doc_type "
                 "FROM core.reading r JOIN doc.parse_run p ON p.reading_id=r.id "
                 "JOIN doc.document d ON d.edition_id=r.edition_id WHERE r.id=%s AND d.artifact_sha=%s",
                 (payload["reading_id"], payload["artifact_sha"]),
@@ -318,8 +318,36 @@ class TablesService:
                         doc_type=source["doc_type"],
                     )
                 )
+                from railway_engine.documents.publication.lineage import parse_inputs
+                from psycopg.rows import tuple_row
+
+                parent = source["generation_manifest_sha"]
+                body = parse_inputs(
+                    draft,
+                    images,
+                    context,
+                    settings={"payload": payload, "config": self.config},
+                    code_path=__file__,
+                )
+                from railway_engine.documents.publication.lineage import input_entry
+
+                body["parent_manifests"] = [source["input_manifest_sha"]]
+                body["inputs"].append(
+                    input_entry(
+                        source["parse_output_sha"], "attachment", "parse-output/1"
+                    )
+                )
                 published = publisher.publish_document(
-                    draft, images, normalized, context
+                    draft,
+                    images,
+                    normalized,
+                    context,
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["tables"],
+                        pages=payload["pages"],
+                        expected_manifest_sha=parent,
+                    ),
                 )
                 with connection.cursor() as cursor:
                     row = cursor.execute(

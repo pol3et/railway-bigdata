@@ -22,8 +22,14 @@ def _resolve_capture(db, payload):
             """SELECT id,captured_at FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s
             AND request_key=%s AND outcome<>'failed' AND captured_at=%s::timestamptz
             AND (%s::uuid IS NULL OR id=%s::uuid) LIMIT 2""",
-            (payload["source_id"], payload["artifact_sha"], payload["parser_id"] + ":data",
-             payload["captured_at"], payload.get("fetch_id"), payload.get("fetch_id")),
+            (
+                payload["source_id"],
+                payload["artifact_sha"],
+                payload["parser_id"] + ":data",
+                payload["captured_at"],
+                payload.get("fetch_id"),
+                payload.get("fetch_id"),
+            ),
         ).fetchall()
     if len(rows) != 1:
         raise JobError("CAPTURE_AMBIGUOUS" if rows else "CAPTURE_NOT_REGISTERED")
@@ -49,12 +55,26 @@ def stats_parse(ctx, payload):
             with ctx.jobs.connection() as audit:
                 pause_source(audit, payload["source_id"])
             raise JobError(exc.code) from exc
-        if batch.config_digest != payload["config_digest"]:
+        from railway_engine.documents.publication.lineage import config_digest
+
+        expected_config = (
+            config_digest(batch.config_digest, payload["input_manifest_sha"])
+            if payload.get("input_manifest_sha")
+            else batch.config_digest
+        )
+        if expected_config != payload["config_digest"]:
             raise JobError("PARSER_CONFIGURATION_MISMATCH")
         fetch_id = row[0]
     result = {}
+    if not payload.get("input_manifest_sha"):
+        raise JobError("INPUT_MANIFEST_REQUIRED")
 
     def write(connection):
+        from railway_engine.storage.manifests import ManifestStore
+
+        ManifestStore(connection, open_store(connection)).verify(
+            payload["input_manifest_sha"]
+        )
         result.update(
             publish_batch(
                 connection,
@@ -62,6 +82,7 @@ def stats_parse(ctx, payload):
                 source_id=payload["source_id"],
                 fetch_id=fetch_id,
                 run_id=ctx.claim.run["id"],
+                input_manifest_sha=payload["input_manifest_sha"],
             )
         )
 

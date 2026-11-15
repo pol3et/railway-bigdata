@@ -8,6 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 from psycopg.types.json import Jsonb
 
 from railway_engine.db.time import CanonicalWriter
+from railway_engine.documents.publication.lineage import config_digest as lineage_digest
 
 from .parser import VERSION, Batch, SchemaDrift, digest, parse_bytes
 
@@ -103,7 +104,9 @@ def publication_result(db, batch, reading_id):
     }
 
 
-def publish_batch(db, batch: Batch, *, source_id, fetch_id, run_id=None):
+def publish_batch(
+    db, batch: Batch, *, source_id, fetch_id, input_manifest_sha, run_id=None
+):
     """No committed reading or fact can survive a failed enclosing publication."""
     from psycopg.rows import tuple_row
 
@@ -121,6 +124,7 @@ def publish_batch(db, batch: Batch, *, source_id, fetch_id, run_id=None):
     ):
         raise ValueError("Batch must match the registered source capture")
     with db.transaction(), db.cursor(row_factory=tuple_row) as cur:
+        cur.execute("SELECT raw.manifest_write_lock()")
         _scalar(
             db,
             "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
@@ -192,7 +196,11 @@ def publish_batch(db, batch: Batch, *, source_id, fetch_id, run_id=None):
             }
         )
         reading = writer.start_reading(
-            edition, "acq.stats_parse@1", VERSION, batch.config_digest, run_id=run_id
+            edition,
+            "acq.stats_parse@1",
+            VERSION,
+            lineage_digest(batch.config_digest, input_manifest_sha),
+            run_id=run_id,
         )
         state = _scalar(db, "SELECT status FROM core.reading WHERE id=%s", (reading,))
         if state == "published":
@@ -243,6 +251,7 @@ def publish_batch(db, batch: Batch, *, source_id, fetch_id, run_id=None):
             {
                 "evidence": evidence,
                 "observations": observations,
+                "input_manifest_sha": input_manifest_sha,
                 "counters": batch.counters,
             },
         )
@@ -268,20 +277,36 @@ def pause_source(db, source_id):
 
 
 def parse_capture(
-    db, store, *, source_id, fetch_id, dataset, actor_context, run_id=None
+    db,
+    store,
+    *,
+    source_id,
+    fetch_id,
+    dataset,
+    actor_context,
+    input_manifest_sha,
+    run_id=None,
 ):
     sha = _scalar(
         db,
         "SELECT artifact_sha FROM raw.fetch WHERE id=%s AND source_id=%s",
         (fetch_id, source_id),
     )
+    from railway_engine.storage.manifests import ManifestStore
+
+    ManifestStore(db, store).verify(input_manifest_sha)
     try:
         with store.open(
             sha, {"purpose": "stats_parse", "actor_context": actor_context}
         ) as stream:
             batch = parse_bytes(stream.read(), dataset)
         return publish_batch(
-            db, batch, source_id=source_id, fetch_id=fetch_id, run_id=run_id
+            db,
+            batch,
+            source_id=source_id,
+            fetch_id=fetch_id,
+            run_id=run_id,
+            input_manifest_sha=input_manifest_sha,
         )
     except SchemaDrift:
         pause_source(db, source_id)

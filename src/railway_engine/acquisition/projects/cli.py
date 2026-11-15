@@ -16,7 +16,7 @@ from railway_engine.storage import Storage
 
 from . import capture, feeds, notices, publication, seeds
 from .contracts import ROOT
-from .portfolio import parse_csv, rows, semantic_hash
+from .portfolio import PARSER_VERSION, parse_csv, rows, semantic_hash
 
 
 def main(argv=None):
@@ -35,7 +35,10 @@ def main(argv=None):
         action="store_true",
         help="capture and validate all rows; do not claim canonical publication",
     )
-    replay = sub.add_parser("reprocess-held", help="publish corrected readings from held CINEA bytes; offline")
+    replay = sub.add_parser(
+        "reprocess-held",
+        help="publish corrected readings from held CINEA bytes; offline",
+    )
     replay.add_argument("--parser-version", choices=["2"], required=True)
     args = parser.parse_args(argv)
     if not args.raw_root:
@@ -69,21 +72,46 @@ def main(argv=None):
     with psycopg.connect(url, autocommit=True, row_factory=dict_row) as db:
         if args.action == "reprocess-held":
             store = Storage(root, db)
-            actor = {"workspace_id": str(store.scalar("SELECT id FROM app.workspace WHERE slug='system'")),
-                     "user_id": None}
+            actor = {
+                "workspace_id": str(
+                    store.scalar("SELECT id FROM app.workspace WHERE slug='system'")
+                ),
+                "user_id": None,
+            }
             held = db.execute("""SELECT DISTINCT ON (f.source_id,f.request_key,f.artifact_sha)
                 f.id,f.source_id,f.request_key,f.artifact_sha FROM raw.fetch f
                 JOIN core.dataset d ON d.source_id=f.source_id AND d.publisher_code='cinea:'||f.request_key
                 WHERE f.outcome<>'failed' AND f.request_key IN ('projects','beneficiaries','locations')
                 ORDER BY f.source_id,f.request_key,f.artifact_sha,f.captured_at DESC,f.id DESC""").fetchall()
             for row in held:
-                entry = {"id": str(row["id"]), "sha256": row["artifact_sha"], "status": "unavailable"}
+                entry = {
+                    "id": str(row["id"]),
+                    "sha256": row["artifact_sha"],
+                    "status": "unavailable",
+                }
                 try:
-                    with store.open(row["artifact_sha"], {"purpose": "reprocess_held", "actor_context": actor}) as stream:
+                    with store.open(
+                        row["artifact_sha"],
+                        {"purpose": "reprocess_held", "actor_context": actor},
+                    ) as stream:
                         data = stream.read()
                     entry["publication"] = publication.publish_csv(
-                        db, data, row["request_key"], row["artifact_sha"], str(row["source_id"]),
-                        str(row["id"]), parser_version=args.parser_version,
+                        db,
+                        data,
+                        row["request_key"],
+                        row["artifact_sha"],
+                        str(row["source_id"]),
+                        str(row["id"]),
+                        parser_version=args.parser_version,
+                        input_manifest_sha=_inputs(
+                            db,
+                            store,
+                            row["source_id"],
+                            row["artifact_sha"],
+                            "acq.projects_parse@1",
+                            args.parser_version,
+                            {"kind": row["request_key"]},
+                        ),
                     )
                     entry["status"] = "published"
                 except Exception as exc:  # Per-capture boundary; never echo bytes or connection details.
@@ -150,9 +178,25 @@ def main(argv=None):
                             status="validated_capture",
                         )
                         if not args.capture_only:
-                            details = capture._capture_details(gateway, source, sha, outcome.get("fetch_id"))
+                            details = capture._capture_details(
+                                gateway, source, sha, outcome.get("fetch_id")
+                            )
                             entry["publication"] = publication.publish_csv(
-                                db, data, item["id"], sha, source, str(details["id"])
+                                db,
+                                data,
+                                item["id"],
+                                sha,
+                                source,
+                                str(details["id"]),
+                                input_manifest_sha=_inputs(
+                                    db,
+                                    gateway.store,
+                                    source,
+                                    sha,
+                                    "acq.projects_parse@1",
+                                    PARSER_VERSION,
+                                    {"kind": item["id"]},
+                                ),
                             )
                             entry["status"] = "published"
                     else:
@@ -221,7 +265,10 @@ def main(argv=None):
                         )
                         if records and not args.capture_only:
                             details = capture._capture_details(
-                                gateway, ted, outcome["artifact_sha"], outcome.get("fetch_id")
+                                gateway,
+                                ted,
+                                outcome["artifact_sha"],
+                                outcome.get("fetch_id"),
                             )
                             entry["publication"] = publication.publish_records(
                                 db,
@@ -234,6 +281,15 @@ def main(argv=None):
                                 source_rows=1,
                                 processor="acq.notice_parse@1",
                                 config_digest=hashlib.sha256(b"eforms@1").hexdigest(),
+                                input_manifest_sha=_inputs(
+                                    db,
+                                    gateway.store,
+                                    ted,
+                                    outcome["artifact_sha"],
+                                    "acq.notice_parse@1",
+                                    "1",
+                                    {"parser": "eforms@1"},
+                                ),
                             )
                             entry["status"] = "published"
                     observe(entry)
@@ -294,3 +350,18 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _inputs(db, store, source, sha, processor, version, settings):
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    return register_capture_inputs(
+        db,
+        store,
+        source_id=source,
+        sha=sha,
+        processor_key=processor,
+        processor_version=version,
+        settings=settings,
+        code_path=__file__,
+    )

@@ -46,6 +46,7 @@ class StatisticsAdapter:
         outcome = ctx.http.fetch(ref, source_id=self.source_id)
         return {
             "kind": outcome["kind"],
+            "fetch_id": outcome.get("fetch_id"),
             "artifact_sha": outcome.get("artifact_sha"),
             "byte_count": outcome.get("byte_count"),
             "http_status": outcome.get("http_status"),
@@ -88,6 +89,7 @@ class StatisticsAdapter:
             fetch_id=capture[0],
             dataset=capture[1].split(":")[0],
             actor_context={"workspace_id": str(workspace), "user_id": None},
+            input_manifest_sha=ctx.input_manifest_sha,
         )
 
         with db.cursor(row_factory=dict_row) as cur:
@@ -181,7 +183,7 @@ def continuations_for(spec, source_id):
         captured = datetime.fromisoformat(handoff["captured_at"])
         if captured.tzinfo is None:
             raise ValueError("Capture time must include a timezone")
-        return [
+        children = [
             {
                 "processor_key": "acq.stats_parse@1",
                 "payload": {
@@ -196,6 +198,15 @@ def continuations_for(spec, source_id):
                 },
             }
         ]
+        if handoff.get("input_manifest_sha"):
+            from railway_engine.documents.publication.lineage import config_digest
+
+            payload = children[0]["payload"]
+            payload["input_manifest_sha"] = handoff["input_manifest_sha"]
+            payload["config_digest"] = config_digest(
+                payload["config_digest"], payload["input_manifest_sha"]
+            )
+        return children
 
     return continue_capture
 

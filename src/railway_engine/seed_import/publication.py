@@ -7,6 +7,12 @@ from uuid import NAMESPACE_URL, uuid5
 from psycopg.types.json import Jsonb
 
 from railway_engine.db.time import CanonicalWriter, encode_payload
+from railway_engine.documents.publication.lineage import (
+    input_manifest,
+    input_entry,
+    config_digest,
+)
+from railway_engine.storage.manifests import ManifestStore
 from railway_engine.review import digest, validate
 
 VERSION = "1"
@@ -137,6 +143,29 @@ def import_seed(connection, storage, prepared, *, handoff=None):
             )["sha256"]
             if handoff_sha != handoff["sha256"]:
                 raise ValueError("handoff hash mismatch")
+
+        def inputs_for(source, version, data_sha):
+            entries = [input_entry(data_sha, "data", "sha256:" + data_sha)]
+            for sha in sorted(prepared.artifacts):
+                if sha != data_sha:
+                    entries.append(input_entry(sha, "attachment", "sha256:" + sha))
+            body = input_manifest(
+                entries,
+                processor_key=PROCESSOR,
+                processor_version=version,
+                code_path=__file__,
+                settings={
+                    "seed_manifest_sha": prepared.manifest_sha,
+                    "importer_version": VERSION,
+                },
+                pages=[],
+                models=[],
+                parents=[],
+            )
+            return ManifestStore(connection, storage).put(
+                "input_manifest", body, source_id=source, run_id=None
+            )
+
         mapping, accounting = {}, {r["legacy_id"]: dict(r) for r in prepared.accounting}
         for source in prepared.sources:
             key = source["id"]
@@ -180,8 +209,12 @@ def import_seed(connection, storage, prepared, *, handoff=None):
                     ),
                 }
             )
+            input_sha = inputs_for(sid, VERSION, source["artifact_sha"])
             reading = writer.start_reading(
-                edition, PROCESSOR, VERSION, prepared.manifest_sha
+                edition,
+                PROCESSOR,
+                VERSION,
+                config_digest(prepared.manifest_sha, input_sha),
             )
             source_rows = [
                 r
@@ -408,9 +441,30 @@ def import_seed(connection, storage, prepared, *, handoff=None):
                     k: rows.pop(k) for k in ("documents", "parse_runs", "passages")
                 }
                 representations["evidence"] = rows.pop("evidence")
+                representations["input_manifest_sha"] = input_sha
                 writer.publish_reading(reading, representations)
+                from railway_engine.documents.publication.families import publish_rows
+
+                for doc in representations["documents"]:
+                    publish_rows(
+                        connection,
+                        storage,
+                        doc["id"],
+                        reading,
+                        input_sha,
+                        representations,
+                        dict(
+                            families=["passages"],
+                            pages=None,
+                            expected_manifest_sha=None,
+                        ),
+                    )
+                input_sha = inputs_for(sid, VERSION + "-facts", source["artifact_sha"])
                 reading = writer.start_reading(
-                    edition, PROCESSOR, VERSION + "-facts", prepared.manifest_sha
+                    edition,
+                    PROCESSOR,
+                    VERSION + "-facts",
+                    config_digest(prepared.manifest_sha, input_sha),
                 )
                 for row in source_rows:
                     old = row["old"]
@@ -485,7 +539,26 @@ def import_seed(connection, storage, prepared, *, handoff=None):
                     )
                     mapping[old["id"]] = uid(rkey)
             # Empty observation groups are omitted on inference/document reads.
+            rows["input_manifest_sha"] = input_sha
             writer.publish_reading(reading, {k: v for k, v in rows.items() if v})
+            if any(r["kind"] == "claim" for r in rows["records"]):
+                from railway_engine.documents.publication.families import publish_rows
+
+                document = uid("document:" + key)
+                parent = scalar(
+                    "SELECT generation_manifest_sha FROM doc.document WHERE id=%s",
+                    (document,),
+                )
+                publish_rows(
+                    connection,
+                    storage,
+                    document,
+                    reading,
+                    input_sha,
+                    rows,
+                    dict(families=["claims"], pages=None, expected_manifest_sha=parent),
+                )
+
         seed_ev_row = {
             "artifact_sha": prepared.manifest_sha,
             "selector": {"selector_type": "json_pointer", "pointer": ""},
@@ -493,8 +566,15 @@ def import_seed(connection, storage, prepared, *, handoff=None):
         seed_ev, ev = evidence(
             seed_ev_row, retention="transcription", strength="generated"
         )
+        input_sha = inputs_for(
+            source_ids["legacy-seed"], VERSION, prepared.manifest_sha
+        )
         inference = writer.start_reading(
-            None, PROCESSOR, VERSION, prepared.manifest_sha, role="inference"
+            None,
+            PROCESSOR,
+            VERSION,
+            config_digest(prepared.manifest_sha, input_sha),
+            role="inference",
         )
         assertions = []
         for index, relation in enumerate(prepared.relations):
@@ -514,7 +594,10 @@ def import_seed(connection, storage, prepared, *, handoff=None):
                     },
                 )
             )
-        writer.publish_reading(inference, {"evidence": [ev], "records": assertions})
+        writer.publish_reading(
+            inference,
+            {"evidence": [ev], "records": assertions, "input_manifest_sha": input_sha},
+        )
         proposer = str(
             scalar("""INSERT INTO review.proposer_version(proposer_key,version,method,code_ref,status)
             VALUES ('legacy_rule',1,'rule','frozen prototype/evidence.py relations','shadow') ON CONFLICT DO NOTHING RETURNING id""")

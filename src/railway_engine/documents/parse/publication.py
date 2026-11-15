@@ -74,7 +74,34 @@ class DocumentPublisher:
             cursor.execute(query, params)
             return cursor.fetchone()
 
-    def publish_document(self, draft, images, normalized_tables, reading_context):
+    def publish_document(
+        self,
+        draft,
+        images,
+        normalized_tables,
+        reading_context,
+        *,
+        input_manifest,
+        family_update,
+    ):
+        from railway_engine.documents.publication.lineage import (
+            config_digest,
+            require_inputs,
+        )
+        from railway_engine.documents.publication.families import publish_rows
+        from railway_engine.storage.manifests import ManifestStore
+
+        require_inputs(
+            input_manifest,
+            [(draft["document_key"], "data")]
+            + [
+                (p[k], "page_image")
+                for p in images["pages"]
+                for k in ("image_sha_thumb", "image_sha_view")
+            ],
+        )
+        validate("publication", family_update, "FamilyUpdate")
+        reading_context = deepcopy(reading_context)
         validate(
             "internal-ports",
             {
@@ -82,6 +109,8 @@ class DocumentPublisher:
                 "images": images,
                 "normalized_tables": normalized_tables,
                 "reading_context": reading_context,
+                "input_manifest": input_manifest,
+                "family_update": family_update,
             },
             "PublishDocumentRequest",
         )
@@ -97,6 +126,7 @@ class DocumentPublisher:
         if self.connection.info.transaction_status == TransactionStatus.IDLE:
             self.connection.execute("BEGIN")
         with self.connection.transaction():
+            self.connection.execute("SELECT raw.manifest_write_lock()")
             # Serializes evidence identities even across editions/processors.
             self.connection.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
@@ -112,6 +142,15 @@ class DocumentPublisher:
                 draft["source"]["captured_at"]
             ):
                 raise ValueError("capture time differs from stored edition")
+            input_sha = ManifestStore(self.connection, self.storage).put(
+                "input_manifest",
+                input_manifest,
+                source_id=edition["source_id"],
+                run_id=draft["parse"]["job_id"],
+            )
+            reading_context["config_digest"] = config_digest(
+                reading_context["config_digest"], input_sha
+            )
             existing = self._read(
                 "SELECT r.id,r.status,r.counters FROM core.reading r WHERE edition_id=%s AND processor_key=%s AND processor_version=%s AND config_digest=%s AND role=%s",
                 tuple(
@@ -202,9 +241,28 @@ class DocumentPublisher:
             )
             # Exact scalar numerics are decimal strings; JSON geometry/signals
             # remain JSON numbers. T's SQL validates canonical numeric columns.
+            rows["input_manifest_sha"] = input_sha
             self.connection.execute(
                 "SELECT core.publish_reading(%s,%s)", (reading, Jsonb(rows))
             )
+            if reading_context["role"] == "primary":
+                document_id = (
+                    rows["documents"][0]["id"]
+                    if rows["documents"]
+                    else self._read(
+                        "SELECT id FROM doc.document WHERE edition_id=%s AND artifact_sha=%s",
+                        (reading_context["edition_id"], sha),
+                    )["id"]
+                )
+                publish_rows(
+                    self.connection,
+                    self.storage,
+                    document_id,
+                    reading,
+                    input_sha,
+                    rows,
+                    family_update,
+                )
             return result
 
     @staticmethod

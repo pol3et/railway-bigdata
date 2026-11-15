@@ -31,7 +31,7 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
     ensure_current_primary(db, payload["reading_id"])
     with db.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            """SELECT r.id,r.edition_id,r.status,r.role,pr.parse_output_sha,d.artifact_sha,d.title,
+            """SELECT r.id,r.edition_id,r.status,r.role,r.input_manifest_sha,pr.parse_output_sha,d.id AS document_id,d.generation_manifest_sha,d.artifact_sha,d.title,
             d.issuer_label,d.issued_period,f.source_id,pr.reader_plan
             FROM core.reading r JOIN doc.parse_run pr ON pr.reading_id=r.id
             JOIN core.edition e ON e.id=r.edition_id JOIN raw.fetch f ON f.id=e.first_fetch_id
@@ -91,6 +91,10 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
         "edition_id": str(source["edition_id"]),
         "source_id": str(source["source_id"]),
         "artifact_sha": source["artifact_sha"],
+        "parse_output_sha": source["parse_output_sha"],
+        "input_manifest_sha": source["input_manifest_sha"],
+        "document_id": str(source["document_id"]),
+        "generation_manifest_sha": source["generation_manifest_sha"],
         "metadata": (
             {
                 "title": source["title"],
@@ -168,8 +172,18 @@ class ClaimService:
         )
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
+                body = claim_inputs(self.db, inputs, payload, report)
                 result = self.publisher(connection).publish(
-                    inputs, payload, report, str(ctx.claim.run["id"])
+                    inputs,
+                    payload,
+                    report,
+                    str(ctx.claim.run["id"]),
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["claims"],
+                        pages=None,
+                        expected_manifest_sha=inputs["generation_manifest_sha"],
+                    ),
                 )
             ctx.jobs.complete(ctx.claim, result, connection=connection)
         if self.output_dir:
@@ -260,3 +274,51 @@ def configured_service(ctx, payload):
             ),
             output_dir=config["output_dir"],
         )
+
+
+def claim_inputs(connection, inputs, payload, report):
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+
+    if not inputs.get("input_manifest_sha") or not inputs.get(
+        "generation_manifest_sha"
+    ):
+        raise ValueError("Unproven claim source; replay required")
+    entries = [
+        input_entry(inputs["artifact_sha"], "data", "sha256:" + inputs["artifact_sha"]),
+        input_entry(inputs["parse_output_sha"], "attachment", "parse-output/1"),
+    ]
+    with connection.cursor(row_factory=dict_row) as cur:
+        calls = cur.execute(
+            "SELECT id,response_artifact_sha,model_id,model_revision FROM ops.model_call WHERE id=ANY(%s::uuid[])",
+            (report["attempt_ids"],),
+        ).fetchall()
+    if {str(c["id"]) for c in calls} != set(report["attempt_ids"]) or any(
+        not c["response_artifact_sha"] for c in calls
+    ):
+        raise ValueError("Model response input unavailable")
+    for call in calls:
+        entry = input_entry(
+            call["response_artifact_sha"], "attachment", "model-response/1"
+        )
+        if entry not in entries:
+            entries.append(entry)
+    return input_manifest(
+        entries,
+        processor_key="doc.claim_extract@1",
+        processor_version="1",
+        code_path=__file__,
+        settings={
+            "payload": payload,
+            "profile": report["profile"],
+            "prompt_version": payload["prompt_version"],
+        },
+        pages=[],
+        models=[
+            dict(
+                name=c["model_id"],
+                revision=c["model_revision"] or "provider-unversioned",
+            )
+            for c in calls
+        ],
+        parents=[inputs["input_manifest_sha"]],
+    )

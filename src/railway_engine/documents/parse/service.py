@@ -65,8 +65,34 @@ class ParseService:
         # Canonical rows, succeeded result and children commit together, or none do.
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
+                from railway_engine.documents.publication.lineage import parse_inputs
+
+                body = parse_inputs(
+                    draft,
+                    images,
+                    self.reading_context,
+                    settings={"policy": self.policy, "hints": hints},
+                    code_path=__file__,
+                )
+                with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+                    parent = cur.execute(
+                        "SELECT generation_manifest_sha FROM doc.document WHERE edition_id=%s AND artifact_sha=%s",
+                        (
+                            self.reading_context["edition_id"],
+                            payload["artifact_sha256"],
+                        ),
+                    ).fetchone()
                 result = self.publisher(connection).publish_document(
-                    draft, images, normalized, self.reading_context
+                    draft,
+                    images,
+                    normalized,
+                    self.reading_context,
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["passages", "tables"],
+                        pages=payload["pages"],
+                        expected_manifest_sha=parent[0] if parent else None,
+                    ),
                 )
             continuations = []
             if result["status"] == "text_ready":
@@ -283,7 +309,8 @@ def configured_service(ctx, payload):
             parser,
             lambda sha: image_service.render_pages(sha, renderer_config()),
             lambda draft: normalizer.normalize_tables(
-                draft, {
+                draft,
+                {
                     "publisher_family": config["publisher_family"],
                     "locale": payload["language_hint"] or "und",
                     "symbol_policy_version": "1",
