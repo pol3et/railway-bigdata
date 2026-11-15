@@ -1,0 +1,61 @@
+.vw-root,.vw-view,.vw-controls,.vw-state {font-family:var(--font-ui,system-ui,sans-serif);color:var(--ink,#0b0b0b);font-size:13px;line-height:1.45;min-width:0;box-sizing:border-box}
+.vw-view {width:100%;min-width:0;background:var(--surface,#fcfcfb)}
+.vw-view p {margin:0}
+.vw-eyebrow,.vw-unit,.vw-provenance {color:var(--ink-2,#52514e);font-size:12px}
+.vw-key {padding:12px 4px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.vw-key-value {font-size:clamp(26px,4vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+.vw-key-missing {font-size:22px;font-weight:500;letter-spacing:-.015em}
+.vw-value {display:inline-block;vertical-align:baseline;font-variant-numeric:tabular-nums}
+.vw-symbol {font-size:10px;margin-left:3px;font-weight:500;letter-spacing:0}
+.vw-filled .vw-value-text {font-style:italic}
+.vw-partial {background:color-mix(in srgb,var(--missing,#c3c2b7) 20%,transparent);padding:2px 4px;border-radius:3px}
+.vw-coverage {display:block;font-size:11px;color:var(--ink-2,#52514e);font-weight:400;letter-spacing:0;line-height:1.5}
+.vw-badge {display:inline-block;border:1px solid var(--hairline,rgba(11,11,11,.1));padding:1px 5px;border-radius:4px;margin-left:5px;font-size:10px;letter-spacing:0;font-weight:400}
+.vw-source {border:0;background:transparent;color:var(--accent,#2a5bd7);padding:4px 0;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.vw-numeric .vw-source {display:block}
+.vw-source span {font-size:13px}
+.vw-source:hover {text-decoration:underline}
+.vw-root :focus-visible,.vw-controls :focus-visible,.vw-view :focus-visible {outline:2px solid var(--accent,#2a5bd7);outline-offset:3px;border-radius:2px}
+.vw-table-scroll {overflow:auto;max-width:100%;max-height:360px}
+.vw-table {border-collapse:collapse;width:100%;font-size:12px;text-align:left}
+.vw-table th {font-size:11px;font-weight:500;color:var(--ink-2,#52514e);text-transform:none}
+.vw-table td,.vw-table th {padding:9px 10px;border-bottom:1px solid var(--hairline,rgba(11,11,11,.1));vertical-align:top;max-width:320px;min-width:48px;overflow-wrap:break-word}
+.vw-table th {white-space:nowrap}
+.vw-unit-heading {display:block;white-space:normal;font-weight:400;max-width:140px;font-size:10px}
+.vw-table th:first-child,.vw-table td:first-child {padding-left:2px}
+.vw-table th:last-child,.vw-table td:last-child {padding-right:2px}
+.vw-table thead th {position:sticky;top:0;background:var(--surface,#fcfcfb);z-index:1}
+.vw-table blockquote {margin:0;min-width:180px;line-height:1.55}
+.vw-note {font-size:11px;color:var(--ink-2,#52514e);padding:8px 0;line-height:1.5}
+.vw-comparison h3 {font-size:14px;font-weight:600;margin:0 0 10px}
+.vw-role-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.vw-role {border:1px solid var(--hairline,rgba(11,11,11,.1));border-radius:6px;padding:10px;min-width:0}
+.vw-role h4 {font-size:11px;font-weight:600;color:var(--ink-2,#52514e);margin:0 0 9px}
+.vw-role blockquote {margin:0;font-size:13px;line-height:1.55}
+.vw-role .vw-provenance {font-size:10px;margin-top:12px;overflow-wrap:anywhere}
+.vw-role time {white-space:nowrap}
+.vw-chart {max-width:100%;overflow:hidden}
+.vw-chart svg {display:block;max-width:100%}
+.vw-selected-mark {filter:drop-shadow(0 0 2px var(--accent,#2a5bd7))}
+.vw-data {border-top:1px solid var(--hairline,rgba(11,11,11,.1));margin-top:8px}
+.vw-data summary {font-size:11px;color:var(--ink-2,#52514e);cursor:pointer;padding:8px 0}
+.vw-gap-notes {margin:6px 0;padding:0;list-style:none;max-height:100px;overflow:auto;font-size:11px;line-height:1.5}
+.vw-gap-note {display:flex;gap:8px;align-items:baseline;margin:5px 0}
+.vw-gap-note strong {font-weight:500}
+.vw-gap-swatch {display:inline-block;flex:none;width:16px;height:10px;margin-right:6px;background:var(--missing,#c3c2b7);border-radius:1px}
+.vw-not_observed .vw-gap-swatch {background:repeating-linear-gradient(135deg,transparent 0 2px,var(--missing,#c3c2b7) 2px 4px)}
+.vw-suppressed .vw-gap-swatch {background:radial-gradient(var(--ink-2,#52514e) .7px,transparent .8px) 0 0/4px 4px}
+.vw-source_failed .vw-gap-swatch {border:1px solid var(--critical,#d03b3b)}
+.vw-incomplete_period .vw-gap-swatch {background:repeating-linear-gradient(90deg,var(--missing,#c3c2b7) 0 3px,transparent 3px 5px)}
+.vw-not_applicable .vw-gap-swatch,.vw-outside_span .vw-gap-swatch {background:transparent}
+.vw-state {padding:24px 12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.vw-state>span {font-size:24px;color:var(--ink-3,#898781)}
+.vw-state strong {font-size:14px;font-weight:500}
+.vw-state p {margin:0;font-size:12px;color:var(--ink-2,#52514e);max-width:40ch}
+.vw-error>span {color:var(--critical,#d03b3b)}
+.vw-controls {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0;font-size:11px}
+.vw-controls label {display:flex;align-items:center;gap:6px;color:var(--ink-2,#52514e)}
+.vw-controls select,.vw-controls button {font:inherit;border:1px solid var(--hairline,rgba(11,11,11,.1));border-radius:5px;padding:5px 7px;background:var(--surface,#fcfcfb);color:var(--ink,#0b0b0b);max-width:180px}
+.vw-controls [role=alert] {color:var(--critical,#d03b3b);flex-basis:100%}
+.vw-controls [disabled] {opacity:.6}
+@media (prefers-reduced-motion:reduce) {.vw-root *,.vw-controls * {animation:none!important;transition:none!important}}
