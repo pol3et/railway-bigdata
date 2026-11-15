@@ -1,6 +1,7 @@
 """Enrich an immutable source reading into a new E/T publication under J's fence."""
 
 import hashlib
+from . import quality
 import json
 import os
 from collections import Counter
@@ -293,7 +294,7 @@ class TablesService:
             ],
         }
         identity = hashlib.sha256(
-            canonical_json({"payload": payload, "config": self.config})
+            canonical_json({"payload": payload, "config": self.config, "numeric_policy": quality.policy_digest()})
         ).hexdigest()
         context = {
             "edition_id": str(source["edition_id"]),
