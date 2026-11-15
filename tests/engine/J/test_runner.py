@@ -701,3 +701,20 @@ def test_persisted_job_times_use_database_clock(harness, monkeypatch, operation)
         retry_id = runner.fail(current, 'parse_error', retry_after=0)
         retry = runner.claim('retry-worker', lanes=['cpu'], queue_keys=['cpu'])
         assert retry is not None and retry.run['id'] == retry_id
+
+
+def test_course_call_quota_still_holds_and_prevents_release(harness):
+    harness.gateway.profile.name = 'course'
+    limit = harness.gateway.settings.role('judge')['calls_per_day']
+    harness.execute("""INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,
+        request_id,params,result) SELECT %s,'model_attempt_started','model_call',uuidv7()::text,
+        uuidv7(),'{"role":"judge","profile":"course","admitted":true}'::jsonb,'{}'
+        FROM generate_series(1,%s)""", (harness.context.workspace_id,limit))
+    harness.processor('quota.test@1', lane='model', queue_key='batch.judge',
+                      cost_class='model', model_role_label='judge')
+    run = harness.submit('course-quota', processor_key='quota.test@1', cost_estimate_micro_usd=50)
+    runner = harness.runner(budget=harness.gateway.room_left)
+    assert harness.gateway.room_left('judge') == {'money_left':None,'calls_left_today':0,'state':'normal'}
+    assert runner.claim('profile-worker', lanes=['model'], queue_keys=['batch.judge']) is None
+    assert harness.row(run)['status'] == 'held'
+    assert runner.release_held() == 0
