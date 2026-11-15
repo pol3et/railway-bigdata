@@ -65,7 +65,7 @@ def host_url(url,port):
 def provision(env):
     with psycopg.connect(env['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:
         roles={'lane_api':['app_rw','rail_result_reader','rail_agent_writer'], 'lane_agent':['rail_agent_writer','rail_result_reader'],
-          'lane_evidence':['rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_result_reader','rail_result_writer','rail_step_runner'],
+          'lane_evidence':['rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_document_reader','rail_result_reader','rail_result_writer','rail_step_runner'],
           'lane_workspace':['rail_widget_writer','rail_result_reader','rail_step_runner']}
         for name,members in roles.items():
             if not db.execute('SELECT 1 FROM pg_roles WHERE rolname=%s',(name,)).fetchone():
