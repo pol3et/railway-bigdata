@@ -13,6 +13,19 @@ PACKET = Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design')
 ATTEMPT = PACKET / 'lanes/b-task/a2-impl'
 
 
+def live_gateway_limits(limits):
+    """Supply this lane's authorized cap through G's existing host interface.
+
+    The generic environment helper gives unknown scope names a $0.02 run cap,
+    below the qualified worst-case input reservation. Only this test runner
+    supplies the explicitly authorized $0.10 (or remaining smaller) run cap.
+    SQL still enforces both cumulative scope and per-run limits.
+    """
+    if limits.get('budget_scope') != 'b-task-live' or not 1 <= limits.get('scope_cap_micro_usd', 0) <= 100000:
+        raise ValueError('Live runner requires the authorized b-task-live budget')
+    return limits | dict(run_cap_micro_usd=limits['scope_cap_micro_usd'])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--case', choices=['exact','scope-attack','partial-replay','live'], required=True)

@@ -103,7 +103,14 @@ def live_budget():
 
 def run(case):
     live = case == 'live'
-    if not live:
+    if live:
+        from tests.engine.BT.smoke import live_gateway_limits
+        class LiveGateway(Gateway):
+            def __init__(self,*a,**kw):
+                kw['budget_limits']=live_gateway_limits(kw['budget_limits'])
+                super().__init__(*a,**kw)
+        ports.Gateway=LiveGateway
+    else:
         base.scripted_qualification()
         class ScriptedGateway(Gateway):
             def __init__(self,*a,**kw):

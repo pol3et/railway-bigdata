@@ -121,3 +121,12 @@ def test_concurrent_scopes_remain_independent(db, ctx):
         assert result["events"][-1]["data"]["status"] == "completed"
         answer=next(e["data"] for e in result["events"] if e["type"] == "data-answer")
         assert {c["id"].removeprefix("change-") for c in answer["claims"]} == geos
+
+
+def test_live_runner_uses_explicit_authorized_run_budget():
+    from .smoke import live_gateway_limits
+    limits=dict(budget_scope="b-task-live",scope_cap_micro_usd=100000,run_cap_micro_usd=20000)
+    assert live_gateway_limits(limits)==limits | dict(run_cap_micro_usd=100000)
+    assert limits["run_cap_micro_usd"]==20000
+    with pytest.raises(ValueError): live_gateway_limits(limits | dict(scope_cap_micro_usd=100001))
+    with pytest.raises(ValueError): live_gateway_limits(limits | dict(budget_scope="another-lane"))
