@@ -63,7 +63,7 @@ def test_old_marked_database_dry_run_then_drop_and_repeat(admin):
         assert mod.reap_one(admin, name, older_than_hours=1, dry_run=False)['action'] == 'absent'
 
 
-@pytest.mark.parametrize('case', ['unmarked', 'malformed', 'future', 'young', 'oversized', 'version', 'uuid', 'timestamp'])
+@pytest.mark.parametrize('case', ['unmarked', 'malformed', 'future', 'young', 'oversized', 'version', 'uuid', 'timestamp', 'uuid_type'])
 def test_unprovable_or_recent_age_is_retained(admin, case):
     mod = databases()
     with fixture_db(admin, None) as name:
@@ -80,6 +80,8 @@ def test_unprovable_or_recent_age_is_retained(admin, case):
             value = marker(name, hours=.1)
         elif case == 'version':
             value['schema'] = 'rail-test-db/99'
+        elif case == 'uuid_type':
+            value['run_id'] = 42
         elif case == 'uuid':
             value['run_id'] = str(uuid4())
         else:
@@ -192,3 +194,20 @@ def test_foreign_endpoint_refuses(monkeypatch):
     monkeypatch.setenv('RAIL_TEST_DATABASE_URL', 'postgresql://postgres@127.0.0.1:55458/postgres')
     with pytest.raises(ValueError, match='shared'):
         mod.reap(older_than_hours=1, dry_run=True, database=None)
+
+
+def test_helper_records_server_time_in_utc(admin, monkeypatch):
+    from psycopg.conninfo import conninfo_to_dict
+    connect = psycopg.connect
+    def local_timezone(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.execute("SET TIME ZONE 'Asia/Yerevan'")
+        return connection
+    monkeypatch.setattr(test_support.psycopg, 'connect', local_timezone)
+    monkeypatch.setattr(test_support, 'migrate', lambda *a, **kw: None)
+    with test_support.migrated_test_database({'DA'}, os.environ['RAIL_TEST_DATABASE_URL']) as url:
+        name = conninfo_to_dict(url)['dbname']
+        raw = admin.execute("SELECT shobj_description(oid,'pg_database') FROM pg_database WHERE datname=%s", (name,)).fetchone()[0]
+        created = json.loads(raw)['created_at']
+        assert created.endswith('+00:00')
+    assert not exists(admin, name)

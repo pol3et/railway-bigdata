@@ -161,3 +161,9 @@ def test_script_refusal_uses_exit_two_without_credentials():
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 2
     assert json.loads(result.stdout)['action'] == 'refused'
+
+
+@pytest.mark.parametrize('port', [0, -1, 'not-a-port'])
+def test_invalid_shared_port_refuses_instead_of_defaulting(port):
+    with pytest.raises(ValueError):
+        environment().shared_target('rail-shared', port)

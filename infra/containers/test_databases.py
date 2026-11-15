@@ -68,7 +68,7 @@ def age_reason(name, record, older_than_hours):
         value = json.loads(record['marker'])
         if not isinstance(value, dict) or value.get('schema') != 'rail-test-db/1':
             return 'unsupported or missing marker'
-        if UUID(value['run_id']).hex != name[10:]:
+        if not isinstance(value.get('run_id'), str) or UUID(value['run_id']).hex != name[10:]:
             return 'run identity does not match'
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', value['lane']):
             return 'invalid lane marker'

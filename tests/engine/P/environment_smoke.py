@@ -27,14 +27,20 @@ def save(output, name, value):
 
 
 def public_inventory(project):
-    return {'containers': env.docker('ps', '-a', '--filter', 'label=com.docker.compose.project=' + project,
-                                      '--format', '{{.ID}} {{.Names}} {{.Status}}').splitlines(),
+    result = {'containers': env.docker('ps', '-a', '--filter', 'label=com.docker.compose.project=' + project,
+                                      '--format', '{{.ID}} {{.Names}} {{.State}}').splitlines(),
             'volumes': env.docker('volume', 'ls', '--filter', 'label=com.docker.compose.project=' + project,
                                  '--format', '{{.Name}}').splitlines(),
             'networks': env.docker('network', 'ls', '--filter', 'label=com.docker.compose.project=' + project,
                                   '--format', '{{.ID}} {{.Name}} {{.Labels}}').splitlines(),
             'images': env.docker('image', 'ls', '--filter', 'label=io.railway.lane=' + project,
                                 '--format', '{{.Repository}}:{{.Tag}} {{.ID}}').splitlines()}
+    for key in result:
+        result[key].sort()
+    result['networks'] = sorted(' '.join(line.split(' ', 2)[:2]) + ' ' +
+                                ','.join(sorted(line.split(' ', 2)[2].split(',')))
+                                for line in result['networks'])
+    return result
 
 
 def capture_cleanup(project, dry_run, output, filename):
@@ -80,7 +86,9 @@ def cleanup_case(project, output):
         before = public_inventory(project)
         save(output, 'cleanup-before.json', before)
         dry = capture_cleanup(project, True, output, 'cleanup-dry-run.txt')
-        assert public_inventory(project) == before
+        after_dry = public_inventory(project)
+        save(output, 'cleanup-after-dry.json', after_dry)
+        assert after_dry == before
         assert any(r['action'] == 'refused' and r['kind'] == 'volume' for r in dry)
         env.docker('container', 'rm', foreign)
         foreign = None
@@ -241,7 +249,9 @@ def system_case(project, output):
         expected = {entry['id'] for entry in refs.values()}
         actual = {c['image'] for c in services}
         assert expected <= actual
-        assert all(c['status'] == 'running' and c['health'] == 'healthy' for c in services)
+        applications = [c for c in services if c['labels'].get('com.docker.compose.service') not in {'migrate', 'extension-probe'}]
+        assert len(applications) == 16
+        assert all(c['status'] == 'running' and c['health'] == 'healthy' for c in applications)
         results.append({'case': 'full-stack-images', 'passed': True})
         # Stop/start the lane database without deleting volumes; verify it survives.
         command = env.compose(project, 'system')
@@ -250,6 +260,9 @@ def system_case(project, output):
         lane_cleanup.cleanup(project, dry_run=False)
     except (env.OperationError, env.Refused, AssertionError):
         results.append({'case': 'full-stack-images', 'passed': False, 'reason': 'image build, startup or identity check failed; see system-dev.txt/build evidence'})
+    finally:
+        if env.project_containers(project):
+            lane_cleanup.cleanup(project, dry_run=False)
     # Infrastructure cases remain useful even when another owner's runtime is unavailable.
     results.append(cleanup_case(project, output))
     save(output, 'system.json', results)

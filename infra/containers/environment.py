@@ -107,8 +107,11 @@ def project_containers(project):
 
 
 def shared_target(project=None, port=None):
-    project = project or os.environ.get('RAIL_SHARED_PROJECT', 'rail-shared')
-    port = int(port or os.environ.get('RAIL_SHARED_PORT', '55430'))
+    project = os.environ.get('RAIL_SHARED_PROJECT', 'rail-shared') if project is None else project
+    try:
+        port = int(os.environ.get('RAIL_SHARED_PORT', '55430') if port is None else port)
+    except (TypeError, ValueError):
+        raise Refused('invalid shared port') from None
     if (project, port) not in {('rail-shared', 55430), ('rail-shared-benv', 55461)}:
         raise Refused('shared project and port must be an approved pair')
     return project, port

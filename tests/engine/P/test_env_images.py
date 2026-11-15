@@ -212,3 +212,15 @@ def test_repository_allowlist_excludes_metadata_and_retired_source(inputs):
         selected = {p.relative_to(root).as_posix() for p in images().copy_inputs(root, kind)}
         assert not any('egg-info' in p or 'railway_lakehouse' in p for p in selected)
         assert 'src/railway_engine/example.py' in selected
+
+
+def test_input_change_during_build_never_publishes_manifest(image_store, monkeypatch):
+    mod, root, _, fake = image_store
+    build = fake.build
+    def changing(*args, **kwargs):
+        build(*args, **kwargs)
+        (root / 'web/app/page.tsx').write_text('changed during build')
+    monkeypatch.setattr(mod, 'build_image', changing)
+    with pytest.raises(ValueError, match='changed'):
+        mod.build_manifest(root, shared=True, lane=None, revision='HEAD', output=root / 'manifest.json')
+    assert not (root / 'manifest.json').exists()

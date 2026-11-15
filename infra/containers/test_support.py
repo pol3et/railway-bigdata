@@ -1,5 +1,6 @@
 """Disposable database support; migrations use P's runner and C's manifest."""
 from contextlib import contextmanager
+from datetime import timezone
 import json
 import os
 from uuid import uuid4
@@ -31,7 +32,7 @@ def migrated_test_database(owners, default_url):
                 if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', lane):
                     lane = 'unassigned'
                 marker = {'schema': 'rail-test-db/1', 'run_id': str(run_id),
-                          'created_at': now.isoformat(), 'lane': lane}
+                          'created_at': now.astimezone(timezone.utc).isoformat(), 'lane': lane}
                 admin.execute(sql.SQL('COMMENT ON DATABASE {} IS {}').format(sql.Identifier(name), sql.Literal(json.dumps(marker))))
                 record = database_record(admin, name)
                 with advisory(admin, 'rail-env:bootstrap', wait=True):
