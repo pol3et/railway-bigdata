@@ -137,12 +137,28 @@ def test_model_call_cross_refs(db, graph):
     g = graph
     values = dict(workspace_id=g["ws"], agent_run_id=g["run"], tool_call_id=g["call"],
                   role_label="analyst", model_profile="synthetic", provider="synthetic", model_id="synthetic",
-                  prompt_version="test", input_digest="a" * 64, status="ok")
+                  prompt_version="test", role_setting_version="test", input_digest="a" * 64, status="ok")
     insert(db, "ops.model_call", **values)
     for changes in (dict(workspace_id=g["other"]), dict(agent_run_id=uuid4()),
-                    dict(tool_call_id=uuid4()), dict(reading_id=uuid4())):
+                    dict(tool_call_id=uuid4())):
         with rejected(db):
             insert(db, "ops.model_call", **dict(values, **changes))
+    # Reading references belong to job calls, not interactive agent calls (PD-F).
+    processor = insert(db, "ops.processor", returning="processor_key", processor_key="test.dc@1",
+                       owner_role="data_owner", lane="cpu", queue_key="dc_test", priority_class="admin",
+                       max_attempts=1, backoff=Jsonb({}), timeout_s=60, heartbeat_s=10,
+                       idempotency_template="test:{id}", payload_schema=Jsonb({}), result_schema=Jsonb({}),
+                       cost_class="none", concurrency_cap=1, network="none", event_fields=Jsonb({}),
+                       handler="synthetic:handler", test_ref="db/tests/DC")
+    job_run = insert(db, "ops.run", workspace_id=g["ws"], processor_key=processor,
+                     trigger="manual", requested_by_kind="system", lane="cpu", queue_key="dc_test",
+                     priority=80, idempotency_key=uuid4().hex, payload=Jsonb({}), max_attempts=1)
+    reading = insert(db, "core.reading", processor_key=processor, processor_version="1",
+                     config_digest="c" * 64, role="inference", run_id=job_run, status="running", reason="initial")
+    job_values = dict(values, agent_run_id=None, tool_call_id=None, run_id=job_run, reading_id=reading)
+    insert(db, "ops.model_call", **job_values)
+    with rejected(db):
+        insert(db, "ops.model_call", **dict(job_values, reading_id=uuid4()))
 
 
 def test_message_request_id_duplicate(db, graph):
