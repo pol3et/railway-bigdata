@@ -29,6 +29,21 @@ def test_hash_parity(database_url):
     with psycopg.connect(database_url) as db:
         assert db.execute("SELECT review.digest(%s)", (Jsonb(value),)).fetchone()[0] == digest(value)
 
+def test_statistics_snapshot_uses_observation_memberships(database_url):
+    import importlib.util,json
+    root=Path(__file__).resolve().parents[3]
+    spec=importlib.util.spec_from_file_location('eh_time_fixture',root/'db/tests/T/conftest.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    with psycopg.connect(database_url) as db:
+        fixture=module.Factory(db)
+        edition,evidence,_=fixture.edition()
+        fixture.publish(fixture.reading(edition),observations=[fixture.obs(evidence,'100.0000000000000001')])
+        rid=str(db.execute('SELECT record_id FROM stats.observations_at(%s)',([fixture.series],)).fetchone()[0])
+        corpus=db.execute('SELECT eval.snapshot(%s::uuid[])',([rid],)).fetchone()[0]
+        assert len(corpus['entries'])==1
+        assert json.loads(corpus['entries'][0]['content'])['value_num']=='100.0000000000000001'
+        db.rollback()
+
 def issue(db, *, set_role="development", case_id=None, group_id=None):
     import importlib.util
     root=Path(__file__).resolve().parents[3]
@@ -116,3 +131,25 @@ def test_concurrent_divergent_returns(database_url):
         except psycopg.Error: return "rejected"
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(submit,[doc,other]))==["accepted","rejected"]
+
+def test_legacy_registration_cannot_bypass_truth_intake(database_url):
+    with psycopg.connect(database_url) as db:
+        _,doc,actor,workspace=issue(db)
+        owner=str(db.execute("SELECT id FROM app.user_account WHERE platform_role='admin'").fetchone()[0])
+        with pytest.raises(psycopg.Error,match='v2'):
+            with db.transaction():
+                db.execute('SET LOCAL ROLE review_writer')
+                db.execute('SELECT review.register_case(%s,%s,NULL)',(Jsonb(doc['truths'][0]['truth']),owner))
+        db.rollback()
+
+def test_changed_group_cannot_cross_sets(database_url):
+    from railway_engine.evaluation.checkpoint.corpus import export_bundle
+    with psycopg.connect(database_url) as db:
+        bundle,doc,actor,workspace=issue(db)
+        draft=deepcopy(bundle['review_bundle']['items'][0]['payload']['data'])
+        draft.update(case_id=uuid4().hex,group_id='renamed-to-hide-shared-evidence',pool='golden_core',set_role='promotion_check')
+        owner=str(db.execute("SELECT id FROM app.user_account WHERE platform_role='admin'").fetchone()[0])
+        with pytest.raises(psycopg.Error,match='group|evidence'):
+            with db.transaction():
+                export_bundle(db,selection=dict(cases=[draft],corpus=bundle['corpus'],start_state=bundle['start_state'],actor_id=owner,workspace_id=workspace),assignee=actor)
+        db.rollback()

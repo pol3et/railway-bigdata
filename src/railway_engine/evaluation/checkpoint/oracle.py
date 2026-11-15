@@ -40,9 +40,9 @@ def generate(corpus, *, seed=1):
     for e in corpus['entries']:
         row=json.loads(e['content'])
         if row.get('value_num') is not None:
-            grouped.setdefault(e['group_id'],[]).append((row,e))
+            grouped.setdefault((e['group_id'],row['series_id']),[]).append((row,e))
     proposals=[]
-    for group,rows in sorted(grouped.items()):
+    for (group,series),rows in sorted(grouped.items()):
         rows.sort(key=lambda x:x[0]['period_key'])
         for operation in ('lookup','difference','percent_change','index'):
             selected=rows[:1] if operation=='lookup' else rows[:2]
@@ -50,8 +50,8 @@ def generate(corpus, *, seed=1):
             values=[r['value_num'] for r,e in selected]
             try:value=calculate(operation,values)
             except ValueError:continue
-            proposals.append(dict(id=digest([group,operation,values]),origin='generated',oracle_revision=REVISION,
-                operation=operation,group_id=group,record_ids=[e['record_id'] for r,e in selected],
+            proposals.append(dict(id=digest([group,series,operation,values]),origin='generated',oracle_revision=REVISION,
+                operation=operation,group_id=group,series_id=series,record_ids=[e['record_id'] for r,e in selected],
                 corpus_sha256=digest(corpus),input_values=values,value=value,human_confirmed=False))
     rng=random.Random(seed); sample=[]
     for operation in ('lookup','difference','percent_change','index'):

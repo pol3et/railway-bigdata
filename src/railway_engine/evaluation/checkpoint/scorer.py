@@ -1,6 +1,7 @@
 """Counts against independent truth, with missing runs and pending judgments retained."""
 from datetime import date
 from fractions import Fraction
+import re
 from .contracts import validate, CATEGORIES
 
 METRICS=('schema_valid','correctness','justified_refusal','citation_resolution','citation_completeness',
@@ -46,8 +47,26 @@ def score_case(truth, outcome, *, resolver, judgments):
         try:cells.append(resolver.value(ref))
         except (LookupError,ValueError,TypeError,AttributeError):cells.append(None)
     numeric=[any(matches(target,cell) for cell in cells) for target in truth['targets']]
+    # The printed sign/value must agree too; a correct handle cannot launder a
+    # corrupted displayed number. Years in bound periods are context, not values.
+    literals_ok=True
+    for claim in claims:
+        text=re.sub(r'\{[vq][1-9][0-9]*\}', '', claim['text'])
+        claim_cells=[]
+        for ref in claim['value_refs']:
+            try:claim_cells.append(resolver.value(ref))
+            except (LookupError,ValueError,TypeError,AttributeError):pass
+        allowed=set()
+        for cell in claim_cells:
+            if not cell:continue
+            if cell.get('kind')=='decimal':
+                try:allowed.add(Fraction(cell['value']))
+                except (ValueError,KeyError,ZeroDivisionError):pass
+            for year in re.findall(r'\b\d{4}\b',cell.get('period','')):allowed.add(Fraction(year))
+        for token in re.findall(r'(?<![\w])-?\d+(?:\.\d+)?',text):
+            if claim['value_refs'] and Fraction(token) not in allowed:literals_ok=False
     semantic=judgments.get('semantic') if truth['semantic_rubric'] else True
-    correctness=combine([usable and answer.get('status')=='completed',*numeric,semantic])
+    correctness=combine([usable and answer.get('status')=='completed',*numeric,literals_ok,semantic])
     citations=[]
     for ident in dict.fromkeys(i for c in claims for i in c['evidence_ids']):
         try:citations.append(resolver.evidence(ident))

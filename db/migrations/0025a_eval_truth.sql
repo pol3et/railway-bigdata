@@ -65,6 +65,7 @@ BEGIN
  FOR entry IN SELECT value FROM jsonb_array_elements(b->'items') LOOP
   d:=entry#>'{payload,data}';
   IF NOT eval.matches(d,eval.contract_schema('golden-draft')) OR d->>'corpus_sha256'<>review.digest(document->'corpus') OR d->>'start_state_sha256'<>review.digest(document->'start_state') THEN RAISE EXCEPTION 'invalid draft or frozen manifests'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(document->'evidence') e WHERE e->>'group_id'=d->>'group_id') THEN RAISE EXCEPTION 'draft evidence group is absent'; END IF;
   IF NOT EXISTS(SELECT 1 FROM raw.artifact WHERE sha256=d->>'corpus_sha256') OR NOT EXISTS(SELECT 1 FROM raw.artifact WHERE sha256=d->>'start_state_sha256') THEN RAISE EXCEPTION 'register frozen manifests through Storage first'; END IF;
   IF (d->>'set_role'='development') IS DISTINCT FROM (d->>'pool'='dev') THEN RAISE EXCEPTION 'set/pool mismatch'; END IF;
   FOR prior IN
@@ -105,8 +106,8 @@ BEGIN
   SELECT x INTO entry FROM jsonb_array_elements(bundle#>'{review_bundle,items}') x WHERE x->>'item_id'=truth_row->>'item_id';
   d:=entry#>'{payload,data}';
   IF d IS NULL OR (t-ARRAY['schema_version','targets','required_evidence','acceptable_evidence','expected_effects','answerable','refusal_rubric','semantic_rubric','human_confirmed','confirmed_by','confirmed_at']) IS DISTINCT FROM (d-ARRAY['schema_version','targets','required_evidence','acceptable_evidence','expected_effects','answerable','refusal_rubric','semantic_rubric','human_confirmed','confirmed_by','confirmed_at']) THEN RAISE EXCEPTION 'immutable draft fields changed'; END IF;
-  IF EXISTS(SELECT 1 FROM jsonb_array_elements(t->'required_evidence') e WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(bundle->'evidence') be WHERE be->>'evidence_id'=e->>'evidence_id' AND be->'record_id'=e->'record_id' AND be->'passage_id'=e->'passage_id' AND be->>'locator'=e->>'locator'))
-   OR EXISTS(SELECT 1 FROM jsonb_array_elements(t->'acceptable_evidence') g CROSS JOIN LATERAL jsonb_array_elements(g) e WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(bundle->'evidence') be WHERE be->>'evidence_id'=e->>'evidence_id' AND be->'record_id'=e->'record_id' AND be->'passage_id'=e->'passage_id' AND be->>'locator'=e->>'locator')) THEN RAISE EXCEPTION 'truth evidence outside frozen bundle'; END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(t->'required_evidence') e WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(bundle->'evidence') be WHERE be->>'evidence_id'=e->>'evidence_id' AND be->'record_id'=e->'record_id' AND be->'passage_id'=e->'passage_id' AND be->>'locator'=e->>'locator' AND be->>'group_id'=t->>'group_id'))
+   OR EXISTS(SELECT 1 FROM jsonb_array_elements(t->'acceptable_evidence') g CROSS JOIN LATERAL jsonb_array_elements(g) e WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(bundle->'evidence') be WHERE be->>'evidence_id'=e->>'evidence_id' AND be->'record_id'=e->'record_id' AND be->'passage_id'=e->'passage_id' AND be->>'locator'=e->>'locator' AND be->>'group_id'=t->>'group_id')) THEN RAISE EXCEPTION 'truth evidence outside frozen bundle'; END IF;
  END LOOP;
  report:=review.intake(labels,actor,workspace);
  IF (report->>'rejected')::integer<>0 OR (report->>'conflicting')::integer<>0 THEN RAISE EXCEPTION 'atomic intake rejected: %',report; END IF;
@@ -163,8 +164,6 @@ GRANT USAGE ON SCHEMA eval TO review_writer;
 GRANT EXECUTE ON FUNCTION eval.register_bundle(jsonb,uuid,uuid),eval.import_truth(jsonb,uuid,uuid) TO review_writer;
 GRANT EXECUTE ON FUNCTION eval.log_exposure(text,integer,text,text,jsonb) TO rail_eval_runner;
 REVOKE INSERT ON eval.case_exposure FROM rail_eval_runner;
-GRANT SELECT ON raw.artifact TO rail_catalog_reader;
-GRANT EXECUTE ON FUNCTION raw.storage_lock(text),raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) TO rail_catalog_reader;
 RESET ROLE;
 
 SET ROLE data_owner;
@@ -173,16 +172,20 @@ CREATE FUNCTION eval.snapshot(ids uuid[]) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  WITH rec AS (
  SELECT r.id AS record_id,NULL::uuid AS passage_id,r.reading_id,r.evidence_id,
-  CASE WHEN o.record_id IS NOT NULL THEN 'series:'||o.series_id::text ELSE 'reading:'||r.reading_id::text END AS group_id,
-  CASE WHEN o.record_id IS NOT NULL THEN (to_jsonb(o)-'value_num')||jsonb_build_object('value_num',o.value_num::text,'series',to_jsonb(s))
-       WHEN m.id IS NOT NULL THEN (to_jsonb(m)-'amount')||jsonb_build_object('amount',m.amount::text)
+  'reading:'||r.reading_id::text AS group_id,
+  CASE WHEN m.id IS NOT NULL THEN (to_jsonb(m)-'amount')||jsonb_build_object('amount',m.amount::text)
        ELSE to_jsonb(r) END AS content,
-  coalesce(o.cell_flags,'{}'::text[]) AS flags
+  '{}'::text[] AS flags
  FROM core.records_at(statement_timestamp(),statement_timestamp()) r
- LEFT JOIN stats.observations_at(NULL,statement_timestamp(),statement_timestamp()) o ON o.record_id=r.id
- LEFT JOIN stats.series s ON s.id=o.series_id
  LEFT JOIN fact.money_flow m ON m.id=r.id
  WHERE r.id=ANY(ids)
+ UNION ALL
+ SELECT o.record_id,NULL::uuid,o.reading_id,o.evidence_id,
+  'statistics-country:'||coalesce(s.dimensions->>'geo',o.series_id::text),
+  (to_jsonb(o)-'value_num')||jsonb_build_object('value_num',o.value_num::text,'series',to_jsonb(s)),
+  coalesce(o.cell_flags,'{}'::text[])
+ FROM stats.observations_at(NULL,statement_timestamp(),statement_timestamp()) o
+ JOIN stats.series s ON s.id=o.series_id WHERE o.record_id=ANY(ids)
  UNION ALL
  SELECT NULL::uuid,p.id,p.reading_id,p.evidence_id,'document:'||p.document_id::text,to_jsonb(p),p.flags
  FROM doc.passage p WHERE p.id=ANY(ids) AND p.reading_id IN (SELECT id FROM core.readings_at(statement_timestamp()))
@@ -203,4 +206,28 @@ GRANT USAGE ON SCHEMA eval,raw TO rail_record_reader;
 GRANT EXECUTE ON FUNCTION eval.snapshot(uuid[]) TO rail_record_reader;
 GRANT SELECT ON raw.artifact TO rail_record_reader;
 GRANT EXECUTE ON FUNCTION raw.storage_lock(text),raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) TO rail_record_reader;
+RESET ROLE;
+
+SET ROLE data_owner;
+CREATE FUNCTION eval.run_audit(c jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+ PERFORM serve._context(c);
+ RETURN jsonb_build_object('attempts',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'usage_known',usage_known,'status',status) ORDER BY id) FROM ops.model_call WHERE workspace_id=(c->>'workspace_id')::uuid AND agent_run_id=(c->>'agent_run_id')::uuid),'[]'),
+ 'widgets',coalesce((SELECT jsonb_agg(jsonb_build_object('widget_id',widget_id,'version',version,'spec',spec) ORDER BY created_at,widget_id,version) FROM serve.widget_version WHERE workspace_id=(c->>'workspace_id')::uuid AND agent_run_id=(c->>'agent_run_id')::uuid),'[]'));
+END $$;
+REVOKE ALL ON FUNCTION eval.run_audit(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION eval.run_audit(jsonb) TO rail_eval_runner;
+RESET ROLE;
+
+SET ROLE data_owner;
+ALTER FUNCTION review.register_case(jsonb,uuid,uuid) RENAME TO register_legacy_case;
+REVOKE ALL ON FUNCTION review.register_legacy_case(jsonb,uuid,uuid) FROM review_writer;
+CREATE FUNCTION review.register_case(p jsonb,actor uuid,verdict uuid DEFAULT NULL) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+ IF p ? 'schema_version' THEN RAISE EXCEPTION 'v2 truth requires eval.import_truth'; END IF;
+ RETURN review.register_legacy_case(p,actor,verdict);
+END $$;
+REVOKE ALL ON FUNCTION review.register_case(jsonb,uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION review.register_case(jsonb,uuid,uuid) TO review_writer;
 RESET ROLE;
