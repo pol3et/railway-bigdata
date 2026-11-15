@@ -8,9 +8,12 @@ announcement. The host owns rerunning a task before workspace changes or offerin
 
 `ModelRunRef` uses the frozen tagged agent/job shape. The host supplies workspace,
 registered system source, role settings, profile identity/family and R's `Storage`.
-`room_left(role)` returns integer micro-dollar room, calls remaining today, state,
-and separate known spend and outstanding reservations. It is advisory; the SQL
-reservation performs the authoritative atomic check.
+`room_left(role)` returns only `money_left`, `calls_left_today`, and `state`.
+Money is integer micro-USD for hosted; null denotes no monetary cap for course.
+Hosted ledger state never stops course admission, but course call quotas still
+apply. Null is not zero usage: unknown rates still refuse at atomic reservation.
+Diagnostics (known spend and reservations) remain on the internal ledger port.
+This snapshot is advisory; SQL reservation performs the authoritative check.
 
 ## Database and admission
 

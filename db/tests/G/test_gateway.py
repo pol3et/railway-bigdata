@@ -53,7 +53,7 @@ def test_failure_attempt_recorded_without_silent_fallback(db, gateway):
     with pytest.raises(TimeoutError):
         obj.complete('eval.case',[],None,None,None,ref,'batch')
     assert db.execute('SELECT status,role_label,model_profile FROM ops.model_call').fetchone() == ('timeout','eval.case','hosted')
-    assert obj.room_left('eval.case')['reserved'] > 0
+    assert obj.ledger.room_left(obj.workspace_id, 'eval.case', obj.profile.name)['reserved'] > 0
 
 
 def test_provider_capacity_reserves_interactive_slot(db, gateway):
@@ -71,7 +71,7 @@ def test_out_of_set_tool_is_rejected_but_paid(db, gateway):
     with pytest.raises(ValueError, match='tool'):
         obj.complete('eval.case',[],None,None,None,ref,'batch')
     assert db.execute('SELECT status FROM ops.model_call').fetchone()[0] == 'rejected'
-    assert obj.room_left('eval.case')['known_spend'] == 13
+    assert obj.ledger.room_left(obj.workspace_id, 'eval.case', obj.profile.name)['known_spend'] == 13
 
 
 def test_unknown_input_bound_blocks_remote_call(db, gateway):
@@ -90,7 +90,7 @@ def test_returned_usage_survives_invalid_tool_json(db, gateway):
         'usage':{'prompt_tokens':10,'completion_tokens':1,'prompt_tokens_details':{'cached_tokens':0},'cache_write_tokens':0}})
     with pytest.raises(ValueError):
         obj.complete('eval.case',[],None,None,None,ref,'batch')
-    assert obj.room_left('eval.case')['known_spend'] == 13
+    assert obj.ledger.room_left(obj.workspace_id, 'eval.case', obj.profile.name)['known_spend'] == 13
 
 
 def test_bootstrap_qualification_does_not_infer_success(models=None):
@@ -159,3 +159,18 @@ def test_qualification_update_registers_exact_record(db, gateway):
     assert db.execute('SELECT artifact_class FROM raw.artifact WHERE sha256=%s',(sha,)).fetchone()[0] == 'model_response'
     with pytest.raises(ValueError,match='identity'):
         obj.install_qualification(dict(record,model_id='other-model'),ref)
+
+
+@pytest.mark.parametrize('profile', ['hosted', 'course'])
+def test_room_left_is_closed_and_profile_specific(gateway, profile):
+    import json
+    from jsonschema import Draft202012Validator
+    obj, _, _ = gateway
+    obj.profile.name = profile
+    room = obj.room_left('judge')
+    schema = json.loads((ROOT/'contracts/schema/model.schema.json').read_text())['$defs']['RoomLeft']
+    Draft202012Validator(schema).validate(room)
+    assert set(room) == {'money_left', 'calls_left_today', 'state'}
+    assert room['money_left'] == (5_000_000 if profile == 'hosted' else None)
+    assert room['calls_left_today'] > 0
+    assert room['state'] == 'normal'

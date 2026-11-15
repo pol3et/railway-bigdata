@@ -52,7 +52,9 @@ class Gateway:
         return sha
 
     def room_left(self, role):
-        return self.ledger.room_left(self.workspace_id,self.settings.role(role)['label'],self.profile.name)
+        room = self.ledger.room_left(self.workspace_id,self.settings.role(role)['label'],self.profile.name)
+        return {'money_left': room['money_left'], 'calls_left_today': room['calls_left_today'],
+                'state': room['state'] if self.profile.name == 'hosted' else 'normal'}
 
     def complete(self, role, messages, tools, output_schema, images, run_ref, priority,
                  *, prompt_version='1', tool_choice=None, max_output_tokens=None, reuse=True):
