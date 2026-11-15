@@ -232,3 +232,11 @@ def test_lower_configured_campaign_cap_is_enforced(db, request_factory):
         FROM ops.admin_action WHERE action='set_policy' ORDER BY at DESC LIMIT 1""")
     assert reserve(db,req)['admitted']
     assert reserve(db,dict(req,input_digest='9'*64))['reason'] == 'campaign_cap'
+
+
+def test_course_unknown_rate_is_not_treated_as_unbilled(db, request_factory):
+    request = request_factory()
+    request.update(profile='course', model_id='synthetic-unpriced')
+    result = db.execute('SELECT ops.reserve_model_call(%s)', (Jsonb(request),)).fetchone()[0]
+    assert result['admitted'] is False and result['reason'] == 'unknown_rate'
+    assert db.execute('SELECT count(*) FROM ops.spend_entry').fetchone()[0] == 0
