@@ -1,4 +1,5 @@
 """Real merged providers, real manifest runner, isolated PostgreSQL 18 database."""
+
 import sys
 from pathlib import Path
 
@@ -31,5 +32,6 @@ def connection(database_url):
 def calc(connection):
     # Import inside the fixture so a missing implementation is an explicit failure.
     import railway_engine.calculations as implementation
+
     assert hasattr(implementation, "Executor"), "lane V Executor is not implemented"
     return implementation.Executor(connection)
