@@ -72,6 +72,10 @@ def verify_assets(root):
     return sorted(models)
 
 
+class MissingMigration(ValueError):
+    """A reserved migration has not landed; startup must stop before Docker."""
+
+
 def migration_files(root, *, owners=None):
     root = Path(root)
     try:
@@ -91,12 +95,17 @@ def migration_files(root, *, owners=None):
             if not relative.startswith("db/migrations/"):
                 relative = f"db/migrations/{relative}"
             path = contained(root, relative)
-            if not path.is_relative_to(root / "db/migrations") or path.suffix != ".sql" or not path.is_file():
-                raise ValueError("missing or invalid migration file")
+            if not path.is_relative_to(root / "db/migrations") or path.suffix != ".sql":
+                raise ValueError("invalid migration file")
+            if not path.is_file():
+                raise MissingMigration(f"missing reserved migration: lane {entry.get('owner', 'unknown')} "
+                                       f"{relative}; full startup requires the complete manifest")
             if path in paths:
                 raise ValueError("duplicate migration file")
             paths.append(path)
         return paths
+    except MissingMigration:
+        raise
     except (OSError, KeyError, TypeError, ValueError) as exc:
         raise ValueError("migration manifest or listed migration unavailable/invalid; integrate C/DDL lanes") from exc
 

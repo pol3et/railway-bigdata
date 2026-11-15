@@ -382,3 +382,12 @@ def test_admin_saved_queries_are_enabled_in_default_stack():
     command = compose()['services']['admin']['command']
     assert '--queries-dir=/queries/queries' in command
     assert '--query-timeout=10' in command
+
+
+def test_missing_reserved_migration_names_owner_and_file(tmp_path):
+    folder = tmp_path / 'contracts'
+    folder.mkdir()
+    (folder / 'migrations.json').write_text(json.dumps({'migrations': [
+        {'file': '0021a_catalogue_reference.sql', 'owner': 'K'}]}))
+    with pytest.raises(ValueError, match=r'K.*0021a_catalogue_reference.sql'):
+        platform().migration_files(tmp_path)
