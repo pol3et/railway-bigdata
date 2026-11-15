@@ -46,6 +46,32 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
             (payload["reading_id"], payload["passage_ids"]),
         )
         passages = {str(p["id"]): p for p in cur.fetchall()}
+    from railway_engine.documents.publication.families import (
+        reading_generations,
+    )
+
+    def manifest_body(sha):
+        with db.cursor(row_factory=dict_row) as cur:
+            row = cur.execute(
+                "SELECT body FROM raw.manifest WHERE sha256=%s", (sha,)
+            ).fetchone()
+        if row is None:
+            raise ValueError("source_generation_mismatch")
+        return row["body"]
+
+    selected = manifest_body(source["generation_manifest_sha"])["families"]
+    deps = {k: selected[k] for k in ("passages", "tables")}
+    if "source_generations" in payload:
+        if payload["source_generations"] != deps:
+            raise ValueError("source_generation_mismatch")
+    else:
+        # Legacy jobs have no dependency identity: only a single selected reading is safe.
+        reading_generations(db, payload["reading_id"])
+    if not deps["passages"]:
+        raise ValueError("source_generation_mismatch")
+    generation = manifest_body(deps["passages"])
+    if not set(payload["passage_ids"]) <= {m["id"] for m in generation["members"]}:
+        raise ValueError("source_generation_mismatch")
     if set(passages) != set(payload["passage_ids"]):
         raise ValueError("passage_reading_mismatch")
     with storage.open(
@@ -82,7 +108,11 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
                 page_status=p["page_status"] or "accepted",
             )
         )
-    actual = digest(original)
+    actual = (
+        digest(dict(blocks=original, source_generations=payload["source_generations"]))
+        if "source_generations" in payload
+        else digest(original)
+    )
     if verify_digest and payload["input_digest"] != actual:
         raise ValueError("input_digest_mismatch")
     return {
@@ -118,6 +148,16 @@ def claim_payload(
         "model": model,
         "prompt_version": prompt_version,
         "input_digest": "0" * 64,
+    }
+    with db.cursor(row_factory=dict_row) as cur:
+        row = cur.execute(
+            "SELECT m.body FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+            (reading_id,),
+        ).fetchone()
+    if row is None:
+        raise ValueError("source_generation_mismatch")
+    payload["source_generations"] = {
+        k: row["body"]["families"][k] for k in ("passages", "tables")
     }
     payload["input_digest"] = load_inputs(
         db, storage, payload, actor_context=actor_context, verify_digest=False

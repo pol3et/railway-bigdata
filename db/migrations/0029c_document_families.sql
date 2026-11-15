@@ -40,7 +40,7 @@ BEGIN
  SELECT ds.source_id INTO src FROM core.edition e JOIN core.dataset ds ON ds.id=e.dataset_id WHERE e.id=d.edition_id;
  SELECT m.body INTO b FROM raw.manifest m JOIN raw.artifact a ON a.sha256=m.sha256
  WHERE m.sha256=sha AND m.kind='document_generation' AND a.source_id=src;
- IF b IS NULL OR b->>'document_id'<>document_id::text OR b->>'family'<>family THEN
+ IF b IS NULL OR b->>'document_id' IS DISTINCT FROM document_id::text OR b->>'family' IS DISTINCT FROM family THEN
   RAISE EXCEPTION 'Invalid document generation identity' USING ERRCODE='23514'; END IF;
  expected_kind:=CASE family WHEN 'passages' THEN 'passage' WHEN 'tables' THEN 'table' WHEN 'chunks_embeddings' THEN 'chunk' ELSE 'claim' END;
  IF EXISTS(SELECT FROM jsonb_array_elements(b->'members') x GROUP BY x->>'id' HAVING count(*)>1)
@@ -55,7 +55,7 @@ BEGIN
  END LOOP;
  FOR item IN SELECT * FROM jsonb_array_elements(b->'members') LOOP
   PERFORM raw._manifest_keys(item,ARRAY['kind','id']);
-  IF item->>'kind'<>expected_kind THEN RAISE EXCEPTION 'Wrong generation member kind'; END IF;
+  IF item->>'kind' IS DISTINCT FROM expected_kind THEN RAISE EXCEPTION 'Wrong generation member kind'; END IF;
   member_doc:=NULL; member_reading:=NULL;member_page:=NULL;table_pages:=NULL;
   IF family='passages' THEN
    SELECT p.document_id,p.reading_id,p.page_no INTO member_doc,member_reading,member_page FROM doc.passage p WHERE p.id=(item->>'id')::uuid;
@@ -103,7 +103,7 @@ BEGIN
  IF current_sha=next_sha THEN RETURN next_sha; END IF;
  IF current_sha IS DISTINCT FROM expected_sha THEN RAISE EXCEPTION 'GENERATION_CONFLICT' USING ERRCODE='40001'; END IF;
  SELECT body INTO b FROM raw.manifest WHERE sha256=next_sha AND kind='document_manifest';
- IF b IS NULL OR b->>'document_id'<>document_id::text THEN RAISE EXCEPTION 'Invalid document manifest'; END IF;
+ IF b IS NULL OR b->>'document_id' IS DISTINCT FROM document_id::text THEN RAISE EXCEPTION 'Invalid document manifest'; END IF;
  FOR family,generation IN SELECT key,value FROM jsonb_each_text(b->'families') LOOP
   IF generation IS NULL THEN CONTINUE; END IF;
   PERFORM doc.validate_generation(document_id,family,generation);

@@ -96,7 +96,10 @@ class ParseService:
                     ),
                 )
             continuations = []
-            if result["status"] == "text_ready":
+            if (
+                result["status"] == "text_ready"
+                and self.reading_context["role"] == "primary"
+            ):
                 continuations.append(
                     {
                         "processor_key": "doc.embed@1",
@@ -106,6 +109,12 @@ class ParseService:
                         "priority_class": payload["priority_class"],
                     }
                 )
+                with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+                    selected = cur.execute(
+                        "SELECT m.body->'families' FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+                        (result["parse_run_id"],),
+                    ).fetchone()[0]
+                source_generations = {k: selected[k] for k in ("passages", "tables")}
                 eligible = [
                     b
                     for b in draft["blocks"]
@@ -123,8 +132,14 @@ class ParseService:
                                     for b in batch
                                 ],
                                 role="doc.claim_extract",
+                                source_generations=source_generations,
                                 input_digest=hashlib.sha256(
-                                    canonical_json(batch)
+                                    canonical_json(
+                                        dict(
+                                            blocks=batch,
+                                            source_generations=source_generations,
+                                        )
+                                    )
                                 ).hexdigest(),
                                 **self.claims,
                             ),

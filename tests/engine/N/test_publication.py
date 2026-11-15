@@ -21,7 +21,21 @@ def publish_html(harness, html=None):
     ):
         from infra.containers.platform_ops import migrate, ROOT
 
-        migrate(ROOT, harness["db"].info.dsn, owners=None)
+        import json
+
+        applied = {
+            r[0]
+            for r in harness["db"].execute("SELECT file FROM rail_migrations.applied")
+        }
+        entries = json.loads((ROOT / "contracts/migrations.json").read_text())[
+            "migrations"
+        ]
+        owners = {v["owner"] for v in entries if v["file"] in applied} | {
+            "TC",
+            "EI",
+            "EP",
+        }
+        migrate(ROOT, harness["db"].info.dsn, owners=owners)
     data = warc_bytes() if html is None else warc_bytes(html)
     artifact = harness["storage"].put(
         BytesIO(data),
@@ -574,3 +588,19 @@ def claim_inputs(harness, inputs, payload, report):
             expected_manifest_sha=inputs["generation_manifest_sha"],
         ),
     )
+
+
+def test_claim_payload_binds_selected_source_generations(harness):
+    from railway_engine.documents.news.service import load_inputs
+
+    published, handoff, _ = publish_html(harness)
+    payload = request(harness, published)
+    assert payload["source_generations"]["passages"]
+    changed = dict(
+        payload,
+        source_generations=dict(payload["source_generations"], passages="f" * 64),
+    )
+    with pytest.raises(ValueError, match="source_generation_mismatch"):
+        load_inputs(
+            harness["db"], harness["storage"], changed, actor_context=handoff["context"]
+        )

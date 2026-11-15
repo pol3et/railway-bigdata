@@ -103,7 +103,13 @@ def test_real_acquisition_role_captures_and_publishes(db, tmp_path, monkeypatch)
             "SELECT id FROM raw.fetch WHERE artifact_sha=%s", (result["artifact_sha"],)
         ).fetchone()["id"]
         published = publish_fixture_csv(
-            writer, data, "projects", result["artifact_sha"], source, str(fetch)
+            writer,
+            data,
+            "projects",
+            result["artifact_sha"],
+            source,
+            str(fetch),
+            input_root=raw,
         )
         assert published["counters"]["source_rows"] == 1
     assert (
@@ -146,9 +152,13 @@ def test_cli_capture_uses_deployed_processors_without_registry_writes(
 
 def test_repeat_parse_no_new_reading(db):
     data = csv_bytes("projects")
-    source, sha, fetch, _root = captured(db, data)
-    first = publish_fixture_csv(db, data, "projects", sha, source, fetch)
-    second = publish_fixture_csv(db, data, "projects", sha, source, fetch)
+    source, sha, fetch, root = captured(db, data)
+    first = publish_fixture_csv(
+        db, data, "projects", sha, source, fetch, input_root=root
+    )
+    second = publish_fixture_csv(
+        db, data, "projects", sha, source, fetch, input_root=root
+    )
     assert first["reading_id"] == second["reading_id"]
     assert second["duplicate"] is True
     row = db.execute(
@@ -169,7 +179,9 @@ def test_repeat_parse_no_new_reading(db):
 def test_changed_load_date_preserves_exact_byte_edition(db):
     data = csv_bytes("projects")
     source, sha, fetch, root = captured(db, data)
-    first = publish_fixture_csv(db, data, "projects", sha, source, fetch)
+    first = publish_fixture_csv(
+        db, data, "projects", sha, source, fetch, input_root=root
+    )
     changed = csv_bytes("projects", LOAD_DATE="2026-11-14")
     from railway_engine.storage import Storage
 
@@ -188,7 +200,9 @@ def test_changed_load_date_preserves_exact_byte_edition(db):
         "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'projects','https://example.org/source','{}','manual','http','new_bytes',%s) RETURNING id",
         (source, art["sha256"]),
     ).fetchone()["id"]
-    second = publish_fixture_csv(db, changed, "projects", art["sha256"], source, str(f))
+    second = publish_fixture_csv(
+        db, changed, "projects", art["sha256"], source, str(f), input_root=root
+    )
     assert first["reading_id"] != second["reading_id"]
     assert (
         db.execute(
@@ -201,9 +215,9 @@ def test_changed_load_date_preserves_exact_byte_edition(db):
 
 def test_killed_publication_rolls_back(db):
     data = csv_bytes("projects")
-    source, sha, fetch, _root = captured(db, data)
+    source, sha, fetch, root = captured(db, data)
     with pytest.raises(RuntimeError), db.transaction():
-        publish_fixture_csv(db, data, "projects", sha, source, fetch)
+        publish_fixture_csv(db, data, "projects", sha, source, fetch, input_root=root)
         raise RuntimeError("Simulated death before transaction commit")
     assert (
         db.execute(
@@ -218,7 +232,9 @@ def test_killed_publication_rolls_back(db):
         ).fetchone()["n"]
         == 0
     )
-    result = publish_fixture_csv(db, data, "projects", sha, source, fetch)
+    result = publish_fixture_csv(
+        db, data, "projects", sha, source, fetch, input_root=root
+    )
     assert not result["duplicate"]
 
 
@@ -243,9 +259,13 @@ def test_processor_manifests_use_real_contracts():
 
 def test_participant_publication_uses_real_writer(db):
     data = csv_bytes("beneficiaries")
-    source, sha, fetch, _root = captured(db, data, "beneficiaries")
-    first = publish_fixture_csv(db, data, "beneficiaries", sha, source, fetch)
-    second = publish_fixture_csv(db, data, "beneficiaries", sha, source, fetch)
+    source, sha, fetch, root = captured(db, data, "beneficiaries")
+    first = publish_fixture_csv(
+        db, data, "beneficiaries", sha, source, fetch, input_root=root
+    )
+    second = publish_fixture_csv(
+        db, data, "beneficiaries", sha, source, fetch, input_root=root
+    )
     assert first["reading_id"] == second["reading_id"]
     assert (
         db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 1
@@ -254,14 +274,16 @@ def test_participant_publication_uses_real_writer(db):
 
 def test_participant_killed_publication_rolls_back(db):
     data = csv_bytes("beneficiaries")
-    source, sha, fetch, _root = captured(db, data, "beneficiaries")
+    source, sha, fetch, root = captured(db, data, "beneficiaries")
     with pytest.raises(RuntimeError), db.transaction():
-        publish_fixture_csv(db, data, "beneficiaries", sha, source, fetch)
+        publish_fixture_csv(
+            db, data, "beneficiaries", sha, source, fetch, input_root=root
+        )
         raise RuntimeError("Publication interrupted before commit")
     assert (
         db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 0
     )
-    publish_fixture_csv(db, data, "beneficiaries", sha, source, fetch)
+    publish_fixture_csv(db, data, "beneficiaries", sha, source, fetch, input_root=root)
     assert (
         db.execute("SELECT count(*) AS n FROM entity.party_role").fetchone()["n"] == 1
     )
@@ -277,27 +299,17 @@ def database():
         yield url
 
 
-def publish_fixture_csv(db, data, kind, sha, source_id, fetch_id, **kwargs):
+def publish_fixture_csv(
+    db, data, kind, sha, source_id, fetch_id, *, input_root, **kwargs
+):
     """This fixture's exact CSV is the complete input to its isolated parser."""
     from railway_engine.storage import Storage
     from railway_engine.documents.publication.lineage import register_capture_inputs
     from railway_engine.acquisition.projects.portfolio import PARSER_VERSION
 
-    root = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/fixtures" / db.info.dbname
-    root.mkdir(parents=True, exist_ok=True)
-    storage = Storage(root, db)
+    marker = Path(input_root).parent / "README.md"
+    storage = Storage(input_root, db, mount_marker=marker if marker.is_file() else None)
     with db.transaction():
-        storage.put(
-            io.BytesIO(data),
-            dict(
-                source_id=source_id,
-                artifact_class="publisher_response",
-                durability="original",
-                retention_class="original",
-                media_type="text/csv",
-                run_id=None,
-            ),
-        )
         pin = register_capture_inputs(
             db,
             storage,

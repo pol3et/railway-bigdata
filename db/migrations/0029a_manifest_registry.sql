@@ -24,7 +24,9 @@ END $$;
 CREATE OR REPLACE FUNCTION raw.storage_write_lock(p_sha text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 BEGIN
- PERFORM raw.manifest_write_lock();
+ -- Preserve R's broader storage actor set (including agent model responses).
+ -- Registration enforces artifact-class authority; taking this graph lock grants no writes.
+ LOCK TABLE raw.artifact,raw.evidence,doc.document,doc.page,doc.parse_run,core.reading,raw.manifest IN ROW EXCLUSIVE MODE;
  PERFORM raw.storage_lock(p_sha);
 END $$;
 CREATE FUNCTION raw.manifest_dependencies(kind text,body jsonb) RETURNS SETOF text
@@ -66,13 +68,19 @@ BEGIN
   PERFORM raw._manifest_keys(v_body->'recipe',ARRAY['processor_key','processor_version','code_sha256','models','pages','settings']);
   IF jsonb_typeof(v_body->'inputs')<>'array' OR jsonb_array_length(v_body->'inputs')=0
    OR jsonb_typeof(v_body->'parent_manifests')<>'array' OR jsonb_typeof(v_body#>'{recipe,settings}')<>'object'
+   OR jsonb_typeof(v_body#>'{recipe,code_sha256}') IS DISTINCT FROM 'string'
    OR coalesce(v_body#>>'{recipe,code_sha256}','') !~ '^[0-9a-f]{64}$'
-   OR coalesce(v_body#>>'{recipe,processor_key}','')='' OR coalesce(v_body#>>'{recipe,processor_version}','')='' THEN
+   OR coalesce(v_body#>>'{recipe,processor_key}','')='' OR coalesce(v_body#>>'{recipe,processor_version}','')=''
+   OR jsonb_typeof(v_body#>'{recipe,processor_key}') IS DISTINCT FROM 'string'
+   OR jsonb_typeof(v_body#>'{recipe,processor_version}') IS DISTINCT FROM 'string'
+   OR jsonb_typeof(v_body#>'{recipe,pages}') IS DISTINCT FROM 'array'
+   OR jsonb_typeof(v_body#>'{recipe,models}') IS DISTINCT FROM 'array' THEN
    RAISE EXCEPTION 'Incomplete input manifest' USING ERRCODE='23514'; END IF;
   FOR item IN SELECT * FROM jsonb_array_elements(v_body->'inputs') LOOP
    PERFORM raw._manifest_keys(item,ARRAY['sha256','role','version','member_path']);
-   IF coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}$' OR item->>'role' NOT IN ('data','structure','codes','attachment','page_image')
+   IF jsonb_typeof(item->'sha256') IS DISTINCT FROM 'string' OR coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}$' OR coalesce(item->>'role','') NOT IN ('data','structure','codes','attachment','page_image')
     OR coalesce(item->>'version','')='' OR jsonb_typeof(item->'version')<>'string'
+    OR jsonb_typeof(item->'member_path') NOT IN ('null','string')
     OR (item->>'member_path' IS NOT NULL AND (item->>'member_path'='' OR item->>'member_path' ~ '(^/|(^|/)\.\.(/|$)|\\|//)')) THEN
     RAISE EXCEPTION 'Invalid input identity' USING ERRCODE='23514'; END IF;
   END LOOP;
@@ -86,7 +94,7 @@ BEGIN
   END LOOP;
   FOR item IN SELECT * FROM jsonb_array_elements(v_body#>'{recipe,models}') LOOP
    PERFORM raw._manifest_keys(item,ARRAY['name','revision']);
-   IF coalesce(item->>'name','')='' OR coalesce(item->>'revision','')='' THEN RAISE EXCEPTION 'Unversioned model'; END IF;
+   IF coalesce(item->>'name','')='' OR coalesce(item->>'revision','')='' OR jsonb_typeof(item->'name') IS DISTINCT FROM 'string' OR jsonb_typeof(item->'revision') IS DISTINCT FROM 'string' THEN RAISE EXCEPTION 'Unversioned model'; END IF;
   END LOOP;
   FOR dep IN SELECT jsonb_array_elements_text(v_body->'parent_manifests') LOOP
    IF NOT EXISTS(SELECT FROM raw.manifest WHERE sha256=dep AND raw.manifest.kind='input_manifest') THEN RAISE EXCEPTION 'Missing parent input manifest'; END IF;
@@ -94,12 +102,35 @@ BEGIN
  ELSIF kind='document_generation' THEN
   PERFORM raw._manifest_keys(v_body,ARRAY['version','document_id','family','input_manifest_sha','pages','members','embedding_keys','depends_on']);
   PERFORM raw._manifest_keys(v_body->'depends_on',ARRAY['passages','tables']);
-  IF v_body->>'family' NOT IN ('passages','tables','chunks_embeddings','claims')
+  IF coalesce(v_body->>'family','') NOT IN ('passages','tables','chunks_embeddings','claims')
    OR NOT EXISTS(SELECT FROM raw.manifest WHERE sha256=v_body->>'input_manifest_sha' AND raw.manifest.kind='input_manifest') THEN
    RAISE EXCEPTION 'Invalid generation inputs'; END IF;
+  IF jsonb_typeof(v_body->'document_id') IS DISTINCT FROM 'string' OR v_body->>'document_id' IS NULL OR jsonb_typeof(v_body->'pages') IS DISTINCT FROM 'array'
+   OR jsonb_typeof(v_body->'members') IS DISTINCT FROM 'array' OR jsonb_typeof(v_body->'embedding_keys') IS DISTINCT FROM 'array' THEN
+   RAISE EXCEPTION 'Invalid generation shape'; END IF;
+  PERFORM (v_body->>'document_id')::uuid;
+  FOR item IN SELECT * FROM jsonb_array_elements(v_body->'pages') LOOP
+   PERFORM raw._manifest_keys(item,ARRAY['page_no','reading_id']);
+   n:=(item->>'page_no')::integer;
+   IF n IS NULL OR n<=previous OR jsonb_typeof(item->'page_no')<>'number' OR item->>'reading_id' IS NULL THEN
+    RAISE EXCEPTION 'Invalid generation pages'; END IF;
+   PERFORM (item->>'reading_id')::uuid; previous:=n;
+  END LOOP;
+  FOR item IN SELECT * FROM jsonb_array_elements(v_body->'members') LOOP
+   PERFORM raw._manifest_keys(item,ARRAY['kind','id']);
+   IF coalesce(item->>'kind','') NOT IN ('passage','table','chunk','claim') OR item->>'id' IS NULL THEN RAISE EXCEPTION 'Invalid member'; END IF;
+   PERFORM (item->>'id')::uuid;
+  END LOOP;
+  FOR item IN SELECT * FROM jsonb_array_elements(v_body->'embedding_keys') LOOP
+   PERFORM raw._manifest_keys(item,ARRAY['chunk_id','model','model_revision']);
+   IF item->>'chunk_id' IS NULL OR jsonb_typeof(item->'model') IS DISTINCT FROM 'string' OR jsonb_typeof(item->'model_revision') IS DISTINCT FROM 'string' OR coalesce(item->>'model','')='' OR coalesce(item->>'model_revision','')='' THEN RAISE EXCEPTION 'Invalid embedding key'; END IF;
+   PERFORM (item->>'chunk_id')::uuid;
+  END LOOP;
  ELSIF kind='document_manifest' THEN
   PERFORM raw._manifest_keys(v_body,ARRAY['version','document_id','families']);
   PERFORM raw._manifest_keys(v_body->'families',ARRAY['passages','tables','chunks_embeddings','claims']);
+  IF jsonb_typeof(v_body->'document_id') IS DISTINCT FROM 'string' OR v_body->>'document_id' IS NULL THEN RAISE EXCEPTION 'Missing document identity'; END IF;
+  PERFORM (v_body->>'document_id')::uuid;
  ELSE RAISE EXCEPTION 'Unknown manifest kind'; END IF;
  FOR dep IN SELECT raw.manifest_dependencies(kind,v_body) LOOP
   PERFORM raw.storage_lock(dep);

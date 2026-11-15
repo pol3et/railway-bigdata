@@ -147,3 +147,43 @@ def test_backfill_is_admin_audited_and_preserves_clocks(store):
                 ).fetchone()[0]
                 == 1
             )
+
+
+@pytest.mark.parametrize(
+    "field,value", [("role", None), ("member_path", 12), ("processor_version", 7)]
+)
+def test_sql_registry_rejects_malformed_input_types(inputs, db, field, value):
+    from io import BytesIO
+    from railway_engine.storage.manifests import canonical_bytes
+
+    body = inputs.body()
+    if field == "processor_version":
+        body["recipe"][field] = value
+    else:
+        body["inputs"][0][field] = value
+    raw = canonical_bytes(body)
+    inputs.store.put(
+        BytesIO(raw),
+        dict(
+            source_id=str(inputs.source),
+            artifact_class="input_manifest",
+            durability="unique_derived",
+            retention_class="unique_derived",
+            media_type="application/json",
+            run_id=None,
+        ),
+    )
+    with pytest.raises(Error), db.transaction():
+        db.execute("SELECT raw.register_manifest('input_manifest',%s)", (raw,))
+
+
+def test_input_manifest_must_include_edition_capture(inputs, db):
+    body = inputs.body()
+    body["inputs"][0]["sha256"] = inputs.put(b"Unrelated synthetic bytes")
+    sha = inputs.register(body)
+    reading = inputs.reading(sha)
+    with pytest.raises(Error, match="capture|INPUT_MANIFEST"), db.transaction():
+        db.execute(
+            "SELECT core.publish_reading(%s,%s)",
+            (reading, Jsonb(dict(input_manifest_sha=sha))),
+        )

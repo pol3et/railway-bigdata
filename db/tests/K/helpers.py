@@ -202,4 +202,15 @@ def ensure_publication_schema(db):
     if db.execute("SELECT to_regclass('raw.manifest')").fetchone()[0] is None:
         from infra.containers.platform_ops import migrate
 
-        migrate(ROOT, db.info.dsn, owners=None)
+        import json
+
+        applied = {r[0] for r in db.execute("SELECT file FROM rail_migrations.applied")}
+        entries = json.loads((ROOT / "contracts/migrations.json").read_text())[
+            "migrations"
+        ]
+        owners = {v["owner"] for v in entries if v["file"] in applied} | {
+            "TC",
+            "EI",
+            "EP",
+        }
+        migrate(ROOT, db.info.dsn, owners=owners)

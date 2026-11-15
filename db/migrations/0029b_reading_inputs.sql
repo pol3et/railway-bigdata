@@ -24,6 +24,10 @@ BEGIN
    WHERE m.sha256=pin AND m.kind='input_manifest' AND (a.source_id=d.source_id OR NEW.edition_id IS NULL)
    AND m.body#>>'{recipe,processor_key}'=NEW.processor_key AND m.body#>>'{recipe,processor_version}'=NEW.processor_version) THEN
    RAISE EXCEPTION 'INPUT_MANIFEST_REQUIRED: source and recipe must match reading' USING ERRCODE='23514'; END IF;
+  IF NEW.edition_id IS NOT NULL AND NOT EXISTS(SELECT FROM core.edition e JOIN raw.fetch f ON f.id=e.first_fetch_id
+   JOIN raw.manifest m ON m.sha256=pin CROSS JOIN LATERAL jsonb_array_elements(m.body->'inputs') i
+   WHERE e.id=NEW.edition_id AND i->>'sha256'=f.artifact_sha AND i->>'role'='data') THEN
+   RAISE EXCEPTION 'INPUT_MANIFEST must include the edition capture as data' USING ERRCODE='23514'; END IF;
   NEW.input_manifest_sha:=pin;
  ELSIF NEW.input_manifest_sha IS DISTINCT FROM OLD.input_manifest_sha THEN
   RAISE EXCEPTION 'Invalid input manifest transition' USING ERRCODE='55000';
@@ -78,6 +82,9 @@ BEGIN
   RAISE EXCEPTION 'Only a proven null-to-input attachment is permitted' USING ERRCODE='23514'; END IF;
  IF rd.edition_id IS NOT NULL AND NOT EXISTS(SELECT FROM core.edition e JOIN core.dataset ds ON ds.id=e.dataset_id
   JOIN raw.artifact a ON a.source_id=ds.source_id WHERE e.id=rd.edition_id AND a.sha256=sha) THEN RAISE EXCEPTION 'Input source mismatch'; END IF;
+ IF rd.edition_id IS NOT NULL AND NOT EXISTS(SELECT FROM core.edition e JOIN raw.fetch f ON f.id=e.first_fetch_id
+  CROSS JOIN LATERAL jsonb_array_elements(m.body->'inputs') i WHERE e.id=rd.edition_id AND i->>'sha256'=f.artifact_sha AND i->>'role'='data') THEN
+  RAISE EXCEPTION 'INPUT_MANIFEST must include the edition capture as data' USING ERRCODE='23514'; END IF;
  previous:=current_setting('railway.attaching_inputs',true);
  PERFORM set_config('railway.attaching_inputs',rd.id::text,true);
  UPDATE core.reading SET input_manifest_sha=sha WHERE id=rd.id;

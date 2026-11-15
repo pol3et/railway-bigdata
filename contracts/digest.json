@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "0e28599eaf5bf796e80dcff25520e68869977bc8b845f83374cfd3bd00adfe8c",
+  "contract_digest": "391efb08c1bef947037ff7c2090b87ea47ac1481d462eeebaa9c66fbf7a9d084",
   "files": {
     "contracts/endpoints.json": "1a503a309068b5a1cfe1039c0e0a5c99cbad80e28f2d5cafb5c1a3c4569a8c04",
     "contracts/examples/manifest.json": "0cb53174de9da99bf3e82265e5749efaf44241de993baa384c16d3a5171632f3",
@@ -14,10 +14,10 @@
     "contracts/jobs/acq.notice_parse.result.schema.json": "40e67199ec97b68c47676bb7e40c466655b3b43cce6ae4ae2cef0162c6310d06",
     "contracts/jobs/acq.projects_parse.payload.schema.json": "de623ff9e70eeb4969102052f58e5554502679413f7fc8655ff816a1d504fe5e",
     "contracts/jobs/acq.projects_parse.result.schema.json": "96e192e083a20c22c66476302b30952930fed22c280dbe93efd81f4cde76a1ba",
-    "contracts/jobs/acq.stats_parse.payload.schema.json": "8b6c39dfc7de1c2828d95c6a2523cbbbdef66e070bffa185ff43f4126bb48b6f",
+    "contracts/jobs/acq.stats_parse.payload.schema.json": "c623b6d0c71659b4b6935e19a383e9a28bc1ee309e3f09efec991203b8a16d1d",
     "contracts/jobs/acq.stats_parse.result.schema.json": "3cb739e3cbb5b70704744e664cd834594efe2a4a8a2fc68018535eeb1c23cd7b",
     "contracts/jobs/cut-registry.json": "2b2cec379ed23eb990f1d52730e0c91018f72f4a5d27f04e0c76e16173507478",
-    "contracts/jobs/doc.claim_extract.payload.schema.json": "c50d0439667f1e519ce8a47f0c57e151710f734c0d2438c31620b8ec0b58b42a",
+    "contracts/jobs/doc.claim_extract.payload.schema.json": "da7803e530c7ef46c83ec8a66725f7de8e7d0470b8ffabf21053ab6c8b17b36b",
     "contracts/jobs/doc.claim_extract.result.schema.json": "3861b4c226d768966f335e209c0852c1aecf2ee3acf55f2aa16d2e970039da0c",
     "contracts/jobs/doc.compare.payload.schema.json": "13da5b8c0792373b8f0dc8f74a3117b6849cf2f44e0e658509fa884c7e2960fb",
     "contracts/jobs/doc.compare.result.schema.json": "833b70a6b499353cc406a34ff90c741e1a7cb1dadf113740b2e96844c7ae33f4",
