@@ -1,0 +1,473 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/value.schema.json",
+  "title": "Value",
+  "type": "object",
+  "properties": {
+    "value": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "observed",
+            "provisional",
+            "estimated_publisher",
+            "estimated_chart_read",
+            "filled"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cell_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "break",
+          "partial",
+          "derived"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "not_observed",
+            "not_applicable",
+            "not_covered",
+            "not_yet_published",
+            "outside_span",
+            "not_known_at_date",
+            "suppressed",
+            "source_failed",
+            "undefined_calculation",
+            "undefined_precision",
+            "below_coverage_floor",
+            "incomplete_period"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_detail": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "value",
+    "value_status",
+    "cell_flags",
+    "missing_reason",
+    "missing_detail",
+    "flags"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        "value_status": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "provisional",
+            "estimated_publisher",
+            "estimated_chart_read",
+            "filled"
+          ]
+        },
+        "missing_reason": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "value": {
+          "type": "null"
+        },
+        "value_status": {
+          "type": "null"
+        },
+        "missing_reason": {
+          "type": "string",
+          "enum": [
+            "not_observed",
+            "not_applicable",
+            "not_covered",
+            "not_yet_published",
+            "outside_span",
+            "not_known_at_date",
+            "suppressed",
+            "source_failed",
+            "undefined_calculation",
+            "undefined_precision",
+            "below_coverage_floor",
+            "incomplete_period"
+          ]
+        },
+        "cell_flags": {
+          "maxItems": 0
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "StoredObservation": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "observed",
+                "provisional",
+                "estimated_publisher"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cell_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "break",
+              "derived"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "not_observed",
+                "suppressed",
+                "not_applicable"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_detail": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "value",
+        "value_status",
+        "cell_flags",
+        "missing_reason",
+        "missing_detail",
+        "flags"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            "value_status": {
+              "type": "string",
+              "enum": [
+                "observed",
+                "provisional",
+                "estimated_publisher"
+              ]
+            },
+            "missing_reason": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "null"
+            },
+            "value_status": {
+              "type": "null"
+            },
+            "missing_reason": {
+              "type": "string",
+              "enum": [
+                "not_observed",
+                "suppressed",
+                "not_applicable"
+              ]
+            },
+            "cell_flags": {
+              "maxItems": 0
+            }
+          }
+        }
+      ]
+    },
+    "StoredTableCell": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "observed",
+                "provisional",
+                "estimated_publisher"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cell_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "break",
+              "derived"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "not_observed",
+                "suppressed",
+                "not_applicable",
+                "not_yet_published"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_detail": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "value",
+        "value_status",
+        "cell_flags",
+        "missing_reason",
+        "missing_detail",
+        "flags"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 256
+            },
+            "value_status": {
+              "type": "string",
+              "enum": [
+                "observed",
+                "provisional",
+                "estimated_publisher"
+              ]
+            },
+            "missing_reason": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "null"
+            },
+            "value_status": {
+              "type": "null"
+            },
+            "missing_reason": {
+              "type": "string",
+              "enum": [
+                "not_observed",
+                "suppressed",
+                "not_applicable",
+                "not_yet_published"
+              ]
+            },
+            "cell_flags": {
+              "maxItems": 0
+            }
+          }
+        }
+      ]
+    },
+    "Decimal": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "maxLength": 256
+    },
+    "ValueStatus": {
+      "type": "string",
+      "enum": [
+        "observed",
+        "provisional",
+        "estimated_publisher",
+        "estimated_chart_read",
+        "filled"
+      ]
+    },
+    "MissingReason": {
+      "type": "string",
+      "enum": [
+        "not_observed",
+        "not_applicable",
+        "not_covered",
+        "not_yet_published",
+        "outside_span",
+        "not_known_at_date",
+        "suppressed",
+        "source_failed",
+        "undefined_calculation",
+        "undefined_precision",
+        "below_coverage_floor",
+        "incomplete_period"
+      ]
+    },
+    "CellFlag": {
+      "type": "string",
+      "enum": [
+        "break",
+        "partial",
+        "derived"
+      ]
+    }
+  },
+  "description": "W 3.13; M 3.5/3.18. Values are exact decimal strings. Partial and derived are flags. Null has exactly one reason; no null-to-zero coercion."
+}

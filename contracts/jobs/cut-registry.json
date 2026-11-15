@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "processors": [
+    {
+      "processor_key": "acq.discover@1",
+      "owner": "R",
+      "lane": "net",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.discover.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.discover.result.schema.json"
+    },
+    {
+      "processor_key": "acq.fetch@1",
+      "owner": "R",
+      "lane": "net",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.fetch.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.fetch.result.schema.json"
+    },
+    {
+      "processor_key": "acq.stats_parse@1",
+      "owner": "A",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.stats_parse.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.stats_parse.result.schema.json"
+    },
+    {
+      "processor_key": "acq.projects_parse@1",
+      "owner": "B",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.projects_parse.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.projects_parse.result.schema.json"
+    },
+    {
+      "processor_key": "acq.notice_parse@1",
+      "owner": "B",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.notice_parse.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.notice_parse.result.schema.json"
+    },
+    {
+      "processor_key": "acq.feed_poll@1",
+      "owner": "B",
+      "lane": "net",
+      "payload_schema": "https://railway.invalid/contracts/jobs/acq.feed_poll.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/acq.feed_poll.result.schema.json"
+    },
+    {
+      "processor_key": "doc.page_images@1",
+      "owner": "D",
+      "lane": "doc",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.page_images.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.page_images.result.schema.json"
+    },
+    {
+      "processor_key": "doc.parse@1",
+      "owner": "E",
+      "lane": "doc",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.parse.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.parse.result.schema.json"
+    },
+    {
+      "processor_key": "doc.parse_on_request@1",
+      "owner": "E",
+      "lane": "doc",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.parse_on_request.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.parse_on_request.result.schema.json"
+    },
+    {
+      "processor_key": "doc.tables_ocr@1",
+      "owner": "Q",
+      "lane": "doc",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.tables_ocr.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.tables_ocr.result.schema.json"
+    },
+    {
+      "processor_key": "doc.embed@1",
+      "owner": "F",
+      "lane": "embed",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.embed.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.embed.result.schema.json"
+    },
+    {
+      "processor_key": "doc.claim_extract@1",
+      "owner": "N",
+      "lane": "model",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.claim_extract.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.claim_extract.result.schema.json"
+    },
+    {
+      "processor_key": "doc.compare@1",
+      "owner": "ED",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/doc.compare.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/doc.compare.result.schema.json"
+    },
+    {
+      "processor_key": "review.bundle@1",
+      "owner": "H",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/review.bundle.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/review.bundle.result.schema.json"
+    },
+    {
+      "processor_key": "review.intake@1",
+      "owner": "H",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/review.intake.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/review.intake.result.schema.json"
+    },
+    {
+      "processor_key": "review.apply@1",
+      "owner": "H",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/review.apply.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/review.apply.result.schema.json"
+    },
+    {
+      "processor_key": "match.identifier@1",
+      "owner": "H",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/match.identifier.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/match.identifier.result.schema.json"
+    },
+    {
+      "processor_key": "label.prelabel@1",
+      "owner": "LP",
+      "lane": "model",
+      "payload_schema": "https://railway.invalid/contracts/jobs/label.prelabel.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/label.prelabel.result.schema.json"
+    },
+    {
+      "processor_key": "eval.run@1",
+      "owner": "EH",
+      "lane": "cpu",
+      "payload_schema": "https://railway.invalid/contracts/jobs/eval.run.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/eval.run.result.schema.json"
+    },
+    {
+      "processor_key": "eval.case@1",
+      "owner": "EH",
+      "lane": "model",
+      "payload_schema": "https://railway.invalid/contracts/jobs/eval.case.payload.schema.json",
+      "result_schema": "https://railway.invalid/contracts/jobs/eval.case.result.schema.json"
+    }
+  ],
+  "queue_policy": {
+    "interactive": "interactive",
+    "match.propose": "batch.matcher",
+    "judge": "batch.judge",
+    "triage": "batch.triage",
+    "label.prelabel": "batch.prelabel",
+    "doc.claim_extract": "batch.claims",
+    "eval.case": "batch.eval"
+  },
+  "global_provider_concurrency_cap_required": true
+}

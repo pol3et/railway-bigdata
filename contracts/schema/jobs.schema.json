@@ -1,0 +1,704 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/jobs.schema.json",
+  "title": "JobEvent",
+  "type": "object",
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "root_run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "conversation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "turn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "started",
+        "progress",
+        "held",
+        "retry_scheduled",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "data": {
+      "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/EventData"
+    }
+  },
+  "required": [
+    "seq",
+    "run_id",
+    "root_run_id",
+    "workspace_id",
+    "conversation_id",
+    "turn_id",
+    "kind",
+    "at",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "JobContext": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conversation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turn_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "root_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "workspace_id",
+        "user_id",
+        "conversation_id",
+        "agent_run_id",
+        "turn_id",
+        "root_run_id",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "EventData": {
+      "type": "object",
+      "properties": {
+        "processor_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "byte_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retry_after_s": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hold_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "budget",
+                "host_paused",
+                "circuit_open",
+                "approval"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "processor_key",
+        "stage",
+        "completed",
+        "total",
+        "artifact_sha",
+        "byte_count",
+        "record_count",
+        "error_code",
+        "retry_after_s",
+        "hold_reason"
+      ],
+      "additionalProperties": false
+    },
+    "Submit": {
+      "type": "object",
+      "properties": {
+        "processor_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "payload": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/Payload"
+        },
+        "priority_class": {
+          "type": "string",
+          "enum": [
+            "interactive",
+            "admin",
+            "scheduled",
+            "eval",
+            "learning",
+            "backfill"
+          ]
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "processor_key",
+        "payload",
+        "priority_class",
+        "parent_run_id",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "Submitted": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "duplicate_of": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "duplicate_of"
+      ],
+      "additionalProperties": false
+    },
+    "Launch": {
+      "type": "object",
+      "properties": {
+        "flow_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "job_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+          },
+          "maxProperties": 256,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "x-map": true
+        },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "scheduled",
+            "backfill",
+            "on_request",
+            "manual",
+            "retry",
+            "continuation"
+          ]
+        },
+        "requested_by": {
+          "type": "string",
+          "enum": [
+            "planner",
+            "admin",
+            "user",
+            "agent",
+            "system"
+          ]
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "flow_key",
+        "job_key",
+        "params",
+        "trigger",
+        "requested_by",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "Launched": {
+      "type": "object",
+      "properties": {
+        "root_run_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "root_run_id"
+      ],
+      "additionalProperties": false
+    },
+    "Wait": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "run_id",
+        "timeout_s",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "WaitResult": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "held",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/Result"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "Retry": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "run_id",
+        "reason",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "Cancel": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "run_id",
+        "reason",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "Replay": {
+      "type": "object",
+      "properties": {
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "root_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+        }
+      },
+      "required": [
+        "after_seq",
+        "root_run_id",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "Payload": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.discover.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.fetch.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.feed_poll.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.page_images.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.parse.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.parse_on_request.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.tables_ocr.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.embed.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.claim_extract.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.compare.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.bundle.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.intake.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.apply.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/match.identifier.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/label.prelabel.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/eval.run.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/eval.case.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.stats_parse.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.projects_parse.payload.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.notice_parse.payload.schema.json"
+        }
+      ]
+    },
+    "Result": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.discover.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.fetch.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.feed_poll.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.page_images.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.parse.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.parse_on_request.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.tables_ocr.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.embed.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.claim_extract.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/doc.compare.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.bundle.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.intake.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/review.apply.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/match.identifier.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/label.prelabel.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/eval.run.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/eval.case.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.stats_parse.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.projects_parse.result.schema.json"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/jobs/acq.notice_parse.result.schema.json"
+        }
+      ]
+    }
+  },
+  "description": "Every state transition persists this event. Replay seq > after_seq; NOTIFY only wakes readers. Never include fetched text. J enforces the manifest event_fields subset."
+}

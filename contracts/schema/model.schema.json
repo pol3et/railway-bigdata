@@ -1,0 +1,1176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/model.schema.json",
+  "title": "ModelRequest",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "analyst",
+        "router",
+        "repair",
+        "final",
+        "doc.claim_extract",
+        "match.propose",
+        "judge",
+        "triage",
+        "label.prelabel",
+        "eval.case"
+      ]
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "system",
+              "user",
+              "assistant",
+              "tool"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200000
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "content",
+          "tool_call_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+    },
+    "tools": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "enum": [
+                  "final_answer",
+                  "route_decision",
+                  "catalog_search",
+                  "stats_query",
+                  "record_get",
+                  "docs_search",
+                  "docs_read",
+                  "analyze",
+                  "render_widget",
+                  "step_rescale",
+                  "step_append",
+                  "widget_annotate"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 1000
+              },
+              "parameters": {
+                "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/SchemaDocument"
+              }
+            },
+            "required": [
+              "name",
+              "description",
+              "parameters"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_schema": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/SchemaDocument"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "images": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "artifact_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "media_type": {
+                "type": "string",
+                "enum": [
+                  "image/png",
+                  "image/jpeg"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "low",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "artifact_sha",
+              "media_type",
+              "detail"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "run_ref": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "agent",
+              "type": "string"
+            },
+            "agent_run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "tool_call_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "agent_run_id",
+            "tool_call_id",
+            "step"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "job",
+              "type": "string"
+            },
+            "run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reading_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "run_id",
+            "reading_id",
+            "step"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "interactive",
+        "batch"
+      ]
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+    }
+  },
+  "required": [
+    "role",
+    "messages",
+    "tools",
+    "output_schema",
+    "images",
+    "run_ref",
+    "priority",
+    "context"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RunRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "agent",
+              "type": "string"
+            },
+            "agent_run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "tool_call_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "agent_run_id",
+            "tool_call_id",
+            "step"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "job",
+              "type": "string"
+            },
+            "run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reading_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "run_id",
+            "reading_id",
+            "step"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "output": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool_call": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "final_answer",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/final_answer.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "route_decision",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/route_decision.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "catalog_search",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/catalog_search.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "stats_query",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/stats_query.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "record_get",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/record_get.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "docs_search",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/docs_search.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "docs_read",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/docs_read.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "analyze",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/analyze.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "render_widget",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/render_widget.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "step_rescale",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/step_rescale.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "step_append",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/step_append.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "widget_annotate",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usage": {
+          "type": "object",
+          "properties": {
+            "input": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cached": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cache_write": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reasoning": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "input",
+            "cached",
+            "cache_write",
+            "output",
+            "reasoning"
+          ],
+          "additionalProperties": false
+        },
+        "cost": {
+          "type": "object",
+          "properties": {
+            "reserved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "settled": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "reserved",
+            "settled"
+          ],
+          "additionalProperties": false
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "course",
+            "hosted"
+          ]
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "latency": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ttft": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attempt_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "output",
+        "tool_call",
+        "usage",
+        "cost",
+        "profile",
+        "model_id",
+        "latency",
+        "ttft",
+        "attempt_id"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "output": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100000
+            },
+            "tool_call": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "output": {
+              "type": "null"
+            },
+            "tool_call": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "final_answer",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/final_answer.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "route_decision",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/route_decision.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "catalog_search",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/catalog_search.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "stats_query",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/stats_query.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "record_get",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/record_get.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "docs_search",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/docs_search.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "docs_read",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/docs_read.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "analyze",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/analyze.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "render_widget",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/render_widget.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "step_rescale",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/step_rescale.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "step_append",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/step_append.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "widget_annotate",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "ToolCall": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "final_answer",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/final_answer.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "route_decision",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/route_decision.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "catalog_search",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/catalog_search.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "stats_query",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/stats_query.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "record_get",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/record_get.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "docs_search",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/docs_search.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "docs_read",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/docs_read.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "analyze",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/analyze.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "render_widget",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/render_widget.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "step_rescale",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/step_rescale.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "step_append",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/step_append.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "widget_annotate",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RoomLeft": {
+      "type": "object",
+      "properties": {
+        "money_left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "calls_left_today": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "restricted",
+            "off"
+          ]
+        }
+      },
+      "required": [
+        "money_left",
+        "calls_left_today",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "T 3.6/PD-F. Costs are integer micro-USD. Unknown usage/settlement/TTFT remains null; reservations remain until resolved. Profile hosted is a public alias, provider identity is recorded separately by G."
+}

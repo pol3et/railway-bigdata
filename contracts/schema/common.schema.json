@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/common.schema.json",
+  "title": "JsonValue",
+  "anyOf": [
+    {
+      "type": "string",
+      "maxLength": 2000
+    },
+    {
+      "type": "number"
+    },
+    {
+      "type": "boolean"
+    },
+    {
+      "type": "null"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+      },
+      "minItems": 0,
+      "maxItems": 50000
+    },
+    {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+      },
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "x-map": true
+    }
+  ],
+  "$defs": {
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2000
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+          },
+          "minItems": 0,
+          "maxItems": 50000
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+          },
+          "maxProperties": 256,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "x-map": true
+        }
+      ]
+    },
+    "SchemaDocument": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+      },
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "x-map": true
+    }
+  },
+  "description": "Named variable-shape exceptions only: source attributes and embedded JSON schemas. Operational envelopes remain closed. Numerical measurements use Decimal, not JsonValue."
+}

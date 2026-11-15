@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/handoff.schema.json",
+  "title": "DocumentHandoff",
+  "type": "object",
+  "properties": {
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "media_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "maxLength": 2048
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "language_hint": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "en",
+            "de",
+            "hu"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "doc_type_hint": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "retention": {
+      "type": "string",
+      "enum": [
+        "original_bytes",
+        "excerpt_only",
+        "transcription",
+        "metadata_only"
+      ]
+    },
+    "display": {
+      "type": "string",
+      "enum": [
+        "full",
+        "excerpt",
+        "link_only"
+      ]
+    },
+    "rights_case": {
+      "type": "string",
+      "enum": [
+        "R0",
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ]
+    },
+    "priority_class": {
+      "type": "string",
+      "enum": [
+        "interactive",
+        "admin",
+        "scheduled",
+        "eval",
+        "learning",
+        "backfill"
+      ]
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "batch",
+        "on_request"
+      ]
+    },
+    "pages": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "conversation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "turn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"
+    }
+  },
+  "required": [
+    "artifact_sha256",
+    "media_type",
+    "source_url",
+    "captured_at",
+    "language_hint",
+    "doc_type_hint",
+    "retention",
+    "display",
+    "rights_case",
+    "priority_class",
+    "trigger",
+    "pages",
+    "conversation_id",
+    "turn_id",
+    "context"
+  ],
+  "additionalProperties": false
+}

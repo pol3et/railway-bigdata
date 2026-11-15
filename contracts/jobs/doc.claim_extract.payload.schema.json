@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.claim_extract.payload.schema.json",
+  "title": "JobDocClaimExtractPayload",
+  "type": "object",
+  "properties": {
+    "reading_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "passage_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 1000,
+      "uniqueItems": true
+    },
+    "role": {
+      "const": "doc.claim_extract",
+      "type": "string"
+    },
+    "prompt_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "reading_id",
+    "passage_ids",
+    "role",
+    "prompt_version",
+    "model",
+    "input_digest"
+  ],
+  "additionalProperties": false
+}

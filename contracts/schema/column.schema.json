@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/column.schema.json",
+  "title": "Column",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "data_type": {
+      "type": "string",
+      "enum": [
+        "decimal",
+        "integer",
+        "string",
+        "boolean",
+        "date",
+        "period"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "measure_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "stock",
+            "flow",
+            "rate",
+            "share",
+            "index",
+            "price",
+            "level_per_unit",
+            "duration",
+            "category",
+            "date"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit_code": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit_dimension": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scale_to_base": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "additive_axes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "time_rollup": {
+      "type": "string",
+      "enum": [
+        "sum",
+        "last",
+        "first",
+        "mean",
+        "ratio_of_sums",
+        "none"
+      ]
+    },
+    "geo_rollup": {
+      "type": "string",
+      "enum": [
+        "sum",
+        "last",
+        "first",
+        "mean",
+        "ratio_of_sums",
+        "none"
+      ]
+    },
+    "price_basis": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "adjustment": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "flag_column": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage_column": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "base_period": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_origin_column": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "data_type",
+    "label",
+    "measure_kind",
+    "unit_code",
+    "unit_dimension",
+    "scale_to_base",
+    "additive_axes",
+    "time_rollup",
+    "geo_rollup",
+    "price_basis",
+    "currency",
+    "adjustment",
+    "flag_column",
+    "coverage_column",
+    "base_period",
+    "value_origin_column"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Rounding": {
+      "type": "object",
+      "properties": {
+        "decimal_places": {
+          "const": 12,
+          "type": "integer"
+        },
+        "mode": {
+          "const": "half_away_from_zero",
+          "type": "string"
+        },
+        "exact_operations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "difference",
+              "product"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "decimal_places",
+        "mode",
+        "exact_operations"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

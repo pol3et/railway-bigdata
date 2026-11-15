@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.page_images.result.schema.json",
+  "title": "JobDocPageImagesResult",
+  "$ref": "https://railway.invalid/contracts/schema/internal-ports.schema.json#/$defs/PageImageManifest"
+}

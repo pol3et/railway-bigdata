@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "ports": [
+    {
+      "owner": "R",
+      "name": "storage_put",
+      "request": "StoragePutMetadata",
+      "response": "StoredArtifact",
+      "stream_input": true,
+      "stream_output": false
+    },
+    {
+      "owner": "R",
+      "name": "storage_open",
+      "request": "StorageOpen",
+      "response": null,
+      "stream_input": false,
+      "stream_output": true
+    },
+    {
+      "owner": "R",
+      "name": "storage_cleanup",
+      "request": "StorageCleanup",
+      "response": "StorageCleanupResult",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "D",
+      "name": "render_pages",
+      "request": "RenderPagesRequest",
+      "response": "PageImageManifest",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "E",
+      "name": "parse_structure",
+      "request": "ParseStructureRequest",
+      "response": "DocModel",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "Q",
+      "name": "normalize_tables",
+      "request": "NormalizeTablesRequest",
+      "response": "NormalizedTables",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "Q",
+      "name": "read_scan_page",
+      "request": "ReadScanPageRequest",
+      "response": "ScanPageResult",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "E",
+      "name": "publish_document",
+      "request": "PublishDocumentRequest",
+      "response": "DocModelParseResult",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "F",
+      "name": "index_reading",
+      "request": "IndexReadingRequest",
+      "response": "IndexReadingResult",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "R",
+      "name": "resolve_evidence",
+      "request": "ResolveEvidenceRequest",
+      "response": "EvidenceResolution",
+      "stream_input": false,
+      "stream_output": false
+    },
+    {
+      "owner": "R",
+      "name": "cell_window",
+      "request": "CellWindowRequest",
+      "response": "CellWindowResult",
+      "stream_input": false,
+      "stream_output": false
+    }
+  ]
+}

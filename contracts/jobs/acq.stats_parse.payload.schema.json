@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/acq.stats_parse.payload.schema.json",
+  "title": "JobAcqStatsParsePayload",
+  "type": "object",
+  "properties": {
+    "artifact_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "parser_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "parser_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "artifact_sha",
+    "parser_id",
+    "parser_version",
+    "config_digest",
+    "source_id",
+    "captured_at"
+  ],
+  "additionalProperties": false
+}
