@@ -1,0 +1,26 @@
+CREATE SCHEMA app AUTHORIZATION data_owner;
+CREATE SCHEMA ops AUTHORIZATION data_owner;
+CREATE SCHEMA raw AUTHORIZATION data_owner;
+CREATE SCHEMA acq AUTHORIZATION data_owner;
+CREATE SCHEMA core AUTHORIZATION data_owner;
+CREATE SCHEMA stats AUTHORIZATION data_owner;
+CREATE SCHEMA entity AUTHORIZATION data_owner;
+CREATE SCHEMA fact AUTHORIZATION data_owner;
+CREATE SCHEMA doc AUTHORIZATION data_owner;
+CREATE SCHEMA catalog AUTHORIZATION data_owner;
+CREATE SCHEMA review AUTHORIZATION data_owner;
+CREATE SCHEMA eval AUTHORIZATION data_owner;
+CREATE SCHEMA conv AUTHORIZATION data_owner;
+CREATE SCHEMA serve AUTHORIZATION data_owner;
+CREATE SCHEMA agent_v AUTHORIZATION view_owner;
+CREATE SCHEMA admin AUTHORIZATION view_owner;
+SET LOCAL ROLE data_owner;
+CREATE FUNCTION core.reject_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    RAISE EXCEPTION '%.% is append-only: % is forbidden',TG_TABLE_SCHEMA,TG_TABLE_NAME,TG_OP
+        USING ERRCODE='55000';
+END $$;
+COMMENT ON FUNCTION core.reject_change() IS
+    'Use a BEFORE UPDATE OR DELETE OR TRUNCATE FOR EACH STATEMENT trigger, including empty tables.';
+RESET ROLE;
