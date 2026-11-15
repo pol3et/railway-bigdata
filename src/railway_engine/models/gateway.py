@@ -1,6 +1,7 @@
 """One paid-call path. Tasks pin a Profile; this class never silently switches it."""
 import hashlib
-from io import BytesIO
+from datetime import UTC, datetime, timedelta
+import inspect
 import json
 import time
 from uuid import uuid4
@@ -35,21 +36,33 @@ class Gateway:
         self.last_probe = None
         self.budget_limits = dict(budget_limits or {})
 
-    def _store(self, value, ref):
-        artifact = self.storage.put(BytesIO(encoded(value)), {
+    def _io_config(self):
+        from .bounded_io import connection_config
+        from railway_engine.runtime.loop.host import ModelStorage
+        return dict(ledger=self.ledger.connection,storage=dict(root=str(self.storage.root),
+            marker=str(self.storage.marker),connection=connection_config(self.storage.db),
+            model=isinstance(self.storage,ModelStorage)))
+
+    def _store(self, value, ref, *, deadline, cancel, _io=None):
+        from .bounded_io import BoundedIO
+        payload=dict(value=value,metadata={
             'source_id':self.source_id,'artifact_class':'model_response',
             'durability':'unique_derived','retention_class':'unique_derived',
             'run_id':ref.get('run_id'),'media_type':'application/json'})
-        return artifact['sha256'] if isinstance(artifact, dict) else artifact.sha256
+        if _io is not None:
+            return _io.call('store',payload)
+        with BoundedIO('model',self._io_config(),deadline=deadline,cancel=cancel) as io:
+            return io.call('store',payload)
 
-    def install_qualification(self, record, run_ref):
+    def install_qualification(self, record, run_ref, *, deadline=None, cancel=None):
+        deadline=time.monotonic()+45 if deadline is None else deadline
         if any(record.get(key) != value for key,value in (
                 ('profile',self.profile.name),('provider',self.profile.provider),
                 ('model_id',self.profile.model_id),('model_revision',self.profile.revision),
                 ('reasoning_effort',self.profile.reasoning_effort),
                 ('family',self.profile.family))) or not record.get('qualified_at'):
             raise ValueError('Qualification identity mismatch')
-        sha = self._store(record,run_ref)
+        sha = self._store(record,run_ref,deadline=deadline,cancel=cancel)
         self.profile.capability_record_sha = sha
         self.profile.capabilities.update(record['outcomes'])
         return sha
@@ -61,6 +74,7 @@ class Gateway:
 
     def complete(self, role, messages, tools, output_schema, images, run_ref, priority,
                  *, prompt_version='1', tool_choice=None, max_output_tokens=None, reuse=False, deadline=None, cancel=None):
+        deadline=time.monotonic()+45 if deadline is None else deadline
         remaining(deadline, cancel)
         bounds = {'deadline':deadline, 'cancel':cancel} if deadline is not None or cancel is not None else {}
         setting = self.settings.role(role)
@@ -94,72 +108,85 @@ class Gateway:
             if type(image_bound) is not int or image_bound <= 0:
                 raise ModelUnavailable('Image token upper bound unverified')
             image_bound *= len(images)
-        with self.ledger.request_lock(identity, **bounds):
+        from .bounded_io import BoundedIO
+        with BoundedIO('model',self._io_config(),**bounds) as io:
+            io.call('lock_enter',{'identity':identity})
             if not self.profile.capability_record_sha:
                 self.profile.capability_record_sha = self._store({
                     'schema_version':1,'profile':self.profile.name,'provider':self.profile.provider,
                     'model_id':self.profile.model_id,'revision':self.profile.revision,
-                    'outcomes':self.profile.capabilities},run_ref)
+                    'outcomes':self.profile.capabilities},run_ref,deadline=deadline,cancel=cancel,_io=io)
             request = dict(workspace_id=self.workspace_id,role=role,profile=self.profile.name,
                 provider=self.profile.provider,model_id=self.profile.model_id,model_revision=self.profile.revision,
                 prompt_version=prompt_version,prefix_hash=digest(messages[:1]),input_digest=identity,
                 role_setting_version=self.settings.version,capability_record_sha=self.profile.capability_record_sha,
                 reasoning_effort=self.profile.reasoning_effort,
                 run_ref=run_ref,priority=priority,input_bound=input_bound+image_bound,
-                max_output_tokens=output_limit,attempt_no=1,retry_reason=None)
+                max_output_tokens=output_limit,attempt_no=1,retry_reason=None,
+                deadline_at=(datetime.now(UTC)+timedelta(seconds=remaining(deadline,cancel))).isoformat())
             request.update(self.budget_limits)
             # Capacity is acquired before reserving money, and held across the request.
-            with self.ledger.capacity(self.profile,setting,self.interactive_window, **bounds):
+            io.call('capacity_enter',dict(profile=dict(name=self.profile.name,capabilities=self.profile.capabilities),
+                                         role=setting,interactive_window=self.interactive_window))
+            remaining(deadline, cancel)
+            reservation = io.call('reserve',{'request':request})
+            attempt = reservation['attempt_id']
+            if reservation['reason'] == 'reused':
+                result=io.call('read',dict(sha=reservation['response_artifact_sha'],
+                    context={'purpose':'model_response_reuse','actor_context':{'workspace_id':self.workspace_id}}))
+                return dict(result,cost={'reserved':0,'settled':0},attempt_id=attempt,reused_from=attempt)
+            if not reservation['admitted']:
+                error=ModelUnavailable(reservation['reason'])
+                if reservation['reason']=='unresolved_attempt': error.unresolved_attempt_id=attempt
+                raise error
+            start = time.monotonic()
+            result, error, status = None, None, 'ok'
+            try:
                 remaining(deadline, cancel)
-                reservation = self.ledger.reserve(request, **bounds)
-                attempt = reservation['attempt_id']
-                if reservation['reason'] == 'reused':
-                    with self.storage.open(reservation['response_artifact_sha'],{
-                            'purpose':'model_response_reuse','actor_context':{'workspace_id':self.workspace_id}}) as stream:
-                        result = json.load(stream)
-                    return dict(result,cost={'reserved':0,'settled':0},attempt_id=attempt,reused_from=attempt)
-                if not reservation['admitted']:
-                    raise ModelUnavailable(reservation['reason'])
-                start = time.monotonic()
-                result, error, status = None, None, 'ok'
-                try:
-                    remaining(deadline, cancel)
-                    result = self.transport(self.profile,payload, **bounds)
-                    remaining(deadline, cancel)
-                    if result.get('validation_error'):
-                        raise ValueError(result['validation_error'])
-                    call = result.get('tool_call')
-                    if call:
-                        definition = next((t for t in tools or [] if t['name']==call['name']),None)
-                        if not definition or (tool_choice and call['name'] != tool_choice):
-                            raise ValueError('Out-of-set or wrong forced tool')
-                        validate(call['arguments'],definition['parameters'])
-                    elif tool_choice:
-                        raise ValueError('Forced tool not returned')
-                    elif output_schema:
-                        output = result.get('output')
-                        validate(json.loads(output) if isinstance(output,str) else output,output_schema)
-                except BaseException as exc:
-                    error = exc
-                    status = 'timeout' if isinstance(exc,TimeoutError) else 'rejected' if isinstance(exc,(ValueError,ValidationError)) else 'error'
-                elapsed = int((time.monotonic()-start)*1000)
-                result = result or {}
-                response = dict(result, profile=self.profile.name,model_id=self.profile.model_id,
-                                latency=elapsed,ttft=result.get('ttft'),attempt_id=attempt)
-                sha = None
-                try:
-                    sha = self._store(response,run_ref)
-                except Exception as exc:
-                    error, status = error or exc, 'error'
-                settlement = self.ledger.finish(attempt,dict(status=status,usage=result.get('usage'),
-                     latency_ms=elapsed,ttft_ms=result.get('ttft'),
-                     provider_request_id=result.get('provider_request_id'),response_artifact_sha=sha))
-                # Read settlement result rather than estimating billable usage here.
-                settled = settlement['settled']
-                self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
-                if error:
-                    raise error
-                return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})
+                # Test wire adapters may have the historical two-argument
+                # signature; real transports always receive the absolute bound.
+                parameters=inspect.signature(self.transport).parameters.values()
+                accepts_bounds=any(p.kind==inspect.Parameter.VAR_KEYWORD or p.name=='deadline' for p in parameters)
+                result = self.transport(self.profile,payload, **(bounds if accepts_bounds else {}))
+                remaining(deadline, cancel)
+                if result.get('validation_error'):
+                    raise ValueError(result['validation_error'])
+                call = result.get('tool_call')
+                if call:
+                    definition = next((t for t in tools or [] if t['name']==call['name']),None)
+                    if not definition or (tool_choice and call['name'] != tool_choice):
+                        raise ValueError('Out-of-set or wrong forced tool')
+                    validate(call['arguments'],definition['parameters'])
+                elif tool_choice:
+                    raise ValueError('Forced tool not returned')
+                elif output_schema:
+                    output = result.get('output')
+                    validate(json.loads(output) if isinstance(output,str) else output,output_schema)
+            except BaseException as exc:
+                error = exc
+                status = 'timeout' if isinstance(exc,TimeoutError) else 'rejected' if isinstance(exc,(ValueError,ValidationError)) else 'error'
+            elapsed = int((time.monotonic()-start)*1000)
+            result = result or {}
+            response = dict(result, profile=self.profile.name,model_id=self.profile.model_id,
+                            latency=elapsed,ttft=result.get('ttft'),attempt_id=attempt)
+            completion=dict(status=status,usage=result.get('usage'),latency_ms=elapsed,ttft_ms=result.get('ttft'),
+                            provider_request_id=result.get('provider_request_id'),response_artifact_sha=digest(response))
+            try:
+                # A receipt records returned usage before potentially blocked
+                # byte storage. It contains no generated answer text.
+                io.call('stage',dict(attempt=attempt,result=completion,expires_at=request['deadline_at']))
+                self._store(response,run_ref,deadline=deadline,cancel=cancel,_io=io)
+                settlement=io.call('finish',dict(attempt=attempt,result=completion))
+            except Exception as exc:
+                exc.unresolved_attempt_id=attempt
+                raise
+            # Read settlement result rather than estimating billable usage here.
+            settled = settlement['settled']
+            self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
+            if error:
+                if settled is None: error.unresolved_attempt_id=attempt
+                raise error
+            return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})
 
     def probe_health(self, run_ref, *, active=True, now=None):
         """Host ticks this at startup and during activity; no background thread."""

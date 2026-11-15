@@ -23,24 +23,33 @@ def remaining(deadline=None, cancel=None):
 
 
 class PostgresLedger:
-    def __init__(self, connection):
+    def __init__(self, connection, *, _worker=False):
         # A DSN is supplied by the host/environment, never read from a file.
         self.connection = connection
+        self._worker = _worker
 
     def connect(self, *, deadline=None, cancel=None):
-        timeout = max(1, int(min(3, remaining(deadline, cancel)) * 1000))
-        options = f'-c statement_timeout={timeout} -c lock_timeout={timeout}'
-        if isinstance(self.connection, dict):
-            return psycopg.connect(**dict(self.connection, autocommit=True, connect_timeout=3, options=options))
-        return psycopg.connect(self.connection, autocommit=True, connect_timeout=3, options=options)
+        from .bounded_io import connect
+        remaining(deadline,cancel)
+        return connect(self.connection, deadline if deadline is not None else time.monotonic()+45)
 
     def reserve(self, request, *, deadline=None, cancel=None):
         with self.connect(deadline=deadline, cancel=cancel) as db:
             return db.execute('SELECT ops.reserve_model_call(%s)', (Jsonb(request),)).fetchone()[0]
 
-    def finish(self, attempt, result):
-        with self.connect() as db:
+    def finish(self, attempt, result, *, deadline=None, cancel=None):
+        deadline=time.monotonic()+45 if deadline is None else deadline
+        if not self._worker:
+            from .bounded_io import BoundedIO
+            with BoundedIO('model',{'ledger':self.connection},deadline=deadline,cancel=cancel) as io:
+                return io.call('finish',{'attempt':attempt,'result':result})
+        with self.connect(deadline=deadline,cancel=cancel) as db:
             return db.execute('SELECT ops.record_model_call(%s,%s)', (attempt, Jsonb(result))).fetchone()[0]
+
+    def stage(self, attempt, result, expires_at, *, deadline=None, cancel=None):
+        with self.connect(deadline=deadline,cancel=cancel) as db:
+            return db.execute('SELECT ops.stage_model_completion(%s,%s,%s)',
+                              (attempt,Jsonb(result),expires_at)).fetchone()[0]
 
     def room_left(self, workspace, role, profile):
         with self.connect() as db:
