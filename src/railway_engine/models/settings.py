@@ -107,12 +107,26 @@ def budget_limits_from_environment(environ=None):
     return dict(budget_scope=scope,scope_cap_micro_usd=cap,run_cap_micro_usd=run_cap)
 
 
-def rate_card_from_config(path=None):
+def rate_card_from_config(path=None, *, profile=None):
     path=Path(path) if path else Path(__file__).resolve().parents[3]/'config/models/gpt-6-luna.rate.json'
-    rate=json.loads(path.read_text())
-    rate.pop('verified_on')
-    rate['valid_from']=datetime.now(UTC).isoformat()
-    return rate
+    try:
+        rate=json.loads(path.read_text())
+        rate.pop('verified_on')
+        fields=('input_micro_usd_per_million','cached_micro_usd_per_million',
+                'cache_write_micro_usd_per_million','output_micro_usd_per_million')
+        if any(type(rate.get(k)) is not int or rate[k]<0 for k in fields): raise ValueError()
+        if not rate.get('version') or not rate.get('source_note'): raise ValueError()
+        if profile and (rate.get('provider_profile')!=profile.name or rate.get('model_id')!=profile.model_id): raise ValueError()
+        if rate.get('provider_profile')=='course' and all(rate[k]==0 for k in fields):
+            if not isinstance(rate.get('no_charge_basis'),str) or not rate['no_charge_basis'].strip(): raise ValueError()
+            rate['source_note'] += '; no-charge basis: '+rate['no_charge_basis']
+        rate.pop('no_charge_basis',None)
+        rate['valid_from']=datetime.now(UTC).isoformat()
+        allowed={'provider_profile','model_id','version','source_note','valid_from',*fields}
+        if set(rate)!=allowed: raise ValueError()
+        return rate
+    except (OSError,KeyError,TypeError,ValueError):
+        raise ModelUnavailable('No matching reviewed model rate card') from None
 
 
 def select_profile(role, settings, profiles, *, health=None, evaluated_family=None, images=None):

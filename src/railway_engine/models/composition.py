@@ -80,8 +80,9 @@ def endpoint_url(value, name, allow_http=False):
 
 
 def prompt_digest():
-    root = Path(__file__).resolve().parents[3]/'config/prompts'
-    return hashlib.sha256(b''.join(p.name.encode()+b'\0'+p.read_bytes() for p in sorted(root.glob('*.md')))).hexdigest()
+    root = Path(__file__).resolve().parents[3]
+    paths = sorted((root/'config/prompts').glob('*.md')) + sorted((root/'contracts/tools').rglob('*.json'))
+    return hashlib.sha256(b''.join(str(p.relative_to(root)).encode()+b'\0'+p.read_bytes() for p in paths)).hexdigest()
 
 
 def profile_identity(profile):
@@ -97,12 +98,16 @@ def identity_sha256(profile):
     return hashlib.sha256(json.dumps(profile_identity(profile),sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
 
-def record_matches(profile, record, *, startup=False):
+def record_matches(profile, record, *, startup=False, require_critical=True):
+    from jsonschema import validate, ValidationError
+    try:
+        validate(record,json.loads(Path(__file__).with_name('qualification.schema.json').read_text()))
+    except (ValidationError,ValueError,TypeError): return False
     if not isinstance(record,dict) or record.get('schema_version') != 2 or not record.get('qualified_at'): return False
     if any(record.get(key)!=value for key,value in profile_identity(profile).items()): return False
     if record.get('identity_sha256') != identity_sha256(profile): return False
     if startup and (not profile.server_revision or not profile.template_revision): return False
-    return all(record.get('outcomes',{}).get(key) is True for key in CRITICAL)
+    return not require_critical or all(record.get('outcomes',{}).get(key) is True for key in CRITICAL)
 
 
 def resolve_profile(environ=None, *, profile_name=None, record=None):
@@ -137,3 +142,21 @@ def resolve_profile(environ=None, *, profile_name=None, record=None):
         # Recorded capability outcomes cannot enlarge owner-configured capacity.
         profile.capabilities.update(input_token_upper_bound=bound,concurrency=1)
     return profile
+
+
+def scripted_profile(environ=None):
+    """Explicit synthetic transport identity; never a course capability claim."""
+    return Profile('hosted','scripted-test','scripted-test','scripted-test',adapter='responses',
+        base_url='https://synthetic.invalid/v1',api_key='synthetic-no-provider-call',
+        capabilities={'input_token_upper_bound':262144,'concurrency':1},
+        server_revision='synthetic/1',template_revision='synthetic/1',
+        role_setting_version=load_settings().version,prompt_manifest_sha256=prompt_digest(),
+        configured_limits={'input_token_upper_bound':262144,'concurrency':1,'basis':'synthetic transport'})
+
+
+def profile_display(environ=None):
+    env=os.environ if environ is None else environ
+    if selected_profile_name(env)=='scripted':
+        return dict(model='scripted-test',model_notice='Scripted model · no real model call')
+    profile=resolve_profile(env)
+    return dict(model=profile.model_id,model_notice=env.get('RAIL_MODEL_NOTICE',''))
