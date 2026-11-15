@@ -170,6 +170,10 @@
     {
       "file": "0024a_stream_control.sql",
       "owner": "ST"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
     }
   ],
   "business_table_count": 82,

@@ -8177,162 +8177,169 @@
           ]
         },
         "payload": {
-          "type": "object",
-          "properties": {
-            "case_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "case_version": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "pool": {
-              "type": "string",
-              "enum": [
-                "golden_core",
-                "golden_ext",
-                "dev",
-                "judge_calibration",
-                "judge_validation",
-                "canary"
-              ]
-            },
-            "frozen_version": {
-              "anyOf": [
-                {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "case_id": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
                 },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "intent": {
-              "type": "string",
-              "enum": [
-                "discovery",
-                "statistics",
-                "project_audit",
-                "records",
-                "document",
-                "widget_edit",
-                "out_of_scope"
-              ]
-            },
-            "answer_type": {
-              "type": "string",
-              "enum": [
-                "coverage",
-                "series",
-                "comparison",
-                "key_number",
-                "verdict",
-                "record_list",
-                "passage",
-                "widget_change",
-                "clarification",
-                "refusal"
-              ]
-            },
-            "question": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4000
-            },
-            "expected_answer": {
-              "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
-            },
-            "required_passages": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "minItems": 0,
-              "maxItems": 1000,
-              "uniqueItems": true
-            },
-            "payload_sha256": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            },
-            "human_confirmed": {
-              "type": "boolean"
-            },
-            "confirmed_by": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
+                "case_version": {
+                  "type": "integer",
+                  "minimum": 1
                 },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "confirmed_at": {
-              "anyOf": [
-                {
+                "pool": {
                   "type": "string",
-                  "format": "date-time",
-                  "pattern": "Z$"
+                  "enum": [
+                    "golden_core",
+                    "golden_ext",
+                    "dev",
+                    "judge_calibration",
+                    "judge_validation",
+                    "canary"
+                  ]
                 },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "case_id",
-            "case_version",
-            "pool",
-            "frozen_version",
-            "intent",
-            "answer_type",
-            "question",
-            "expected_answer",
-            "required_passages",
-            "payload_sha256",
-            "human_confirmed",
-            "confirmed_by",
-            "confirmed_at"
-          ],
-          "additionalProperties": false,
-          "allOf": [
-            {
-              "if": {
-                "properties": {
-                  "pool": {
-                    "type": "string",
-                    "enum": [
-                      "golden_core",
-                      "golden_ext"
-                    ]
-                  }
-                }
-              },
-              "then": {
-                "properties": {
-                  "human_confirmed": {
-                    "const": true,
-                    "type": "boolean"
-                  },
-                  "confirmed_by": {
+                "frozen_version": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intent": {
+                  "type": "string",
+                  "enum": [
+                    "discovery",
+                    "statistics",
+                    "project_audit",
+                    "records",
+                    "document",
+                    "widget_edit",
+                    "out_of_scope"
+                  ]
+                },
+                "answer_type": {
+                  "type": "string",
+                  "enum": [
+                    "coverage",
+                    "series",
+                    "comparison",
+                    "key_number",
+                    "verdict",
+                    "record_list",
+                    "passage",
+                    "widget_change",
+                    "clarification",
+                    "refusal"
+                  ]
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "expected_answer": {
+                  "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+                },
+                "required_passages": {
+                  "type": "array",
+                  "items": {
                     "type": "string",
                     "format": "uuid"
                   },
-                  "confirmed_at": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "Z$"
+                  "minItems": 0,
+                  "maxItems": 1000,
+                  "uniqueItems": true
+                },
+                "payload_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "human_confirmed": {
+                  "type": "boolean"
+                },
+                "confirmed_by": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "confirmed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "case_id",
+                "case_version",
+                "pool",
+                "frozen_version",
+                "intent",
+                "answer_type",
+                "question",
+                "expected_answer",
+                "required_passages",
+                "payload_sha256",
+                "human_confirmed",
+                "confirmed_by",
+                "confirmed_at"
+              ],
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "pool": {
+                        "type": "string",
+                        "enum": [
+                          "golden_core",
+                          "golden_ext"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "human_confirmed": {
+                        "const": true,
+                        "type": "boolean"
+                      },
+                      "confirmed_by": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "confirmed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "Z$"
+                      }
+                    }
                   }
                 }
-              }
+              ]
+            },
+            {
+              "$ref": "https://railway.invalid/contracts/schema/golden-case-v2.schema.json"
             }
           ]
         },
@@ -8344,6 +8351,21 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "set_role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "development",
+                "promotion_check",
+                "sealed_final"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -8355,7 +8377,8 @@
         "answer_type",
         "payload",
         "payload_sha256",
-        "created_at"
+        "created_at",
+        "set_role"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -8385,7 +8408,10 @@
             "prompt_manifest",
             "proposer_version",
             "few_shot",
-            "evaluation_run"
+            "evaluation_run",
+            "bundle_access",
+            "aggregate_disclosure",
+            "selection"
           ]
         },
         "exposed_to_ref": {
@@ -8397,6 +8423,46 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "details": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "actor_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "config_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "report_sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "actor_id",
+                "config_sha256",
+                "report_sha256"
+              ],
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "required": [
@@ -8405,7 +8471,8 @@
         "case_version",
         "exposed_to_kind",
         "exposed_to_ref",
-        "at"
+        "at",
+        "details"
       ],
       "additionalProperties": false,
       "x-key": [

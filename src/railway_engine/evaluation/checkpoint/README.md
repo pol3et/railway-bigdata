@@ -1,0 +1,125 @@
+# Independent checkpoint evaluation
+
+This component issues blank manual cases, imports independently labelled truth,
+and measures a pre-enumerated suite without dropping failed or unavailable runs.
+It does not claim a baseline or human labels. Legacy v1 cases remain readable by
+their original consumers but cannot be scored here.
+
+## Offline labelling
+
+Use `freeze_corpus(connection, ids)` on a separate `rail_record_reader`
+connection. It selects temporal observation memberships separately from other
+canonical records in a read-only repeatable-read transaction. Verify each capture
+through `Storage.open`; register the corpus and `empty_state()` with
+`register_manifest`. Statistics use country evidence groups so overlapping
+national/Eurostat series and clean/attack twins cannot cross evaluation sets.
+The oracle still groups calculations by individual series, never by country.
+
+`build_drafts(corpus, state, selections)` requires real selected record/passage
+IDs. Missing IDs produce category shortages, not replacement rows. Selections
+name case ID, category, language, question, evidence family and set role. The
+result has null targets, evidence requirements, answerability and effects.
+
+Set `RAIL_DATABASE_URL` to a `review_writer` connection and supply
+`RAIL_USER_ID` and `RAIL_WORKSPACE_ID` through the environment:
+
+```sh
+python -m railway_engine evaluation.checkpoint bundle --selection selection.json --assignee REVIEWER_UUID --out OUTPUT_DIRECTORY
+python -m railway_engine evaluation.checkpoint import --return golden-return.json
+```
+
+The selection file contains `corpus`, `start_state` and `cases`. The issued
+directory contains `golden.html` and `bundle.json`. Open the HTML locally, load
+the bundle, inspect the embedded source rows and capture locators, enter truth,
+then download one return. Save-session JSON preserves unfinished forms. Each
+selected source can name its own comma-separated target/rubric obligations;
+alternative evidence groups use the contract's JSON form. No source content is
+executed or fetched. Only synthetic practice truth is authored by automated tests.
+
+Imports validate all returned rows before committing. The database checks the
+assignment, issued hashes, immutable pins, persisted human verdicts, evidence
+groups and revisions. Identical returns are idempotent; mixed or divergent
+returns roll back. Keep the issued database (or a verified dump) until the person
+returns their labels; the HTML alone is not an issuance ledger.
+
+## Generated proposals
+
+```sh
+python -m railway_engine evaluation.checkpoint generate --corpus corpus.json --seed 1 --out OUTPUT_DIRECTORY
+```
+
+The independent Fraction oracle supports lookup, difference, percent change and
+index. It produces proposals with source IDs and an oracle revision, plus a
+deterministic sample containing one proposal per available operation. Samples
+remain pending until a human reviews them. These proposals are not confirmed v2
+truth and are not a quality result. Generated widget-state proposals are not
+implemented in this cut.
+
+## Runtime and replay
+
+Restore the issued corpus database into a dedicated database named `rail_eval_*`
+or `rail_test_*`. A deployment owner then calls
+`runtime_adapter.seal_database(admin_connection)` and commits. This revokes the
+canonical publication entry points from acquisition/document writers in that
+database only. The runtime host checks this fence, compares corpus/catalogue
+pins before each run, and rejects resolved inputs outside the frozen selection.
+No acquisition services should target this database. Restored roles must be
+provisioned by the normal migration deployment; database dumps contain no roles.
+
+A suite contains `experiment_id`, confirmed v2 `cases`, the pinned `corpus`,
+`start_state`, `arms` (`id`, `config`, `model`) and `repeats`. Sealed-final suites
+require exactly three frozen arm manifests with the same model. Every selected
+case/arm/repeat is scheduled before execution; unavailable arms and routes are
+retained as unsupported. Only the engine statistics path and empty fresh
+conversation state are implemented. Widget, project, document and attack
+execution, other providers and nonempty starting states remain unavailable.
+
+Set `RAIL_EVAL_DATABASE_URL` (`rail_eval_runner`),
+`RAIL_EVAL_API_DATABASE_URL` (`rail_agent_writer`),
+`RAIL_EVAL_EVIDENCE_DATABASE_URL` (`rail_record_reader`), and the user/workspace
+variables. Current CLI execution is an offline failure probe: `config.live`
+must be false and `RAIL_API_DATABASE_URL` must be absent. This deliberately
+prevents provider calls pending separate baseline authorization and budget wiring.
+
+```sh
+python -m railway_engine evaluation.checkpoint run --suite suite.json --runtime engine --out OUTPUT_DIRECTORY
+python -m railway_engine evaluation.checkpoint score --run DATED_RUN_DIRECTORY
+```
+
+The adapter calls the browser's `runtime.loop.run_turn` and owns only its host
+lifecycle. Fresh conversation/request/run IDs, absolute deadlines, iterator
+closure, effects and outbound attempt IDs are recorded. Cached/repeated attempts
+fail. Selection, execution and aggregate disclosures are audited. Journals use
+exclusive dated directories and fsync; interrupted schedules recover unresolved
+outcomes. Replay reads only saved artifacts and makes no model/runtime calls.
+
+Scoring compares exact bound values, units, subjects and periods with independent
+truth, and separately counts citation resolution, support, completeness, effects
+and refusal. Prose interpretation needs the human semantic/refusal rubric; absent
+judgments stay pending. Missing runs fail applicable checks and remain in every
+scheduled denominator. Reports separate eight categories, three sets, and
+behaviour/integration/answerable-task completion. Counts are not percentages.
+
+`handlers.processor_manifests()` supplies `eval.run@1` and `eval.case@1` for
+explicit `Jobs.register` calls by deployment. No automatic retries are allowed.
+The host must attach the protected suite, runtime and store to the job context;
+the generic worker does not discover this host. The same live-call gate applies
+to job handlers. Duplicate receipts and loss of the publication lease are tested.
+
+Exit codes: 0 completed command/measurement (not necessarily a good answer),
+2 invalid input/database rejection, 78 unavailable configuration.
+
+## Verification
+
+```sh
+RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres ./scripts/check EH
+python -m pytest labelling/tests
+python contracts/check.py
+```
+
+D1 is `db/tests/EH/test_truth.py`. D2 is
+`tests/engine/EH/test_smoke.py::test_offline_roundtrip`; D3 is
+`tests/engine/EH/test_smoke.py::test_runtime_failures`. D3 exercises the actual
+runtime's missing-configuration failure, with two fresh identities and replay;
+unit ports cover refusals, deadlines, cached attempts, killed publication and
+unsupported routes. None of these proves a successful live integration.
