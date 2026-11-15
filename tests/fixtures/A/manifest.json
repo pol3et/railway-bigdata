@@ -1,0 +1,26 @@
+{
+  "annual": {
+    "capture_sha256": "d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+    "capture_bytes": 99627,
+    "source_rows": 1432,
+    "source_values": 1328,
+    "fixture_sha256": "a6cc2990e3df1c94c10423ced3722e31cffd8b638d5797d5b85345e63a95ff8a",
+    "fixture_kind": "public-publisher-extract"
+  },
+  "quarterly": {
+    "capture_sha256": "7c5e6eb84dfb2ee5f65c2e54b813fa48b0fe03237ab2eca7917c1f966c23a731",
+    "capture_bytes": 425366,
+    "source_rows": 5742,
+    "source_values": 5324,
+    "fixture_sha256": "ffe5251efc981b8e0a2c502dba72a6c9b0d9573eb2eb9ce3a15bb0ed9f973d9c",
+    "fixture_kind": "public-publisher-extract"
+  },
+  "national": {
+    "capture_sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
+    "capture_bytes": 2102,
+    "source_rows": 25,
+    "source_values": 50,
+    "fixture_sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
+    "fixture_kind": "public-publisher-file"
+  }
+}

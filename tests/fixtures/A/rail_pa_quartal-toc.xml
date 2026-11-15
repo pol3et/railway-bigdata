@@ -1,0 +1,24 @@
+<ns0:leaf xmlns:ns0="urn:eu.europa.ec.eurostat.navtree" type="dataset">
+                    <ns0:title language="en">Passengers transported (detailed reporting only) - (quarterly data)</ns0:title>
+                    <ns0:title language="fr">Voyageurs transport&#233;s (d&#233;claration d&#233;taill&#233;e seulement) - (donn&#233;es trimestrielles)</ns0:title>
+                    <ns0:title language="de">Bef&#246;rderte Fahrg&#228;ste (ausschlie&#223;lich ausf&#252;hrliche Berichterstattung) - (Quartaldaten)</ns0:title>
+                    <ns0:code>rail_pa_quartal</ns0:code>
+                    <ns0:lastUpdate>29.10.2026</ns0:lastUpdate>
+                    <ns0:lastModified>08.09.2026</ns0:lastModified>
+                    <ns0:dataStart>2004-Q1</ns0:dataStart>
+                    <ns0:dataEnd>2026-Q2</ns0:dataEnd>
+                    <ns0:values>5324</ns0:values>
+                    <ns0:source language="en">Eurostat</ns0:source>
+                    <ns0:source language="fr">Eurostat</ns0:source>
+                    <ns0:source language="de">Eurostat</ns0:source>
+                    <ns0:unit language="en" />
+                    <ns0:unit language="fr" />
+                    <ns0:unit language="de" />
+                    <ns0:shortDescription language="en" />
+                    <ns0:shortDescription language="fr" />
+                    <ns0:shortDescription language="de" />
+                    <ns0:metadata format="html">https://ec.europa.eu/eurostat/cache/metadata/en/rail_pa_esms.htm</ns0:metadata>
+                    <ns0:metadata format="sdmx">https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/rail_pa_esms.sdmx.zip</ns0:metadata>
+                    <ns0:downloadLink format="tsv">https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/RAIL_PA_QUARTAL?format=tsv&amp;compressed=true</ns0:downloadLink>
+                  </ns0:leaf>
+                  
