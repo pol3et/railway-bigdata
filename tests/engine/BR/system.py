@@ -40,6 +40,9 @@ def cli(fault,argv):
             kwargs['transport']=remote
             super().__init__(*args,**kwargs)
     ports.Gateway=RecordedGateway
+    if fault=='settlement':
+        from railway_engine.models import bounded_io
+        bounded_io._worker=blocked_settlement_worker
     original=service.run_turn
     async def interrupted(*args,**kwargs):
         if fault=='admission':
@@ -194,6 +197,37 @@ def blocked(path):
     return dict(settlement_bounded=True,elapsed_seconds=elapsed,attempt_id=attempt,one_release=True,subsequent_question=True)
 
 
+def signals(path):
+    results=[]
+    for sig in (signal.SIGINT,signal.SIGTERM):
+        conversation=store().bootstrap(dict(client_request_id=str(uuid4()),title='BR signal cancellation'))['conversation_id']
+        request=str(uuid4());output=path/(sig.name+'.json')
+        proc,log=question(conversation,request,output,fault='settlement')
+        try:
+            until=time.monotonic()+40
+            with admin() as db:
+                while time.monotonic()<until:
+                    assert proc.poll() is None,'CLI exited before settlement barrier'
+                    count=db.execute("""SELECT count(*) FROM ops.admin_action receipt JOIN ops.admin_action started
+                      ON receipt.target_id=started.request_id::text AND started.action='model_attempt_started'
+                      JOIN conv.agent_run run ON run.id=(started.params->'run_ref'->>'agent_run_id')::uuid
+                      WHERE receipt.action='model_completion_staged' AND run.client_request_id=%s""",(request,)).fetchone()[0]
+                    if count:break
+                    time.sleep(.05)
+                else:raise AssertionError('Settlement signal barrier not reached')
+            before=calls();start=time.monotonic();proc.send_signal(sig)
+            assert proc.wait(timeout=5)==0,output.with_suffix('.log').read_text()
+            elapsed=time.monotonic()-start
+            saved=json.loads(output.read_text())
+            assert saved['events'][-1]['data']['status']=='cancelled' and calls()==before
+            assert elapsed<5
+            results.append(dict(signal=sig.name,cancelled=True,seconds=elapsed,no_further_calls=True))
+        finally:
+            if proc.poll() is None:proc.kill();proc.wait()
+            log.close()
+    return results
+
+
 def permissions(path):
     from concurrent.futures import ThreadPoolExecutor
     from datetime import timedelta
@@ -247,7 +281,7 @@ def permissions(path):
                      status='success',row_count=0,output=[],render_tables={}),[])
         except psycopg.errors.ObjectNotInPrerequisiteState:pass
         else:raise AssertionError('Stale producer committed a result')
-    return dict(one_admission=True,one_operator_release=True,one_terminal=True,wrong_role_denied=True,foreign_scope_denied=True,late_commit_denied=True)
+    return dict(one_admission=True,one_operator_release=True,one_terminal=True,wrong_role_denied=True,foreign_scope_denied=True,late_commit_denied=True,signals=signals(path))
 
 
 def inside(case):
