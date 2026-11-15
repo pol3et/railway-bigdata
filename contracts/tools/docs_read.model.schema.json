@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/docs_read.model.schema.json",
+  "title": "DocsReadArguments",
+  "type": "object",
+  "properties": {
+    "passage_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "document_id": {
+      "type": "null"
+    },
+    "page": {
+      "type": "null"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_chars": {
+      "type": "integer",
+      "minimum": 128,
+      "maximum": 1500
+    }
+  },
+  "required": [
+    "passage_id",
+    "document_id",
+    "page",
+    "offset",
+    "max_chars"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/record_get.model.schema.json",
+  "title": "RecordGetArguments",
+  "type": "object",
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "as_of": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "record_id",
+    "as_of"
+  ],
+  "additionalProperties": false
+}

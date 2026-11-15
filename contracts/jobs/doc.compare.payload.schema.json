@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.compare.payload.schema.json",
+  "title": "JobDocComparePayload",
+  "type": "object",
+  "properties": {
+    "gold_set_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "left_reader_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "right_reader_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "page_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 1,
+      "maxItems": 1000,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "gold_set_digest",
+    "left_reader_revision",
+    "right_reader_revision",
+    "page_ids"
+  ],
+  "additionalProperties": false
+}

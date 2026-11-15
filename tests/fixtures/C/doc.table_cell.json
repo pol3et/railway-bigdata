@@ -1,0 +1,20 @@
+{
+  "table_id": "00000000-0000-4000-8000-000000000001",
+  "r": 0,
+  "c": 0,
+  "text_raw": "x",
+  "symbol_raw": null,
+  "value_num": null,
+  "value_status": null,
+  "missing_reason": null,
+  "missing_detail": null,
+  "unit": null,
+  "row_header": [],
+  "col_header": [],
+  "bbox": null,
+  "bbox_norm": null,
+  "page_no": null,
+  "strength": "text_layer_verified",
+  "flags": [],
+  "evidence_id": "00000000-0000-4000-8000-000000000001"
+}

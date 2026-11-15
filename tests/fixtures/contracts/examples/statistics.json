@@ -1,0 +1,754 @@
+{
+  "schema_version": "railway-development-fixture-v1",
+  "name": "statistics",
+  "pool": "dev",
+  "course_evidence": false,
+  "truth_basis": "specification_quoted",
+  "source_manifest": [
+    {
+      "path": "tests/fixtures/contracts/sources/quote.html",
+      "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+      "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+      "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+      "truth_basis": "specification_quoted",
+      "original_publisher_capture": false
+    }
+  ],
+  "scope": {
+    "workspace_id": "00000000-0000-4000-8000-000000000001",
+    "conversation_id": "00000000-0000-4000-8000-000000000003",
+    "source_asof": "2026-11-15T00:00:00Z",
+    "system_asof": "2026-11-15T00:00:00Z"
+  },
+  "notes": [
+    "Only the values and missing years quoted in the approved plan are source inputs. Other requested cells are explicitly fixture-unavailable, not fabricated observations.",
+    "Times and UUIDs are synthetic scope pins; the source hash pins the quotation file, not a publisher capture."
+  ],
+  "cases": [
+    {
+      "id": "annual_requested_grid",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "stats_query",
+          "arguments": {
+            "metric_id": "rail.passenger_km",
+            "binding_id": "eurostat.rail_pa_total.mio_pkm",
+            "geo": [
+              "HU",
+              "AT"
+            ],
+            "frequency": "A",
+            "period_from": "2010",
+            "period_to": "2023",
+            "rollup_to": null,
+            "dim1": null,
+            "values1": [],
+            "dim2": null,
+            "values2": [],
+            "group_by": [
+              "geo"
+            ],
+            "other_publishers": "none",
+            "as_of": null
+          }
+        },
+        "records": [
+          {
+            "geo": "AT",
+            "period": "2010",
+            "value": "10263",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2023",
+            "value": "14435",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2010",
+            "value": "7653",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2014",
+            "value": "7710",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2015",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2016",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2017",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2018",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2019",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2020",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2021",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2022",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "requested_rows": 28,
+        "rows": [
+          {
+            "geo": "HU",
+            "period": "2010",
+            "value": "7653",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2011",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2012",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2013",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2014",
+            "value": "7710",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2015",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2016",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2017",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2018",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2019",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2020",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2021",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2022",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_observed",
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2010",
+            "value": "10263",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2011",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2012",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2013",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2014",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2015",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2016",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2017",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2018",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2019",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2020",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2021",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2022",
+            "value": null,
+            "value_status": null,
+            "cell_flags": [],
+            "missing_reason": "not_covered",
+            "missing_detail": "Unquoted in the contract fixture; not a claim about publisher coverage.",
+            "flags": []
+          },
+          {
+            "geo": "AT",
+            "period": "2023",
+            "value": "14435",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "derived": [
+          {
+            "geo": "AT",
+            "difference": "4172",
+            "percent_change": "40.650881808438"
+          }
+        ],
+        "refused": [
+          {
+            "geo": "HU",
+            "code": "ENDPOINT_MISSING",
+            "period": "2023"
+          }
+        ],
+        "no_nearest_year_substitution": true
+      },
+      "expected_calls": [
+        {
+          "tool": "stats_query",
+          "arguments": {
+            "metric_id": "rail.passenger_km",
+            "binding_id": "eurostat.rail_pa_total.mio_pkm",
+            "geo": [
+              "HU",
+              "AT"
+            ],
+            "frequency": "A",
+            "period_from": "2010",
+            "period_to": "2023",
+            "rollup_to": null,
+            "dim1": null,
+            "values1": [],
+            "dim2": null,
+            "values2": [],
+            "group_by": [
+              "geo"
+            ],
+            "other_publishers": "none",
+            "as_of": null
+          }
+        },
+        {
+          "tool": "analyze",
+          "arguments": {
+            "handle": "h_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "recipe": "percent_change",
+            "left_row_id": null,
+            "right_row_id": null,
+            "from_period": "2010",
+            "to_period": "2023",
+            "base_period": null,
+            "per": [
+              "geo"
+            ]
+          }
+        }
+      ],
+      "expected_stream": [
+        "data-progress",
+        "data-widget",
+        "data-answer",
+        "data-run"
+      ],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "quarterly_separate",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": {
+          "tool": "stats_query",
+          "arguments": {
+            "metric_id": "rail.passenger_km",
+            "binding_id": "eurostat.rail_pa_quartal.mio_pkm",
+            "geo": [
+              "HU"
+            ],
+            "frequency": "Q",
+            "period_from": "2023-Q2",
+            "period_to": "2023-Q2",
+            "rollup_to": null,
+            "dim1": null,
+            "values1": [],
+            "dim2": null,
+            "values2": [],
+            "group_by": [
+              "geo"
+            ],
+            "other_publishers": "none",
+            "as_of": null
+          }
+        },
+        "records": [
+          {
+            "geo": "HU",
+            "period": "2023-Q2",
+            "value": "2607",
+            "value_status": "observed",
+            "cell_flags": [
+              "break"
+            ],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": [
+              "b"
+            ]
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "rows": [
+          {
+            "geo": "HU",
+            "period": "2023-Q2",
+            "value": "2607",
+            "value_status": "observed",
+            "cell_flags": [
+              "break"
+            ],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": [
+              "b"
+            ]
+          }
+        ],
+        "annual_splice": false,
+        "definition": "quarterly reporting population"
+      },
+      "expected_calls": [
+        {
+          "tool": "stats_query",
+          "arguments": {
+            "metric_id": "rail.passenger_km",
+            "binding_id": "eurostat.rail_pa_quartal.mio_pkm",
+            "geo": [
+              "HU"
+            ],
+            "frequency": "Q",
+            "period_from": "2023-Q2",
+            "period_to": "2023-Q2",
+            "rollup_to": null,
+            "dim1": null,
+            "values1": [],
+            "dim2": null,
+            "values2": [],
+            "group_by": [
+              "geo"
+            ],
+            "other_publishers": "none",
+            "as_of": null
+          }
+        }
+      ],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    },
+    {
+      "id": "national_interurban",
+      "truth_basis": "specification_quoted",
+      "input": {
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        },
+        "request": null,
+        "records": [
+          {
+            "geo": "HU",
+            "period": "2010",
+            "value": "7692",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2014",
+            "value": "7738",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          },
+          {
+            "geo": "HU",
+            "period": "2023",
+            "value": "10403",
+            "value_status": "observed",
+            "cell_flags": [],
+            "missing_reason": null,
+            "missing_detail": null,
+            "flags": []
+          }
+        ],
+        "details": {}
+      },
+      "expected": {
+        "binding": "ksh.sza0016.interurban",
+        "population_note": "interurban",
+        "annual_splice": false
+      },
+      "expected_calls": [],
+      "expected_stream": [],
+      "state_effects": {
+        "new_versions": [],
+        "head_before": null,
+        "head_after": null,
+        "model_calls": 0,
+        "canonical_writes": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/doc.parse.payload.schema.json",
+  "title": "JobDocParsePayload",
+  "$ref": "https://railway.invalid/contracts/schema/handoff.schema.json"
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/record.schema.json",
+  "title": "Record",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "observation",
+        "entity",
+        "entity_name",
+        "entity_identifier",
+        "organisation",
+        "project",
+        "place",
+        "funding_programme",
+        "funding_record",
+        "contract",
+        "party_role",
+        "statement",
+        "money_flow",
+        "claim",
+        "assertion"
+      ]
+    },
+    "lineage_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "reading_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "known_from": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "known_from_basis": {
+      "type": "string",
+      "enum": [
+        "captured",
+        "inherited",
+        "inherited_unverified",
+        "import_time",
+        "derived"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "present",
+        "withdrawn"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "lineage_key",
+    "reading_id",
+    "evidence_id",
+    "known_from",
+    "known_from_basis",
+    "recorded_at",
+    "state"
+  ],
+  "additionalProperties": false,
+  "description": "M 3.3/3.4: known_from is edition capture, recorded_at is reading publication. Typed table FK is (id,kind). Clocks and primary-reading eligibility are enforced by T, not a JSON Schema."
+}

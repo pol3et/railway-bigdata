@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/request-context.schema.json",
+  "title": "RequestContext",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "user_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "conversation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "agent_run_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "turn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tool_call_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "chat",
+        "control",
+        "undo",
+        "redo",
+        "revert",
+        "refresh",
+        "template",
+        "fork",
+        "param"
+      ]
+    },
+    "base_version": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "task": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "lookup_value",
+            "trend",
+            "compare_categories",
+            "compare_sources",
+            "rank",
+            "part_to_whole",
+            "distribution",
+            "relation",
+            "where",
+            "flow",
+            "schedule",
+            "quote",
+            "verdict"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_asof": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "system_asof": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "user_id",
+    "conversation_id",
+    "agent_run_id",
+    "task_id",
+    "turn_id",
+    "tool_call_id",
+    "idempotency_key",
+    "origin",
+    "base_version",
+    "task",
+    "source_asof",
+    "system_asof"
+  ],
+  "additionalProperties": false,
+  "description": "Host-only immutable attribution. Null means irrelevant, never omitted. Authenticated scope and task-time equality require host checks."
+}

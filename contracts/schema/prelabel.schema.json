@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/prelabel.schema.json",
+  "title": "Prelabel",
+  "type": "object",
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "input_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "proposer_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "model_family": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "proposed_labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "field",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "abstained": {
+      "type": "boolean"
+    },
+    "complex": {
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "item_id",
+    "input_sha256",
+    "proposer_version",
+    "model_family",
+    "prompt_sha256",
+    "proposed_labels",
+    "abstained",
+    "complex",
+    "reason",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "description": "F21/PD-J: independent model family, never the evaluated system. Held-out corrections never enter tuning. Independence is checked against the evaluation manifest by H/LP."
+}

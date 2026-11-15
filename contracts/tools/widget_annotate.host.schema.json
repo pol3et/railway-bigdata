@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/widget_annotate.host.schema.json",
+  "title": "WidgetAnnotateRequest",
+  "type": "object",
+  "properties": {
+    "arguments": {
+      "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+    }
+  },
+  "required": [
+    "arguments",
+    "context"
+  ],
+  "additionalProperties": false
+}

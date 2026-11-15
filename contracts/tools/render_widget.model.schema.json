@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/render_widget.model.schema.json",
+  "title": "RenderWidgetArguments",
+  "type": "object",
+  "properties": {
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "key_number",
+        "line",
+        "bar",
+        "table",
+        "source_comparison"
+      ]
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "handle",
+    "preset",
+    "title"
+  ],
+  "additionalProperties": false
+}

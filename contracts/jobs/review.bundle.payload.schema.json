@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/review.bundle.payload.schema.json",
+  "title": "JobReviewBundlePayload",
+  "type": "object",
+  "properties": {
+    "item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 10000,
+      "uniqueItems": true
+    },
+    "assignee": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "assisted",
+        "blind"
+      ]
+    }
+  },
+  "required": [
+    "item_ids",
+    "assignee",
+    "mode"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/route_decision.model.schema.json",
+  "title": "RouteDecisionArguments",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "string",
+      "enum": [
+        "discovery",
+        "statistics",
+        "project_audit",
+        "records",
+        "document",
+        "widget_edit",
+        "out_of_scope"
+      ]
+    },
+    "answer_type": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "series",
+        "comparison",
+        "key_number",
+        "verdict",
+        "record_list",
+        "passage",
+        "widget_change",
+        "clarification",
+        "refusal"
+      ]
+    },
+    "target_widget": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metric_text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "project_text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "document_text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publisher_text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "geos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "minItems": 0,
+      "maxItems": 30,
+      "uniqueItems": true
+    },
+    "period_from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "period_to": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ambiguity": {
+      "type": "string",
+      "enum": [
+        "none",
+        "target",
+        "metric",
+        "period",
+        "scope",
+        "intent"
+      ]
+    },
+    "question_for_user": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "intent",
+    "answer_type",
+    "target_widget",
+    "metric_text",
+    "project_text",
+    "document_text",
+    "publisher_text",
+    "geos",
+    "period_from",
+    "period_to",
+    "ambiguity",
+    "question_for_user"
+  ],
+  "additionalProperties": false
+}

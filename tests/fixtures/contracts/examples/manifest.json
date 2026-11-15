@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "pool": "dev",
+  "course_evidence": false,
+  "fixtures": [
+    {
+      "path": "audit.json",
+      "sha256": "e62920578db3c14ab876640b599818ba56e6add6edaa851d7a88a361fd6c5f25"
+    },
+    {
+      "path": "document-question.json",
+      "sha256": "d247cf01e38f140e6208cfe188b77b30ea4c46044a2037de9638eace347f047e"
+    },
+    {
+      "path": "negative-cases.json",
+      "sha256": "5be1f0c506d2019f5a15aad84bbd1eab7ddf8c894019016265d10c089acfbdf0"
+    },
+    {
+      "path": "statistics.json",
+      "sha256": "a23222881e23b5f7dff65457cb788d3fb40496745024d74d2c7c7823d5759066"
+    },
+    {
+      "path": "widget-followup.json",
+      "sha256": "5a5ed37d89ab803b4dd69d054ab62721a2b0e0d351722b8669ef4b3e6891f163"
+    }
+  ],
+  "sources": [
+    {
+      "path": "tests/fixtures/contracts/sources/quote.html",
+      "sha256": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/rotated-cropbox.pdf",
+      "sha256": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
+      "truth_basis": "synthetic",
+      "original_publisher_capture": false
+    },
+    {
+      "path": "tests/fixtures/contracts/sources/specification-excerpts.txt",
+      "sha256": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
+      "truth_basis": "specification_quoted",
+      "original_publisher_capture": false
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/fixture.schema.json",
+  "title": "DevelopmentFixture",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "railway-development-fixture-v1",
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "pool": {
+      "const": "dev",
+      "type": "string"
+    },
+    "course_evidence": {
+      "const": false,
+      "type": "boolean"
+    },
+    "truth_basis": {
+      "type": "string",
+      "enum": [
+        "specification_quoted",
+        "synthetic",
+        "mixed_explicit"
+      ]
+    },
+    "source_manifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "truth_basis": {
+            "type": "string",
+            "enum": [
+              "specification_quoted",
+              "synthetic"
+            ]
+          },
+          "original_publisher_capture": {
+            "const": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "truth_basis",
+          "original_publisher_capture"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_asof": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "system_asof": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "source_asof",
+        "system_asof"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "truth_basis": {
+            "type": "string",
+            "enum": [
+              "specification_quoted",
+              "synthetic"
+            ]
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "context": {
+                "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+              },
+              "request": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/model.schema.json#/$defs/ToolCall"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "records": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+                  },
+                  "maxProperties": 256,
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "x-map": true
+                },
+                "minItems": 0,
+                "maxItems": 50000
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+                },
+                "maxProperties": 256,
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "x-map": true
+              }
+            },
+            "required": [
+              "context",
+              "request",
+              "records",
+              "details"
+            ],
+            "additionalProperties": false
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "https://railway.invalid/contracts/schema/common.schema.json#/$defs/JsonValue"
+            },
+            "maxProperties": 256,
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "x-map": true
+          },
+          "expected_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "https://railway.invalid/contracts/schema/model.schema.json#/$defs/ToolCall"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "expected_stream": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "data-progress",
+                "data-widget",
+                "data-source",
+                "data-answer",
+                "data-question",
+                "data-error",
+                "data-run",
+                "data-coverage",
+                "data-approval",
+                "data-route",
+                "data-checklist",
+                "data-budget",
+                "data-suggestions",
+                "data-evidence-card",
+                "data-model"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "state_effects": {
+            "type": "object",
+            "properties": {
+              "new_versions": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 0,
+                "maxItems": 100
+              },
+              "head_before": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "head_after": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "model_calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "canonical_writes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "new_versions",
+              "head_before",
+              "head_after",
+              "model_calls",
+              "canonical_writes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "truth_basis",
+          "input",
+          "expected",
+          "expected_calls",
+          "expected_stream",
+          "state_effects"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "pool",
+    "course_evidence",
+    "truth_basis",
+    "source_manifest",
+    "scope",
+    "notes",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "description": "Shared development examples; synthetic identities/clocks and expectation records are never course captures or held-out gold."
+}

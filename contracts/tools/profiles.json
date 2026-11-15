@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "evidence": [
+    "final_answer",
+    "route_decision",
+    "catalog_search",
+    "stats_query",
+    "record_get",
+    "docs_search",
+    "docs_read",
+    "analyze",
+    "render_widget"
+  ],
+  "edit": [
+    "final_answer",
+    "route_decision",
+    "catalog_search",
+    "stats_query",
+    "step_rescale",
+    "step_append",
+    "widget_annotate"
+  ],
+  "servers": {
+    "final_answer": "harness",
+    "route_decision": "harness",
+    "catalog_search": "rail-evidence",
+    "stats_query": "rail-evidence",
+    "record_get": "rail-evidence",
+    "docs_search": "rail-evidence",
+    "docs_read": "rail-evidence",
+    "analyze": "rail-evidence",
+    "render_widget": "rail-workspace",
+    "step_rescale": "rail-workspace",
+    "step_append": "rail-workspace",
+    "widget_annotate": "rail-workspace"
+  },
+  "user_only": [
+    "widget_undo",
+    "widget_view",
+    "control_patch"
+  ],
+  "deferred_fields": {
+    "stats_query": [
+      "rollup_to",
+      "other_publishers=check",
+      "frequency=M",
+      "as_of"
+    ],
+    "analyze": [
+      "row_pair",
+      "ratio",
+      "share",
+      "index_to_base",
+      "cagr"
+    ],
+    "docs_read": [
+      "document_id",
+      "page"
+    ],
+    "step_rescale": [
+      "minmax",
+      "share_of_total"
+    ],
+    "render_widget": [
+      "excerpt",
+      "figure"
+    ]
+  }
+}

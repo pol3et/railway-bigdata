@@ -1,0 +1,545 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/document-read.schema.json",
+  "title": "DocumentRead",
+  "type": "object",
+  "properties": {
+    "passage_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "document_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "page": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 1500
+    },
+    "untrusted": {
+      "const": true,
+      "type": "boolean"
+    },
+    "instruction_like_text": {
+      "type": "boolean"
+    },
+    "start": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "end": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "next_offset": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "extraction": {
+      "type": "string",
+      "enum": [
+        "parsed",
+        "on_demand_text_layer"
+      ]
+    },
+    "strength": {
+      "type": "string",
+      "enum": [
+        "text_layer_verified",
+        "native_verified",
+        "text_layer_unchecked",
+        "ocr_read",
+        "model_read",
+        "generated"
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "retention": {
+      "type": "string",
+      "enum": [
+        "original_bytes",
+        "excerpt_only",
+        "transcription",
+        "metadata_only"
+      ]
+    },
+    "display": {
+      "type": "string",
+      "enum": [
+        "full",
+        "excerpt",
+        "link_only"
+      ]
+    },
+    "heading_path": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "locator": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page_size_pt": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "boxes_pt": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "boxes_norm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "char_offsets": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "selector": {
+          "$ref": "https://railway.invalid/contracts/schema/locator.schema.json"
+        }
+      },
+      "required": [
+        "page",
+        "page_size_pt",
+        "boxes_pt",
+        "boxes_norm",
+        "char_offsets",
+        "selector"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "passage_id",
+    "document_id",
+    "page",
+    "text",
+    "untrusted",
+    "instruction_like_text",
+    "start",
+    "end",
+    "next_offset",
+    "extraction",
+    "strength",
+    "evidence_id",
+    "retention",
+    "display",
+    "heading_path",
+    "language",
+    "locator"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Locator": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page_size_pt": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "boxes_pt": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "boxes_norm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "char_offsets": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "selector": {
+          "$ref": "https://railway.invalid/contracts/schema/locator.schema.json"
+        }
+      },
+      "required": [
+        "page",
+        "page_size_pt",
+        "boxes_pt",
+        "boxes_norm",
+        "char_offsets",
+        "selector"
+      ],
+      "additionalProperties": false
+    },
+    "SearchHit": {
+      "type": "object",
+      "properties": {
+        "passage_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "issued_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "heading_path": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snippet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "strength": {
+          "type": "string",
+          "enum": [
+            "text_layer_verified",
+            "native_verified",
+            "text_layer_unchecked",
+            "ocr_read",
+            "model_read",
+            "generated"
+          ]
+        },
+        "evidence_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "retention": {
+          "type": "string",
+          "enum": [
+            "original_bytes",
+            "excerpt_only",
+            "transcription",
+            "metadata_only"
+          ]
+        },
+        "display": {
+          "type": "string",
+          "enum": [
+            "full",
+            "excerpt",
+            "link_only"
+          ]
+        },
+        "bbox_norm": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "keyword_engine": {
+          "type": "string",
+          "enum": [
+            "bm25",
+            "builtin"
+          ]
+        }
+      },
+      "required": [
+        "passage_id",
+        "document_id",
+        "title",
+        "issuer",
+        "issued_date",
+        "language",
+        "heading_path",
+        "page",
+        "snippet",
+        "strength",
+        "evidence_id",
+        "retention",
+        "display",
+        "bbox_norm",
+        "keyword_engine"
+      ],
+      "additionalProperties": false
+    },
+    "FetchCandidate": {
+      "type": "object",
+      "properties": {
+        "link_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "link_id",
+        "label",
+        "publisher"
+      ],
+      "additionalProperties": false
+    },
+    "SearchResult": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/document-read.schema.json#/$defs/SearchHit"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "documents_considered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fetch_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "link_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "publisher": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "link_id",
+              "label",
+              "publisher"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "keyword_engine": {
+          "type": "string",
+          "enum": [
+            "bm25",
+            "builtin"
+          ]
+        }
+      },
+      "required": [
+        "hits",
+        "documents_considered",
+        "fetch_candidates",
+        "keyword_engine"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

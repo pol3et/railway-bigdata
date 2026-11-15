@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "apply_order": "manifest_only",
+  "immutable_after_merge": true,
+  "migrations": [
+    {
+      "file": "0001_extensions.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0002_roles.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0003_schemas.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0004_app.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0005_ops.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0006_raw_acq.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0007_core_tables.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0008_stats.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0009_entities_facts.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0010_documents.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0011_catalogue.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0012_review.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0013_evaluation.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0014_conversation.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0015_serving.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0016_cross_keys.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0017a_time.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0017b_read_views.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0018a_canonical_writes.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0018b_app_writes.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0018c_model_ledger.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0018d_review_apply.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0018e_storage_register.sql",
+      "owner": "R"
+    },
+    {
+      "file": "0019_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0021a_catalogue_reference.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0021b_review_reference.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0021c_model_reference.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0021d_job_reference.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0022_seed_import.sql",
+      "owner": "I"
+    }
+  ],
+  "business_table_count": 80,
+  "schema_table_counts": {
+    "raw": 4,
+    "acq": 4,
+    "core": 4,
+    "stats": 3,
+    "entity": 8,
+    "fact": 5,
+    "doc": 10,
+    "catalog": 6,
+    "review": 8,
+    "eval": 2,
+    "app": 2,
+    "conv": 7,
+    "serve": 7,
+    "ops": 10
+  },
+  "view_schemas": [
+    "agent_v",
+    "admin"
+  ],
+  "separate_metadata": [
+    "migration_version_table",
+    "fallback_queue_internal_tables"
+  ],
+  "production_test_step": null,
+  "reference_rows_after_grants": true
+}
