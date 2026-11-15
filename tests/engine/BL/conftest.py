@@ -285,6 +285,9 @@ def corpus(publication, db, request):
     from tests.engine.F.conftest import FixedEmbedder
 
     publisher, draft, images, tables, ctx, _ = publication
+    assert len(draft["blocks"]) >= 8, (
+        "Synthetic parser produced no passage corpus; check page_reader_failed and document test dependencies"
+    )
     policy_override = getattr(request, "param", None)
     if policy_override == "link_only":
         draft["source"]["display"] = "link_only"
@@ -352,3 +355,18 @@ def reader(database):
         make_conninfo(database, user="rail_document_reader"), autocommit=True
     ) as conn:
         yield conn
+
+
+def qualification(profile):
+    """Public v2 fixture; scripted checks establish no provider capability claim."""
+    from railway_engine.models.composition import identity_sha256, profile_identity
+
+    return dict(
+        profile_identity(profile),
+        schema_version=2,
+        identity_sha256=identity_sha256(profile),
+        qualified_at="2026-11-01T00:00:00Z",
+        outcomes=dict(profile.capabilities),
+        measurements=[],
+        limitation="Synthetic transport checks only",
+    )

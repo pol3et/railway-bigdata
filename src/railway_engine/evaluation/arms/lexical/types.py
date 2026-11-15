@@ -71,21 +71,13 @@ class Retrieved:
 
 
 def profile_digest(profile):
-    """Hash public identity and qualification, never credentials."""
+    """Pin the shared public profile/qualification identity, never credentials."""
+    from railway_engine.models.composition import profile_identity
+
     return digest(
         {
-            k: getattr(profile, k)
-            for k in (
-                "name",
-                "provider",
-                "model_id",
-                "family",
-                "adapter",
-                "revision",
-                "capability_record_sha",
-                "base_url",
-                "reasoning_effort",
-                "capabilities",
-            )
+            "identity": profile_identity(profile),
+            "capability_record_sha": profile.capability_record_sha,
+            "capabilities": profile.capabilities,
         }
     )

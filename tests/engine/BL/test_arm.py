@@ -453,3 +453,19 @@ def test_repeated_host_cancel_still_awaits_settlement(rig):
         return result
 
     assert terminal(asyncio.run(exercise()))["finish_reason"] == "CANCELLED"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("server_revision", "changed-server"),
+        ("template_revision", "changed-template"),
+        ("role_setting_version", "changed-roles"),
+        ("prompt_manifest_sha256", "f" * 64),
+        ("configured_limits", {"input_token_upper_bound": 17}),
+    ],
+)
+def test_shared_public_profile_identity_is_pinned(rig, field, value):
+    setattr(rig["gateway"].profile, field, value)
+    assert terminal(rig["run"]())["finish_reason"] == "CORPUS_MISMATCH"
+    assert rig["gateway"].calls == []

@@ -1,4 +1,4 @@
-"""Docker acceptance. EH boundary failures stay red until its owner implements admission."""
+"""Docker acceptance through EH durable admission and the registered lexical factory."""
 
 import asyncio
 import json
@@ -28,7 +28,7 @@ from railway_engine.evaluation.checkpoint.runtime_adapter import (
 )
 from railway_engine.review import digest
 
-from .conftest import Gateway, answer
+from .conftest import Gateway, answer, qualification
 from .test_retrieval import search
 
 
@@ -123,7 +123,7 @@ def evaluation_host(database, tmp_path):
         yield suite, store
 
 
-def test_eh_adapter(database, tmp_path, reader):
+def test_single_runtime_adapter(database, tmp_path, reader):
     with evaluation_host(database, tmp_path) as (suite, store):
         gateway = Gateway(answer())
         gateway.workspace_id = store.workspace_id
@@ -144,17 +144,13 @@ def test_eh_adapter(database, tmp_path, reader):
         result = asyncio.run(run_suite(suite, runtime=runtime, store=store))
         report = replay(store.directory)
         assert len(result["outcomes"]) == 1 and report["scheduled"] == 1
-        assert len(gateway.calls) == 1, (
-            "EH runner rejects lexical before the adapter is invoked"
-        )
+        assert len(gateway.calls) == 1
         assert result["outcomes"][0]["effects"] == []
 
 
 def test_crash_and_duplicate(database, tmp_path):
     with evaluation_host(database, tmp_path) as (suite, store):
-        # Engine is admitted by today's runner. The durable claim requirement
-        # applies to all arms, including an interrupted outbound dispatch.
-        suite["arms"][0]["id"] = "engine"
+        # The lexical trial uses the same durable claim as every admitted arm.
         dispatched = []
 
         async def crash(*args, **kwargs):
@@ -167,9 +163,15 @@ def test_crash_and_duplicate(database, tmp_path):
         assert len(recover(original)) == 1
         second = asyncio.run(run_suite(suite, runtime=crash, store=store))
         assert len(first["outcomes"]) == len(second["outcomes"]) == 1
-        assert len(dispatched) == 1, (
-            "EH has no durable trial claim across suite invocations"
-        )
+        assert len(dispatched) == 1
+        assert second["outcomes"][0]["outcome"] == "failed"
+        with psycopg.connect(database) as audit:
+            assert (
+                audit.execute(
+                    "SELECT count(*) FROM ops.admin_action WHERE action='eval.trial'"
+                ).fetchone()[0]
+                == 1
+            )
 
 
 def test_denominators_and_offline_replay(database, tmp_path, monkeypatch):
@@ -213,162 +215,60 @@ def test_denominators_and_offline_replay(database, tmp_path, monkeypatch):
 @pytest.mark.skipif(
     os.environ.get("RAIL_LEXICAL_LIVE") != "1", reason="explicit live opt-in required"
 )
-def test_live_single_call(database, raw_root, tmp_path):
-    """One allowed smoke, never qualification calls or quality scoring."""
-    from railway_engine.db.serving import ServingStore
-    from railway_engine.models import (
-        Gateway as RealGateway,
-    )
-    from railway_engine.models import (
-        PostgresLedger,
-        load_settings,
-    )
-    from railway_engine.models.settings import (
-        budget_limits_from_environment,
-        profile_from_environment,
-        rate_card_from_config,
-    )
-    from railway_engine.runtime.loop.host import ModelStorage, admit
+def test_live_single_call(tmp_path):
+    """Requires returned independent exposed labels; never generates a synthetic live case."""
+    from railway_engine.evaluation.checkpoint.cli import main
+    from railway_engine.evaluation.checkpoint.contracts import load_json
 
-    qualification = Path(
-        os.environ.get(
-            "RAIL_MODEL_QUALIFICATION", "output/checkpoint/models/hosted.json"
-        )
+    required = (
+        "RAIL_EVAL_RETURN",
+        "RAIL_EVAL_SUITE",
+        "RAIL_EVAL_BUDGET_MICRO_USD",
+        "RAIL_EVAL_RUN_BUDGET_MICRO_USD",
+        "RAIL_MODEL_QUALIFICATION",
+        "RAIL_HOSTED_ENV_FILE",
     )
-    assert qualification.is_file(), (
-        "configured public luna-low qualification is required"
+    missing = [name for name in required if not os.environ.get(name)]
+    assert not missing, (
+        "Missing independently confirmed live prerequisites: " + ", ".join(missing)
     )
-    record = json.loads(qualification.read_text())
-    assert record["model_id"] == "gpt-6-luna" and record["reasoning_effort"] == "low"
-    settings = load_settings()
-    profile = profile_from_environment("hosted", settings=settings, record=record)
-    assert profile.model_id == "gpt-6-luna" and profile.reasoning_effort == "low"
-    assert profile.api_key and profile.base_url, "hosted profile unavailable"
-    with psycopg.connect(database, autocommit=True) as db:
-        rate = rate_card_from_config()
-        db.execute(
-            """INSERT INTO ops.rate_card(provider_profile,model_id,version,input_micro_usd_per_million,
-            cached_micro_usd_per_million,cache_write_micro_usd_per_million,output_micro_usd_per_million,source_note,valid_from)
-            VALUES(%(provider_profile)s,%(model_id)s,%(version)s,%(input_micro_usd_per_million)s,
-            %(cached_micro_usd_per_million)s,%(cache_write_micro_usd_per_million)s,%(output_micro_usd_per_million)s,%(source_note)s,%(valid_from)s)""",
-            rate,
-        )
-        workspace = str(
-            db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]
-        )
-        actor = str(
-            db.execute(
-                "SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1"
-            ).fetchone()[0]
-        )
-        source = str(db.execute("SELECT id FROM raw.source LIMIT 1").fetchone()[0])
-        now = "2026-11-01T00:00:00Z"
-        ctx = {
-            "workspace_id": workspace,
-            "user_id": actor,
-            "conversation_id": None,
-            "agent_run_id": None,
-            "task_id": None,
-            "turn_id": None,
-            "tool_call_id": None,
-            "idempotency_key": str(uuid4()),
-            "origin": "chat",
-            "base_version": None,
-            "task": None,
-            "source_asof": now,
-            "system_asof": now,
-        }
-        ctx["conversation_id"] = str(
-            ServingStore(db).create_conversation(ctx, "Lexical synthetic live smoke")
-        )
-        ctx, message, _ = admit(
-            db, ctx, "What does the supplied audit passage say?", str(uuid4())
-        )
-    with (
-        psycopg.connect(
-            make_conninfo(database, user="rail_agent_writer"), autocommit=True
-        ) as api,
-        psycopg.connect(
-            make_conninfo(database, user="rail_document_reader"), autocommit=True
-        ) as reader,
-    ):
-        limits = budget_limits_from_environment()
-        assert (
-            limits["budget_scope"] == "b-lexical"
-            and limits["scope_cap_micro_usd"] <= 50000
-        )
-        gateway = RealGateway(
-            PostgresLedger(make_conninfo(database, user="rail_agent_writer")),
-            ModelStorage(raw_root, api),
-            settings,
-            profile,
-            workspace_id=workspace,
-            source_id=source,
-            interactive_window=False,
-            budget_limits=limits,
-        )
-        gateway.install_qualification(
-            record, {"kind": "agent", "agent_run_id": ctx["agent_run_id"], "step": 1}
-        )
-        # No invented real corpus: empty synthetic context measures transport only.
-        binding = TrialBinding(
-            TrialIdentity("synthetic-live-smoke", "empty-context", 1, 1),
-            CorpusPins(digest([]), (), (), {}),
-            digest(empty_state()),
-            profile_digest(profile),
-            "synthetic-live-smoke:explicit-opt-in",
-        )
-        records = []
-        runtime = make_arm(
-            binding=binding, connection=reader, gateway=gateway, record=records.append
-        )
-
-        async def collect():
-            return [
-                e
-                async for e in runtime(
-                    workspace,
-                    ctx["conversation_id"],
-                    message,
-                    context=ctx,
-                    cancel=asyncio.Event(),
-                    deadline=time.monotonic() + 45,
-                )
+    suite = load_json(Path(os.environ["RAIL_EVAL_SUITE"]))
+    assert len(suite["cases"]) == 1 and suite["repeats"] == 1, (
+        "one exposed-case smoke only"
+    )
+    assert [arm["id"] for arm in suite["arms"]] == ["lexical"]
+    assert all(
+        case["human_confirmed"]
+        and case["set_role"] in ("development", "promotion_check")
+        for case in suite["cases"]
+    )
+    total = int(os.environ["RAIL_EVAL_BUDGET_MICRO_USD"])
+    run = int(os.environ["RAIL_EVAL_RUN_BUDGET_MICRO_USD"])
+    assert 1 <= run <= total <= 50000, "explicit smoke caps must stay within USD0.05"
+    assert main(["import", "--return", os.environ["RAIL_EVAL_RETURN"]]) == 0
+    assert (
+        main(
+            [
+                "run",
+                "--suite",
+                os.environ["RAIL_EVAL_SUITE"],
+                "--runtime",
+                "lexical",
+                "--live",
+                "--model-profile",
+                "hosted",
+                "--budget-micro-usd",
+                str(total),
+                "--run-budget-micro-usd",
+                str(run),
+                "--qualification",
+                os.environ["RAIL_MODEL_QUALIFICATION"],
+                "--out",
+                str(tmp_path / "lexical-live"),
             ]
-
-        events = asyncio.run(collect())
-        from psycopg.types.json import Jsonb
-
-        with psycopg.connect(
-            make_conninfo(database, user="rail_eval_runner"), autocommit=True
-        ) as audit_db:
-            audit = audit_db.execute(
-                "SELECT eval.run_audit(%s)", (Jsonb(ctx),)
-            ).fetchone()[0]
-        out = Path("output/checkpoint/lexical-live")
-        out.mkdir(parents=True, exist_ok=True)
-        artifact = out / (str(uuid4()) + ".json")
-        artifact.write_text(
-            json.dumps(
-                {"events": events, "records": records, "attempts": audit["attempts"]},
-                indent=2,
-            )
         )
-        print(
-            "Live smoke artifact:",
-            artifact,
-            "attempts:",
-            len(audit["attempts"]),
-            "reason:",
-            events[-1]["data"]["finish_reason"],
-        )
-        assert len(audit["attempts"]) == 1, (
-            "one ledger-backed outbound attempt required; admission was unavailable"
-        )
-        assert (
-            events[-1]["data"]["spend_micros"] is None
-            or events[-1]["data"]["spend_micros"] <= 50000
-        )
+        == 0
+    )
 
 
 def test_real_gateway_fresh_attempts_and_unknown_reservation(database, raw_root):
@@ -465,16 +365,7 @@ def test_real_gateway_fresh_attempts_and_unknown_reservation(database, raw_root)
                         "run_cap_micro_usd": 20000,
                     },
                 )
-                record = {
-                    "profile": profile.name,
-                    "provider": profile.provider,
-                    "model_id": profile.model_id,
-                    "model_revision": profile.revision,
-                    "reasoning_effort": profile.reasoning_effort,
-                    "family": profile.family,
-                    "qualified_at": "2026-11-01T00:00:00Z",
-                    "outcomes": profile.capabilities,
-                }
+                record = qualification(profile)
                 gateway.install_qualification(
                     record,
                     {"kind": "agent", "agent_run_id": ctx["agent_run_id"], "step": 1},
@@ -526,3 +417,253 @@ def test_real_gateway_fresh_attempts_and_unknown_reservation(database, raw_root)
                         > 0
                     )
         assert len(set(attempts)) == len(calls) == 3
+
+
+def test_eh_adapter(corpus, db, database, raw_root, tmp_path, monkeypatch):
+    """Real EH dispatch/admission/export, runtime ports, gateway and ledger; scripted wire."""
+    from railway_engine.evaluation.checkpoint.corpus import build_drafts, export_bundle
+    from railway_engine.evaluation.checkpoint.intake import import_truth
+    from railway_engine.evaluation.checkpoint.live import LiveConfiguration
+    from railway_engine.evaluation.checkpoint.runtime_adapter import make_live_factory
+    from railway_engine.labelling.golden import make_return
+    from railway_engine.models import composition
+    from railway_engine.models.settings import rate_card_from_config
+    from railway_engine.models.transport import HTTPTransport
+
+    pins = corpus[0]
+    frozen = db.execute(
+        "SELECT eval.snapshot(%s::uuid[])", (list(pins.passage_ids),)
+    ).fetchone()[0]
+    state = empty_state()
+    for value in (frozen, state):
+        sha = digest(value)
+        db.execute(
+            """INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class)
+            VALUES(%s,0,'application/json',%s,'trace_log','unique_derived',(SELECT id FROM raw.source LIMIT 1),'unique_derived') ON CONFLICT DO NOTHING""",
+            (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}"),
+        )
+    entry = frozen["entries"][0]
+    drafts, _ = build_drafts(
+        frozen,
+        state,
+        [
+            {
+                "case_id": "BL-synthetic-numeric",
+                "category": "statistics_lookup",
+                "record_ids": [entry["passage_id"]],
+                "question": "Railway audit",
+                "language": "en",
+                "set_role": "development",
+                "evidence_family": "synthetic",
+            }
+        ],
+    )
+    actor = str(
+        db.execute(
+            "SELECT id FROM app.user_account WHERE platform_role='reviewer' LIMIT 1"
+        ).fetchone()[0]
+    )
+    owner = str(
+        db.execute(
+            "SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1"
+        ).fetchone()[0]
+    )
+    workspace = str(
+        db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]
+    )
+    source_id = str(db.execute("SELECT id FROM raw.source LIMIT 1").fetchone()[0])
+    bundle = export_bundle(
+        db,
+        selection={
+            "corpus": frozen,
+            "start_state": state,
+            "cases": drafts,
+            "actor_id": owner,
+            "workspace_id": workspace,
+        },
+        assignee=actor,
+    )
+    truth = deepcopy(drafts[0])
+    truth.update(
+        schema_version="railway-golden-case-v2",
+        answerable=True,
+        targets=[
+            {
+                "id": "value",
+                "kind": "decimal",
+                "subject_id": entry["passage_id"],
+                "measure_id": "synthetic",
+                "period": "2023",
+                "value": "12.50",
+                "unit": "MIO_PKM",
+                "tolerance": "0",
+            }
+        ],
+        required_evidence=[
+            {
+                "obligation": "value",
+                "record_id": None,
+                "passage_id": entry["passage_id"],
+                "evidence_id": entry["evidence_id"],
+                "locator": entry["locator"],
+            }
+        ],
+        acceptable_evidence=[],
+        expected_effects={"allow_extra": False, "changes": []},
+    )
+    returned = make_return(
+        bundle, {bundle["review_bundle"]["items"][0]["item_id"]: truth}
+    )
+    import_truth(db, returned, actor_id=actor, workspace_id=workspace)
+    truth = db.execute(
+        "SELECT payload FROM eval.case_pool WHERE case_id=%s", (truth["case_id"],)
+    ).fetchone()[0]
+    seal_database(db)
+    rate = rate_card_from_config()
+    db.execute(
+        """INSERT INTO ops.rate_card(provider_profile,model_id,version,input_micro_usd_per_million,
+        cached_micro_usd_per_million,cache_write_micro_usd_per_million,output_micro_usd_per_million,source_note,valid_from)
+        VALUES(%(provider_profile)s,%(model_id)s,%(version)s,%(input_micro_usd_per_million)s,
+        %(cached_micro_usd_per_million)s,%(cache_write_micro_usd_per_million)s,%(output_micro_usd_per_million)s,%(source_note)s,%(valid_from)s)""",
+        rate,
+    )
+    db.commit()
+    environment = {
+        "RAIL_API_DATABASE_URL": make_conninfo(database, user="rail_agent_writer"),
+        "RAIL_EVIDENCE_DATABASE_URL": make_conninfo(
+            database, user="rail_document_reader"
+        ),
+        "RAIL_WORKSPACE_DATABASE_URL": make_conninfo(
+            database, user="rail_widget_writer"
+        ),
+        "RAIL_MODEL_SOURCE_ID": source_id,
+        "RAIL_RAW_ROOT": str(raw_root),
+        "RAIL_HOSTED_MODEL": "gpt-6-luna",
+        "RAIL_HOSTED_REASONING_EFFORT": "low",
+        "RAIL_HOSTED_INPUT_TOKEN_UPPER_BOUND": "32768",
+        "RAIL_HOSTED_ENV_FILE": "/synthetic/never-opened",
+    }
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(
+        composition,
+        "load_profile_environment",
+        lambda name, environ: dict(
+            environ, RAIL_HOSTED_API_KEY="synthetic-no-provider-call"
+        ),
+    )
+    profile = composition.resolve_profile(environment, profile_name="hosted")
+    profile.capabilities.update(
+        tool_calling=True,
+        named_tool_choice=True,
+        forced_final=True,
+        forced_route=True,
+        usage_fields=True,
+    )
+    path = tmp_path / "public-qualification.json"
+    path.write_text(json.dumps(qualification(profile)))
+    calls = []
+
+    def wire(self, profile, payload, **kwargs):
+        calls.append(payload)
+        contents = [
+            item["content"] for item in payload["input"] if item.get("role") == "user"
+        ]
+        windows = json.loads(contents[0])["source_windows"]
+        assert len(windows) == 5
+        draft = answer(windows[0])
+        return {
+            "tool_call": {
+                "name": "final_answer",
+                "arguments": draft,
+                "call_id": str(uuid4()),
+            },
+            "usage": {
+                "input": 100,
+                "cached": 0,
+                "cache_write": 0,
+                "output": 100,
+                "reasoning": 0,
+            },
+        }
+
+    monkeypatch.setattr(HTTPTransport, "__call__", wire)
+    suite = {
+        "experiment_id": "BL-synthetic-bound-factory",
+        "cases": [truth],
+        "corpus": frozen,
+        "start_state": state,
+        "arms": [{"id": "lexical", "config": {"live": False}, "model": "gpt-6-luna"}],
+        "repeats": 2,
+    }
+    config = LiveConfiguration("hosted", path, 50000, 25000, suite["experiment_id"])
+    with (
+        psycopg.connect(
+            make_conninfo(database, user="rail_agent_writer"), autocommit=True
+        ) as api,
+        psycopg.connect(
+            make_conninfo(database, user="rail_eval_runner"), autocommit=True
+        ) as ev,
+        psycopg.connect(
+            make_conninfo(database, user="rail_record_reader"), autocommit=True
+        ) as evidence,
+    ):
+        store = EngineStore(
+            tmp_path / "runs",
+            api_db=api,
+            eval_db=ev,
+            evidence_db=evidence,
+            actor_id=actor,
+            workspace_id=workspace,
+        )
+        result = asyncio.run(
+            run_suite(suite, arm_factory=make_live_factory(config, store), store=store)
+        )
+        assert [r["reason"] for r in result["outcomes"]] == ["answered", "answered"]
+        assert len(calls) == 2
+        attempts = [r["attempt_ids"][0] for r in result["outcomes"]]
+        assert len(set(attempts)) == 2
+        assert all(
+            r["effects"] == [] and len(r["retrieved_passage_ids"]) == 5
+            for r in result["outcomes"]
+        )
+        records = [
+            json.loads(line)
+            for line in (store.directory / "lexical.jsonl").read_text().splitlines()
+        ]
+        inputs = [r["record"] for r in records if r["record"]["kind"] == "input"]
+        assert len(inputs) == 2 and all(r["exposure_receipt"] for r in inputs)
+        assert len({r["trial_sha256"] for r in inputs}) == 2
+        assert all(
+            "targets" not in json.dumps(payload) and "12.50" not in json.dumps(payload)
+            for payload in calls
+        )
+        sources = [
+            e["data"]
+            for line in (store.directory / "events.jsonl").read_text().splitlines()
+            if (e := json.loads(line)["event"])["type"] == "data-source"
+        ]
+        assert sources and all(
+            s["publisher"] == "Synthetic E" and s["title"].startswith("Railway audit")
+            for s in sources
+        )
+        import socket
+
+        monkeypatch.setattr(
+            socket,
+            "socket",
+            lambda *a, **kw: (_ for _ in ()).throw(
+                AssertionError("network during replay")
+            ),
+        )
+        report = replay(store.directory)
+        assert report["arms"]["lexical"]["task_coverage"]["unsupported"] == 2
+        assert {c["task_coverage"]["status"] for c in report["cases"]} == {
+            "BOUND_TARGET_UNAVAILABLE"
+        }
+        assert (
+            report["metrics"]["correctness"]["eligible"]
+            == report["metrics"]["correctness"]["failed"]
+            == 2
+        )
+        assert report["completion"]["answerable_tasks_completed"] == 0
