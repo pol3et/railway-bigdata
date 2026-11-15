@@ -3416,6 +3416,15 @@
         "cost_micro_usd": null,
         "reason": "Synthetic contract fixture"
       }
+    },
+    {
+      "name": "report-workspace.empty",
+      "schema": "schema/report-workspace.schema.json",
+      "valid": true,
+      "instance": {
+        "report_version": 0,
+        "layout": []
+      }
     }
   ]
 }

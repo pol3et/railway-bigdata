@@ -14331,6 +14331,69 @@
         "run_id",
         "seq"
       ]
+    },
+    "serve.report_action": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "layout",
+            "feedback"
+          ]
+        },
+        "request_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reply": {
+          "oneOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/Layout"
+            },
+            {
+              "$ref": "https://railway.invalid/contracts/schema/feedback.schema.json"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "user_id",
+        "report_id",
+        "client_request_id",
+        "operation",
+        "request_hash",
+        "reply",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "user_id",
+        "report_id",
+        "client_request_id"
+      ]
     }
   },
   "description": "M 3.1\u20133.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
