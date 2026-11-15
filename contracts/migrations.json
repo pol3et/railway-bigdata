@@ -100,7 +100,15 @@
       "owner": "R"
     },
     {
+      "file": "0018f_storage_write_lock.sql",
+      "owner": "R"
+    },
+    {
       "file": "0019_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019a_wave1_grants.sql",
       "owner": "S"
     },
     {
