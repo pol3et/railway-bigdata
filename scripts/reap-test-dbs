@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -x "$root/.venv/bin/python" ]; then
+  exec "$root/.venv/bin/python" "$root/infra/containers/environment.py" reap-test-dbs "$@"
+fi
+exec python3 "$root/infra/containers/environment.py" reap-test-dbs "$@"

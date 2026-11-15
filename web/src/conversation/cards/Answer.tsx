@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
@@ -33,11 +34,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
           {cell.display}{cell.unit_label ? ` ${cell.unit_label}` : ''}</span>
           : <span className="notice" key={i}>Value unavailable</span>;
       }
-      const ref = claim.quoteRefs.find(quote => quote.ref === key);
-      const passage = ref && bindings?.quote(ref);
-      const exact = ref && passage && passage.passage_id === ref.passageId && passage.start <= ref.start && passage.end >= ref.end
-        && passage.display !== 'link_only' ? passage.text.slice(ref.start - passage.start, ref.end - passage.start) : undefined;
-      return exact ? <q key={i}>{exact}</q> : <span className="notice" key={i}>Quote unavailable</span>;
+      return <span className="notice" key={i}>Quote unavailable: server display is required</span>;
     })}</p>
     <div className="citation-row">{claim.evidenceIds.map(id => onEvidence
       ? <button className="citation" key={id} onClick={() => onEvidence(id)} aria-label={`Open evidence ${id}`}>¶ Source</button>
@@ -45,7 +42,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
   </div>;
 }
 
-export function Answer({ answer, bindings, onEvidence, onWidget, onFetch }: { answer: AnswerPart; bindings?: AnswerBindings;
+export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
   onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void }) {
   return <article className="answer-card" aria-label="Assistant answer">
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">
@@ -62,7 +59,13 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch }: { an
     {answer.coverage.filter(c => c.state !== 'covered').map((coverage, i) => <div className="coverage-card" key={i}>
       <strong>ⓘ {coverageLabels[coverage.state] ?? 'Coverage limit'}</strong><p>{coverage.detail}</p>
     </div>)}
-    {answer.claims.map(claim => <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />)}
+    {answer.claims.map(claim => {
+      const resolved = display?.claims.find(c => c.claim_id === claim.id);
+      if (!resolved) return <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />;
+      return <div className="claim-row" key={claim.id}><p>{resolved.segments.map((segment, i) => segment.kind === 'text'
+        ? <React.Fragment key={i}>{segment.text}</React.Fragment>
+        : <button key={i} className="value-chip" onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>)}</p></div>;
+    })}
     {!!answer.limitations.length && <ul className="limitations" aria-label="Limitations">
       {answer.limitations.map((limit, i) => <li key={i}>ⓘ {limit}</li>)}
     </ul>}

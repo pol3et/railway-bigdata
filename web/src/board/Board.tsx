@@ -6,7 +6,7 @@ import { Tile } from './Tile';
 import type { BoardStore } from './store';
 import type { RendererHost } from './types';
 
-export function Board({ store, rendererHost }: { store: BoardStore; rendererHost?: RendererHost }) {
+export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost }) {
   const state = useStore(store);
   const [gridRevision, setGridRevision] = useState(0);
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1280 });
@@ -21,10 +21,10 @@ export function Board({ store, rendererHost }: { store: BoardStore; rendererHost
       <span>{(slot.elapsedMs / 1000).toFixed(1)} s</span>
       {slot.completed != null && slot.total != null && <span>{slot.completed} of {slot.total}</span>}
     </div>)}
-    {mounted ? <GridLayout key={gridRevision} width={width} compactor={verticalCompactor}
+    {mounted && !(readOnly && width < 700) ? <GridLayout key={gridRevision} width={width} compactor={verticalCompactor}
       gridConfig={{ cols: 12, rowHeight: 72, margin: [12, 12], containerPadding: [12, 12] }}
-      dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: true }}
-      resizeConfig={{ handles: ['e', 's', 'se'] }}
+      dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !readOnly }}
+      resizeConfig={{ enabled: !readOnly, handles: ['e', 's', 'se'] }}
       layout={state.layout.filter(i => state.widgets[i.item_id]).map(item => ({ i: item.item_id,
         x: item.col, y: item.row, w: item.width, h: item.height,
         minW: state.widgets[item.item_id].current.layoutHints.minCols,

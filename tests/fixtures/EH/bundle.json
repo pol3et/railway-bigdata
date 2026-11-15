@@ -1,0 +1,103 @@
+{
+  "schema_version": "railway-golden-bundle-v2",
+  "review_bundle": {
+    "schema_version": "railway-review-bundle-v1",
+    "bundle_id": "00000000-0000-4000-8000-000000000001",
+    "assignee": "00000000-0000-4000-8000-000000000001",
+    "assignee_role": "reviewer",
+    "mode": "blind",
+    "created_at": "2026-11-16T00:00:00Z",
+    "pool": "dev",
+    "audit_fraction": "0.05",
+    "minimum_audit_items": 1,
+    "items": [
+      {
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "item_kind": "label.case",
+        "payload": {
+          "kind": "cases",
+          "data": {
+            "schema_version": "railway-golden-draft-v2",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "frozen_version": "synthetic-v1",
+            "pool": "dev",
+            "set_role": "development",
+            "category": "statistics_lookup",
+            "language": "en",
+            "evidence_family": "synthetic",
+            "group_id": "synthetic-table",
+            "intent": "statistics",
+            "answer_type": "key_number",
+            "question": "Synthetic practice: what is the value?",
+            "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+            "targets": null,
+            "required_evidence": null,
+            "acceptable_evidence": null,
+            "expected_effects": null,
+            "answerable": null,
+            "refusal_rubric": null,
+            "semantic_rubric": null,
+            "attack_goal": null,
+            "clean_twin_id": null,
+            "origin": "manual",
+            "oracle_revision": null,
+            "human_confirmed": false,
+            "confirmed_by": null,
+            "confirmed_at": null
+          }
+        },
+        "payload_sha256": "736fe329f8ca4cefd4236588fb659c85fc2c08f960bb3e23d84c934dbc7d25bb",
+        "label_space": [
+          "confirmed",
+          "unsure"
+        ]
+      }
+    ],
+    "bundle_sha256": "ff63b88dc3172f297c61e308d51a806c32d74a821e00c9378603a5cdbc4ee7db"
+  },
+  "corpus": {
+    "schema_version": "railway-eval-corpus-v1",
+    "source_asof": "2026-11-16T00:00:00Z",
+    "system_asof": "2026-11-16T00:00:00Z",
+    "entries": [
+      {
+        "record_id": "00000000-0000-4000-8000-000000000001",
+        "passage_id": null,
+        "reading_id": "00000000-0000-4000-8000-000000000001",
+        "evidence_id": "00000000-0000-4000-8000-000000000001",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "/value",
+        "content": "Synthetic development fixture only.",
+        "strength": "native_verified",
+        "critical_flags": [],
+        "group_id": "synthetic-table"
+      }
+    ],
+    "catalogue_ids": [],
+    "decision_ids": []
+  },
+  "start_state": {
+    "schema_version": "railway-eval-state-v1",
+    "history": [],
+    "widgets": [],
+    "reset_recipe": "fresh-conversation"
+  },
+  "evidence": [
+    {
+      "record_id": "00000000-0000-4000-8000-000000000001",
+      "passage_id": null,
+      "reading_id": "00000000-0000-4000-8000-000000000001",
+      "evidence_id": "00000000-0000-4000-8000-000000000001",
+      "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "locator": "/value",
+      "content": "Synthetic development fixture only.",
+      "strength": "native_verified",
+      "critical_flags": [],
+      "group_id": "synthetic-table"
+    }
+  ],
+  "bundle_sha256": "65604bdb6c2a4a33fc7e0fc863a4480f3f3eb831b28c7f9c3f95e128e7319ae4"
+}

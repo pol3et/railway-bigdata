@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/evaluation-run.schema.json",
+  "title": "EvaluationRun",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "railway-evaluation-run-v1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "case_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "arm": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "repeat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "finished_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "completed",
+        "failed",
+        "timed_out",
+        "cancelled",
+        "omitted",
+        "unsupported",
+        "unresolved"
+      ]
+    },
+    "attempt_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 1000
+    },
+    "fresh": {
+      "type": "boolean"
+    },
+    "reused": {
+      "type": "boolean"
+    },
+    "corpus_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "start_state_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "config_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "scorer_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "latency_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cost_micro_usd": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "case_id",
+    "case_version",
+    "arm",
+    "repeat",
+    "run_id",
+    "request_id",
+    "started_at",
+    "finished_at",
+    "outcome",
+    "attempt_ids",
+    "fresh",
+    "reused",
+    "corpus_sha256",
+    "start_state_sha256",
+    "config_sha256",
+    "scorer_sha256",
+    "latency_ms",
+    "cost_micro_usd",
+    "reason"
+  ],
+  "additionalProperties": false
+}

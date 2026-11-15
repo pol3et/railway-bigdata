@@ -10,6 +10,16 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from infra.containers.environment import lock, run, validate_lane
+
+
+def resolve_images(root, manifest, lane):
+    # Lazy import: image_sets also uses the asset validators in this module.
+    from infra.containers.image_sets import resolve_images as resolve
+    return resolve(root, manifest, lane)
 
 
 def contained(root, relative):
@@ -193,10 +203,18 @@ def compose_command():
     return ["docker", "compose", "--env-file", os.devnull, "-f", str(ROOT / "compose.yaml")]
 
 
-def dev():
+def full_dev(lane=None):
+    project = system_project(lane)
+    with lock('project-' + project):
+        _full_dev(project, lane)
+
+
+def _full_dev(project, lane):
     paths = external_paths(os.environ)
     verify_assets(paths["RAIL_MODEL_CACHE_ROOT"])
     migration_files(ROOT)
+    if os.environ.get('RAIL_POSTGRES_HOST_AUTH_METHOD', 'scram-sha-256') != 'scram-sha-256':
+        raise ValueError('system startup refuses trust authentication')
     required = ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
                 "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
                 "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND")
@@ -206,32 +224,65 @@ def dev():
     output = Path(os.environ.get("RAIL_OUTPUT_ROOT", ROOT / "output")).expanduser().resolve()
     evidence = output / "checkpoint/platform/extensions.json"
     env = {**os.environ, **{k: str(v) for k, v in paths.items()}, "RAIL_OUTPUT_ROOT": str(output)}
+    env.update(COMPOSE_PROJECT_NAME=project, COMPOSE_PROFILES='system',
+               RAIL_LIFECYCLE='lane' if lane else 'system', RAIL_LANE=lane or '')
+    manifest = Path(os.environ['RAIL_IMAGES_MANIFEST']) if os.environ.get('RAIL_IMAGES_MANIFEST') else None
+    env.update(resolve_images(ROOT, manifest, lane))
     # Migrations/probe are one-shots, so do not pass them to `up --wait`.
-    command = compose_command()
-    subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "120", "database"], env=env, check=True)
+    command = [*compose_command(), "-p", project, "--profile", "system"]
+    run([*command, "up", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "120", "database"], env=env, timeout=150)
     evidence.parent.mkdir(parents=True, exist_ok=True)
     try:
-        probe = subprocess.run([*command, "run", "--rm", "--build", "--quiet-build", "extension-probe"],
-                               env=env, check=True, capture_output=True, text=True)
-    except subprocess.CalledProcessError:
+        probe = run([*command, "run", "--rm", "--no-deps", "--pull", "never", "extension-probe"],
+                    env=env, timeout=60)
+    except Exception:
         evidence.write_text(json.dumps({"vector": "fail", "keyword_engine": "builtin", "bm25_probe": "fail"}) + "\n")
         raise
-    record = json.loads(probe.stdout)
+    record = json.loads(probe)
     evidence.write_text(json.dumps(record, sort_keys=True) + "\n")
     if not isinstance(record, dict) or record.get("vector") != "pass":
         raise ValueError("required extension probe failed; see platform extension evidence")
-    subprocess.run([*command, "run", "--rm", "--build", "migrate"], env=env, check=True)
+    run([*command, "run", "--rm", "--no-deps", "--pull", "never", "migrate"], env=env, timeout=180)
     services = ["rail-evidence", "rail-workspace", "worker-net", "worker-cpu", "worker-doc", "worker-embed",
                 "worker-model", "worker-matcher", "worker-judge", "worker-triage", "worker-prelabel", "reaper",
                 "api", "web", "admin"]
-    subprocess.run([*command, "up", "--build", "--wait", "--wait-timeout", "180", *services], env=env, check=True)
+    run([*command, "up", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *services], env=env, timeout=210)
     print("required services healthy; migrations complete")
+
+
+def system_project(lane):
+    if lane is not None:
+        validate_lane(lane)
+    project = lane or os.environ.get('COMPOSE_PROJECT_NAME', 'railway-engine')
+    if not re.fullmatch(r'[a-z][a-z0-9-]{0,47}', project) or project.startswith('rail-shared'):
+        raise ValueError('invalid or protected system project')
+    return project
+
+
+def dev(lane=None):
+    from railway_engine.api.stream.bootstrap import start
+    project = system_project(lane)
+    changes = dict(COMPOSE_PROJECT_NAME=project, COMPOSE_PROFILES='system',
+                   RAIL_LIFECYCLE='lane' if lane else 'system', RAIL_LANE=lane or '')
+    previous = {key: os.environ.get(key) for key in changes}
+    with lock('project-' + project):
+        try:
+            os.environ.update(changes)
+            start(ROOT)
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Platform checks and local startup")
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("dev")
+    startup = sub.add_parser("dev")
+    startup.add_argument("--lane")
+    startup.add_argument("--full", action="store_true", help="start all workers and offline document services")
     checks = sub.add_parser("check", help="run only the named lane's tests")
     checks.add_argument("lane")
     checks.add_argument("args", nargs=argparse.REMAINDER)
@@ -244,7 +295,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "dev":
-            dev()
+            (full_dev if args.full else dev)(lane=args.lane)
         elif args.action == "assets":
             print("offline assets verified: " + ", ".join(verify_assets(args.root)))
         elif args.action == "check":
@@ -276,7 +327,7 @@ def main(argv=None):
     except subprocess.CalledProcessError as exc:
         print("platform subprocess failed", file=sys.stderr)
         return exc.returncode
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         # Driver exceptions can contain connection strings or SQL literals.
         print("platform operation failed; inspect the component locally without exposing credentials", file=sys.stderr)
         return 1
@@ -284,4 +335,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     raise SystemExit(main())

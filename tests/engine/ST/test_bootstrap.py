@@ -1,0 +1,64 @@
+"""Public launcher configuration must never read the owner's credential file."""
+from pathlib import Path
+import json
+import os
+import subprocess
+
+import pytest
+
+from railway_engine.api.stream import bootstrap
+
+ROOT=Path(__file__).resolve().parents[3]
+
+
+def test_explicit_hosted_file_selects_real_entry_and_public_low_defaults(tmp_path, monkeypatch):
+    owner=tmp_path/'owner.env'
+    owner.touch()
+    original=Path.read_text
+    def forbid_owner(path,*args,**kwargs):
+        if path==owner: raise AssertionError('Launcher read owner credentials')
+        return original(path,*args,**kwargs)
+    monkeypatch.setattr(Path,'read_text',forbid_owner)
+    env=bootstrap.model_environment({'RAIL_HOSTED_ENV_FILE':str(owner)},ROOT)
+    assert env['RAIL_STREAM_ENTRY']=='-m'
+    assert env['RAIL_STREAM_MODULE']=='railway_engine'
+    assert env['RAIL_HOSTED_MODEL']=='gpt-6-luna'
+    assert env['RAIL_HOSTED_REASONING_EFFORT']=='low'
+    assert env['RAIL_HOSTED_BASE_URL']=='https://api.openai.com/v1'
+    assert env['RAIL_HOSTED_ENV_FILE']==str(owner)
+    assert env['RAIL_CONTAINER_HOSTED_ENV_FILE']=='/run/railway/hosted.env'
+    assert env['RAIL_MODEL_BUDGET_SCOPE']=='b-xweb-live'
+    assert env['RAIL_MODEL_SCOPE_CAP_MICRO_USD']=='300000'
+    assert 'RAIL_HOSTED_API_KEY' not in env
+    override=bootstrap.model_environment({'RAIL_HOSTED_ENV_FILE':str(owner),'RAIL_HOSTED_REASONING_EFFORT':'medium'},ROOT)
+    assert override['RAIL_HOSTED_REASONING_EFFORT']=='medium'
+
+
+def test_without_hosted_configuration_uses_notice_and_no_live_loader():
+    env=bootstrap.model_environment({},ROOT)
+    assert env['RAIL_DEMO_SCRIPTED_PROVIDER']=='1'
+    assert env['RAIL_MODEL_NOTICE']=='Scripted model · no real model call'
+    assert env['RAIL_STREAM_ENTRY']=='tests/engine/ST/test_server.py'
+    assert env['RAIL_HOSTED_MODEL']=='scripted-test'
+    assert env['RAIL_HOSTED_REASONING_EFFORT']==''
+    assert env['RAIL_CONTAINER_HOSTED_ENV_FILE']==''
+
+
+def test_compose_keeps_owner_file_read_only_and_avoids_empty_key_shadow(tmp_path):
+    # Compose config is evaluated only with synthetic values; no real credentials.
+    owner=tmp_path/'owner.env';owner.touch()
+    env={k:v for k,v in os.environ.items() if not k.startswith(('RAIL_','COMPOSE_'))}
+    env.update(RAIL_HOSTED_ENV_FILE=str(owner),RAIL_CONTAINER_HOSTED_ENV_FILE='/run/railway/hosted.env')
+    result=subprocess.run(['docker','compose','--env-file','/dev/null','-f','compose.yaml','-f','src/railway_engine/api/stream/compose.scripted.yaml','config','--format','json'],cwd=ROOT,env=env,text=True,capture_output=True,check=True)
+    api=json.loads(result.stdout)['services']['api']
+    mounted=next(v for v in api['volumes'] if v['target']=='/run/railway/hosted.env')
+    assert mounted['source']==str(owner) and mounted['read_only'] is True
+    assert mounted['bind']['create_host_path'] is False
+    assert api['environment']['RAIL_HOSTED_ENV_FILE']=='/run/railway/hosted.env'
+    assert api['environment'].get('RAIL_HOSTED_API_KEY') is None
+
+
+def test_live_scope_can_reserve_the_qualified_context_within_attempt_cap():
+    from railway_engine.models.settings import budget_limits_from_environment
+    limits=budget_limits_from_environment({'RAIL_MODEL_BUDGET_SCOPE':'b-xweb-live','RAIL_MODEL_SCOPE_CAP_MICRO_USD':'300000'})
+    assert limits==dict(budget_scope='b-xweb-live',scope_cap_micro_usd=300000,run_cap_micro_usd=100000)
