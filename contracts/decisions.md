@@ -162,3 +162,13 @@ source. No source data fetch or hosted-model call was made.
 - The live C storage audit checks all 80 table names, projected writer columns,
   scoped reference keys, and typed envelope foreign keys using P's runner.
   It reports every unclassified difference rather than dropping unknown fields.
+
+## Wave-two budget port and document grants
+
+T §3.6 and F17 apply the campaign/daily/restricted money caps to hosted calls.
+RoomLeft stays closed; nullable money_left denotes no monetary cap for course,
+not unknown usage, a zero balance, or an invented integer infinity. The gateway
+projects diagnostics out; calls remain limited, hosted state cannot stop course,
+and unknown rates remain a reservation refusal. J must handle nullable limits.
+S's additive 0019b reaffirms doc_writer raw functions and grants only id/workspace_id
+reads from ops.run for attribution. job_runner must not gain evidence writes (M §3.14).

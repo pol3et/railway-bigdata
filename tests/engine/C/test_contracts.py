@@ -380,3 +380,12 @@ def test_exact_coverage_floor_has_no_rounded_comparison_threshold(registry):
     assert check.is_valid(coverage)
     # A display-rounded fraction must never become the comparison threshold.
     assert not check.is_valid({**coverage, "floor": "0.666666666667"})
+
+
+def test_room_left_money_is_nullable_only_for_no_monetary_limit():
+    schema = read(CONTRACTS / 'schema/model.schema.json')['$defs']['RoomLeft']
+    check = Draft202012Validator(schema)
+    assert check.is_valid({'money_left': None, 'calls_left_today': 10, 'state': 'normal'})
+    assert check.is_valid({'money_left': 0, 'calls_left_today': 0, 'state': 'off'})
+    assert not check.is_valid({'money_left': -1, 'calls_left_today': 10, 'state': 'normal'})
+    assert not check.is_valid({'money_left': None, 'calls_left_today': 10, 'state': 'normal', 'reserved': 0})

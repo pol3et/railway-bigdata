@@ -1141,8 +1141,16 @@
       "type": "object",
       "properties": {
         "money_left": {
-          "type": "integer",
-          "minimum": 0
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Integer micro-USD remaining for a monetary cap; null means no monetary cap for the course profile, never unknown or zero usage. Calls still have their own limit; reserve refuses unknown rates."
         },
         "calls_left_today": {
           "anyOf": [

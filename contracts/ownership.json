@@ -1166,6 +1166,11 @@
       "path": "src/railway_engine/labels",
       "owner": "LA",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0019b_document_grants.sql",
+      "owner": "S",
+      "kind": "file"
     }
   ],
   "exclusions": [
