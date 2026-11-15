@@ -1,0 +1,129 @@
+"""Behavioral oracles: rotated CropBox, actual glyph pixels, policies and register."""
+import io
+import json
+import math
+from pathlib import Path
+
+import pypdfium2 as pdfium
+import pytest
+from PIL import Image
+from jsonschema import Draft202012Validator
+
+
+def test_rotated_cropbox_conversion(api):
+    region = api.convert_box([60, 90, 120, 120], cropbox=[20, 30, 220, 330], rotation=90, page_no=1)
+    assert region == {'page_no': 1, 'bbox': [60, 40, 90, 100],
+                      'bbox_norm': [.2, .2, .3, .5], 'coord': 'top_left'}
+
+
+def test_nonzero_cropbox_conversion(api):
+    region = api.convert_box([60, 90, 120, 120], cropbox=[20, 30, 220, 330])
+    assert region['bbox'] == [40, 210, 100, 240]
+    assert region['bbox_norm'] == [.2, .7, .5, .8]
+    top = api.convert_box([60, 240, 120, 270], cropbox=[20, 30, 220, 330],
+                          origin='top_left', source_height=360)
+    assert top == region
+
+
+@pytest.mark.parametrize('rotation,want', [(180, [100,60,160,90]), (270,[210,100,240,160])])
+def test_other_rotations(api, rotation, want):
+    assert api.convert_box([60,90,120,120], cropbox=[20,30,220,330], rotation=rotation)['bbox'] == want
+
+
+@pytest.mark.parametrize('box', [[0,0,0,1], [2,0,1,1], [0,0,math.nan,1], [0,0,math.inf,1]])
+def test_invalid_geometry_refused(api, box):
+    with pytest.raises(ValueError):
+        api.convert_box(box, cropbox=[0,0,200,300])
+
+
+def read_image(env, sha):
+    with env['store'].open(sha, {'purpose':'verify', 'evidence_id':None, 'actor_context':env['actor']}) as f:
+        return Image.open(io.BytesIO(f.read())).convert('RGB')
+
+
+def test_image_dimensions_match_dpi(env):
+    manifest = env['service'].render_pages(**env['request'])
+    schema = json.loads((Path(__file__).resolve().parents[3] / 'contracts/schema/internal-ports.schema.json').read_text())
+    Draft202012Validator(schema['$defs']['PageImageManifest']).validate(manifest)
+    assert len(manifest['pages']) == 3
+    for page, dims in zip(manifest['pages'], [(200,300), (300,200), (300,200)]):
+        assert (page['width_pt'],page['height_pt']) == dims
+        for size,dpi in [('thumb',36),('view',150)]:
+            image = read_image(env, page['image_sha_' + size])
+            for actual, pt in zip(image.size, dims):
+                assert abs(actual - pt*dpi/72) <= 1
+
+
+def test_known_word_boxes_cover_words(api, env, pdf_bytes):
+    manifest = env['service'].render_pages(**env['request'])
+    with pdfium.PdfDocument(pdf_bytes) as pdf:
+        for n, info in enumerate(manifest['pages']):
+            page = pdf[n]
+            text = page.get_textpage()
+            image = read_image(env, info['image_sha_view'])
+            mask = Image.new('1', image.size)
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(mask)
+            # Three independently located text-layer words on each of three pages.
+            for start,end in [(0,5),(6,10),(11,16)]:
+                chars = [text.get_charbox(i) for i in range(start,end)]
+                box = [min(c[0] for c in chars),min(c[1] for c in chars),
+                       max(c[2] for c in chars),max(c[3] for c in chars)]
+                region = api.convert_box(box,cropbox=page.get_bbox(),rotation=page.get_rotation())
+                x0,y0,x1,y1 = region['bbox_norm']
+                pixels = (math.floor(x0*image.width)-1,math.floor(y0*image.height)-1,
+                          math.ceil(x1*image.width)+1,math.ceil(y1*image.height)+1)
+                assert min(image.crop(pixels).convert('L').getdata()) < 80
+                draw.rectangle(pixels, fill=1)
+            # Every glyph pixel must be covered; misplaced boxes cannot pass by touching one letter.
+            assert all(in_box for ink,in_box in zip(image.convert('L').getdata(),mask.getdata()) if ink < 80)
+            text.close()
+            page.close()
+
+
+def test_public_report_full_image(api, env):
+    manifest = env['service'].render_pages(**env['request'])
+    png = env['service'].page_image(manifest, 1, 'view', display='full', retention='original_bytes')
+    assert png == env['store'].open(manifest['pages'][0]['image_sha_view'],
+        {'purpose':'verify','evidence_id':None,'actor_context':env['actor']}).read()
+    assert Image.open(io.BytesIO(png)).size == (417,625)
+
+
+def test_excerpt_and_link_only_policy(api, env):
+    manifest = env['service'].render_pages(**env['request'])
+    region = {'page_no':1,'bbox':[20,220,65,240],'bbox_norm':[.1,220/300,.325,.8],'coord':'top_left'}
+    masked = env['service'].page_image(manifest,1,'view',display='excerpt',retention='original_bytes',regions=[region])
+    image = Image.open(io.BytesIO(masked)).convert('RGB')
+    full = read_image(env,manifest['pages'][0]['image_sha_view'])
+    assert image.getpixel((0,0)) == (224,224,224)
+    assert image.getpixel((40,480)) == full.getpixel((40,480))
+    # Only the cited box + 8pt survives; the second/third words remain masked.
+    assert image.getpixel((220,480)) == (224,224,224)
+    for kwargs in [dict(display='link_only',retention='original_bytes'),
+                   dict(display='excerpt',retention='original_bytes'),
+                   dict(display='excerpt',retention='original_bytes',regions=[region],size='thumb'),
+                   dict(display='full',retention='metadata_only'),
+                   dict(display='full',retention='excerpt_only')]:
+        size = kwargs.pop('size','view')
+        with pytest.raises(api.DisplayNotAllowed):
+            env['service'].page_image(manifest,1,size,**kwargs)
+    assert api.html_excerpt('Cited passage','https://example.invalid/news') == {
+        'quote_exact':'Cited passage','publisher_url':'https://example.invalid/news','images':[]}
+
+
+def test_registered_images_and_reproducible_hashes(env):
+    first = env['service'].render_pages(**env['request'])
+    second = env['service'].render_pages(**env['request'])
+    assert first == second
+    hashes = {p['image_sha_' + size] for p in first['pages'] for size in ('thumb','view')}
+    rows = env['db'].execute('SELECT sha256,source_artifact_sha,source_id,retention_class FROM raw.artifact WHERE sha256=ANY(%s)',(list(hashes),)).fetchall()
+    assert len(rows) == len(hashes)
+    assert all(str(row[1]) == first['artifact_sha'] and str(row[2]) == env['original']['source_id']
+               and row[3] == 'regenerable' for row in rows)
+    assert env['db'].execute('SELECT count(*) FROM doc.page').fetchone()[0] == 0
+
+
+def test_renderer_version_mismatch_refused(env):
+    request = env['request'] | {'renderer_config': env['request']['renderer_config'] | {'version':'wrong'}}
+    with pytest.raises(ValueError):
+        env['service'].render_pages(**request)
