@@ -24,8 +24,8 @@ discarded and are not used as evidence.
 - Worktrees created for PR #8, #11, and #12. PR #8 was terminal/merged and its
   worktree was removed after report generation. PR #11 and PR #12 remain
   retained for re-review at:
-  - `../<workspace>`
-  - `../<workspace>`
+  - `../worktree-pr-11`
+  - `../worktree-pr-12`
 
 ## PR Inventory
 

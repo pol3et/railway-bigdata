@@ -1002,18 +1002,18 @@ Next:
 Status: done; both PR branches pushed and mergeable.
 
 Changed:
-- `../<workspace>/src/railway_lakehouse/silver/stats/merge.py`
-- `../<workspace>/tests/test_silver_characterization.py`
-- `../<workspace>/tests/test_silver_stats_integration.py`
-- `../<workspace>/docs/SILVER_DESIGN.md`
-- `../<workspace>/src/railway_lakehouse/pipeline.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/extract.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/gdelt.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/records.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/rss.py`
-- `../<workspace>/tests/test_pipeline_gaps.py`
-- `../<workspace>/tests/test_silver_news_parsers.py`
-- `../<workspace>/tests/fixtures/bronze/news/rss/hu_telex/ingest_date=2026-06-22/hu_telex.xml`
+- `../worktree-pr-10/src/railway_lakehouse/silver/stats/merge.py`
+- `../worktree-pr-10/tests/test_silver_characterization.py`
+- `../worktree-pr-10/tests/test_silver_stats_integration.py`
+- `../worktree-pr-9/docs/SILVER_DESIGN.md`
+- `../worktree-pr-9/src/railway_lakehouse/pipeline.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/extract.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/gdelt.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/records.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/rss.py`
+- `../worktree-pr-9/tests/test_pipeline_gaps.py`
+- `../worktree-pr-9/tests/test_silver_news_parsers.py`
+- `../worktree-pr-9/tests/fixtures/bronze/news/rss/hu_telex/ingest_date=2026-06-22/hu_telex.xml`
 - `.planning/coursework/research/bigdata/pr9-pr10-rebase-fixes-2026-06-23.md`
 
 Findings:
@@ -1635,7 +1635,7 @@ Evidence:
 - `python -m pytest -q tests/test_eurostat_hardening.py tests/test_eurostat_silver_reader.py tests/test_bronze_live_check.py -k eurostat` -> 14 passed, 10 deselected.
 - `python -m pytest -q` -> 121 passed, 1 skipped.
 - `python -m pytest -q -m unit tests/test_eurostat_hardening.py tests/test_eurostat_silver_reader.py tests/test_bronze_live_check.py -k eurostat` -> 1 passed, 23 deselected.
-- Live Eurostat probe with `PYTHONPATH` pinned to `<workspace>`: bounded codes `tran_r_rago`, `tran_r_rapa`; both `silver_rows=0`.
+- Live Eurostat probe with `PYTHONPATH` pinned to `worktree-pr-21`: bounded codes `tran_r_rago`, `tran_r_rapa`; both `silver_rows=0`.
 
 Next:
 - PR author should either choose bounded seeds that exercise mapped Eurostat features, or add rules/tests for `tran_r_rago` and `tran_r_rapa`; isolate the test crosswalk cache; and update `docs/TASKS.md` / `docs/index.html` if the PR changes Eurostat status.
