@@ -64,11 +64,11 @@ def setup():
         helpers["publish_sources"](db, fixture_root)
         from railway_engine.catalogue.reference import accept_reference
         accept_reference(db, **helpers["actor"](db))
-        doc = publish_document(db, DATA / "system-document")
+        doc = publish_document(db, fixture_root)
         with db.transaction():
             SearchService(db, embedder=FixedEmbedder()).index_reading(doc["reading_id"], dict(
                 embedding_model=FixedEmbedder.model, model_revision=FixedEmbedder.revision, keyword_engine="builtin"))
-        write("fixture", doc)
+        write("fixture", doc | {"storage_root": str(fixture_root / "raw"), "mount_marker": str(fixture_root / "README.md")})
     print("Retained public K statistics and labelled synthetic Unicode document published")
     return 0
 
@@ -77,13 +77,9 @@ def revision(db, *, returning=False):
     from railway_engine.acquisition.stats import parse_bytes, publish_batch
     original = (ROOT / "tests/fixtures/K/rail_pa_total.csv").read_bytes()
     data = original if returning else original.replace(b"7653", b"7654")
-    root = DATA / "synthetic-revisions"
-    root.mkdir(parents=True, exist_ok=True)
-    marker = root / "README.md"
-    marker.write_text("Synthetic TF corrections; retained source bytes stay immutable.\n")
-    (root / "raw").mkdir(exist_ok=True)
+    fixture = json.loads((OUT / "fixture.json").read_text())
     source = db.execute("SELECT id FROM raw.source WHERE source_key='eurostat-statistics'").fetchone()[0]
-    artifact = Storage(root / "raw", db, mount_marker=marker).put(BytesIO(data), dict(source_id=str(source),
+    artifact = Storage(fixture["storage_root"], db, mount_marker=fixture["mount_marker"]).put(BytesIO(data), dict(source_id=str(source),
         artifact_class="publisher_response", durability="original", retention_class="original", run_id=None, media_type="text/csv"))
     fetch = db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
         VALUES(%s,'rail_pa_total','https://example.invalid/tf-synthetic-revision','{}','manual','http',%s,%s) RETURNING id""",
@@ -147,12 +143,30 @@ async def scenario():
         assert any(r["values"].get("value") == "7653" for r in reopened["execution"]["table"])
         write("reopened", reopened)
         from railway_engine.tools.workspace.service import WorkspaceTools
+        before = read_complete(ServingStore(workspace), c, reopened["handle"])
+        direct = c | dict(origin="control", task_id=None, turn_id=None, tool_call_id=None, agent_run_id=None,
+            base_version=1, idempotency_key=str(uuid4()), source_asof=actx["source_asof"], system_asof=actx["system_asof"])
+        advanced = WorkspaceTools(WidgetVersions(workspace)).control(direct, widget["widget_id"],
+            kind="view", preset="bar", base_period=None)
+        assert advanced["ok"], advanced
+        after = read_complete(ServingStore(workspace), direct, advanced["handle"])
+        assert after["evidence_manifest_sha"] == before["evidence_manifest_sha"]
+        assert after["refreshed_from_id"] == before["id"]
+        assert all(after[k] == before[k] for k in ("source_asof", "system_asof"))
+        undo = direct | dict(origin="undo", base_version=2, idempotency_key=str(uuid4()))
+        restored = WorkspaceTools(WidgetVersions(workspace)).undo(undo, widget["widget_id"], scope="call")
+        assert restored["ok"], restored
+        saved_undo = read_complete(ServingStore(workspace), undo, restored["handle"])
+        assert saved_undo["evidence_manifest_sha"] == before["evidence_manifest_sha"]
+        assert saved_undo["refreshed_from_id"] == after["id"]
+        assert restored["execution"]["table"] == reopened["execution"]["table"]
+        write("controls", dict(control=after, undo=saved_undo))
         foreign = next_call(db, actx, "render_widget", 2)
         rejected = WorkspaceTools(WidgetVersions(workspace), expires_at=exp,
             manifest_handle=a["manifest_handle"]).call("render_widget", dict(handle=reopened["handle"], preset="line", title=None), foreign)
         assert not rejected["ok"] and rejected["code"] == "SCOPE_MISMATCH"
         return {"runtime_mcp_widget": True, "mid_task_publication": True, "return_to_A": True,
-                "quotes": True, "reopen": True, "foreign_handle": True, "hosted_spend": 0}
+                "quotes": True, "reopen": True, "foreign_handle": True, "direct_controls": True, "hosted_spend": 0}
 
 
 def money_and_groups():
@@ -174,9 +188,8 @@ def money_and_groups():
         registry.install(db)
         source = publication.register_source(db, "tf-money-" + uuid4().hex, "Synthetic TF grant", "registry")
         data = csv_bytes("projects")
-        root = DATA / ("held-grant-" + uuid4().hex)
-        root.mkdir(parents=True)
-        artifact = Storage(root, db).put(BytesIO(data), dict(source_id=source, artifact_class="publisher_response",
+        fixture = json.loads((OUT / "fixture.json").read_text())
+        artifact = Storage(fixture["storage_root"], db, mount_marker=fixture["mount_marker"]).put(BytesIO(data), dict(source_id=source, artifact_class="publisher_response",
             durability="original", retention_class="original", run_id=None, media_type="text/csv"))
         fetch = str(db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
             VALUES(%s,'projects','https://example.invalid/tf-grant','{}','manual','http','new_bytes',%s) RETURNING id""",
