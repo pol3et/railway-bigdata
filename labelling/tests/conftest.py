@@ -75,8 +75,9 @@ def reseal(bundle):
     return result
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def browser():
+    # Stop the sync driver's event loop before another lane starts its browser.
     with sync_playwright() as playwright:
         executable = os.environ.get('LA_CHROMIUM_EXECUTABLE')
         if not executable:
