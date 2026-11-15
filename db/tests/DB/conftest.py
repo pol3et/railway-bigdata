@@ -1,5 +1,6 @@
 """Run real PostgreSQL DDL; DA stand-in is allowed only before provider merge."""
 import os
+from hashlib import sha256
 from pathlib import Path
 
 import psycopg
@@ -21,16 +22,23 @@ def database():
     conn = psycopg.connect(DSN, autocommit=True)
     # The service is disposable; never point this harness at a non-test database.
     assert conn.info.dbname == 'railway_db_test' and conn.info.port == 55413
+    conn.execute('CREATE TABLE IF NOT EXISTS public.db_lane_migration (name text PRIMARY KEY, digest text NOT NULL)')
     foundation = sorted(MIGRATIONS.glob('000[1-7]_*.sql'))
     if foundation:
         assert len(foundation) == 7, 'Incomplete DA prefix'
-        for path in foundation:
-            conn.execute(path.read_text())
     else:
         assert os.getenv('DB_REQUIRE_DA') != '1', 'Real DA migrations required'
-        conn.execute((Path(__file__).parent / 'foundation_standin.sql').read_text())
-    for name in DB_FILES:
-        conn.execute((MIGRATIONS / name).read_text())
+        foundation = [Path(__file__).parent / 'foundation_standin.sql']
+    for path in [*foundation, *(MIGRATIONS / name for name in DB_FILES)]:
+        source = path.read_text()
+        digest = sha256(source.encode()).hexdigest()
+        previous = conn.execute('SELECT digest FROM public.db_lane_migration WHERE name=%s', (path.name,)).fetchone()
+        if previous:
+            assert previous == (digest,), f'Migration changed: recreate the disposable test volume: {path.name}'
+            continue
+        with conn.transaction():
+            conn.execute(source)
+            conn.execute('INSERT INTO public.db_lane_migration VALUES (%s,%s)', (path.name,digest))
     yield conn
     conn.close()
 

@@ -23,9 +23,10 @@ def test_tier_counts_per_schema(db):
 def test_typed_record_kind_must_match(db, table, kind):
     constraints = db.execute('SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid=%s::regclass', (table,)).fetchall()
     definitions = '\n'.join(row[0] for row in constraints)
-    assert 'FOREIGN KEY (id, kind) REFERENCES core.record(id, kind)' in definitions
-    assert f"kind = '{kind}'::text" in definitions
-    nullable = db.execute("SELECT attnotnull FROM pg_attribute WHERE attrelid=%s::regclass AND attname='kind'", (table,)).fetchone()
+    discriminator = 'record_kind' if table == 'fact.money_flow' else 'kind'
+    assert f'FOREIGN KEY (id, {discriminator}) REFERENCES core.record(id, kind)' in definitions
+    assert f"{discriminator} = '{kind}'::text" in definitions
+    nullable = db.execute("SELECT attnotnull FROM pg_attribute WHERE attrelid=%s::regclass AND attname=%s", (table,discriminator)).fetchone()
     assert nullable == (True,)
 
 
@@ -126,7 +127,7 @@ def test_all_evidence_tables_append_only(db):
     for schema in EXPECTED:
         tables = db.execute('SELECT tablename FROM pg_tables WHERE schemaname=%s',(schema,)).fetchall()
         for (table,) in tables:
-            for operation in [f'UPDATE {schema}.{table} SET ',f'DELETE FROM {schema}.{table}',f'TRUNCATE {schema}.{table}']:
+            for operation in [f'UPDATE {schema}.{table} SET ',f'DELETE FROM {schema}.{table}',f'TRUNCATE {schema}.{table} CASCADE']:
                 if operation.startswith('UPDATE'):
                     col = db.execute('SELECT attname FROM pg_attribute WHERE attrelid=%s::regclass AND attnum>0 AND NOT attisdropped AND attgenerated=\'\' ORDER BY attnum LIMIT 1',(f'{schema}.{table}',)).fetchone()[0]
                     operation += f'"{col}"="{col}"'
