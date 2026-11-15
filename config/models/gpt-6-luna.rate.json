@@ -1,0 +1,11 @@
+{
+  "provider_profile": "hosted",
+  "model_id": "gpt-6-luna",
+  "version": "openai-standard-short-2026-11-16",
+  "input_micro_usd_per_million": 100000,
+  "cached_micro_usd_per_million": 10000,
+  "cache_write_micro_usd_per_million": 125000,
+  "output_micro_usd_per_million": 500000,
+  "source_note": "https://developers.openai.com/api/docs/pricing ; verified 2026-11-16; Standard short context <=272K input tokens; USD/1M: input 0.10, cached 0.01, 30m cache write 0.125, output 0.50; no regional uplift, fast tier or 12h cache writes requested",
+  "verified_on": "2026-11-16"
+}

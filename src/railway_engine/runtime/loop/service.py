@@ -16,6 +16,13 @@ from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
 
 TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
+TOOL_DESCRIPTIONS={
+    'catalog_search':'Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.',
+    'stats_query':'Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.',
+    'record_get':'Read an exact frozen source record by its recorded ID.',
+    'analyze':'Calculate difference or percent_change between periods through the exact executor. Use the stats_query handle; never calculate values yourself.',
+    'render_widget':'Commit a checked line chart of the analyzed stats_query handle. Use preset line and title null.',
+    'final_answer':'Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.'}
 
 
 def definitions():
@@ -31,7 +38,7 @@ def definitions():
                 for k in fragment.lstrip("/").split("/"): target=target[k]
             return expand(target)
         return {k:expand(v) for k,v in node.items() if k not in ("$schema","$id","$defs")}
-    return [dict(name=name,description="Frozen railway statistics tool.",parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in TOOL_NAMES]
+    return [dict(name=name,description=TOOL_DESCRIPTIONS[name],parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in TOOL_NAMES]
 
 
 def local_answer(status, reason, widgets, message):
@@ -142,7 +149,10 @@ class Loop:
                     yield event("data-widget",dict(**ref,slot_id=None,state="ready",spec=spec,render_tables=packet["render_tables"],cells=packet["cells"],
                         layout_hints=dict(min_cols=4,min_rows=3,pref_cols=8,pref_rows=5,aspect=None,compact_preset=None,compact_below_cols=None),
                         placement=dict(mode="append",anchor_widget_id=None),diagnostics=full["execution"]["diagnostics"]),f"w:{ref['widget_id']}:{ref['version']}")
-                messages.append(dict(role="assistant",content=None,tool_calls=[dict(id=call["call_id"],type="function",function=dict(name=name,arguments=json.dumps(args)))]))
+                assistant=dict(role="assistant",content=None,tool_calls=[dict(id=call["call_id"],type="function",function=dict(name=name,arguments=json.dumps(args)))])
+                if reply.get('provider_items'):
+                    assistant['provider_items']=reply['provider_items']
+                messages.append(assistant)
                 messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps({"result":payload,"metadata":meta})))
             else:
                 raise TurnFailure("BUDGET_REACHED","The model-call limit was reached.")

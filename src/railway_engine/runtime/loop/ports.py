@@ -19,6 +19,7 @@ from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
+from railway_engine.models.settings import profile_from_environment, budget_limits_from_environment
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -132,8 +133,8 @@ async def open_ports(context, cancel, deadline):
     if not qualification.is_file():
         raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
     record=json.loads(qualification.read_text())
-    model=os.environ.get(config["model_env"])
-    if record.get("model_id")!=model or not all(record.get("outcomes",{}).get(k) is True for k in ("tool_calling","named_tool_choice")):
+    profile=profile_from_environment(profile_name,settings=settings,record=record)
+    if record.get("model_id")!=profile.model_id or record.get('reasoning_effort')!=profile.reasoning_effort or not all(record.get("outcomes",{}).get(k) is True for k in ("tool_calling","named_tool_choice")):
         raise TurnFailure("MODEL_UNQUALIFIED","The qualification does not match the configured model.")
     options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
     with psycopg.connect(os.environ[names[0]],**options) as api, \
@@ -142,11 +143,9 @@ async def open_ports(context, cancel, deadline):
         for connection in (api,evidence,workspace):
             if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
                 raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
-        profile=Profile(profile_name,record["provider"],model,record.get("family"),capabilities=record["outcomes"],
-            adapter=config["adapter"],revision=record.get("model_revision"),base_url=os.environ.get(config["base_url_env"]),api_key=os.environ.get(config["api_key_env"]))
         gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
-            budget_limits={"budget_scope":"b-xchain","scope_cap_micro_usd":500000,"run_cap_micro_usd":20000})
+            budget_limits=budget_limits_from_environment())
         gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
             workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline)
