@@ -3,9 +3,11 @@
 !uv.lock
 !README.md
 !src
+src/**
 !src/railway_engine
 !src/railway_engine/**
 !infra
+infra/**
 !infra/containers
 !infra/containers/**
 **/__pycache__

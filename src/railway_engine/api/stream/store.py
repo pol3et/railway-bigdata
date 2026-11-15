@@ -1,0 +1,131 @@
+"""Short scoped transactions. Credentials never enter error responses or logs."""
+from datetime import UTC, datetime, timedelta
+import os
+from copy import deepcopy
+import psycopg
+from psycopg.types.json import Jsonb
+from railway_engine.db.serving import ServingStore
+from railway_engine.widgets.versions.storage import read_complete
+from .display import resolve_display
+from .projection import client_part
+
+def verify_role(db, roles):
+    if db.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+        raise ValueError('Superuser runtime connections are forbidden')
+    for role in roles:
+        if not db.execute("SELECT pg_has_role(current_user,%s,'USAGE')",(role,)).fetchone()[0]:
+            raise ValueError('Runtime capability is not effective: '+role)
+
+
+class Store:
+    def __init__(self, api_url, agent_url, workspace_id, user_id):
+        self.api_url,self.agent_url=api_url,agent_url
+        self.scope=dict(workspace_id=workspace_id,user_id=user_id)
+
+    def connection(self, producer=False):
+        return psycopg.connect(self.agent_url if producer else self.api_url,autocommit=True,
+            connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+
+    def preflight(self):
+        connections=[(self.api_url,['app_rw']),(self.agent_url,['rail_agent_writer']),
+            (os.environ['RAIL_EVIDENCE_DATABASE_URL'],['rail_stats_reader','rail_result_writer','rail_step_runner']),
+            (os.environ['RAIL_WORKSPACE_DATABASE_URL'],['rail_widget_writer','rail_result_reader','rail_step_runner'])]
+        for url,roles in connections:
+            with psycopg.connect(url,connect_timeout=3) as db: verify_role(db,roles)
+
+    def call(self,name,*args,producer=False):
+        # Function names are internal constants, never client input.
+        with self.connection(producer) as db:
+            with db.transaction():
+                db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' if name=='stream_snapshot' else 'SET LOCAL statement_timeout=3000')
+                return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',
+                    tuple(Jsonb(a) if isinstance(a,(dict,list)) else a for a in args)).fetchone()[0]
+
+    def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
+    def admit(self,request,seconds=45):
+        if request.get('selection'):
+            from railway_engine.tools.workspace.service import WorkspaceTools
+            from railway_engine.widgets.versions import WidgetVersions
+            now=datetime.now(UTC).isoformat().replace('+00:00','Z')
+            c=self.scope | dict(conversation_id=request['conversation_id'],agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None,
+                idempotency_key=request['client_request_id'],origin='chat',base_version=None,task=None,source_asof=now,system_asof=now)
+            with psycopg.connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),autocommit=True,connect_timeout=3) as db:
+                for selection in request['selection']:
+                    full=WorkspaceTools(WidgetVersions(db)).read(c,selection['widget_id'],selection['version'])
+                    if not full.get('ok') or full['presentation']['render_hash']!=selection['render_hash']:
+                        raise psycopg.errors.SerializationFailure('Selection is unavailable or stale')
+                    rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
+                    if not set(selection['row_ids'])<=rows:
+                        raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
+        return self.call('stream_admit',self.scope,request,datetime.now(UTC)+timedelta(seconds=seconds),producer=True)
+    def read(self,run,after=0): return self.call('stream_read',self.scope,run,after)
+    def snapshot(self,report):
+        result=self.call('stream_snapshot',self.scope,report)
+        result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
+        return result
+    def heartbeat(self,c,token): return self.call('stream_heartbeat',c,token,producer=True)
+    def append(self,c,event):
+        client_part(event)  # Reject invalid canonical/client envelopes before persistence.
+        display=None
+        if event['type']=='data-answer':
+            with self.connection() as db:
+                def resolve(handle):
+                    result=read_complete(ServingStore(db),c,handle)
+                    if result['agent_run_id']!=c['agent_run_id']: raise ValueError('Wrong run')
+                    return result
+                display=resolve_display(event['data'],resolve)
+        return self.call('stream_append',c,event,display,producer=True)
+    def finish(self,c,event):
+        client_part(event)
+        return self.finalize(c['agent_run_id'],event)
+    def finalize(self,run,event=None,*,cancel=False,reconcile=False):
+        from railway_engine.tools.workspace.service import WorkspaceTools
+        from railway_engine.widgets.versions import WidgetVersions
+        from .http import terminal
+        with self.connection(True) as db, db.transaction():
+            def sql(name,*args):
+                return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',tuple(Jsonb(a) if isinstance(a,dict) else a for a in args)).fetchone()[0]
+            state=sql('stream_recovery',self.scope,run)
+            c=state['context']
+            if reconcile and (not state['active'] or not state['expired']): return
+            for ref in state['widgets'] if state['active'] else []:
+                with psycopg.connect(os.environ.get('RAIL_WORKSPACE_DATABASE_URL',self.agent_url),autocommit=True,connect_timeout=3) as workspace:
+                    full=WorkspaceTools(WidgetVersions(workspace)).read(c,ref['widget_id'],ref['version'])
+                packet=full['presentation'];spec=deepcopy(full['spec']);spec['view']=packet['view']
+                recovered=dict(seq=1,part_id=f"w:{ref['widget_id']}:{ref['version']}",type='data-widget',data=dict(**ref,slot_id=None,state='ready',spec=spec,
+                    render_tables=packet['render_tables'],cells=packet['cells'],layout_hints=dict(min_cols=4,min_rows=3,pref_cols=8,pref_rows=5,aspect=None,compact_preset=None,compact_below_cols=None),
+                    placement=dict(mode='append',anchor_widget_id=None),diagnostics=full['execution']['diagnostics']))
+                client_part(recovered);sql('stream_recover_append',c,recovered)
+            if cancel: return sql('stream_cancel',c,run)
+            journal=sql('stream_read',c,run,0)
+            widgets=[p['event']['data']['widget_id'] for p in journal['events'] if p['event']['type']=='data-widget']
+            event=deepcopy(event) if event is not None else terminal(run,'failed','HOST_INTERRUPTED')
+            if widgets:
+                event['data']['widget_ids']=widgets
+                if event['data']['status']=='failed': event['data']['status']='partial'
+            return sql('stream_finish',c,event)
+    def cancel(self,run): return self.finalize(run,cancel=True)
+    def reconcile(self):
+        for run in self.call('stream_candidates',self.scope,producer=True): self.finalize(run,reconcile=True)
+    def inspect(self,run,evidence):
+        from pathlib import Path
+        from railway_engine.storage import Storage
+        result=self.call('stream_inspect',self.scope,run,evidence)
+        journal=self.read(run)['events']
+        for capture in result['captures']:
+            key=capture['selector'].get('key',{})
+            capture['observation'].update(geo=key.get('geo'),unit=key.get('unit'))
+            capture['artifact_available']=None
+            if os.environ.get('RAIL_RAW_ROOT'):
+                capture['artifact_available']=(Path(os.environ['RAIL_RAW_ROOT'])/Storage.key(capture['artifact_sha'])).is_file()
+            for entry in journal:
+                if entry['event']['type']!='data-widget': continue
+                widget=entry['event']['data']
+                if any(evidence in row['evidence_ids'] for row in widget['render_tables']['main']):
+                    for source in widget['spec']['sources']:
+                        query=source.get('query_ref',{})
+                        if query.get('tool')=='stats_query': capture['observation']['metric']=query['arguments']['metric_id']
+        return result
+    def display(self,run):
+        events=self.read(run)['events']
+        return next((e['display'] for e in reversed(events) if e['display'] is not None),{'claims':[]})

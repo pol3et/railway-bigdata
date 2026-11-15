@@ -64,7 +64,7 @@ def test_only_required_ports_published():
     config = compose()
     published = [(name, port) for name, service in config["services"].items()
                  for port in service.get("ports", [])]
-    assert published == [("database", "127.0.0.1:${RAIL_POSTGRES_PORT:-55411}:5432")]
+    assert published == [("database", "127.0.0.1:${RAIL_POSTGRES_PORT:-55411}:5432"), ("web", "127.0.0.1:${RAIL_WEB_PORT:-3000}:3000")]
     assert all("container_name" not in s for s in config["services"].values())
 
 
@@ -195,6 +195,9 @@ def configure_dev(tmp_path, monkeypatch):
     (tmp_path / "db/migrations/0001.sql").write_text("SELECT 1;")
     ops = platform()
     monkeypatch.setattr(ops, "ROOT", tmp_path)
+    monkeypatch.setattr(ops, "resolve_images", lambda *a: {
+        "RAIL_RUNTIME_IMAGE": "fixture-runtime", "RAIL_DOCUMENT_IMAGE": "fixture-document",
+        "RAIL_WEB_IMAGE": "fixture-web"})
     return ops
 
 
@@ -206,9 +209,9 @@ def test_dev_stops_before_migrations_when_database_is_unhealthy(tmp_path, monkey
         calls.append(command)
         raise subprocess.CalledProcessError(1, command)
 
-    monkeypatch.setattr(ops.subprocess, "run", unhealthy)
+    monkeypatch.setattr(ops, "run", unhealthy)
     with pytest.raises(subprocess.CalledProcessError):
-        ops.dev()
+        ops.full_dev()
     assert len(calls) == 1
     assert calls[0][-1] == "database"
 
@@ -219,7 +222,7 @@ def test_dev_requires_the_job_backend_selected_by_j(tmp_path, monkeypatch):
     monkeypatch.setattr(ops.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(
         a[0], 0, stdout='{"vector":"pass"}', stderr=""))
     with pytest.raises(ValueError, match="RAIL_JOB_BACKEND"):
-        ops.dev()
+        ops.full_dev()
 
 
 def test_dev_records_probe_before_starting_application_services(tmp_path, monkeypatch):
@@ -232,10 +235,10 @@ def test_dev_records_probe_before_starting_application_services(tmp_path, monkey
         prefix = ""
         if command[-1] == "extension-probe" and "--build" in command and "--quiet-build" not in command:
             prefix = "#1 [internal] load local bake definitions\n#1 DONE 0.0s\n"
-        return subprocess.CompletedProcess(command, 0, stdout=prefix + json.dumps(record), stderr="")
+        return prefix + json.dumps(record)
 
-    monkeypatch.setattr(ops.subprocess, "run", docker)
-    ops.dev()
+    monkeypatch.setattr(ops, "run", docker)
+    ops.full_dev()
     assert calls[0][-1] == "database"
     assert calls[1][-1] == "extension-probe"
     assert calls[2][-1] == "migrate"
@@ -398,3 +401,19 @@ def test_documented_seed_component_spelling():
                             cwd=ROOT, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert 'seed_import import' in (ROOT / 'infra/config/README.md').read_text()
+
+
+def test_first_start_selects_only_answer_path():
+    from railway_engine.api.stream import bootstrap
+    assert bootstrap.SERVICES == ('rail-evidence','rail-workspace','api','web')
+
+
+def test_local_values_are_stable_private_and_explicit_values_win(tmp_path):
+    from railway_engine.api.stream.bootstrap import local_environment
+    state=tmp_path/'dev-db.env'
+    first=local_environment({},state)
+    second=local_environment({},state)
+    assert first['RAIL_POSTGRES_PASSWORD']==second['RAIL_POSTGRES_PASSWORD']
+    assert state.stat().st_mode & 0o777 == 0o600
+    assert local_environment({'RAIL_API_DATABASE_URL':'explicit'},state)['RAIL_API_DATABASE_URL']=='explicit'
+    assert first['RAIL_AGENT_DATABASE_URL']!=first['RAIL_API_DATABASE_URL']
