@@ -45,11 +45,13 @@ def test_freeze_values_identities_and_exact_capture_under_real_role(db, ctx):
 
 
 def test_manifest_scope_denied(db, ctx):
+    from railway_engine.calculations import CalculationError
     freeze, load = implementation()
     handle = freeze(db, ctx, expires_at=expiry())
     other = ServingStore(db).create_conversation(ctx | {"conversation_id": None, "agent_run_id": None, "tool_call_id": None}, "Other")
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+    with pytest.raises(CalculationError) as denied:
         load(db, ctx | {"conversation_id": str(other)}, handle)
+    assert denied.value.code == "SCOPE_MISMATCH"
 
 
 def test_terminal_and_expired_turn_cannot_commit_snapshot(db, ctx):

@@ -23,8 +23,12 @@ def test_U8_U12_v2_manifest_is_persisted_and_stable(db, ctx):
 
 def test_U10_foreign_task_manifest_denied(db, ctx):
     handle = freeze(db, ctx, expires_at=expiry())
-    with pytest.raises(CalculationError):
+    with pytest.raises(CalculationError) as denied:
         load(db, ctx | {"task_id": "00000000-0000-0000-0000-000000000001"}, handle)
+    assert denied.value.code == "SCOPE_MISMATCH"
+    assert str(denied.value) == "Task manifest scope refused."
+    assert db.info.transaction_status == TransactionStatus.IDLE
+    assert load(db, ctx, handle)["version"] == 2
 
 
 def test_U13_cancelled_snapshot_leaves_no_result(db, ctx):

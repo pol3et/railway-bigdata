@@ -4,6 +4,7 @@ import pytest
 import psycopg
 
 from railway_engine.calculations import CalculationError
+from railway_engine.documents.parse.contracts import validate
 from railway_engine.documents.search.service import SearchService
 from railway_engine.tools.evidence.quotes import read_frozen_passage, resolve_quote
 from railway_engine.tools.evidence.snapshot import freeze, load
@@ -58,6 +59,10 @@ def test_U23_U24_real_frozen_read_and_quote(db, tmp_path):
     h = freeze(db, c, expires_at=expiry())
     c = next_call(db, c, "docs_read", 2)
     read = read_frozen_passage(db, c, h, doc["passage_id"])
+    validate("document-read", read["window"])
+    selector = read["window"]["locator"]["selector"]
+    assert selector["selector_type"] == "text_span"
+    assert selector["char_start"] == 0 and selector["char_end"] == len(doc["text"])
     start = doc["text"].index("Cafe")
     result = resolve_quote(db, c, h, doc["passage_id"], start, start + 5, read_handles=[read["handle"]])
     assert result["text"] == "Cafe\u0301"

@@ -5,6 +5,7 @@ import json
 from uuid import UUID
 
 from psycopg.pq import TransactionStatus
+from psycopg.errors import InsufficientPrivilege
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -149,7 +150,11 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
 
 
 def load(db, context, handle):
-    result = read_complete(ServingStore(db), context, handle)
+    try:
+        with db.transaction():
+            result = read_complete(ServingStore(db), context, handle)
+    except InsufficientPrivilege:
+        raise CalculationError("SCOPE_MISMATCH", "Task manifest scope refused.") from None
     manifest = result["render_tables"].get("manifest")
     if (not manifest or manifest["version"] != 2
             or any(result.get(k) != context.get(k) for k in

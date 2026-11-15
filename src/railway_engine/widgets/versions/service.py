@@ -476,8 +476,19 @@ class WidgetVersions:
         payload["render_tables"]["source_metadata"]["value_field"] = (
             spec["view"]["slots"]["y"] or ""
         )
+        result_context = ctx
+        if ctx["origin"] in ("control", "undo") and history:
+            source = read_complete(self.store, ctx, history[-1]["spec"]["provenance"]["lineage_root"])
+            if source.get("evidence_manifest_sha") is not None:
+                # TC authorizes a direct derivation through its exact source
+                # result, with the same evidence digest and informational clocks.
+                payload["refreshed_from_id"] = source["id"]
+                payload["evidence_manifest_sha"] = source["evidence_manifest_sha"]
+                payload["render_tables"].update(evidence_manifest_sha=source["evidence_manifest_sha"],
+                    manifest_handle=source["render_tables"]["manifest_handle"])
+                result_context = ctx | {k: utc(source[k]) for k in ("source_asof", "system_asof")}
         saved = self.store.save_result(
-            ctx, payload, project_lineage(execution, [s["id"] for s in spec["steps"]])
+            result_context, payload, project_lineage(execution, [s["id"] for s in spec["steps"]])
         )
         spec["provenance"] = {
             "run_id": ctx["agent_run_id"],

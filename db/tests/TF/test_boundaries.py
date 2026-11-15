@@ -108,13 +108,26 @@ def test_U11_U28_selected_version_and_direct_controls_keep_source_manifest(db, c
     assert any(s.get("widget_ref") == selected for s in chosen["selected_results"])
     before = read_complete(ServingStore(db), ctx, widget["handle"])
     direct = ctx | dict(origin="control", task_id=None, turn_id=None, tool_call_id=None, agent_run_id=None,
-                        base_version=1, idempotency_key="direct-control-TF")
+                        base_version=1, idempotency_key="direct-control-TF",
+                        source_asof="2099-01-01T00:00:00Z", system_asof="2099-01-01T00:00:00Z")
     advanced = WidgetVersions(db).control(direct, selected["widget_id"], kind="view", preset="bar", base_period=None)
     assert advanced["ok"], advanced
     after = read_complete(ServingStore(db), direct, advanced["handle"])
     assert after["evidence_manifest_sha"] == before["evidence_manifest_sha"]
+    assert after["refreshed_from_id"] == before["id"]
+    assert after["source_asof"] == before["source_asof"]
+    assert after["system_asof"] == before["system_asof"]
     assert snapshot.load(db, other, chosen["manifest_handle"]) == chosen
     assert WidgetVersions(db).read(direct, selected["widget_id"], 1)["execution"] == widget["execution"]
     stale = WidgetVersions(db).control(direct | {"idempotency_key": "stale-TF"}, selected["widget_id"],
                                       kind="view", preset="table", base_period=None)
     assert not stale["ok"] and stale["code"] == "STALE_VERSION"
+    undo_context = direct | dict(origin="undo", base_version=2, idempotency_key="undo-TF")
+    undone = WidgetVersions(db).undo(undo_context, selected["widget_id"], scope="call")
+    assert undone["ok"], undone
+    restored = read_complete(ServingStore(db), undo_context, undone["handle"])
+    assert restored["evidence_manifest_sha"] == before["evidence_manifest_sha"]
+    assert restored["refreshed_from_id"] == after["id"]
+    assert restored["source_asof"] == before["source_asof"]
+    assert restored["system_asof"] == before["system_asof"]
+    assert undone["execution"]["table"] == widget["execution"]["table"]

@@ -66,7 +66,8 @@ def publish_document(db, root, text=TEXT):
     document, passage, evidence = (str(uuid4()) for _ in range(3))
     writer.publish_reading(reading, dict(
         evidence=[dict(id=evidence, artifact_sha=artifact["sha256"], selector_type="text_span",
-            selector={"start": 0, "end": len(text)}, selector_digest=sha256(text.encode()).hexdigest(),
+            selector=dict(selector_type="text_span", char_start=0, char_end=len(text),
+                text_sha=sha256(text.encode()).hexdigest(), quote=text), selector_digest=sha256(text.encode()).hexdigest(),
             retention="original_bytes", display="full", strength="native_verified")],
         documents=[dict(id=document, edition_id=str(edition), artifact_sha=artifact["sha256"], doc_type="audit_report",
             title="Synthetic Unicode audit", issuer_label="Synthetic TF", languages=["en"], retention="original_bytes", display="full")],
