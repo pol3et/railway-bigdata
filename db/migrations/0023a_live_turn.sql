@@ -7,8 +7,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
   'fetch_id',f.id,'artifact_sha',ev.artifact_sha,'requested_uri',f.requested_uri,
   'captured_at',f.captured_at,'selector_type',ev.selector_type,'selector',ev.selector,
   'publisher',src.publisher_label,'title',ds.title,'known_from',r.known_from,
-  'strength',ev.strength) ORDER BY r.id),'[]')
+  'strength',ev.strength,'record',to_jsonb(r),'retention',ev.retention,
+  'observation',(to_jsonb(o)-'kind')||jsonb_build_object('value_num',o.value_num::text,
+   'valid_period',jsonb_build_object('start',lower(o.valid_period),'end',upper(o.valid_period)))) ORDER BY r.id),'[]')
  FROM core.record r JOIN core.reading rd ON rd.id=r.reading_id
+ JOIN stats.observation o ON o.id=r.id
  JOIN core.edition ed ON ed.id=rd.edition_id
  JOIN core.dataset ds ON ds.id=ed.dataset_id
  JOIN raw.fetch f ON f.id=ed.first_fetch_id
@@ -65,4 +68,48 @@ CREATE CONSTRAINT TRIGGER live_result_commit AFTER INSERT ON serve.derived_resul
  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION conv._live_commit_guard();
 CREATE CONSTRAINT TRIGGER live_widget_commit AFTER INSERT ON serve.widget_version
  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION conv._live_commit_guard();
+
+-- Keep R's filesystem implementation; permit only system model artifacts for
+-- the answering process. Publisher access remains with acquisition/document roles.
+CREATE FUNCTION raw._agent_storage_only() RETURNS boolean LANGUAGE sql STABLE
+SET search_path=pg_catalog AS $$
+ SELECT pg_has_role(coalesce(nullif(current_setting('role'),'none'),session_user),'rail_agent_writer','MEMBER')
+ AND NOT pg_has_role(coalesce(nullif(current_setting('role'),'none'),session_user),'acq_writer','MEMBER')
+ AND NOT pg_has_role(coalesce(nullif(current_setting('role'),'none'),session_user),'doc_writer','MEMBER')
+$$;
+CREATE FUNCTION raw.model_artifact(p_sha text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog AS $$
+ SELECT to_jsonb(a) FROM raw.artifact a JOIN raw.source s ON s.id=a.source_id
+ WHERE a.sha256=p_sha AND a.artifact_class IN ('model_response','trace') AND s.source_key='system-storage'
+$$;
+ALTER FUNCTION raw.storage_register(jsonb) RENAME TO _storage_register_before_live;
+CREATE FUNCTION raw.storage_register(p jsonb) RETURNS raw.artifact LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog AS $$
+BEGIN
+ IF raw._agent_storage_only() AND (
+  p->>'artifact_class' NOT IN ('model_response','trace') OR p->>'durability'<>'unique_derived'
+  OR p->>'retention_class'<>'unique_derived' OR p->>'source_artifact_sha' IS NOT NULL
+  OR NOT EXISTS(SELECT FROM raw.source WHERE id=(p->>'source_id')::uuid AND source_key='system-storage')
+  OR EXISTS(SELECT FROM raw.artifact WHERE sha256=p->>'sha256' AND raw.model_artifact(p->>'sha256') IS NULL)) THEN
+  RAISE EXCEPTION 'model artifact scope refused' USING ERRCODE='42501';
+ END IF;
+ RETURN raw._storage_register_before_live(p);
+END $$;
+ALTER FUNCTION raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) RENAME TO _storage_audit_before_live;
+CREATE FUNCTION raw.storage_audit(p_sha text,p_action text,p_actor jsonb,p_params jsonb,p_result jsonb,p_reason text DEFAULT NULL)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF raw._agent_storage_only() AND (p_action<>'storage.access' OR raw.model_artifact(p_sha) IS NULL) THEN
+  RAISE EXCEPTION 'model artifact audit scope refused' USING ERRCODE='42501';
+ END IF;
+ RETURN raw._storage_audit_before_live(p_sha,p_action,p_actor,p_params,p_result,p_reason);
+END $$;
+REVOKE ALL ON FUNCTION raw._agent_storage_only(),raw.model_artifact(text),raw.storage_register(jsonb),
+ raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION raw._storage_register_before_live(jsonb) FROM acq_writer,doc_writer;
+REVOKE ALL ON FUNCTION raw._storage_audit_before_live(text,text,jsonb,jsonb,jsonb,text) FROM acq_writer,doc_writer,admin_ops;
+GRANT EXECUTE ON FUNCTION raw.storage_register(jsonb) TO acq_writer,doc_writer,rail_agent_writer;
+GRANT EXECUTE ON FUNCTION raw.storage_audit(text,text,jsonb,jsonb,jsonb,text) TO acq_writer,doc_writer,admin_ops,rail_agent_writer;
+GRANT USAGE ON SCHEMA raw TO rail_agent_writer;
+GRANT EXECUTE ON FUNCTION raw.model_artifact(text),raw.storage_lock(text),raw.storage_write_lock(text) TO rail_agent_writer;
 RESET ROLE;

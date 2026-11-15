@@ -1,0 +1,75 @@
+"""A narrow comparison grammar: reference, value, subject and direction checks."""
+from copy import deepcopy
+
+from railway_engine.calculations import CalculationError
+from railway_engine.calculations.contracts import validator
+
+
+def claim_template(result, row, field, ref="v1"):
+    calc = result["render_tables"].get("calculation")
+    if result["kind"] != "analysis" or not calc or field != calc["arguments"]["recipe"]:
+        raise ValueError("Only recorded period comparisons can support this answer.")
+    args = calc["arguments"]
+    label = result["render_tables"]["label"]
+    unit = next(c["unit_code"] for c in result["columns"] if c["name"] == field)
+    measure = "change" if field == "difference" else "percentage change"
+    return f"{row['values']['geo']}: {measure} in {label} from {args['from_period']} to {args['to_period']} was {{{ref}}} {unit}."
+
+
+def validate_answer(draft, resolve, *, manifest_handle, widgets):
+    validator("schema/answer.schema.json").validate(draft)
+    result = deepcopy(draft)
+    if (draft["status"] != "completed" or draft["answer_type"] != "comparison"
+        or draft["verdicts"] or draft["question"] or draft["next_actions"] or draft["coverage"] or draft["limitations"]
+        or draft["reason"] or not draft["claims"] or not widgets or draft["widget_refs"] != widgets):
+        raise ValueError("Answer is outside the implemented statistics checks.")
+    seen = set()
+    for claim in result["claims"]:
+        if (claim["relation"] != "derived" or claim["quote_refs"] or claim["corroborated_by"]
+            or claim["independence"] is not None or len(claim["value_refs"]) != 1):
+            raise ValueError("Only checked period-change claims are available.")
+        ref = claim["value_refs"][0]
+        stored = resolve(ref["handle"])
+        if stored["render_tables"].get("manifest_handle") != manifest_handle:
+            raise ValueError("Reference belongs to another task.")
+        row = next((r for r in stored["data"] if r["row_id"] == ref["row_id"]), None)
+        if row is None or row["values"].get(ref["column"]) is None:
+            raise ValueError("Referenced value is absent.")
+        key = (ref["handle"], ref["row_id"], ref["column"])
+        if key in seen or set(claim["evidence_ids"]) != set(row["evidence_ids"]):
+            raise ValueError("Evidence differs from calculation inputs.")
+        seen.add(key)
+        expected = claim_template(stored, row, ref["column"], ref["ref"])
+        if claim["text"] != expected:
+            raise ValueError("Unbound number or unchecked comparison subject/direction.")
+        claim["text"] = expected.replace("{"+ref["ref"]+"}", row["values"][ref["column"]])
+    result["limitations"] = ["The chart shows the visual country gap; the reported changes compare periods within each country.",
+                              "Only reference, equality, subject and period-direction checks are implemented."]
+    return result
+
+
+def derived_title(result):
+    rows = result["data"]
+    geos = sorted({r["values"]["geo"] for r in rows})
+    periods = sorted({r["values"]["period"] for r in rows})
+    if not periods:
+        raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
+    return f"{result['render_tables'].get('label', 'Rail statistics')}: {', '.join(geos)} ({periods[0]}–{periods[-1]})"[:120]
+
+
+def check_widget(full, source_result, versions, context):
+    """No modified values enter the live line chart. VW owns deterministic IR."""
+    if not full["ok"]:
+        return
+    if full["spec"]["title"] != derived_title(source_result):
+        raise CalculationError("INVALID_ARGUMENT", "Widget title is not derived from the selected evidence.")
+    expected = {r["row_id"]: r for r in source_result["data"]}
+    rows = full["execution"]["table"]
+    if len(rows) != len(expected) or any(r != expected.get(r["row_id"]) for r in rows):
+        raise CalculationError("INVALID_ARGUMENT", "Chart values differ from frozen observations.")
+    # Re-materialize from the immutable version and source; this also checks
+    # calculated summary text, cell values and country labels before commit.
+    from railway_engine.tools.workspace.rendering import materialize
+    checked = materialize(versions, versions.read(context, full["spec"]["id"], full["version"]["version"]), context)
+    if checked["presentation"] != full["presentation"]:
+        raise CalculationError("INVALID_ARGUMENT", "Widget presentation differs from the checked version.")

@@ -79,7 +79,9 @@ class PostgresTemplates:
                     "SHOW statement_timeout"
                 ).fetchone()[0]
                 self.connection.execute(
-                    "SELECT set_config('statement_timeout','5s',true)"
+                    """SELECT set_config('statement_timeout',
+                    CASE WHEN current_setting('statement_timeout')='0' THEN '5s'
+                    ELSE (least(5000,extract(epoch FROM current_setting('statement_timeout')::interval)*1000)::integer)::text END,true)"""
                 )
                 self.connection.execute(
                     sql.SQL("""CREATE TEMP TABLE {} (
