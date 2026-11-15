@@ -62,7 +62,7 @@ def retry_delay(attempt, backoff, retry_after=None):
 class Jobs:
     """Each operation owns a short transaction. Handlers publish through publication.
 
-    budget is G's room_left(role) port (integer micro-dollar money_left). Missing
+    budget is G's room_left(role) port (integer micro-dollar money_left; null for no monetary cap). Missing
     budget integration fails closed. It is admission only; G must atomically
     reserve again before any remote call, never relying on this snapshot.
     """
@@ -347,7 +347,8 @@ class Jobs:
                     not room
                     or room["state"] == "off"
                     or room["calls_left_today"] <= 0
-                    or room["money_left"] < run["cost_estimate_micro_usd"]
+                    or (room["money_left"] is not None
+                        and room["money_left"] < run["cost_estimate_micro_usd"])
                 ):
                     self._hold(db, run, "budget", job)
                     return None
@@ -1069,7 +1070,8 @@ class Jobs:
                         room
                         and room["state"] != "off"
                         and room["calls_left_today"] > 0
-                        and room["money_left"] >= row["cost_estimate_micro_usd"]
+                        and (room["money_left"] is None
+                             or room["money_left"] >= row["cost_estimate_micro_usd"])
                     )
                 elif row["hold_reason"] in ("host_paused", "circuit_open"):
                     host = db.execute(

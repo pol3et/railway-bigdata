@@ -652,3 +652,27 @@ def test_worker_invalid_result_fails_without_publication(harness):
 
 def test_run_ids_use_database_time_ordered_uuid(harness):
     assert harness.submit("ordered-id").version == 7
+
+
+@pytest.mark.parametrize('profile', ['hosted', 'course'])
+def test_real_budget_admits_both_profiles(harness, profile):
+    harness.gateway.profile.name = profile
+    harness.processor('profiles.test@1', lane='model', queue_key='batch.judge',
+                      cost_class='model', model_role_label='judge')
+    run = harness.submit('profile-admission', processor_key='profiles.test@1', cost_estimate_micro_usd=50)
+    runner = harness.runner(budget=harness.gateway.room_left)
+    current = runner.claim('profile-worker', lanes=['model'], queue_keys=['batch.judge'])
+    assert current is not None and current.run['id'] == run
+
+
+def test_course_admission_survives_hosted_cap_and_releases_hold(harness):
+    harness.exhaust_budget()
+    harness.processor('course.test@1', lane='model', queue_key='batch.judge',
+                      cost_class='model', model_role_label='judge')
+    run = harness.submit('course-admission', processor_key='course.test@1', cost_estimate_micro_usd=50)
+    runner = harness.runner(budget=harness.gateway.room_left)
+    assert runner.claim('profile-worker', lanes=['model'], queue_keys=['batch.judge']) is None
+    assert harness.row(run)['status'] == 'held'
+    harness.gateway.profile.name = 'course'
+    assert runner.release_held() == 1
+    assert runner.claim('profile-worker', lanes=['model'], queue_keys=['batch.judge']).run['id'] == run
