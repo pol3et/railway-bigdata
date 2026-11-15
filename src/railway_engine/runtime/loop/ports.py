@@ -21,7 +21,8 @@ from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
-from railway_engine.models.settings import profile_from_environment, budget_limits_from_environment
+from railway_engine.models.settings import budget_limits_from_environment
+from railway_engine.models.composition import resolve_profile, selected_profile_name, scripted_profile
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -143,9 +144,7 @@ async def open_ports(context, cancel, deadline, model_options=None):
     if missing:
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
     settings=load_settings()
-    profile_name=model_options.profile_name if model_options else ("course" if os.environ.get("RAIL_COURSE_API_KEY") else "hosted")
-    config=settings.data["profiles"][profile_name]
-    # Qualification is explicit public evidence, never guessed from credentials.
+    profile_name=model_options.profile_name if model_options else selected_profile_name()
     qualification=model_options.qualification_path if model_options else Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
     if not qualification.is_file():
         raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
@@ -154,9 +153,11 @@ async def open_ports(context, cancel, deadline, model_options=None):
     if model_options and profile_name=='hosted':
         for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):environment.pop(key,None)
         if not environment.get('RAIL_HOSTED_ENV_FILE'):raise TurnFailure('CONFIGURATION_MISSING','RAIL_HOSTED_ENV_FILE is required')
-    profile=profile_from_environment(profile_name,settings=settings,record=record,environ=environment)
-    if record.get("model_id")!=profile.model_id or record.get('reasoning_effort')!=profile.reasoning_effort or not all(record.get("outcomes",{}).get(k) is True for k in ("tool_calling","named_tool_choice")):
-        raise TurnFailure("MODEL_UNQUALIFIED","The qualification does not match the configured model.")
+    try:
+        profile=scripted_profile(environment) if profile_name=='scripted' else resolve_profile(environment,profile_name=profile_name,record=record)
+    except Exception as exc:
+        raise TurnFailure("MODEL_UNQUALIFIED","The qualification does not match the configured model.") from exc
+
     options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
     with psycopg.connect(os.environ[names[0]],**options) as api, \
          psycopg.connect(os.environ[names[1]],**options) as evidence, \
@@ -164,7 +165,7 @@ async def open_ports(context, cancel, deadline, model_options=None):
         for connection in (api,evidence,workspace):
             if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
                 raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
-        gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api),settings,profile,
+        gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api,mount_marker=os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER")),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
             budget_limits=dict(model_options.budget_limits) if model_options else budget_limits_from_environment())
         gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})

@@ -1,62 +1,13 @@
-# Minimal local answer path; use with root compose.yaml. Same services for both runtimes.
-x-local: &local
-  profiles: !reset []
-  image: ${RAIL_RUNTIME_IMAGE:-eng-int-runtime:local}
-  volumes:
-    - ./src:/app/src:ro
-    - ./tests:/app/tests:ro
-    - ./infra:/app/infra:ro
-    - ./db:/app/db:ro
-    - ./config:/app/config:ro
-    - ./contracts:/app/contracts:ro
-    - ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}:/root/t9/raw
-    - ${HOME}/t9/README.md:/root/t9/README.md:ro
+# Synthetic smoke only. Live configuration lives in root compose.yaml.
 services:
-  database:
-    profiles: !reset []
-  web:
-    profiles: !reset []
-  extension-probe:
-    <<: *local
-  migrate:
-    <<: *local
-  rail-evidence:
-    <<: *local
-  rail-workspace:
-    <<: *local
   api:
-    <<: *local
     volumes:
-      - ./src:/app/src:ro
-      - ./tests:/app/tests:ro
-      - ./infra:/app/infra:ro
-      - ./db:/app/db:ro
-      - ./config:/app/config:ro
-      - ./contracts:/app/contracts:ro
-      - ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}:/root/t9/raw
-      - ${HOME}/t9/README.md:/root/t9/README.md:ro
       - type: bind
-        source: ${RAIL_HOSTED_ENV_FILE:-/dev/null}
-        target: /run/railway/hosted.env
+        source: ./tests
+        target: /app/tests
         read_only: true
         bind: {create_host_path: false}
-    command: [python, '${RAIL_STREAM_ENTRY:--m}', '${RAIL_STREAM_MODULE:-railway_engine}', component, api.stream, serve, --host, 0.0.0.0, --port, '8000']
+    command: [python, tests/engine/ST/test_server.py]
     environment:
-      RAIL_RAW_ROOT: /root/t9/raw
-      RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL:-}
-      RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
-      RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
-      RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
-      RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
-      RAIL_RUNTIME: ${RAIL_RUNTIME:-engine}
-      RAIL_HOSTED_API_KEY:
-      RAIL_HOSTED_ENV_FILE: ${RAIL_CONTAINER_HOSTED_ENV_FILE:-}
-      RAIL_MODEL_NOTICE: ${RAIL_MODEL_NOTICE:-}
-      RAIL_MODEL_BUDGET_SCOPE: ${RAIL_MODEL_BUDGET_SCOPE:-b-xweb}
-      RAIL_MODEL_SCOPE_CAP_MICRO_USD: ${RAIL_MODEL_SCOPE_CAP_MICRO_USD:-300000}
-      RAIL_HOSTED_REASONING_EFFORT: ${RAIL_HOSTED_REASONING_EFFORT:-}
-      RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-}
-      RAIL_MODEL_SOURCE_ID: ${RAIL_MODEL_SOURCE_ID:-}
-      RAIL_MODEL_QUALIFICATION: ${RAIL_MODEL_QUALIFICATION:-}
       RAIL_SCRIPTED_DELAY_MS: ${RAIL_SCRIPTED_DELAY_MS:-0}
       RAIL_SCRIPTED_FAULT: ${RAIL_SCRIPTED_FAULT:-}
