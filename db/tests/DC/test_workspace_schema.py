@@ -232,3 +232,52 @@ def test_result_payload_and_row_limit(db, graph):
     with rejected(db, psycopg.errors.CheckViolation):
         result(db, graph, handle="predictable")
     result(db, graph, row_count=50000)
+
+
+def test_report_snapshot_cannot_be_rewritten(db, graph):
+    g = graph
+    test_report_pins_widget_version(db, g)
+    for statement in (
+        "UPDATE serve.report_item SET widget_version=2",
+        "DELETE FROM serve.report_item",
+        "UPDATE serve.report_version SET note='rewritten'",
+    ):
+        with rejected(db, psycopg.errors.ObjectNotInPrerequisiteState):
+            db.execute(statement)
+
+
+def test_run_and_message_cycle_can_be_inserted_atomically(db, graph):
+    g = graph
+    run_id, message_id = uuid4(), uuid4()
+    db.execute("SET CONSTRAINTS ALL DEFERRED")
+    insert(db, "conv.agent_run", id=run_id, workspace_id=g["ws"], conversation_id=g["conversation"],
+           task_id=uuid4(), trigger_message_id=g["message"], final_message_id=message_id,
+           client_request_id="atomic-final", status="completed", model_profile="synthetic",
+           prompt_profile="evidence", budget_profile="standard", prompt_manifest_version="test", runtime_version="test")
+    insert(db, "conv.message", id=message_id, workspace_id=g["ws"], conversation_id=g["conversation"],
+           seq=2, role="assistant", agent_run_id=run_id)
+    db.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    assert db.execute("SELECT final_message_id FROM conv.agent_run WHERE id=%s", (run_id,)).fetchone() == (message_id,)
+
+
+def test_deferred_cross_group_keys_are_present_and_restrict_deletion(db):
+    required = {
+        ("ops.run", "conversation_id", "conv.conversation"),
+        ("ops.run", "agent_run_id", "conv.agent_run"),
+        ("ops.run_event", "conversation_id", "conv.conversation"),
+        ("ops.model_call", "agent_run_id", "conv.agent_run"),
+        ("ops.model_call", "tool_call_id", "conv.tool_call"),
+        ("ops.model_call", "reading_id", "core.reading"),
+        ("ops.spend_entry", "agent_run_id", "conv.agent_run"),
+        ("acq.link_ref", "found_in_record_id", "core.record"),
+        ("acq.fetch_request", "conversation_id", "conv.conversation"),
+        ("serve.result_input", "input_record_id", "core.record"),
+        ("serve.result_input", "decision_id", "review.decision"),
+    }
+    rows = db.execute("""
+        SELECT c.conrelid::regclass::text,a.attname,c.confrelid::regclass::text
+        FROM pg_constraint c JOIN pg_attribute a
+          ON a.attrelid=c.conrelid AND a.attnum=ANY(c.conkey)
+        WHERE c.contype='f' AND c.confdeltype='r'
+    """).fetchall()
+    assert required <= set(rows), required - set(rows)
