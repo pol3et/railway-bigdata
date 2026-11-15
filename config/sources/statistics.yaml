@@ -1,0 +1,28 @@
+version: '1'
+slice: checkpoint-statistics
+sources:
+  - source_key: eurostat-statistics
+    publisher: Eurostat
+    source_id: 7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1
+    home_url: https://ec.europa.eu/eurostat/
+    datasets: [rail_pa_total, rail_pa_quartal]
+    base_url: https://ec.europa.eu/eurostat/api/dissemination
+    toc_url: https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/xml
+    encoding: utf-8-sig
+    dimensions: [freq, unit, geo]
+    units: {MIO_PKM: '1000000', THS_PAS: '1000'}
+    expected_media: application/vnd.sdmx.data+csv
+    refresh: '11:30 and 23:30 Europe/Luxembourg; TOC update and structure signals'
+    rate_per_min: 60
+    max_concurrent: 2
+  - source_key: ksh-statistics
+    publisher: Hungarian Central Statistical Office
+    source_id: cb562513-b73a-5fab-9938-d6df49ee493a
+    home_url: https://www.ksh.hu/
+    datasets: [sza0016]
+    url: https://www.ksh.hu/stadat_files/sza/en/sza0016.csv
+    encoding: iso-8859-2
+    population_note: Interurban passenger transport
+    refresh: weekly content hash
+    rate_per_min: 60
+    max_concurrent: 2
