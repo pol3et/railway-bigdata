@@ -25,3 +25,10 @@ Final acceptance uses R's real `Storage` and migration 0018e. Its tiny synthetic
 files live under an explicit test mount marker in pytest scratch; no live captures
 or external-drive availability are implied. No provider stand-in remains. The
 C/P migration runner is still represented by the explicit ordered prefix.
+
+## Integrated checks
+
+Run `./scripts/check G` with `RAIL_TEST_DATABASE_URL` pointing to a disposable
+PostgreSQL 18 server. The fixture uses P's checksummed runner and C's manifest
+for the landed DA/DB/DC/T/S/G/R/J dependency set, including S's real grants.
+There is no private filename prefix. Each database is dropped after the test.

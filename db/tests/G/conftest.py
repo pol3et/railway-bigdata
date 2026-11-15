@@ -7,43 +7,30 @@ from psycopg import sql
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-PREFIX = (
-    "0001_extensions.sql", "0002_roles.sql", "0003_schemas.sql",
-    "0004_app.sql", "0005_ops.sql", "0006_raw_acq.sql", "0007_core_tables.sql",
-    "0008_stats.sql", "0009_entities_facts.sql", "0010_documents.sql",
-    "0011_catalogue.sql", "0012_review.sql", "0013_evaluation.sql",
-    "0014_conversation.sql", "0015_serving.sql", "0016_cross_keys.sql",
-    "0018c_model_ledger.sql", "0018e_storage_register.sql", "0021c_model_reference.sql",
-)
+from infra.containers.test_support import migrated_test_database
+from psycopg.conninfo import conninfo_to_dict
+
+OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J'}
 
 @pytest.fixture
 def database():
-    options = dict(host="127.0.0.1", port=55423, user="postgres", autocommit=True)
-    name = "g_" + uuid4().hex
-    with psycopg.connect(dbname="postgres", **options) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        try:
-            with psycopg.connect(dbname=name, **options) as conn:
-                for filename in PREFIX:
-                    path = ROOT / "db/migrations" / filename
-                    assert path.is_file(), f"Missing implementation: {filename}"
-                    conn.execute(path.read_text())
-                conn.execute("""INSERT INTO ops.processor
-                    (processor_key,owner_role,lane,queue_key,priority_class,max_attempts,
-                    backoff,timeout_s,heartbeat_s,idempotency_template,payload_schema,
-                    result_schema,cost_class,concurrency_cap,network,event_fields,handler,test_ref)
-                    VALUES ('test.g@1','test','model','batch.prelabel','scheduled',1,
-                    '{}',30,5,'test','{}','{}','none',1,'none','{}','test:g','G')""")
-                conn.execute("""INSERT INTO ops.rate_card
-                    (provider_profile,model_id,version,input_micro_usd_per_million,
-                    cached_micro_usd_per_million,cache_write_micro_usd_per_million,
-                    output_micro_usd_per_million,source_note,valid_from)
-                    VALUES ('hosted','synthetic','test',1000000,100000,2000000,3000000,
-                    'SYNTHETIC test prices; not a published rate','2026-01-01'),
-                    ('course','synthetic','test',0,0,0,0,'SYNTHETIC explicit unbilled test','2026-01-01')""")
-            yield dict(options, dbname=name)
-        finally:
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55423/postgres') as url:
+        options = dict(conninfo_to_dict(url), autocommit=True)
+        with psycopg.connect(**options) as conn:
+            conn.execute("""INSERT INTO ops.processor
+                (processor_key,owner_role,lane,queue_key,priority_class,max_attempts,
+                backoff,timeout_s,heartbeat_s,idempotency_template,payload_schema,
+                result_schema,cost_class,concurrency_cap,network,event_fields,handler,test_ref)
+                VALUES ('test.g@1','test','model','batch.prelabel','scheduled',1,
+                '{}',30,5,'test','{}','{}','none',1,'none','{}','test:g','G')""")
+            conn.execute("""INSERT INTO ops.rate_card
+                (provider_profile,model_id,version,input_micro_usd_per_million,
+                cached_micro_usd_per_million,cache_write_micro_usd_per_million,
+                output_micro_usd_per_million,source_note,valid_from)
+                VALUES ('hosted','synthetic','test',1000000,100000,2000000,3000000,
+                'SYNTHETIC test prices; not a published rate','2026-01-01'),
+                ('course','synthetic','test',0,0,0,0,'SYNTHETIC explicit unbilled test','2026-01-01')""")
+        yield options
 
 @pytest.fixture
 def db(database):
