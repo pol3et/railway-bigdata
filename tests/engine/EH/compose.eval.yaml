@@ -1,0 +1,97 @@
+name: b-eval-close
+x-runtime: &runtime
+  image: eng-int-runtime:local
+  working_dir: /app
+  environment: &env
+    PYTHONPATH: /app/src:/app
+    PYTHONDONTWRITEBYTECODE: '1'
+    RAIL_API_DATABASE_URL: postgresql://eval_api@database/rail_eval_close
+    RAIL_AGENT_DATABASE_URL: postgresql://eval_api@database/rail_eval_close
+    RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
+    RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
+    RAIL_EVIDENCE_DATABASE_URL: postgresql://eval_evidence@database/rail_eval_close
+    RAIL_WORKSPACE_DATABASE_URL: postgresql://eval_workspace@database/rail_eval_close
+    RAIL_EVAL_API_DATABASE_URL: postgresql://eval_api@database/rail_eval_close
+    RAIL_EVAL_EVIDENCE_DATABASE_URL: postgresql://rail_record_reader@database/rail_eval_close
+    RAIL_EVAL_DATABASE_URL: postgresql://rail_eval_runner@database/rail_eval_close
+    RAIL_EVIDENCE_URL: http://rail-evidence:8001
+    RAIL_WORKSPACE_URL: http://rail-workspace:8002
+    RAIL_RAW_ROOT: /root/t9/lane/raw
+    RAIL_HOSTED_MODEL: scripted-test
+    RAIL_HOSTED_BASE_URL: http://unused.invalid
+    RAIL_MODEL_QUALIFICATION: /evidence/scripted-qualification.json
+    RAIL_MODEL_BUDGET_SCOPE: b-eval-close:scripted
+    RAIL_MODEL_SCOPE_CAP_MICRO_USD: '200000'
+    RAIL_MIGRATOR_DATABASE_URL: postgresql://postgres@database/rail_eval_close
+    RAIL_DEMO_ACQ_DATABASE_URL: postgresql://acq_writer@database/rail_eval_close
+    RAIL_CAPTURE_MANIFEST: /support/capture.json
+    RAIL_DEMO_RESULT: /evidence/loaded-data.json
+  volumes:
+    - ${RAIL_EVAL_ROOT}/src:/app/src:ro
+    - ${RAIL_EVAL_ROOT}/contracts:/app/contracts:ro
+    - ${RAIL_EVAL_ROOT}/config:/app/config:ro
+    - ${RAIL_EVAL_ROOT}/infra:/app/infra:ro
+    - ${RAIL_EVAL_ROOT}/db:/app/db:ro
+    - ${RAIL_EVAL_ROOT}/tests:/app/tests:ro
+    - ${RAIL_EVAL_ROOT}/labelling:/app/labelling:ro
+    - ${RAIL_EVAL_ROOT}/pyproject.toml:/app/pyproject.toml:ro
+    - ${RAIL_EVAL_OUT}:/evidence
+    - ${RAIL_EVAL_DATA}:/root/t9/lane
+    - ${RAIL_EVAL_CAPTURES}:/captures:ro
+    - ${RAIL_EVAL_LOADER}:/support/load_demo_data.py:ro
+    - ${RAIL_EVAL_MANIFEST}:/support/capture.json:ro
+    - ${RAIL_EVAL_T9_MARKER}:/root/t9/README.md:ro
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: rail_eval_close
+    ports: ['127.0.0.1:55472:5432']
+    volumes: [database:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  rail-evidence:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.evidence, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.evidence, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  rail-workspace:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.workspace, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.workspace, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  api:
+    <<: *runtime
+    command: [python, -m, railway_engine, api.stream, serve, --host, 0.0.0.0, --port, '8000']
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  web:
+    image: railway-engine-web:local
+    command: [npm, run, start, --, --hostname, 0.0.0.0]
+    environment:
+      RAIL_API_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: '1'
+    ports: ['127.0.0.1:3472:3000']
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  runner:
+    <<: *runtime
+    command: [python, tests/engine/EH/test_system.py, cases]
+volumes:
+  database:
