@@ -122,10 +122,19 @@ def create_app(store, runtime=None, origin=None):
         return StreamingResponse(tail(run,after),media_type='text/event-stream',headers={
             'x-vercel-ai-ui-message-stream':'v1','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no','X-Run-ID':run})
     @app.get('/health')
-    async def health(): return {'ok':True}
+    async def health():
+        from railway_engine.models.composition import selected_profile_name, resolve_profile
+        try:
+            if selected_profile_name()!='scripted':
+                from pathlib import Path
+                resolve_profile(record=json.loads(Path(os.environ['RAIL_MODEL_QUALIFICATION']).read_text()))
+        except Exception:
+            return JSONResponse({'ok':False,'code':'MODEL_UNQUALIFIED'},status_code=503)
+        return {'ok':True}
     @app.get('/api/configuration')
     async def configuration():
-        return dict(model_notice=os.environ.get('RAIL_MODEL_NOTICE',''),model=os.environ.get('RAIL_HOSTED_MODEL',''))
+        from railway_engine.models.composition import profile_display
+        return profile_display()
     @app.post('/api/conversations')
     async def bootstrap(request:Request): return await asyncio.to_thread(store.bootstrap,await body(request))
     @app.get('/api/reports/{report}')
