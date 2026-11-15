@@ -126,6 +126,8 @@ def image_store(inputs, monkeypatch):
     fake = DockerImages()
     monkeypatch.setattr(mod, 'inspect_image', fake.inspect)
     monkeypatch.setattr(mod, 'build_image', fake.build)
+    monkeypatch.setattr(mod, 'promote_image', lambda source, target: fake.refs.__setitem__(target, fake.refs[source]))
+    monkeypatch.setattr(mod, 'remove_image', lambda ref: fake.refs.pop(ref, None))
     monkeypatch.setattr(mod, 'host_platform', lambda: 'linux/arm64')
     monkeypatch.setattr(mod, 'model_assets', lambda: assets)
     monkeypatch.setattr(mod, 'revision_at', lambda *a, **kw: 'a'*40)
@@ -224,3 +226,15 @@ def test_input_change_during_build_never_publishes_manifest(image_store, monkeyp
     with pytest.raises(ValueError, match='changed'):
         mod.build_manifest(root, shared=True, lane=None, revision='HEAD', output=root / 'manifest.json')
     assert not (root / 'manifest.json').exists()
+
+
+def test_changed_inputs_never_leave_a_reusable_image_tag(image_store, monkeypatch):
+    mod, root, _, fake = image_store
+    build = fake.build
+    def changing(*args, **kwargs):
+        build(*args, **kwargs)
+        (root / 'src/railway_engine/example.py').write_text('changed during runtime build')
+    monkeypatch.setattr(mod, 'build_image', changing)
+    with pytest.raises(ValueError, match='changed'):
+        mod.build_manifest(root, shared=True, lane=None, revision='HEAD', output=root / 'manifest.json')
+    assert 'railway-engine-runtime:git-'+'a'*40 not in fake.refs

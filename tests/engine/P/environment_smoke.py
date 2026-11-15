@@ -234,9 +234,17 @@ def lifecycle(output):
 def system_case(project, output):
     results = [lifecycle(output), reaper_case(project, output), failures_case(project, output)]
     manifest = output / 'images.json'
+    config = {**os.environ, 'RAIL_IMAGES_MANIFEST': str(manifest), 'RAIL_POSTGRES_PORT': '55458', 'RAIL_WEB_PORT': '3458'}
     try:
+        required = ('RAIL_POSTGRES_PASSWORD', 'RAIL_MIGRATOR_DATABASE_URL', 'RAIL_JOB_DATABASE_URL',
+                    'RAIL_EVIDENCE_DATABASE_URL', 'RAIL_WORKSPACE_DATABASE_URL', 'RAIL_API_DATABASE_URL',
+                    'RAIL_ADMIN_RO_DATABASE_URL', 'RAIL_JOB_BACKEND')
+        if not all(config.get(key) for key in required):
+            gated = subprocess.run([str(ROOT / 'scripts/dev'), '--lane', project], env=config,
+                                   capture_output=True, text=True, timeout=60)
+            (output / 'system-dev.txt').write_text(gated.stdout + gated.stderr)
+            raise env.Refused('owner runtime configuration missing')
         image_sets.build_manifest(ROOT, shared=True, lane=None, revision='HEAD', output=manifest)
-        config = {**os.environ, 'RAIL_IMAGES_MANIFEST': str(manifest), 'RAIL_POSTGRES_PORT': '55458', 'RAIL_WEB_PORT': '3458'}
         started = subprocess.run([str(ROOT / 'scripts/dev'), '--lane', project], env=config,
                                  capture_output=True, text=True, timeout=1200)
         # Launcher failures are sanitized; no resolved Compose configuration is captured.

@@ -215,6 +215,14 @@ def build_image(root, kind, ref, digest, platform, lifecycle, lane, assets):
     run([*args, str(root)], timeout=900)
 
 
+def promote_image(staging, ref):
+    docker('image', 'tag', staging, ref)
+
+
+def remove_image(ref):
+    docker('image', 'rm', ref)
+
+
 def _verify(image, kind, digest, platform, *, expected_id=None):
     wanted = {'io.railway.repo': 'railway-bigdata', 'io.railway.kind': kind,
               'io.railway.input-sha256': digest, 'io.railway.platform': platform}
@@ -234,8 +242,19 @@ def _ensure(root, kind, digest, platform, assets, *, lane=None, revision=None):
     with lock(f'image-{kind}-{digest}', timeout=930):
         image = inspect_image(ref)
         if image is None:
-            build_image(root, kind, ref, digest, platform, lifecycle, lane, assets)
-            image = inspect_image(ref)
+            staging = ref.split(':')[0] + ':building-' + uuid4().hex
+            try:
+                build_image(root, kind, staging, digest, platform, lifecycle, lane, assets)
+                candidate = _verify(inspect_image(staging), kind, digest, platform)
+                if fingerprints(root, platform, assets)[kind] != digest:
+                    raise Refused('build inputs changed; reusable image tag not published')
+                if revision and revision_at(root, revision, clean=True) != revision:
+                    raise Refused('build revision changed; reusable image tag not published')
+                promote_image(staging, ref)
+                image = _verify(inspect_image(ref), kind, digest, platform, expected_id=candidate['id'])
+            finally:
+                if inspect_image(staging) is not None:
+                    remove_image(staging)
         _verify(image, kind, digest, platform)
         return {'ref': ref, 'id': image['id'], 'input_sha256': digest}
 
