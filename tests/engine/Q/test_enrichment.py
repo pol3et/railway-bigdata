@@ -38,7 +38,7 @@ def database():
 
 
 @pytest.fixture
-def seeded(database, make_draft, config):
+def seeded(database, make_draft, config, request):
     from railway_engine.db.time import CanonicalWriter
     from railway_engine.documents.images import PageImages, renderer_config
     from railway_engine.documents.parse import DocumentPublisher
@@ -71,7 +71,8 @@ def seeded(database, make_draft, config):
             "INSERT INTO ops.run(id,processor_key,workspace_id,trigger,requested_by_kind,lane,queue_key,priority,idempotency_key,payload,max_attempts) VALUES (%s,'doc.parse@1',%s,'manual','system','doc','fixture',50,%s,'{}',2)",
             (run, workspace, uuid4().hex),
         )
-        data = synthetic_pdf("12.50")
+        is_scan = getattr(request, "param", None) == "scan"
+        data = synthetic_pdf("" if is_scan else "12.50")
         sha = hashlib.sha256(data).hexdigest()
         store = Storage(root, db)
         store.put(
@@ -117,6 +118,15 @@ def seeded(database, make_draft, config):
         draft["blocks"][0].update(
             text="12.50", text_raw="12.50", char_span={"start": 0, "end": 5}
         )
+        if is_scan:
+            draft["blocks"] = []
+            draft["tables"] = []
+            draft["pages"][0]["signals"]["text_chars"] = 0
+            draft["pages"][0].update(
+                text_available=False,
+                status="needs_review",
+                route={"reader": "ocr", "escalations": ["ocr_unavailable"]},
+            )
         draft["document_key"] = sha
         draft["source"]["artifact_sha256"] = sha
         draft["parse"].update(
@@ -162,6 +172,8 @@ def seeded(database, make_draft, config):
             "payload": payload,
             "workspace": workspace,
             "config": config,
+            "actor": actor,
+            "run_id": str(run),
         }
 
 
@@ -255,6 +267,20 @@ def test_killed_publication_rolls_back_reading_and_job(seeded):
             ).fetchone()[0]
             == 0
         )
+        db.execute(
+            "UPDATE ops.run SET lease_expires_at=now()-interval '1 second' WHERE processor_key='doc.tables_ocr@1' AND status='running'"
+        )
+    assert seeded["jobs"].reap() == 1
+    from railway_engine.jobs.worker import HandlerContext
+
+    retry = seeded["jobs"].claim("q-retry", lanes=["doc"], queue_keys=["documents"])
+    assert retry.run["attempt"] == 2
+    result = service(seeded).run(
+        HandlerContext(seeded["jobs"], retry), seeded["payload"]
+    )
+    assert result["reading_id"] != seeded["original"]["parse_run_id"]
+    with psycopg.connect(seeded["dsn"]) as db:
+        assert db.execute("SELECT count(*) FROM doc.parse_run").fetchone()[0] == 2
 
 
 def test_rejects_artifact_substitution(seeded):
@@ -277,3 +303,57 @@ def test_processor_manifest_and_cli(config, capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
     assert exc.value.code == 0 and "--manifest" in capsys.readouterr().out
+
+
+def test_cli_queues_document_manifest(seeded, monkeypatch, tmp_path, capsys):
+    from railway_engine.cli import main
+
+    actor = {"workspace_id": str(seeded["workspace"]), "request_id": str(uuid4())}
+    manifest = tmp_path / "documents.json"
+    manifest.write_text(
+        json.dumps({"documents": [{**seeded["payload"], "context": actor}]})
+    )
+    config = tmp_path / "tables-config.json"
+    config.write_text(json.dumps(seeded["config"]))
+    monkeypatch.setenv("RAIL_TABLES_CONFIG", str(config))
+    monkeypatch.setenv("RAIL_JOB_DATABASE_URL", seeded["dsn"])
+    assert main(["component", "documents.tables", "--manifest", str(manifest)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["documents"][0]["queued"]["run_id"]
+
+
+@pytest.mark.parametrize("seeded", ["scan"], indirect=True)
+def test_unavailable_scan_preserves_registered_page_images(seeded):
+    _, result = run(seeded)
+    assert result["failures"][0]["code"] == "scan_unavailable"
+    with psycopg.connect(seeded["dsn"]) as db:
+        pages = db.execute(
+            "SELECT status,image_sha_thumb,image_sha_view FROM doc.page ORDER BY reading_id"
+        ).fetchall()
+    assert len(pages) == 2 and pages[0] == pages[1]
+    assert pages[0][0] == "needs_review" and all(pages[0][1:])
+
+
+@pytest.mark.parametrize("seeded", ["scan"], indirect=True)
+def test_ocr_words_registered_with_real_storage(seeded, ocr_config):
+    from railway_engine.documents.tables import ScanReader
+
+    reader = ScanReader(
+        seeded["store"],
+        actor_context=seeded["actor"],
+        run_id=seeded["run_id"],
+        backend=lambda image, config: [
+            {"text": "árvíztűrő", "bbox": [10, 10, 100, 50], "confidence": 50}
+        ],
+    )
+    result = reader.read_scan_page(seeded["payload"]["artifact_sha"], 1, ocr_config)
+    row = (
+        seeded["db"]
+        .execute(
+            "SELECT artifact_class,source_artifact_sha FROM raw.artifact WHERE sha256=%s",
+            (result["word_artifact_sha"],),
+        )
+        .fetchone()
+    )
+    assert row == ("ocr_words", seeded["payload"]["artifact_sha"])
+    assert result["status"] == "needs_review"

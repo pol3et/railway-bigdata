@@ -219,6 +219,9 @@ def test_grounding_rejects_wrong_digits_and_boxes(make_draft):
         values(normalizer.normalize_tables(draft, options))[0]["strength"]
         == "text_layer_verified"
     )
+    cell["flags"] = ["grounding_unchecked", "number_ungrounded", "total_mismatch"]
+    fresh = values(normalizer.normalize_tables(draft, options))[0]
+    assert not set(cell["flags"]) & set(fresh["flags"])
     cell["text_raw"] = "99.50"
     bad = values(normalizer.normalize_tables(draft, options))[0]
     assert (
@@ -228,14 +231,34 @@ def test_grounding_rejects_wrong_digits_and_boxes(make_draft):
 
 
 def test_page_selection_preserves_other_tables(make_draft):
-    from railway_engine.documents.tables.service import normalize_pages
     from railway_engine.documents.tables import TableNormalizer
-    draft = make_draft([["Item","EUR"],["A","12"]])
+    from railway_engine.documents.tables.service import normalize_pages
+
+    draft = make_draft([["Item", "EUR"], ["A", "12"]])
     second = copy.deepcopy(draft["tables"][0])
-    second.update(table_id="other",pages=[2],block_id="other-block")
-    second["cells"][-1].update(value_num="999",value_kind="number",publisher_status="observed")
+    second.update(table_id="other", pages=[2], block_id="other-block")
+    second["cells"][-1].update(
+        value_num="999", value_kind="number", publisher_status="observed"
+    )
     draft["tables"].append(second)
-    result = normalize_pages(draft,{"locale":"de","publisher_family":"german_official","symbol_policy_version":"1"},[1],TableNormalizer())
+    result = normalize_pages(
+        draft,
+        {
+            "locale": "de",
+            "publisher_family": "german_official",
+            "symbol_policy_version": "1",
+        },
+        [1],
+        TableNormalizer(),
+    )
     assert result["tables"][1] == second
     assert result["cells"][-1]["value_num"] == "999"
     assert result["evidence_selectors"][-1]["page"] == 2
+
+
+def test_grid_expansion_is_bounded(make_draft):
+    draft = make_draft([["A", "B"]])
+    draft["tables"][0]["cells"][0].update(c=0, colspan=25001)
+    draft["tables"][0]["cells"][1].update(c=25001, colspan=25001)
+    with pytest.raises(ValueError, match="grid limit"):
+        normalize(draft)

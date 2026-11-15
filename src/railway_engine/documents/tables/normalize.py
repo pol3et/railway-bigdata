@@ -12,6 +12,28 @@ from railway_engine.documents.parse.publication import stable_id
 from .numbers import column_has_context, nfc, parse_number, scaled, unit_hint
 
 TOTALS = {"summe", "gesamt", "insgesamt", "total", "összesen", "együtt"}
+DERIVED_FLAGS = {
+    "symbol_zero",
+    "rounded_to_zero",
+    "symbol_dot",
+    "not_applicable",
+    "empty_cell",
+    "low_reliability",
+    "revised",
+    "symbol_unresolved",
+    "locale_unresolved",
+    "ambiguous_number",
+    "number_unresolved",
+    "unit_unknown",
+    "bbox_clipped",
+    "bbox_unavailable",
+    "grounding_unchecked",
+    "number_ungrounded",
+    "read_ocr",
+    "page_needs_review",
+    "total_mismatch",
+    "percent_mismatch",
+}
 
 
 def verdict_eligible(strength, page_status, retention):
@@ -84,6 +106,8 @@ class TableNormalizer:
             cells, checks = table["cells"], []
             occupied = set()
             for cell in cells:
+                if len(occupied) + cell["rowspan"] * cell["colspan"] > 50000:
+                    raise ValueError("expanded table grid limit")
                 if cell["rowspan"] * cell["colspan"] > 50000:
                     raise ValueError("table span limit")
                 slots = {
@@ -136,7 +160,9 @@ class TableNormalizer:
                     options["publisher_family"],
                     column_context=column_has_context(column, options["locale"]),
                 )
-                old_flags = cell["flags"]
+                old_flags = [
+                    flag for flag in cell["flags"] if flag not in DERIVED_FLAGS
+                ]
                 cell.update(parsed, locale=options["locale"])
                 cell["flags"] = list(dict.fromkeys(old_flags + cell["flags"]))
                 candidates = [

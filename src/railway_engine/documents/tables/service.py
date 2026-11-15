@@ -56,28 +56,47 @@ def validate_config(config):
 def normalize_pages(draft, options, selected_pages, normalizer):
     """Recompute selected grids, retaining every other published representation."""
     selected = deepcopy(draft)
-    selected["tables"] = [t for t in selected["tables"] if set(t["pages"]) & set(selected_pages)]
+    selected["tables"] = [
+        t for t in selected["tables"] if set(t["pages"]) & set(selected_pages)
+    ]
     result = normalizer.normalize_tables(selected, options)
     replacements = {t["table_id"]: t for t in result["tables"]}
-    result["tables"] = [replacements.get(t["table_id"], deepcopy(t)) for t in draft["tables"]]
+    result["tables"] = [
+        replacements.get(t["table_id"], deepcopy(t)) for t in draft["tables"]
+    ]
     for table in result["tables"]:
         if table["table_id"] in replacements:
             continue
         if len(table["pages"]) != 1:
-            raise ValueError("multi-page source cell locations require a future contract")
+            raise ValueError(
+                "multi-page source cell locations require a future contract"
+            )
         for cell in table["cells"]:
             if cell["value_num"] is None and cell["missing_reason"] is None:
                 continue
-            result["evidence_selectors"].append({
-                "selector_type":"table_cell", "document_key":draft["document_key"],
-                "reading_id":draft["parse"]["parse_run_id"],
-                "table_id":stable_id(draft["parse"]["parse_run_id"],"table",table["table_id"]),
-                "r":cell["r"],"c":cell["c"],"page":table["pages"][0],
-                "bbox":cell["bbox"],"bbox_norm":cell["bbox_norm"],"text_raw":cell["text_raw"]})
+            result["evidence_selectors"].append(
+                {
+                    "selector_type": "table_cell",
+                    "document_key": draft["document_key"],
+                    "reading_id": draft["parse"]["parse_run_id"],
+                    "table_id": stable_id(
+                        draft["parse"]["parse_run_id"], "table", table["table_id"]
+                    ),
+                    "r": cell["r"],
+                    "c": cell["c"],
+                    "page": table["pages"][0],
+                    "bbox": cell["bbox"],
+                    "bbox_norm": cell["bbox_norm"],
+                    "text_raw": cell["text_raw"],
+                }
+            )
     result["cells"] = [c for t in result["tables"] for c in t["cells"]]
     result["checks"] = [check for t in result["tables"] for check in t["checks"]]
-    result["counts"] = {"tables":len(result["tables"]), "cells":len(result["cells"]),
-                        "flags":sum(len(c["flags"]) for c in result["cells"])}
+    result["counts"] = {
+        "tables": len(result["tables"]),
+        "cells": len(result["cells"]),
+        "flags": sum(len(c["flags"]) for c in result["cells"]),
+    }
     return validate("internal-ports", result, "NormalizedTables")
 
 
@@ -284,6 +303,9 @@ class TablesService:
             "role": source["role"],
             "context": actor,
         }
+        draft["parse"]["finished_at"] = (
+            datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        )
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
                 publisher = (
@@ -308,7 +330,10 @@ class TablesService:
                 result = {
                     "artifact_sha": published["doc_model_sha256"],
                     "byte_count": size,
-                    "record_count": len(normalized["cells"]),
+                    "record_count": sum(
+                        c["value_num"] is not None or c["missing_reason"] is not None
+                        for c in normalized["cells"]
+                    ),
                     "upstream_version": "tables/1",
                     "reading_id": published["parse_run_id"],
                     "output_ids": [published["parse_run_id"]],
