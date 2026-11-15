@@ -14,7 +14,7 @@ from infra.containers.test_support import migrated_test_database
 @pytest.fixture(scope="session")
 def database_url():
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S"},
+        {"DA", "DB", "DC", "T", "S", "G", "R", "J"},
         "postgresql://postgres@127.0.0.1:55441/postgres",
     ) as url:
         yield url

@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from helpers import analyze_args, append, cell, index, source, uid, values
+from .helpers import analyze_args, append, cell, index, source, uid, values
 
 
 def refuse(calc, code, steps, sources):
@@ -437,7 +437,7 @@ def test_malformed_source_returns_guard_not_python_error(calc, mutation):
     elif mutation == "not_cell":
         s.table[0]["cells"]["value"] = "20"
     elif mutation == "missing_measure_cell":
-        from helpers import column
+        from .helpers import column
 
         s.columns.append(column("other", "decimal"))
         for row in s.table:
