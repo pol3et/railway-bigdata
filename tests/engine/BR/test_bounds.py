@@ -246,3 +246,16 @@ def test_wire_response_limit_is_preserved(monkeypatch):
     profile=Profile('hosted','synthetic','m',None,base_url='https://example.invalid',api_key='synthetic')
     with pytest.raises(ValueError,match='too large'):
         HTTPTransport()(profile,{},deadline=time.monotonic()+2)
+
+
+def test_concurrent_shutdown_reaps_one_worker():
+    from concurrent.futures import ThreadPoolExecutor
+    from railway_engine.models.bounded_io import BoundedIO
+    io=BoundedIO('model',{},deadline=time.monotonic()+5,cancel=None)
+    barrier=threading.Barrier(2)
+    def shutdown(_):
+        barrier.wait()
+        io.close()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(shutdown,range(2)))
+    assert not [p for p in multiprocessing.active_children() if p.name.startswith('rail-io')]

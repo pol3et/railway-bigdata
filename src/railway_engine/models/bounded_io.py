@@ -202,6 +202,7 @@ class BoundedIO:
         self.process = None
         self.channel = self.death = None
         self._lock = threading.Lock()
+        self._close_lock = threading.Lock()
         self._check()
         initial = envelope({'kind': kind, 'config': config})
         self.channel, child = socket.socketpair()
@@ -277,23 +278,24 @@ class BoundedIO:
             self._lock.release()
 
     def close(self):
-        if self.death is not None:
-            self.death.close()
-            self.death = None
-        if self.channel is not None:
-            self.channel.close()
-            self.channel = None
-        if self.process is not None and self.process.pid is not None:
-            if self.process.is_alive():
-                self.process.terminate()
-            self.process.join(.1)
-            if self.process.is_alive():
-                self.process.kill()
-                self.process.join(.15)
-            if self.process.is_alive():
-                raise RuntimeError('I/O worker could not be reaped')
-            self.process.close()
-            self.process = None
+        with self._close_lock:
+            if self.death is not None:
+                self.death.close()
+                self.death = None
+            if self.channel is not None:
+                self.channel.close()
+                self.channel = None
+            if self.process is not None and self.process.pid is not None:
+                if self.process.is_alive():
+                    self.process.terminate()
+                self.process.join(.1)
+                if self.process.is_alive():
+                    self.process.kill()
+                    self.process.join(.15)
+                if self.process.is_alive():
+                    raise RuntimeError('I/O worker could not be reaped')
+                self.process.close()
+                self.process = None
 
     def __enter__(self):
         return self

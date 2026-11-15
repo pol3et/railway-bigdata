@@ -113,3 +113,13 @@ def test_heartbeat_error_cancels_runtime(db,ctx,monkeypatch):
         yield terminal(a['run_id'],'cancelled','CANCELLED')
     asyncio.run(lifecycle.produce(s,runtime,a,asyncio.Event()))
     assert observed==[True]
+
+
+def test_cli_cancellation_returns_the_durable_terminal(db,ctx):
+    ctx=fresh_context(db,ctx)
+    async def runtime(*args,cancel,context,**kwargs):
+        cancel.set()
+        yield terminal(context['agent_run_id'],'completed','ignored-after-cancel')
+    result=asyncio.run(host.ask(db,ctx,'Compare passengers',str(uuid4()),entry=runtime))
+    assert result['events'][-1]['data']['status']=='cancelled'
+    assert db.execute('SELECT active FROM conv.run_control WHERE run_id=%s',(result['run_id'],)).fetchone()==(False,)

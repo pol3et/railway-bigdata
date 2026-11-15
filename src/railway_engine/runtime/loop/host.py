@@ -64,6 +64,12 @@ async def ask(db, context, question, client_request_id, *, entry=None, cancel=No
             raise TurnFailure('ALREADY_RUNNING','This request already has an active run; it will not be resent.')
         if not admission['replayed']:
             await produce(store,entry or run_turn,admission,cancel,_io=io,_deadline=deadline)
-        journal=await call(io,'read',run=admission['run_id'])
+        if cancel.is_set() or io.process is None:
+            with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=None) as reader:
+                journal=await call(reader,'read',run=admission['run_id'])
+        else:
+            journal=await call(io,'read',run=admission['run_id'])
+        if journal['active']:
+            raise TurnFailure('FINALIZATION_PENDING','Run closure is deferred to lease reconciliation.')
         return dict(run_id=admission['run_id'],question=question,
                     events=[item['event'] for item in journal['events']],replayed=admission['replayed'])
