@@ -1,0 +1,180 @@
+"""Versioned acquisition processors; adapters supply discovery and parsing ports."""
+
+import os
+from dataclasses import dataclass
+from importlib.metadata import entry_points
+
+import psycopg
+
+from railway_engine.jobs.registry import PRIORITIES
+from railway_engine.jobs.worker import JobError
+from railway_engine.storage import Storage
+
+from .context import AcquisitionContext
+from .gateway import FetchGateway
+from .http import FetchError
+
+
+@dataclass(frozen=True)
+class Source:
+    adapter: object
+    spec: dict
+    continuations: object = None
+
+
+_sources = {}
+
+
+def register_source(source_id, adapter, spec, *, continuations=None):
+    """Called by trusted component composition; never from a model payload."""
+    _sources[str(source_id)] = Source(adapter, spec, continuations)
+
+
+def source_for(source_id):
+    if source_id not in _sources:
+        for provider in entry_points(group="railway_engine.sources"):
+            provider.load()()  # trusted install-time registrations, also in spawned workers
+    return _sources.get(source_id)
+
+
+def make_gateway(ctx):
+    connection = psycopg.connect(ctx.jobs.dsn, autocommit=True)
+    try:
+        store = Storage(os.environ["RAIL_RAW_ROOT"], connection)
+    except BaseException:
+        connection.close()
+        raise
+    return FetchGateway(store)
+
+
+def discover(ctx, payload):
+    source = source_for(payload["source_id"])
+    if source is None:
+        raise JobError("SOURCE_NOT_REGISTERED")
+    items = []
+    adapter_context = AcquisitionContext(ctx, make_gateway)
+    try:
+        for ref in source.adapter.discover(
+            adapter_context, source.spec, {"window": payload["window"]}
+        ):
+            if len(items) >= 1000:
+                raise JobError("DISCOVERY_LIMIT")
+            items.append(
+                {
+                    "processor_key": "acq.fetch@1",
+                    "payload": {
+                        "source_id": payload["source_id"],
+                        "item": ref,
+                        "window": ref.get("upstream_version") or payload["window"],
+                        "artifact_class": source.spec.get(
+                            "artifact_class", "publisher_response"
+                        ),
+                    },
+                }
+            )
+        return ctx.publish({"discovered": len(items)}, continuations=items)
+    finally:
+        adapter_context.close()
+
+
+def fetch(ctx, payload):
+    gateway = make_gateway(ctx)
+    try:
+        ctx.progress(stage="fetching")
+
+        def publish(write):
+            with ctx.jobs.publication(ctx.claim) as connection:
+                result = write(connection)
+                handoff = None
+                continuations = []
+                if result.get("artifact_sha"):
+                    row = connection.execute(
+                        """SELECT f.captured_at,a.media_type,r.retention,r.display,r.rights_case
+                        FROM raw.fetch f JOIN raw.artifact a ON a.sha256=f.artifact_sha
+                        LEFT JOIN acq.rights_check r ON r.id=f.rights_check_id
+                        WHERE f.source_id=%s AND f.request_key=%s AND f.artifact_sha=%s ORDER BY f.captured_at,f.id LIMIT 1""",
+                        (
+                            payload["source_id"],
+                            payload["item"]["item_key"],
+                            result["artifact_sha"],
+                        ),
+                    ).fetchone()
+                    handoff = {
+                        "artifact_sha256": result["artifact_sha"],
+                        "media_type": row["media_type"],
+                        "source_url": payload["item"]["url"],
+                        "captured_at": row["captured_at"].isoformat(),
+                        "retention": row["retention"] or "original_bytes",
+                        "display": row["display"] or "excerpt",
+                        "rights_case": row["rights_case"] or "R3",
+                        "priority_class": next(
+                            k
+                            for k, v in PRIORITIES.items()
+                            if v == ctx.claim.run["priority"]
+                        ),
+                        "trigger": trigger,
+                        "conversation_id": str(ctx.request.conversation_id)
+                        if ctx.request.conversation_id
+                        else None,
+                        "turn_id": str(ctx.request.turn_id)
+                        if ctx.request.turn_id
+                        else None,
+                    }
+                    if "pages" in payload:
+                        handoff["pages"] = payload["pages"]
+                    source = source_for(payload["source_id"])
+                    if source and source.continuations:
+                        continuations = list(source.continuations(handoff))
+                    elif (
+                        result["kind"] == "new_bytes" or trigger == "on_request"
+                    ) and (
+                        row["media_type"] == "application/pdf"
+                        or row["media_type"] == "application/warc"
+                    ):
+                        keys = [
+                            "doc.parse_on_request@1"
+                            if trigger == "on_request"
+                            else "doc.parse@1"
+                        ]
+                        if row["media_type"] == "application/pdf":
+                            keys.insert(0, "doc.page_images@1")
+                        # Uninstalled downstream components are an explicit
+                        # stored-only handoff. They cannot make Fetch ready.
+                        for key in keys:
+                            if connection.execute(
+                                "SELECT 1 FROM ops.processor WHERE processor_key=%s",
+                                (key,),
+                            ).fetchone():
+                                continuations.append(
+                                    {"processor_key": key, "payload": handoff}
+                                )
+                result["handoff"] = handoff
+                ctx.jobs.complete(
+                    ctx.claim,
+                    result,
+                    connection=connection,
+                    continuations=continuations,
+                )
+            return result
+
+        trigger = ctx.claim.run["trigger"]
+        if trigger in ("continuation", "retry"):
+            with ctx.jobs.connection() as connection:
+                trigger = connection.execute(
+                    "SELECT trigger FROM ops.run WHERE id=%s",
+                    (ctx.claim.run["root_run_id"],),
+                ).fetchone()["trigger"]
+            if trigger in ("continuation", "retry"):
+                trigger = "manual"
+        return gateway.fetch(
+            payload["item"],
+            source_id=payload["source_id"],
+            run_id=str(ctx.claim.run["id"]),
+            trigger=trigger,
+            artifact_class=payload["artifact_class"],
+            _publish=publish,
+        )
+    except FetchError as e:
+        raise JobError(e.code, retry_after=e.retry_after_s) from e
+    finally:
+        gateway.db.close()
