@@ -1,0 +1,6 @@
+services:
+  ocr:
+    build:
+      context: .
+      dockerfile: ocr.Dockerfile
+    network_mode: none
