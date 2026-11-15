@@ -352,3 +352,9 @@ def test_documented_statistics_loader_command():
                             cwd=ROOT, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert 'checkpoint-statistics' in result.stdout
+
+
+def test_document_worker_has_separate_writer_and_queue_connections():
+    env = compose()['services']['worker-doc']['environment']
+    assert env.get('RAIL_DATABASE_URL') == '${RAIL_DATABASE_URL:-}'
+    assert env['RAIL_JOB_DATABASE_URL'] == '${RAIL_JOB_DATABASE_URL:-}'

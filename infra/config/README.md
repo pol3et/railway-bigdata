@@ -33,6 +33,10 @@ platform starting values, to reconcile with J's registry on integration.
 Set `RAIL_JOB_BACKEND` explicitly to J's gate-tested selection; there is no
 platform default asserting that an untested custom backend is ready.
 
+Document workers receive `RAIL_DATABASE_URL` for the `doc_writer` login,
+separately from `RAIL_JOB_DATABASE_URL` for `job_runner`. The latter has no raw
+write capability. D's handler uses the former for R storage registration/read.
+
 The interactive model worker uses `interactive`; matcher, judge, triage and
 prelabel use separate `batch-*` queues and one worker slot each. These queues
 do not override G's shared provider cap. Role-specific model settings remain

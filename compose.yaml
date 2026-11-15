@@ -152,6 +152,7 @@ services:
     command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "doc", "--queue", "documents"]
     environment: &document-env
       <<: *worker-env
+      RAIL_DATABASE_URL: ${RAIL_DATABASE_URL:-}
       RAIL_MODEL_CACHE_ROOT: /opt/rail-models
       DOCLING_ARTIFACTS_PATH: /opt/rail-models/docling
       HF_HUB_OFFLINE: "1"
