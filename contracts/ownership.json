@@ -1233,6 +1233,26 @@
       "kind": "file"
     },
     {
+      "path": "db/migrations/0038a_report_workspace.sql",
+      "owner": "BR",
+      "kind": "file"
+    },
+    {
+      "path": "db/tests/BR",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/BR",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/reports",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
       "path": "db/migrations/0035a_worker_capabilities.sql",
       "owner": "J",
       "kind": "file"

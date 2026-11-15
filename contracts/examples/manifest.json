@@ -3452,6 +3452,15 @@
           "intake_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
         }
       }
+    },
+    {
+      "name": "report-workspace.empty",
+      "schema": "schema/report-workspace.schema.json",
+      "valid": true,
+      "instance": {
+        "report_version": 0,
+        "layout": []
+      }
     }
   ]
 }
