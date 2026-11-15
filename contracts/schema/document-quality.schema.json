@@ -1,0 +1,289 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "document-quality/1"
+    },
+    "target": {
+      "type": "integer",
+      "const": 10
+    },
+    "release_reader": {
+      "type": "string",
+      "enum": [
+        "text_layer",
+        "structural"
+      ]
+    },
+    "reader_revisions": {
+      "type": "object",
+      "properties": {
+        "text_layer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "structural": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "text_layer",
+        "structural"
+      ],
+      "additionalProperties": false
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "contract_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "page_timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "run_timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1200
+        },
+        "hosted_enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "max_cells_per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "page_timeout_s",
+        "run_timeout_s",
+        "hosted_enabled",
+        "max_cells_per_page"
+      ],
+      "additionalProperties": false
+    },
+    "corpus_reading_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "uniqueItems": true
+    },
+    "required_languages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "de",
+          "hu",
+          "en"
+        ]
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "gold": {
+            "$ref": "https://railway.invalid/contracts/schema/page-gold.schema.json"
+          },
+          "source_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "media_type": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "text/html",
+              "application/warc"
+            ]
+          },
+          "primary_reading_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "required_facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "cell_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "cell_index"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10000
+          },
+          "publisher_family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "required_quote_region_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "gold",
+          "source_path",
+          "image_path",
+          "media_type",
+          "primary_reading_id",
+          "required_facts",
+          "source_url",
+          "captured_at",
+          "publisher_family",
+          "required_quote_region_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "hu",
+              "en"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "required_fact_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "required_passage_groups": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "query",
+          "required_fact_ids",
+          "required_passage_groups"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "truth": {
+      "type": "object",
+      "properties": {
+        "bundle_path": {
+          "type": "string"
+        },
+        "return_path": {
+          "type": "string"
+        },
+        "pages_dir": {
+          "type": "string"
+        },
+        "intake_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "bundle_path",
+        "return_path",
+        "pages_dir",
+        "intake_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "target",
+    "release_reader",
+    "reader_revisions",
+    "policy_digest",
+    "contract_digest",
+    "settings",
+    "corpus_reading_ids",
+    "required_languages",
+    "pages",
+    "questions",
+    "truth"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/document-quality.schema.json",
+  "title": "DocumentQuality"
+}

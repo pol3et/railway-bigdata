@@ -457,7 +457,10 @@
         "case_version"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_pool"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_pool",
+      "column_migrations": {
+        "set_role": "0025a_eval_truth.sql"
+      }
     },
     {
       "table": "eval.case_exposure",
@@ -465,7 +468,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_exposure"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_exposure",
+      "column_migrations": {
+        "details": "0025a_eval_truth.sql"
+      }
     },
     {
       "table": "app.workspace",
@@ -696,6 +702,36 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.admin_action"
+    },
+    {
+      "table": "conv.run_control",
+      "key": [
+        "workspace_id",
+        "run_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.run_control"
+    },
+    {
+      "table": "conv.stream_event",
+      "key": [
+        "workspace_id",
+        "run_id",
+        "seq"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.stream_event"
+    },
+    {
+      "table": "serve.report_action",
+      "key": [
+        "workspace_id",
+        "user_id",
+        "report_id",
+        "client_request_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.report_action"
     },
     {
       "table": "core.edition_capture",

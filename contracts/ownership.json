@@ -1213,6 +1213,46 @@
       "owner": "G"
     },
     {
+      "path": "db/migrations/0024a_stream_control.sql",
+      "owner": "ST",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0025a_eval_truth.sql",
+      "kind": "file",
+      "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0031a_document_numeric_quality.sql",
+      "owner": "ED",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0031b_reader_comparison_rows.sql",
+      "owner": "ED",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0038a_report_workspace.sql",
+      "owner": "BR",
+      "kind": "file"
+    },
+    {
+      "path": "db/tests/BR",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/BR",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
+      "path": "web/src/reports",
+      "owner": "BR",
+      "kind": "tree"
+    },
+    {
       "path": "db/migrations/0026a_capture_occurrences.sql",
       "owner": "TC",
       "kind": "file"

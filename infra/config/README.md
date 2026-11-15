@@ -180,3 +180,111 @@ reserved migration names its owner and file before Docker is invoked.
 Container imports use the copied `/app/src` and `/app` roots so component
 repository-relative contract/config lookups resolve the mounted `/app` inputs.
 The non-editable install supplies the locked dependencies and package metadata.
+
+## Shared environment and image reuse
+
+Docker Compose 2.24.4 or newer is required. The root `compose.yaml` is the only
+database recipe: profile `shared` starts just PostgreSQL. By default `scripts/dev`
+starts the minimal browser answer path, generates local database values, imports
+retained statistics and mounts `RAIL_HOSTED_ENV_FILE` read-only when configured.
+`./scripts/dev --full` selects the complete worker/offline-document stack and
+retains its migration/probe/health sequence. Both activate profile `system`.
+`compose.test.yaml` remains an inheritance-only adapter for older tests.
+
+The orchestrator starts the shared server once:
+
+```sh
+./scripts/shared up
+./scripts/shared status
+export RAIL_TEST_POSTGRES_PORT=55430
+export RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres
+./scripts/check P
+```
+
+Lanes must never start, stop or remove `rail-shared`. Only the orchestrator uses
+`./scripts/shared stop`, which refuses active clients/leases and preserves volumes.
+Shared PostgreSQL uses loopback-only trust; the system launcher rejects trust.
+For lifecycle acceptance only, use the explicit pair `--project rail-shared-benv
+--port 55461`. Reaper acceptance sets `RAIL_SHARED_PROJECT=rail-shared-benv`,
+`RAIL_SHARED_PORT=55461` and the matching `RAIL_TEST_DATABASE_URL` in its own process.
+These overrides cannot retarget arbitrary servers.
+
+Legacy cutover (orchestrator, after all consumers finish):
+
+1. Record the legacy container/volume IDs with `docker ps -a --filter
+   label=com.docker.compose.project=rail-shared` and `docker volume ls --filter
+   label=com.docker.compose.project=rail-shared`. Keep that evidence.
+2. Verify no test clients remain with `SELECT datname,pid FROM pg_stat_activity
+   WHERE backend_type='client backend' AND pid<>pg_backend_pid()` on `postgres`.
+3. Run `docker compose --env-file /dev/null -f infra/containers/compose.test.yaml
+   -p rail-shared stop db`, then the same prefix with `rm -f db`. Do not use `-v`.
+4. Run `./scripts/shared up`, then `./scripts/shared status` and P/DA/B/TW checks.
+   The canonical service uses `rail-shared_database-data`; the old test volume is
+   retained for explicit owner disposition. No automatic data migration occurs.
+
+Build reusable images from clean, committed COPY inputs with existing external
+raw/model roots configured (model assets must already be provisioned):
+
+```sh
+./scripts/images build --shared --revision HEAD --output /absolute/evidence/images.json
+RAIL_IMAGES_MANIFEST=/absolute/evidence/images.json RAIL_POSTGRES_PORT=55458 \
+  RAIL_WEB_PORT=3458 ./scripts/dev --full --lane b-env
+```
+
+The owner supplies the usual system role URLs/password and backend selection.
+No arguments to `dev` retains the browser bootstrap defaults. It selects only
+PostgreSQL, the two tool services, API and web; no model-cache/document-image build
+is required. `--lane ID` scopes project labels/locking for either startup mode.
+Use `--full --lane ID` for the complete worker stack and verified image-manifest
+selection described below. The minimal browser path retains its source mounts and
+existing runtime image selection; it does not consume a full image manifest.
+`RAIL_RUNTIME_IMAGE`, `RAIL_DOCUMENT_IMAGE`, and `RAIL_WEB_IMAGE` are selected by the
+launcher. Shared manifests pin commit, platform, actual image IDs and input hashes.
+Source, dependencies, COPY recipes/ignore rules and verified model manifests are
+inputs. A changed source file rebuilds its consuming images; unchanged consumers
+reuse shared IDs. An absent image rebuilds under the lane tag; contradictory
+provenance refuses. Docker builds retain their normal layer cache. Startup performs
+no implicit builds/pulls; the shared command can fetch its missing digest-pinned
+Postgres base. `images build --lane ID --output PATH` also supports uncommitted lane
+inputs. Unknown COPY syntax fails closed rather than silently omitting inputs.
+
+Cleanup is explicit and bounded:
+
+```sh
+./scripts/lane-clean b-env --dry-run
+./scripts/lane-clean b-env
+./scripts/reap-test-dbs --older-than-hours 24 --dry-run
+./scripts/reap-test-dbs --older-than-hours 24
+```
+
+Cleanup prints the removal plan before acting. It requires exact repository,
+lifecycle, lane and Compose ownership, rechecks identities and refuses foreign
+attachments. It removes only exact lane image tags without force. Unknown legacy
+resources, shared/system tags, external/plugin volumes and every host bind remain
+untouched. There is no prune. Project/image locks live in
+`~/.cache/agents/railway-env/locks/`; inspect operations are bounded to 30 seconds,
+builds to 900 seconds, and timed-out/interrupted child groups are killed and reaped.
+
+New helper databases retain the existing `migrated_test_database(owners,
+default_url)` interface. A JSON database comment records UUID, server creation time
+and lane. A session lease on maintenance database `postgres` covers migration,
+test execution and safe teardown, including gaps with no target connection. The
+old bootstrap lock is retained for compatibility with earlier helpers. Neither
+teardown nor reaper forces a drop or terminates connections. Unmarked/malformed,
+future or young databases remain. Older helpers' unmarked databases are deliberately
+not guessed from their names. `--database rail_test_<32 lowercase hex>` restricts
+reaper smoke fixtures; it still enforces age, marker, owner, lease and connection
+checks. SQL waits are bounded to five seconds. Return codes: 0 success/no-op,
+2 refusal, 1 operational failure. Output never contains DSNs or resolved environment.
+
+Promote a lane service only when another lane needs it or repeated measured use
+justifies sharing: propose its canonical definition/profile in root Compose,
+owner, health checks, resource limits, port, isolation and consumer procedure in a
+PR. Document cleanup exclusion. The orchestrator starts it after merge. Do not
+promote mutable application data just to shorten startup. Raw/model storage and
+application queues remain separate responsibilities; this tooling never deletes
+reading inputs or changes application grants.
+
+References: [Compose replacement semantics](https://docs.docker.com/reference/compose-file/merge/),
+[profiles](https://docs.docker.com/compose/how-tos/profiles/),
+[PostgreSQL non-forcing drop guard](https://www.postgresql.org/docs/18/sql-dropdatabase.html).

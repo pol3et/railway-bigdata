@@ -184,8 +184,8 @@ def test_migration_manifest_order_and_counts():
     files = [m["file"] for m in manifest["migrations"]]
     assert len(files) == len(set(files))
     assert files.index("0018e_storage_register.sql") < files.index("0019_grants.sql") < files.index("0021a_catalogue_reference.sql")
-    assert manifest["business_table_count"] == 80
-    assert sum(manifest["schema_table_counts"].values()) == 80
+    assert manifest["business_table_count"] == 83
+    assert sum(manifest["schema_table_counts"].values()) == 83
     assert len(manifest["schema_table_counts"]) == 14
     assert "0020_tests.sql" not in files
 
@@ -389,3 +389,33 @@ def test_room_left_money_is_nullable_only_for_no_monetary_limit():
     assert check.is_valid({'money_left': 0, 'calls_left_today': 0, 'state': 'off'})
     assert not check.is_valid({'money_left': -1, 'calls_left_today': 10, 'state': 'normal'})
     assert not check.is_valid({'money_left': None, 'calls_left_today': 10, 'state': 'normal', 'reserved': 0})
+
+
+@pytest.mark.parametrize("table", ["conv.run_control", "conv.stream_event"])
+def test_stream_control_writer_rows_are_scoped_and_typed(table, registry):
+    from uuid import uuid4
+    ident = str(uuid4())
+    event = {"seq": 1, "part_id": "r:" + ident, "type": "data-run", "data": {
+        "status": "completed", "finish_reason": "answered", "widget_ids": [],
+        "latency_ms": 1, "first_widget_ms": None, "spend_micros": 0, "budget": "settled"}}
+    context = {key: None for key in HOST}
+    context.update(workspace_id=ident, user_id=ident, conversation_id=ident,
+        agent_run_id=ident, task_id=ident, turn_id=ident, origin="chat", idempotency_key=ident,
+        source_asof="2026-11-16T00:00:00Z", system_asof="2026-11-16T00:00:00Z")
+    request = dict(conversation_id=ident, report_id=ident, client_request_id=ident,
+        message=dict(id=ident, text="Compare rail passengers"), selection=[], answer_to=None)
+    row = (dict(workspace_id=ident, conversation_id=ident, run_id=ident, request=request,
+        request_hash="0" * 64, context=context, lease_token=ident,
+        heartbeat_at="2026-11-16T00:00:00Z", deadline_at="2026-11-16T00:00:45Z", active=True)
+        if table.endswith("run_control") else
+        dict(workspace_id=ident, run_id=ident, seq=1, event=event, display=None))
+    check = definition_validator("writers", table, registry)
+    check.validate(row)
+    validator("schema/writers.schema.json", registry).validate(dict(table=table, record=None, row=row))
+    check.validate({**row, "active": False} if "active" in row else {**row, "display": {"claims": []}})
+    assert not check.is_valid({k: v for k, v in row.items() if k != "workspace_id"})
+    field, invalid = ("active", "true") if "active" in row else ("seq", 0)
+    assert not check.is_valid({**row, field: invalid})
+    assert not check.is_valid({**row, "unexpected": 1})
+    keys = {t["table"]: t["key"] for t in read(CONTRACTS / "table-keys.json")["tables"]}
+    assert keys[table] == (["workspace_id", "run_id"] if "active" in row else ["workspace_id", "run_id", "seq"])

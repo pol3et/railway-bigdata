@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/api/stream/local.schema.json",
+  "description": "ST-local bootstrap, snapshot and resolved display envelopes. Canonical chat/events remain in contracts/.",
+  "$defs": {
+    "BootstrapRequest": {"type":"object","additionalProperties":false,"required":["client_request_id","title"],"properties":{"client_request_id":{"type":"string","minLength":1,"maxLength":200},"title":{"type":"string","minLength":1,"maxLength":200}}},
+    "BootstrapResponse": {"type":"object","additionalProperties":false,"required":["conversation_id","report_id"],"properties":{"conversation_id":{"type":"string","format":"uuid"},"report_id":{"type":"string","format":"uuid"}}},
+    "CancelRequest": {"type":"object","additionalProperties":false},
+    "CancelResponse": {"type":"object","additionalProperties":false,"required":["run_id","status"],"properties":{"run_id":{"type":"string","format":"uuid"},"status":{"type":"string"}}},
+    "Display": {"type":"object","additionalProperties":false,"required":["claims"],"properties":{"claims":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["claim_id","segments"],"properties":{"claim_id":{"type":"string"},"segments":{"type":"array","items":{"type":"object","required":["kind","text"],"properties":{"kind":{"enum":["text","value","quote"]},"text":{"type":"string"},"ref":{"type":"object"},"cell":{"type":"object"},"evidence_ids":{"type":"array","items":{"type":"string"}},"calculation":{"type":"object"}},"additionalProperties":false}}}}}}},
+    "Snapshot": {"type":"object","additionalProperties":false,"required":["title","conversation_id","user_messages","parts","cursors","active_run_ids","layout","report_version","feedback"],"properties":{"title":{"type":"string"},"conversation_id":{"type":"string","format":"uuid"},"user_messages":{"type":"array"},"parts":{"type":"array"},"cursors":{"type":"object","additionalProperties":{"type":"integer","minimum":0}},"active_run_ids":{"type":"array","items":{"type":"string","format":"uuid"}},"layout":{"type":"array","items":{"$ref":"https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"}},"report_version":{"type":"integer","minimum":0},"feedback":{"type":"array","items":{"$ref":"https://railway.invalid/contracts/schema/feedback.schema.json"}}}},
+    "Inspection": {"type":"object","additionalProperties":false,"required":["evidence_id","captures"],"properties":{"evidence_id":{"type":"string","format":"uuid"},"captures":{"type":"array","minItems":1,"items":{"type":"object"}}}}
+  }
+}

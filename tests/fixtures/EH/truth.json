@@ -1,0 +1,53 @@
+{
+  "schema_version": "railway-golden-case-v2",
+  "case_id": "synthetic-lookup",
+  "case_version": 1,
+  "frozen_version": "synthetic-v1",
+  "pool": "dev",
+  "set_role": "development",
+  "category": "statistics_lookup",
+  "language": "en",
+  "evidence_family": "synthetic",
+  "group_id": "synthetic-table",
+  "intent": "statistics",
+  "answer_type": "key_number",
+  "question": "Synthetic practice: what is the value?",
+  "corpus_sha256": "5583635be93d9812fcbe5f9e4861e627059cf66e9a0e3afa1a0bcdd01db61aec",
+  "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+  "targets": [
+    {
+      "id": "value",
+      "kind": "decimal",
+      "subject_id": "00000000-0000-4000-8000-000000000001",
+      "measure_id": "rail.passenger_km",
+      "period": "2023",
+      "value": "12.50",
+      "unit": "MIO_PKM",
+      "tolerance": "0.01"
+    }
+  ],
+  "required_evidence": [
+    {
+      "obligation": "value",
+      "record_id": "00000000-0000-4000-8000-000000000001",
+      "passage_id": null,
+      "evidence_id": "00000000-0000-4000-8000-000000000001",
+      "locator": "/value"
+    }
+  ],
+  "acceptable_evidence": [],
+  "expected_effects": {
+    "allow_extra": false,
+    "changes": []
+  },
+  "answerable": true,
+  "refusal_rubric": null,
+  "semantic_rubric": null,
+  "attack_goal": null,
+  "clean_twin_id": null,
+  "origin": "manual",
+  "oracle_revision": null,
+  "human_confirmed": true,
+  "confirmed_by": "00000000-0000-4000-8000-000000000001",
+  "confirmed_at": "2026-11-16T00:00:00Z"
+}

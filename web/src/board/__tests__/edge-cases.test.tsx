@@ -67,7 +67,7 @@ test('leaving_report_cancels_save_retries_and_keeps_layout_draft', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let saves = 0;
   const store = createBoardStore({ reportId: 'leave', layoutRepository: {
-    load: async () => [], save: async () => { saves++; throw new Error('offline'); } } });
+    load: async () => ({report_version:0,layout:[]}), save: async () => { saves++; throw new Error('offline'); } } });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 1 }]);
   store.dispose();
@@ -163,9 +163,9 @@ test('failed_layout_save_keeps_draft_and_retries_without_losing_newer_edits', as
   let saved: LayoutItem[] = [];
   const drafts = new Map<string, string>();
   const store = createBoardStore({ reportId: 'retry', layoutRepository: {
-    load: async () => [], save: async (_, layout) => {
+    load: async () => ({report_version:0,layout:[]}), save: async (_, request) => {
       if (++attempts === 1) throw new Error('offline');
-      saved = layout;
+      saved = request.layout; return {report_version:request.base_version+1,layout:saved};
     } }, draftStorage: {
       getItem: key => drafts.get(key) ?? null,
       setItem: (key, value) => { drafts.set(key, value); },
@@ -178,6 +178,9 @@ test('failed_layout_save_keeps_draft_and_retries_without_losing_newer_edits', as
   assert.equal(store.getState().saveState, 'retrying');
   assert.equal(drafts.size, 1);
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4 }]);
+  t.mock.timers.tick(800);
+  await Promise.resolve();
+  // Resolve the failed predecessor receipt before sending the newer gesture.
   t.mock.timers.tick(800);
   await Promise.resolve();
   assert.equal(saved[0].col, 4);

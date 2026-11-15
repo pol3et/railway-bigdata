@@ -6,11 +6,12 @@ from pathlib import Path
 
 from railway_engine.documents.parse.contracts import inline_schema
 from railway_engine.documents.parse.publication import canonical_json
+from . import quality
 
 
 def config_digest(config):
     return hashlib.sha256(
-        canonical_json({"pipeline": "tables/1", "config": config})
+        canonical_json({"pipeline": "tables/1", "config": config, "numeric_policy": quality.policy_digest()})
     ).hexdigest()
 
 

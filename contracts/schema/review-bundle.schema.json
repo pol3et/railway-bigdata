@@ -183,7 +183,17 @@
                         "type": "string"
                       },
                       "data": {
-                        "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                        "oneOf": [
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                          },
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-draft.schema.json"
+                          },
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-case-v2.schema.json"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -478,7 +488,17 @@
                         "type": "string"
                       },
                       "data": {
-                        "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                        "oneOf": [
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                          },
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-draft.schema.json"
+                          },
+                          {
+                            "$ref": "https://railway.invalid/contracts/schema/golden-case-v2.schema.json"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -682,7 +702,17 @@
               "type": "string"
             },
             "data": {
-              "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+              "oneOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/golden-case.schema.json"
+                },
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/golden-draft.schema.json"
+                },
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/golden-case-v2.schema.json"
+                }
+              ]
             }
           },
           "required": [

@@ -416,6 +416,7 @@ def check_extraction(block, value):
     )
     result["verdict_eligible"] = (
         not issues
+        and not (block.get("kind") == "table" and extraction.get("value") is not None)
         and block["strength"] in ("native_verified", "text_layer_verified")
         and block.get("retention", "original_bytes") == "original_bytes"
         and block.get("page_status", "accepted") in ("accepted", "accepted_with_flags")

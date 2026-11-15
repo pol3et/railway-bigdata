@@ -6,9 +6,9 @@ import type { DockActions } from '../conversation/Dock';
 import type { LayoutRepository, RendererHost, ShellPart, UserMessage } from './types';
 
 export type WorkspaceServices = DockActions & {
-  rendererHost: RendererHost; layoutRepository: LayoutRepository;
+  readOnly?: boolean; rendererHost: RendererHost; layoutRepository: LayoutRepository;
   loadReport(reportId: string): Promise<{ title: string; parts: { part: ShellPart; runId: string }[];
-    userMessages?: UserMessage[]; choices?: Record<string, string> }>;
+    cursors?: Record<string, number>; userMessages?: UserMessage[]; choices?: Record<string, string> }>;
   startReport(question: string): Promise<string>;
   onUndo?: (request: { widgetId: string; scope: 'turn' }) => void | Promise<void>;
   subscribe?(reportId: string, receive: (part: ShellPart, runId: string) => void,
@@ -28,8 +28,9 @@ export function WorkspaceRoute({ reportId }: { reportId: string }) {
     let unsubscribe: (() => void) | undefined;
     setLoaded(undefined); setFailed(false);
     let draftStorage: Storage | undefined;
-    try { draftStorage = window.localStorage; } catch { /* Remote layout persistence is still available. */ }
-    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage });
+    let draftStorageUnavailable = false;
+    try { if (!services.readOnly) draftStorage = window.localStorage; } catch { draftStorageUnavailable = true; }
+    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage, draftStorageUnavailable });
     void (async () => {
       try {
         const report = await services.loadReport(reportId);

@@ -168,6 +168,26 @@
       "owner": "G"
     },
     {
+      "file": "0024a_stream_control.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0031a_document_numeric_quality.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0031b_reader_comparison_rows.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0038a_report_workspace.sql",
+      "owner": "BR"
+    },
+    {
       "file": "0026a_capture_occurrences.sql",
       "owner": "TC"
     },
@@ -212,7 +232,7 @@
       "owner": "EP"
     }
   ],
-  "business_table_count": 83,
+  "business_table_count": 86,
   "schema_table_counts": {
     "raw": 5,
     "acq": 4,
@@ -225,8 +245,8 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 7,
-    "serve": 8,
+    "conv": 9,
+    "serve": 9,
     "ops": 10
   },
   "view_schemas": [
