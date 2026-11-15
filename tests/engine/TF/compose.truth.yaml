@@ -1,0 +1,79 @@
+x-runtime: &runtime
+  image: ${RAIL_TRUTH_IMAGE:-eng-int-runtime:local}
+  pull_policy: never
+  working_dir: /app
+  environment: &runtime-env
+    PYTHONPATH: /testdeps:/app/src:/app
+    PYTHONDONTWRITEBYTECODE: "1"
+    RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+    RAIL_TEST_POSTGRES_PORT: "55430"
+    RAIL_API_DATABASE_URL: postgresql://truth_api@db/postgres
+    RAIL_EVIDENCE_DATABASE_URL: postgresql://truth_evidence@db/postgres
+    RAIL_WORKSPACE_DATABASE_URL: postgresql://truth_workspace@db/postgres
+    RAIL_MIGRATOR_DATABASE_URL: postgresql://postgres@db/postgres
+    RAIL_EVIDENCE_URL: http://evidence:8001
+    RAIL_WORKSPACE_URL: http://workspace:8002
+    RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-truth-tf/raw
+    RAIL_TRUTH_OUT: /evidence
+  volumes:
+    - ../../../src:/app/src:ro
+    - ../../../contracts:/app/contracts:ro
+    - ../../../config:/app/config:ro
+    - ../../../infra:/app/infra:ro
+    - ../../../db:/app/db:ro
+    - ../../../tests:/app/tests:ro
+    - ../../../scripts:/app/scripts:ro
+    - ../../../pyproject.toml:/app/pyproject.toml:ro
+    - ../../../web/src:/app/web/src:ro
+    # Runtime images intentionally omit test dependencies. These packages are
+    # pure Python, installed by the lane's pinned uv environment before smoke.
+    - ../../../.venv/lib/python3.12/site-packages/pytest:/testdeps/pytest:ro
+    - ../../../.venv/lib/python3.12/site-packages/_pytest:/testdeps/_pytest:ro
+    - ../../../.venv/lib/python3.12/site-packages/pluggy:/testdeps/pluggy:ro
+    - ../../../.venv/lib/python3.12/site-packages/iniconfig:/testdeps/iniconfig:ro
+    - ../../../.venv/lib/python3.12/site-packages/packaging:/testdeps/packaging:ro
+    - ../../../.venv/lib/python3.12/site-packages/pygments:/testdeps/pygments:ro
+    - ../../../.venv/lib/python3.12/site-packages/py.py:/testdeps/py.py:ro
+    - ../../../.venv/lib/python3.12/site-packages/pytest-9.0.1.dist-info:/testdeps/pytest-9.0.1.dist-info:ro
+    - ../../../.venv/lib/python3.12/site-packages/pluggy-1.7.0.dist-info:/testdeps/pluggy-1.7.0.dist-info:ro
+    - ../../../.venv/lib/python3.12/site-packages/iniconfig-2.3.1.dist-info:/testdeps/iniconfig-2.3.1.dist-info:ro
+    - ../../../.venv/lib/python3.12/site-packages/packaging-26.3.dist-info:/testdeps/packaging-26.3.dist-info:ro
+    - ../../../.venv/lib/python3.12/site-packages/pygments-2.21.0.dist-info:/testdeps/pygments-2.21.0.dist-info:ro
+    - ${RAIL_TRUTH_EVIDENCE_DIR:?absolute evidence directory required}:/evidence
+    - ${RAIL_TRUTH_DATA:?external lane data directory required}:/root/t9
+services:
+  tests:
+    <<: *runtime
+    command: [./scripts/check, TF]
+  db:
+    image: ${RAIL_TRUTH_DB_IMAGE:-pgvector/pgvector:pg18}
+    pull_policy: never
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55467:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  evidence:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.evidence, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.evidence, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  workspace:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.workspace, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.workspace, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+volumes:
+  database:
