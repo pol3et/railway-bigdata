@@ -40,7 +40,7 @@ def test_U9_all_families_share_one_snapshot_during_concurrent_commit(db, tmp_pat
         cursor = db.cursor
         def execute(self, query, params=None):
             result = db.execute(query, params)
-            if "agent_v.manifest_candidates" in query and params[0] == "catalogue":
+            if isinstance(query, str) and "agent_v.manifest_candidates" in query and params[0] == "catalogue":
                 with psycopg.connect(db.info.dsn, autocommit=True) as publisher, publisher.transaction():
                     SearchService(publisher, embedder=FixedEmbedder()).index_reading(document["reading_id"], dict(
                         embedding_model=FixedEmbedder.model, model_revision=FixedEmbedder.revision, keyword_engine="builtin"))
