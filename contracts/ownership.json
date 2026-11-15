@@ -1221,6 +1221,16 @@
       "path": "db/migrations/0025a_eval_truth.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0031a_document_numeric_quality.sql",
+      "owner": "ED",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0031b_reader_comparison_rows.sql",
+      "owner": "ED",
+      "kind": "file"
     }
   ],
   "exclusions": [
