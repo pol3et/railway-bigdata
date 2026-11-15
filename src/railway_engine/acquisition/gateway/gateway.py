@@ -373,7 +373,7 @@ class FetchGateway:
         def register(sha, count, existed):
             unchanged = prior is not None and prior["artifact_sha"] == sha
             outcome = "unchanged" if unchanged else "new_bytes"
-            self._record(
+            fetch_id = self._record(
                 ref,
                 options,
                 sha=sha,
@@ -385,6 +385,7 @@ class FetchGateway:
                 rights_id=rights_id,
             )
             result.update(
+                fetch_id=str(fetch_id),
                 kind="unchanged_hash" if unchanged else "new_bytes",
                 artifact_sha=sha,
                 byte_count=count,
@@ -535,7 +536,7 @@ class FetchGateway:
                         pass
 
                     def unchanged():
-                        self._record(
+                        fetch_id = self._record(
                             ref,
                             options,
                             sha=prior["artifact_sha"],
@@ -544,10 +545,16 @@ class FetchGateway:
                             outcome="not_modified",
                             prior=prior,
                             captured_at=capture.captured_at,
+                            rights_id=prior["rights_check_id"],
                         )
                         return {
                             "kind": "not_modified",
+                            "fetch_id": str(fetch_id),
                             "artifact_sha": prior["artifact_sha"],
+                            "byte_count": self.store.scalar(
+                                "SELECT byte_count FROM raw.artifact WHERE sha256=%s",
+                                (prior["artifact_sha"],),
+                            ),
                             "http_status": 304,
                             "headers_subset": capture.headers,
                             "injection_suspect": False,
@@ -566,6 +573,7 @@ class FetchGateway:
                         )
                         return {
                             "kind": "gone",
+                            "fetch_id": None,
                             "http_status": capture.status,
                             "headers_subset": capture.headers,
                         }

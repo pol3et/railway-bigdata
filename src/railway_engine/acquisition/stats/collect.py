@@ -46,11 +46,9 @@ def collect_slice(db, store, gateway, *, actor_context):
                         "STATISTICS_FETCH_FAILED:"
                         + str(outcome.get("error_code", "unknown"))
                     )
-                with db.cursor(row_factory=tuple_row) as cur:
-                    fetch_id = cur.execute(
-                        "SELECT id FROM raw.fetch WHERE source_id=%s AND request_key=%s AND artifact_sha=%s ORDER BY captured_at,id LIMIT 1",
-                        (source_id, ref["item_key"], sha),
-                    ).fetchone()[0]
+                fetch_id = outcome.get("fetch_id")
+                if not fetch_id:
+                    raise RuntimeError("STATISTICS_CAPTURE_ID_MISSING")
                 capture = {
                     "source_id": str(source_id),
                     "item_key": ref["item_key"],

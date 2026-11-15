@@ -51,7 +51,7 @@ def parsed(kind, **changes):
     return list(p.parse_csv(csv_bytes(kind, **changes), kind, SHA, SOURCE))
 
 
-def test_grant_identity_and_commitment():
+def test_grant_identity_and_reported_contribution():
     rows = parsed("projects")
     grant = next(r.payload for r in rows if r.table == "entity.funding_record")
     assert grant["native_number"] == "2526279"
@@ -72,7 +72,7 @@ def test_grant_identity_and_commitment():
         money["amount"],
         money["currency"],
         money["currency_source"],
-    ) == ("commitment", "57176627", "EUR", "programme_rule")
+    ) == ("contribution_reported", "57176627", "EUR", "programme_rule")
     assert money["qualifiers"]["grain"] == "project"
     assert money["project_id"] is None  # no grant -> real-world project link decision
     UUID(grant["entity_id"])
@@ -90,8 +90,10 @@ def test_participant_roles_and_grain_not_double_counted():
     flows = [
         r.payload for r in parsed("projects") + rows if r.table == "fact.money_flow"
     ]
-    assert p.money_total(flows, grain="project") == "57176627"
-    assert p.money_total(flows, grain="participant") == "57176627"
+    assert p.money_total([f for f in flows if f["qualifiers"]["grain"] == "project"], grain="project") == "57176627"
+    assert p.money_total([f for f in flows if f["qualifiers"]["grain"] == "participant"], grain="participant") == "57176627"
+    with pytest.raises(ValueError, match="grain"):
+        p.money_total(flows, grain="project")
     with pytest.raises(ValueError, match="grain"):
         p.money_total(flows, grain=None)
     assert (
