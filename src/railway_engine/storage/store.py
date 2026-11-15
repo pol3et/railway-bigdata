@@ -182,8 +182,7 @@ class Storage:
                     self._verify(out, sha, count)
                 key = self.key(sha)
                 with self.db.transaction():
-                    self.db.execute("LOCK TABLE raw.artifact IN ROW EXCLUSIVE MODE")
-                    self.db.execute("SELECT raw.storage_lock(%s)", (sha,))
+                    self.db.execute("SELECT raw.storage_write_lock(%s)", (sha,))
                     registered = self._row(sha) is not None
                     with self._directory(key.split("/")[:-1], create=True) as dest:
                         try:

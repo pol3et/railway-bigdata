@@ -6,51 +6,16 @@ import pytest
 from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[3]
-PREFIX = (
-    "0001_extensions.sql",
-    "0002_roles.sql",
-    "0003_schemas.sql",
-    "0004_app.sql",
-    "0005_ops.sql",
-    "0006_raw_acq.sql",
-    "0007_core_tables.sql",
-    "0008_stats.sql",
-    "0009_entities_facts.sql",
-    "0010_documents.sql",
-    "0011_catalogue.sql",
-    "0012_review.sql",
-    "0013_evaluation.sql",
-    "0014_conversation.sql",
-    "0015_serving.sql",
-    "0016_cross_keys.sql",
-    "0018e_storage_register.sql",
-    "0021d_job_reference.sql",
-)
+from infra.containers.test_support import migrated_test_database
+from psycopg.conninfo import conninfo_to_dict
 
+OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J'}
 
 @pytest.fixture
 def database():
-    options = {
-        "host": "127.0.0.1",
-        "port": 55422,
-        "user": "postgres",
-        "autocommit": True,
-    }
-    name = "r_test_" + uuid4().hex
-    with psycopg.connect(dbname="postgres", **options) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        try:
-            with psycopg.connect(dbname=name, **options) as conn:
-                for filename in PREFIX:
-                    path = ROOT / "db/migrations" / filename
-                    assert path.is_file(), f"Missing R migration: {filename}"
-                    conn.execute(path.read_text())
-            yield dict(options, dbname=name)
-        finally:
-            admin.execute(
-                sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name))
-            )
-
+    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55422/postgres') as url:
+        options = dict(conninfo_to_dict(url), autocommit=True)
+        yield options
 
 @pytest.fixture
 def db(database):

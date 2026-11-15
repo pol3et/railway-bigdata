@@ -2,7 +2,7 @@ import json
 
 import psycopg
 import pytest
-from test_gateway import gateway, robots
+from .test_gateway import gateway, robots
 
 
 def payload(source):
