@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "policies": [
+    {
+      "policy_key": "match.funding_funds_project",
+      "version": 1,
+      "scope": "match.funding_funds_project",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "match.contract_implements_project",
+      "version": 1,
+      "scope": "match.contract_implements_project",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "match.org_same_as",
+      "version": 1,
+      "scope": "match.org_same_as",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "match.passage_about_project",
+      "version": 1,
+      "scope": "match.passage_about_project",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "match.project_same_as",
+      "version": 1,
+      "scope": "match.project_same_as",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "judge.claim_support",
+      "version": 1,
+      "scope": "judge.claim_support",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "judge.refusal",
+      "version": 1,
+      "scope": "judge.refusal",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "judge.verdict",
+      "version": 1,
+      "scope": "judge.verdict",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "judge.question",
+      "version": 1,
+      "scope": "judge.question",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "parse.page_gold",
+      "version": 1,
+      "scope": "parse.page_gold",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "parse.value_check",
+      "version": 1,
+      "scope": "parse.value_check",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "claim.check",
+      "version": 1,
+      "scope": "claim.check",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "news.relevance",
+      "version": 1,
+      "scope": "news.relevance",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "catalog.metric_binding",
+      "version": 1,
+      "scope": "catalog.metric_binding",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "label.route",
+      "version": 1,
+      "scope": "label.route",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "triage.case",
+      "version": 1,
+      "scope": "triage.case",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    },
+    {
+      "policy_key": "label.case",
+      "version": 1,
+      "scope": "label.case",
+      "status": "off",
+      "accept": {
+        "enabled": false
+      },
+      "reject": {
+        "enabled": false
+      }
+    }
+  ],
+  "audit_fraction": "0.05",
+  "minimum_audit_items": 1
+}
