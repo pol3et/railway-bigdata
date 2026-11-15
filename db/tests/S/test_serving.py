@@ -103,7 +103,7 @@ def test_stale_widget_base_changes_nothing(db, context):
     first = append(db, context, wid, 0, version_payload())
     with refused(db, psycopg.errors.SerializationFailure):
         append(db, dict(context, idempotency_key=str(uuid4())), wid, 0, version_payload())
-    assert db.execute('SELECT version,widget_version_id FROM serve.widget_version').fetchall() == [(1, uuid_from(first['widget_version_id']))]
+    assert db.execute('SELECT version,widget_version_id FROM serve.widget_version WHERE widget_id=%s',(wid,)).fetchall() == [(1, uuid_from(first['widget_version_id']))]
 
 
 def uuid_from(value):
@@ -115,7 +115,7 @@ def test_same_call_returns_same_version(db, context):
     wid, payload = widget(db, context), version_payload()
     first = append(db, context, wid, 0, payload)
     assert append(db, context, wid, 0, payload) == first
-    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == 1
+    assert db.execute('SELECT count(*) FROM serve.widget_version WHERE widget_id=%s',(wid,)).fetchone()[0] == 1
     with refused(db, psycopg.errors.InvalidParameterValue):
         append(db, context, wid, 0, dict(payload, summary='Different retry'))
 
@@ -211,7 +211,7 @@ def test_closed_payload_rejects_scope_injection(db, context):
 def test_feedback_pins_and_clear_append(db, context):
     with role(db,'app_rw'):
         message = call(db,'conv.append_user_message',context,{'role':'user','parts':[], 'client_request_id':'request'})
-        payload = dict(message_id=message['id'],polarity='dislike',reason_tags=['wrong_value'],text='Check',
+        payload = dict(message_id=message['id'],polarity='dislike',reason_tags=['wrong_number'],text='Check',
             target_kind='message',target_id=message['id'],widget_versions_shown=[])
         call(db,'conv.record_feedback',context,payload)
         call(db,'conv.record_feedback',context,dict(payload,polarity='cleared'))
@@ -421,3 +421,35 @@ def test_result_retry_after_revocation_is_refused(db,context):
     with role(db,'admin_ops'):
         call(db,'admin.revoke_handle',dict(context,user_id=str(admin_id)),saved['handle'],uuid4(),'Synthetic')
     with refused(db): save(db,context,[{'x':'1'}])
+
+
+def test_signal_writer_is_scoped_and_bounded(db,context):
+    with role(db,'rail_agent_writer'):
+        message=call(db,'conv.append_message',context,{'role':'user','parts':[],'client_request_id':'signal'})
+        payload={'name':'data.link_unreviewed','message_id':message['id'],'details':{'reason':'Synthetic unresolved link'}}
+        signal=call(db,'conv.record_signal',context,payload)
+        assert call(db,'conv.record_signal',context,payload)==signal
+        with refused(db,psycopg.errors.InvalidParameterValue):
+            call(db,'conv.record_signal',context,dict(payload,name='invented.signal'))
+        with refused(db):
+            call(db,'conv.record_signal',context,dict(payload,message_id=str(uuid4())))
+
+
+def test_job_role_can_change_only_operational_columns(db,context):
+    from test_views import reading
+    reading(db,processor='acq.fetch@1')
+    link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/b','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
+    with role(db,'rail_fetch_requester'):
+        request=call(db,'acq.request_fetch',context,link,uuid4(),'Synthetic')
+    with role(db,'job_runner'):
+        db.execute("UPDATE ops.run SET status='running',started_at=clock_timestamp() WHERE id=%s",(request['root_run_id'],))
+        with refused(db): db.execute("UPDATE ops.run SET payload='{}'")
+        with refused(db): db.execute('SELECT * FROM ops.spend_entry')
+
+
+def test_feedback_rejects_unknown_reason_tag(db,context):
+    with role(db,'app_rw'):
+        message=call(db,'conv.append_user_message',context,{'role':'user','parts':[],'client_request_id':'reason'})
+        with refused(db,psycopg.errors.InvalidParameterValue):
+            call(db,'conv.record_feedback',context,{'message_id':message['id'],'polarity':'dislike','target_kind':'message',
+                'target_id':message['id'],'widget_versions_shown':[],'reason_tags':['made_up']})

@@ -374,6 +374,13 @@ BEGIN
  PERFORM serve._context(c);
  PERFORM serve._keys(p,ARRAY['message_id','polarity','reason_tags','text','target_kind','target_id','widget_versions_shown'],
  ARRAY['message_id','polarity','target_kind','target_id','widget_versions_shown']);
+ IF p ? 'reason_tags' THEN
+  IF jsonb_typeof(p->'reason_tags') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'invalid reason tags' USING ERRCODE='22023'; END IF;
+  IF EXISTS(SELECT FROM jsonb_array_elements(p->'reason_tags') tag
+   WHERE jsonb_typeof(tag)<>'string' OR NOT (tag#>>'{}')=ANY(ARRAY['wrong_number','wrong_source','missing_data','slow','unclear','other'])) THEN
+   RAISE EXCEPTION 'unknown feedback reason tag' USING ERRCODE='22023';
+  END IF;
+ END IF;
  SELECT * INTO m FROM conv.message WHERE id=(p->>'message_id')::uuid AND workspace_id=(c->>'workspace_id')::uuid
  AND conversation_id=(c->>'conversation_id')::uuid;
  IF m.id IS NULL THEN RAISE EXCEPTION 'message scope refused' USING ERRCODE='42501'; END IF;
@@ -442,6 +449,40 @@ BEGIN
  AND f.conversation_id IS NOT DISTINCT FROM (c->>'conversation_id')::uuid;
  IF result IS NULL THEN RAISE EXCEPTION 'request scope refused' USING ERRCODE='42501'; END IF;
  RETURN result;
+END $$;
+CREATE FUNCTION conv.record_signal(c jsonb,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE rid uuid; old conv.signal; data jsonb;
+BEGIN
+ PERFORM serve._context(c);
+ PERFORM serve._keys(p,ARRAY['name','message_id','widget_version_id','trace_id','span_id','runtime_version','prefix_hash','model_profile','details'],ARRAY['name','details']);
+ IF NOT p->>'name'=ANY(ARRAY['router.classifier_used','router.low_margin','router.classifier_invalid','router.corrected',
+  'model.policy_rejected','model.repair_needed','model.repair_failed','model.reformulation','model.no_progress','model.loop_detected',
+  'model.unbound_number','model.citation_outside_evidence','answer.check_failed','answer.fallback_built','answer.partial',
+  'data.link_unreviewed','data.excerpt_only','data.coverage_conflict','tool.source_failed','cache.miss_unexpected',
+  'feedback.dislike','feedback.text','user.rephrase','user.correction','user.undo_after_agent','user.manual_override',
+  'admin.flagged','eval.case_failed','eval.judge_human_disagree','review.auto_reversed','review.blocking_miss','review.item_invalid']) THEN
+  RAISE EXCEPTION 'unknown signal name' USING ERRCODE='22023';
+ END IF;
+ IF p->>'message_id' IS NOT NULL AND NOT EXISTS(SELECT FROM conv.message WHERE id=(p->>'message_id')::uuid
+  AND workspace_id=(c->>'workspace_id')::uuid AND conversation_id=(c->>'conversation_id')::uuid) THEN
+  RAISE EXCEPTION 'signal message scope refused' USING ERRCODE='42501';
+ END IF;
+ IF p->>'widget_version_id' IS NOT NULL AND NOT EXISTS(SELECT FROM serve.widget_version v JOIN serve.widget w ON w.id=v.widget_id
+  WHERE v.widget_version_id=(p->>'widget_version_id')::uuid AND w.workspace_id=(c->>'workspace_id')::uuid
+  AND (w.origin_conversation_id IS NULL OR w.origin_conversation_id=(c->>'conversation_id')::uuid)) THEN
+  RAISE EXCEPTION 'signal version scope refused' USING ERRCODE='42501';
+ END IF;
+ rid:=serve._identity(c,'signal:'||(p->>'name'));
+ PERFORM pg_advisory_xact_lock(hashtextextended(rid::text,0));
+ data:=p||jsonb_build_object('workspace_id',c->'workspace_id','conversation_id',c->'conversation_id',
+  'agent_run_id',c->'agent_run_id','tool_call_id',c->'tool_call_id');
+ SELECT * INTO old FROM conv.signal WHERE id=rid;
+ IF old.id IS NOT NULL THEN
+  IF NOT serve._matches(to_jsonb(old),data,'conv.signal') THEN RAISE EXCEPTION 'signal retry differs' USING ERRCODE='22023'; END IF;
+  RETURN to_jsonb(old);
+ END IF;
+ RETURN serve._insert('conv.signal',data||jsonb_build_object('id',rid));
 END $$;
 -- Function owners are non-login. Harden all S entry points and helpers explicitly.
 DO $$ DECLARE f record; BEGIN

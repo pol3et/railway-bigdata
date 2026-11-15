@@ -22,6 +22,7 @@ GRANT EXECUTE ON FUNCTION conv.create_conversation(jsonb,text) TO rail_agent_wri
 GRANT EXECUTE ON FUNCTION conv.append_message(jsonb,jsonb) TO rail_agent_writer;
 GRANT EXECUTE ON FUNCTION conv.append_user_message(jsonb,jsonb) TO app_rw;
 GRANT EXECUTE ON FUNCTION conv.start_run(jsonb,jsonb),conv.finish_run(jsonb,uuid,jsonb),conv.record_tool_call(jsonb,jsonb) TO rail_agent_writer;
+GRANT EXECUTE ON FUNCTION conv.record_signal(jsonb,jsonb) TO rail_agent_writer;
 GRANT EXECUTE ON FUNCTION conv.record_feedback(jsonb,jsonb) TO app_rw;
 GRANT USAGE ON SCHEMA acq TO rail_fetch_requester,app_rw;
 GRANT EXECUTE ON FUNCTION acq.request_fetch(jsonb,uuid,uuid,text),acq.fetch_status(jsonb,uuid) TO rail_fetch_requester,app_rw;

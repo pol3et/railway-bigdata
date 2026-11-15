@@ -67,6 +67,9 @@ class ServingStore:
     def record_tool_call(self, context, payload):
         return self._call("conv.record_tool_call", context, payload)
 
+    def record_signal(self, context, payload):
+        return self._call("conv.record_signal", context, payload)
+
     def record_feedback(self, context, payload):
         return self._call("conv.record_feedback", context, payload)
 

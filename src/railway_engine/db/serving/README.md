@@ -15,7 +15,7 @@ that whole transaction. Do not catch a stale-base error and commit the result al
 | `create_report`, `save_report_version(context, report_id, base_version, payload, items)`, `read_report` | `app_rw` |
 | `create_conversation` | `app_rw`, `rail_agent_writer` |
 | `append_user_message` | `app_rw` |
-| `append_message`, `start_run`, `finish_run`, `record_tool_call` | `rail_agent_writer` |
+| `append_message`, `start_run`, `finish_run`, `record_tool_call`, `record_signal` | `rail_agent_writer` |
 | `record_feedback` | `app_rw` |
 | `request_fetch(context, link_id, request_id, reason)`, `fetch_status` | `app_rw`, `rail_fetch_requester` |
 
