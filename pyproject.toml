@@ -65,7 +65,10 @@ dev = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.0.1"]
+dev = [
+    "pypdf==7.1.0",
+    "pytest==9.0.1",
+]
 
 [tool.uv]
 conflicts = [[{ extra = "legacy" }, { extra = "documents" }]]
