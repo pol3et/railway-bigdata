@@ -46,3 +46,9 @@ Reviewed against the frozen plan, M 3.11–3.12/7.3, and the official PostgreSQL
 [constraint documentation](https://www.postgresql.org/docs/18/ddl-constraints.html).
 Ref's documentation provider reported exhausted credits during research; official
 PostgreSQL documentation was used as fallback.
+
+Integration: the harness now selects DA/DB/DC from `contracts/migrations.json`
+through `infra.containers.test_support.migrated_test_database`; no private prefix
+or version table remains. `RAIL_TEST_DATABASE_URL` overrides the disposable
+server (default remains loopback 55414). Use `./scripts/check DC` after starting
+the chosen test server.
