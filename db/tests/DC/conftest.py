@@ -1,4 +1,4 @@
-"""Real PostgreSQL tests; provider doubles require an explicit opt-in."""
+"""Real PostgreSQL tests using the merged DA/DB migrations, without stand-ins."""
 
 from pathlib import Path
 from uuid import uuid4
@@ -19,12 +19,8 @@ PREFIX = (
 OWNED = ("0014_conversation.sql", "0015_serving.sql", "0016_cross_keys.sql")
 
 
-def pytest_addoption(parser):
-    parser.addoption("--dc-db-standin", action="store_true", help="Use real DA and test-only review.decision")
-
-
 @pytest.fixture(scope="session")
-def migrated_database(request):
+def migrated_database():
     database = "dc_test_" + uuid4().hex
     # Dedicated disposable Docker service. No credential files or ambient DSN.
     options = dict(host="127.0.0.1", port=55414, user="postgres", autocommit=True)
@@ -32,13 +28,10 @@ def migrated_database(request):
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
         try:
             with psycopg.connect(dbname=database, **options) as conn:
-                prefix = PREFIX[:7] if request.config.getoption("--dc-db-standin") else PREFIX
-                for filename in prefix:
+                for filename in PREFIX:
                     path = ROOT / "db/migrations" / filename
                     assert path.is_file(), f"Missing real provider migration: {path}"
                     conn.execute(path.read_text())
-                if request.config.getoption("--dc-db-standin"):
-                    conn.execute("CREATE TABLE review.decision (id uuid PRIMARY KEY)")
                 for filename in OWNED:
                     path = ROOT / "db/migrations" / filename
                     assert path.is_file(), f"Missing DC migration: {path}"

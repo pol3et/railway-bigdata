@@ -19,9 +19,7 @@ The test service publishes only `127.0.0.1:55414`. It uses trust authentication
 inside this disposable local service. The image is pinned to the tested digest.
 Package manifests and the shared `scripts/check` helper belong to P.
 
-DA is merged and always required. Before DB is merged, `--dc-db-standin` explicitly
-creates a minimal `review.decision` instead of applying migrations 0008–0013.
-This is development-only evidence; the default command requires both providers. The test
+DA and DB are merged and always required; all provider stand-ins have been removed. The test
 fixture applies an explicitly ordered prefix, never a filesystem glob. Production
 migration version tracking and the canonical manifest belong to P/C.
 
