@@ -16,12 +16,9 @@ PREFIX = (
 OWNED = ('0017b_read_views.sql', '0018b_app_writes.sql', '0019_grants.sql')
 
 
-def pytest_addoption(parser):
-    parser.addoption('--s-time-standin', action='store_true', default=False)
-
 
 @pytest.fixture(scope='session')
-def migrated_database(request):
+def migrated_database():
     options = dict(host='127.0.0.1', port=55421, user='postgres', autocommit=True)
     name = 's_test_' + uuid4().hex
     with psycopg.connect(dbname='postgres', **options) as admin:
@@ -30,15 +27,12 @@ def migrated_database(request):
             with psycopg.connect(dbname=name, **options) as conn:
                 for filename in PREFIX:
                     conn.execute((ROOT / 'db/migrations' / filename).read_text())
-                if request.config.getoption('--s-time-standin'):
-                    conn.execute((Path(__file__).parent / 'time_standin.sql').read_text())
-                else:
-                    conn.execute((ROOT / 'db/migrations/0017a_time.sql').read_text())
+                conn.execute((ROOT / 'db/migrations/0017a_time.sql').read_text())
                 for filename in OWNED:
                     path = ROOT / 'db/migrations' / filename
                     assert path.exists(), f'Missing S migration: {filename}'
                     conn.execute(path.read_text())
-                    if filename == '0017b_read_views.sql' and not request.config.getoption('--s-time-standin'):
+                    if filename == '0017b_read_views.sql':
                         conn.execute((ROOT / 'db/migrations/0018a_canonical_writes.sql').read_text())
             yield dict(options, dbname=name)
         finally:

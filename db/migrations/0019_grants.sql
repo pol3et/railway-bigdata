@@ -26,7 +26,17 @@ GRANT EXECUTE ON FUNCTION conv.record_signal(jsonb,jsonb) TO rail_agent_writer;
 GRANT EXECUTE ON FUNCTION conv.record_feedback(jsonb,jsonb) TO app_rw;
 GRANT USAGE ON SCHEMA acq TO rail_fetch_requester,app_rw;
 GRANT EXECUTE ON FUNCTION acq.request_fetch(jsonb,uuid,uuid,text),acq.fetch_status(jsonb,uuid) TO rail_fetch_requester,app_rw;
--- Owner functions from T/G/H/R carry their own narrow grants. Do not widen them.
+-- T's public APIs: no helper, trigger, or direct-table mutation grants.
+GRANT USAGE ON SCHEMA core TO acq_writer,doc_writer;
+GRANT USAGE ON SCHEMA stats TO acq_writer;
+GRANT USAGE ON SCHEMA doc TO doc_writer;
+GRANT EXECUTE ON FUNCTION core.create_dataset(jsonb),core.register_edition(jsonb),stats.create_series(jsonb) TO acq_writer;
+GRANT EXECUTE ON FUNCTION core.start_reading(uuid,text,text,text,text,uuid,text),core.publish_reading(uuid,jsonb),
+ core.finish_reading(uuid,text,jsonb) TO acq_writer,doc_writer;
+GRANT EXECUTE ON FUNCTION doc.append_search(uuid,jsonb) TO doc_writer;
+GRANT EXECUTE ON FUNCTION core.source_time(timestamptz,timestamptz,text),core.records_at(timestamptz,timestamptz,text,text),
+ stats.memberships_at(uuid[],timestamptz,timestamptz,text),stats.observations_at(uuid[],timestamptz,timestamptz,text) TO view_owner;
+-- G/H/R retain their own grants; those optional later functions are not widened here.
 DO $$ DECLARE r text; BEGIN
  FOREACH r IN ARRAY ARRAY['migrator','rail_catalog_reader','rail_stats_reader','rail_record_reader','rail_document_reader',
   'rail_result_writer','rail_result_reader','rail_widget_writer','rail_step_runner','rail_fetch_requester','rail_query_logger',

@@ -1,26 +1,16 @@
 -- S: scoped readers. Base access belongs to the non-login view owner only.
 CREATE FUNCTION agent_v.records_at(source_asof timestamptz,system_asof timestamptz)
 RETURNS SETOF core.record LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
- SELECT (v.rec).* FROM (
-  SELECT DISTINCT ON(rec.kind,rec.lineage_key) rec AS rec FROM core.record rec
-  JOIN core.readings_at(system_asof) rd ON rd.id=rec.reading_id
-  WHERE rec.known_from<=source_asof AND rec.recorded_at<=system_asof
-  ORDER BY rec.kind,rec.lineage_key,rec.known_from DESC,rec.recorded_at DESC,rec.id DESC
- ) v WHERE (v.rec).state='present'
+ SELECT * FROM core.records_at(source_asof,system_asof)
 $$;
 CREATE FUNCTION agent_v.observations_at(source_asof timestamptz,system_asof timestamptz)
 RETURNS TABLE(series_id uuid,period_key text,state text,record_id uuid,value_num numeric,value_raw text,
  value_status text,cell_flags text[],missing_reason text,flags text[],known_from timestamptz,
  known_from_basis text,evidence_id uuid,reading_id uuid)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
- SELECT x.* FROM (
-  SELECT DISTINCT ON(m.series_id,m.period_key) m.series_id,m.period_key,m.state,o.id,o.value_num,
-   o.value_raw,o.value_status,o.cell_flags,o.missing_reason,o.flags,e.captured_at,e.captured_basis,m.evidence_id,m.reading_id
-  FROM stats.edition_observation m JOIN core.readings_at(system_asof) rd ON rd.id=m.reading_id
-  JOIN core.edition e ON e.id=rd.edition_id LEFT JOIN stats.observation o ON o.id=m.observation_id
-  WHERE e.captured_at<=source_asof
-  ORDER BY m.series_id,m.period_key,e.captured_at DESC,rd.published_at DESC,rd.id DESC
- ) x WHERE x.state='present'
+ SELECT o.series_id,o.period_key,'present'::text,o.record_id,o.value_num,o.value_raw,
+  o.value_status,o.cell_flags,o.missing_reason,o.flags,o.known_from,o.known_from_basis,o.evidence_id,o.reading_id
+ FROM stats.observations_at(NULL,source_asof,system_asof) o
 $$;
 CREATE FUNCTION agent_v.assertions_at(source_asof timestamptz,system_asof timestamptz)
 RETURNS TABLE(id uuid,subject_id uuid,predicate text,object_id uuid,basis text,method text,status text,decision_id uuid,number_eligible boolean)
@@ -50,15 +40,15 @@ RETURNS SETOF catalog.metric_binding LANGUAGE sql STABLE SECURITY DEFINER SET se
  JOIN catalog.column_semantics s ON s.id=b.semantics_id AND s.status='accepted' AND s.recorded_at<=system_asof
  WHERE b.recorded_at<=system_asof AND b.status='accepted' ORDER BY b.binding_key,b.recorded_at DESC,b.version DESC
 $$;
-CREATE VIEW agent_v.records WITH(security_barrier=true) AS SELECT * FROM agent_v.records_at(now(),now());
-CREATE VIEW agent_v.observations WITH(security_barrier=true) AS SELECT * FROM agent_v.observations_at(now(),now());
-CREATE VIEW agent_v.assertions WITH(security_barrier=true) AS SELECT * FROM agent_v.assertions_at(now(),now());
+CREATE VIEW agent_v.records WITH(security_barrier=true) AS SELECT * FROM agent_v.records_at(statement_timestamp(),statement_timestamp());
+CREATE VIEW agent_v.observations WITH(security_barrier=true) AS SELECT * FROM agent_v.observations_at(statement_timestamp(),statement_timestamp());
+CREATE VIEW agent_v.assertions WITH(security_barrier=true) AS SELECT * FROM agent_v.assertions_at(statement_timestamp(),statement_timestamp());
 CREATE VIEW agent_v.statements WITH(security_barrier=true) AS
  SELECT s.*,r.evidence_id,r.known_from,r.known_from_basis,r.recorded_at FROM fact.statement s JOIN agent_v.records r USING(id);
 CREATE VIEW agent_v.money_flows WITH(security_barrier=true) AS
  SELECT m.*,r.evidence_id,r.known_from,r.known_from_basis,r.recorded_at FROM fact.money_flow m JOIN agent_v.records r USING(id);
-CREATE VIEW agent_v.catalog_entries WITH(security_barrier=true) AS SELECT * FROM agent_v.catalog_entries_at(now());
-CREATE VIEW agent_v.bindings WITH(security_barrier=true) AS SELECT * FROM agent_v.bindings_at(now());
+CREATE VIEW agent_v.catalog_entries WITH(security_barrier=true) AS SELECT * FROM agent_v.catalog_entries_at(statement_timestamp());
+CREATE VIEW agent_v.bindings WITH(security_barrier=true) AS SELECT * FROM agent_v.bindings_at(statement_timestamp());
 CREATE FUNCTION agent_v.coverage_rows() RETURNS TABLE(binding_id uuid,binding_key text,metric_id uuid,frequency text,
  dimension_map jsonb,population_note text,definition_note text,row_count bigint,value_count bigint,first_period text,last_period text,gap_count bigint)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
@@ -72,11 +62,11 @@ $$;
 CREATE VIEW agent_v.binding_coverage WITH(security_barrier=true) AS SELECT * FROM agent_v.coverage_rows();
 CREATE VIEW agent_v.aliases WITH(security_barrier=true) AS
  SELECT DISTINCT ON(term_norm,language,target_kind,target_key) * FROM catalog.term
- WHERE status='accepted' AND recorded_at<=now()
+ WHERE status='accepted' AND recorded_at<=statement_timestamp()
  ORDER BY term_norm,language,target_kind,target_key,recorded_at DESC,version DESC;
 CREATE FUNCTION agent_v.document_readings() RETURNS TABLE(id uuid)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
- SELECT r.id FROM core.readings_at(now()) r JOIN core.edition e ON e.id=r.edition_id AND e.captured_at<=now()
+ SELECT r.id FROM core.readings_at(statement_timestamp()) r JOIN core.edition e ON e.id=r.edition_id AND e.captured_at<=statement_timestamp()
 $$;
 CREATE VIEW agent_v.passages WITH(security_barrier=true) AS
  SELECT p.* FROM doc.passage p JOIN agent_v.document_readings() r ON r.id=p.reading_id;

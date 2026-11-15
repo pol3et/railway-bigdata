@@ -279,8 +279,8 @@ def test_all_role_views_are_readable(db):
 
 
 def test_fetch_registered_processor_enqueues_once(db,context):
-    from test_views import reading
-    reading(db,processor='acq.fetch@1')
+    from test_views import processor
+    processor(db,'acq.fetch@1')
     link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/a','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
     with role(db,'rail_fetch_requester'):
         request_id=uuid4()
@@ -293,9 +293,11 @@ def test_fetch_registered_processor_enqueues_once(db,context):
 
 
 def test_lineage_roundtrip_keeps_transitive_roles(db,context):
-    from test_views import reading,record
-    rd,_=reading(db)
-    rec=record(db,rd,'entity')
+    from test_views import Publication
+    f=Publication(db)
+    row=f.record('entity',{'entity_type':'project'})
+    f.publish([row])
+    rec=row['id']
     inputs=[{'output_row_key':'0','output_column':'value','input_record_id':str(rec),'role':r} for r in ('value','base','member','endpoint','selection_context')]
     saved=save(db,context,[{'value':'100'}],inputs)
     with role(db,'rail_result_reader'):
@@ -436,8 +438,8 @@ def test_signal_writer_is_scoped_and_bounded(db,context):
 
 
 def test_job_role_can_change_only_operational_columns(db,context):
-    from test_views import reading
-    reading(db,processor='acq.fetch@1')
+    from test_views import processor
+    processor(db,'acq.fetch@1')
     link=db.execute("INSERT INTO acq.link_ref(url,host,origin) VALUES ('https://example.org/b','example.org','registry_candidate') RETURNING link_id").fetchone()[0]
     with role(db,'rail_fetch_requester'):
         request=call(db,'acq.request_fetch',context,link,uuid4(),'Synthetic')

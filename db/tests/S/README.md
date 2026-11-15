@@ -14,7 +14,8 @@ docker compose -p eng-s -f db/tests/S/compose.yaml down -v
 The harness creates and removes a database per session, applies the explicit frozen
 migration prefix, and executes SQL through real role boundaries. It does not inspect
 credentials or use ambient database URLs. Only loopback port 55421 is published.
-`--s-time-standin` is for pre-merge work only; final acceptance must omit it.
+The T dependency is merged; the temporary time stand-in and its flag were removed.
+Fixtures now publish records using T's real APIs under S's deployed grants.
 C/P's production migration manifest/runner is not supplied by this lane. Deployment
 bootstrap needs role-administration privileges for connection limits/settings in 0019,
 just as the foundation bootstrap needs them for role creation. Runtime connections
