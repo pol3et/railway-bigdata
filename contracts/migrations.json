@@ -172,6 +172,10 @@
       "owner": "ST"
     },
     {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
+    },
+    {
       "file": "0031a_document_numeric_quality.sql",
       "owner": "ED"
     },

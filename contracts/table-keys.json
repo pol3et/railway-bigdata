@@ -448,7 +448,10 @@
         "case_version"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_pool"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_pool",
+      "column_migrations": {
+        "set_role": "0025a_eval_truth.sql"
+      }
     },
     {
       "table": "eval.case_exposure",
@@ -456,7 +459,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_exposure"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/eval.case_exposure",
+      "column_migrations": {
+        "details": "0025a_eval_truth.sql"
+      }
     },
     {
       "table": "app.workspace",

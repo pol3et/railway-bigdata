@@ -8,9 +8,16 @@ x-provider-env: &provider-env
   RAIL_HOSTED_API_KEY: ${RAIL_HOSTED_API_KEY:-}
   RAIL_HOSTED_MODEL: ${RAIL_HOSTED_MODEL:-}
 
+x-managed-labels: &managed-labels
+  io.railway.repo: railway-bigdata
+  io.railway.lifecycle: ${RAIL_LIFECYCLE:-system}
+  io.railway.lane: ${RAIL_LANE:-}
+
 x-runtime: &runtime
+  profiles: [system]
+  labels: *managed-labels
   build: {context: ., dockerfile: infra/containers/runtime.Dockerfile}
-  image: ${COMPOSE_PROJECT_NAME:-railway-engine}-runtime:local
+  image: ${RAIL_RUNTIME_IMAGE:-railway-engine-runtime:local}
   init: true
   restart: "no"
   mem_limit: 512m # starting estimate, not measured
@@ -60,18 +67,21 @@ x-worker: &worker
 
 services:
   database:
+    profiles: [system, shared]
+    labels: *managed-labels
     image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
     environment:
-      POSTGRES_DB: railway
-      POSTGRES_USER: rail_migrator
+      POSTGRES_DB: ${RAIL_POSTGRES_DB:-railway}
+      POSTGRES_USER: ${RAIL_POSTGRES_USER:-rail_migrator}
       POSTGRES_PASSWORD: ${RAIL_POSTGRES_PASSWORD:-}
+      POSTGRES_HOST_AUTH_METHOD: ${RAIL_POSTGRES_HOST_AUTH_METHOD:-scram-sha-256}
     ports: ["127.0.0.1:${RAIL_POSTGRES_PORT:-55411}:5432"]
     volumes: ["database-data:/var/lib/postgresql"]
     command: ["postgres", "-c", "shared_buffers=256MB", "-c", "work_mem=8MB", "-c", "max_connections=60"]
     mem_limit: 1g # starting estimate, not measured
     cpus: 2
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rail_migrator -d railway"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -143,7 +153,7 @@ services:
     command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "cpu", "--queue", "cpu"]
   worker-doc: &document-worker
     <<: *worker
-    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-document:local
+    image: ${RAIL_DOCUMENT_IMAGE:-railway-engine-document:local}
     build:
       context: .
       dockerfile: infra/containers/document.Dockerfile
@@ -195,6 +205,8 @@ services:
     <<: *worker
     command: ["python", "-m", "railway_engine", "component", "jobs", "reaper"]
   admin:
+    profiles: [system]
+    labels: *managed-labels
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     entrypoint: ["/usr/bin/pgweb"]
     command: ["--bind=0.0.0.0", "--listen=8080", "--readonly", "--lock-session", "--no-ssh", "--skip-open", "--queries-dir=/queries/queries", "--query-timeout=10"]
@@ -216,9 +228,11 @@ services:
       <<: *job-health
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/"]
   web:
+    profiles: [system]
+    labels: *managed-labels
     ports: ["127.0.0.1:${RAIL_WEB_PORT:-3000}:3000"]
     build: {context: ., dockerfile: infra/containers/web.Dockerfile}
-    image: ${COMPOSE_PROJECT_NAME:-railway-engine}-web:local
+    image: ${RAIL_WEB_IMAGE:-railway-engine-web:local}
     command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
     environment:
       RAIL_API_URL: http://api:8000
@@ -237,3 +251,8 @@ services:
 
 volumes:
   database-data:
+    labels: *managed-labels
+
+networks:
+  default:
+    labels: *managed-labels

@@ -1,5 +1,6 @@
 # Minimal local answer path; use with root compose.yaml. Same services for both runtimes.
 x-local: &local
+  profiles: !reset []
   image: ${RAIL_RUNTIME_IMAGE:-eng-int-runtime:local}
   volumes:
     - ./src:/app/src:ro
@@ -11,6 +12,10 @@ x-local: &local
     - ${RAIL_RAW_ROOT:-/nonexistent/railway-raw}:/root/t9/raw
     - ${HOME}/t9/README.md:/root/t9/README.md:ro
 services:
+  database:
+    profiles: !reset []
+  web:
+    profiles: !reset []
   extension-probe:
     <<: *local
   migrate:
