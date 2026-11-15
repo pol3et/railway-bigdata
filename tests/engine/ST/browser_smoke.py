@@ -9,14 +9,16 @@ import sys
 from playwright.async_api import async_playwright
 
 ROOT=Path(__file__).resolve().parents[3]
-QUESTION="Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change."
+sys.path.insert(0,str(ROOT))
+QUESTION="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change."
 REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023, without substituting a national series."
 
 async def main():
-    p=argparse.ArgumentParser();p.add_argument('--base-url',default='http://localhost:3457');p.add_argument('--cases',default='happy,refusal');p.add_argument('--compose-project',default='b-xweb');p.add_argument('--output-dir',type=Path,default=Path.home()/'.cache/agents/pytest/eng-xweb');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--live',action='store_true');p.add_argument('--base-url',default='http://localhost:3457');p.add_argument('--cases',default='happy,refusal');p.add_argument('--compose-project',default='b-xweb');p.add_argument('--output-dir',type=Path,default=Path.home()/'.cache/agents/pytest/eng-xweb');a=p.parse_args()
     if a.compose_project!='b-xweb':raise ValueError('Only b-xweb is owned by this harness')
     a.output_dir.mkdir(parents=True,exist_ok=True)
-    cases=a.cases.split(',');results=[];console=[];snapshots=[];lineage=[]
+    cases=a.cases.split(',');results=[];console=[];snapshots=[];lineage=[];streams=[];pending=set()
+    if a.live and 'error-retry' in cases:raise ValueError('Injected provider failure is a scripted-only case')
     async with async_playwright() as pw:
         executables=sorted((Path.home()/'Library/Caches/ms-playwright').glob('chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell'))
         if not executables:raise RuntimeError('Installed Chromium headless shell unavailable')
@@ -24,11 +26,23 @@ async def main():
         page=await browser.new_page(viewport={'width':1440,'height':1000})
         page.on('console',lambda msg:console.append({'type':msg.type,'text':msg.text}) if msg.type=='error' else None)
         page.on('pageerror',lambda exc:console.append({'type':'pageerror','text':str(exc)}))
+        config_response=await page.request.get(a.base_url+'/api/configuration')
+        config=await config_response.json()
+        assert (config['model']=='gpt-6-luna' and not config['model_notice']) if a.live else bool(config['model_notice']),config
+        async def capture_response(response):
+            if '/events?after_seq=' not in response.url:return
+            try:streams.append(dict(path=response.url.split(a.base_url)[-1],sse=await response.text()))
+            except Exception:pass  # Disconnect intentionally aborts the subscription, not the producer.
+        def observe(response):
+            task=asyncio.create_task(capture_response(response));pending.add(task);task.add_done_callback(pending.discard)
+        page.on('response',observe)
         async def start(question):
             await page.goto(a.base_url)
             await page.get_by_label('Ask a railway question').fill(question)
+            if a.live:await page.screenshot(path=str(a.output_dir/'question-typed.png'))
             await page.get_by_role('button',name='Start report').click()
             await page.wait_for_url('**/r/**',timeout=15000)
+            if a.live:await page.screenshot(path=str(a.output_dir/'progress.png'))
         async def snapshot():
             report=page.url.rsplit('/',1)[-1]
             response=await page.request.get(a.base_url+'/api/reports/'+report)
@@ -67,11 +81,13 @@ async def main():
                         response=await page.request.get(a.base_url+f"/api/evidence/{part['part']['data']['evidenceId']}?run_id={part['run_id']}")
                         assert response.ok;lineage.append(await response.json())
                 await page.reload();await completed();assert await page.locator('.tile').count()==1
+                if a.live:await save('after-reload',1440)
                 results.append({'case':'happy','ok':True,'claims':['AT 1718 MIO_PKM','HU 57 MIO_PKM'],'source_captures':len(lineage)})
             if 'refusal' in cases:
                 await start(REFUSAL);data=await completed('refused')
                 assert not any(p['part']['type']=='data-widget' for p in data['parts'])
                 assert data['parts'][-1]['part']['data']['finishReason']=='ENDPOINT_MISSING'
+                await save('refusal',1440)
                 results.append({'case':'refusal','ok':True})
             # A delay creates a deterministic reload/stop window without delaying SQL locks.
             for case in ('reload','cancel','restart','error-retry'):
@@ -93,6 +109,7 @@ async def main():
                         if status.strip()=='healthy':break
                         await asyncio.sleep(.25)
                     await page.goto(report_url);await completed('failed')
+                    await save('after-restart',1440)
                 else:
                     await completed('partial');assert await page.locator('.tile').count()==1
                     await page.get_by_role('button',name='Retry',exact=True).click();await completed()
@@ -102,11 +119,18 @@ async def main():
             if len(results)<len(cases):
                 await page.screenshot(path=str(a.output_dir/'failure.png'),full_page=True)
                 (a.output_dir/'failure.txt').write_text(await page.locator('body').inner_text())
-            (a.output_dir/'system.json').write_text(json.dumps({'question':QUESTION,'runtime':'engine','real_model_call':False,'results':results},indent=2)+'\n')
+            ledger=None
+            if a.live:
+                from tests.engine.ST.test_live_support import export_ledger
+                ledger=await asyncio.to_thread(export_ledger,dict(os.environ),a.output_dir/'join-ledger.txt')
+                assert ledger['calls'] and all(c['model_id']=='gpt-6-luna' and c['reasoning_effort']=='low' for c in ledger['calls'])
+            (a.output_dir/'system.json').write_text(json.dumps({'question':QUESTION,'runtime':'engine','real_model_call':bool(ledger and any(c['usage_known'] for c in ledger['calls'])),'results':results},indent=2)+'\n')
             (a.output_dir/'console.json').write_text(json.dumps(console,indent=2)+'\n')
             (a.output_dir/'lineage.json').write_text(json.dumps(lineage,indent=2)+'\n')
             (a.output_dir/'events.jsonl').write_text(''.join(json.dumps(s)+'\n' for s in snapshots))
             await browser.close()
+            await asyncio.gather(*list(pending),return_exceptions=True)
+            (a.output_dir/'browser-events.jsonl').write_text(''.join(json.dumps(s)+'\n' for s in streams))
             if any(case in cases for case in ('reload','cancel','restart','error-retry')):
                 reset={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':'55457','RAIL_WEB_PORT':'3457',
                     'RAIL_SCRIPTED_DELAY_MS':'0','RAIL_SCRIPTED_FAULT':''}
