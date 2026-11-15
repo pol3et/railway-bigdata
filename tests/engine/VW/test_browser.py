@@ -192,6 +192,7 @@ def test_five_views_each_state_at_desktop_and_narrow(browser_page, preset, state
             page.keyboard.press("Enter")
             selection = page.evaluate("window.selected.at(-1)")
             validator("schema/selection.schema.json").validate(selection)
+            assert selection["kind"] == ("point" if preset == "key_number" else "cell")
             assert page.evaluate("window.opened.length") > 0
         page.locator("main").screenshot(
             path=str(SCRATCH / f"{preset}-{state}-{label}.png")

@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ExecutionRow, ViewAccessibleTable } from '../generated/contracts';
 import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
-import { statusText } from './markers';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
 import * as adapter from './adapter/vega';
@@ -21,11 +20,11 @@ function open(props: ViewRendererProps, row: ExecutionRow, layerId: string, fiel
   props.onSelect(selectionFor(row, kind, field));
   props.onOpenMark(markFor(row, layerId, field));
 }
-function SourceButton({props, row, field, layerId = 'main'}: {
-  props: ViewRendererProps; row: ExecutionRow; field: string | null; layerId?: string;
+function SourceButton({props, row, field, layerId = 'main', kind = field === null ? 'row' : 'cell'}: {
+  props: ViewRendererProps; row: ExecutionRow; field: string | null; layerId?: string; kind?: 'point' | 'row' | 'cell';
 }) {
   return <button type="button" className="vw-source" aria-label={`Source for ${row.values._vw_label || row.values._vw_subject || row.row_id}${field ? ', ' + field : ''}`}
-    onClick={() => open(props, row, layerId, field)}>Source <span aria-hidden="true">↗</span></button>;
+    onClick={() => open(props, row, layerId, field, kind)}>Source <span aria-hidden="true">↗</span></button>;
 }
 function Notes({props}: {props: ViewRendererProps}) {
   return <>{props.tables.annotations.filter(r => r.values._vw_kind !== 'reference_line').map(row =>
@@ -66,7 +65,7 @@ export function KeyNumberView(props: ViewRendererProps) {
     <p className="vw-eyebrow">{String(row.values._vw_label ?? '')}</p>
     <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell}/></div>
     <p className="vw-unit">{cell.unit_label}</p>
-    <SourceButton props={props} row={row} field={field}/><Notes props={props}/>
+    <SourceButton props={props} row={row} field={field} kind="point"/><Notes props={props}/>
   </div>;
 }
 
