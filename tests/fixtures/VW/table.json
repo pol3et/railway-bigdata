@@ -1,0 +1,366 @@
+{
+  "view": {
+    "preset": "table",
+    "slots": {
+      "source_id": "source",
+      "x": "period",
+      "y": "value",
+      "series": "geo",
+      "facet": null,
+      "value": "value",
+      "label": "geo",
+      "columns": [
+        "geo",
+        "period",
+        "value"
+      ],
+      "compare_by": null,
+      "y_scale": "linear",
+      "label_points": "none",
+      "decimals": 1,
+      "status_styling": true,
+      "x_domain": null,
+      "visible_series": []
+    },
+    "ir": {
+      "ir_version": 1,
+      "coordinate": "table",
+      "scales": {
+        "x": null,
+        "y": null,
+        "color": {
+          "type": "nominal",
+          "grain": null,
+          "zero": null,
+          "domain": [
+            "Austria"
+          ],
+          "palette": "categorical"
+        }
+      },
+      "axes": {
+        "x": {
+          "title": "period"
+        },
+        "y": {
+          "title": "million passenger-km"
+        }
+      },
+      "layers": [
+        {
+          "id": "column-0",
+          "mark": "cell",
+          "data": "main",
+          "encoding": {
+            "x": null,
+            "x2": null,
+            "y": null,
+            "y2": null,
+            "color": null,
+            "fill": null,
+            "size": null,
+            "shape": null,
+            "opacity": null,
+            "stroke_dash": null,
+            "text": {
+              "field": "geo",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "detail": null,
+            "order": null,
+            "key": {
+              "field": "_vw_row_id",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "href": null,
+            "tooltip": [
+              "_vw_label",
+              "_vw_display",
+              "_vw_unit",
+              "_vw_description"
+            ]
+          },
+          "annotation_id": null
+        },
+        {
+          "id": "column-1",
+          "mark": "cell",
+          "data": "main",
+          "encoding": {
+            "x": null,
+            "x2": null,
+            "y": null,
+            "y2": null,
+            "color": null,
+            "fill": null,
+            "size": null,
+            "shape": null,
+            "opacity": null,
+            "stroke_dash": null,
+            "text": {
+              "field": "period",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "detail": null,
+            "order": null,
+            "key": {
+              "field": "_vw_row_id",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "href": null,
+            "tooltip": [
+              "_vw_label",
+              "_vw_display",
+              "_vw_unit",
+              "_vw_description"
+            ]
+          },
+          "annotation_id": null
+        },
+        {
+          "id": "column-2",
+          "mark": "cell",
+          "data": "main",
+          "encoding": {
+            "x": null,
+            "x2": null,
+            "y": null,
+            "y2": null,
+            "color": null,
+            "fill": null,
+            "size": null,
+            "shape": null,
+            "opacity": null,
+            "stroke_dash": null,
+            "text": {
+              "field": "value",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "detail": null,
+            "order": null,
+            "key": {
+              "field": "_vw_row_id",
+              "type": "nominal",
+              "unit": null,
+              "format": null,
+              "map": null
+            },
+            "href": null,
+            "tooltip": [
+              "_vw_label",
+              "_vw_display",
+              "_vw_unit",
+              "_vw_description"
+            ]
+          },
+          "annotation_id": null
+        }
+      ],
+      "legends": [],
+      "facet": null,
+      "projection": null,
+      "geometry_set": null
+    }
+  },
+  "render_tables": {
+    "main": [
+      {
+        "row_id": "r0",
+        "values": {
+          "geo": "Austria",
+          "period": "2010",
+          "value": "100",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "r0",
+          "_vw_x": "2010",
+          "_vw_series": "Austria",
+          "_vw_subject": "Austria",
+          "_vw_cell_value": 0,
+          "_vw_y": "100",
+          "_vw_display": "100",
+          "_vw_unit": "million passenger-km",
+          "_vw_status": "observed",
+          "_vw_missing": null,
+          "_vw_column": "value",
+          "_vw_partial": false,
+          "_vw_break": false,
+          "_vw_derived": false,
+          "_vw_description": "Observed",
+          "_vw_label": "Austria \u00b7 2010",
+          "_vw_render_hash": "9e7f60a326f110051ba1172e0621a1be49fe81bb1f878afd5ab62638b711e898"
+        },
+        "cells": {
+          "value": {
+            "value": "100",
+            "value_status": "observed",
+            "missing_reason": null,
+            "missing_detail": null,
+            "cell_flags": [],
+            "flags": []
+          }
+        },
+        "evidence_ids": []
+      },
+      {
+        "row_id": "r1",
+        "values": {
+          "geo": "Austria",
+          "period": "2011",
+          "value": "125",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "r1",
+          "_vw_x": "2011",
+          "_vw_series": "Austria",
+          "_vw_subject": "Austria",
+          "_vw_cell_value": 1,
+          "_vw_y": "125",
+          "_vw_display": "125",
+          "_vw_unit": "million passenger-km",
+          "_vw_status": "observed",
+          "_vw_missing": null,
+          "_vw_column": "value",
+          "_vw_partial": false,
+          "_vw_break": false,
+          "_vw_derived": false,
+          "_vw_description": "Observed",
+          "_vw_label": "Austria \u00b7 2011",
+          "_vw_render_hash": "9e7f60a326f110051ba1172e0621a1be49fe81bb1f878afd5ab62638b711e898"
+        },
+        "cells": {
+          "value": {
+            "value": "125",
+            "value_status": "observed",
+            "missing_reason": null,
+            "missing_detail": null,
+            "cell_flags": [],
+            "flags": []
+          }
+        },
+        "evidence_ids": []
+      },
+      {
+        "row_id": "r2",
+        "values": {
+          "geo": "Austria",
+          "period": "2012",
+          "value": "110",
+          "_vw_widget_id": "00000000-0000-4000-8000-000000000031",
+          "_vw_version": 3,
+          "_vw_row_id": "r2",
+          "_vw_x": "2012",
+          "_vw_series": "Austria",
+          "_vw_subject": "Austria",
+          "_vw_cell_value": 2,
+          "_vw_y": "110",
+          "_vw_display": "110",
+          "_vw_unit": "million passenger-km",
+          "_vw_status": "observed",
+          "_vw_missing": null,
+          "_vw_column": "value",
+          "_vw_partial": false,
+          "_vw_break": false,
+          "_vw_derived": false,
+          "_vw_description": "Observed",
+          "_vw_label": "Austria \u00b7 2012",
+          "_vw_render_hash": "9e7f60a326f110051ba1172e0621a1be49fe81bb1f878afd5ab62638b711e898"
+        },
+        "cells": {
+          "value": {
+            "value": "110",
+            "value_status": "observed",
+            "missing_reason": null,
+            "missing_detail": null,
+            "cell_flags": [],
+            "flags": []
+          }
+        },
+        "evidence_ids": []
+      }
+    ],
+    "gaps": [],
+    "annotations": [],
+    "endpoints": [],
+    "nodes": [],
+    "links": [],
+    "bands": []
+  },
+  "cells": [
+    {
+      "value": "100",
+      "display": "100",
+      "unit_label": "million passenger-km",
+      "status": "observed",
+      "cell_flags": [],
+      "missing_reason": null,
+      "missing_detail": null,
+      "flags": [],
+      "uncertainty": null,
+      "value_origin": null,
+      "coverage": null,
+      "citations": [],
+      "derivation": null
+    },
+    {
+      "value": "125",
+      "display": "125",
+      "unit_label": "million passenger-km",
+      "status": "observed",
+      "cell_flags": [],
+      "missing_reason": null,
+      "missing_detail": null,
+      "flags": [],
+      "uncertainty": null,
+      "value_origin": null,
+      "coverage": null,
+      "citations": [],
+      "derivation": null
+    },
+    {
+      "value": "110",
+      "display": "110",
+      "unit_label": "million passenger-km",
+      "status": "observed",
+      "cell_flags": [],
+      "missing_reason": null,
+      "missing_detail": null,
+      "flags": [],
+      "uncertainty": null,
+      "value_origin": null,
+      "coverage": null,
+      "citations": [],
+      "derivation": null
+    }
+  ],
+  "render_hash": "9e7f60a326f110051ba1172e0621a1be49fe81bb1f878afd5ab62638b711e898",
+  "layout_hints": {
+    "min_cols": 4,
+    "min_rows": 3,
+    "pref_cols": 6,
+    "pref_rows": 5,
+    "aspect": null,
+    "compact_preset": null,
+    "compact_below_cols": null
+  },
+  "allowed_presets": [
+    "line",
+    "bar",
+    "table"
+  ]
+}
