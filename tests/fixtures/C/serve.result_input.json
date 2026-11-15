@@ -1,0 +1,10 @@
+{
+  "workspace_id": "00000000-0000-4000-8000-000000000001",
+  "result_id": "00000000-0000-4000-8000-000000000001",
+  "output_row_key": "x",
+  "output_column": "x",
+  "input_record_id": "00000000-0000-4000-8000-000000000001",
+  "role": "value",
+  "decision_id": null,
+  "step_id": null
+}

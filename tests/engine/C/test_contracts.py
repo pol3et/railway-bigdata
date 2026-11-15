@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
@@ -240,3 +241,142 @@ def test_blind_bundle_rejects_proposal_leak(registry):
 def test_contract_acceptance():
     load_checker()
     assert "contracts OK" in run("contracts/check.py")
+
+
+def test_synthetic_document_bytes_and_geometry():
+    from pypdf import PdfReader
+
+    path = ROOT / "tests/fixtures/contracts/sources/rotated-cropbox.pdf"
+    assert path.is_file(), "Synthetic geometry fixture has not been created"
+    reader = PdfReader(path)
+    assert len(reader.pages) == 2
+    page = reader.pages[0]
+    assert page.rotation == 90
+    assert list(page.cropbox) == [20, 30, 220, 330]
+    assert "SYNTHETIC CONTRACT FIXTURE" in page.extract_text()
+    assert reader.pages[1].extract_text() == ""
+    fixture = read(FIXTURES / "document-question.json")
+    geometry = next(c for c in fixture["cases"] if c["id"] == "rotated_cropbox")
+    assert geometry["expected"]["page_size_pt"] == {"width": 300, "height": 200}
+    assert geometry["expected"]["bbox"] == [60, 40, 90, 100]
+    assert geometry["expected"]["bbox_norm"] == [0.2, 0.2, 0.3, 0.5]
+
+
+def test_shared_fixture_contracts_and_source_hashes(registry):
+    manifest = read(FIXTURES / "manifest.json")
+    for entry in manifest["sources"]:
+        path = ROOT / entry["path"]
+        assert path.is_file()
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"]
+    for entry in manifest["fixtures"]:
+        fixture = read(FIXTURES / entry["path"])
+        validator("schema/fixture.schema.json", registry).validate(fixture)
+        for case in fixture["cases"]:
+            for call in case["expected_calls"]:
+                validator(f"tools/{call['tool']}.host.schema.json", registry).validate(
+                    {"arguments": call["arguments"], "context": case["input"]["context"]})
+
+
+def test_generated_web_types_compile():
+    candidates = [ROOT / p for p in ["tests/engine/C/.tools/node_modules/typescript/bin/tsc",
+                                    "web/node_modules/typescript/bin/tsc"]]
+    compiler = next((p for p in candidates if p.is_file()), None)
+    command = ["node", str(compiler)] if compiler else [shutil.which("tsc") or ""]
+    assert command[0], "Install TypeScript in web/ or tests/engine/C/.tools for acceptance"
+    source = ROOT / "tests/engine/C/types-consumer.ts"
+    assert source.is_file(), "The positive/negative TypeScript consumer is missing"
+    result = subprocess.run([*command, "--strict", "--noEmit", "--target", "ES2020",
+                             "--module", "esnext", "--moduleResolution", "bundler", str(source)],
+                            cwd=ROOT, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def definition_validator(file, definition, registry):
+    schema = read(CONTRACTS / f"schema/{file}.schema.json")
+    return Draft202012Validator({"$ref": schema["$id"] + "#/$defs/" + definition},
+                                registry=registry, format_checker=FormatChecker())
+
+
+def test_stored_result_can_hold_a_passage(registry):
+    row = read(ROOT / "tests/fixtures/C/serve.derived_result.json")
+    row.update(kind="passage_window", output=valid_example("document_read"))
+    definition_validator("writers", "serve.derived_result", registry).validate(row)
+
+
+def test_compact_search_preview_cannot_exceed_eight_hits(registry):
+    result = copy.deepcopy(valid_example("result"))
+    hit = {
+        "passage_id": "00000000-0000-4000-8000-000000000001",
+        "document_id": "00000000-0000-4000-8000-000000000002",
+        "title": "Synthetic", "issuer": "Fixture", "issued_date": None,
+        "language": "en", "heading_path": [], "page": 1, "snippet": "Fixture quote.",
+        "strength": "text_layer_verified", "evidence_id": "00000000-0000-4000-8000-000000000003",
+        "retention": "original_bytes", "display": "full", "bbox_norm": None, "keyword_engine": "builtin",
+    }
+    result.update(kind="docs_search", handle_kind="passage_set", row_count=9, matched_count=9,
+                  preview_count=8, preview_truncated=True,
+                  data={"hits": [hit] * 9, "documents_considered": 1,
+                        "fetch_candidates": [], "keyword_engine": "builtin"})
+    check = validator("schema/result.schema.json", registry)
+    assert not check.is_valid(result)
+    result["data"]["hits"] = [hit] * 8
+    assert check.is_valid(result)
+
+
+def test_typed_writer_rejects_wrong_record_kind(registry):
+    row = read(ROOT / "tests/fixtures/C/fact.claim.json")
+    envelope = copy.deepcopy(valid_example("record"))
+    check = validator("schema/writers.schema.json", registry)
+    request = {"table": "fact.claim", "record": envelope, "row": row}
+    envelope["kind"] = "observation"
+    assert not check.is_valid(request)
+    envelope["kind"] = "claim"
+    assert check.is_valid(request)
+
+
+def test_numeric_document_cell_requires_status(registry):
+    row = read(ROOT / "tests/fixtures/C/doc.table_cell.json")
+    row.update(value_num="12.50", value_status=None, missing_reason=None)
+    check = definition_validator("writers", "doc.table_cell", registry)
+    assert not check.is_valid(row)
+    row["value_status"] = "observed"
+    assert check.is_valid(row)
+
+
+def test_result_stats_rows_obey_value_or_reason(registry):
+    check = definition_validator("result", "StatsRow", registry)
+    row = {"row_id": "r1", "values": {"geo": "HU", "period": "2023", "value": "1"},
+           "value_status": None, "cell_flags": [], "missing_reason": None,
+           "missing_detail": None, "flags": [], "evidence_ids": [], "corroboration": None}
+    assert not check.is_valid(row)
+    row["value_status"] = "observed"
+    assert check.is_valid(row)
+    row["values"]["value"] = None
+    row["value_status"] = None
+    row["missing_reason"] = "not_observed"
+    assert check.is_valid(row)
+
+
+def test_link_lineage_requires_review_decision(registry):
+    row = read(ROOT / "tests/fixtures/C/serve.result_input.json")
+    row.update(role="link", decision_id=None)
+    check = definition_validator("writers", "serve.result_input", registry)
+    assert not check.is_valid(row)
+    row["decision_id"] = "00000000-0000-4000-8000-000000000001"
+    assert check.is_valid(row)
+
+
+def test_tool_attempt_stores_arguments_without_duplicate_tool_name(registry):
+    row = read(ROOT / "tests/fixtures/C/conv.tool_call.json")
+    row.update(tool_name="stats_query", args=valid_example("stats_query"))
+    definition_validator("writers", "conv.tool_call", registry).validate(row)
+
+
+def test_exact_coverage_floor_has_no_rounded_comparison_threshold(registry):
+    check = definition_validator("execution", "Coverage", registry)
+    coverage = {"scope": "EU", "observed": 2, "expected": 3, "fraction": "0.666666666667",
+                "weight_fraction": None, "missing_members": ["C"], "not_applicable_members": [],
+                "observed_periods": 1, "expected_periods": 1, "method": "count", "floor": "2/3"}
+    assert check.is_valid(coverage)
+    # A display-rounded fraction must never become the comparison threshold.
+    assert not check.is_valid({**coverage, "floor": "0.666666666667"})
