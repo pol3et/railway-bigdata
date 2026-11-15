@@ -1,6 +1,5 @@
 """Synthetic rows published through T, persisted through S; no provider stand-ins."""
 
-from copy import deepcopy
 from dataclasses import asdict
 from hashlib import sha256
 from uuid import uuid4
@@ -375,4 +374,3 @@ def annotation(wid, **kw):
         "status": None,
         "evidence_ids": None,
     } | kw
-
