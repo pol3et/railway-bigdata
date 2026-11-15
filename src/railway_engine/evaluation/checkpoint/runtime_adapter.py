@@ -66,7 +66,7 @@ class EngineStore(Journal):
         period=row['values'].get('period') or (calc.get('from_period','')+'/'+calc.get('to_period',''))
         unit=next(c['unit_code'] for c in metadata['columns'] if c['name']==ref['column'])
         return dict(kind='decimal',subject_id=next(iter(subjects)),measure_id=args.get('metric_id'),period=period,
-            unit=unit,value=row['values'][ref['column']])
+            unit=unit,value=row['values'][ref['column']],provenance=[self.entries[i] for i in inputs])
     async def finish(self,context,row,events):
         with self.eval.transaction():
             audit=self.eval.execute('SELECT eval.run_audit(%s)',(Jsonb(context),)).fetchone()[0]

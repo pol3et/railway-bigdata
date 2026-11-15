@@ -7,7 +7,7 @@ from railway_engine.evaluation.checkpoint.oracle import calculate
 class Resolver:
     def __init__(self, truth):
         self.cell=deepcopy(truth['targets'][0]); self.ref=truth['required_evidence'][0]
-    def value(self, ref): return self.cell
+    def value(self, ref): return dict(self.cell,provenance=[self.ref])
     def evidence(self, ident):
         return self.ref if ident==self.ref['evidence_id'] else dict(self.ref,record_id='00000000-0000-4000-8000-000000000099',evidence_id=ident)
 

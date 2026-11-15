@@ -59,10 +59,10 @@ def test_cached_attempt_rejected(truth,tmp_path):
     result=asyncio.run(run_suite(suite(truth),runtime=port,store=Cached(tmp_path),deadline_s=1))
     assert all(r['outcome']=='failed' for r in result['outcomes'])
 
-def test_unsupported_stays_scheduled(truth,tmp_path):
+def test_widget_category_reaches_runtime(truth,tmp_path):
     s=suite(truth);s['cases'][0]['category']='widget_operation'
     result=asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path),deadline_s=1))
-    assert len(result['outcomes'])==2 and all(r['outcome']=='unsupported' for r in result['outcomes'])
+    assert len(result['outcomes'])==2 and all(r['outcome']=='completed' for r in result['outcomes'])
 
 def test_empty_suite_rejected(truth,tmp_path):
     s=suite(truth);s['cases']=[]
@@ -169,3 +169,58 @@ def test_foreign_result_handle_refused(tmp_path):
     store=EngineStore(tmp_path,api_db=None,eval_db=None,evidence_db=None,actor_id='user',workspace_id='workspace')
     store.serving=SimpleNamespace(read_result=lambda *a:dict(data=[],complete=True,agent_run_id='foreign'))
     with pytest.raises(ValueError,match='foreign'):store.value(dict(agent_run_id='current'),dict(handle='h',row_id='r',column='value'))
+
+# Close U13–U19: narrowed arm composition and durable stopping.
+def test_arm_factory_receives_no_truth(truth,tmp_path):
+    from contextlib import asynccontextmanager
+    received=[]
+    @asynccontextmanager
+    async def factory(arm,identity,context):
+        received.append((arm,identity))
+        assert not any(k in identity for k in ('targets','answerable','question','semantic_rubric'))
+        yield port
+    s=suite(truth);s['arms'].append(dict(id='lexical',config={'live':False},model='synthetic'))
+    result=asyncio.run(run_suite(s,arm_factory=factory,store=Host(tmp_path)))
+    assert len(received)==4
+    assert all(r['outcome']=='completed' for r in result['outcomes'])
+
+def test_sealed_stays_closed_even_with_three_frozen_arms(truth,tmp_path):
+    s=suite(truth);s['cases'][0].update(set_role='sealed_final',pool='golden_core')
+    s['arms']=[dict(id=a,model='same',frozen=True) for a in ('engine','lexical','third')]
+    with pytest.raises(ValueError,match='sealed'):asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path)))
+
+def test_cancellation_journals_remaining_and_propagates(truth,tmp_path):
+    calls=[];host=Host(tmp_path)
+    async def cancelled(*args,**kwargs):
+        calls.append(1)
+        raise asyncio.CancelledError()
+        yield
+    with pytest.raises(asyncio.CancelledError):asyncio.run(run_suite(suite(truth),runtime=cancelled,store=host))
+    assert len(calls)==1
+    assert [r['outcome'] for r in recover(host.directory)]==['cancelled','cancelled']
+
+def test_unresolved_stops_future_dispatch(truth,tmp_path):
+    calls=[]
+    class Unknown(Host):
+        async def finish(self,*args):return dict(outcome='unresolved',reason='unknown reservation')
+    async def runtime(*args,**kwargs):
+        calls.append(1)
+        async for e in port(*args,**kwargs):yield e
+    result=asyncio.run(run_suite(suite(truth),runtime=runtime,store=Unknown(tmp_path)))
+    assert len(calls)==1 and len(result['outcomes'])==2
+    assert result['outcomes'][1]['outcome']=='cancelled'
+
+def test_finish_deadline_is_bounded(truth,tmp_path):
+    class Hung(Host):
+        async def finish(self,*args):await asyncio.sleep(10)
+    async def run():
+        async with asyncio.timeout(2):
+            return await run_suite(suite(truth),runtime=port,store=Hung(tmp_path),deadline_s=.02)
+    assert asyncio.run(run())['outcomes'][0]['outcome']=='unresolved'
+
+def test_no_attempt_on_live_completion_fails(truth,tmp_path):
+    class Empty(Host):
+        async def finish(self,*args):return dict(attempt_ids=[],fresh=False)
+    s=suite(truth);s['arms'][0]['config']['live']=True
+    result=asyncio.run(run_suite(s,runtime=port,store=Empty(tmp_path)))
+    assert all(r['outcome']=='failed' for r in result['outcomes'])
