@@ -4,11 +4,14 @@ import urllib.request
 import asyncio
 import time
 import httpx
+from .settings import ModelUnavailable
 
 from .ledger import remaining
 
 
 def build_request(profile, messages, tools, output_schema, images, max_output_tokens, tool_choice=None):
+    if profile.reasoning_effort is not None and profile.adapter!='responses':
+        raise ModelUnavailable('Reasoning effort requires the Responses adapter')
     messages = [dict(m) for m in messages]
     if images:
         kind = 'input_image' if profile.adapter == 'responses' else 'image_url'
@@ -37,9 +40,12 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
                               for call in message['tool_calls'])
             else:
                 inputs.append(message)
-        result = {'model':profile.model_id,'input':inputs,'max_output_tokens':max_output_tokens}
+        result = {'model':profile.model_id,'input':inputs,'max_output_tokens':max_output_tokens,'service_tier':'default'}
+        if profile.reasoning_effort is not None:
+            result['reasoning']={'effort':profile.reasoning_effort}
         if tools:
             result['tools'] = [{'type':'function',**t} for t in tools]
+            result['parallel_tool_calls']=False
         if output_schema:
             result['text'] = {'format':{'type':'json_schema','name':'result','strict':True,'schema':output_schema}}
         if tool_choice:
@@ -81,7 +87,7 @@ def normalize_response(profile, raw):
         inp = 'prompt_tokens' if profile.adapter == 'chat' else 'input_tokens'
         out = 'completion_tokens' if profile.adapter == 'chat' else 'output_tokens'
         usage = {'input':u.get(inp),'cached':(u.get(inp+'_details') or {}).get('cached_tokens'),
-                 'cache_write':u.get('cache_write_tokens'), 'output':u.get(out),
+                 'cache_write':(u.get(inp+'_details') or {}).get('cache_write_tokens',u.get('cache_write_tokens')), 'output':u.get(out),
                  'reasoning':(u.get(out+'_details') or {}).get('reasoning_tokens')}
     return {'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
             'provider_request_id':raw.get('id'),'ttft':None}

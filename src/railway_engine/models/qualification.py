@@ -7,12 +7,13 @@ CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set'
          'json_schema','image_input','allowed_tools','thinking_switch','log_probabilities')
 
 
-def qualify(profile, probe=None):
+def qualify(profile, probe=None, *, cases=None, fail_fast=False):
     outcomes = {case:None for case in CASES}
     outcomes.update(tool_calling=None,observed_prefix_caching=None)
     measurements = []
     if probe is not None:
-        for case in CASES:
+        for case in (CASES if cases is None else cases):
+            reply={}
             name = {'forced_final':'final_answer','forced_route':'route_decision'}.get(case,'qualification_check')
             payload = {'name':name,'schema':{'type':'object','properties':{'ok':{'type':'boolean'}},
                                            'required':['ok'],'additionalProperties':False}}
@@ -21,7 +22,7 @@ def qualify(profile, probe=None):
                 if reply.get('unverified'):
                     continue
                 measurements.append({'case':case,'latency':reply.get('latency'),'ttft':reply.get('ttft'),
-                                     'usage':reply.get('usage')})
+                                     'usage':reply.get('usage'),'attempt_id':reply.get('attempt_id'),'cost':reply.get('cost')})
                 if case in ('named_tool_choice','forced_final','forced_route'):
                     outcomes[case] = (reply.get('tool_call',{}).get('name') == name
                                       and reply['tool_call'].get('arguments') == {'ok':True})
@@ -41,9 +42,11 @@ def qualify(profile, probe=None):
                     outcomes[case] = reply.get('observed') if type(reply.get('observed')) is bool else None
             except Exception:
                 outcomes[case] = False
+            if fail_fast and (outcomes[case] is not True or (reply.get('cost') or {}).get('settled') is None):
+                break
         outcomes['tool_calling'] = outcomes['named_tool_choice']
     return {'schema_version':1,'profile':profile.name,'provider':profile.provider,
-            'model_id':profile.model_id,'model_revision':profile.revision,'family':profile.family,
+            'model_id':profile.model_id,'model_revision':profile.revision,'family':profile.family,'reasoning_effort':profile.reasoning_effort,
             'qualified_at':datetime.now(timezone.utc).isoformat(),'outcomes':outcomes,
             'measurements':measurements,'limitation':None if probe else 'No configured qualification runner; all capabilities unverified'}
 
@@ -55,17 +58,20 @@ class GatewayProbe:
     until the host supplies a bounded case through `extensions`. Extensions must
     call this gateway, never a provider directly.
     """
-    def __init__(self, gateway, run_ref, *, extensions=None):
+    def __init__(self, gateway, run_ref, *, extensions=None,deadline=None,max_output_tokens=64):
         self.gateway = gateway
         self.run_ref = run_ref
         self.extensions = extensions or {}
+        self.deadline,self.max_output_tokens=deadline,max_output_tokens
 
     def __call__(self, case, payload):
         if case in self.extensions:
             return self.extensions[case](self.gateway,self.run_ref,payload)
         messages = [{'role':'system','content':'Railway qualification v1. Follow the specified output.'},
                     {'role':'user','content':'Return {"ok":true}.'}]
-        kwargs = {'prompt_version':'qualification/1','max_output_tokens':64,'reuse':False}
+        kwargs = {'prompt_version':'qualification/1','max_output_tokens':self.max_output_tokens,'reuse':False}
+        if self.deadline is not None:
+            kwargs['deadline']=self.deadline
         tools, schema = None,None
         if case in ('named_tool_choice','forced_final','forced_route'):
             tools = [{'name':payload['name'],'description':'Qualification output','parameters':payload['schema']}]
