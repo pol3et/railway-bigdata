@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from email.message import Message
 from io import BytesIO
 
 from lxml import etree, html
@@ -25,12 +26,22 @@ EXCLUDED = {
 }
 
 
-def _tree(data):
+def _tree(data, encoding=None):
     if len(data) > MAX_HTML:
         raise ValueError("html_size_limit")
+    if encoding is None and not re.search(
+        rb"<meta[^>]+charset\s*=", data[:8192], re.IGNORECASE
+    ):
+        try:
+            data.decode("utf-8")
+            encoding = "utf-8"
+        except UnicodeDecodeError:
+            pass
     return html.document_fromstring(
         data,
-        parser=html.HTMLParser(no_network=True, remove_comments=True, huge_tree=False),
+        parser=html.HTMLParser(
+            no_network=True, remove_comments=True, huge_tree=False, encoding=encoding
+        ),
     )
 
 
@@ -59,8 +70,8 @@ def visible_text(element):
     return "".join(parts)
 
 
-def resolve_html_region(data, region):
-    tree = _tree(data)
+def resolve_html_region(data, region, *, encoding=None):
+    tree = _tree(data, encoding)
     # Only generated absolute element paths. No XPath functions/axes/extensions.
     if not re.fullmatch(r"(?:/[a-z][a-z0-9]*(?:\[\d+\])?)+", region["xpath"]):
         raise ValueError("unsafe_xpath")
@@ -81,7 +92,7 @@ def resolve_html_region(data, region):
     return text[a:b]
 
 
-def read_warc(data, source_url, *, expected_sha=None):
+def _response(data, source_url, *, expected_sha=None):
     if len(data) > MAX_WARC:
         raise ValueError("warc_size_limit")
     digest = hashlib.sha256(data).hexdigest()
@@ -104,18 +115,30 @@ def read_warc(data, source_url, *, expected_sha=None):
         body = record.content_stream().read(MAX_HTML + 1)
         if len(body) > MAX_HTML:
             raise ValueError("html_size_limit")
-        bodies.append(body)
+        header = Message()
+        header["content-type"] = media
+        bodies.append((body, header.get_content_charset()))
     if len(bodies) != 1:
         raise ValueError(
             "ambiguous_html_response" if bodies else "missing_html_response"
         )
-    result = parse_html(bodies[0])
+    return *bodies[0], digest
+
+
+def read_warc(data, source_url, *, expected_sha=None):
+    body, encoding, digest = _response(data, source_url, expected_sha=expected_sha)
+    result = parse_html(body, encoding=encoding)
     result.update(artifact_sha=digest, source_url=source_url)
     return result
 
 
-def parse_html(data):
-    tree = _tree(data)
+def resolve_warc_region(data, source_url, region, *, expected_sha=None):
+    body, encoding, _ = _response(data, source_url, expected_sha=expected_sha)
+    return resolve_html_region(body, region, encoding=encoding)
+
+
+def parse_html(data, *, encoding=None):
+    tree = _tree(data, encoding)
     root = tree.getroottree()
 
     def meta(*names):

@@ -26,6 +26,19 @@ def _one(db, query, params=()):
         return cur.fetchone()
 
 
+def ensure_current_primary(db, reading_id):
+    row = _one(
+        db,
+        """SELECT r.id FROM core.reading r WHERE r.id=%s AND r.status='published' AND r.role='primary'
+        AND NOT EXISTS (SELECT 1 FROM core.reading newer WHERE newer.edition_id=r.edition_id
+            AND newer.processor_key=r.processor_key AND newer.status='published' AND newer.role='primary'
+            AND (newer.published_at,newer.id)>(r.published_at,r.id))""",
+        (reading_id,),
+    )
+    if not row:
+        raise ValueError("claims_require_current_primary_text")
+
+
 def _begin(db):
     if db.info.transaction_status == TransactionStatus.IDLE:
         db.execute("BEGIN")
@@ -140,8 +153,9 @@ def document_model(article, handoff, run_id, reading_id):
 
 
 class NewsPublisher:
-    def __init__(self, connection, storage):
+    def __init__(self, connection, storage, *, read_connection=None):
         self.db, self.storage = connection, storage
+        self.reader = read_connection or connection
 
     def publish(self, handoff, edition_id, run_id, *, reading_context=None):
         validate("handoff", handoff)
@@ -185,7 +199,7 @@ class NewsPublisher:
                 ("news:" + edition_id,),
             )
             edition = _one(
-                self.db,
+                self.reader,
                 "SELECT e.*,f.artifact_sha,f.source_id FROM core.edition e JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE e.id=%s",
                 (edition_id,),
             )
@@ -197,7 +211,7 @@ class NewsPublisher:
             ):
                 raise ValueError("edition_capture_mismatch")
             previous = _one(
-                self.db,
+                self.reader,
                 "SELECT counters FROM core.reading WHERE edition_id=%s AND processor_key=%s AND config_digest=%s AND role=%s AND status='published'",
                 (edition_id, processor, config, role),
             )
@@ -212,7 +226,7 @@ class NewsPublisher:
             model = document_model(article, handoff, run_id, reading)
             artifact = _store(self.storage, model, edition["source_id"], sha, run_id)
             existing = _one(
-                self.db,
+                self.reader,
                 "SELECT id,retention,display FROM doc.document WHERE edition_id=%s AND artifact_sha=%s",
                 (edition_id, sha),
             )
@@ -290,7 +304,7 @@ class NewsPublisher:
                 validate("locator", selector)
                 key = digest(selector)
                 existing_evidence = _one(
-                    self.db,
+                    self.reader,
                     "SELECT id,retention,display,strength FROM raw.evidence WHERE artifact_sha=%s AND selector_digest=%s",
                     (sha, key),
                 )
@@ -372,6 +386,7 @@ class ClaimPublisher:
         self.reader = read_connection or connection
 
     def publish(self, inputs, payload, report, run_id):
+        ensure_current_primary(self.reader, payload["reading_id"])
         edition = inputs["edition_id"]
         batch = digest(payload)
         _begin(self.db)
@@ -583,4 +598,7 @@ class ClaimPublisher:
                     },
                 },
             )
+            # T now holds the dataset lock through commit. A concurrent parse
+            # cannot publish between this freshness check and the atomic result.
+            ensure_current_primary(self.reader, payload["reading_id"])
             return result

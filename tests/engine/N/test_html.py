@@ -42,7 +42,10 @@ def article(html=HTML):
 
 
 def test_xpath_and_quote_resolve_stored_html():
-    from railway_engine.documents.news.html import resolve_html_region
+    from railway_engine.documents.news.html import (
+        resolve_html_region,
+        resolve_warc_region,
+    )
 
     result = article()
     assert result["metadata"]["byline"] == "Example reporter"
@@ -51,6 +54,7 @@ def test_xpath_and_quote_resolve_stored_html():
     assert result["tables"][0]["rows"] == [["Jahr", "EUR"], ["2025", "1,2 Millionen"]]
     for b in result["blocks"]:
         assert resolve_html_region(HTML.encode(), b["regions"][0]) == b["text"]
+        assert resolve_warc_region(warc_bytes(), URL, b["regions"][0]) == b["text"]
     text = " ".join(b["text"] for b in result["blocks"])
     assert (
         "Sign up" not in text and "Cookies" not in text and "evil.invalid" not in text
@@ -91,3 +95,15 @@ def test_table_spans_and_headers_preserved_without_guessing():
     assert result["tables"][0]["cells"][0]["rowspan"] == 2
     assert result["tables"][0]["cells"][1]["colspan"] == 2
     assert result["tables"][0]["cells"][0]["is_header"] is False
+
+
+def test_http_utf8_without_meta_preserves_hungarian_words():
+    source = '<html lang="hu"><body><article><p>2025-ben megnyílt a vasút, ő és ű.</p></article></body></html>'
+    result = article(source)
+    assert result["blocks"][0]["text"] == "2025-ben megnyílt a vasút, ő és ű."
+    from railway_engine.documents.news.html import resolve_html_region
+
+    assert (
+        resolve_html_region(source.encode(), result["blocks"][0]["regions"][0])
+        == result["blocks"][0]["text"]
+    )

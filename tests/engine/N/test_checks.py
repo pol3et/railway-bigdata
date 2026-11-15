@@ -262,3 +262,12 @@ def test_original_quote_length_remains_bounded():
     text = "Die Strecke soll im Dezember" + " " * 500 + "2025 öffnen."
     result = check(text, extraction("Die Strecke soll im Dezember 2025 öffnen."))
     assert result["verification"] == "rejected"
+
+
+def test_large_decimal_scale_does_not_round_at_context_precision():
+    from railway_engine.documents.news.claims import parse_value
+
+    assert (
+        parse_value("123456789012345678901234567890.123 million EUR", "en")[0]
+        == "123456789012345678901234567890123000.000"
+    )

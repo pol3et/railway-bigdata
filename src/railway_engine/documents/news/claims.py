@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -273,10 +273,12 @@ def parse_value(raw, language):
     unit, currency = UNITS.get(unit_text, (None, None))
     if match[1] and UNITS[match[1].casefold()] != (unit, currency):
         raise ValueError("currency_conflict")
-    parsed = (
-        Decimal(match[2].replace(group, "").replace(" ", "").replace(decimal, "."))
-        * scale
-    )
+    with localcontext() as context:
+        context.prec = len(raw) + 20
+        parsed = (
+            Decimal(match[2].replace(group, "").replace(" ", "").replace(decimal, "."))
+            * scale
+        )
     return format(parsed, "f"), unit, currency
 
 

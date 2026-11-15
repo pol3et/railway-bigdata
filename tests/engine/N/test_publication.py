@@ -10,11 +10,11 @@ from .test_checks import extraction
 from .test_html import URL, warc_bytes
 
 
-def publish_html(harness):
+def publish_html(harness, html=None):
     from railway_engine.db.time import CanonicalWriter
     from railway_engine.documents.news.publication import NewsPublisher
 
-    data = warc_bytes()
+    data = warc_bytes() if html is None else warc_bytes(html)
     artifact = harness["storage"].put(
         BytesIO(data),
         {
@@ -96,7 +96,7 @@ def request(harness, published, ordinal=1):
     )
 
 
-def run_claim(harness, payload, reply):
+def run_claim(harness, payload, reply, *, output_dir=None):
     from railway_engine.documents.news.extractor import ClaimExtractor
     from railway_engine.documents.news.publication import ClaimPublisher
     from railway_engine.documents.news.service import ClaimService
@@ -118,6 +118,7 @@ def run_claim(harness, payload, reply):
         ClaimExtractor(harness["gateway"], prompt_version="N-test/1"),
         lambda conn: ClaimPublisher(conn, Storage(harness["storage"].root, conn)),
         writer_role=None,
+        output_dir=output_dir,
     )
     return service.run(HandlerContext(jobs, claim), payload), queued
 
@@ -365,3 +366,135 @@ def test_late_result_failure_rolls_back_claims_and_keeps_paid_response(harness):
     )
     result = service.run(HandlerContext(jobs, claim), payload)
     assert result["record_count"] == 2 and len(harness["calls"]) == 1
+
+
+def test_old_parse_cannot_replace_newer_claim_reading(harness):
+    from railway_engine.documents.news.publication import NewsPublisher
+    from railway_engine.documents.news.service import load_inputs
+
+    published, handoff, edition = publish_html(harness)
+    payload = request(harness, published)
+    with harness["db"].transaction():
+        NewsPublisher(harness["db"], harness["storage"]).publish(
+            handoff,
+            edition,
+            harness["run_id"],
+            reading_context={
+                "processor_key": "doc.parse@1",
+                "processor_version": "1",
+                "role": "primary",
+                "config_digest": "e" * 64,
+            },
+        )
+    with pytest.raises(ValueError, match="current_primary"):
+        load_inputs(
+            harness["db"], harness["storage"], payload, actor_context=handoff["context"]
+        )
+
+
+def test_promise_and_outcome_with_pending_human_sample(harness, tmp_path):
+    import json
+
+    source = '<html lang="en"><body><article><p>The railway will open in December 2025.</p><p>The railway opened on 14 December 2025.</p></article></body></html>'
+    published, _, _ = publish_html(harness, source)
+    first = request(harness, published, 0)
+    run_claim(
+        harness,
+        first,
+        extraction(
+            "The railway will open in December 2025.",
+            block_id="b0",
+            date_raw="December 2025",
+        ),
+    )
+    second = request(harness, published, 1)
+    result, queued = run_claim(
+        harness,
+        second,
+        extraction(
+            "The railway opened on 14 December 2025.",
+            block_id="b1",
+            kind="report_of_fact",
+            determination="actual",
+            date_raw="14 December 2025",
+            date_interval={
+                "start": "2025-12-14",
+                "end": "2025-12-15",
+                "precision": "day",
+            },
+        ),
+        output_dir=tmp_path,
+    )
+    report = json.loads((tmp_path / (str(queued["run_id"]) + ".json")).read_text())
+    assert report["report"]["human_sample"]["status"] == "pending"
+    assert report["report"]["human_sample"]["reviewed"] == 0
+    assert report["report"]["human_sample"]["available"] == 1
+    assert report["report"]["model"] == "synthetic"
+    assert result["counters"]["quote_verified"] == 1
+    rows = (
+        harness["db"]
+        .execute(
+            "SELECT s.statement_role,s.value_date FROM core.records_at() r JOIN fact.statement s ON s.id=r.id ORDER BY s.statement_role"
+        )
+        .fetchall()
+    )
+    assert [(row[0], row[1].isoformat()) for row in rows] == [
+        ("outcome", "2025-12-14"),
+        ("promise", "2025-12-01"),
+    ]
+
+
+def test_value_mismatch_is_retained_as_review_text_not_number(harness):
+    source = '<html lang="en"><body><article><p>The railway budget is 1.2 million EUR.</p></article></body></html>'
+    published, _, _ = publish_html(harness, source)
+    payload = request(harness, published, 0)
+    result, _ = run_claim(
+        harness,
+        payload,
+        extraction(
+            "The railway budget is 1.2 million EUR.",
+            block_id="b0",
+            property="budget",
+            value_raw="1.2 million EUR",
+            value="1.2",
+            unit="EUR",
+            currency="EUR",
+            date_raw=None,
+            date_interval=None,
+        ),
+    )
+    assert result["counters"]["needs_review"] == 1
+    db = harness["db"]
+    assert db.execute("SELECT quote_verified FROM fact.claim").fetchone() == (False,)
+    assert db.execute("SELECT value_type,value_num FROM fact.statement").fetchone() == (
+        "text",
+        None,
+    )
+    assert db.execute("SELECT count(*) FROM fact.money_flow").fetchone()[0] == 0
+
+
+def test_exact_budget_has_money_kind_and_claim_reference(harness):
+    from decimal import Decimal
+
+    source = '<html lang="en"><body><article><p>The railway budget is 1.2 million EUR.</p></article></body></html>'
+    published, _, _ = publish_html(harness, source)
+    payload = request(harness, published, 0)
+    result, _ = run_claim(
+        harness,
+        payload,
+        extraction(
+            "The railway budget is 1.2 million EUR.",
+            block_id="b0",
+            property="budget",
+            value_raw="1.2 million EUR",
+            value="1200000",
+            unit="EUR",
+            currency="EUR",
+            date_raw=None,
+            date_interval=None,
+        ),
+    )
+    assert result["record_count"] == 3
+    assert harness["db"].execute(
+        "SELECT m.kind,m.amount,m.currency FROM fact.claim c JOIN fact.statement s ON s.id=c.statement_id JOIN fact.money_flow m ON m.id=s.value_ref"
+    ).fetchone() == ("budget", Decimal(1200000), "EUR")

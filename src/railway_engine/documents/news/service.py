@@ -15,7 +15,7 @@ from railway_engine.documents.parse.publication import canonical_json, stable_id
 from railway_engine.documents.parse.service import publication_role
 
 from .extractor import ClaimExtractor
-from .publication import ClaimPublisher, digest
+from .publication import ClaimPublisher, digest, ensure_current_primary
 
 
 def _payload_schema():
@@ -28,6 +28,7 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
     )
     if len(payload["passage_ids"]) > 10:
         raise ValueError("claim batches contain at most ten passages")
+    ensure_current_primary(db, payload["reading_id"])
     with db.cursor(row_factory=dict_row) as cur:
         cur.execute(
             """SELECT r.id,r.edition_id,r.status,r.role,pr.parse_output_sha,d.artifact_sha,d.title,
@@ -253,7 +254,9 @@ def configured_service(ctx, payload):
             storage,
             ClaimExtractor(gateway, prompt_version=config["prompt_version"]),
             lambda connection: ClaimPublisher(
-                connection, Storage(os.environ["RAIL_RAW_ROOT"], connection)
+                connection,
+                Storage(os.environ["RAIL_RAW_ROOT"], connection),
+                read_connection=reader,
             ),
             output_dir=config["output_dir"],
         )
