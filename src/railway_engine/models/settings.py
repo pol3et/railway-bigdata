@@ -45,6 +45,13 @@ class Profile:
     api_key: str | None = field(default=None, repr=False)
     reasoning_effort: str | None = None
 
+    allow_http: bool = False
+    server_revision: str | None = None
+    template_revision: str | None = None
+    role_setting_version: str | None = None
+    prompt_manifest_sha256: str | None = None
+    configured_limits: dict = field(default_factory=dict)
+
     def __post_init__(self):
         if self.reasoning_effort not in (None,'low','medium','high'):
             raise ModelUnavailable('Invalid reasoning effort; expected low, medium or high')
@@ -65,37 +72,9 @@ class Profile:
 
 
 def load_hosted_environment(environ=None):
-    """Read only the requested file inside the consuming process. Never evaluate it.
-
-    Only API key names are consumed. The explicit process value (including an
-    empty value) wins. Other lines cannot change endpoints or model settings.
-    Error messages intentionally omit paths, input lines and parser details.
-    """
-    env=dict(os.environ if environ is None else environ)
-    filename=env.get('RAIL_HOSTED_ENV_FILE')
-    if not filename or 'RAIL_HOSTED_API_KEY' in env:
-        return env
-    values={}
-    try:
-        with Path(filename).open(encoding='utf-8') as stream:
-            for line in stream:
-                key,separator,value=line.strip().partition('=')
-                if not separator or key.strip() not in ('RAIL_HOSTED_API_KEY','OPENAI_KEY'):
-                    continue
-                key,value=key.strip(),value.strip()
-                if value[:1] in ('"',"'"):
-                    if len(value)<2 or value[-1]!=value[0]:
-                        raise ValueError()
-                    value=value[1:-1]
-                else:
-                    value=value.split(' #',1)[0].rstrip()
-                values[key]=value
-    except (OSError,UnicodeError,ValueError):
-        raise ModelUnavailable('RAIL_HOSTED_ENV_FILE could not be loaded') from None
-    value=values.get('RAIL_HOSTED_API_KEY',values.get('OPENAI_KEY'))
-    if value is not None:
-        env['RAIL_HOSTED_API_KEY']=value
-    return env
+    """Compatibility entry point; parsing is shared with course composition."""
+    from .composition import load_profile_environment
+    return load_profile_environment('hosted', environ)
 
 
 def profile_from_environment(name, *, settings=None, record=None, environ=None):
@@ -120,7 +99,12 @@ def budget_limits_from_environment(environ=None):
     except (ValueError,TypeError):
         raise ModelUnavailable('Invalid model scope cap') from None
     scope=env.get('RAIL_MODEL_BUDGET_SCOPE','b-xchain')
-    return dict(budget_scope=scope,scope_cap_micro_usd=cap,run_cap_micro_usd=min(cap,100000 if scope in ('b-xchain-live','b-xweb-live') else 20000))
+    try:
+        run_cap=int(env.get('RAIL_MODEL_RUN_CAP_MICRO_USD',min(cap,100000 if scope in ('b-xchain-live','b-xweb-live') else 20000)))
+        if not scope or not 1<=run_cap<=cap: raise ValueError()
+    except (ValueError,TypeError):
+        raise ModelUnavailable('Invalid model run cap or scope') from None
+    return dict(budget_scope=scope,scope_cap_micro_usd=cap,run_cap_micro_usd=run_cap)
 
 
 def rate_card_from_config(path=None):
