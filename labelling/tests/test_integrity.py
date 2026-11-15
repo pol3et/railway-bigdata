@@ -1,15 +1,18 @@
 """Boundary checks: corrupt files and draft/resume data must not erase work."""
 
 import copy
+import base64
 import json
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
 
-from conftest import export_return, reseal
+from labelling.tests.conftest import export_return, export_payload, make_bundle, reseal
 
 
 @pytest.mark.parametrize("mutation", ["assignment", "foreign_item", "label", "revision", "blind", "annotation", "same_revision_changed", "unknown_field", "unsure_without_reason"])
@@ -43,8 +46,8 @@ def test_corrupt_embedded_bundle_is_rejected(page, built, bundle):
     expect(page.get_by_role("button", name="Export JSON", exact=True)).to_be_disabled()
 
 
-def test_blind_nested_reader_metadata_is_removed(page, built, bundle):
-    bundle["items"][0]["payload"]["metadata"] = {"reader_id": "LEAK-reader", "system_name": "LEAK-system", "model_family": "LEAK-family", "proposal": {"label": "LEAK-proposal"}}
+def test_blind_prelabel_metadata_is_removed(page, built, bundle):
+    bundle["items"][0]["prelabel"]["model_family"] = "LEAK-family"
     path = built(reseal(bundle), blind=True)
     assert "LEAK-" not in path.read_text()
 
@@ -71,12 +74,8 @@ def test_import_preserves_unsaved_other_item_drafts(page, built, bundle, tmp_pat
 
 
 def test_page_box_drag_and_invalid_geometry(page, built, bundle, tmp_path):
-    bundle["items"] = [bundle["items"][0]]
-    item = bundle["items"][0]
-    item["kind"] = "parse.page_gold"
-    item["payload"]["image_data"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZkAAAAASUVORK5CYII="
-    item["proposal"] = {"label": "confirmed", "annotation": {"cells": []}}
-    page.goto(built(reseal(bundle), mode="pages").as_uri())
+    bundle = make_bundle("pages", count=1)
+    page.goto(built(bundle, mode="pages").as_uri())
     page.keyboard.press("m")
     page.get_by_role("button", name="Add cell", exact=True).click()
     page.get_by_label("Printed value").fill("0")
@@ -86,8 +85,8 @@ def test_page_box_drag_and_invalid_geometry(page, built, bundle, tmp_path):
     page.mouse.move(rectangle["x"] + rectangle["width"] * 0.7, rectangle["y"] + rectangle["height"] * 0.8)
     page.mouse.up()
     page.keyboard.press("Control+Enter")
-    cell = export_return(page, tmp_path)["sessions"][0]["labels"][0]["annotation"]["cells"][0]
-    assert cell["box"] == pytest.approx([0.1, 0.2, 0.7, 0.8], abs=0.005)
+    cell = export_payload(page, tmp_path)["cells"][0]
+    assert cell["bbox_norm"] == pytest.approx([0.1, 0.2, 0.7, 0.8], abs=0.005)
     page.get_by_role("button", name="Needs change [M]").click()
     page.get_by_label("Left", exact=True).fill("1.2")
     page.keyboard.press("Control+Enter")
@@ -101,10 +100,26 @@ def test_command_builds_disk_pages(tmp_path):
     assert sorted(path.name for path in tmp_path.glob("*.html")) == ["synthetic-answers.html", "synthetic-cases.html", "synthetic-pages.html", "synthetic-pairs.html"]
 
 
+def test_generated_practice_page_has_valid_png(tmp_path):
+    result = subprocess.run([sys.executable, '-m', 'labelling', 'build-pages', '--mode', 'pages', '--out', str(tmp_path)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    html = (tmp_path / 'synthetic-pages.html').read_text()
+    wire = json.loads(html.split('<script id="bundle-data" type="application/json">')[1].split('</script>')[0])
+    for image in wire['images'].values():
+        raw = base64.b64decode(image.split(',')[1])
+        offset = 8
+        while offset < len(raw):
+            size = struct.unpack('>I', raw[offset:offset + 4])[0]
+            chunk = raw[offset + 4:offset + 8 + size]
+            crc = struct.unpack('>I', raw[offset + 8 + size:offset + 12 + size])[0]
+            assert crc == zlib.crc32(chunk)
+            offset += size + 12
+
+
 def test_wrong_hash_never_writes_output(bundle, tmp_path):
     from labelling.build_pages import build_page
 
-    bundle["sha256"] = "0" * 64
+    bundle["bundle_sha256"] = "0" * 64
     target = tmp_path / "bad.html"
     with pytest.raises(ValueError, match="hash"):
         build_page(bundle, target, mode="pairs")
