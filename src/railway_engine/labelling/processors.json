@@ -1,0 +1,28 @@
+[
+  {
+    "processor_key": "label.prelabel@1",
+    "owner_role": "data_owner",
+    "lane": "model",
+    "queue_key": "batch.label.prelabel",
+    "priority_class": "learning",
+    "max_attempts": 2,
+    "retryable_errors": ["handler_error"],
+    "backoff": {"initial_s": 1, "maximum_s": 10, "multiplier": "2", "honor_retry_after": true},
+    "timeout_s": 180,
+    "heartbeat_s": 15,
+    "idempotency_template": "prelabel:{item_id}:{proposer_version}:{model_family}:{role_label}:{prompt_version}:{model_id}:{input_digest}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/label.prelabel.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/label.prelabel.result.schema.json",
+    "cost_class": "model",
+    "model_role_label": "label.prelabel",
+    "concurrency_cap": 1,
+    "network": "egress",
+    "event_fields": ["record_count"],
+    "continuations": [],
+    "handler": "railway_engine.labelling.handlers:prelabel_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/LP/test_prelabel.py::test_job_duplicate_effect",
+      "killed_at_publication": "tests/engine/LP/test_prelabel.py::test_job_killed_at_publication"
+    }
+  }
+]
