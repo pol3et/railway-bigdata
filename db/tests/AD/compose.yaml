@@ -1,0 +1,16 @@
+# Disposable AD acceptance only. P still owns the images and base services.
+services:
+  db:
+    extends:
+      file: ../../../infra/containers/compose.test.yaml
+      service: db
+  admin:
+    extends:
+      file: ../../../compose.yaml
+      service: admin
+    depends_on: !override
+      db: {condition: service_healthy}
+    environment:
+      PGWEB_DATABASE_URL: postgresql://admin_ro@db:5432/${RAIL_AD_TEST_DATABASE:?AD test database is required}?sslmode=disable
+volumes:
+  test_database:
