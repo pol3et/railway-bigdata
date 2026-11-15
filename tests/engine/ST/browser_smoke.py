@@ -107,6 +107,10 @@ async def main():
             (a.output_dir/'lineage.json').write_text(json.dumps(lineage,indent=2)+'\n')
             (a.output_dir/'events.jsonl').write_text(''.join(json.dumps(s)+'\n' for s in snapshots))
             await browser.close()
+            if any(case in cases for case in ('reload','cancel','restart','error-retry')):
+                reset={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':'55457','RAIL_WEB_PORT':'3457',
+                    'RAIL_SCRIPTED_DELAY_MS':'0','RAIL_SCRIPTED_FAULT':''}
+                await asyncio.to_thread(subprocess.run,[sys.executable,str(ROOT/'tests/engine/ST/test_reconfigure.py')],env=reset,check=True)
         assert not console,console
         print(json.dumps({'ok':True,'cases':results,'console_errors':len(console)}))
 
