@@ -11,7 +11,7 @@ from railway_engine.documents.parse.geometry import PageGeometry
 from railway_engine.documents.parse.publication import stable_id
 
 from .numbers import column_has_context, nfc, parse_number, scaled, unit_hint
-from .quality import numeric_quality, verdict_eligible
+from .quality import numeric_quality, verdict_eligible, whole_visible_word
 
 TOTALS = {"summe", "gesamt", "insgesamt", "total", "összesen", "együtt"}
 DERIVED_FLAGS = {
@@ -71,6 +71,8 @@ class TableNormalizer:
                 geometry = PageGeometry(page)
                 words[page.page_number] = []
                 for word in page.extract_words():
+                    if not whole_visible_word(word, geometry):
+                        continue
                     try:
                         box, _ = geometry.box(
                             [word["x0"], word["top"], word["x1"], word["bottom"]],

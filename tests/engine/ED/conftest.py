@@ -1,4 +1,5 @@
 """Small synthetic inputs; never independent human qualification evidence."""
+
 import sys
 from pathlib import Path
 

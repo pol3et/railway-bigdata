@@ -6,7 +6,8 @@ BEGIN
  IF jsonb_typeof(p_rows) IS DISTINCT FROM 'array' OR jsonb_array_length(p_rows)>10000 THEN
   RAISE EXCEPTION 'invalid reader rows' USING ERRCODE='22023';
  END IF;
- PERFORM 1 FROM ops.run WHERE id=p_run AND status='running' AND NOT cancel_requested FOR UPDATE;
+ PERFORM 1 FROM ops.run WHERE id=p_run AND processor_key='doc.compare@1' AND status='running'
+   AND NOT cancel_requested AND lease_expires_at>clock_timestamp() FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'run is not live' USING ERRCODE='23514'; END IF;
  IF NOT EXISTS(SELECT FROM core.reading WHERE id=p_reading AND run_id=p_run AND role='shadow' AND status='published') THEN
   RAISE EXCEPTION 'published shadow reading must belong to run' USING ERRCODE='23514';
