@@ -1,0 +1,28 @@
+[
+  {
+    "processor_key": "doc.embed@1",
+    "owner_role": "doc_writer",
+    "lane": "embed",
+    "queue_key": "embeddings",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": ["handler_error", "lease_expired", "timeout"],
+    "backoff": {"initial_s": 2, "maximum_s": 60, "multiplier": "2", "honor_retry_after": false},
+    "timeout_s": 1200,
+    "heartbeat_s": 10,
+    "idempotency_template": "docemb:{reading_id}:{embedding_model}@{model_revision}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.embed.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.embed.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [],
+    "continuations": [],
+    "handler": "railway_engine.documents.search.jobs:embed_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/F/test_jobs.py::test_job_publication_duplicate",
+      "killed_at_publication": "tests/engine/F/test_jobs.py::test_killed_job_publication_retries"
+    }
+  }
+]
