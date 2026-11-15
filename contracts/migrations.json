@@ -108,6 +108,10 @@
       "owner": "T"
     },
     {
+      "file": "0018h_json_publication.sql",
+      "owner": "T"
+    },
+    {
       "file": "0019_grants.sql",
       "owner": "S"
     },
@@ -121,6 +125,10 @@
     },
     {
       "file": "0019c_acquisition_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019d_json_publication_grants.sql",
       "owner": "S"
     },
     {
