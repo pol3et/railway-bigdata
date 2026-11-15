@@ -71,9 +71,17 @@ class Loop:
             tools=definitions(); seen=set(); claims=[]; selected=None; tool_count=0
             for step in range(20):
                 self.ports.check(6)
-                reply=await self.ports.complete(messages,tools,ctx,step)
+                try:
+                    reply=await self.ports.complete(messages,tools,ctx,step)
+                except TurnFailure:
+                    # Admission or provider completion may have left a reservation.
+                    # Only G's ledger can reconcile it; never label it zero spend.
+                    known=False
+                    raise
                 charge=reply.get("cost",{}).get("settled")
                 known &= charge is not None
+                if charge is None:
+                    raise TurnFailure('USAGE_UNKNOWN','Provider usage is incomplete; the reservation is retained and exploration stops.')
                 cost+=charge or 0
                 call=reply.get("tool_call")
                 if not call or call["name"] not in TOOL_NAMES or not call.get("call_id"):
@@ -141,7 +149,7 @@ class Loop:
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
             logging.getLogger(__name__).debug("Turn stopped", exc_info=True)
             reason=exc.code if isinstance(exc,TurnFailure) else ('CANCELLED' if cancel.is_set() else 'TIMEOUT') if isinstance(exc,TimeoutError) else "CHECK_FAILED"
-            status="cancelled" if reason=="CANCELLED" else "partial" if widgets or reason in ("TIMEOUT","BUDGET_REACHED","NO_PROGRESS") else "failed" if reason in ("MODEL_UNAVAILABLE","TOOL_UNAVAILABLE","CONFIGURATION_MISSING","MODEL_UNQUALIFIED") else "refused"
+            status="cancelled" if reason=="CANCELLED" else "partial" if widgets or reason in ("TIMEOUT","BUDGET_REACHED","NO_PROGRESS") else "failed" if reason in ("MODEL_UNAVAILABLE","TOOL_UNAVAILABLE","CONFIGURATION_MISSING","MODEL_UNQUALIFIED","USAGE_UNKNOWN") else "refused"
             if status in ("partial","refused"):
                 yield event("data-answer",local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if status=="partial" else None,
                     widgets,"Checked work is retained. "+(str(exc) if isinstance(exc,TurnFailure) else "The proposed answer failed the implemented checks.")),"a:"+run_id)

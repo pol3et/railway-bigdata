@@ -55,3 +55,12 @@ def test_public_port_has_terminal_on_configuration_failure(ctx,monkeypatch):
     assert len(events)==1 and events[0]['data']['status']=='failed'
     assert events[0]['data']['finish_reason']=='CONFIGURATION_MISSING'
     validator('schema/stream.schema.json').validate(events[0])
+
+
+def test_unknown_model_usage_stops_without_tools_or_another_call(db,ctx):
+    from .support import exercise
+    events=asyncio.run(exercise(db,ctx,unknown_usage=True))
+    terminal=events[-1]['data']
+    assert terminal['status']=='failed' and terminal['finish_reason']=='USAGE_UNKNOWN'
+    assert terminal['spend_micros'] is None and terminal['budget']=='reserved'
+    assert not any(e['type']=='data-widget' for e in events)

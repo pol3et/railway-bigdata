@@ -13,8 +13,9 @@ from railway_engine.widgets.versions import WidgetVersions
 
 
 class Scripted:
-    def __init__(self, *, missing=False, poison=False):
+    def __init__(self, *, missing=False, poison=False, unknown_usage=False):
         self.missing,self.poison=missing,poison
+        self.unknown_usage=unknown_usage
         self.calls=0
 
     def complete(self,role,messages,tools,output_schema,images,run_ref,priority,**kwargs):
@@ -41,7 +42,7 @@ class Scripted:
             args=dict(status="completed",reason=None,answer_type="comparison",claims=history[2]["metadata"]["railway/claims"],
                 verdicts=[],coverage=[],widget_refs=[dict(widget_id=widget["widget_id"],version=widget["version"])],limitations=[],question=None,next_actions=[])
             if self.poison: args["claims"][0]["text"]="The value is 999999."
-        return dict(tool_call=dict(name=name,arguments=args,call_id="script-"+str(n)),cost={"settled":0})
+        return dict(tool_call=dict(name=name,arguments=args,call_id="script-"+str(n)),cost={"settled":None if self.unknown_usage else 0})
 
 
 class LocalPorts(Ports):
@@ -63,13 +64,14 @@ class LocalPorts(Ports):
         return result,meta
 
 
-async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False):
+async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_usage=False):
     cancel=asyncio.Event()
     if cancelled: cancel.set()
     deadline=time.monotonic()+45
-    model=Scripted(missing=missing,poison=poison)
+    model=Scripted(missing=missing,poison=poison,unknown_usage=unknown_usage)
     ports=LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
     message=dict(conversation_id=ctx["conversation_id"],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"),selection=[],answer_to=None,report_id=None)
     events=[event async for event in Loop(ports).run(ctx["workspace_id"],ctx["conversation_id"],message,context=ctx,cancel=cancel,deadline=deadline)]
     if cancelled: assert model.calls==0
+    if unknown_usage: assert model.calls==1
     return events
