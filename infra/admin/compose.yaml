@@ -1,0 +1,12 @@
+# Merge after the root compose.yaml. P owns the service, pinned image and mount.
+services:
+  admin:
+    command:
+      - --bind=0.0.0.0
+      - --listen=8080
+      - --readonly
+      - --lock-session
+      - --no-ssh
+      - --skip-open
+      - --queries-dir=/queries/queries
+      - --query-timeout=10

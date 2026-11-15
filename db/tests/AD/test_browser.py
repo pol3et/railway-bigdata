@@ -1,13 +1,12 @@
 """Exercise native pgweb, not a replacement admin application or mocked HTTP API."""
-import json
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from psycopg.conninfo import conninfo_to_dict
-from playwright.sync_api import sync_playwright, expect
 import pytest
+from playwright.sync_api import expect, sync_playwright
+from psycopg.conninfo import conninfo_to_dict
 
 ROOT = Path(__file__).resolve().parents[3]
 ORIGIN = 'http://eng-ad.internal'
@@ -22,13 +21,11 @@ def browser_page(database):
                '-f',str(ROOT/'infra/admin/compose.yaml')]
     # P owns the pinned image, base service and /queries mount; AD only adds its query flags.
     assert (ROOT/'infra/admin/compose.yaml').is_file(), 'AD pgweb query wiring is missing'
-    started = False
     try:
         subprocess.run(command+['up','-d','--wait','admin'],env=env,check=True,capture_output=True)
-        started = True
         container=subprocess.check_output(command+['ps','-q','admin'],env=env,text=True).strip()
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+            browser = playwright.chromium.launch(executable_path=os.environ.get('RAIL_TEST_CHROMIUM_EXECUTABLE'))
             page = browser.new_page()
 
             def relay(route):
@@ -60,8 +57,7 @@ def browser_page(database):
             yield page
             browser.close()
     finally:
-        if started:
-            subprocess.run(command+['rm','-s','-f','admin'],env=env,check=True,capture_output=True)
+        subprocess.run(command+['rm','-s','-f','admin'],env=env,check=True,capture_output=True)
 
 
 def test_browser_loads_saved_queries_and_current_results(browser_page, saved_queries, database):
@@ -73,8 +69,10 @@ def test_browser_loads_saved_queries_and_current_results(browser_page, saved_que
     # Load each actual local-query menu item into the native editor and execute it.
     for name in saved_queries:
         page.locator('#load-local-query').click()
-        page.locator(f'a.load-local-query[data-id="{name}"]').click()
-        page.wait_for_function("window.editor && editor.getValue().includes('SELECT')")
+        with page.expect_response(lambda response, query_id=name: urlsplit(response.url).path == '/api/local_queries/'+query_id) as loaded:
+            page.locator(f'a.load-local-query[data-id="{name}"]').click()
+        page.wait_for_function('(query) => window.editor && editor.getValue() === query',
+                               arg=loaded.value.json()['query'])
         with page.expect_response(lambda response: response.url.endswith('/api/query')) as pending:
             page.locator('#run').click()
         result=pending.value.json()
@@ -82,6 +80,15 @@ def test_browser_loads_saved_queries_and_current_results(browser_page, saved_que
         assert result['columns']
         observed[name]=[dict(zip(result['columns'],row)) for row in result['rows']]
         expect(page.locator('#run')).to_be_enabled()
+        if name == '12-storage-totals':
+            expect(page.locator('#results_body tr')).to_have_count(6)
+            expect(page.locator('#results')).to_contain_text('retention_class')
+            expect(page.locator('#results')).to_contain_text('removed')
+            evidence_dir=os.environ.get('RAIL_AD_BROWSER_EVIDENCE_DIR')
+            if evidence_dir:
+                evidence=Path(evidence_dir)
+                evidence.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(evidence/'storage-totals.png'),full_page=True)
     attempts=observed['03-attempts']
     assert sorted(row['status'] for row in attempts)==['cancelled','failed','failed','held','queued','running','succeeded']
     storage=observed['12-storage-totals']
@@ -101,12 +108,13 @@ def test_browser_loads_saved_queries_and_current_results(browser_page, saved_que
     assert 'error' in denied
     assert any(word in denied['error'].lower() for word in ('read-only','readonly','permission denied','not allowed'))
     expect(page.locator('#results')).to_contain_text(denied['error'])
+    print('Browser connection: admin_ro. Write denial: '+denied['error'])
     print('Native pgweb: all queries loaded/executed; 7 attempts, 444 registered bytes, '
           '384 present / 60 removed, liability 2550 micro USD; admin_ro write denied.')
 
 
 def test_query_exports_are_current(saved_queries):
     completed=subprocess.run([str(ROOT/'.venv/bin/python'),str(ROOT/'infra/admin/export_queries.py'),'--check'],
-                             capture_output=True,text=True)
+                             capture_output=True,text=True,check=False)
     assert completed.returncode==0, completed.stdout+completed.stderr
     assert len(list((ROOT/'infra/admin/queries').glob('*.sql')))==len(saved_queries)

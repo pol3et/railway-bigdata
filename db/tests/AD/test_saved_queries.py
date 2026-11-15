@@ -4,7 +4,6 @@ from decimal import Decimal
 import psycopg
 import pytest
 
-
 REQUIRED = {
     '01-flows', '02-jobs', '03-attempts', '04-conversations', '05-messages',
     '06-feedback', '07-cases', '08-spending-daily', '09-spending-totals',

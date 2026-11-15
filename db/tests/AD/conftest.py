@@ -1,13 +1,12 @@
 """Real merged migrations and small, explicitly synthetic admin-browser records."""
-from pathlib import Path
-from uuid import uuid4
 import hashlib
+from pathlib import Path
 
 import psycopg
+import pytest
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-import pytest
 
 from infra.containers.test_support import migrated_test_database
 
