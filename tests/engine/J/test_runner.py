@@ -121,7 +121,8 @@ def test_model_job_held_without_room(harness):
     run = harness.submit(
         "costly", processor_key="model.test@1", cost_estimate_micro_usd=50
     )
-    runner = harness.runner(budget=harness.no_room)
+    harness.exhaust_budget()
+    runner = harness.runner(budget=harness.gateway.room_left)
     assert (
         runner.claim("model-worker", lanes=["model"], queue_keys=["batch.judge"])
         is None
@@ -225,7 +226,7 @@ def test_batch_queue_cannot_take_interactive_slot(harness):
         host_key="model:test",
         priority_class="interactive",
     )
-    runner = harness.runner(budget=harness.room)
+    runner = harness.runner(budget=harness.gateway.room_left)
     assert (
         runner.claim(
             "express", lanes=["model"], queue_keys=["interactive"], min_priority=100
@@ -339,8 +340,10 @@ def test_held_job_can_be_released_after_budget_returns(harness):
         harness.runner().claim("closed", lanes=["model"], queue_keys=["batch.judge"])
         is None
     )
-    assert harness.runner(budget=harness.no_room).release_held() == 0
-    runner = harness.runner(budget=harness.room)
+    harness.exhaust_budget()
+    assert harness.runner(budget=harness.gateway.room_left).release_held() == 0
+    harness.release_budget()
+    runner = harness.runner(budget=harness.gateway.room_left)
     assert runner.release_held() == 1
     claim = runner.claim("open", lanes=["model"], queue_keys=["batch.judge"])
     assert claim.run["id"] == run and claim.run["attempt"] == 1
@@ -447,7 +450,7 @@ def test_single_slot_provider_rejects_batch_but_accepts_interactive(harness):
         host_key="model:single",
         priority_class="interactive",
     )
-    runner = harness.runner(budget=harness.room)
+    runner = harness.runner(budget=harness.gateway.room_left)
     assert runner.claim("batch", lanes=["model"], queue_keys=["batch.judge"]) is None
     assert (
         runner.claim(

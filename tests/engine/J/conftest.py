@@ -5,6 +5,11 @@ from uuid import uuid4
 import psycopg
 import pytest
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg.conninfo import make_conninfo
+from railway_engine.models.gateway import Gateway
+from railway_engine.models.ledger import PostgresLedger
+from railway_engine.models.settings import load_settings, Profile
 from test_runner import jobs_api
 from infra.containers.test_support import migrated_test_database
 
@@ -18,7 +23,7 @@ DSN = os.environ.get(
 def foundation():
     global DSN
     jobs_api()
-    with migrated_test_database({"DA", "DB", "DC", "J"}, DSN) as url:
+    with migrated_test_database({"DA", "DB", "DC", "T", "S", "G", "R", "J"}, DSN) as url:
         DSN = url
         with psycopg.connect(DSN, autocommit=True) as db:
             db.execute("CREATE TABLE j_test_effect(id uuid PRIMARY KEY)")
@@ -37,6 +42,19 @@ class Harness:
                 (ctx.workspace_id, "j_" + ctx.workspace_id.hex),
             )
         self.processor("test.work@1")
+        settings = load_settings()
+        self.execute("""INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,
+            request_id,params,result) VALUES (%s,'set_policy','model_policy','gateway',%s,%s,'{}')""",
+            (self.context.workspace_id, uuid4(), Jsonb(settings.data)))
+        # The real gateway/ledger use S's job_runner admission grant. No provider call.
+        self.gateway = Gateway(PostgresLedger(make_conninfo(DSN, options='-c role=job_runner')),
+            None, settings, Profile('hosted','synthetic','synthetic',None),
+            workspace_id=self.context.workspace_id, source_id=None)
+        self.rate = self.scalar("""INSERT INTO ops.rate_card(provider_profile,model_id,version,
+            input_micro_usd_per_million,cached_micro_usd_per_million,cache_write_micro_usd_per_million,
+            output_micro_usd_per_million,source_note,valid_from)
+            VALUES ('hosted','synthetic','J-test',1,1,1,1,'SYNTHETIC J budget fixture',now()) RETURNING id""")
+
 
     def execute(self, sql, params=()):
         with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as db:
@@ -132,13 +150,17 @@ class Harness:
             (host, max(1, burst), max_concurrent, burst),
         )
 
-    @staticmethod
-    def no_room(role):
-        return {"money_left": 0, "calls_left_today": 0, "state": "off"}
+    def exhaust_budget(self):
+        self.execute("""INSERT INTO ops.spend_entry(workspace_id,kind,allowance,role_label,
+            amount_micro_usd,rate_card_id) VALUES (%s,'reservation','pipeline','judge',5000000,%s)""",
+            (self.context.workspace_id, self.rate))
+        assert self.gateway.room_left('judge')['state'] == 'off'
 
-    @staticmethod
-    def room(role):
-        return {"money_left": 1000000, "calls_left_today": 100, "state": "normal"}
+    def release_budget(self):
+        self.execute("""INSERT INTO ops.spend_entry(workspace_id,kind,allowance,role_label,
+            amount_micro_usd,rate_card_id) VALUES (%s,'release','pipeline','judge',-5000000,%s)""",
+            (self.context.workspace_id, self.rate))
+        assert self.gateway.room_left('judge')['money_left'] == 5000000
 
 
 @pytest.fixture
@@ -149,7 +171,7 @@ def harness(foundation):
     with psycopg.connect(DSN, autocommit=True) as db:
         db.execute("SET session_replication_role=replica")
         db.execute(
-            "TRUNCATE ops.run_event,ops.admin_action,ops.run,ops.job,ops.processor,ops.host_budget,app.workspace,j_test_effect CASCADE"
+            "TRUNCATE ops.rate_card,ops.run_event,ops.admin_action,ops.run,ops.job,ops.processor,ops.host_budget,app.workspace,j_test_effect CASCADE"
         )
         db.execute("SET session_replication_role=origin")
         if backend == "pgqueuer":

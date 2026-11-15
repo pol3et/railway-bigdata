@@ -14,7 +14,7 @@ Construct `Jobs(dsn, backend='thin-ledger'|'pgqueuer', budget=gateway.room_left)
 - `retry(run_id, *, context)` is audited and idempotent by scoped request ID. An explicit retry can add one attempt beyond the automatic cap. Failed flow retries recreate failed units without repeating successful units. `cancel(root_run_id, *, context)` cancels queued/held descendants and requests cancellation of running handlers.
 - `claim(worker, lanes=[...], queue_keys=[...], min_priority=0)`, `heartbeat`, `complete`, `fail`, `reap` and `release_held` are worker operations. Claims honor processor/host capacity, a shared token bucket, due times and separate role queues. One local doc/embed operation runs at once. Express workers use priority 100 and explicit interactive queues. Batch model work reserves one host slot for interactive work; a single-slot provider admits no batch model work.
 
-G's `room_left(role)` supplies integer micro-dollar `money_left`, `calls_left_today`, and `state`. Missing integration fails closed and holds model work. This read is an admission hint: G must still reserve atomically before a provider call. Jobs makes no model calls, maintains no spend/cache ledger, and cannot replace G's budget-race tests. The standalone CLI intentionally holds model jobs until the platform supplies that port when constructing workers. Real G and S integration are acceptance dependencies, not demonstrated by the J-only suite.
+G's `room_left(role)` supplies integer micro-dollar `money_left`, `calls_left_today`, and `state`. Missing integration fails closed and holds model work. This read is an admission hint: G must still reserve atomically before a provider call. Jobs makes no model calls, maintains no spend/cache ledger, and cannot replace G's budget-race tests. The standalone CLI intentionally holds model jobs until the platform supplies that port when constructing workers. The integration suite exercises G's real hosted-budget port under S's job_runner grant on both transports.
 
 ## Handler publication
 
@@ -56,4 +56,4 @@ manifest order. `RAIL_TEST_DATABASE_URL` selects the disposable test server;
 a unique database is created and dropped per session. `./scripts/check J`
 also runs `db/tests/J/reference.sql` through its pytest harness. Set
 `RAIL_JOB_BACKEND=thin-ledger` and `pgqueuer` for the two acceptance passes.
-G's test-only budget callbacks remain until real gateway integration.
+Budget acceptance uses G's Gateway.room_left and PostgresLedger with synthetic reservation/release entries; no provider calls occur.
