@@ -1,0 +1,33 @@
+[
+  {
+    "processor_key": "doc.compare@1",
+    "owner_role": "doc_writer",
+    "lane": "doc",
+    "queue_key": "document-quality",
+    "priority_class": "scheduled",
+    "max_attempts": 1,
+    "retryable_errors": [],
+    "backoff": {
+      "initial_s": 2,
+      "maximum_s": 60,
+      "multiplier": "2",
+      "honor_retry_after": false
+    },
+    "timeout_s": 1200,
+    "heartbeat_s": 10,
+    "idempotency_template": "quality:{gold_set_digest}:{left_reader_revision}:{right_reader_revision}",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.compare.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.compare.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [],
+    "continuations": [],
+    "handler": "railway_engine.evaluation.documents.jobs:compare_job",
+    "test_ref": {
+      "duplicate_effect": "db/tests/ED/test_permissions.py::test_each_reader_cell_kept_separately_and_duplicate_noop",
+      "killed_at_publication": "db/tests/ED/test_permissions.py::test_cancel_timeout_save_roll_back_rows_and_result"
+    }
+  }
+]
