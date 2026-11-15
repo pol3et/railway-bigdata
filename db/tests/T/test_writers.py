@@ -61,7 +61,7 @@ def test_document_writer_publishes_representations_and_claims_atomically(f,db):
     r = f.reading(e)
     rows = document_rows(e,ev,sha)
     rows['table_cells'][0]['missing_reason'] = 'not_observed'
-    with pytest.raises(psycopg.Error), db.transaction():
+    with pytest.raises(psycopg.errors.CheckViolation,match='table_cell_value_xor_reason'), db.transaction():
         f.publish(r,**rows)
     assert f.scalar('SELECT count(*) FROM doc.document') == 0
     del rows['table_cells'][0]['missing_reason']
@@ -82,7 +82,9 @@ def test_writer_rejects_invalid_inputs(f,db,change):
     elif change=='bad_period_frequency': obs['period_key'] = '2023-Q1'
     else: obs['evidence_id'] = str(f.capture('2026-03-01')[1])
     r = f.reading(e)
-    with pytest.raises(psycopg.Error), db.transaction():
+    message={'unknown':'unknown fields','clock':'unknown fields','binary_number':'decimal string',
+             'bad_period_frequency':'Period must match','foreign_evidence':'Evidence does not belong'}[change]
+    with pytest.raises(psycopg.Error,match=message), db.transaction():
         f.publish(r,**payload)
     assert f.scalar('SELECT status FROM core.reading WHERE id=%s',(r,)) == 'running'
 
@@ -118,7 +120,7 @@ def test_claim_cannot_forge_quote_verification(f,db):
     e, ev, sha = f.edition()
     rows = document_rows(e,ev,sha)
     rows['records'][0]['data']['quote_exact'] = 'Synthetic cost 999.'
-    with pytest.raises(psycopg.Error), db.transaction():
+    with pytest.raises(psycopg.Error,match='Verified quote'), db.transaction():
         f.publish(f.reading(e),**rows)
 
 
@@ -143,13 +145,13 @@ def test_document_cannot_rebind_an_unrelated_artifact(f,db):
     e, ev, sha = f.edition()
     rows = document_rows(e,ev,sha)
     rows['documents'][0]['artifact_sha'] = f.capture()[2]
-    with pytest.raises(psycopg.Error), db.transaction():
+    with pytest.raises(psycopg.Error,match='Document bytes'), db.transaction():
         f.publish(f.reading(e),**rows)
 
 
 def test_explicit_complete_scope_rejects_outside_cells(f,db):
     e,ev,_ = f.edition(complete='complete_scoped',scope={'series_ids':[str(f.series)],'period_keys':['2022']})
-    with pytest.raises(psycopg.Error), db.transaction():
+    with pytest.raises(psycopg.Error,match='outside.*scope'), db.transaction():
         f.publish(f.reading(e),observations=[f.obs(ev,period='2023')])
 
 

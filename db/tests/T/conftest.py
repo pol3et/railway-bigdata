@@ -89,3 +89,14 @@ class Factory:
 @pytest.fixture
 def f(db):
     return Factory(db)
+
+@pytest.fixture
+def committed_database(database):
+    """Separate database for tests that must commit or terminate a connection."""
+    name='t_committed_'+uuid4().hex
+    with psycopg.connect(**dict(database,dbname='postgres')) as admin:
+        admin.execute(sql.SQL('CREATE DATABASE {} TEMPLATE {}').format(sql.Identifier(name),sql.Identifier(database['dbname'])))
+        try:
+            yield dict(database,dbname=name)
+        finally:
+            admin.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))

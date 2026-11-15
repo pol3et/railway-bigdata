@@ -53,10 +53,11 @@ def test_complete_scope_withdraws(f):
     assert len(f.at('2026-01-15')) == 2
 
 
-def test_partial_scope_withdraws_nothing(f):
+@pytest.mark.parametrize('completeness',['partial','unknown'])
+def test_partial_scope_withdraws_nothing(f,completeness):
     e, ev, _ = f.edition()
     f.publish(f.reading(e), observations=[f.obs(ev)])
-    e2, _, _ = f.edition('2026-02-01',scope={'series_ids':[str(f.series)],'period_keys':['2023']})
+    e2, _, _ = f.edition('2026-02-01',complete=completeness,scope={'series_ids':[str(f.series)],'period_keys':['2023']})
     f.publish(f.reading(e2))
     assert f.at()[0][1] == 100
     assert f.scalar("SELECT count(*) FROM stats.edition_observation WHERE state='absent'") == 0
@@ -65,7 +66,7 @@ def test_partial_scope_withdraws_nothing(f):
 def test_failed_publish_is_atomic(f, db):
     e, ev, _ = f.edition()
     r = f.reading(e)
-    with pytest.raises(psycopg.Error), db.transaction():
+    with pytest.raises(psycopg.errors.CheckViolation,match='observation_value_xor_reason'), db.transaction():
         f.publish(r, observations=[f.obs(ev),f.obs(ev,'2','2022',missing_reason='not_observed')])
     assert f.scalar('SELECT status FROM core.reading WHERE id=%s',(r,)) == 'running'
     assert f.scalar('SELECT count(*) FROM core.record') == 0
