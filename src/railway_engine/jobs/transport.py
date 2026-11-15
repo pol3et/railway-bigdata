@@ -73,3 +73,11 @@ def defer(connection, job, seconds=0.1):
 def heartbeat(connection, job):
     if job is not None:
         asyncio.run(queries(connection).update_heartbeat([job.id]))
+
+
+def discard_run(connection,run_id):
+    """A dead domain attempt must not leave a picked library delivery behind."""
+    from pgqueuer.domain.models import Job
+    row=connection.execute('SELECT * FROM job_queue.pgqueuer WHERE dedupe_key=%s FOR UPDATE',(str(run_id),)).fetchone()
+    if row is not None:
+        ack(connection,Job.model_validate(row))

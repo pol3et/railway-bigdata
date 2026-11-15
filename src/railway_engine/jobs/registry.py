@@ -56,3 +56,21 @@ def load_manifests(jobs, paths):
             jobs.register(manifest)
             count += 1
     return count
+
+
+def run_conformance(manifests, *, root):
+    """Run each owner's duplicate/kill references, without a shell or path escape."""
+    import subprocess
+    import sys
+    root=Path(root).resolve()
+    refs=[]
+    for manifest in manifests:
+        for value in manifest['test_ref'].values():
+            path,selector=value.split('::',1)
+            resolved=(root/path).resolve()
+            if not resolved.is_relative_to(root) or not resolved.is_file() or selector.startswith('-'):
+                raise ValueError('conformance reference must resolve inside the repository')
+            refs.append(str(resolved)+'::'+selector)
+    if not refs:
+        raise ValueError('no conformance tests')
+    return subprocess.run([sys.executable,'-m','pytest','-q',*dict.fromkeys(refs)],cwd=root,text=True,capture_output=True)

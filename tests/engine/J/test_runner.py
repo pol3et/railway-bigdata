@@ -198,3 +198,170 @@ def test_retry_is_audited_and_idempotent(harness):
     assert a == b and a != old
     assert harness.row(a)['attempt'] == 2
     assert harness.scalar("SELECT count(*) FROM ops.admin_action WHERE action='retry_run'") == 1
+
+
+def test_launch_preserves_context_and_request_id(harness):
+    runner = harness.runner()
+    runner.register_job('documents','synthetic','test.work@1',{'key':'flow'})
+    root = runner.launch('documents', job_key='synthetic', params={}, trigger='manual', requested_by='system', context=harness.context)
+    assert runner.launch('documents', job_key='synthetic', params={}, trigger='manual', requested_by='system', context=harness.context) == root
+    claim = runner.claim('worker',lanes=['cpu'],queue_keys=['cpu'])
+    assert claim.run['root_run_id'] == root
+    assert claim.run['parent_run_id'] == root
+    assert claim.run['workspace_id'] == harness.context.workspace_id
+    runner.complete(claim, {'value':4})
+    assert runner.wait(root,0,context=harness.context)['status'] == 'succeeded'
+    assert harness.scalar('SELECT count(*) FROM ops.run') == 2
+
+
+def test_continuation_is_atomic_and_inherits_attribution(harness):
+    harness.processor('test.parent@1', continuations=['test.work@1'])
+    run = harness.submit('parent',processor_key='test.parent@1')
+    runner = harness.runner()
+    claim = runner.claim('worker',lanes=['cpu'],queue_keys=['cpu'])
+    with pytest.raises(ValueError):
+        runner.complete(claim, {'value':1}, continuations=[{'processor_key':'bad@1','payload':{'key':'child'}}])
+    assert harness.row(run)['status'] == 'running'
+    runner.complete(claim, {'value':1}, continuations=[{'processor_key':'test.work@1','payload':{'key':'child'}}])
+    child = runner.claim('worker',lanes=['cpu'],queue_keys=['cpu'])
+    assert child.run['parent_run_id'] == run and child.run['workspace_id'] == harness.context.workspace_id
+
+
+def test_held_job_can_be_released_after_budget_returns(harness):
+    harness.processor('model.test@1',lane='model',queue_key='batch.judge',cost_class='model',model_role_label='judge')
+    run = harness.submit('hold',processor_key='model.test@1',cost_estimate_micro_usd=100)
+    assert harness.runner().claim('closed',lanes=['model'],queue_keys=['batch.judge']) is None
+    assert harness.runner(budget=harness.no_room).release_held() == 0
+    runner = harness.runner(budget=harness.room)
+    assert runner.release_held() == 1
+    claim = runner.claim('open',lanes=['model'],queue_keys=['batch.judge'])
+    assert claim.run['id']==run and claim.run['attempt']==1
+
+
+def test_express_worker_executes_handler_and_stops(harness):
+    from railway_engine.jobs.worker import Worker
+    harness.submit('worker')
+    runner = harness.runner()
+    assert Worker(runner,lanes=['cpu'],queue_keys=['cpu'],min_priority=100).run_once() is False
+    assert Worker(runner,lanes=['cpu'],queue_keys=['cpu']).run_once() is True
+    assert harness.scalar("SELECT count(*) FROM ops.run WHERE status='succeeded'") == 1
+
+
+def test_handler_timeout_terminates_process_without_publication(harness):
+    from railway_engine.jobs.worker import Worker
+    harness.processor('test.slow@1',handler='test_handlers:slow',timeout_s=2,heartbeat_s=1)
+    run = harness.submit('slow',processor_key='test.slow@1')
+    runner = harness.runner()
+    assert Worker(runner,lanes=['cpu'],queue_keys=['cpu']).run_once()
+    assert harness.row(run)['status'] == 'failed'
+    assert harness.row(run)['error_code'] == 'timeout'
+    assert harness.scalar('SELECT count(*) FROM j_test_effect') == 0
+
+
+def test_blocked_host_does_not_starve_another(harness):
+    harness.host('blocked.test',burst=0,max_concurrent=1)
+    harness.host('available.test',burst=2,max_concurrent=1)
+    harness.submit('first',host_key='blocked.test')
+    ready = harness.submit('second',host_key='available.test')
+    runner = harness.runner()
+    claims = [runner.claim('worker',lanes=['cpu'],queue_keys=['cpu']) for _ in range(3)]
+    assert [c.run['id'] for c in claims if c] == [ready]
+
+
+def test_cross_workspace_parent_is_refused(harness):
+    root = harness.submit('root')
+    with pytest.raises(jobs_api().ScopeError):
+        harness.runner().submit('test.work@1',{'key':'foreign'},'scheduled',parent_run_id=root,context=harness.other_context)
+
+
+def test_event_notifications_are_durable_and_metadata_only(harness):
+    import psycopg
+    from conftest import DSN
+    with psycopg.connect(DSN,autocommit=True) as listener:
+        listener.execute('LISTEN ops_run_event')
+        harness.submit('notify')
+        notices = list(listener.notifies(timeout=1,stop_after=1))
+    assert len(notices)==1
+    event = harness.runner().events(harness.context)[0]
+    assert str(event['seq'])==notices[0].payload
+    assert event['data']=={'processor_key':'test.work@1','priority_class':'scheduled'}
+
+
+def test_parser_exhausts_one_retry(harness):
+    old = harness.submit('bad')
+    runner = harness.runner()
+    claim = runner.claim('one',lanes=['cpu'],queue_keys=['cpu'])
+    new = runner.fail(claim,'parse_error',retry_after=0)
+    claim2 = runner.claim('two',lanes=['cpu'],queue_keys=['cpu'])
+    assert runner.fail(claim2,'parse_error') is None
+    assert harness.row(new)['final'] is True
+    assert runner.wait(old,0,context=harness.context)['status']=='failed'
+
+
+def test_single_slot_provider_rejects_batch_but_accepts_interactive(harness):
+    harness.host('model:single',burst=10,max_concurrent=1)
+    harness.processor('model.batch@1',lane='model',queue_key='batch.judge',cost_class='model',model_role_label='judge')
+    harness.processor('model.user@1',lane='model',queue_key='interactive',cost_class='model',model_role_label='analyst')
+    harness.submit('batch',processor_key='model.batch@1',host_key='model:single')
+    user = harness.submit('user',processor_key='model.user@1',host_key='model:single',priority_class='interactive')
+    runner = harness.runner(budget=harness.room)
+    assert runner.claim('batch',lanes=['model'],queue_keys=['batch.judge']) is None
+    assert runner.claim('user',lanes=['model'],queue_keys=['interactive'],min_priority=100).run['id']==user
+
+
+def test_fallback_reaper_removes_abandoned_transport_delivery(harness):
+    if harness.backend != 'pgqueuer':
+        return
+    old=harness.submit('abandoned')
+    runner=harness.runner()
+    runner.claim('dead',lanes=['cpu'],queue_keys=['cpu'])
+    harness.expire(old)
+    runner.reap()
+    assert harness.scalar('SELECT count(*) FROM job_queue.pgqueuer')==1
+
+
+def test_fallback_switch_recovers_existing_ledger_jobs(harness):
+    if harness.backend != 'pgqueuer':
+        return
+    thin=jobs_api().Jobs(harness.runner().dsn,backend='thin-ledger')
+    run=thin.submit('test.work@1',{'key':'switch'},'scheduled',context=harness.context)['run_id']
+    runner=harness.runner()
+    runner.install_transport()
+    assert runner.claim('fallback',lanes=['cpu'],queue_keys=['cpu']).run['id']==run
+
+
+def test_two_concurrent_flow_children_settle_root(harness):
+    runner=harness.runner()
+    runner.register_job('documents','first','test.work@1',{'key':'first'})
+    runner.register_job('documents','second','test.work@1',{'key':'second'})
+    root=runner.launch('documents',context=harness.context)
+    claims=[runner.claim(str(i),lanes=['cpu'],queue_keys=['cpu']) for i in range(2)]
+    barrier=threading.Barrier(2)
+    def finish(claim):
+        barrier.wait()
+        runner.complete(claim,{'value':1})
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(finish,claims))
+    assert runner.wait(root,0,context=harness.context)['status']=='succeeded'
+
+
+def test_repeated_flow_launch_does_not_leave_an_empty_running_root(harness):
+    runner=harness.runner()
+    runner.register_job('documents','one','test.work@1',{'key':'repeat'})
+    root1=runner.launch('documents',context=harness.context)
+    runner.complete(runner.claim('one',lanes=['cpu'],queue_keys=['cpu']),{'value':1})
+    context=jobs_api().JobContext(harness.context.workspace_id,uuid4())
+    root2=runner.launch('documents',context=context)
+    assert root1==root2
+    assert runner.wait(root2,0,context=context)['status']=='succeeded'
+
+
+def test_duplicate_active_flow_waits_for_shared_work(harness):
+    runner=harness.runner()
+    runner.register_job('documents','one','test.work@1',{'key':'shared'})
+    root1=runner.launch('documents',context=harness.context)
+    context=jobs_api().JobContext(harness.context.workspace_id,uuid4())
+    root2=runner.launch('documents',context=context)
+    assert runner.wait(root2,0,context=context)['status']=='running'
+    runner.complete(runner.claim('one',lanes=['cpu'],queue_keys=['cpu']),{'value':1})
+    assert runner.wait(root2,0,context=context)['status']=='succeeded'

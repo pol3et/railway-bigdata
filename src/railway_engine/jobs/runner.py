@@ -83,6 +83,8 @@ class Jobs:
             with self.connection() as db, db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(hashtextextended('job-transport-install',0))")
                 transport.install(db)
+                for run in db.execute("SELECT * FROM ops.run WHERE status='queued' AND processor_key IS NOT NULL").fetchall():
+                    transport.enqueue(db,run)
 
     def register(self, manifest):
         validate_manifest(manifest)
@@ -202,7 +204,7 @@ class Jobs:
                 busy = db.execute("SELECT count(*) AS n FROM ops.run WHERE status='running' AND processor_key=%s",(run['processor_key'],)).fetchone()['n']
                 cap = processor['concurrency_cap']
             if cap is not None and busy >= cap:
-                transport.defer(db,job)
+                self._defer(db,run,job)
                 return None
             if processor['cost_class'] == 'model':
                 room = self.budget(processor['model_role_label']) if self.budget else None
@@ -227,13 +229,20 @@ class Jobs:
                 else:
                     capacity_available = True
                 if tokens < 1 or host['running'] >= capacity or not capacity_available:
-                    transport.defer(db,job)
+                    self._defer(db,run,job)
                     return None
                 db.execute('UPDATE ops.host_budget SET tokens=%s,refilled_at=clock_timestamp(),running=running+1 WHERE host_key=%s',(tokens-1,run['host_key']))
             run = db.execute("UPDATE ops.run SET status='running',lease_owner=%s,lease_expires_at=clock_timestamp()+make_interval(secs=>%s),heartbeat_at=clock_timestamp(),started_at=clock_timestamp() WHERE id=%s RETURNING *",
                 (worker,min(300,processor['timeout_s']),run['id'])).fetchone()
             self._event(db,run,'started',{'attempt':run['attempt']})
             return Claim(run,processor,worker,job)
+
+    @staticmethod
+    def _defer(db,run,job):
+        # Yield the front of the queue to other hosts/processors without
+        # consuming a domain attempt. Both transports use the same due time.
+        db.execute("UPDATE ops.run SET run_after=clock_timestamp()+interval '0.1 seconds' WHERE id=%s",(run['id'],))
+        transport.defer(db,job)
 
     def _hold(self,db,run,reason,job):
         db.execute("UPDATE ops.run SET status='held',hold_reason=%s WHERE id=%s",(reason,run['id']))
@@ -293,13 +302,17 @@ class Jobs:
                 self.submit(item['processor_key'],item['payload'],item.get('priority_class',next(k for k,v in PRIORITIES.items() if v==row['priority'])),
                             row['id'],context=ctx,connection=db,host_key=item.get('host_key'),cost_estimate_micro_usd=item.get('cost_estimate_micro_usd',0))
         self._event(db,row,'succeeded',{k:result[k] for k in claim.processor['event_fields'] if k in result})
+        self._settle_flow(db,row['root_run_id'])
 
     def _finish(self,db,row,status,job=None,*,result=None,error_code=None,final=True):
         db.execute('UPDATE ops.run SET status=%s,result=%s,error_code=%s,final=%s,finished_at=clock_timestamp(),lease_owner=NULL,lease_expires_at=NULL WHERE id=%s',
                    (status,Jsonb(result) if result is not None else None,error_code,final,row['id']))
         if row['status'] == 'running' and row['host_key']:
             db.execute('UPDATE ops.host_budget SET running=GREATEST(0,running-1) WHERE host_key=%s',(row['host_key'],))
-        transport.ack(db,job)
+        if self.backend == 'pgqueuer' and job is None:
+            transport.discard_run(db,row['id'])
+        else:
+            transport.ack(db,job)
 
     def progress(self,claim,*,stage,done=None,total=None,unit=None):
         if stage not in {'fetching','stored','parsing','ready'}:
@@ -332,6 +345,7 @@ class Jobs:
         self._event(db,row,'cancelled' if row['cancel_requested'] else 'failed',{'by':'request'} if row['cancel_requested'] else {'error_code':error_code,'final':not retrying})
         if retry:
             self._event(db,retry,'retry_scheduled',{'attempt':retry['attempt'],'after_s':max(0,(retry['run_after']-datetime.now(timezone.utc)).total_seconds()),'error_code':error_code})
+        self._settle_flow(db,row['root_run_id'])
         return retry['id'] if retry else None
 
     def fail(self,claim,error_code,*,retry_after=None):
@@ -345,7 +359,9 @@ class Jobs:
         with self.connection() as db, db.transaction():
             rows = db.execute("SELECT * FROM ops.run WHERE status='running' AND lease_expires_at < clock_timestamp() ORDER BY id FOR UPDATE SKIP LOCKED").fetchall()
             for row in rows:
-                self._fail(db,row,self._processor(db,row['processor_key']),'lease_expired')
+                processor = self._processor(db,row['processor_key'])
+                expired_timeout = row['started_at'] + timedelta(seconds=processor['timeout_s']) <= datetime.now(timezone.utc)
+                self._fail(db,row,processor,'timeout' if expired_timeout else 'lease_expired')
             return len(rows)
 
     def events(self,context,after_seq=0,*,root_run_id=None,limit=1000):
@@ -410,9 +426,93 @@ class Jobs:
             for row in rows:
                 if row['status'] in ('queued','held'):
                     db.execute("UPDATE ops.run SET status='cancelled',cancel_requested=true,final=true,finished_at=clock_timestamp() WHERE id=%s",(row['id'],))
+                    if self.backend == 'pgqueuer':
+                        transport.discard_run(db,row['id'])
                     changed.append(row)
                 elif row['status']=='running':
                     db.execute('UPDATE ops.run SET cancel_requested=true WHERE id=%s',(row['id'],))
             for row in changed:
                 self._event(db,row,'cancelled',{'by':'request'})
             self._audit(db,context,'cancel_run',root_run_id,{})
+            self._settle_flow(db,root_run_id)
+
+    def register_job(self,flow_key,job_key,processor_key,params):
+        with self.connection() as db, db.transaction():
+            self._processor(db,processor_key)
+            flow = db.execute('SELECT id FROM ops.flow WHERE flow_key=%s AND enabled',(flow_key,)).fetchone()
+            if not flow:
+                raise ValueError('unknown or disabled flow')
+            self._lock(db,'job:'+flow_key+':'+job_key)
+            existing = db.execute('SELECT * FROM ops.job WHERE flow_id=%s AND job_key=%s',(flow['id'],job_key)).fetchone()
+            if existing:
+                if existing['processor_key']!=processor_key or existing['params']!=params:
+                    raise ValueError('job definition is immutable')
+                return existing['id']
+            return db.execute('INSERT INTO ops.job(flow_id,job_key,processor_key,params) VALUES (%s,%s,%s,%s) RETURNING id',
+                (flow['id'],job_key,processor_key,Jsonb(params))).fetchone()['id']
+
+    def launch(self,flow_key,job_key=None,params=None,trigger='manual',requested_by='system',conversation_id=None,turn_id=None,*,context):
+        if conversation_id not in (None,context.conversation_id) or turn_id not in (None,context.turn_id):
+            raise ScopeError('launch attribution must match context')
+        with self.connection() as db, db.transaction():
+            identity = dict(flow_key=flow_key,job_key=job_key,params=params or {})
+            key = 'launch:'+hashlib.sha256(json.dumps([str(context.workspace_id),str(context.conversation_id),identity],sort_keys=True).encode()).hexdigest()
+            self._lock(db,key)
+            previous = db.execute("SELECT payload FROM ops.run WHERE workspace_id=%s AND checkpoint->>'request_id'=%s",(context.workspace_id,str(context.request_id))).fetchone()
+            if previous and previous['payload']!=identity:
+                raise ValueError('request id reused for a different launch')
+            existing = db.execute('SELECT id,payload FROM ops.run WHERE idempotency_key=%s AND status=ANY(%s)',(key,list(ACTIVE))).fetchone()
+            if existing:
+                if existing['payload']!=identity:
+                    raise ValueError('request id reused for a different launch')
+                return existing['id']
+            jobs = db.execute('SELECT j.*,p.priority_class FROM ops.job j JOIN ops.flow f ON f.id=j.flow_id JOIN ops.processor p ON p.processor_key=j.processor_key WHERE f.flow_key=%s AND f.enabled AND j.enabled AND (%s::text IS NULL OR j.job_key=%s) ORDER BY j.job_key',
+                              (flow_key,job_key,job_key)).fetchall()
+            if not jobs:
+                raise ValueError('flow has no enabled jobs')
+            root_id = uuid4()
+            root = self._insert(db,dict(id=root_id,job_id=jobs[0]['id'],processor_key=None,root_run_id=root_id,parent_run_id=None,
+                retry_of_run_id=None,attempt=1,final=False,workspace_id=context.workspace_id,trigger=trigger,
+                requested_by_kind=requested_by,requested_by_user_id=context.user_id,conversation_id=context.conversation_id,
+                agent_run_id=context.agent_run_id,turn_id=context.turn_id,lane='cpu',queue_key='flow',priority=PRIORITIES[jobs[0]['priority_class']],
+                idempotency_key=key,payload=identity,checkpoint={'request_id':str(context.request_id)},status='running',max_attempts=1,cost_estimate_micro_usd=0,started_at=datetime.now(timezone.utc)))
+            for job in jobs:
+                self.submit(job['processor_key'],job['params'] | (params or {}),job['priority_class'],root_id,
+                    context=context,connection=db,job_id=job['id'],trigger=trigger,requested_by=requested_by)
+            self._event(db,root,'started',{'attempt':1})
+            self._settle_flow(db,root_id)
+            return root_id
+
+    def _settle_flow(self,db,root_id):
+        root = db.execute('SELECT * FROM ops.run WHERE id=%s AND processor_key IS NULL',(root_id,)).fetchone()
+        if not root or root['status'] in TERMINAL:
+            return
+        rows = db.execute('SELECT status,final FROM ops.run WHERE root_run_id=%s AND id<>%s',(root_id,root_id)).fetchall()
+        if any(r['status'] in ('queued','held','running') for r in rows):
+            return
+        status = 'cancelled' if root['cancel_requested'] else 'failed' if any(r['status']=='failed' and r['final'] for r in rows) else 'succeeded'
+        changed = db.execute("UPDATE ops.run SET status=%s,final=true,finished_at=clock_timestamp(),result='{}' WHERE id=%s AND status='running' RETURNING *",(status,root_id)).fetchone()
+        if changed:
+            self._event(db,root,status,{} if status=='succeeded' else {'by':'request'} if status=='cancelled' else {'error_code':'child_failed','final':True})
+
+    def release_held(self):
+        count=0
+        with self.connection() as db, db.transaction():
+            rows=db.execute("SELECT * FROM ops.run WHERE status='held' AND NOT cancel_requested ORDER BY id FOR UPDATE SKIP LOCKED").fetchall()
+            for row in rows:
+                processor=self._processor(db,row['processor_key'])
+                if row['hold_reason']=='budget':
+                    room=self.budget(processor['model_role_label']) if self.budget else None
+                    ready=bool(room and room['state']!='off' and room['calls_left_today']>0 and room['money_left']>=row['cost_estimate_micro_usd'])
+                elif row['hold_reason'] in ('host_paused','circuit_open'):
+                    host=db.execute('SELECT paused_until FROM ops.host_budget WHERE host_key=%s',(row['host_key'],)).fetchone()
+                    ready=bool(host and (host['paused_until'] is None or host['paused_until']<=datetime.now(timezone.utc)))
+                else:
+                    ready=False  # Approval never resumes implicitly.
+                if ready:
+                    db.execute("UPDATE ops.run SET status='queued',hold_reason=NULL,run_after=clock_timestamp() WHERE id=%s",(row['id'],))
+                    row['run_after']=datetime.now(timezone.utc)
+                    self._enqueue(db,row)
+                    self._event(db,row,'queued',{'processor_key':row['processor_key'],'priority_class':next(k for k,v in PRIORITIES.items() if v==row['priority'])})
+                    count+=1
+        return count
