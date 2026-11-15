@@ -48,10 +48,13 @@ def test_null_and_year_provenance_fail_closed():
     assert not quality.numeric_quality(cell, "accepted", "original_bytes")[
         "verified_numeric"
     ]
-    cell["year_provenance"] = "human"
-    assert quality.numeric_quality(cell, "accepted", "original_bytes")[
-        "verified_numeric"
-    ]
+    for provenance in ("human", "source_policy", "reader"):
+        cell["year_provenance"] = provenance
+        result = quality.numeric_quality(cell, "accepted", "original_bytes")
+        assert not result["verified_numeric"]
+        assert not result["verdict_eligible"]
+        assert result["effective_strength"] == "text_layer_unchecked"
+        assert result["critical_flags"] == ["year_not_applicable"]
 
 
 @pytest.mark.parametrize("language", ["de", "hu", "en"])

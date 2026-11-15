@@ -30,6 +30,7 @@ def test_python_sql_policy_parity(database):
             ["unit_unknown"],
             ["header_unresolved"],
             ["year_unresolved"],
+            ["year_not_applicable"],
             ["future"],
             [None],
             None,
@@ -43,7 +44,8 @@ def test_python_sql_policy_parity(database):
                 ):
                     py = numeric_quality(
                         dict(
-                            value_num=value, strength="text_layer_verified", flags=flags
+                            value_num=value, strength="text_layer_verified", flags=flags,
+                            year_provenance="human"
                         ),
                         status,
                         "original_bytes",

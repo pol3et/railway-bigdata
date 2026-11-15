@@ -13,15 +13,14 @@ def policy_digest():
     return hashlib.sha256(REGISTRY.read_bytes()).hexdigest()
 
 
-def critical_flags(flags, *, year_provenance=None):
+def critical_flags(flags):
     if not isinstance(flags, (list, tuple)) or any(
         not isinstance(f, str) for f in flags
     ):
         return ["flags_unknown"]
     registry = json.loads(REGISTRY.read_text())
     allowed = set(registry["informational"])
-    if year_provenance in registry["conditional"]["year_not_applicable"]:
-        allowed.add("year_not_applicable")
+    # Persisted cells cannot bind provenance yet; conditional exceptions fail closed.
     return sorted(set(flags) - allowed)
 
 
@@ -35,9 +34,7 @@ def verdict_eligible(strength, page_status, retention, *, flags):
 
 
 def numeric_quality(cell, page_status, retention):
-    critical = critical_flags(
-        cell.get("flags"), year_provenance=cell.get("year_provenance")
-    )
+    critical = critical_flags(cell.get("flags"))
     strength = cell.get("strength", "text_layer_unchecked")
     verified = bool(
         cell.get("value_num") is not None

@@ -57,7 +57,8 @@ A real pass needs required facts, a complete usable table in each of de/hu/en, z
 unflagged numeric errors and every required passage group in ten served hits on all
 three retrieval legs. Partial labels never establish completion of all ten targets.
 
-Known integration decisions: the persisted cell contract has no human/source-policy
-year-provenance field; `year_not_applicable` therefore fails closed in SQL until its
-owner extends that contract. The historical Q digits-only assertion also needs its
-owner to adopt K11's header/year requirement. See the lane report for run evidence.
+The persisted cell contract has no human/source-policy year-provenance field.
+`year_not_applicable` therefore fails closed in both Python and SQL, even if an
+unbound mapping supplies a provenance key. The contract extension is a separate
+follow-up. K11 requires resolved value/unit/year/row associations; grounded digits
+alone remain unchecked. See the lane report for run evidence.
