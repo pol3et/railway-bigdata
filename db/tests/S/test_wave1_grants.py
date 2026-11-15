@@ -35,3 +35,21 @@ def test_storage_put_open_and_cleanup_use_real_grants(db, tmp_path):
     inventory = store.cleanup(dict(retention_class='regenerable', dry_run=True, force=False, actor_context=actor))
     assert inventory['eligible'] == [artifact['sha256']]
     assert not inventory['removed'] and not inventory['failures']
+
+
+def test_document_attribution_reads_only_required_job_columns(db):
+    db.execute('SET LOCAL ROLE doc_writer')
+    db.execute('SELECT id,workspace_id FROM ops.run LIMIT 0')
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+        db.execute('SELECT payload FROM ops.run LIMIT 0')
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+        db.execute('UPDATE ops.run SET status=status')
+
+
+def test_job_runner_has_no_raw_evidence_write_capability(db):
+    db.execute('SET LOCAL ROLE job_runner')
+    for statement in ("SELECT raw.storage_register('{}'::jsonb)",
+                      "SELECT raw.storage_write_lock(repeat('a',64))",
+                      'INSERT INTO raw.artifact(sha256) VALUES (repeat(\'a\',64))'):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+            db.execute(statement)
