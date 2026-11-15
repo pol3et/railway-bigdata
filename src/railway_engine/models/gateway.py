@@ -46,6 +46,7 @@ class Gateway:
         if any(record.get(key) != value for key,value in (
                 ('profile',self.profile.name),('provider',self.profile.provider),
                 ('model_id',self.profile.model_id),('model_revision',self.profile.revision),
+                ('reasoning_effort',self.profile.reasoning_effort),
                 ('family',self.profile.family))) or not record.get('qualified_at'):
             raise ValueError('Qualification identity mismatch')
         sha = self._store(record,run_ref)
@@ -103,6 +104,7 @@ class Gateway:
                 provider=self.profile.provider,model_id=self.profile.model_id,model_revision=self.profile.revision,
                 prompt_version=prompt_version,prefix_hash=digest(messages[:1]),input_digest=identity,
                 role_setting_version=self.settings.version,capability_record_sha=self.profile.capability_record_sha,
+                reasoning_effort=self.profile.reasoning_effort,
                 run_ref=run_ref,priority=priority,input_bound=input_bound+image_bound,
                 max_output_tokens=output_limit,attempt_no=1,retry_reason=None)
             request.update(self.budget_limits)

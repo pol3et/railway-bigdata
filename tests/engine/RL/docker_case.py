@@ -47,6 +47,11 @@ def setup():
         db.execute("""INSERT INTO ops.rate_card(provider_profile,model_id,version,input_micro_usd_per_million,
             cached_micro_usd_per_million,cache_write_micro_usd_per_million,output_micro_usd_per_million,source_note,valid_from)
             VALUES('hosted','scripted-test','b-xchain-scripted',0,0,0,0,'SYNTHETIC test transport; no provider call',now())""")
+        from railway_engine.models.settings import rate_card_from_config
+        rate=rate_card_from_config()
+        keys=list(rate)
+        db.execute(sql.SQL('INSERT INTO ops.rate_card({}) VALUES({})').format(
+            sql.SQL(',').join(map(sql.Identifier,keys)),sql.SQL(',').join(sql.Placeholder() for _ in keys)),list(rate.values()))
     captures=json.loads(Path('/support/capture.json').read_text())
     for capture in captures['captures']:
         key=Storage.key(capture['sha256'])
@@ -81,16 +86,21 @@ def scripted_qualification():
         measurements=[],limitation='SYNTHETIC scripted transport only; no real model call')
     (OUT/'scripted-qualification.json').write_text(json.dumps(record,indent=2)+'\n')
     os.environ.update(RAIL_MODEL_QUALIFICATION='/evidence/scripted-qualification.json',RAIL_HOSTED_MODEL='scripted-test')
+    os.environ['RAIL_HOSTED_REASONING_EFFORT']=''
 
 
 def invoke(case,c,*,client=None,output=None):
-    if case!='live':
+    if case not in ('live','live-refusal'):
         scripted_qualification()
         os.environ['RAIL_SMOKE_CASE']=case
-    output=output or ('demo-turn.json' if case=='live' else 'demo-refusal.json' if case=='refusal' else 'scripted-turn.json' if case=='scripted' else 'poisoned-turn.json')
-    command=[sys.executable,'-m','railway_engine' if case=='live' else 'tests.engine.RL.smoke_cli','runtime.loop','ask','--workspace-id',c['workspace_id'],
+    output=output or ('demo-turn.json' if case=='live' else 'demo-refusal.json' if case in ('refusal','live-refusal') else 'scripted-turn.json' if case=='scripted' else 'poisoned-turn.json')
+    if (OUT/output).is_file():
+        previous=json.loads((OUT/output).read_text())
+        shutil.copyfile(OUT/output,OUT/(Path(output).stem+'-'+previous['run_id']+'.json'))
+        (OUT/output).unlink()
+    command=[sys.executable,'-m','railway_engine' if case in ('live','live-refusal') else 'tests.engine.RL.smoke_cli','runtime.loop','ask','--workspace-id',c['workspace_id'],
         '--conversation-id',c['conversation_id'],'--user-id',c['user_id'],'--client-request-id',client or str(uuid4()),
-        '--question',REFUSAL if case=='refusal' else QUESTION,'--output',str(OUT/output)]
+        '--question',REFUSAL if case in ('refusal','live-refusal') else QUESTION,'--output',str(OUT/output)]
     result=subprocess.run(command,env=os.environ.copy(),check=False,text=True,capture_output=True)
     print(result.stdout,flush=True)
     if result.returncode and not (OUT/output).is_file():
@@ -104,11 +114,13 @@ def invoke(case,c,*,client=None,output=None):
 def export(data,prefix):
     with admin() as db:
         with db.cursor(row_factory=dict_row) as cursor:
-            calls=cursor.execute('SELECT role_label,model_id,status,input_tokens,output_tokens,usage_known,id FROM ops.model_call WHERE agent_run_id=%s ORDER BY created_at',
+            calls=cursor.execute('SELECT role_label,model_id,status,input_tokens,cached_tokens,output_tokens,reasoning_tokens,usage_known,id,provider_request_id FROM ops.model_call WHERE agent_run_id=%s ORDER BY created_at',
+                (data['run_id'],)).fetchall()
+            tools=cursor.execute('SELECT seq,tool_name,args FROM conv.tool_call WHERE agent_run_id=%s ORDER BY seq',
                 (data['run_id'],)).fetchall()
             spend=cursor.execute('SELECT kind,amount_micro_usd,model_call_id,id FROM ops.spend_entry WHERE agent_run_id=%s ORDER BY created_at',
                 (data['run_id'],)).fetchall()
-        ledger=dict(model_calls=calls,spend_entries=spend,proof_mode='scripted; no provider call' if prefix!='demo' else 'live provider')
+        ledger=dict(model_calls=calls,spend_entries=spend,tool_calls=tools,proof_mode='live provider' if prefix in ('demo','live-refusal','qualification') else 'scripted; no provider call')
         (OUT/(prefix+'-ledger.txt')).write_text(json.dumps(ledger,indent=2,default=str)+'\n')
         records=[]; charts=[]
         for event in data['events']:
@@ -127,22 +139,19 @@ def export(data,prefix):
                         records.append(dict(claim=claim['text'],reference=ref,calculation=result[1]['calculation'],row=row,
                             captures=[c for c in captures if c['evidence_id'] in row['evidence_ids']]))
         (OUT/(prefix+'-evidence.txt')).write_text(json.dumps(dict(answer_claims=records,charts=charts),indent=2,default=str)+'\n')
-        if prefix=='scripted':
-            (OUT/'demo-turn.json').write_text(json.dumps(data | {'proof_mode':'scripted; no provider call'},indent=2)+'\n')
-            shutil.copyfile(OUT/'scripted-ledger.txt',OUT/'demo-ledger.txt')
-            shutil.copyfile(OUT/'scripted-evidence.txt',OUT/'demo-evidence.txt')
     return ledger
 
 
 def run_case(case):
     c=context()
-    if case in ('scripted','refusal','live'):
+    if case in ('scripted','refusal','live','live-refusal'):
         data=invoke(case,c)
         terminal=data['events'][-1]['data']
-        expected='ENDPOINT_MISSING' if case=='refusal' else 'answered'
+        export(data,'live-refusal' if case=='live-refusal' else 'refusal' if case=='refusal' else 'demo' if case=='live' else 'scripted')
+        budget()
+        expected='ENDPOINT_MISSING' if case in ('refusal','live-refusal') else 'answered'
         assert terminal['finish_reason']==expected,terminal
-        assert any(e['type']=='data-widget' for e in data['events']) == (case!='refusal')
-        export(data,'refusal' if case=='refusal' else 'demo' if case=='live' else 'scripted')
+        assert any(e['type']=='data-widget' for e in data['events']) == (case not in ('refusal','live-refusal'))
         print(json.dumps(dict(case=case,ok=True,**terminal)),flush=True)
     elif case=='poison-cancel':
         data=invoke('poison',c)
@@ -170,8 +179,59 @@ def run_case(case):
         raise RuntimeError('Live qualification has not run')
 
 
+def budget():
+    filename=os.environ.get('RAIL_LIVE_BUDGET_FILE')
+    if not filename: return
+    with admin() as db,db.cursor(row_factory=dict_row) as cursor:
+        calls=cursor.execute("""SELECT a.request_id,a.params->>'reasoning_effort' AS reasoning_effort,
+          a.params->'run_ref' AS run_ref,c.model_id,c.status,c.input_tokens,c.cached_tokens,c.output_tokens,c.reasoning_tokens,
+          c.usage_known,(SELECT coalesce(sum(s.amount_micro_usd),0) FROM ops.spend_entry s
+          WHERE coalesce(s.model_call_id,s.id)=a.request_id) AS charged_micro_usd,
+          c.provider_request_id FROM ops.admin_action a LEFT JOIN ops.model_call c ON c.id=a.request_id
+          WHERE a.action='model_attempt_started' AND a.params->>'budget_scope'='b-xchain-live' ORDER BY a.at""").fetchall()
+    record=budget_record(calls)
+    Path(filename).write_text(json.dumps(record,indent=2,default=str)+'\n')
+    print(json.dumps({'live_ledger_calls':len(calls),'charged_micro_usd':record['charged_micro_usd'],'unresolved':record['unresolved']}),flush=True)
+
+
+def budget_record(calls):
+    rows=[row | {'charged_micro_usd':int(row['charged_micro_usd'])} for row in calls]
+    return dict(charged_micro_usd=sum(row['charged_micro_usd'] for row in rows),
+        unresolved=any(not row['usage_known'] for row in rows),calls=rows)
+
+
+def qualification():
+    qualification_file=OUT/'qualification/hosted.json'
+    if qualification_file.is_file():
+        record=json.loads(qualification_file.read_text())
+        if (record.get('model_id')==os.environ.get('RAIL_HOSTED_MODEL')
+            and record.get('reasoning_effort')==os.environ.get('RAIL_HOSTED_REASONING_EFFORT')
+            and all(record.get('outcomes',{}).get(k) is True for k in ('tool_calling','named_tool_choice','forced_final','forced_route','usage_fields'))
+            and record.get('measurements') and all(m.get('attempt_id') and (m.get('cost') or {}).get('settled') is not None for m in record['measurements'])):
+            print('Reusing this attempt’s ledgered qualification evidence; no new qualification calls',flush=True)
+            return
+    from railway_engine.runtime.loop.host import admit
+    c=context()
+    with psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True) as db:
+        c,_,_=admit(db,c,'Qualify the hosted model for bounded function calls',str(uuid4()))
+    command=[sys.executable,'-m','railway_engine','models','qualify','--live','--profiles','hosted',
+        '--checks','named_tool_choice,forced_final,forced_route,usage_fields','--workspace-id',c['workspace_id'],
+        '--agent-run-id',c['agent_run_id'],'--out','/evidence/qualification']
+    result=subprocess.run(command,env=os.environ.copy(),capture_output=True,text=True)
+    # Never dump provider/credential-bearing process state on failure.
+    with psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True) as db:
+        ServingStore(db).finish_run(c,c['agent_run_id'],{'status':'completed' if result.returncode==0 else 'failed','terminal_reason':'model_qualification'})
+    export({'run_id':c['agent_run_id'],'events':[]},'qualification')
+    budget()
+    if result.returncode:
+        raise RuntimeError('Live model qualification failed; inspect sanitized qualification and ledger records')
+    print('Live tool qualification completed through G',flush=True)
+
+
 if __name__=='__main__':
     if sys.argv[1]=='setup': setup()
+    elif sys.argv[1]=='qualify': qualification()
+    elif sys.argv[1]=='budget': budget()
     elif sys.argv[1]=='checks':
         subprocess.run(['uv','pip','install','--python',sys.executable,'pytest==9.0.1'],check=True)
         for lane in ('TE','RR','RL'):

@@ -12,7 +12,8 @@
       "legacy_alias": "luna",
       "base_url_env": "RAIL_HOSTED_BASE_URL",
       "api_key_env": "RAIL_HOSTED_API_KEY",
-      "model_env": "RAIL_HOSTED_MODEL"
+      "model_env": "RAIL_HOSTED_MODEL",
+      "reasoning_effort_env": "RAIL_HOSTED_REASONING_EFFORT"
     }
   },
   "aliases": {
