@@ -1,0 +1,28 @@
+[
+  {
+    "processor_key": "doc.tables_ocr@1",
+    "owner_role": "doc_writer",
+    "lane": "doc",
+    "queue_key": "documents",
+    "priority_class": "scheduled",
+    "max_attempts": 2,
+    "retryable_errors": ["handler_error", "lease_expired", "timeout"],
+    "backoff": {"initial_s": 2, "maximum_s": 60, "multiplier": "2", "honor_retry_after": false},
+    "timeout_s": 1200,
+    "heartbeat_s": 10,
+    "idempotency_template": "tables:{reading_id}:{artifact_sha}:{pages}:{reader}:{config_digest}:tables-1:",
+    "payload_schema": "https://railway.invalid/contracts/jobs/doc.tables_ocr.payload.schema.json",
+    "result_schema": "https://railway.invalid/contracts/jobs/doc.tables_ocr.result.schema.json",
+    "cost_class": "none",
+    "model_role_label": null,
+    "concurrency_cap": 1,
+    "network": "none",
+    "event_fields": [],
+    "continuations": [],
+    "handler": "railway_engine.documents.tables.jobs:tables_job",
+    "test_ref": {
+      "duplicate_effect": "tests/engine/Q/test_enrichment.py::test_enrichment_new_reading_and_duplicate_effect",
+      "killed_at_publication": "tests/engine/Q/test_enrichment.py::test_killed_publication_rolls_back_reading_and_job"
+    }
+  }
+]
