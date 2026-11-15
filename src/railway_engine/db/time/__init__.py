@@ -60,8 +60,11 @@ class CanonicalWriter:
                          (edition_id,processor_key,processor_version,config_digest,role,run_id,reason))
 
     def publish_reading(self, reading_id, rows):
-        return self._one('SELECT to_jsonb(core.publish_reading(%s,%s))',
-                         (reading_id,self._json(rows)))
+        # JSONB limits the sum of elements in a single container to 256 MiB.
+        # SQL converts each typed row separately while publishing atomically.
+        from psycopg.types.json import Json
+        return self._one('SELECT to_jsonb(core.publish_reading_json(%s,%s))',
+                         (reading_id,Json(encode_payload(rows))))
 
     def finish_reading(self, reading_id, status, counters=None):
         return self._one('SELECT to_jsonb(core.finish_reading(%s,%s,%s))',

@@ -23,6 +23,34 @@ def test_entity_fact_writer_derives_envelope_and_preserves_money(f):
     assert f.scalar('SELECT bool_and(lineage_key LIKE %s) FROM core.record',(str(f.dataset)+':%',))
 
 
+def test_json_transport_keeps_publication_atomic_and_exact(f, db):
+    from psycopg.types.json import Json
+    e, ev, _ = f.edition()
+    reading = f.reading(e)
+    rows = [statement(ev, '12345678901234567890.01'), statement(ev, key='bad', value_text='invalid')]
+    db.execute('SET LOCAL ROLE acq_writer')
+    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():
+        db.execute('SELECT core.publish_reading_json(%s,%s)', (reading, Json({'records': rows})))
+    db.execute('RESET ROLE')
+    assert f.scalar('SELECT count(*) FROM core.record') == 0
+    assert f.scalar('SELECT status FROM core.reading WHERE id=%s', (reading,)) == 'running'
+    db.execute('SET LOCAL ROLE acq_writer')
+    result = db.execute('SELECT (core.publish_reading_json(%s,%s)).published_at',
+                        (reading, Json({'records': rows[:1]}))).fetchone()[0]
+    db.execute('RESET ROLE')
+    assert f.scalar('SELECT value_num FROM fact.statement') == Decimal('12345678901234567890.01')
+    assert f.scalar('SELECT recorded_at FROM core.record') == result
+
+
+@pytest.mark.parametrize('payload', ['[]', '{"unknown": []}', '{"records": {}}'])
+def test_json_transport_rejects_invalid_envelopes(f, db, payload):
+    e, _ev, _ = f.edition()
+    reading = f.reading(e)
+    with pytest.raises(psycopg.errors.InvalidParameterValue), db.transaction():
+        db.execute('SELECT core.publish_reading_json(%s,%s::json)', (reading, payload))
+    assert f.scalar('SELECT status FROM core.reading WHERE id=%s', (reading,)) == 'running'
+
+
 def test_funding_record_business_kind_is_distinct_from_envelope(f, db):
     e, ev, _ = f.edition()
     identity = str(uuid4())
