@@ -13,7 +13,15 @@ def claim_template(result, row, field, ref="v1"):
     label = result["render_tables"]["label"]
     unit = next(c["unit_code"] for c in result["columns"] if c["name"] == field)
     measure = "change" if field == "difference" else "percentage change"
-    return f"{row['values']['geo']}: {measure} in {label} from {args['from_period']} to {args['to_period']} was {{{ref}}} {unit}."
+    subject = row["values"]["geo"]
+    groups = [d for d in calc.get("diagnostics", []) if row["row_id"] in d["row_ids"]
+              and d["code"] in ("MATCHED_GROUP", "WHOLE_GROUP")]
+    partial = "partial" in row.get("cells", {}).get(field, {}).get("cell_flags", [])
+    if len(groups) > 1 or (partial and (not groups or groups[0]["code"] != "MATCHED_GROUP")):
+        raise ValueError("Partial group claims require the server's named membership and coverage.")
+    if groups:
+        subject = groups[0]["message"]
+    return f"{subject}: {measure} in {label} from {args['from_period']} to {args['to_period']} was {{{ref}}} {unit}."
 
 
 def validate_answer(draft, resolve, *, manifest_handle, widgets):
