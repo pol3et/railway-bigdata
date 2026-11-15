@@ -59,3 +59,49 @@ def test_terminal_and_expired_turn_cannot_commit_snapshot(db, ctx):
     ServingStore(db).finish_run(ctx, ctx["agent_run_id"], {"status": "cancelled"})
     with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):
         freeze(db, ctx, expires_at=expiry())
+
+
+def test_publication_after_freeze_cannot_change_the_manifest(db,ctx,tmp_path):
+    from io import BytesIO
+    from pathlib import Path
+    from railway_engine.acquisition.stats import parse_bytes, publish_batch
+    from railway_engine.storage import Storage
+    freeze,load=implementation()
+    handle=freeze(db,ctx,expires_at=expiry())
+    before=load(db,ctx,handle)
+    original=(Path(__file__).resolve().parents[2]/'fixtures/K/rail_pa_total.csv').read_bytes()
+    assert b'7653' in original
+    data=original.replace(b'7653',b'7654')  # Explicit synthetic correction, immutable new capture.
+    marker=tmp_path/'correction-marker'/ 'README.md'
+    marker.parent.mkdir()
+    marker.write_text('Synthetic test mount')
+    raw=marker.parent/'raw'
+    raw.mkdir()
+    source=db.execute("SELECT id FROM raw.source WHERE source_key='eurostat-statistics'").fetchone()[0]
+    artifact=Storage(raw,db,mount_marker=marker).put(BytesIO(data),dict(source_id=str(source),artifact_class='publisher_response',
+        durability='original',retention_class='original',run_id=None,media_type='text/csv'))
+    fetch=db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
+        VALUES(%s,'rail_pa_total','https://example.test/correction','{}','manual','http','new_bytes',%s) RETURNING id""",
+        (source,artifact['sha256'])).fetchone()[0]
+    publish_batch(db,parse_bytes(data,'rail_pa_total'),source_id=source,fetch_id=fetch)
+    latest=db.execute('SELECT value_num FROM agent_v.observations_at(clock_timestamp(),clock_timestamp()) WHERE value_num=7654').fetchall()
+    assert latest, 'The new publication must actually become visible to a new task'
+    assert load(db,ctx,handle)==before
+    assert all(c['fetch_id']!=str(fetch) for c in before['captures'])
+
+
+def test_snapshot_limit_and_cancellation_rollback(db,ctx,monkeypatch):
+    import asyncio
+    from railway_engine.calculations import CalculationError
+    from railway_engine.tools.evidence import snapshot
+    baseline=db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0]
+    with monkeypatch.context() as m:
+        m.setattr(snapshot,'MAX_ROWS',0)
+        with pytest.raises(CalculationError) as error:
+            snapshot.freeze(db,ctx,expires_at=expiry())
+        assert error.value.code=='ROW_LIMIT_EXCEEDED'
+    cancel=asyncio.Event()
+    cancel.set()
+    with pytest.raises(TimeoutError):
+        snapshot.freeze(db,ctx,expires_at=expiry(),cancel=cancel)
+    assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0]==baseline

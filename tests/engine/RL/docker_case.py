@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import psycopg
 from psycopg import sql
+from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from railway_engine.calculations.contracts import validator
@@ -102,11 +103,21 @@ def invoke(case,c,*,client=None,output=None):
 
 def export(data,prefix):
     with admin() as db:
-        ledger=db.execute('SELECT role_label,model_id,status,input_tokens,output_tokens,usage_known,id FROM ops.model_call WHERE agent_run_id=%s ORDER BY created_at',
-            (data['run_id'],)).fetchall()
+        with db.cursor(row_factory=dict_row) as cursor:
+            calls=cursor.execute('SELECT role_label,model_id,status,input_tokens,output_tokens,usage_known,id FROM ops.model_call WHERE agent_run_id=%s ORDER BY created_at',
+                (data['run_id'],)).fetchall()
+            spend=cursor.execute('SELECT kind,amount_micro_usd,model_call_id,id FROM ops.spend_entry WHERE agent_run_id=%s ORDER BY created_at',
+                (data['run_id'],)).fetchall()
+        ledger=dict(model_calls=calls,spend_entries=spend,proof_mode='scripted; no provider call' if prefix!='demo' else 'live provider')
         (OUT/(prefix+'-ledger.txt')).write_text(json.dumps(ledger,indent=2,default=str)+'\n')
-        records=[]
+        records=[]; charts=[]
         for event in data['events']:
+            if event['type']=='data-widget':
+                for source in event['data']['spec']['sources']:
+                    result=db.execute('SELECT output,render_tables FROM serve.derived_result WHERE handle=%s',(source['handle'],)).fetchone()
+                    charts.append(dict(widget_id=event['data']['widget_id'],version=event['data']['version'],source=source,
+                        rows=result[0],lineage=result[1]['row_lineage'],captures=result[1]['captures'],
+                        displayed_tables=event['data']['render_tables'],displayed_cells=event['data']['cells']))
             if event['type']=='data-answer':
                 for claim in event['data']['claims']:
                     for ref in claim['value_refs']:
@@ -115,7 +126,11 @@ def export(data,prefix):
                         captures=result[1]['captures']
                         records.append(dict(claim=claim['text'],reference=ref,calculation=result[1]['calculation'],row=row,
                             captures=[c for c in captures if c['evidence_id'] in row['evidence_ids']]))
-        (OUT/(prefix+'-evidence.txt')).write_text(json.dumps(records,indent=2,default=str)+'\n')
+        (OUT/(prefix+'-evidence.txt')).write_text(json.dumps(dict(answer_claims=records,charts=charts),indent=2,default=str)+'\n')
+        if prefix=='scripted':
+            (OUT/'demo-turn.json').write_text(json.dumps(data | {'proof_mode':'scripted; no provider call'},indent=2)+'\n')
+            shutil.copyfile(OUT/'scripted-ledger.txt',OUT/'demo-ledger.txt')
+            shutil.copyfile(OUT/'scripted-evidence.txt',OUT/'demo-evidence.txt')
     return ledger
 
 
