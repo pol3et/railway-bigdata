@@ -1,0 +1,121 @@
+"""Bounded chat/responses adapters. The gateway alone invokes this transport."""
+import json
+import urllib.request
+
+
+def build_request(profile, messages, tools, output_schema, images, max_output_tokens, tool_choice=None):
+    messages = [dict(m) for m in messages]
+    if images:
+        kind = 'input_image' if profile.adapter == 'responses' else 'image_url'
+        content = [{'type':kind, 'image_url':image if kind=='input_image' else {'url':image}}
+                   for image in images]
+        messages.append({'role':'user','content':content})
+    if profile.adapter == 'chat':
+        result = {'model':profile.model_id,'messages':messages,'max_tokens':max_output_tokens}
+        if tools:
+            result['tools'] = [{'type':'function','function':t} for t in tools]
+        if output_schema:
+            result['response_format'] = {'type':'json_schema','json_schema':{
+                'name':'result','strict':True,'schema':output_schema}}
+        if tool_choice:
+            result['tool_choice'] = {'type':'function','function':{'name':tool_choice}}
+    elif profile.adapter == 'responses':
+        inputs = []
+        for message in messages:
+            if message.get('role') == 'tool':
+                inputs.append({'type':'function_call_output','call_id':message['tool_call_id'],
+                               'output':message['content']})
+            elif message.get('tool_calls'):
+                if message.get('content'):
+                    inputs.append({'role':'assistant','content':message['content']})
+                inputs.extend({'type':'function_call','call_id':call['id'],**call['function']}
+                              for call in message['tool_calls'])
+            else:
+                inputs.append(message)
+        result = {'model':profile.model_id,'input':inputs,'max_output_tokens':max_output_tokens}
+        if tools:
+            result['tools'] = [{'type':'function',**t} for t in tools]
+        if output_schema:
+            result['text'] = {'format':{'type':'json_schema','name':'result','strict':True,'schema':output_schema}}
+        if tool_choice:
+            result['tool_choice'] = {'type':'function','name':tool_choice}
+    else:
+        raise ValueError('Unsupported provider adapter')
+    return result
+
+
+def normalize_response(profile, raw):
+    output, calls = None, []
+    if profile.adapter == 'chat':
+        choices = raw.get('choices', [])
+        if choices:
+            message = choices[0].get('message', {})
+            output = message.get('content')
+            calls = [dict(c['function'], call_id=c.get('id')) for c in message.get('tool_calls', [])]
+    else:
+        chunks = []
+        for item in raw.get('output', []):
+            if item.get('type') == 'function_call':
+                calls.append(item)
+            elif item.get('type') == 'message':
+                chunks.extend(c['text'] for c in item.get('content',[]) if c.get('type') == 'output_text')
+        output = ''.join(chunks) if chunks else None
+    validation_error = 'Parallel model tool calls are unsupported' if len(calls)>1 else None
+    tool_call = None
+    if calls:
+        try:
+            tool_call = {'name':calls[0]['name'],'arguments':json.loads(calls[0]['arguments']),
+                         'call_id':calls[0].get('call_id')}
+        except (ValueError,KeyError,TypeError):
+            validation_error = 'Invalid tool arguments'
+    if not calls and not output:
+        validation_error = 'Provider returned an empty response'
+    u = raw.get('usage')
+    usage = None
+    if u is not None:
+        inp = 'prompt_tokens' if profile.adapter == 'chat' else 'input_tokens'
+        out = 'completion_tokens' if profile.adapter == 'chat' else 'output_tokens'
+        usage = {'input':u.get(inp),'cached':(u.get(inp+'_details') or {}).get('cached_tokens'),
+                 'cache_write':u.get('cache_write_tokens'), 'output':u.get(out),
+                 'reasoning':(u.get(out+'_details') or {}).get('reasoning_tokens')}
+    return {'output':output,'tool_call':tool_call,'usage':usage,'validation_error':validation_error,
+            'provider_request_id':raw.get('id'),'ttft':None}
+
+
+class HTTPTransport:
+    def __init__(self, timeout=45, max_response_bytes=4_000_000):
+        self.timeout = timeout
+        self.max_response_bytes = max_response_bytes
+
+    def __call__(self, profile, payload):
+        if not profile.base_url or not profile.api_key:
+            raise ValueError('Profile environment is unconfigured')
+        if not profile.base_url.startswith('https://'):
+            raise ValueError('Model endpoints require HTTPS')
+        endpoint = 'chat/completions' if profile.adapter == 'chat' else 'responses'
+        request = urllib.request.Request(profile.base_url.rstrip('/')+'/'+endpoint,
+                  data=json.dumps(payload).encode(), headers={'Content-Type':'application/json',
+                  'Authorization':'Bearer '+profile.api_key},method='POST')
+        # No redirects: never forward credentials to another endpoint.
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=self.timeout) as response:
+            data = response.read(self.max_response_bytes+1)
+        if len(data) > self.max_response_bytes:
+            raise ValueError('Model response too large')
+        return normalize_response(profile, json.loads(data))
+
+    def list_models(self, profile):
+        if not profile.base_url or not profile.api_key or not profile.base_url.startswith('https://'):
+            raise ValueError('Profile environment is unconfigured')
+        request = urllib.request.Request(profile.base_url.rstrip('/')+'/models',
+                    headers={'Authorization':'Bearer '+profile.api_key})
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+        with urllib.request.build_opener(NoRedirect).open(request,timeout=self.timeout) as response:
+            data = response.read(self.max_response_bytes+1)
+        if len(data)>self.max_response_bytes:
+            raise ValueError('Model list too large')
+        return [row['id'] for row in json.loads(data).get('data',[])]

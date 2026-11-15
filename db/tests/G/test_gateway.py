@@ -10,12 +10,14 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class FrozenStorage:
     """Temporary R stand-in; final acceptance must replace this fixture."""
-    def __init__(self):
+    def __init__(self, db):
+        self.db = db
         self.files = {}
     def put(self, stream, metadata):
         data = stream.read()
         sha = hashlib.sha256(data).hexdigest()
         self.files[sha] = data
+        self.db.execute('INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING', (sha,len(data),'application/json',f'sha256/{sha[:2]}/{sha[2:4]}/{sha}','model_response','unique_derived'))
         return {'sha256':sha}
     def open(self, sha, context):
         return BytesIO(self.files[sha])
@@ -31,10 +33,10 @@ def gateway(db, database, request_factory):
         return {'output':'synthetic reply', 'tool_call':None,
                 'usage':{'input':100,'cached':0,'cache_write':0,'output':10,'reasoning':None},
                 'provider_request_id':'synthetic', 'ttft':None}
-    obj = models.Gateway(models.PostgresLedger(database), FrozenStorage(),
+    obj = models.Gateway(models.PostgresLedger(database), FrozenStorage(db),
           models.load_settings(ROOT/'config/roles.yaml'),
           models.Profile('hosted','synthetic','synthetic','independent',
-                         capabilities={'tool_calling':True,'named_tool_choice':True}),
+                         capabilities={'tool_calling':True,'named_tool_choice':True,'concurrency':2,'input_token_upper_bound':32768}),
           workspace_id=req['workspace_id'], source_id='test', transport=remote,
           evaluated_family='different')
     return obj, req['run_ref'], calls
@@ -79,3 +81,77 @@ def test_out_of_set_tool_is_rejected_but_paid(db, gateway):
         obj.complete('eval.case',[],None,None,None,ref,'batch')
     assert db.execute('SELECT status FROM ops.model_call').fetchone()[0] == 'rejected'
     assert obj.room_left('eval.case')['known_spend'] == 13
+
+
+def test_unknown_input_bound_blocks_remote_call(db, gateway):
+    obj, ref, calls = gateway
+    obj.profile.capabilities.pop('input_token_upper_bound',None)
+    with pytest.raises(obj.unavailable, match='token upper bound'):
+        obj.complete('eval.case',[],None,None,None,ref,'batch')
+    assert calls == []
+
+
+def test_returned_usage_survives_invalid_tool_json(db, gateway):
+    from railway_engine.models.transport import normalize_response
+    obj, ref, _ = gateway
+    obj.transport = lambda p,q: normalize_response(p, {'choices':[{'message':{'tool_calls':[
+        {'function':{'name':'x','arguments':'malformed'}}]}}],
+        'usage':{'prompt_tokens':10,'completion_tokens':1,'prompt_tokens_details':{'cached_tokens':0},'cache_write_tokens':0}})
+    with pytest.raises(ValueError):
+        obj.complete('eval.case',[],None,None,None,ref,'batch')
+    assert obj.room_left('eval.case')['known_spend'] == 13
+
+
+def test_bootstrap_qualification_does_not_infer_success(models=None):
+    # A qualification run can record null capabilities without a live endpoint.
+    from railway_engine.models import Profile, qualify
+    result = qualify(Profile('hosted','unconfigured','unconfigured',None))
+    assert all(v is None for v in result['outcomes'].values())
+
+
+def test_shared_provider_capacity_across_roles(gateway):
+    obj, _, _ = gateway
+    with obj.ledger.capacity(obj.profile,obj.settings.role('judge')):
+        with pytest.raises(obj.unavailable, match='capacity'):
+            with obj.ledger.capacity(obj.profile,obj.settings.role('triage')):
+                pytest.fail('batch occupied reserved interactive slot')
+        with obj.ledger.capacity(obj.profile,obj.settings.role('analyst')):
+            with pytest.raises(obj.unavailable, match='capacity'):
+                with obj.ledger.capacity(obj.profile,obj.settings.role('final')):
+                    pytest.fail('provider oversubscribed')
+
+
+def test_health_probe_on_start_and_active_interval(gateway):
+    obj, ref, calls = gateway
+    obj.transport.list_models = lambda profile: ['synthetic']
+    assert obj.probe_health(ref,now=0)['ok'] is True
+    assert calls[0]['max_tokens'] == 1
+    assert obj.probe_health(ref,now=30) is None
+    assert obj.probe_health(ref,now=60)['ok'] is True
+    assert len(calls) == 2  # health probes may not reuse a cached answer
+
+
+def test_empty_provider_response_not_cached_as_success(db, gateway):
+    from railway_engine.models.transport import normalize_response
+    obj,ref,_ = gateway
+    obj.transport = lambda p,q: normalize_response(p,{})
+    with pytest.raises(ValueError,match='empty'):
+        obj.complete('eval.case',[],None,None,None,ref,'batch')
+    assert db.execute('SELECT status FROM ops.model_call').fetchone()[0] == 'rejected'
+
+
+def test_gateway_qualification_probe_uses_ledger(db, gateway):
+    from railway_engine.models.qualification import GatewayProbe, qualify
+    obj,ref,_ = gateway
+    def transport(profile,payload):
+        if 'tool_choice' in payload:
+            return {'tool_call':{'name':payload['tool_choice']['function']['name'],'arguments':{'ok':True}},
+                    'usage':None}
+        return {'output':'{"ok":true}','usage':None}
+    obj.transport = transport
+    record = qualify(obj.profile,GatewayProbe(obj,ref))
+    assert record['outcomes']['forced_final'] is True
+    assert record['outcomes']['forced_route'] is True
+    assert record['outcomes']['json_schema'] is True
+    assert record['outcomes']['image_input'] is None
+    assert db.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] >= 6

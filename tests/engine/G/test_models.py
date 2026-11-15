@@ -90,3 +90,37 @@ def test_health_does_not_failover_inside_a_task(models):
     health.record(ok=False, timeout=True, now=123)
     health.record(ok=False, timeout=True, now=124)
     assert not health.available(now=125)
+
+
+def test_qualification_cli_records_profiles_without_live_claims(models, tmp_path):
+    from railway_engine.models.cli import main
+
+    out = tmp_path/'qualification'
+    assert main(['qualify','--profiles','course,hosted','--out',str(out)]) == 2
+    import json
+    for name in ['course','hosted']:
+        record = json.loads((out/f'{name}.json').read_text())
+        assert record['profile'] == name
+        assert record['outcomes']['forced_route'] is None
+        assert record['outcomes']['image_input'] is None
+
+
+def test_profile_selection_honors_role_order_and_family(models):
+    settings = models.load_settings()
+    course = models.Profile('course','synthetic','m','same',capabilities={'tool_calling':True,'named_tool_choice':True})
+    hosted = models.Profile('hosted','synthetic','m','different',capabilities={'tool_calling':True,'named_tool_choice':True})
+    selection = models.select_profile('label.prelabel',settings,[course,hosted],evaluated_family='same')
+    assert selection['profile'] is hosted
+    assert selection['fallback'] is True
+    assert selection['announcement']
+
+
+def test_responses_adapter_translates_tool_history(models):
+    from railway_engine.models.transport import build_request
+    profile = models.Profile('hosted','synthetic','m','f',adapter='responses')
+    history = [{'role':'assistant','content':None,'tool_calls':[{'id':'call_1','type':'function',
+                    'function':{'name':'lookup','arguments':'{"q":"x"}'}}]},
+               {'role':'tool','tool_call_id':'call_1','content':'{"value":"1"}'}]
+    payload = build_request(profile,history,None,None,None,10)
+    assert payload['input'] == [{'type':'function_call','call_id':'call_1','name':'lookup','arguments':'{"q":"x"}'},
+                               {'type':'function_call_output','call_id':'call_1','output':'{"value":"1"}'}]

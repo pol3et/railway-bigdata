@@ -117,3 +117,83 @@ def test_model_functions_do_not_grant_public_or_mutate_history(db):
     for table in ['model_call','spend_entry']:
         with pytest.raises(psycopg.Error):
             db.execute(f'UPDATE ops.{table} SET id=id WHERE false')
+
+
+def test_pending_attempt_can_be_recovered_without_releasing_money(db, request_factory):
+    req = request_factory()
+    attempt = reserve(db, req)
+    finish(db, attempt['attempt_id'],status='timeout',usage=None,retry_reason='worker_lost')
+    assert db.execute('SELECT retry_reason,status FROM ops.model_call').fetchone() == ('worker_lost','timeout')
+    assert room(db, req)['reserved'] == 500
+
+
+def test_invalid_auxiliary_scope_rejected_before_reserving(db, request_factory):
+    req = request_factory()
+    req['run_ref']['reading_id'] = str(uuid4())
+    with pytest.raises(psycopg.Error):
+        reserve(db, req)
+    assert db.execute('SELECT count(*) FROM ops.spend_entry').fetchone()[0] == 0
+
+
+def test_known_partial_usage_remains_nullable_not_discarded(db, request_factory):
+    req = request_factory()
+    attempt = reserve(db, req)
+    finish(db, attempt['attempt_id'], usage={'input':100,'cached':None,'cache_write':None,'output':10,'reasoning':None})
+    assert db.execute('SELECT input_tokens,cached_tokens,output_tokens FROM ops.model_call').fetchone() == (100,None,10)
+    assert room(db, req)['reserved'] == 500
+
+
+def test_read_committed_required_for_atomic_budget(db, request_factory):
+    req = request_factory()
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        with pytest.raises(psycopg.Error, match='READ COMMITTED'):
+            reserve(db, req)
+
+
+def test_policy_reference_matches_configuration(db):
+    from railway_engine.models import load_settings
+    settings = load_settings()
+    for label in settings.data['roles']:
+        assert db.execute('SELECT ops.model_policy(%s)',(label,)).fetchone()[0] == settings.role(label)
+
+
+def test_signed_integer_rounding_and_cache_cost(db, request_factory):
+    req = request_factory()
+    attempt = reserve(db,req)
+    finish(db,attempt['attempt_id'],usage={'input':11,'cached':5,'cache_write':2,'output':1,'reasoning':None})
+    # 4 ordinary + .5 cached + 4 write + 3 output = 11.5 microdollars, ceil 12.
+    assert room(db,req)['known_spend'] == 12
+
+
+def test_role_allowance_and_daily_call_gate_are_atomic(db, request_factory):
+    req = request_factory()
+    db.execute("""INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,request_id,params,result,at)
+        SELECT workspace_id,action,target_kind,target_id,uuidv7(),
+        jsonb_set(jsonb_set(params,'{roles,eval.case,cap_micro_usd}','600'),
+                  '{roles,eval.case,calls_per_day}','2'),'{}',clock_timestamp()
+        FROM ops.admin_action WHERE action='set_policy' ORDER BY at DESC LIMIT 1""")
+    first = reserve(db,req)
+    assert first['admitted']
+    assert reserve(db,dict(req,input_digest='1'*64))['reason'] == 'role_cap'
+    finish(db,first['attempt_id'])
+    second = reserve(db,dict(req,input_digest='2'*64,input_bound=1,max_output_tokens=1))
+    assert second['admitted']
+    assert reserve(db,dict(req,input_digest='3'*64,input_bound=1,max_output_tokens=1))['reason'] == 'daily_calls'
+
+
+def test_settlement_above_reserved_is_accounted_honestly(db, request_factory):
+    req = request_factory()
+    attempt = reserve(db,req)
+    finish(db,attempt['attempt_id'],usage={'input':5_000_000,'cached':0,'cache_write':0,'output':0,'reasoning':None})
+    assert room(db,req)['known_spend'] == 5_000_000
+    assert room(db,req)['state'] == 'off'
+    assert reserve(db,dict(req,input_digest='a'*64))['reason'] == 'campaign_cap'
+
+
+def test_repeated_finish_with_conflicting_payload_is_refused(db, request_factory):
+    req = request_factory()
+    attempt = reserve(db,req)
+    finish(db,attempt['attempt_id'])
+    with pytest.raises(psycopg.Error,match='Conflicting'):
+        finish(db,attempt['attempt_id'],status='error')
