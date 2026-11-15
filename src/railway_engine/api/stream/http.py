@@ -123,6 +123,9 @@ def create_app(store, runtime=None, origin=None):
             'x-vercel-ai-ui-message-stream':'v1','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no','X-Run-ID':run})
     @app.get('/health')
     async def health(): return {'ok':True}
+    @app.get('/api/configuration')
+    async def configuration():
+        return dict(model_notice=os.environ.get('RAIL_MODEL_NOTICE',''),model=os.environ.get('RAIL_HOSTED_MODEL',''))
     @app.post('/api/conversations')
     async def bootstrap(request:Request): return await asyncio.to_thread(store.bootstrap,await body(request))
     @app.get('/api/reports/{report}')

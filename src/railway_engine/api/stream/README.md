@@ -22,8 +22,14 @@ report authoring, undo, and document viewers are not in this version.
 
 `RAIL_RUNTIME=engine` imports only `runtime_adapter.py` →
 `railway_engine.runtime.loop.run_turn`. `scripted` uses the same real storage/tools
-with deterministic demonstration steps. When the owner has not configured a model,
-the local engine demo uses **RL's scripted provider transport** from its smoke
+with deterministic demonstration steps. With `RAIL_HOSTED_ENV_FILE` set, the launcher mounts that file read-only into the
+API container and uses the shared settings loader, with the public Luna/low defaults
+in `infra/config/hosted.dev.env.example`. Reviewed rates and ledgered qualification
+are prepared automatically; qualification and browser turns share a $0.30 cap in
+`b-xweb-live`. No credential file is sourced, copied or printed.
+
+When no hosted configuration is set, the browser displays “Scripted model · no real
+model call” and the local engine demo uses **RL's scripted provider transport** from its smoke
 support. This is explicitly synthetic model usage, zero provider spend, and no
 real model call. Qualification and live-provider evidence remain separate.
 

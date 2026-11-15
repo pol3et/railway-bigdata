@@ -109,3 +109,16 @@ def test_preflight_requires_effective_non_superuser_roles(store):
             verify_role(db,['app_rw'])
             with pytest.raises(ValueError,match='capability'):
                 verify_role(db,['rail_agent_writer'])
+
+
+@pytest.mark.parametrize('scripted',[False,True])
+def test_public_model_configuration_never_contains_loader_state(store,monkeypatch,scripted):
+    monkeypatch.setenv('RAIL_MODEL_NOTICE','Scripted model · no real model call' if scripted else '')
+    monkeypatch.setenv('RAIL_HOSTED_MODEL','scripted-test' if scripted else 'gpt-6-luna')
+    monkeypatch.setenv('RAIL_HOSTED_ENV_FILE','/run/owner-credentials')
+    monkeypatch.setenv('RAIL_HOSTED_API_KEY','synthetic-private-value')
+    with TestClient(create_app(store,quick,origin='http://testserver')) as client:
+        response=client.get('/api/configuration')
+        assert response.status_code==200
+        assert response.json()==dict(model_notice='Scripted model · no real model call' if scripted else '',model='scripted-test' if scripted else 'gpt-6-luna')
+        assert 'synthetic-private-value' not in response.text and 'owner-credentials' not in response.text

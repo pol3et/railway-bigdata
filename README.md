@@ -52,11 +52,19 @@ calculated summary and bound period changes. The country gap is visual.
 
 Unset local database credentials are generated once into
 `~/.local/state/railway-engine/dev-db.env` with mode 600; explicitly set variables
-win. Runtime logins are non-superuser. The launcher loads the owner's optional
-`~/.config/railway/hosted.env` by path inside its process. With no configured model,
-local startup uses the engine runtime with RL's scripted provider boundary and
-labels that fact in startup output. This is not a real-model qualification. A live
-model still requires its matching qualification/rate records. No repository `.env`
+win. Runtime logins are non-superuser. For a live model, pass the owner-managed file through the shared loader:
+
+```sh
+RAIL_HOSTED_ENV_FILE=<home>/orca/workspaces/railway-bigdata/main/local.env ./scripts/dev
+```
+
+The file is mounted read-only into the API container; the shared model settings
+loader consumes it there. The launcher uses the public defaults in
+`infra/config/hosted.dev.env.example`: `gpt-6-luna`, low reasoning effort. It installs
+the reviewed rate card and performs or reuses ledgered qualification. Qualification
+and turns share the `b-xweb-live` budget scope, capped at $0.30. Without hosted
+configuration, the engine uses RL's scripted provider and the browser visibly says
+“Scripted model · no real model call”. No repository `.env`
 is discovered. Only database and web ports are published on loopback.
 
 `RAIL_RUNTIME=scripted` selects the deterministic ST runtime; `engine` imports

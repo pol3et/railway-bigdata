@@ -43,3 +43,10 @@ test('SDK 6 accepts start metadata data parts and finish',async()=>{
   assert.equal(messages.at(-1)?.id,'run');assert.deepEqual(messages.at(-1)?.metadata,{runId:'run'});
   assert.equal(messages.at(-1)?.parts[0].type,'data-run');
 });
+
+test('scripted model mode is visible in the shell',async()=>{
+  const {ModelNotice}=await import('./Provider');
+  const html=renderToStaticMarkup(<ModelNotice text="Scripted model · no real model call"/>);
+  assert.ok(html.includes('Scripted model'));assert.ok(html.includes('role="status"'));
+  assert.equal(renderToStaticMarkup(<ModelNotice text=""/>),'');
+});
