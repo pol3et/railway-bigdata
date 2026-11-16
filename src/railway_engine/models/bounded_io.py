@@ -126,6 +126,11 @@ def _worker(channel, death, deadline):
             # Load recovery machinery before reporting the worker ready.
             from railway_engine.tools.workspace.service import WorkspaceTools
             from railway_engine.widgets.versions import WidgetVersions
+            # Schema files can be slow on a mounted source tree. Load them inside
+            # the admission deadline, before readiness, rather than on first finish.
+            from railway_engine.calculations.contracts import validator
+            validator('schema/stream.schema.json')
+            validator('schema/stream-client.schema.json')
         elif kind == 'model':
             from .ledger import PostgresLedger
             service = PostgresLedger(config['ledger'], _worker=True) if config.get('ledger') else None
