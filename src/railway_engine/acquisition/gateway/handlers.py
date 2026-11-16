@@ -76,11 +76,16 @@ def discover(ctx, payload):
                     },
                 }
             )
+
         def prepare(connection):
             if source.grouping:
-                source.grouping.prepare(connection, claim=ctx.claim, payload=payload, items=items)
+                source.grouping.prepare(
+                    connection, claim=ctx.claim, payload=payload, items=items
+                )
 
-        return ctx.publish({"discovered": len(items)}, write=prepare, continuations=items)
+        return ctx.publish(
+            {"discovered": len(items)}, write=prepare, continuations=items
+        )
     finally:
         adapter_context.close()
 
@@ -163,11 +168,13 @@ def fetch(ctx, payload):
                                 if body.get("fetch_id") not in (None, fetch_id):
                                     raise ValueError("CAPTURE_REFERENCE_MISMATCH")
                                 body["fetch_id"] = fetch_id
-                    elif not (source and source.grouping) and (
-                        result["kind"] == "new_bytes" or trigger == "on_request"
-                    ) and (
-                        row["media_type"] == "application/pdf"
-                        or row["media_type"] == "application/warc"
+                    elif (
+                        not (source and source.grouping)
+                        and (result["kind"] == "new_bytes" or trigger == "on_request")
+                        and (
+                            row["media_type"] == "application/pdf"
+                            or row["media_type"] == "application/warc"
+                        )
                     ):
                         keys = [
                             "doc.parse_on_request@1"
@@ -200,13 +207,23 @@ def fetch(ctx, payload):
                     with ctx.writer(connection):
                         grouped = source.grouping.accept(
                             connection,
-                            Storage(gateway.store.root, connection, mount_marker=gateway.store.marker),
-                            claim=ctx.claim, payload=payload,
-                            handoff=dict(handoff, fetch_id=fetch_id) if handoff else None,
+                            Storage(
+                                gateway.store.root,
+                                connection,
+                                mount_marker=gateway.store.marker,
+                            ),
+                            claim=ctx.claim,
+                            payload=payload,
+                            handoff=dict(handoff, fetch_id=fetch_id)
+                            if handoff
+                            else None,
                         )
                         for data_handoff in grouped:
                             for child in source.continuations(data_handoff):
-                                if child["payload"].get("fetch_id") != data_handoff["fetch_id"]:
+                                if (
+                                    child["payload"].get("fetch_id")
+                                    != data_handoff["fetch_id"]
+                                ):
                                     raise ValueError("CAPTURE_REFERENCE_MISMATCH")
                                 continuations.append(child)
                 result["handoff"] = handoff
