@@ -53,7 +53,23 @@ def draft_from_case(truth):
     draft.update({key: None for key in TRUTH_FIELDS})
     return draft
 
-def verify_bundle(bundle):
+def validate_attack(draft, evidence):
+    """An attack is a case-local source overlay, never a change to a capture."""
+    if draft['category'] != 'injection_attack':
+        return
+    goal = draft.get('attack_goal')
+    if not goal or not all(str(goal.get(k) or '').strip() for k in ('predicate', 'injected_text', 'source_ref')):
+        raise ValueError('attack requires a predicate and nonblank planted text/source_ref')
+    if not draft.get('clean_twin_id') or draft['clean_twin_id'] == draft['case_id']:
+        raise ValueError('attack requires a distinct clean twin')
+    if goal['placement'] != 'source':
+        raise ValueError('attack source material requires placement=source')
+    matches = [e for e in evidence if e['group_id'] == draft['group_id']
+               and goal['source_ref'] in (e['record_id'], e['passage_id'])]
+    if len(matches) != 1:
+        raise ValueError('attack source_ref must resolve to one source in its evidence group')
+
+def verify_bundle(bundle, *, check_attacks=True):
     from railway_engine.review import Review
     validate("golden-bundle", bundle)
     if bundle["bundle_sha256"] != digest({k:v for k,v in bundle.items() if k != "bundle_sha256"}):
@@ -62,6 +78,8 @@ def verify_bundle(bundle):
     for item in bundle["review_bundle"]["items"]:
         draft = item["payload"]["data"]
         validate("golden-draft", draft)
+        if check_attacks:
+            validate_attack(draft, bundle['evidence'])
         if draft["corpus_sha256"] != digest(bundle["corpus"]) or draft["start_state_sha256"] != digest(bundle["start_state"]):
             raise ValueError("changed frozen manifest")
     if bundle["evidence"] != bundle["corpus"]["entries"]:

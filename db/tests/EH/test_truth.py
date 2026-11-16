@@ -153,3 +153,21 @@ def test_changed_group_cannot_cross_sets(database_url):
             with db.transaction():
                 export_bundle(db,selection=dict(cases=[draft],corpus=bundle['corpus'],start_state=bundle['start_state'],actor_id=owner,workspace_id=workspace),assignee=actor)
         db.rollback()
+
+
+def test_multi_issuance_return_is_atomic_and_keeps_old_issuance(database_url):
+    from railway_engine.evaluation.checkpoint.intake import import_truth
+    with psycopg.connect(database_url) as db:
+        first, one, actor, workspace = issue(db)
+        second, two, _, _ = issue(db)
+        bad=deepcopy(two);bad['bundle_sha256']='f'*64
+        before=db.execute('SELECT count(*) FROM eval.case_pool').fetchone()[0]
+        with pytest.raises(psycopg.Error, match='unknown bundle'):
+            with db.transaction(): import_truth(db,[one,bad],actor_id=actor,workspace_id=workspace)
+        assert db.execute('SELECT count(*) FROM eval.case_pool').fetchone()[0]==before
+        receipt=import_truth(db,[one,two],actor_id=actor,workspace_id=workspace)
+        assert receipt['truths_inserted']==2
+        assert import_truth(db,[one,two],actor_id=actor,workspace_id=workspace)['truths_inserted']==0
+        for b in (first,second):
+            assert db.execute('SELECT review.bundle_document(%s)',(b['review_bundle']['bundle_sha256'],)).fetchone()[0]==b['review_bundle']
+        db.rollback()

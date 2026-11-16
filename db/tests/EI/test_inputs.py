@@ -79,8 +79,6 @@ def test_historical_audit_never_fabricates_inputs(inputs, db):
 
 
 def test_backfill_is_admin_audited_and_preserves_clocks(store):
-    import json
-    from pathlib import Path
     import psycopg
     from infra.containers.test_support import migrated_test_database
     from infra.containers.platform_ops import ROOT, migrate
@@ -88,14 +86,10 @@ def test_backfill_is_admin_audited_and_preserves_clocks(store):
     from railway_engine.storage import Storage
     from railway_engine.documents.publication.cli import audit, backfill
 
-    owners = {
-        m["owner"]
-        for m in json.loads((ROOT / "contracts/migrations.json").read_text())[
-            "migrations"
-        ]
-    } - {"EI", "EP"}
+    # Recreate a published reading before input manifests became mandatory.
     with migrated_test_database(
-        owners, "postgresql://postgres@127.0.0.1:55430/postgres"
+        None, "postgresql://postgres@127.0.0.1:55430/postgres",
+        through="0042a_eval_final.sql",
     ) as url:
         with psycopg.connect(url) as db:
             storage = Storage(store.root, db, mount_marker=store.marker)

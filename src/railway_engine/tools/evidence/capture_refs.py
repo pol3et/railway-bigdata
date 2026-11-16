@@ -4,10 +4,20 @@ Schemas share dictionary keys; nodes share identical values. Arrays retain order
 and multiplicity. All references point backwards, so expansion cannot cycle.
 This changes storage only: callers still receive complete capture dictionaries.
 """
+import base64
+import binascii
+import json
+import zlib
+
 from railway_engine.calculations import CalculationError
 
+# Storage remains subject to snapshot.MAX_METADATA_BYTES. This independent cap
+# bounds allocation before parsing an optionally compressed reference graph.
+MAX_REFERENCE_BYTES = 32 * 1024 * 1024
+MAX_COMPRESSED_BYTES = 8 * 1024 * 1024
 
-def pack(value):
+
+def pack(value, *, compress=False):
     schemas, nodes, schema_ids, node_ids = [], [], {}, {}
 
     def visit(item):
@@ -30,7 +40,16 @@ def pack(value):
         return node_ids[key]
 
     root = visit(value)
-    return dict(format="capture-refs/1", schemas=schemas, nodes=nodes, root=root)
+    result = dict(format="capture-refs/1", schemas=schemas, nodes=nodes, root=root)
+    if not compress:
+        return result
+    raw = json.dumps(result, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(raw) > MAX_REFERENCE_BYTES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen references exceed their decoded byte bound.")
+    payload = zlib.compress(raw)
+    if len(payload) > MAX_COMPRESSED_BYTES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen references exceed their compressed byte bound.")
+    return dict(format="capture-refs/zlib-1", data=base64.b64encode(payload).decode("ascii"))
 
 
 def unpack(value):
@@ -38,6 +57,19 @@ def unpack(value):
     if isinstance(value, list):
         return value
     try:
+        if isinstance(value, dict) and value.get("format") == "capture-refs/zlib-1":
+            if (set(value) != {"format", "data"} or not isinstance(value["data"], str)
+                    or len(value["data"]) > 4 * ((MAX_COMPRESSED_BYTES + 2) // 3)):
+                raise ValueError
+            payload = base64.b64decode(value["data"], validate=True)
+            if len(payload) > MAX_COMPRESSED_BYTES:
+                raise ValueError
+            decoder = zlib.decompressobj()
+            raw = decoder.decompress(payload, MAX_REFERENCE_BYTES + 1)
+            if (len(raw) > MAX_REFERENCE_BYTES or not decoder.eof
+                    or decoder.unconsumed_tail or decoder.unused_data):
+                raise ValueError
+            value = json.loads(raw.decode("utf-8"))
         if not isinstance(value, dict) or set(value) != {"format", "schemas", "nodes", "root"}:
             raise ValueError
         if value["format"] != "capture-refs/1":
@@ -80,5 +112,5 @@ def unpack(value):
         if not isinstance(result, list):
             raise ValueError
         return result
-    except (KeyError, TypeError, ValueError, IndexError, RecursionError):
+    except (KeyError, TypeError, ValueError, IndexError, RecursionError, binascii.Error, zlib.error):
         raise CalculationError("INVALID_ARGUMENT", "Invalid frozen capture references.") from None

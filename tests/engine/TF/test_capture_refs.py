@@ -41,3 +41,37 @@ def test_invalid_storage_refuses_safely(change):
     change(packed)
     with pytest.raises(CalculationError):
         unpack(packed)
+
+
+def test_compressed_large_snapshot_roundtrip_keeps_legacy_readable():
+    rows = [{'id': i, 'quote': 'source text ' * 100 + str(i), 'flags': [None, True]} for i in range(8000)]
+    original = pack(rows)
+    assert len(json.dumps(original).encode()) > 8 * 1024 * 1024
+    compressed = pack(rows, compress=True)
+    assert len(json.dumps(compressed).encode()) < 1024 * 1024
+    assert unpack(json.loads(json.dumps(compressed))) == rows
+    assert unpack(original) == rows
+    assert pack(rows, compress=True) == compressed
+
+
+@pytest.mark.parametrize('damage', ['base64', 'truncated', 'trailing', 'oversized', 'nested', 'json'])
+def test_compressed_invalid_or_oversized_input_refuses(damage):
+    import base64
+    import zlib
+    from railway_engine.tools.evidence.capture_refs import MAX_REFERENCE_BYTES
+    packed = pack([{'id': 'safe'}], compress=True)
+    raw = base64.b64decode(packed['data'])
+    if damage == 'base64':
+        packed['data'] = '!'
+    elif damage == 'truncated':
+        packed['data'] = base64.b64encode(raw[:-1]).decode()
+    elif damage == 'trailing':
+        packed['data'] = base64.b64encode(raw + b'junk').decode()
+    elif damage == 'oversized':
+        packed['data'] = base64.b64encode(zlib.compress(b' ' * (MAX_REFERENCE_BYTES + 1))).decode()
+    elif damage == 'nested':
+        packed['data'] = base64.b64encode(zlib.compress(json.dumps(packed).encode())).decode()
+    else:
+        packed['data'] = base64.b64encode(zlib.compress(b'not JSON')).decode()
+    with pytest.raises(CalculationError):
+        unpack(packed)

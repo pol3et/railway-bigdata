@@ -47,9 +47,9 @@ test('replaying_replaced_payloads_without_sequence_does_not_flash_loading', () =
   assert.equal(store.getState(), before);
 });
 
-test('start_page_exposes_four_questions_and_keeps_unconnected_send_disabled', () => {
+test('start_page_waits_for_coverage_and_keeps_unconnected_send_disabled', () => {
   const dom = new JSDOM(renderToStaticMarkup(<Start />));
-  assert.equal(dom.window.document.querySelectorAll('.example-questions button').length, 4);
+  assert.equal(dom.window.document.querySelectorAll('.example-questions button').length, 0);
   assert.equal(dom.window.document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
 });
 
@@ -111,7 +111,7 @@ test('aspect_summary_and_distinct_coverage_refusals', () => {
     nextActions: [{ kind: 'fetch_source', ref: 'held-link-1', label: 'Fetch report' }] }} />));
   assert.match(dom.window.document.body.textContent!, /Not in the data held/);
   assert.match(dom.window.document.body.textContent!, /Searched; nothing matched/);
-  assert.match(dom.window.document.body.textContent!, /operation is not available/);
+  assert.match(dom.window.document.body.textContent!, /Request refused/);
 });
 
 test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {
@@ -211,4 +211,32 @@ test('composer_keeps_draft_and_pins_selection_while_a_run_is_active', async () =
   assert.match(document.body.textContent!, /whole widget · v1/);
   await act(async () => root.unmount());
   dom.window.close();
+});
+
+
+test('start_page_only_advertises_examples_returned_by_coverage', async () => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.org' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
+  const original = globalThis.fetch;
+  const questions = ['rail freight tonnes in AT in 2023', 'passengers in HU in 2010'];
+  globalThis.fetch = async (url) => {
+    assert.equal(url, '/api/capabilities');
+    return new Response(JSON.stringify({ examples: questions }), { status: 200 });
+  };
+  const root = createRoot(document.getElementById('root')!);
+  try {
+    await act(async () => root.render(<Start />));
+    assert.deepEqual([...document.querySelectorAll('.example-questions button')].map(b => b.textContent?.replace(' ↗', '')), questions);
+    assert.doesNotMatch(document.body.textContent!, /Koralm|Brenner|late openings/);
+  } finally {
+    await act(async () => root.unmount()); globalThis.fetch = original; dom.window.close();
+  }
+});
+
+test('capability_answer_shows_covered_definitions_and_units', () => {
+  const dom = new JSDOM(renderToStaticMarkup(<Answer answer={{ ...answer(), answerType: 'coverage', claims: [], verdicts: [],
+    coverage: [{ state: 'covered', scope: 'Rail freight', detail: 'Goods carried by rail. Unit: THS_T.', fetchCandidates: [] }] }} />));
+  assert.match(dom.window.document.body.textContent!, /Rail freight/);
+  assert.match(dom.window.document.body.textContent!, /Goods carried by rail. Unit: THS_T/);
 });

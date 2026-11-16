@@ -31,7 +31,7 @@ export function Dock({ store, ...actions }: { store: BoardStore } & DockActions)
   return <aside className="conversation-dock" aria-label="Conversation">
     <header className="dock-header"><h2>Conversation</h2><span className="badge">Evidence led</span></header>
     <div className="conversation-history" role="log" aria-label="Conversation messages">
-      {!runIds.length && <p className="dock-empty">Ask about a project, compare a measure, or read a document.</p>}
+      {!runIds.length && <p className="dock-empty">Ask “What can I research?” to see loaded measures, countries, periods and example questions.</p>}
       {runIds.map(runId => <section key={runId} className="conversation-turn" aria-label="Conversation turn">
         {Object.values(userMessages).filter(message => message.runId === runId).map(message =>
           <div key={message.id} className="user-message"><small>You</small><p>{message.text}</p></div>)}

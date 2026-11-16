@@ -13,6 +13,7 @@ import psycopg
 from railway_engine.calculations.contracts import validator
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT, route
+from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
 from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection, ScopeError
@@ -49,14 +50,77 @@ def local_answer(status, reason, widgets, message):
         claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[message],question=None,next_actions=[])
 
 
+def model_result(name, payload, metadata):
+    """Planning needs identities and checked templates; cells stay in storage/UI."""
+    result = {k: payload[k] for k in ('ok', 'kind', 'handle', 'row_count') if k in payload}
+    if name == 'catalog_search':
+        result = payload
+    elif name == 'render_widget':
+        result['data'] = {k: payload['data'][k] for k in ('widget_id', 'version')}
+    return dict(result=result, metadata={k: metadata[k] for k in ('railway/claims',) if k in metadata})
+
+
+def strict_parameters(schema):
+    """Provider subset only; canonical schemas/host guards retain all checks."""
+    result={k:deepcopy(schema[k]) for k in ('type','enum','required','additionalProperties') if k in schema}
+    if 'const' in schema:result['enum']=[schema['const']]
+    if 'properties' in schema:result['properties']={k:strict_parameters(v) for k,v in schema['properties'].items()}
+    if 'items' in schema:result['items']=strict_parameters(schema['items'])
+    if 'anyOf' in schema:result['anyOf']=[strict_parameters(v) for v in schema['anyOf']]
+    return result
+
+
+def literal_schema(value):
+    """The final tool may copy checked facts, never introduce new prose/refs."""
+    if isinstance(value,dict):
+        return dict(type='object',properties={k:literal_schema(v) for k,v in value.items()},
+            required=list(value),additionalProperties=False)
+    if isinstance(value,list):
+        items={'anyOf':[literal_schema(v) for v in value]} if value else {'type':'string'}
+        return dict(type='array',items=items,minItems=len(value),maxItems=len(value))
+    if value is None:return {'type':'null'}
+    return dict(type='boolean' if type(value) is bool else 'integer' if type(value) is int else 'string',enum=[value])
+
+
+def planning_definitions(scope, source, analysis, widgets, *, final_draft=None):
+    if widgets:
+        tools=definitions(('final_answer',))
+        if final_draft is not None:
+            tools[0].update(parameters=strict_parameters(literal_schema(final_draft)),strict=True)
+        return tools
+    if source is None and scope.recipe!='lookup' and not getattr(scope, 'full_published_range', False):
+        return definitions()
+    if source is None:
+        tools=definitions(('stats_query',))
+        args=dict(metric_id=scope.metric_id,binding_id=scope.binding_id,geo=list(scope.geos),frequency=scope.frequency,
+            period_from=scope.period_from,period_to=scope.period_to,rollup_to=None,dim1=None,values1=[],dim2=None,
+            values2=[],group_by=[],other_publishers='none',as_of=None)
+    elif scope.recipe!='lookup' and analysis is None:
+        tools=definitions(('analyze',))
+        args=dict(handle=source['handle'],recipe=scope.recipe,from_period=scope.period_from,to_period=scope.period_to,
+            base_period=None,left_row_id=None,right_row_id=None,per=['geo'])
+    else:
+        tools=definitions(('render_widget',))
+        args=dict(handle=source['handle'],preset='key_number' if scope.recipe=='lookup' else 'line',title=None)
+    tools[0]['strict']=True
+    tools[0]['parameters']=strict_parameters(literal_schema(args))
+    return tools
+
+
 class Loop:
     def __init__(self, ports): self.ports=ports
 
     async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline):
         start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
         scope=source=analysis=scope_check=None
+        available=None
         def event(kind,data,part):
             nonlocal seq
+            if kind == "data-answer" and data.get("status") == "refused" and available is not None:
+                from railway_engine.runtime.routing.capabilities import refusal
+                if not any("Try:" in c["detail"] for c in data["coverage"]):
+                    data=dict(data, coverage=[*data["coverage"], dict(scope="Available alternatives",state="not_covered",
+                        detail=refusal("The requested scope cannot be answered from the held cells.", available, question),fetch_candidates=[])])
             e=dict(seq=seq+1,part_id=part,type=kind,data=data)
             validator("schema/stream.schema.json").validate(e)
             seq+=1
@@ -69,6 +133,27 @@ class Loop:
             if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
+            question=user_message["message"]["text"]
+            from railway_engine.runtime.routing.capabilities import describe, is_capability_question, answer as capability_answer
+            if is_capability_question(question):
+                available=describe(await self.ports.catalogue(context))
+                yield event("data-answer",capability_answer(available),"a:"+run_id)
+                yield event("data-run",dict(status="completed",finish_reason="answered",widget_ids=[],
+                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget="settled"),"r:"+run_id)
+                return
+            from .sources import is_source_question, selected_sources, source_data
+            if is_source_question(user_message['message']['text']):
+                yield event('data-progress',dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage='evidence',status='running',
+                    label='Reading the selected saved sources',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+run_id)
+                captures, lines, ref = await selected_sources(self.ports,user_message,context)
+                for capture in captures:
+                    yield event('data-source',source_data(capture),'ev:'+capture['evidence_id'])
+                answer=local_answer('completed',None,[ref],'')
+                answer.update(answer_type='coverage',limitations=lines)
+                yield event('data-answer',answer,'a:'+run_id)
+                yield event('data-run',dict(status='completed',finish_reason='sources',widget_ids=[ref['widget_id']],
+                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget='settled'),'r:'+run_id)
+                return
             from railway_engine.runtime.routing.widget_edit import classify
             if user_message['selection'] or user_message['answer_to'] or classify(user_message['message']['text'],False):
                 from .edit import run as run_edit
@@ -81,6 +166,11 @@ class Loop:
                 async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
                     yield update
                 return
+            # Reject unsupported scopes from published metadata before retaining
+            # the larger numeric evidence snapshot or making any model call.
+            held_catalogue=await self.ports.catalogue(context)
+            available=describe(held_catalogue)
+            resolve_request(question,candidates=candidate_projection(held_catalogue))
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]
@@ -88,12 +178,13 @@ class Loop:
                 raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
             ctx=await self.ports.record(context,1,"snapshot",{})
             manifest=await self.ports.freeze(ctx)
+            available=describe(manifest["catalogue"])
             if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
                 raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
             slots=resolve_request(question,candidates=candidate_projection(manifest["catalogue"]))
             scope=bind_scope(slots,manifest=manifest,manifest_handle=self.ports.manifest_handle)
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
-            messages=[dict(role="system",content=(ROOT/"config/prompts/analyst.md").read_text()),dict(role="user",content=question)]
+            messages=[dict(role="system",content=load_prompt(ROOT/"config/prompts/analyst.md")),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, native observed claim for lookup (no analyze) or per-country calculation for comparison, checked widget. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))
             tools=definitions(); seen=set(); claims=[]; selected=None; tool_count=0; forced_call=None
             for step in range(20):
@@ -103,7 +194,9 @@ class Loop:
                         reply=dict(tool_call=forced_call,cost={"settled":0})
                         forced_call=None
                     else:
-                        reply=await self.ports.complete(messages,tools,ctx,step)
+                        draft=dict(status='completed',reason=None,answer_type='key_number' if scope.recipe=='lookup' else 'comparison',
+                            claims=claims,verdicts=[],coverage=[],widget_refs=widgets,limitations=[],question=None,next_actions=[])
+                        reply=await self.ports.complete(messages,planning_definitions(scope,source,analysis,widgets,final_draft=draft),ctx,step)
                 except TurnFailure:
                     # Admission or provider completion may have left a reservation.
                     # Only G's ledger can reconcile it; never label it zero spend.
@@ -181,6 +274,7 @@ class Loop:
                             relation="observed",evidence_ids=row["evidence_ids"],
                             value_refs=[dict(ref="v1",handle=source["handle"],row_id=row["row_id"],column="value")],
                             quote_refs=[],corroborated_by=[],independence=None)]
+                        claims=meta['railway/claims']
                     gaps=coverage_gaps(scope_check)
                     yield event("data-coverage",dict(scope_key="statistics",gaps=gaps),"cov:"+run_id+":statistics")
                     if scope.recipe == "lookup" and scope_check.status == "refused":
@@ -224,7 +318,7 @@ class Loop:
                 if reply.get('provider_items'):
                     assistant['provider_items']=reply['provider_items']
                 messages.append(assistant)
-                messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps({"result":payload,"metadata":meta})))
+                messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps(model_result(name,payload,meta))))
             else:
                 raise TurnFailure("BUDGET_REACHED","The model-call limit was reached.")
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
@@ -234,6 +328,12 @@ class Loop:
             if status in ("partial","refused"):
                 answer=local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if reason=="NO_PROGRESS" else None,
                     widgets,"Checked work is retained. "+(str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else "The proposed answer failed the implemented checks."))
+                if status == "refused" and isinstance(exc, ScopeError) and available is not None:
+                    from railway_engine.runtime.routing.capabilities import refusal
+                    # Metadata guidance is host-owned; it contains no numeric result claims.
+                    detail=refusal(str(exc), available, question)
+                    answer["limitations"]=[]
+                    answer["coverage"]=[dict(scope="Requested scope",state="not_covered",detail=detail[:2000],fetch_candidates=[])]
                 if widgets and scope_check:
                     answer["coverage"]=list(scope_check.coverage)
                 yield event("data-answer",answer,"a:"+run_id)

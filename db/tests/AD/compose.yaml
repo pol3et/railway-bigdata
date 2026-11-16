@@ -4,6 +4,7 @@ services:
     extends:
       file: ../../../infra/containers/compose.test.yaml
       service: db
+    ports: !override ["127.0.0.1:${RAIL_AD_TEST_POSTGRES_PORT:-55448}:5432"]
   admin:
     extends:
       file: ../../../compose.yaml

@@ -184,7 +184,7 @@ def test_evidence_tools_and_source_table(db, tmp_path):
 
 def add_names(db, f, entity, count, *, large=False):
     from tests.engine.AR.fixtures import clone_processor
-    from railway_engine.db.time import CanonicalWriter
+    from tests.engine.AR.fixtures import FixtureWriter as CanonicalWriter
 
     edition, processor, evidence = db.execute(
         "SELECT rd.edition_id,rd.processor_key,r.evidence_id FROM core.record r JOIN core.reading rd ON rd.id=r.reading_id WHERE r.id=%s",
@@ -225,7 +225,7 @@ def test_selected_record_bound_but_unrelated_volume_is_excluded(db, tmp_path):
 
 def test_selected_byte_bound_includes_typed_values(db, tmp_path):
     from tests.engine.AR.fixtures import clone_processor
-    from railway_engine.db.time import CanonicalWriter
+    from tests.engine.AR.fixtures import FixtureWriter as CanonicalWriter
     from railway_engine.acquisition.projects.portfolio import money
     from railway_engine.review.project.service import prepare
 

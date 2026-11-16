@@ -29,12 +29,22 @@ python -m railway_engine evaluation.checkpoint import --return golden-return.jso
 ```
 
 The selection file contains `corpus`, `start_state` and `cases`. The issued
-directory contains `golden.html` and `bundle.json`. Open the HTML locally, load
-the bundle, inspect the embedded source rows and capture locators, enter truth,
-then download one return. Save-session JSON preserves unfinished forms. Each
-selected source can name its own comma-separated target/rubric obligations;
-alternative evidence groups use the contract's JSON form. No source content is
-executed or fetched. Only synthetic practice truth is authored by automated tests.
+directory contains `golden.html` and `bundle.json`. Send only `golden.html` to the
+reviewer. It shows one case at a time: the question with a plain summary, one card
+per source (publisher, dataset, capture date, recorded link, highlighted cell) and
+answer options built from those sources. The page maps the chosen options onto
+golden-case-v2 fields (see `labelling/README.md`) and downloads one return.
+Browser autosave preserves unfinished answers; Save progress downloads a resumable
+HTML backup. No source content is executed or fetched. Only synthetic practice
+truth is authored by automated tests.
+
+To add provenance to an existing issuance, build the context from the restored
+review database and retained captures, then rebuild the page (no reissue):
+
+```sh
+RAIL_SOURCE_DATABASE_URL=... python -m labelling.source_context --bundle bundle.json --raw-root RAW_ROOT --out source-context.json
+python -m labelling build-golden --bundle bundle.json --context source-context.json --out labelling.html
+```
 
 Imports validate all returned rows before committing. The database checks the
 assignment, issued hashes, immutable pins, persisted human verdicts, evidence
@@ -120,6 +130,21 @@ and refusal. Prose interpretation needs the human semantic/refusal rubric; absen
 judgments stay pending. Missing runs fail applicable checks and remain in every
 scheduled denominator. Reports separate arms, task coverage, eight categories, three sets, and
 behaviour/integration/answerable-task completion. Counts are not percentages.
+
+Chart-effect scoring follows M17: when an expected change has `after: null`,
+match its `widget_alias`, `operation` and `path`. The null means the labeller did
+not specify an exact resulting state; neither `before` nor `after` is compared
+for that change. Selected rows, units and preserved gaps are checked against
+`semantic_rubric` by the existing human semantic judgment in the correctness
+metric. A matching operation alone cannot complete a case with a missing or
+failed semantic judgment. When `after` is present (including an empty string),
+the entire change must match exactly, including `before` and `after`.
+
+Changes remain ordered and must have the same count: the v2 truth contract
+requires `allow_extra: false`, so extra or duplicate edits fail. An empty
+`changes` list, including “Makes no chart change” truth, rejects every recorded
+change. Unavailable effects (`null`) remain pending for usable outcomes; an
+observed empty list is a known absence of changes.
 
 `handlers.processor_manifests()` supplies `eval.run@1` and `eval.case@1` for
 explicit `Jobs.register` calls by deployment. No automatic retries are allowed.
@@ -239,3 +264,37 @@ It uses port 55484 and private loopback MCP ports 58084/58085. Bulk/raw artifact
 stay under the lane's T9 directory. Unit/database checks use the shared server.
 BL regression fixtures additionally need the declared pdfplumber and lingua
 document extras; no model weights or document inference stack is required.
+
+To regenerate an existing issuance without database writes, call
+`labelling.build_pages.build_golden_page(output_path, bundle=issued_bundle)`.
+Both Python and browser validators retain all issued hashes. Shared inert JSON
+embedding is in `labelling/portable.py`; `templates/portable.js` supplies the
+Blob download helper used by golden and document/page builders. The page estimate
+is a rough 3–6 minutes per case, not an observed timing result.
+
+## Reopening pending golden labels
+
+`redo --bundle ORIGINAL.json --context SOURCE_CONTEXT.json --completed IMPORTED_RETURN.json --out DIRECTORY`
+uses `RAIL_DATABASE_URL` (review_writer), `RAIL_USER_ID` (issuing editor/admin)
+and `RAIL_WORKSPACE_ID`. Use the actual successfully imported subset as
+`--completed`, not the full unreviewed teammate return. It issues only versioned
+project/attack repairs and leaves the original issuance and completed truths
+intact. Project identities come from capture-bound PROJECT_ACRONYM or
+PROJECT_TITLE fields. The generator refuses ambiguous identities or attack
+source placement. It increments case_version and preserves set/group/twin pins.
+
+The output contains `replacement-bundle.json`, `page-selection.json`,
+`case-sources.json`, `redo.html` (pending only), and `full.html` (reference view
+with latest versions). `case-sources.json` materializes each case's source view;
+`planted_text` is a test overlay alongside the unchanged capture content, never
+publisher data. Runtime injection execution is a separate integration concern;
+this command performs issuance and offline labelling only, with no model calls.
+
+Keep the emitted directory and its database together. Run issuance once; reuse
+the emitted bundle to rebuild its HTML. A copy-built page is evidence for the
+copy database only. The publishing operator must issue against the retained
+review database and distribute that operation's `redo.html`. Do not distribute
+the full reference page as a redo task. Seven unchanged items in a mixed redo
+continue to return against their old bundle; changed items return against the
+new bundle. A single downloaded JSON array is accepted by the existing `import
+--return FILE` command atomically; retries of identical returns are no-ops.

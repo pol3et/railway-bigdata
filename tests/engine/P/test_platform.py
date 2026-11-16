@@ -436,3 +436,31 @@ def test_dev_requires_scoped_child_ports_before_docker(tmp_path, monkeypatch, po
 @pytest.mark.parametrize('service,port', [('rail-evidence', 'RAIL_EVIDENCE_DATABASE_URL'), ('rail-workspace', 'RAIL_WORKSPACE_DATABASE_URL')])
 def test_private_tool_servers_receive_scoped_database_ports(service, port):
     assert compose()['services'][service]['environment'][port] == '${' + port + ':-}'
+
+
+def test_check_scopes_discovers_both_trees_and_frontend(tmp_path):
+    for relative in ("tests/engine/N/test_news.py", "db/tests/AD/test_admin.py",
+                     "db/tests/ZZ/check.sql", "web/package.json"):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    assert platform().check_scopes(tmp_path) == ["AD", "N", "U", "ZZ"]
+
+
+def test_fixture_prefix_uses_manifest_order_across_owners(tmp_path, monkeypatch):
+    from infra.containers import test_support
+
+    entries = [{"file": name, "owner": owner} for name, owner in
+               [("0002_first.sql", "DA"), ("0001_second.sql", "BR"),
+                ("0003_last.sql", "DA")]]
+    (tmp_path / "contracts").mkdir()
+    (tmp_path / "db/migrations").mkdir(parents=True)
+    (tmp_path / "contracts/migrations.json").write_text(json.dumps({"migrations": entries}))
+    for entry in entries:
+        (tmp_path / "db/migrations" / entry["file"]).write_text("SELECT 1;")
+    monkeypatch.setattr(test_support, "ROOT", tmp_path)
+    observed = []
+    monkeypatch.setattr(test_support, "migrate", lambda root, url:
+                        observed.append([p.name for p in platform().migration_files(root)]))
+    test_support.migrate_test_prefix("unused synthetic DSN", "0001_second.sql")
+    assert observed == [["0002_first.sql", "0001_second.sql"]]

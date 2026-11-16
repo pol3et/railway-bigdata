@@ -1,0 +1,26 @@
+{
+  "04f658f998bfe33775bec8a5a4b0e77901bb8bac02ae666eeb6af38fb6408576": {
+    "config_digest": "767709b4dc713239063b5422f9943db7c0b7f980a63f310254746bb6b4e6e032",
+    "dataset": "rail_pa_quartal",
+    "processor_key": "acq.stats_parse@1",
+    "processor_version": "1"
+  },
+  "50ac408ad37285143b40b36dcda315e10efff84285051f1d9ccbcccdf8e87c7c": {
+    "config_digest": "4cde842b4ef119b3cdb92708efdcd4d52bb14f378aba7d93b6748263ebeeeedd",
+    "dataset": "sza0016",
+    "processor_key": "acq.stats_parse@1",
+    "processor_version": "1"
+  },
+  "919d40cb3d0a3e14e293bd55b1517e15c248efd1215e19e48bab03545b1d2b39": {
+    "config_digest": "f5af39d1f34e164376f0427cb01684a8426aaf0c7c76ff72e8ed4c9e9ea0b92d",
+    "dataset": "rail_pa_total",
+    "processor_key": "acq.stats_parse@1",
+    "processor_version": "1"
+  },
+  "cbdc6b653e97bbaeb2d66902affbdc9d27f560af58dfa3a5928b18974e197cba": {
+    "config_digest": "52f0730061706768b03faf11a1f8ee79ac41984b1d5748ed361899d6f36a5aec",
+    "dataset": "rail_go_total",
+    "processor_key": "acq.stats_parse@1",
+    "processor_version": "1"
+  }
+}

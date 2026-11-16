@@ -9,15 +9,15 @@ PR branches, fix the review issues, and verify the two PRs remain compatible.
 
 Reviewed local files and PR worktrees before editing:
 
-- `../<workspace>/src/railway_lakehouse/pipeline.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/rss.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/gdelt.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/extract.py`
-- `../<workspace>/tests/test_pipeline_gaps.py`
-- `../<workspace>/tests/test_silver_news_parsers.py`
-- `../<workspace>/src/railway_lakehouse/silver/stats/merge.py`
-- `../<workspace>/tests/test_silver_characterization.py`
-- `../<workspace>/tests/test_silver_stats_integration.py`
+- `../worktree-pr-9/src/railway_lakehouse/pipeline.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/rss.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/gdelt.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/extract.py`
+- `../worktree-pr-9/tests/test_pipeline_gaps.py`
+- `../worktree-pr-9/tests/test_silver_news_parsers.py`
+- `../worktree-pr-10/src/railway_lakehouse/silver/stats/merge.py`
+- `../worktree-pr-10/tests/test_silver_characterization.py`
+- `../worktree-pr-10/tests/test_silver_stats_integration.py`
 - `.ship/pr/9/report.md`
 - `.ship/pr/10/report.md`
 

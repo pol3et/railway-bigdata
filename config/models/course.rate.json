@@ -1,0 +1,12 @@
+{
+  "provider_profile": "course",
+  "model_id": "*",
+  "version": "course-no-charge-2026-11-16",
+  "input_micro_usd_per_million": 0,
+  "cached_micro_usd_per_million": 0,
+  "cache_write_micro_usd_per_million": 0,
+  "output_micro_usd_per_million": 0,
+  "source_note": "Course profile cost decision, 2026-11-16",
+  "verified_on": "2026-11-16",
+  "no_charge_basis": "Lead confirmed no charge to the course team; applies to the configured course model. Count and time limits still apply."
+}

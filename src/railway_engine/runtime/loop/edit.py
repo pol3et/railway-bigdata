@@ -15,6 +15,7 @@ from jsonschema import ValidationError
 from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
+from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.widget_edit import classify
 from railway_engine.runtime.routing.edit_request import resolve_edit_request
 from railway_engine.runtime.routing.statistics import ScopeError
@@ -25,6 +26,21 @@ from .ports import TurnFailure
 
 EDIT_TOOLS = ('final_answer','route_decision','catalog_search','stats_query','step_rescale','step_append','widget_annotate')
 MUTATIONS = ('step_rescale','step_append','widget_annotate')
+ACTIVE_MS = 15000
+FINISH_RESERVE = 6
+
+
+def edit_definitions():
+    from .service import definitions, strict_parameters
+    tools=definitions(EDIT_TOOLS)
+    for tool in tools:
+        if tool['name'] in ('step_rescale','step_append'):
+            tool['strict']=True
+            properties=tool['parameters']['properties']
+            properties['position']={'type':'string','const':'auto'}
+            properties['show']={'type':'boolean','const':True}
+            tool['parameters']=strict_parameters(tool['parameters'])
+    return tools
 
 
 async def run(ports, user_message, context, cancel, deadline):
@@ -53,7 +69,7 @@ async def run(ports, user_message, context, cancel, deadline):
 
     def check():
         ports.check(6)
-        if used_ms + int((time.monotonic() - start) * 1000) >= 9000:
+        if used_ms + int((time.monotonic() - start) * 1000) >= ACTIVE_MS:
             raise TurnFailure('TIMEOUT', 'The active edit budget ended; saved versions are retained.')
 
     try:
@@ -98,7 +114,10 @@ async def run(ports, user_message, context, cancel, deadline):
                     raise TurnFailure('UNSUPPORTED_FEATURE', 'This edit is not available in this version.')
                 slots = resolve_edit_request(text, selection=selected)
                 pinned = {k: getattr(slots, k) for k in ('widget_id','version','render_hash')}
-        ports.deadline = min(deadline, start + max(0, 15 - used_ms / 1000))
+        # Task state budgets 15s of active work. Ports.complete reserves another
+        # six seconds for finishing; including it inside 15s accidentally left
+        # only 9s for snapshot + admission + hosted generation + mutation.
+        ports.deadline = min(deadline, start + max(0, (ACTIVE_MS - used_ms) / 1000) + FINISH_RESERVE)
         ports.expires_at = (datetime.now(UTC) + timedelta(seconds=max(0,ports.deadline-time.monotonic()))).isoformat()
         full = await ports.widget(ctx, pinned['widget_id'], None)
         if (not full['ok'] or full['spec']['version'] != pinned['version']
@@ -134,10 +153,10 @@ async def run(ports, user_message, context, cancel, deadline):
                         saved = await ports.widget(ctx,scope.widget_id,item['version'])
                         if not saved['ok'] or saved['version']['call_id'] != item['tool_call_id'] or saved['version']['turn_id'] != ctx['task_id']:
                             raise TurnFailure('EDIT_SCOPE_UNAVAILABLE','A saved edit receipt no longer validates.')
-            messages = [dict(role='system',content=(ROOT/'config/prompts/widget-edit.md').read_text()),
+            messages = [dict(role='system',content=load_prompt(ROOT/'config/prompts/widget-edit.md')),
                 dict(role='user',content=json.dumps(dict(request=text,selected=pinned,choice='published_eu' if resumed else None,
                     edit_scope=asdict(scope),edit_outcomes=outcomes)))]
-            tools, seen, queried = definitions(EDIT_TOOLS), set(), set()
+            tools, seen, queried = edit_definitions(), set(), set()
             while model_count < 20 and any(o['state'] in ('pending','applied') for o in outcomes.values()):
                 # An unresolved EU slot alone needs no model call. Other clear work
                 # can proceed before the durable question is presented.
@@ -226,6 +245,7 @@ async def run(ports, user_message, context, cancel, deadline):
             ports.check()
             pending = next((o for o in scope.operations if o.kind == 'append' and o.geo is None and outcomes[o.id]['state'] == 'pending'),None)
             if pending and all(outcomes[d]['state'] == 'applied' for d in pending.depends_on):
+                check()
                 outcomes[pending.id] = outcome('asked','EU_MEANING')
                 # Account for an early final before serializing the checklist.
                 finish_edit(scope,outcomes,head=full,stop_code=None)

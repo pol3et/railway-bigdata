@@ -1,5 +1,7 @@
 {
-  "commit": "8b1ed6d",
+  "schema_version": 1,
+  "apply_order": "manifest_only",
+  "immutable_after_merge": true,
   "migrations": [
     {
       "file": "0001_extensions.sql",
@@ -288,6 +290,53 @@
     {
       "file": "0029g_frozen_numeric_strength.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0029h_project_inputs.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
     }
-  ]
+  ],
+  "business_table_count": 88,
+  "schema_table_counts": {
+    "raw": 5,
+    "acq": 4,
+    "core": 5,
+    "stats": 3,
+    "entity": 8,
+    "fact": 5,
+    "doc": 10,
+    "catalog": 6,
+    "review": 8,
+    "eval": 2,
+    "app": 2,
+    "conv": 10,
+    "serve": 10,
+    "ops": 10
+  },
+  "view_schemas": [
+    "agent_v",
+    "admin"
+  ],
+  "separate_metadata": [
+    "migration_version_table",
+    "fallback_queue_internal_tables"
+  ],
+  "production_test_step": null,
+  "reference_rows_after_grants": true
 }

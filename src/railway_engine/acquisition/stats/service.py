@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.db.time import CanonicalWriter
 from railway_engine.documents.publication.lineage import config_digest as lineage_digest
 
-from .parser import VERSION, Batch, SchemaDrift, digest, parse_bytes
+from .parser import VERSION, UNITS, Batch, SchemaDrift, digest, parse_bytes
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -155,11 +155,7 @@ def publish_batch(
                 "SELECT id,dimensions,unit_code,unit_multiplier,population_note FROM stats.series WHERE dataset_id=%s AND series_key=%s",
                 (dataset_id, cell.series_key),
             ).fetchone()
-            multiplier = {
-                "MIO_PKM": "1000000",
-                "THS_PAS": "1000",
-                "MIO_PAS": "1000000",
-            }[cell.dimensions["unit"]]
+            multiplier = UNITS[cell.dimensions["unit"]]
             if row:
                 if (
                     row[1] != cell.dimensions

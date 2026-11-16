@@ -167,11 +167,14 @@ def _digest_file(hasher, path, root):
             hasher.update(hashlib.file_digest(stream, 'sha256').digest())
 
 
-def fingerprints(root, platform, assets):
+def fingerprints(root, platform, assets, *, kinds=KINDS):
     root = Path(root)
-    verify_assets(assets)
+    if not kinds or not set(kinds) <= set(KINDS):
+        raise Refused('unknown or empty image selection')
+    if 'document' in kinds:
+        verify_assets(assets)
     result = {}
-    for kind in KINDS:
+    for kind in kinds:
         digest = hashlib.sha256(('rail-image/1\0' + platform + '\0' + kind).encode())
         for path in copy_inputs(root, kind):
             _digest_file(digest, path, root)
@@ -246,7 +249,7 @@ def _ensure(root, kind, digest, platform, assets, *, lane=None, revision=None):
             try:
                 build_image(root, kind, staging, digest, platform, lifecycle, lane, assets)
                 candidate = _verify(inspect_image(staging), kind, digest, platform)
-                if fingerprints(root, platform, assets)[kind] != digest:
+                if fingerprints(root, platform, assets, kinds=(kind,))[kind] != digest:
                     raise Refused('build inputs changed; reusable image tag not published')
                 if revision and revision_at(root, revision, clean=True) != revision:
                     raise Refused('build revision changed; reusable image tag not published')

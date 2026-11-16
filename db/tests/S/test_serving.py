@@ -1,4 +1,6 @@
 """Synthetic SQL behavior tests: scope, snapshots, real permissions and atomicity."""
+import json
+from pathlib import Path
 from contextlib import contextmanager
 from uuid import uuid4
 import psycopg
@@ -140,7 +142,8 @@ def test_saved_report_stays_pinned(db, context):
 
 def test_admin_read_only(db):
     with role(db, 'admin_ro'):
-        assert db.execute('SELECT count(*) FROM admin.v_tables').fetchone()[0] == 83
+        manifest = json.loads((Path(__file__).resolve().parents[3] / "contracts/migrations.json").read_text())
+        assert db.execute('SELECT count(*) FROM admin.v_tables').fetchone()[0] == manifest['business_table_count']
         for name, in db.execute("SELECT viewname FROM pg_views WHERE schemaname='admin'").fetchall():
             db.execute(sql.SQL('SELECT * FROM admin.{} LIMIT 1').format(sql.Identifier(name)))
         for statement in ('UPDATE conv.conversation SET title=title',

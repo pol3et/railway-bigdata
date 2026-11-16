@@ -292,6 +292,26 @@
       "owner": "EP"
     },
     {
+      "file": "0029h_project_inputs.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
+    },
+    {
       "file": "0043a_stats_input_groups.sql",
       "owner": "BG"
     },

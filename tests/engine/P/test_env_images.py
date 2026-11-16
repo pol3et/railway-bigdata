@@ -238,3 +238,13 @@ def test_changed_inputs_never_leave_a_reusable_image_tag(image_store, monkeypatc
     with pytest.raises(ValueError, match='changed'):
         mod.build_manifest(root, shared=True, lane=None, revision='HEAD', output=root / 'manifest.json')
     assert 'railway-engine-runtime:git-'+'a'*40 not in fake.refs
+
+
+def test_browser_fingerprints_need_no_document_models(inputs):
+    root, _ = inputs
+    empty = root / 'empty-models'
+    empty.mkdir()
+    result = images().fingerprints(root, 'linux/arm64', empty, kinds=('runtime', 'web'))
+    assert set(result) == {'runtime', 'web'}
+    (root / 'src/railway_engine/example.py').write_text('changed')
+    assert images().fingerprints(root, 'linux/arm64', empty, kinds=('runtime', 'web'))['runtime'] != result['runtime']
