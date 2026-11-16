@@ -34,6 +34,7 @@ def validate_events(events):
     sequences={}; terminals=set(); identities=set()
     for event in events:
         run=event.get('run_id','test');seq=event['seq'];part=event['part']
+        if run in terminals: raise ValueError('event after terminal')
         if seq<=sequences.get(run,0): raise ValueError('duplicate/out-of-order event sequence')
         sequences[run]=seq
         identity=(run,event.get('part_id',part.get('id')),seq)
@@ -52,7 +53,8 @@ def csv_oracle(path):
             key=(row['geo'],row['TIME_PERIOD'])
             if key in rows: raise ValueError('ambiguous publisher series')
             raw=row['OBS_VALUE'].strip()
-            rows[key]=dict(value=str(Decimal(raw)) if raw else None,flag=row.get('OBS_FLAG',''),unit=row['unit'])
+            if raw in (':','..'): raw=''
+            rows[key]=dict(value=str(Decimal(raw)) if raw else None,flag=row.get('OBS_FLAG','')+row.get('CONF_STATUS',''),unit=row['unit'])
     return rows
 
 
@@ -121,12 +123,17 @@ def verify_result_rows(results, oracle, *, indexed=False, partial=False):
         if indexed and result['kind']!='widget_execution': continue
         if not indexed and result['kind']!='stats_query': continue
         columns={c['name']:c for c in result['columns']}
-        assert columns['value']['unit_code']==('index' if indexed else 'MIO_PKM'),columns['value']
+        fields=[name for name,c in columns.items() if c['unit_code']=='index' and c.get('base_period')=='2010'] if indexed else ['value']
+        assert len(fields)==1, 'one displayed index field at the requested base required'
+        field=fields[0]
+        assert len(selected)==len(expected), 'duplicate country-period rows'
+        assert columns[field]['unit_code']==('index' if indexed else 'MIO_PKM'),columns[field]
         assert result['evidence_manifest_sha'], 'unfrozen result'
         for row in selected:
-            key=(row['values']['geo'],row['values']['period']);target=oracle[key];cell=row['cells']['value']
+            key=(row['values']['geo'],row['values']['period']);target=oracle[key];cell=row['cells'][field]
             if target['value'] is None:
-                assert cell['value'] is None and cell['missing_reason'], (key,cell)
+                expected_reason='not_applicable' if 'z' in target['flag'] else 'suppressed' if 'c' in target['flag'] else 'not_observed'
+                assert cell['value'] is None and cell['missing_reason']==expected_reason, (key,cell)
             else:
                 wanted=index_value(target['value'],oracle[(key[0],'2010')]['value']) if indexed else target['value']
                 assert Decimal(cell['value'])==Decimal(wanted),(key,cell,wanted)
@@ -136,6 +143,53 @@ def verify_result_rows(results, oracle, *, indexed=False, partial=False):
         matches.append(result)
     assert matches, 'no saved output with the exact requested keys and definition'
     return matches
+
+
+def verify_display(display, results, expected):
+    """Require displayed values to resolve to the right stored subject and cell."""
+    seen={}
+    for claim in display['claims']:
+        for segment in claim['segments']:
+            if segment['kind']!='value': continue
+            ref=segment['ref'];result=next(r for r in results if r['handle']==ref['handle'])
+            row=next(r for r in result['output'] if r['row_id']==ref['row_id'])
+            geo=row['values']['geo'];field=ref['column'];cell=row['cells'][field]
+            assert geo in expected and geo not in seen, 'unexpected/duplicate displayed subject'
+            assert Decimal(segment['text'])==Decimal(expected[geo])==Decimal(cell['value'])
+            assert segment['cell']==cell and set(segment['evidence_ids'])==set(row['evidence_ids'])
+            assert segment['evidence_ids'], 'uncited displayed value'
+            seen[geo]=segment['text']
+    assert set(seen)==set(expected), 'missing bound subject'
+
+
+def run_results(state, snapshot):
+    run=parts(snapshot,'data-run')[-1]['runId']
+    return [r for r in state['results'] if r['agent_run_id']==run]
+
+
+def verify_widget(snapshot, oracle, *, indexed=False, partial=False):
+    widget=parts(snapshot,'data-widget')[-1]
+    rows=widget['renderTables']['main'];field=widget['spec']['view']['slots']['value']
+    expected={(g,str(y)) for g in ('HU','AT') for y in range(2010,2024 if partial else 2015)}
+    assert {(r['values']['geo'],r['values']['period']) for r in rows}==expected
+    assert len(rows)==len(expected)
+    for row in rows:
+        values=row['values'];key=(values['geo'],values['period']);source=oracle[key]
+        wanted=index_value(source['value'],oracle[(key[0],'2010')]['value']) if indexed and source['value'] is not None else source['value']
+        shown=widget['cells'][values['_vw_cell_'+field]]
+        assert shown['value']==values[field]==row['cells'][field]['value']
+        if wanted is None: assert shown['value'] is None and shown['missing_reason']
+        else: assert Decimal(shown['value'])==Decimal(wanted)
+        assert shown['unit_label']==('index' if indexed else 'MIO_PKM')
+
+
+def verify_source_window(window, geo, endpoints):
+    header=window['header'];focus=window['focus'];row=window['rows'][focus['r']]
+    assert header[focus['c']]=='OBS_VALUE'
+    assert row[header.index('geo')]==geo
+    period=row[header.index('TIME_PERIOD')]
+    assert period in endpoints and Decimal(row[focus['c']])==Decimal(endpoints[period])
+    return period
 
 
 async def journey(base_url, project, out, media):
@@ -192,14 +246,21 @@ async def journey(base_url, project, out, media):
             # Exactly one click. No retries around a model-bearing action.
             await page.get_by_role('button',name='Start report').click();await page.wait_for_url('**/r/**',timeout=30000)
             await expect(page.locator('.run-status').last).to_have_text(__import__('re').compile('completed|partial|refused|failed'),timeout=90000)
-            snapshot=await snap();reports[key]={'url':page.url,'snapshot':snapshot}
+            snapshot=await snap()
+            after=ledger_snapshot(project)
+            fresh=[c for c in after['calls'] if c['id'] not in {r['id'] for r in before['calls']}]
+            assert fresh and all(c['model_id']=='gpt-6-luna' and c['usage_known'] for c in fresh), 'no fresh ledgered live calls'
+            reports[key]={'url':page.url,'snapshot':snapshot}
             return snapshot
         async def comparison():
             snapshot=await ask('comparison')
             assert parts(snapshot,'data-run')[-1]['status']=='completed'
             await expect(page.locator('.tile')).to_have_count(1)
             await expect(page.locator('.tile canvas, .tile svg').first).to_be_visible()
-            state=saved_state(project);verify_result_rows(state['results'],oracle)
+            state=saved_state(project);results=run_results(state,snapshot)
+            verify_result_rows(results,oracle);verify_widget(snapshot,oracle)
+            display=next(p['display'] for p in reversed(snapshot['parts']) if p.get('display'))
+            verify_display(display,results,{g:str(Decimal(oracle[(g,'2014')]['value'])-Decimal(oracle[(g,'2010')]['value'])) for g in ('AT','HU')})
             answer=parts(snapshot,'data-answer')[-1];assert answer['claims']
             for geo in ('AT','HU'):
                 difference=Decimal(oracle[(geo,'2014')]['value'])-Decimal(oracle[(geo,'2010')]['value'])
@@ -208,6 +269,7 @@ async def journey(base_url, project, out, media):
         async def source_windows():
             found=[]
             for geo in ('AT','HU'):
+                periods=set()
                 difference=Decimal(oracle[(geo,'2014')]['value'])-Decimal(oracle[(geo,'2010')]['value'])
                 await page.locator('.value-chip').filter(has_text=str(difference)).first.click()
                 panel=page.get_by_role('dialog',name='Evidence inspector');await expect(panel).to_be_visible()
@@ -221,9 +283,11 @@ async def journey(base_url, project, out, media):
                     meta=await (await page.request.get(base_url+'/api/evidence/'+target['evidence_id']+'?run_id='+target['run_id'])).json()
                     cap=next(c for c in meta['captures'] if c['fetch_id']==target['fetch_id'] and c['reading_id']==target['reading_id'])
                     assert cap['selector'] and target['reading_id'] and target['fetch_id']
-                    focus=window['focus'];lexeme=window['rows'][focus['r']][focus['c']]
-                    assert Decimal(lexeme) in {Decimal(oracle[(geo,y)]['value']) for y in ('2010','2014')}
+                    period=verify_source_window(window,geo,{y:oracle[(geo,y)]['value'] for y in ('2010','2014')})
+                    assert period not in periods
+                    periods.add(period)
                     found.append(value)
+                assert periods=={'2010','2014'}
                 for link in await panel.get_by_role('link',name='Publisher source').all():
                     assert urlparse(await link.get_attribute('href')).hostname=='ec.europa.eu'
                 await page.get_by_role('button',name='Close evidence inspector').click()
@@ -237,15 +301,28 @@ async def journey(base_url, project, out, media):
             assert parts(snapshot,'data-run')[-1]['status']=='completed' and answer['answerType']=='key_number'
             await expect(page.locator('.value-chip').filter(has_text=oracle[('AT','2014')]['value'])).to_be_visible()
             assert len(answer['claims'])==1
-            return {'snapshot':snapshot,'state':saved_state(project)}
+            state=saved_state(project);results=run_results(state,snapshot)
+            display=next(p['display'] for p in reversed(snapshot['parts']) if p.get('display'))
+            verify_display(display,results,{'AT':oracle[('AT','2014')]['value']})
+            rows=[row for result in results if result['kind']=='stats_query' for row in result['output']]
+            assert len(rows)==1 and rows[0]['values']['period']=='2014'
+            return {'snapshot':snapshot,'state':state}
         async def edit():
             assert records['comparison']['status']=='pass'
             await page.goto(reports['comparison']['url']);await page.locator('.tile-title').first.click()
-            before=saved_state(project);await page.get_by_label('Ask a follow-up').fill(specs['edit_undo']['prompt'])
+            before=saved_state(project)
+            ledger=ledger_snapshot(project)
+            if ledger['unresolved_attempts'] or ledger['reserved_micro_usd'] or ledger['settled_micro_usd']>=200000:
+                raise ValueError('edit blocked by unresolved usage or exhausted cap')
+            await page.get_by_label('Ask a follow-up').fill(specs['edit_undo']['prompt'])
             await page.get_by_role('button',name='Send question').click()
             await expect(page.locator('.tile .version').first).to_have_text('v2',timeout=90000)
+            await expect(page.locator('.run-status')).to_have_count(2,timeout=30000)
+            await expect(page.locator('.run-status').last).to_have_text(__import__('re').compile('completed|partial|refused|failed'),timeout=30000)
+            assert len(ledger_snapshot(project)['calls'])>len(ledger['calls']), 'edit did not make a fresh live call'
             snapshot=await snap();assert parts(snapshot,'data-run')[-1]['status']=='completed'
-            indexed=saved_state(project);verify_result_rows(indexed['results'],oracle,indexed=True)
+            indexed=saved_state(project);verify_result_rows(run_results(indexed,snapshot),oracle,indexed=True)
+            verify_widget(snapshot,oracle,indexed=True)
             widget=parts(snapshot,'data-widget')[-1]['widgetId']
             await page.get_by_role('button',name='Undo turn',exact=True).click()
             await expect(page.locator('.tile .version').first).to_have_text('v3',timeout=30000)
@@ -256,7 +333,8 @@ async def journey(base_url, project, out, media):
             return {'before':before,'indexed':indexed,'after':after,'snapshot':reports['comparison']['snapshot']}
         async def partial():
             snapshot=await ask('partial');state=saved_state(project)
-            verify_result_rows(state['results'],oracle,partial=True)
+            verify_result_rows(run_results(state,snapshot),oracle,partial=True)
+            verify_widget(snapshot,oracle,partial=True)
             assert parts(snapshot,'data-coverage') or parts(snapshot,'data-answer')[-1].get('limitations')
             return {'snapshot':snapshot,'state':state}
         async def refusal():

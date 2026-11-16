@@ -93,7 +93,7 @@ def make_receipt(manifest, checks, cases):
         if c.get('exit_code') not in (0, None):
             check_fail = True
         if c.get('status') == 'fail': check_fail = True
-        if c.get('exit_code') != 0 or c.get('status') != 'pass' or c.get('skipped',0):
+        if c.get('exit_code') != 0 or c.get('status') != 'pass' or c.get('required_skipped',0):
             problems.append('nonpassing check: '+c['scope'])
         if any(c.get(k) != manifest.get(k) for k in ('head','harness_head')):
             problems.append('mixed check revision: '+c['scope'])

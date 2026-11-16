@@ -164,3 +164,63 @@ def test_live_manifest_uses_real_contract_digest_and_carries_budget(driver,tmp_p
     value=driver.manifest_for('a'*40,tmp_path,None)
     assert len(value['contract_digest'])==64
     assert value['ledger']['reserved_micro_usd']==123
+
+
+def test_component_boundary_refuses_new_database_dependencies(driver):
+    with pytest.raises(ValueError,match='component'):
+        driver.docker_guard(['compose','-p','b-release','up','admin'],{'RAIL_RELEASE_COMPONENT_CHECK':'1'})
+
+
+def test_event_after_terminal_is_not_accepted(browser):
+    events=[{'seq':1,'part':{'id':'r','type':'data-run','data':{'status':'completed'}}},
+            {'seq':2,'part':{'id':'w','type':'data-widget','data':{}}}]
+    with pytest.raises(ValueError,match='terminal'):browser.validate_events(events)
+
+
+def test_index_oracle_follows_generated_column(browser):
+    oracle={(geo,str(year)):{'value':'4','flag':''} for geo in ('AT','HU') for year in range(2010,2015)}
+    rows=[{'values':{'geo':g,'period':p,'value':'4','index_step7':'100'},
+           'cells':{'value':{'value':'4','value_status':'observed','missing_reason':None},
+                    'index_step7':{'value':'100','value_status':'observed','missing_reason':None}}} for g,p in oracle]
+    result={'kind':'widget_execution','output':rows,'evidence_manifest_sha':'a'*64,
+            'columns':[{'name':'value','unit_code':'MIO_PKM'},{'name':'index_step7','unit_code':'index','base_period':'2010'}]}
+    assert browser.verify_result_rows([result],oracle,indexed=True)
+    rows[0]['cells']['index_step7']['value']='101'
+    with pytest.raises(AssertionError):browser.verify_result_rows([result],oracle,indexed=True)
+
+
+def test_bound_display_rejects_wrong_subject_or_value(browser):
+    cell={'value':'57'}
+    results=[{'handle':'h_one','output':[{'row_id':'r','values':{'geo':'HU','change':'57'},'cells':{'change':cell},'evidence_ids':['e']}]}]
+    display={'claims':[{'segments':[{'kind':'value','text':'57','ref':{'handle':'h_one','row_id':'r','column':'change'},'cell':cell,'evidence_ids':['e']}]}]}
+    browser.verify_display(display,results,{'HU':'57'})
+    with pytest.raises(AssertionError):browser.verify_display(display,results,{'AT':'57'})
+    display['claims'][0]['segments'][0]['text']='58'
+    with pytest.raises(AssertionError):browser.verify_display(display,results,{'HU':'57'})
+
+
+def test_optional_component_skip_is_reported_and_required_smoke_skip_blocks(driver,tmp_path):
+    script=tmp_path/'test_optional.py';script.write_text('import pytest\ndef test_ok(): pass\n@pytest.mark.skip(reason="explicit live opt-in")\ndef test_live(): pass\n')
+    args=[sys.executable,'-m','pytest','-q','-p','no:cacheprovider',str(script),'--junitxml='+str(tmp_path/'result.xml')]
+    result=driver.run_command(args,tmp_path,tmp_path/'optional.txt',junit=tmp_path/'result.xml',timeout=10)
+    assert result['status']=='pass' and result['skipped']==1
+    required=driver.run_command(args,tmp_path,tmp_path/'required.txt',junit=tmp_path/'result.xml',timeout=10,require_no_skips=True)
+    assert required['status']=='blocked'
+
+
+def test_source_locator_must_name_the_requested_country_and_period(browser):
+    window={'header':['geo','TIME_PERIOD','OBS_VALUE'],'rows':[['AT','2014','4']], 'focus':{'r':0,'c':2}}
+    assert browser.verify_source_window(window,'AT',{'2010':'3','2014':'4'})=='2014'
+    window['rows'][0][0]='HU'
+    with pytest.raises(AssertionError):browser.verify_source_window(window,'AT',{'2010':'3','2014':'4'})
+
+
+def test_rendered_widget_checked_against_oracle_not_only_saved_sql(browser):
+    oracle={(g,str(y)):{'value':'4','flag':''} for g in ('HU','AT') for y in range(2010,2015)}
+    rows=[{'values':{'geo':g,'period':p,'value':'4','_vw_cell_value':i},'cells':{'value':{'value':'4'}}} for i,(g,p) in enumerate(oracle)]
+    widget={'spec':{'view':{'slots':{'value':'value'}}},'renderTables':{'main':rows},
+            'cells':[{'value':'4','unit_label':'MIO_PKM'} for _ in rows]}
+    snapshot={'parts':[{'part':{'type':'data-widget','data':widget}}]}
+    browser.verify_widget(snapshot,oracle)
+    widget['cells'][0]['unit_label']='EUR'
+    with pytest.raises(AssertionError):browser.verify_widget(snapshot,oracle)

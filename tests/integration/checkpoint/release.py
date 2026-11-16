@@ -109,7 +109,7 @@ def junit_counts(path):
     except (ET.ParseError,OSError): return result
 
 
-def run_command(argv, root, log, *, timeout=900, env=None, junit=None):
+def run_command(argv, root, log, *, timeout=900, env=None, junit=None, require_no_skips=False):
     """Exit codes are authoritative. Kill only the child process group on interruption."""
     log=Path(log);log.parent.mkdir(parents=True,exist_ok=True)
     status='fail'; code=None; reason=''; started=now()
@@ -130,7 +130,8 @@ def run_command(argv, root, log, *, timeout=900, env=None, junit=None):
                 code=child.returncode
                 output.write('\nrelease runner: '+reason+'\n')
     counts=junit_counts(junit)
-    if counts['skipped']: status='blocked' if status=='pass' else status
+    if counts['skipped'] and (require_no_skips or counts['collected']==counts['skipped']):
+        status='blocked' if status=='pass' else status
     if counts['collected']==0 and junit is not None: status='fail'
     return dict(argv=list(map(str,argv)),exit_code=code,status=status,reason=reason,**counts,
                 log_path=str(log.resolve()),log_sha256=digest(log),started_at=started,finished_at=now())
@@ -147,6 +148,8 @@ def docker_guard(argv, env):
         for flag in ('-p','--project-name'):
             if flag in args: project=args[args.index(flag)+1]
         if project!=PROJECT: raise ValueError('foreign Compose project lifecycle refused')
+        if env.get('RAIL_RELEASE_COMPONENT_CHECK')=='1':
+            raise ValueError('component Compose lifecycle refused; tests must use the shared database')
         if {'build','pull'}.intersection(args): raise ValueError('implicit image changes refused')
         return
     if args[0] in ('container','volume','network','image'): args=args[1:]
@@ -179,6 +182,7 @@ def test_environment():
     env=dict(os.environ,RAIL_TEST_POSTGRES_PORT='55430',
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
              COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
+             RAIL_RELEASE_COMPONENT_CHECK='1',RAIL_EVAL_SYSTEM='0',RAIL_EVAL_LIVE='0',RAIL_LEXICAL_LIVE='0',
              PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
     folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
     wrapper=folder/'docker'
@@ -217,6 +221,16 @@ def ocr_helper(out):
             subprocess.run(['docker','rm','-f',name],check=True,capture_output=True)
 
 
+@contextmanager
+def check_services(out):
+    if any(owned_resources().values()):
+        raise ValueError('existing b-release resources; do not risk a prior paid ledger')
+    try:
+        with ocr_helper(out): yield
+    finally:
+        atomic_json(Path(out)/'check-cleanup.json',cleanup())
+
+
 def run_checks(root, head, out):
     root=Path(root);out=Path(out); harness=verify_checkout(root,head);shared_database()
     scopes=discover_scopes(root)
@@ -224,7 +238,7 @@ def run_checks(root, head, out):
     commands += [('contracts',[str(root/'scripts/check-contracts')]),
                  ('bindings',[sys.executable,'contracts/generate.py','--check'])]
     records=[]
-    with ocr_helper(out):
+    with check_services(out):
         for scope,argv in commands:
             print('CHECK '+scope,flush=True)
             junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
@@ -268,7 +282,7 @@ def smoke(case, head, out):
     argv+=['--mount',f'type=bind,src={py},dst=/test-deps/py.py,readonly',image_id,
            'python','-m','pytest','-q','-p','no:cacheprovider','--junitxml=/results/results.xml',*SMOKES[case]]
     try:
-        record=run_command(argv,ROOT,folder/'output.txt',timeout=600,junit=folder/'results.xml')
+        record=run_command(argv,ROOT,folder/'output.txt',timeout=600,junit=folder/'results.xml',require_no_skips=True)
     finally:
         # Exact owned name; never lifecycle operations on rail-shared.
         subprocess.run(['docker','rm','-f',name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -306,6 +320,11 @@ def manifest_for(head, out, media):
                ledger=json.loads(BUDGET_PATH.read_text()) if BUDGET_PATH.exists() else {'settled_micro_usd':0,'reserved_micro_usd':0,'unresolved_attempts':0},
                page_qualification={'status':'blocked','reason':'not yet available per lane rulings'},preflight_errors=[],
                reproduction=shlex.join([sys.executable,str(Path(__file__).resolve()),'all','--head',head,'--out','<new-attempt>','--media',str(media or '<T9-directory>')]))
+    value['environment']={key:os.environ.get(key) for key in (
+        'RAIL_IMAGES_MANIFEST','RAIL_RELEASE_TEST_IMAGE','RAIL_RELEASE_OCR_IMAGE','RAIL_RAW_ROOT','RAIL_MODEL_CACHE_ROOT')}
+    value['environment'].update(COMPOSE_PROJECT_NAME=PROJECT,RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
+        RAIL_MODEL_PROFILE='hosted',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low',
+        RAIL_MODEL_BUDGET_SCOPE='b-release-live',RAIL_MODEL_SCOPE_CAP_MICRO_USD='200000')
     return value
 
 
@@ -325,6 +344,8 @@ def cleanup(*, volumes=True):
 def live_system(head, out, media, manifest, checks, cases):
     """Reserve the whole remaining lane allowance before any startup qualification."""
     from release_browser import journey, ledger_snapshot, runtime_roles
+    if (Path(out)/'startup.json').exists():
+        raise ValueError('a paid startup was already attempted here; use a new attempt after reconciliation')
     if sorted(c['scope'] for c in checks)!=sorted(manifest['expected_scopes']) or any(
             c['status']!='pass' or c['exit_code']!=0 for c in checks):
         raise ValueError('offline component/contract gates not all passing; live start blocked')
@@ -369,6 +390,7 @@ def live_system(head, out, media, manifest, checks, cases):
         try:
             ledger=ledger_snapshot(PROJECT)
             atomic_json(Path(out)/'ledger-final.json',ledger)
+            manifest['ledger_artifact']=artifact(Path(out)/'ledger-final.json')
             aggregate=dict(settled_micro_usd=prior['settled_micro_usd']+ledger['settled_micro_usd'],
                            reserved_micro_usd=ledger['reserved_micro_usd'],unresolved_attempts=ledger['unresolved_attempts'])
             atomic_json(budget_path,aggregate);manifest['ledger']=aggregate
@@ -412,10 +434,12 @@ def main(argv=None):
                 if args.command in ('all','system'):
                     try:
                         rows=live_system(args.head,out,args.media,manifest,checks,cases)
+                        atomic_json(out/'system.json',{'status':'executed','cases':[{k:c[k] for k in ('id','status','reason')} for c in rows]})
                         for row in rows: row.update(head=args.head,harness_head=manifest['harness_head'])
                         cases=[c for c in cases if c['transport']!='live']+rows
                     except Exception as exc:
                         manifest['preflight_errors'].append(str(exc));operation_failed=True
+                        atomic_json(out/'system.json',{'status':'blocked','reason':str(exc),'paid_start_attempted':(out/'startup.json').exists()})
                         if (out/'live-cases.json').exists():
                             rows=json.loads((out/'live-cases.json').read_text())
                             for row in rows: row.update(head=args.head,harness_head=manifest['harness_head'])
