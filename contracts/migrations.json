@@ -236,6 +236,14 @@
       "owner": "BR"
     },
     {
+      "file": "0035a_worker_capabilities.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "owner": "J"
+    },
+    {
       "file": "0029a_manifest_registry.sql",
       "owner": "EI"
     },
@@ -519,6 +527,14 @@
     {
       "file": "0039a_run_reconciliation.sql",
       "sha256": "98f4979358284808b40399625d00b9c134973fb3d318ef5bb13bc141a3323103"
+    },
+    {
+      "file": "0035a_worker_capabilities.sql",
+      "sha256": "d3077437f79987b68abc78057aca43f2869a7a80f513d878fbe822b8afd0e454"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "sha256": "6fa96527484fe579e595f0ee89b4feb5357cd96af8e689dffaf0fc7d635d9d9c"
     }
   ]
 }

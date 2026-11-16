@@ -189,3 +189,43 @@ def publication_inputs(draft, images, context):
             families=["passages", "tables"], pages=None, expected_manifest_sha=None
         ),
     )
+@pytest.mark.parametrize('stale_text_available', [False, True])
+def test_zero_text_ready_record_cannot_publish_empty_generation(publication, db, stale_text_available):
+    # Reproduce a4 zero-text-ready.json: failed reader, zero blocks/passages.
+    publisher, draft, images, tables, context, storage = publication
+    draft['blocks'] = []
+    draft['tables'] = []
+    draft['figures'] = []
+    for page in draft['pages']:
+        page['status'] = 'failed'
+        page['text_available'] = stale_text_available
+        page['route']['escalations'] = ['page_reader_failed']
+    result = publisher.publish_document(draft, images, tables, context)
+    assert result['status'] == 'failed'
+    assert 'NO_READABLE_TEXT' in result['flags']
+    assert result['doc_model_sha256'] is not None
+    assert db.execute('SELECT count(*) FROM doc.passage').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM doc.parse_run').fetchone()[0] == 0
+    assert db.execute('SELECT status,counters FROM core.reading WHERE id=%s', (result['parse_run_id'],)).fetchone() == ('failed', {'parse_result': result, 'reason': 'NO_READABLE_TEXT'})
+    assert publisher.publish_document(draft, images, tables, context) == result
+
+
+def test_legacy_cached_ready_is_checked_without_rewriting_history(publication, db):
+    from uuid import uuid4
+    from psycopg.types.json import Jsonb
+    publisher, draft, images, tables, context, _ = publication
+    reading = uuid4()
+    # Synthetic reconstruction of the recorded old zero-text ParseResult.
+    cached = dict(parse_run_id=str(reading), status='text_ready',
+        doc_model_sha256=None, page_status=[{'page_no':1,'status':'failed'}],
+        counts={'blocks':0,'tables':0,'figures':0}, text_unavailable_pages=[1],
+        instruction_like_text=0, cost={'model_calls':0,'tokens_in':0,'tokens_out':0,
+        'est_usd':'0','seconds':0,'ledger_call_ids':[]}, flags=['page_reader_failed'])
+    db.execute("INSERT INTO core.reading(id,edition_id,processor_key,processor_version,config_digest,role,status,reason,published_at,counters) VALUES (%s,%s,%s,%s,%s,'primary','published','initial',clock_timestamp(),%s)",
+        (reading, context['edition_id'], context['processor_key'], context['processor_version'], context['config_digest'], Jsonb({'parse_result':cached})))
+    before = db.execute('SELECT to_jsonb(r) FROM core.reading r WHERE id=%s', (reading,)).fetchone()[0]
+    result = publisher.publish_document(draft, images, tables, context)
+    assert result['status']=='failed' and 'NO_READABLE_TEXT' in result['flags']
+    assert db.execute('SELECT to_jsonb(r) FROM core.reading r WHERE id=%s', (reading,)).fetchone()[0] == before
+    assert before['counters']['parse_result']['status']=='text_ready'
+    assert db.execute('SELECT count(*) FROM doc.passage').fetchone()[0]==0

@@ -61,7 +61,7 @@ def setup_job(db, monkeypatch, key):
 
     applied = {r["file"] for r in db.execute("SELECT file FROM rail_migrations.applied")}
     entries = json.loads((ROOT / "contracts/migrations.json").read_text())["migrations"]
-    owners = {v["owner"] for v in entries if v["file"] in applied} | {"TC", "EI", "EP"}
+    owners = {v["owner"] for v in entries if v["file"] in applied} | {"TC", "EI", "EP", "JS"}
     migrate(ROOT, db.info.dsn, owners=owners)
     jobs = Jobs(db.info.dsn)
     workspace = db.execute(

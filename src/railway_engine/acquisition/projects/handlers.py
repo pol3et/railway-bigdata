@@ -77,60 +77,62 @@ def _parse(ctx, payload, notice=False):
             data = f.read()
         with ctx.jobs.publication(ctx.claim) as db:
             capture = _resolve_capture(db, payload, request_key=kind)
-            from railway_engine.storage import Storage
-            from railway_engine.documents.publication.lineage import (
-                register_capture_inputs,
-            )
-
-            input_sha = register_capture_inputs(
-                db,
-                Storage(gateway.store.root, db),
-                source_id=payload["source_id"],
-                sha=payload["artifact_sha"],
-                processor_key="acq.notice_parse@1"
-                if notice
-                else "acq.projects_parse@1",
-                processor_version=payload["parser_version"],
-                settings={
-                    "parser_id": payload["parser_id"],
-                    "config_digest": payload["config_digest"],
-                },
-                code_path=__file__,
-                run_id=str(ctx.claim.run["id"]),
-            )
-            if notice:
-                records = list(
-                    notices.parse_notice(
-                        data, payload["artifact_sha"], payload["source_id"]
-                    )
+            with ctx.writer(db):
+                from railway_engine.storage import Storage
+                from railway_engine.documents.publication.lineage import (
+                    register_capture_inputs,
                 )
-                published = publication.publish_records(
+
+                input_sha = register_capture_inputs(
                     db,
-                    records,
+                    Storage(gateway.store.root, db),
                     source_id=payload["source_id"],
                     sha=payload["artifact_sha"],
-                    fetch_id=str(capture["id"]),
-                    dataset_key="ted:koralm",
-                    semantic=digest(payload["artifact_sha"]),
-                    source_rows=1,
-                    processor="acq.notice_parse@1",
-                    config_digest=payload["config_digest"],
+                    processor_key="acq.notice_parse@1"
+                    if notice
+                    else "acq.projects_parse@1",
+                    processor_version=payload["parser_version"],
+                    settings={
+                        "parser_id": payload["parser_id"],
+                        "config_digest": payload["config_digest"],
+                    },
+                    code_path=__file__,
                     run_id=str(ctx.claim.run["id"]),
-                    input_manifest_sha=input_sha,
                 )
-            else:
-                published = publication.publish_csv(
-                    db,
-                    data,
-                    kind,
-                    payload["artifact_sha"],
-                    payload["source_id"],
-                    str(capture["id"]),
-                    config_digest=payload["config_digest"],
-                    run_id=str(ctx.claim.run["id"]),
-                    input_manifest_sha=input_sha,
-                    parser_version=payload["parser_version"],
-                )
+                if notice:
+                    records = list(
+                        notices.parse_notice(
+                            data, payload["artifact_sha"], payload["source_id"]
+                        )
+                    )
+                    published = publication.publish_records(
+                        db,
+                        records,
+                        source_id=payload["source_id"],
+                        sha=payload["artifact_sha"],
+                        fetch_id=str(capture["id"]),
+                        dataset_key="ted:koralm",
+                        semantic=digest(payload["artifact_sha"]),
+                        source_rows=1,
+                        processor="acq.notice_parse@1",
+                        config_digest=payload["config_digest"],
+                        run_id=str(ctx.claim.run["id"]),
+                        input_manifest_sha=input_sha,
+                    )
+                else:
+                    published = publication.publish_csv(
+                        db,
+                        data,
+                        kind,
+                        payload["artifact_sha"],
+                        payload["source_id"],
+                        str(capture["id"]),
+                        config_digest=payload["config_digest"],
+                        run_id=str(ctx.claim.run["id"]),
+                        input_manifest_sha=input_sha,
+                        parser_version=payload["parser_version"],
+                    )
+
             output = result(
                 payload["artifact_sha"],
                 len(data),

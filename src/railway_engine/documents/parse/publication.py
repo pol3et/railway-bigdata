@@ -142,6 +142,22 @@ class DocumentPublisher:
                 draft["source"]["captured_at"]
             ):
                 raise ValueError("capture time differs from stored edition")
+            # A historical cached success without readable text is still a
+            # refusal. Do not assign today's recipe or rewrite its terminal row.
+            legacy = self._read(
+                "SELECT r.counters FROM core.reading r WHERE edition_id=%s "
+                "AND processor_key=%s AND processor_version=%s AND config_digest=%s AND role=%s "
+                "AND input_manifest_sha IS NULL AND status='published' AND counters ? 'parse_result' "
+                "AND NOT EXISTS(SELECT FROM doc.passage p WHERE p.reading_id=r.id AND p.text ~ '[^[:space:]]')",
+                tuple(reading_context[k] for k in (
+                    "edition_id", "processor_key", "processor_version", "config_digest", "role"
+                )),
+            )
+            if legacy:
+                cached = deepcopy(legacy["counters"]["parse_result"])
+                cached["status"] = "failed"
+                cached["flags"] = sorted(set(cached["flags"]) | {"NO_READABLE_TEXT"})
+                return validate("doc-model", cached, "ParseResult")
             input_sha = ManifestStore(self.connection, self.storage).put(
                 "input_manifest",
                 input_manifest,
@@ -164,10 +180,16 @@ class DocumentPublisher:
                     )
                 ),
             )
-            if existing and existing["status"] == "published":
-                return validate(
-                    "doc-model", existing["counters"]["parse_result"], "ParseResult"
-                )
+            if existing and existing["status"] in ("published", "failed") and "parse_result" in existing["counters"]:
+                cached = deepcopy(existing["counters"]["parse_result"])
+                if existing["status"] == "published" and not self._read(
+                    "SELECT EXISTS(SELECT FROM doc.passage WHERE reading_id=%s AND text ~ '[^[:space:]]') AS readable",
+                    (existing["id"],),
+                )["readable"]:
+                    # Correct the response, preserving terminal historical rows.
+                    cached["status"] = "failed"
+                    cached["flags"] = sorted(set(cached["flags"]) | {"NO_READABLE_TEXT"})
+                return validate("doc-model", cached, "ParseResult")
             if existing and existing["status"] != "running":
                 raise ValueError("terminal reading cannot be reopened")
             writer = CanonicalWriter(self.connection)
@@ -239,6 +261,19 @@ class DocumentPublisher:
                 normalized_tables["evidence_selectors"],
                 draft["parse"]["parse_run_id"],
             )
+            # Derive readiness from rows being published, never page-level hints.
+            if not any(passage["text"].strip() for passage in rows["passages"]):
+                result["status"] = "failed"
+                result["flags"] = sorted(set(result["flags"]) | {"NO_READABLE_TEXT"})
+                validate("doc-model", result, "ParseResult")
+                self.connection.execute(
+                    "SELECT core.finish_reading(%s,'failed',%s)",
+                    (reading, Jsonb({"parse_result": result, "reason": "NO_READABLE_TEXT"})),
+                )
+                return result
+            result["status"] = "text_ready"
+            rows["parse_runs"][0]["status"] = result["status"]
+            validate("doc-model", result, "ParseResult")
             # Exact scalar numerics are decimal strings; JSON geometry/signals
             # remain JSON numbers. T's SQL validates canonical numeric columns.
             rows["input_manifest_sha"] = input_sha
@@ -342,7 +377,7 @@ class DocumentPublisher:
                 "pipeline_version": model["parse"]["pipeline_version"],
                 "policy": self.policy,
                 "reader_plan": {"pages": model["parse"]["reader_plan"]},
-                "status": "text_ready",
+                "status": result["status"],
                 "page_status_summary": {"pages": result["page_status"]},
                 "counts": dict(
                     result["counts"],

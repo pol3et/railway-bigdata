@@ -1,0 +1,9 @@
+{
+  "policy": {"mode": "batch", "max_rung": "R3", "vision_token_budget": 0, "deadline_s": 900},
+  "embedding": {"embedding_model": "BAAI/bge-m3", "model_revision": "5617a9f61b028005a4858fdac845db406aefb181", "keyword_engine": "builtin"},
+  "claims": {"model": "unqualified", "prompt_version": "claims-v1"},
+  "publisher_family": "german_official",
+  "docling_artifacts_path": "/opt/rail-models/docling",
+  "output_dir": "/rail/output/checkpoint/parse",
+  "ocr_config": {"engine": "tesseract", "version": "5.3.0", "languages": ["hun", "deu", "eng"], "dpi": 300}
+}
