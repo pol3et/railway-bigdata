@@ -176,11 +176,13 @@ class WorkspaceTools:
                     manifest = load(self.versions.connection, ctx, self.manifest_handle)
                     self.versions.manifest = manifest
                     if name == "render_widget":
-                        if arguments["preset"] != "line":
-                            raise CalculationError("UNSUPPORTED_FEATURE", "New live statistics use line charts.")
                         source_result = read_complete(self.versions.store, ctx, arguments["handle"])
                         require_result(manifest, source_result, ctx, arguments["handle"])
-                        title = derived_title(source_result)
+                        project_source = source_result['render_tables'].get('project_detail')
+                        if arguments['preset'] != ('table' if project_source else 'line'):
+                            raise CalculationError('UNSUPPORTED_FEATURE', 'Use the checked preset for this source.')
+                        from .project_checks import TITLE
+                        title = TITLE if project_source else derived_title(source_result)
                         if arguments["title"] not in (None, title):
                             raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
                         arguments = arguments | {"title": title}
@@ -202,7 +204,11 @@ class WorkspaceTools:
                 full = materialize(self.versions, full, ctx)
                 if source_result is not None:
                     from railway_engine.runtime.routing.checks import check_widget
-                    check_widget(full, source_result, self.versions, ctx)
+                    if source_result['render_tables'].get('project_detail'):
+                        from .project_checks import check_project_table
+                        check_project_table(full,source_result)
+                    else:
+                        check_widget(full, source_result, self.versions, ctx)
                 if self.expires_at is not None:
                     guard(self.versions.connection, ctx, self.expires_at)
                 return compact(name, full, ctx)

@@ -78,7 +78,7 @@ class EvidenceTools:
 
     def facts(self, context, handle):
         rows = self.result(context, handle)["data"]
-        result = dict(handle=handle, rows=[dict(row_id=r["row_id"],
+        result = dict(handle=handle, rows=[dict(row_id=r.get("row_id",r.get("passage_id")),
             keys={k: v for k, v in r.get("values", {}).items() if k != "value"}, role="value") for r in rows])
         if len(json.dumps(result).encode()) > 1_000_000:
             raise CalculationError("ROW_LIMIT_EXCEEDED", "Selected fact addresses exceed the bounded metadata.")
@@ -86,7 +86,7 @@ class EvidenceTools:
 
     def call(self, name, arguments, context):
         try:
-            if name not in TOOLS or name in ("docs_search", "docs_read"):
+            if name not in TOOLS or name == "docs_search":
                 raise CalculationError("UNSUPPORTED_FEATURE", "This version serves published statistics only.")
             validator(f"tools/{name}.model.schema.json").validate(arguments)
             validator("schema/request-context.schema.json").validate(context)
@@ -189,6 +189,8 @@ class EvidenceTools:
             lineage=project_lineage({"row_lineage": lineage}), limitations=chosen["limitations"])
 
     def _analyze(self, args, ctx, manifest):
+        if manifest['representations'].get('project_roots'):
+            raise CalculationError('UNSUPPORTED_FEATURE', 'Project amounts cannot be aggregated or relabelled.')
         stored = self.result(ctx, args["handle"])
         if stored["kind"] != "stats_query":
             raise CalculationError("UNSUPPORTED_FEATURE", "Analyze needs a native statistics handle.")
@@ -209,7 +211,17 @@ class EvidenceTools:
         return self._save("analyze", args, ctx, rows, data, columns=source.columns + [derived_column], extra=extra,
             lineage=project_lineage({"row_lineage": result["row_lineage"]}))
 
+    def _docs_read(self, args, ctx, manifest):
+        if not manifest['representations'].get('project_roots'):
+            raise CalculationError('UNSUPPORTED_FEATURE', 'This reader requires an accepted project path.')
+        from .quotes import read_frozen_passage
+        read=read_frozen_passage(self.connection,ctx,self.manifest_handle,args['passage_id'],args['offset'],args['max_chars'])
+        return dict(schema_version=1,ok=True,kind='docs_read',handle=read['handle'],handle_kind='passage',as_of_resolved=ctx['source_asof'],row_count=1,matched_count=1,complete=True,next_cursor=None,preview_count=1,preview_truncated=False,limitations=[],data=read['window'])
+
     def _record_get(self, args, ctx, manifest):
+        if args['record_id'] in manifest['representations'].get('project_roots',[]):
+            from .projects import save_detail
+            return save_detail(self,args,ctx)
         capture = next((c for c in manifest["captures"] if c["record_id"] == args["record_id"]), None)
         if capture is None:
             records = self.connection.execute("SELECT agent_v.manifest_rows(%s,%s,'records',%s::uuid[])",
