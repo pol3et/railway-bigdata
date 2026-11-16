@@ -1,10 +1,11 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import type { ExecutionRow, ViewAccessibleTable } from '../generated/contracts';
 import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
+import { periodLabel, placeLabel, roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
@@ -26,9 +27,15 @@ function SourceButton({props, row, field, layerId = 'main', kind = field === nul
   return <button type="button" className="vw-source" aria-label={`Source for ${row.values._vw_label || row.values._vw_subject || row.row_id}${field ? ', ' + field : ''}`}
     onClick={() => open(props, row, layerId, field, kind)}>Source <span aria-hidden="true">↗</span></button>;
 }
+// A unit in words, keeping the publisher code available on hover.
+export function Unit({code}: {code: string | null | undefined}) {
+  const words = unitLabel(code);
+  return words && words !== code ? <span title={`Unit code: ${code}`}>{words}</span> : <>{code ?? ""}</>;
+}
 function Notes({props}: {props: ViewRendererProps}) {
   return <>{props.tables.annotations.filter(r => r.values._vw_kind !== 'reference_line').map(row =>
-    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{String(row.values._vw_text ?? '')}</p>)}</>;
+    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{roundPercents(String(row.values._vw_text ?? '')).map((piece, i) =>
+      piece.exact ? <span key={i} title={`Exact: ${piece.exact}`}>{piece.text}</span> : <React.Fragment key={i}>{piece.text}</React.Fragment>)}</p>)}</>;
 }
 
 export function TableView(props: ViewRendererProps) {
@@ -40,7 +47,7 @@ export function TableView(props: ViewRendererProps) {
   if (!props.tables.main.length) return <Empty/>;
   return <div className="vw-view"><div className="vw-table-scroll" tabIndex={0} role="region" aria-label="Data table">
     <table className="vw-table"><thead><tr>{fields.map(({field}) => <th key={field} scope="col">{field.replaceAll('_', ' ')}
-      {cellOf(props, props.tables.main[0], field)?.unit_label && <small className="vw-unit-heading">{cellOf(props, props.tables.main[0], field)!.unit_label}</small>}
+      {cellOf(props, props.tables.main[0], field)?.unit_label && <small className="vw-unit-heading"><Unit code={cellOf(props, props.tables.main[0], field)!.unit_label}/></small>}
     </th>)}<th scope="col">Evidence</th></tr></thead>
       <tbody>{props.tables.main.map(row => <tr key={row.row_id} data-row-id={row.row_id}>
         {fields.map(({field, layer}) => {
@@ -61,11 +68,18 @@ export function KeyNumberView(props: ViewRendererProps) {
   const field = String(row.values._vw_column ?? '');
   const cell = cellOf(props, row, field);
   if (!cell) return <Failure message="The saved value is unavailable."/>;
+  // Place and period in words, with the stored label (codes) kept as the title.
+  const label = String(row.values._vw_label ?? '');
+  const series = row.values._vw_series ? placeLabel(String(row.values._vw_series)) : '';
+  const period = row.values._vw_x ? periodLabel(String(row.values._vw_x)) : '';
+  const words = [series, period].filter(Boolean).join(' · ') || label;
   return <div className="vw-key vw-view">
-    <p className="vw-eyebrow">{String(row.values._vw_label ?? '')}</p>
-    <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell}/></div>
-    <p className="vw-unit">{cell.unit_label}</p>
-    <SourceButton props={props} row={row} field={field} kind="point"/><Notes props={props}/>
+    <div className="vw-key-figure">
+      <p className="vw-eyebrow" title={words !== label ? label : undefined}>{words}</p>
+      <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell}/></div>
+      {cell.unit_label && <p className="vw-unit"><Unit code={cell.unit_label}/></p>}
+    </div>
+    <div className="vw-key-foot"><SourceButton props={props} row={row} field={field} kind="point"/><Notes props={props}/></div>
   </div>;
 }
 
@@ -84,7 +98,7 @@ export function ComparisonView(props: ViewRendererProps) {
           const row = props.tables.main.find(r => r.values._vw_subject === subject && r.values.statement_role === role);
           const cell = row && textField ? cellOf(props, row, textField) : undefined;
           return <article className="vw-role" key={role}><h4>{roleLabels[role]}</h4>
-            {row ? <><div className="vw-statement">{cell ? <><Value cell={cell}/><p className="vw-unit">{cell.unit_label}</p></> : <blockquote>{String(row.values[textField ?? 'statement'] ?? 'Statement unavailable')}</blockquote>}</div>
+            {row ? <><div className="vw-statement">{cell ? <><Value cell={cell}/><p className="vw-unit"><Unit code={cell.unit_label}/></p></> : <blockquote>{String(row.values[textField ?? 'statement'] ?? 'Statement unavailable')}</blockquote>}</div>
               <p className="vw-provenance">{String(row.values.publisher ?? '')}{row.values.date ? <> · <time>{String(row.values.date)}</time></> : ''}</p>
               {row.values.verdict && <p className="vw-badge">{String(row.values.verdict).replaceAll('_', ' ')}</p>}
               <SourceButton props={props} row={row} field={textField}/></> : <p className="vw-note">No statement held</p>}
@@ -114,40 +128,107 @@ function GapNotes(props: ViewRendererProps) {
   })}</ul>;
 }
 
+// The chart box is sized by CSS (it flexes inside the tile); the SVG never sizes it.
+// Fallback to the host-supplied size only where layout is unavailable (server, tests).
+function chartSize(container: HTMLElement, fallback: ViewRendererProps['size']) {
+  return {width: Math.max(160, Math.floor(container.clientWidth || fallback.width)),
+    height: Math.max(MIN_CHART_HEIGHT, Math.floor(container.clientHeight || fallback.height))};
+}
+const MIN_CHART_HEIGHT = 96;
+
 export function ChartView(props: ViewRendererProps) {
   const element = useRef<HTMLDivElement>(null), current = useRef(props);
-  const handle = useRef<adapter.ChartHandle | null>(null);
+  const handle = useRef<adapter.ChartHandle | null>(null), frame = useRef(0);
   const [error, setError] = useState(''), [ready, setReady] = useState(false);
   current.current = props;
+  // At most one live resize per animation frame. A size change never rebuilds the view.
+  const schedule = useRef(() => {});
+  schedule.current = () => {
+    if (frame.current || typeof requestAnimationFrame === 'undefined') return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const live = handle.current, container = element.current;
+      if (!live || !container) return;
+      void adapter.resize(live, chartSize(container, current.current.size))
+        .then(() => {if (handle.current === live) adapter.highlight(live, current.current.highlight);})
+        .catch(e => {if (handle.current === live) setError(e instanceof Error ? e.message : 'Chart unavailable');});
+    });
+  };
   useEffect(() => {
     const container = element.current;
     if (!container || !props.tables.main.length) return;
     let cancelled = false, instance: adapter.ChartHandle | undefined;
     setReady(false); setError('');
-    const size = {width: Math.max(160, Math.floor(container.clientWidth || props.size.width)), height: Math.max(160, Math.floor(props.size.height))};
-    void adapter.render(props.ir, props.tables, {...themeTokens(container), ...props.tokens}, container, size).then(result => {
+    void adapter.render(props.ir, props.tables, {...themeTokens(container), ...props.tokens}, container, chartSize(container, current.current.size)).then(result => {
       instance = result;
       if (cancelled) {adapter.dispose(result); return;}
       handle.current = result;
       adapter.on(result, 'open', ({row, layerId, column}) => open(current.current, row, layerId, column, 'point'));
       adapter.highlight(result, current.current.highlight);
       setReady(true);
+      schedule.current(); // the box may have changed while the view was compiling
     }).catch(e => {if (!cancelled) setError(e instanceof Error ? e.message : 'Chart unavailable');});
-    return () => {cancelled = true; if (instance) adapter.dispose(instance); handle.current = null;};
-  }, [props.ir, props.tables, props.size.width, props.size.height, props.tokens]);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => schedule.current());
+    observer?.observe(container);
+    return () => {cancelled = true; observer?.disconnect(); if (frame.current) cancelAnimationFrame(frame.current); frame.current = 0;
+      if (instance) adapter.dispose(instance); handle.current = null;};
+  }, [props.ir, props.tables, props.tokens]);
+  useEffect(() => schedule.current(), [props.size.width, props.size.height]);
   useEffect(() => {if (handle.current) adapter.highlight(handle.current, props.highlight);}, [props.highlight]);
   if (!props.tables.main.length) return <Empty/>;
   return <div className="vw-view vw-chart-view" data-error={error || undefined}>
     {error && <><Failure message="This view is not available in this build. The exact table is shown below."/><TableView {...props}/></>}
     <div className="vw-chart" ref={element} data-ready={ready} hidden={!!error} aria-label="Chart"/>
-    <GapNotes {...props}/><Notes props={props}/>
-    <details className="vw-data"><summary>Values and sources</summary>
-      <div className="vw-table-scroll"><table className="vw-table"><thead><tr><th>Series / period</th><th>Value</th><th>Evidence</th></tr></thead>
-        <tbody>{props.tables.main.map(row => {const field = String(row.values._vw_column ?? ''); const cell = cellOf(props, row, field);
-          return <tr key={row.row_id}><th scope="row">{String(row.values._vw_label)}</th><td>{cell && <Value cell={cell}/>}</td>
-            <td><SourceButton props={props} row={row} field={field}/></td></tr>;})}</tbody></table></div>
-    </details>
+    <div className="vw-chart-notes"><GapNotes {...props}/><Notes props={props}/></div>
+    <ValuesAndSources props={props}/>
   </div>;
+}
+
+// Values and sources stay visible at every tile size: open by default, a sticky header,
+// a count, and edge fades plus a "scroll for more" hint only when the rows overflow.
+function ValuesAndSources({props}: {props: ViewRendererProps}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState<'none' | 'start' | 'middle' | 'end'>('none');
+  const [open, setOpen] = useState(true);
+  const count = props.tables.main.length;
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const overflow = box.scrollHeight - box.clientHeight > 1;
+      const next = !overflow ? 'none' : box.scrollTop <= 1 ? 'start'
+        : box.scrollTop + box.clientHeight >= box.scrollHeight - 1 ? 'end' : 'middle';
+      setScroll(previous => previous === next ? previous : next);
+    };
+    const queue = () => {
+      if (frame) return;
+      if (typeof requestAnimationFrame === 'undefined') measure(); else frame = requestAnimationFrame(measure);
+    };
+    measure();
+    box.addEventListener('scroll', queue, {passive: true});
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(queue);
+    observer?.observe(box);
+    const table = box.querySelector('table');
+    if (table) observer?.observe(table);
+    return () => {box.removeEventListener('scroll', queue); observer?.disconnect(); if (frame) cancelAnimationFrame(frame);};
+  }, [count, open]);
+  const id = useId();
+  return <section className="vw-data" data-open={open || undefined} data-scroll={scroll} aria-label="Values and sources">
+    <button type="button" className="vw-data-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <span className="vw-data-chevron" aria-hidden="true"/>
+      <span className="vw-data-title">Values and sources</span>
+      <span className="vw-data-count">{count} value{count === 1 ? '' : 's'}{open && (scroll === 'start' || scroll === 'middle')
+        ? <span className="vw-scroll-hint"> · scroll for more</span> : null}</span></button>
+    <div className="vw-data-body" id={id} hidden={!open}>
+      <div className="vw-table-scroll" ref={scroller} tabIndex={0} role="region" aria-label={`Values and sources, ${count} rows`}>
+        <table className="vw-table"><thead><tr><th scope="col">Series / period</th><th scope="col">Value</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>{props.tables.main.map(row => {const field = String(row.values._vw_column ?? ''); const cell = cellOf(props, row, field);
+            return <tr key={row.row_id}><th scope="row">{String(row.values._vw_label)}</th><td>{cell && <Value cell={cell}/>}</td>
+              <td><SourceButton props={props} row={row} field={field}/></td></tr>;})}</tbody></table></div>
+    </div>
+  </section>;
 }
 
 export function Empty() {return <div className="vw-state" role="status"><span aria-hidden="true">∅</span><strong>No rows to show</strong><p>This result contains no values or statements.</p></div>;}

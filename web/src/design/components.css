@@ -1,0 +1,104 @@
+/* Component rules built only from tokens.css. Order: base, buttons, inputs, chips,
+   cards, status notes, disclosure, tables, toasts, motion utilities. */
+
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--text-md)/var(--leading) var(--font-ui); color: var(--ink); background: var(--page);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, textarea, input, select { font: inherit; color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: var(--accent); text-underline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+small { display: block; color: var(--ink-2); font-size: var(--text-xs); }
+:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* Route changes (start page to report) cross-fade where the browser supports it. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-enter); animation-timing-function: var(--ease-out); }
+
+/* Buttons. Default is the quiet secondary button; .primary is the one main action. */
+button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: 32px; min-width: 32px; padding: 5px var(--space-3); cursor: pointer;
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); background: var(--surface-raised);
+  font-size: var(--text-sm); line-height: 1.3;
+  transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out),
+    color var(--motion-quick) var(--ease-out), transform var(--motion-instant) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out); }
+button:hover { background: var(--surface-2); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { cursor: default; opacity: .5; }
+button[aria-pressed=true] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.primary { color: var(--accent-ink); background: var(--accent); border-color: transparent; font-size: var(--text-xl); width: 36px; height: 36px; padding: 0; border-radius: var(--radius-md); }
+.primary:hover { background: var(--accent-hover); }
+.primary:disabled { opacity: 1; background: var(--surface-2); color: var(--ink-3); border-color: var(--hairline); }
+.btn-quiet { border-color: transparent; background: transparent; }
+.btn-quiet:hover { background: var(--surface-2); }
+.btn-group { display: inline-flex; gap: var(--space-1); flex-wrap: wrap; }
+
+/* Inputs */
+textarea, select, input:not([type=checkbox]):not([type=radio]) { border: 1px solid var(--hairline-strong); border-radius: var(--radius-md);
+  background: var(--surface-raised); transition: border-color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out); }
+textarea { display: block; width: 100%; resize: none; padding: var(--space-3); line-height: var(--leading); }
+textarea:hover, select:hover { border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+textarea:focus-visible, select:focus-visible, input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea::placeholder { color: var(--ink-3); }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+
+/* Chips and badges */
+.chip, .badge { display: inline-flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-pill);
+  font-size: var(--text-xs); line-height: 1.4; white-space: nowrap; }
+.badge { padding: 1px var(--space-2); border: 1px solid var(--hairline); color: var(--ink-2); background: var(--surface); }
+.chip { padding: 3px var(--space-2); border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink-2); }
+button.chip { min-height: 26px; }
+button.chip:hover { color: var(--ink); border-color: var(--hairline-strong); }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); }
+
+/* Status notes: one shape, a tone, an icon slot, a title and a body. */
+.status-note { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); row-gap: 2px; align-items: start;
+  padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--surface-2);
+  font-size: var(--text-sm); }
+.status-note > .status-icon { grid-row: span 3; width: 18px; height: 18px; border-radius: var(--radius-pill); display: grid; place-items: center;
+  font-size: var(--text-2xs); font-weight: 700; color: var(--surface); background: var(--ink-3); margin-top: 1px; }
+.status-note > strong { font-weight: var(--weight-strong); }
+.status-note > p, .status-note > small { grid-column: 2; color: var(--ink-2); }
+.status-note > .status-actions { grid-column: 2; display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.status-note[data-tone=info] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+.status-note[data-tone=info] > .status-icon { background: var(--accent); color: var(--accent-ink); }
+.status-note[data-tone=warning] { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+.status-note[data-tone=warning] > .status-icon { background: var(--warning); color: #3a2a00; }
+.status-note[data-tone=critical] { background: var(--critical-soft); border-color: color-mix(in srgb, var(--critical) 30%, transparent); }
+.status-note[data-tone=critical] > .status-icon { background: var(--critical); color: var(--surface); }
+.status-note[data-tone=good] { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 30%, transparent); }
+.status-note[data-tone=good] > .status-icon { background: var(--good); color: var(--surface); }
+.status-note[data-tone=neutral] > .status-icon { background: var(--ink-3); }
+
+/* Disclosure: native details with a rotating chevron. */
+details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--space-2); }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ''; flex: none; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--motion-quick) var(--ease-out); }
+details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+
+/* Tables (general; widget tables refine these in widgets.css). */
+table { border-collapse: collapse; }
+th { text-align: left; font-weight: var(--weight-medium); color: var(--ink-2); }
+
+/* Toasts */
+.toast { display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-4); border-radius: var(--radius-md);
+  background: var(--ink); color: var(--surface); box-shadow: var(--elevation-2); animation: enter-rise var(--motion-enter) var(--ease-spring) both; }
+.toast button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--surface) 35%, transparent); }
+.toast button:hover { background: color-mix(in srgb, var(--surface) 12%, transparent); }
+
+/* Motion utilities */
+@keyframes enter-rise { from { opacity: 0; transform: translateY(var(--enter-distance)); } to { opacity: 1; transform: none; } }
+@keyframes enter-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.enter { animation: enter-rise var(--motion-enter) var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0s !important; scroll-behavior: auto !important; }
+  button:active:not(:disabled) { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -52,6 +52,17 @@ def test_project_acronym_selects_only_its_record(page,tmp_path):
     expect(page.locator('#evidence-list').get_by_role('link',name='Original source ↗')).to_have_attribute('href','https://example.invalid/fiche.pdf')
 
 
+def test_natural_project_alias_selects_one_source_card(page,tmp_path):
+    b=bundle();d=b['review_bundle']['items'][4]['payload']['data']
+    d.update(case_version=3, question='Does the EU contribution alone show that the cross-border Athus–Meuse railway link was delivered within its original budget?')
+    reseal(b);ctx=context_for(b)
+    ctx['entries'][uid(507)]['excerpt']['fields'].append(['PROJECT_TITLE','Cross-border link of the “Athus-Meuse” railway line',False])
+    page.goto(build_golden_page(tmp_path/'project.html',bundle=b,context=ctx).as_uri())
+    page.locator('[data-case="4"]').click()
+    assert page.locator('#evidence-list .card').count()==1
+    expect(page.locator('#evidence-list')).to_contain_text('Athus-Meuse')
+
+
 def test_phone_source_cards_do_not_widen_the_page(page,tmp_path):
     b=bundle();page.set_viewport_size(dict(width=390,height=844))
     page.goto(build_golden_page(tmp_path/'phone.html',bundle=b,context=context_for(b)).as_uri())

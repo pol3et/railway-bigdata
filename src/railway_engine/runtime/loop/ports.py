@@ -208,6 +208,34 @@ class Ports:
     async def widget(self,ctx,widget_id,version):
         return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
 
+    async def report_widgets(self, ctx, report_id):
+        """Project saved widget identities; never expose titles/history to routing."""
+        if report_id is None:
+            return []
+        self.check()
+        def read():
+            # The API role includes app_rw; the existing report accessor checks
+            # actor/workspace membership. Compare conversation separately.
+            state = ServingStore(self.api)._call('serve.report_workspace', ctx, report_id)
+            if state['conversation_id'] != ctx['conversation_id']:
+                raise TurnFailure('SCOPE_MISMATCH', 'This report belongs to another conversation.')
+            return sorted(state['widget_ids'])
+        try:
+            return await asyncio.to_thread(read)
+        except psycopg.errors.InsufficientPrivilege as exc:
+            raise TurnFailure('SCOPE_MISMATCH', 'This report is unavailable in the current conversation.') from exc
+
+    async def saved_query(self, ctx, source):
+        """Read metadata under the saved handle, without a new catalogue choice."""
+        self.check()
+        def read():
+            result = ServingStore(self.api).read_result(ctx, source['handle'], 0, 1)
+            extra = result['render_tables']
+            if extra.get('query_ref') != source['query_ref'] or result['kind'] != 'stats_query':
+                raise TurnFailure('SCOPE_MISMATCH', 'The saved series no longer matches its source reference.')
+            return dict(binding=extra['binding'], manifest=result.get('input_manifest_digest'))
+        return await asyncio.to_thread(read)
+
 
 @asynccontextmanager
 async def open_ports(context, cancel, deadline, model_options=None):

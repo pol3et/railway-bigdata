@@ -5,6 +5,7 @@ import type {FeedbackEvent} from '../generated/contracts';
 import {FeedbackQueue,newer,type FeedbackRequest} from '../reports/feedback';
 export type FeedbackActions={onFeedback?:(request:FeedbackRequest)=>Promise<FeedbackEvent>;feedbackFor?:(run:string)=>FeedbackEvent|undefined};
 const reasons=['wrong_number','wrong_source','missing_data','unclear','slow','other'] as const;
+const reasonLabels:Record<(typeof reasons)[number],string>={wrong_number:'Wrong number',wrong_source:'Wrong source',missing_data:'Missing data',unclear:'Unclear',slow:'Too slow',other:'Other'};
 export function Feedback({store,run,initial,send}:{store:BoardStore;run:string;initial?:FeedbackEvent;send:(request:FeedbackRequest)=>Promise<FeedbackEvent>}){
  const [latest,setLatest]=useState(initial);const [choice,setChoice]=useState<FeedbackEvent['polarity']>(initial?.polarity??'cleared');
  const [tags,setTags]=useState<FeedbackEvent['reason_tags']>(initial?.reason_tags??[]);const [text,setText]=useState(initial?.text??'');
@@ -21,9 +22,9 @@ export function Feedback({store,run,initial,send}:{store:BoardStore;run:string;i
  }
  function explain(){const base=selected.current??(latest&&{client_request_id:'',report_id:store.getState().reportId,run_id:run,polarity:latest.polarity,reason_tags:latest.reason_tags,text:latest.text,widget_versions_shown:latest.widget_versions_shown});if(base)submit({...base,client_request_id:crypto.randomUUID(),reason_tags:tags,text:text||null});}
  return <div className="feedback-controls" aria-label="Answer feedback">
-  <button aria-pressed={choice==='like'} onClick={()=>click('like')}>Like</button><button aria-pressed={choice==='dislike'} onClick={()=>click('dislike')}>Dislike</button>
-  {choice!=='cleared'&&<details><summary>Explain (optional)</summary>{reasons.map(tag=><label key={tag}><input type="checkbox" checked={tags.includes(tag)} onChange={()=>setTags(old=>old.includes(tag)?old.filter(x=>x!==tag):[...old,tag])}/>{tag.replaceAll('_',' ')}</label>)}
-  <textarea aria-label="Feedback explanation" value={text} onChange={e=>setText(Array.from(e.target.value).slice(0,2000).join(''))}/><button onClick={explain}>Save explanation</button></details>}
+  <span className="btn-group" role="group" aria-label="Rate this answer"><button aria-pressed={choice==="like"} onClick={()=>click("like")}>Like</button><button aria-pressed={choice==="dislike"} onClick={()=>click("dislike")}>Dislike</button></span>
+  {choice!=='cleared'&&<details><summary>Explain (optional)</summary><div className="feedback-reasons">{reasons.map(tag=><label key={tag}><input type="checkbox" checked={tags.includes(tag)} onChange={()=>setTags(old=>old.includes(tag)?old.filter(x=>x!==tag):[...old,tag])}/>{reasonLabels[tag]}</label>)}
+  <textarea aria-label="Feedback explanation" value={text} onChange={e=>setText(Array.from(e.target.value).slice(0,2000).join(''))}/><button onClick={explain}>Save explanation</button></div></details>}
   {busy>0&&<span role="status">Saving feedback…</span>}{error&&<span role="alert">Feedback could not be saved.</span>}
  </div>;
 }

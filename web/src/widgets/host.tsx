@@ -16,6 +16,7 @@ export type HostOptions = {
   highlight?: SelectionMarkKey[]; tokens?: ViewThemeTokens;
 };
 const noTokens: ViewThemeTokens = {};
+const noHighlight: SelectionMarkKey[] = [];
 export function createRendererHost(options: HostOptions): RendererHost {
   return {
     supports: (preset, version = 1) => preset in registry && version === 1,
@@ -27,7 +28,7 @@ export function createRendererHost(options: HostOptions): RendererHost {
       const module = registry[widget.spec.view.preset];
       if (!module) return <Failure message="This view is not available in this build."/>;
       return <div className="vw-root"><module.Renderer ir={widget.spec.view.ir} tables={widget.renderTables} cells={widget.cells}
-        size={size} tokens={options.tokens ?? noTokens} highlight={options.highlight ?? []}
+        size={size} tokens={options.tokens ?? noTokens} highlight={options.highlight ?? noHighlight}
         onSelect={options.onSelect} onOpenMark={options.onOpenMark}/></div>;
     },
     controls(widget) {
