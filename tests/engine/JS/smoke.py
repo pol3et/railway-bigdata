@@ -223,7 +223,7 @@ def unsafe(jobs,ctx):
     return {'unknown':unknown['refusal_code'],'private':private['refusal_code'],'network_requests':0}
 
 
-def source(jobs,ctx,parse_document=True,diagnose=False):
+def source(jobs,ctx,parse_document=True,diagnose=False,expect_text=True):
     import yaml
     from railway_engine.acquisition.requests import FetchService
     doc=next(d for d in yaml.safe_load((ROOT/'config/sources/documents.yaml').read_text())['documents'] if d['id']=='koralm-grant-fiche')
@@ -269,18 +269,47 @@ def source(jobs,ctx,parse_document=True,diagnose=False):
     if not parse_document:
         assert final['status'] in ('stored','parsing'),data
         return data
+    if not expect_text:
+        assert final['status']=='failed' and final['error_code']=='NO_READABLE_TEXT',data
+        assert data['counts']['passages']==0,data
+        return data
     assert final['status']=='ready' and data['counts']['passages']>0,data
     assert duplicate['status']=='duplicate' and duplicate['existing_document_id']==final['document_id']
     assert api.fetch_status(request['request_id'],context=ctx)['document_id']==final['document_id']
     return data
 
 
+def failed_parse_job(ctx, payload):
+    from railway_engine.documents.parse.service import configured_service
+    from railway_engine.documents.parse.readers import ReaderUnavailable
+    class FailedReader:
+        version='synthetic-reader-failure/1'
+        def read_page(self, *args):
+            raise ReaderUnavailable('injected structural reader failure')
+    with configured_service(ctx,payload) as service:
+        service.parser.reader=FailedReader()
+        return service.run(ctx,payload)
+
+
 def inside(case,out):
     out.mkdir(parents=True,exist_ok=True)
+    if case=='zero-text':
+        # Test-only reader failure, using the real PDF and publication pipeline.
+        from railway_engine.jobs import bootstrap
+        original=bootstrap.manifests
+        def manifests():
+            items=original()
+            for item in items:
+                if item['processor_key'].startswith('doc.parse'):
+                    item['handler']='smoke:failed_parse_job'
+            return items
+        bootstrap.manifests=manifests
     jobs=Jobs(os.environ['JS_DATABASE_URL']);setup(jobs);ctx=identity(jobs)
     started=time.monotonic()
     if case=='intake':
         result=[intake(jobs,ctx,bad) for bad in (None,'empty','invalid','wrong_bundle','oversize','partial','wrong_actor','wrong_role')]
+    elif case=='zero-text':
+        result=source(jobs,ctx,expect_text=False)
     elif case=='diagnose':
         result=source(jobs,ctx,False,True)
     elif case=='capture':
@@ -293,12 +322,12 @@ def inside(case,out):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe','capture','diagnose'],required=True);p.add_argument('--inside',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe','capture','diagnose','zero-text'],required=True);p.add_argument('--inside',action='store_true');a=p.parse_args()
     if a.inside:
         inside(a.case,a.out);return
     from infra.containers.test_support import migrated_test_database
     manifest=json.loads(Path(os.environ['RAIL_IMAGES_MANIFEST']).read_text())
-    kind='document' if a.case=='source' else 'runtime'
+    kind='document' if a.case in ('source','zero-text') else 'runtime'
     image=manifest['images'][kind]['ref']
     a.out.mkdir(parents=True,exist_ok=True)
     raw=Path.home()/'t9/<user>/data/railway/b-jobs-start/raw';raw.mkdir(parents=True,exist_ok=True)
