@@ -309,10 +309,10 @@ class WidgetVersions:
         try:
             execution = edits.execute(self.executor, spec, resolved)
         except CalculationError as exc:
-            if tool == "step_rescale" and exc.code in ("BASE_MISSING", "BASE_ZERO"):
-                raise edits.base_refusal(
-                    self.executor, spec, resolved, args, ident, exc
-                ) from exc
+            if exc.code in ("BASE_MISSING", "BASE_ZERO"):
+                step = next((s for s in reversed(spec['steps']) if s['op'] == 'rescale'), None)
+                if step:
+                    raise edits.base_refusal(self.executor, spec, resolved, args, step['id'], exc) from exc
             raise
         if tool != "undo":
             edits.update_projection(
@@ -379,7 +379,7 @@ class WidgetVersions:
         if intervening:
             raise CalculationError(
                 "DEPENDENT_ITEMS",
-                "Another edit intervened in this turn; use call undo.",
+                "Intervening changes: " + "; ".join(f"v{v['version']} {v['summary']}" for v in intervening) + ". Keep current or undo the last call.",
             )
         return targets
 

@@ -200,6 +200,14 @@
       "owner": "TC"
     },
     {
+      "file": "0027a_widget_actions.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "owner": "ST"
+    },
+    {
       "file": "0031a_document_numeric_quality.sql",
       "owner": "ED"
     },
@@ -220,7 +228,7 @@
       "owner": "BR"
     }
   ],
-  "business_table_count": 85,
+  "business_table_count": 87,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
@@ -233,8 +241,8 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 9,
-    "serve": 9,
+    "conv": 10,
+    "serve": 10,
     "ops": 10
   },
   "view_schemas": [

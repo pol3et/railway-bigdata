@@ -71,6 +71,7 @@ def selected_widget(db, context, widget_ref, body):
         if handle == handles[0]:
             selection["widget_ref"] = widget_ref
         merge_identities(body, {"selected_results": [selection, *old["selected_results"]]})
+    return dict(widget_ref=widget_ref, widget_sources=widget["spec"]["sources"])
 
 
 def json_value(value):
@@ -111,7 +112,7 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
             fragment = db.execute("SELECT agent_v.manifest_candidates(%s,%s,%s)",
                 (family, context["source_asof"], context["system_asof"])).fetchone()[0]
             merge_identities(manifest, fragment)
-        selected_widget(db, context, widget_ref, manifest)
+        widget_selection = selected_widget(db, context, widget_ref, manifest) or {}
         if identity_count(manifest) > MAX_IDENTITIES:
             raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the identity bound.")
         catalogue = Catalogue.from_connection(db, source_asof=context["source_asof"], system_asof=context["system_asof"])
@@ -130,7 +131,9 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
         captures = db.execute("SELECT agent_v.record_captures(%s::jsonb)", (Jsonb(selection),)).fetchone()[0]
         if {c["record_id"] for c in captures} != {str(r["record_id"]) for r in rows}:
             raise CalculationError("INVALID_ARGUMENT", "Statistics lack complete capture provenance.")
-        extra = json_value(dict(manifest=manifest, snapshot_data=pack(json_value([catalogue.snapshot, captures])), task_id=context["task_id"], evidence_manifest_sha="0" * 64))
+        extra = json_value(dict(manifest=manifest, widget_selection=widget_selection,
+            snapshot_data=pack(json_value([catalogue.snapshot, captures])),
+            task_id=context["task_id"], evidence_manifest_sha="0" * 64))
         if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
             raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the metadata bound.")
         sha = db.execute("SELECT serve.register_manifest(%s,%s)",
@@ -168,7 +171,9 @@ def load(db, context, handle):
                            else (extra["catalogue_snapshot"], unpack(extra["capture_details"])))
     return manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
         "identity_manifest": manifest, "manifest_handle": handle,
-        "catalogue": catalogue, "captures": captures}
+        "catalogue": catalogue, "captures": captures,
+        "widget_ref": extra.get("widget_selection", {}).get("widget_ref"),
+        "widget_sources": extra.get("widget_selection", {}).get("widget_sources", [])}
 
 
 def require_result(manifest, result, context, handle):

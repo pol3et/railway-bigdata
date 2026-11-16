@@ -175,14 +175,24 @@ class WorkspaceTools:
                     guard(self.versions.connection, ctx, self.expires_at)
                     manifest = load(self.versions.connection, ctx, self.manifest_handle)
                     self.versions.manifest = manifest
-                    if name != "render_widget" or arguments["preset"] != "line":
-                        raise CalculationError("UNSUPPORTED_FEATURE", "The live statistics path creates native line charts only.")
-                    source_result = read_complete(self.versions.store, ctx, arguments["handle"])
-                    require_result(manifest, source_result, ctx, arguments["handle"])
-                    title = derived_title(source_result)
-                    if arguments["title"] not in (None, title):
-                        raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
-                    arguments = arguments | {"title": title}
+                    if name == "render_widget":
+                        if arguments["preset"] != "line":
+                            raise CalculationError("UNSUPPORTED_FEATURE", "New live statistics use line charts.")
+                        source_result = read_complete(self.versions.store, ctx, arguments["handle"])
+                        require_result(manifest, source_result, ctx, arguments["handle"])
+                        title = derived_title(source_result)
+                        if arguments["title"] not in (None, title):
+                            raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
+                        arguments = arguments | {"title": title}
+                    else:
+                        pinned = manifest.get("widget_ref")
+                        if not pinned or arguments["widget_id"] != pinned["widget_id"]:
+                            raise CalculationError("SCOPE_MISMATCH", "Edits must target the selected widget.")
+                        if name == "step_append":
+                            source = read_complete(self.versions.store, ctx, arguments["handle"])
+                            require_result(manifest, source, ctx, arguments["handle"])
+                            if source["render_tables"].get("manifest_handle") != self.manifest_handle:
+                                raise CalculationError("SCOPE_MISMATCH", "Append requires evidence from this task.")
                 args = (
                     resolve_auto(self.versions, arguments, ctx)
                     if name == "render_widget"
@@ -193,6 +203,7 @@ class WorkspaceTools:
                 if source_result is not None:
                     from railway_engine.runtime.routing.checks import check_widget
                     check_widget(full, source_result, self.versions, ctx)
+                if self.expires_at is not None:
                     guard(self.versions.connection, ctx, self.expires_at)
                 return compact(name, full, ctx)
         except CalculationError as exc:

@@ -32,7 +32,7 @@ def context(db, conversation_id=None):
 def next_call(db, c, name, seq):
     c = c | {"tool_call_id": None, "idempotency_key": str(uuid4())}
     call = ServingStore(db).record_tool_call(c, dict(seq=seq, attempt_no=1,
-        mcp_server="rail-workspace" if name == "render_widget" else "rail-evidence",
+        mcp_server="rail-workspace" if name in ("render_widget", "step_rescale", "step_append", "widget_annotate") else "rail-evidence",
         tool_name=name, contract_version="1", args={}, allowed=True, status="ok"))
     return c | {"tool_call_id": call["id"]}
 

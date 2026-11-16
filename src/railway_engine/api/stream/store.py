@@ -66,7 +66,30 @@ class Store:
             result=db.execute('SELECT conv.stream_snapshot(%s,%s)',(Jsonb(self.scope),report)).fetchone()[0]
             result.update(read_workspace(db,self.scope,report))
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
+        from .widget_actions import WidgetActions
+        c=self.action_context(result['conversation_id'])
+        with self.connection() as db:
+            receipts=WidgetActions(db).sql('widget_actions',c,report)
+        newest={}
+        for receipt in receipts:
+            widget=receipt['widget']
+            if widget['version']>newest.get(widget['widget_id'],{}).get('version',0): newest[widget['widget_id']]=widget
+        result['widgets']=list(newest.values())
         return result
+    def action_context(self,conversation_id):
+        now=datetime.now(UTC).isoformat().replace('+00:00','Z')
+        return self.scope | dict(conversation_id=conversation_id,agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None,
+            idempotency_key='read-widget',origin='control',base_version=None,task=None,source_asof=now,system_asof=now)
+    def widget_action(self,widget_id,request,undo=False):
+        from .widget_actions import WidgetActions
+        with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,connect_timeout=3,
+                options='-c statement_timeout=3000 -c lock_timeout=3000') as db:
+            return WidgetActions(db).mutate(self.scope,widget_id,request,undo=undo)
+    def widget_read(self,widget_id,conversation_id,report_id,version=None):
+        from .widget_actions import WidgetActions
+        with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,connect_timeout=3,
+                options='-c statement_timeout=3000 -c lock_timeout=3000') as db:
+            return WidgetActions(db).read(self.action_context(conversation_id),widget_id,report_id,version)
     def heartbeat(self,c,token): return self.call('stream_heartbeat',c,token,producer=True)
     def append(self,c,event):
         client_part(event)  # Reject invalid canonical/client envelopes before persistence.

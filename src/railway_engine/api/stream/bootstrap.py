@@ -36,6 +36,11 @@ def model_environment(env,root):
         RAIL_CONTAINER_COURSE_ENV_FILE='/run/railway/course.env' if name=='course' and env.get('RAIL_COURSE_ENV_FILE') else '',
         RAIL_MODEL_NOTICE='' if live else 'Scripted model · no real model call')
     if live:
+        from railway_engine.models.settings import rate_card_path, rate_card_from_config, ModelUnavailable
+        path=rate_card_path(name,env).resolve()
+        if rate_card_from_config(path)['provider_profile']!=name:
+            raise ModelUnavailable('No matching reviewed model rate card')
+        env['RAIL_MODEL_RATE_CARD']=str(path)
         env.setdefault('RAIL_MODEL_QUALIFICATION',f'/rail/output/checkpoint/stream/qualification/{name}.json')
     else:
         env.update(RAIL_HOSTED_MODEL='scripted-test',RAIL_HOSTED_REASONING_EFFORT='',
@@ -172,7 +177,7 @@ def start(root):
     scripted=public['RAIL_MODEL_PROFILE']=='scripted'
     if not scripted:
         from railway_engine.models.settings import budget_limits_from_environment
-        for key in ('RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD','RAIL_MODEL_RATE_CARD'):
+        for key in ('RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD'):
             if not public.get(key): raise ValueError(key+' is required for live model startup')
         budget_limits_from_environment(public)
     env=local_environment(public)

@@ -1831,6 +1831,48 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "string",
+          "const": "serve.widget_action"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.widget_action"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "string",
+          "const": "conv.widget_edit_task"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.widget_edit_task"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -14517,6 +14559,358 @@
         "user_id",
         "report_id",
         "client_request_id"
+      ]
+    },
+    "serve.widget_action": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "client_request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actor_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widget_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conversation_id",
+                "report_id",
+                "client_request_id",
+                "base_version",
+                "render_hash",
+                "kind",
+                "preset",
+                "base_period",
+                "widget_id",
+                "action"
+              ],
+              "properties": {
+                "conversation_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "report_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "client_request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "base_version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "render_hash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "kind": {
+                  "enum": [
+                    "view",
+                    "base_period"
+                  ]
+                },
+                "preset": {
+                  "enum": [
+                    "key_number",
+                    "line",
+                    "bar",
+                    "table",
+                    "source_comparison",
+                    null
+                  ]
+                },
+                "base_period": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "widget_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "const": "edit"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conversation_id",
+                "report_id",
+                "client_request_id",
+                "base_version",
+                "render_hash",
+                "scope",
+                "widget_id",
+                "action"
+              ],
+              "properties": {
+                "conversation_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "report_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "client_request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "base_version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "render_hash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "scope": {
+                  "enum": [
+                    "turn",
+                    "call"
+                  ]
+                },
+                "widget_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "const": "undo"
+                }
+              }
+            }
+          ]
+        },
+        "context": {
+          "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+        },
+        "reply": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Reply"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "client_request_id",
+        "actor_id",
+        "report_id",
+        "widget_id",
+        "request",
+        "context",
+        "reply"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "client_request_id"
+      ]
+    },
+    "conv.widget_edit_task": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "question_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "origin_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "question_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "widget_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "render_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "manifest_handle": {
+              "type": "string",
+              "pattern": "^h_[0-9a-f]{32}$"
+            },
+            "source_asof": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "system_asof": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "published_eu",
+                  "country_mean"
+                ]
+              }
+            },
+            "completed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "widget_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "widget_id",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "active_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15000
+            },
+            "tool_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "model_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "question_id",
+            "widget_id",
+            "version",
+            "render_hash",
+            "manifest_handle",
+            "source_asof",
+            "system_asof",
+            "options",
+            "completed",
+            "active_ms",
+            "tool_count",
+            "model_count"
+          ],
+          "additionalProperties": false
+        },
+        "claimed_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chosen_option": {
+          "anyOf": [
+            {
+              "enum": [
+                "published_eu",
+                "country_mean"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "task_id",
+        "question_id",
+        "origin_run_id",
+        "payload",
+        "claimed_run_id",
+        "chosen_option",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "question_id"
       ]
     }
   },

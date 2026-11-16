@@ -742,6 +742,26 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.report_action"
+    },
+    {
+      "table": "serve.widget_action",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "client_request_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.widget_action"
+    },
+    {
+      "table": "conv.widget_edit_task",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "question_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.widget_edit_task"
     }
   ],
   "deferred_references": [

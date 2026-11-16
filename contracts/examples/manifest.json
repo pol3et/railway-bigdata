@@ -3535,6 +3535,26 @@
       }
     },
     {
+      "name": "widget_interaction_refusal",
+      "schema": "schema/widget-interaction.schema.json",
+      "valid": true,
+      "instance": {
+        "ok": false,
+        "error": {
+          "ok": false,
+          "code": "INVALID_ARGUMENT",
+          "item_id": null,
+          "field": null,
+          "message": "x",
+          "allowed_values": [],
+          "repair": null,
+          "ask": null,
+          "retryable": false
+        },
+        "interaction": null
+      }
+    },
+    {
       "name": "source_window",
       "valid": true,
       "instance": {

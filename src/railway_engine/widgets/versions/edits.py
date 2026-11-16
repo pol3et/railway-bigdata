@@ -154,7 +154,10 @@ def add_step(executor, spec, args, tool, ident, resolved, actor):
 
 
 def annotate(spec, args, ident, execution, actor):
-    cells = [cell for row in execution["table"] for cell in row["cells"].values()]
+    from .display import annotation_text
+    text = annotation_text(args)
+    rows = [row for row in execution['table'] if args['row_id'] is None or row['row_id']==args['row_id']]
+    cells = [cell for row in rows for cell in row['cells'].values()]
     groups = set()
     for cell in cells:
         status = cell["value_status"]
@@ -205,10 +208,10 @@ def annotate(spec, args, ident, execution, actor):
             "axis": args["axis"],
             "value": args["value"],
             "value_end": None,
-            "text": args["text"],
+            "text": text,
             "status": args["status"],
             "row_ids": [args["row_id"]] if args["row_id"] else [],
-            "evidence_ids": args["evidence_ids"] or [],
+            "evidence_ids": sorted({eid for row in rows for eid in row["evidence_ids"]}),
             "created_by": actor,
         }
     )
@@ -274,7 +277,7 @@ def update_projection(spec, execution, resolved, previous=None):
     spec["view"] = projected
 
 
-def base_refusal(executor, spec, resolved, args, ident, error):
+def common_bases(executor, spec, resolved, ident):
     """Offer only exact periods with usable values in every requested series."""
     index = next(i for i, s in enumerate(spec["steps"]) if s["id"] == ident)
     step = spec["steps"][index]
@@ -291,32 +294,23 @@ def base_refusal(executor, spec, resolved, args, ident, error):
         ):
             choices.add(row["values"][step["order_by"]])
     periods = sorted(set.intersection(*by_series.values())) if by_series else []
-    options = []
-    for period in periods[:3]:
+    valid = []
+    for period in periods:
         candidate = deepcopy(spec)
-        candidate["steps"][index]["base_period"] = period
+        candidate['steps'][index]['base_period'] = period
         try:
             execute(executor, candidate, resolved)
         except CalculationError:
             continue
-        options.append(
-            {
-                "label": period,
-                "call": {
-                    "tool": "step_rescale",
-                    "arguments": dict(args, base_period=period),
-                },
-            }
-        )
-    ask = (
-        {"question": "Which available base period should be used?", "options": options}
-        if len(options) >= 2
-        else None
-    )
-    return EditError(
-        error.code,
-        str(error),
-        field="base_period",
-        allowed_values=periods[:1000],
-        ask=ask,
-    )
+        valid.append(period)
+    return valid[:1000]
+
+
+def base_refusal(executor, spec, resolved, args, ident, error):
+    """Offers are advisory: choosing one requires an explicit new operation."""
+    periods = common_bases(executor, spec, resolved, ident)
+    options = []
+    if 'method' in args:
+        options = [dict(label=period,call=dict(tool='step_rescale',arguments=dict(args,base_period=period))) for period in periods[:3]]
+    ask = dict(question='Which available base period should be used?',options=options) if len(options)>=2 else None
+    return EditError(error.code, str(error), field='base_period', allowed_values=periods,ask=ask)
