@@ -342,6 +342,10 @@
     {
       "file": "0046a_statistics_profile_dispatch.sql",
       "owner": "SV"
+    },
+    {
+      "file": "0046a_scoped_group_gate.sql",
+      "owner": "SS"
     }
   ],
   "business_table_count": 89,
