@@ -143,7 +143,8 @@ def qualify_model():
     """Every capability probe uses the shared gateway and current scope cap."""
     from uuid import uuid4
     from railway_engine.db.serving import ServingStore
-    from railway_engine.runtime.loop.host import admit
+    from railway_engine.runtime.loop.host import admit, store_for
+    from railway_engine.runtime.lifecycle import terminal
     from railway_engine.models.cli import main as qualify
     from railway_engine.models.composition import resolve_profile, identity_sha256
     from railway_engine.models.cli import require_live_configuration
@@ -164,7 +165,7 @@ def qualify_model():
                 '--workspace-id',c['workspace_id'],'--agent-run-id',c['agent_run_id'],'--out',str(path.parent)])
             ok=result==0
         finally:
-            ServingStore(db).finish_run(c,c['agent_run_id'],dict(status='completed' if ok else 'failed',terminal_reason='model_qualification'))
+            store_for(db,c).finish(c,terminal(c['agent_run_id'],'completed' if ok else 'failed','model_qualification'))
         if not ok: raise ValueError('Model qualification failed; inspect sanitized qualification and ledger')
         print('Selected model text/tool qualification passed through the shared gateway',flush=True)
 
