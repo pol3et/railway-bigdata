@@ -1,0 +1,122 @@
+"""Runner regressions use real subprocesses; live services are tested separately."""
+import importlib
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'integration/checkpoint'))
+
+
+@pytest.fixture
+def driver():
+    assert importlib.util.find_spec('release'), 'release driver is not implemented'
+    return importlib.import_module('release')
+
+
+@pytest.fixture
+def browser():
+    assert importlib.util.find_spec('release_browser'), 'browser assertions are not implemented'
+    return importlib.import_module('release_browser')
+
+
+def test_discover_includes_sql_only_and_deduplicates(driver,tmp_path):
+    for name in ['tests/engine/Z/test_one.py','db/tests/Z/test_two.py','db/tests/DA/001.sql','web/package.json']:
+        path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('')
+    assert driver.discover_scopes(tmp_path)==['DA','U','Z']
+    with pytest.raises(ValueError,match='scope'):driver.discover_scopes(tmp_path/'missing')
+
+
+@pytest.mark.parametrize('code',[0,1,5])
+def test_child_exit_not_summary_controls_status(driver,tmp_path,code):
+    record=driver.run_command([sys.executable,'-c',f'print("DONE");raise SystemExit({code})'],
+                              tmp_path,tmp_path/'child.txt',timeout=2)
+    assert record['exit_code']==code
+    assert record['status']==('pass' if code==0 else 'fail')
+    assert record['passed'] is None
+    assert Path(record['log_path']).read_text().strip()=='DONE'
+
+
+def test_timeout_preserves_partial_output(driver,tmp_path):
+    record=driver.run_command([sys.executable,'-c','import time;print("started",flush=True);time.sleep(60)'],
+                             tmp_path,tmp_path/'timeout.txt',timeout=.15)
+    assert record['status']=='blocked' and record['exit_code']!=0
+    assert 'started' in Path(record['log_path']).read_text()
+
+
+def test_cancelled_child_cannot_pass(driver,tmp_path):
+    record=driver.run_command([sys.executable,'-c','import os,signal;os.kill(os.getpid(),signal.SIGTERM)'],
+                             tmp_path,tmp_path/'cancel.txt',timeout=2)
+    assert record['status']!='pass' and record['exit_code']<0
+
+
+def test_project_lock_is_exclusive_across_attempts(driver,tmp_path):
+    with driver.project_lock(tmp_path,'b-release'):
+        with pytest.raises(ValueError,match='locked'):
+            with driver.project_lock(tmp_path,'b-release'):pass
+
+
+def test_wrong_project_and_superuser_rejected(driver):
+    with pytest.raises(ValueError,match='project'):driver.validate_runtime('rail-shared',{'lane_api':False})
+    with pytest.raises(ValueError,match='superuser'):driver.validate_runtime('b-release',{'lane_api':True})
+    with pytest.raises(ValueError,match='role'):driver.validate_runtime('b-release',{})
+
+
+@pytest.mark.parametrize('settled,reserved,proposed,unknown',[(1,0,200000,0),(0,1,200000,0),(0,0,1,1),(None,0,1,0)])
+def test_budget_keeps_prior_reservations(driver,settled,reserved,proposed,unknown):
+    with pytest.raises(ValueError):driver.budget_guard(settled,reserved,proposed,unknown)
+
+
+def test_changed_commit_or_dirty_inputs_refused(driver,tmp_path):
+    import subprocess
+    def git(*args):return subprocess.check_output(['git',*args],cwd=tmp_path,text=True).strip()
+    git('init','-q');(tmp_path/'src').mkdir();(tmp_path/'src/app.py').write_text('old')
+    git('add','.');git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','base')
+    head=git('rev-parse','HEAD');driver.verify_checkout(tmp_path,head)
+    (tmp_path/'src/app.py').write_text('new')
+    with pytest.raises(ValueError):driver.verify_checkout(tmp_path,head)
+    with pytest.raises(ValueError):driver.verify_checkout(tmp_path,'0'*40)
+
+
+def test_stale_image_fingerprint_rejected(driver):
+    expected={'runtime':'a'*64,'web':'b'*64}
+    manifest={'images':{k:{'input_sha256':v,'id':'sha256:'+'c'*64} for k,v in expected.items()}}
+    driver.validate_fingerprints(manifest,expected)
+    manifest['images']['web']['input_sha256']='f'*64
+    with pytest.raises(ValueError,match='web'):driver.validate_fingerprints(manifest,expected)
+
+
+def test_junit_counts_include_error_skip_and_no_double_count(driver,tmp_path):
+    path=tmp_path/'counts.xml'
+    path.write_text('<testsuites tests="4"><testsuite tests="4" failures="1" errors="1" skipped="1"><testcase/><testcase><failure/></testcase><testcase><error/></testcase><testcase><skipped/></testcase></testsuite></testsuites>')
+    assert driver.junit_counts(path)=={'collected':4,'passed':1,'failed':2,'skipped':1}
+
+
+def test_request_rejects_oversize_and_257_rows(browser):
+    with pytest.raises(ValueError):browser.validate_request({'message':{'text':'x'*20001},'selection':[]})
+    with pytest.raises(ValueError):browser.validate_request({'message':{'text':'ok'},'selection':[{'row_ids':list(map(str,range(257)))}]})
+
+
+def test_recovery_detects_new_calls_or_identity(browser):
+    old={'widgets':[{'widget_id':'w','version':1,'render_hash':'a'}]}
+    browser.assert_recovery(old,old,3,3)
+    with pytest.raises(AssertionError):browser.assert_recovery(old,old,3,4)
+    with pytest.raises(AssertionError):browser.assert_recovery(old,{'widgets':[]},3,3)
+
+
+def test_ordered_events_reject_duplicate_sequence_and_missing_terminal(browser):
+    events=[{'seq':1,'part_id':'r:1','part':{'type':'data-run','data':{'status':'completed'}}}]
+    browser.validate_events(events)
+    with pytest.raises(ValueError):browser.validate_events(events*2)
+    with pytest.raises(ValueError):browser.validate_events([])
+
+
+def test_decimal_oracle_preserves_missing_and_flags(browser,tmp_path):
+    source=tmp_path/'data.csv'
+    source.write_text('geo,TIME_PERIOD,unit,OBS_VALUE,OBS_FLAG\nAT,2010,MIO_PKM,3,\nAT,2014,MIO_PKM,4,p\nHU,2023,MIO_PKM,,c\n')
+    rows=browser.csv_oracle(source)
+    assert rows[('AT','2014')]['value']=='4'
+    assert browser.index_value(rows[('AT','2014')]['value'],'3')=='133.333333333333'
+    assert rows[('HU','2023')]['value'] is None
+    assert rows[('AT','2014')]['flag']=='p'
