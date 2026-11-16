@@ -316,6 +316,14 @@
       "owner": "EH"
     },
     {
+      "file": "0043a_stats_input_groups.sql",
+      "owner": "BG"
+    },
+    {
+      "file": "0043b_stats_group_visibility.sql",
+      "owner": "BG"
+    },
+    {
       "file": "0040c_scoped_statistics.sql",
       "owner": "SS"
     },
@@ -324,10 +332,10 @@
       "owner": "SS"
     }
   ],
-  "business_table_count": 88,
+  "business_table_count": 89,
   "schema_table_counts": {
     "raw": 5,
-    "acq": 4,
+    "acq": 5,
     "core": 5,
     "stats": 3,
     "entity": 8,

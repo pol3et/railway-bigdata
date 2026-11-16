@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
+from railway_engine.contracts.display_labels import GEO_LABELS
 
 
 def claim_template(result, row, field, ref="v1"):
@@ -86,21 +87,30 @@ def validate_answer(draft, resolve, *, manifest_handle, widgets, scope, source, 
     return result
 
 
-def derived_title(result):
+def derived_title(result, *, legacy=False):
     rows = result["data"]
     geos = sorted({r["values"]["geo"] for r in rows})
     periods = sorted({r["values"]["period"] for r in rows})
     if not periods:
         raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
     span = periods[0] if len(periods) == 1 else f"{periods[0]}–{periods[-1]}"
-    return f"{result['render_tables'].get('label', 'Rail statistics')}: {', '.join(geos)} ({span})"[:120]
+    label = result['render_tables'].get('label', 'Rail statistics')
+    if legacy:
+        return f"{label}: {', '.join(geos)} ({span})"[:120]
+    names = ', '.join(GEO_LABELS.get(geo, geo) for geo in geos)
+    return f"{label}: {names}, {span}"[:120]
+
+
+def is_derived_title(title, result):
+    """Accept frozen legacy titles without rewriting their spec or hash."""
+    return title in (derived_title(result), derived_title(result, legacy=True))
 
 
 def check_widget(full, source_result, versions, context):
     """No modified values enter the live line chart. VW owns deterministic IR."""
     if not full["ok"]:
         return
-    if full["spec"]["title"] != derived_title(source_result):
+    if not is_derived_title(full["spec"]["title"], source_result):
         raise CalculationError("INVALID_ARGUMENT", "Widget title is not derived from the selected evidence.")
     expected = {r["row_id"]: r for r in source_result["data"]}
     rows = full["execution"]["table"]

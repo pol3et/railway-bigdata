@@ -780,6 +780,14 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/raw.manifest"
+    },
+    {
+      "table": "acq.stats_input_group",
+      "key": [
+        "id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.stats_input_group"
     }
   ],
   "deferred_references": [

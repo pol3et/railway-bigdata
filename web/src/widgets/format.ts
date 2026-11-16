@@ -2,15 +2,8 @@
 // only decide how a code or an already-computed number is shown, with the exact form kept
 // available (for example in a title attribute).
 
-// Publisher unit codes held by the catalogue (see catalogue/reference.py), in words.
-const unitWords: Record<string, string> = {
-  THS_T: 'thousand tonnes', MIO_T: 'million tonnes', T: 'tonnes',
-  MIO_PKM: 'million passenger-km', THS_PKM: 'thousand passenger-km',
-  THS_PAS: 'thousand passengers', MIO_PAS: 'million passengers',
-  MIO_TKM: 'million tonne-km', THS_TKM: 'thousand tonne-km',
-  MIO_VKM: 'million vehicle-km', THS_TRKM: 'thousand train-km', MIO_TRKM: 'million train-km',
-  KM: 'kilometres', NR: 'number', PC: 'percent', EUR: 'euro', MIO_EUR: 'million euro',
-};
+import { GEO_LABELS as placeWords, UNIT_LABELS as unitWords } from '../generated/display-labels';
+import type { ExecutionRow } from '../generated/contracts';
 
 /** Words for a unit code, or the code itself when it is not a known code. */
 export function unitLabel(code: string | null | undefined): string {
@@ -33,12 +26,6 @@ export function sentenceCase(text: string): string {
   return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
-// Country and aggregate codes held by the catalogue, matching the place words used on the labelling page.
-const placeWords: Record<string, string> = {
-  AT: 'Austria', HU: 'Hungary', DE: 'Germany', CZ: 'Czechia', SK: 'Slovakia', PL: 'Poland', SI: 'Slovenia',
-  CH: 'Switzerland', IT: 'Italy', FR: 'France', NL: 'Netherlands', BE: 'Belgium', RO: 'Romania', HR: 'Croatia',
-  EU27_2020: 'European Union (27)', EU28: 'European Union (28)', EA20: 'Euro area (20)',
-};
 /** Words for a series name whose first part is a place code ("AT · reporting members"), otherwise unchanged. */
 export function placeLabel(text: string): string {
   const [head, ...rest] = text.split(' · ');
@@ -101,4 +88,45 @@ export function roundPercents(text: string, places = 1): TextPiece[] {
   }
   if (last < text.length) pieces.push({ text: text.slice(last) });
   return pieces;
+}
+
+/** Format server-owned endpoints and changes; never derive numbers from chart coordinates. */
+export function annotationText(values: ExecutionRow['values']): string {
+  const fallback = String(values._vw_text ?? '');
+  const first = values._vw_first_value, last = values._vw_last_value;
+  const start = values._vw_first_period, end = values._vw_last_period;
+  const observed = values._vw_observed, expected = values._vw_expected;
+  const difference = values._vw_difference, percent = values._vw_percent_change;
+  const decimalOrNull = (v: unknown): v is string | null => v === null || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
+  if (values._vw_kind !== 'summary' || typeof start !== 'string' || typeof end !== 'string'
+      || typeof observed !== 'number' || typeof expected !== 'number'
+      || !decimalOrNull(first) || !decimalOrNull(last) || !decimalOrNull(difference) || !decimalOrNull(percent)
+      || typeof values._vw_series_label !== 'string' || typeof values._vw_unit_label !== 'string') return fallback;
+  const label = values._vw_series_label;
+  const unit = values._vw_unit_label;
+  const period = ({ A: 'year', Q: 'quarter', M: 'month' } as Record<string, string>)[String(values._vw_frequency)] ?? 'period';
+  const prefix = label ? `${label}: ` : '';
+  const firstText = first === null ? String(values._vw_first_missing_label ?? 'Not observed') : groupDigits(first) + (unit ? ` ${unit}` : '');
+  const lastText = last === null ? String(values._vw_last_missing_label ?? 'Not observed') : groupDigits(last) + (first === null && unit ? ` ${unit}` : '');
+  if (start === end) {
+    const coverage = observed ? `Only one ${period} observed` : `No ${period} observed`;
+    return `${prefix}${firstText} in ${start}. ${coverage}; change unavailable.`;
+  }
+  const signed = (value: string, isPercent = false) => {
+    const magnitude = value.replace(/^-/, '');
+    const rounded = isPercent ? roundDecimal(magnitude, 1) : magnitude;
+    const fixed = isPercent && !rounded.includes('.') ? `${rounded}.0` : rounded;
+    return (value.startsWith('-') ? '-' : '+') + groupDigits(fixed);
+  };
+  let text = `${prefix}From ${firstText} in ${start} to ${lastText} in ${end}`;
+  if (difference !== null) {
+    const change = percent === null ? 'percentage unavailable' : `${signed(percent, true)}%`;
+    text += `: ${signed(difference)} (${change}).`;
+  } else {
+    const reason = String(values._vw_change_unavailable ?? 'endpoints unavailable').replace(/\.+$/, '');
+    text += `. Change unavailable: ${reason}.`;
+  }
+  const plural = expected === 1 ? period : `${period}s`;
+  return text + (observed === expected ? ` All ${expected} ${plural} observed.`
+    : ` ${observed} of ${expected} ${plural} observed; ${expected - observed} missing.`);
 }

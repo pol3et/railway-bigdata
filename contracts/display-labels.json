@@ -1,0 +1,22 @@
+{
+  "description": "English display words for catalogue unit codes. Unknown codes remain unchanged. Geography words are generated separately from config/catalogue/geographies.json.",
+  "units": {
+    "THS_T": "thousand tonnes",
+    "MIO_T": "million tonnes",
+    "T": "tonnes",
+    "MIO_PKM": "million passenger-km",
+    "THS_PKM": "thousand passenger-km",
+    "THS_PAS": "thousand passengers",
+    "MIO_PAS": "million passengers",
+    "MIO_TKM": "million tonne-km",
+    "THS_TKM": "thousand tonne-km",
+    "MIO_VKM": "million vehicle-km",
+    "THS_TRKM": "thousand train-km",
+    "MIO_TRKM": "million train-km",
+    "KM": "kilometres",
+    "NR": "number",
+    "PC": "percent",
+    "EUR": "euro",
+    "MIO_EUR": "million euro"
+  }
+}
