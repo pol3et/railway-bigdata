@@ -158,5 +158,10 @@ async def scenario(case,env,local,compose):
                 with psycopg.connect(local['RAIL_'+label+'_DATABASE_URL'],autocommit=True) as conn:
                     assert conn.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0] is False
             checks['actual_runtime_roles']=True
-            save('stored-results',db.execute("SELECT to_jsonb(r) FROM serve.derived_result r WHERE kind IN ('stats_query','widget_execution')").fetchall())
+            save('stored-results',[r[0] for r in db.execute("""SELECT jsonb_build_object(
+                'handle',handle,'kind',kind,'row_count',row_count,'columns',columns,'output',output,
+                'evidence_manifest_sha',evidence_manifest_sha,'source_asof',source_asof,'system_asof',system_asof,
+                'render_tables',jsonb_build_object('query_ref',render_tables->'query_ref','binding',render_tables->'binding',
+                    'row_lineage',render_tables->'row_lineage','manifest_handle',render_tables->'manifest_handle'))
+                FROM serve.derived_result WHERE render_tables->'query_ref'->>'tool'='stats_query'""").fetchall()])
     return checks

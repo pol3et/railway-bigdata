@@ -6,9 +6,9 @@ from .fixtures import ScriptedLookup, cell
 
 
 @pytest.mark.parametrize('geo,period,status', [('AT','2014','completed'),('HU','2011-Q4','completed'),('AT','2010-Q1','refused'),('HU','2023','refused')])
-def test_turn_native(db,ctx,geo,period,status):
+def test_turn_native(db,ctx,runtime_db,geo,period,status):
     model=ScriptedLookup(geo=geo,period=period)
-    events,ports=asyncio.run(turn(db,ctx,f'{geo} rail passenger kilometres {period}',model))
+    events,ports=asyncio.run(turn(runtime_db,ctx,f'{geo} rail passenger kilometres {period}',model))
     assert events[-1]['data']['status']==status,events[-1]
     answer=next(e['data'] for e in events if e['type']=='data-answer')
     assert len(answer['widget_refs'])==1
@@ -42,18 +42,18 @@ def test_turn_local_refusals(request,reason):
         scope,result=scoped(cell(None,reason=reason))
         assert check_results(scope,result,None).finish_reason=='LOOKUP_'+reason.upper()
         return
-    db=request.getfixturevalue('db');ctx=request.getfixturevalue('ctx')
+    db=request.getfixturevalue('db');ctx=request.getfixturevalue('ctx');runtime_db=request.getfixturevalue('runtime_db')
     model=ScriptedLookup()
-    events,_=asyncio.run(turn(db,ctx,'AT rail passenger kilometres 2014',model,Synthetic))
+    events,_=asyncio.run(turn(runtime_db,ctx,'AT rail passenger kilometres 2014',model,Synthetic))
     assert events[-1]['data']['finish_reason']=='LOOKUP_PARTIAL_VALUE',events[-1]
     assert not any(e['type']=='data-widget' for e in events)
     assert model.calls==1
 
 
 @pytest.mark.parametrize('failure,reason', [('provider','MODEL_UNAVAILABLE'),('usage','USAGE_UNKNOWN'),('malformed','INVALID_MODEL_OUTPUT'),('scope','REQUEST_SCOPE_MISMATCH'),('binding','REQUEST_SCOPE_MISMATCH')])
-def test_turn_provider_and_attacks(db,ctx,failure,reason):
+def test_turn_provider_and_attacks(db,ctx,runtime_db,failure,reason):
     model=ScriptedLookup(failure=failure)
-    events,_=asyncio.run(turn(db,ctx,'AT rail passenger kilometres 2014',model))
+    events,_=asyncio.run(turn(runtime_db,ctx,'AT rail passenger kilometres 2014',model))
     assert events[-1]['data']['finish_reason']==reason
     assert not any(e['type']=='data-widget' for e in events)
     if failure in ('usage','provider'): assert events[-1]['data']['spend_micros'] is None
@@ -93,7 +93,7 @@ def test_turn_partial_stops_before_second_model_call(monkeypatch):
 
 
 @pytest.mark.parametrize('boundary', ['cancel','timeout'])
-def test_turn_stops_before_widget_commit(db,ctx,boundary):
+def test_turn_stops_before_widget_commit(db,ctx,runtime_db,boundary):
     import time
     class Stopped(LocalPorts):
         async def tool(self,name,args,context):
@@ -101,7 +101,7 @@ def test_turn_stops_before_widget_commit(db,ctx,boundary):
                 if boundary=='cancel':self.cancel.set()
                 else:self.deadline=time.monotonic()-1
             return await super().tool(name,args,context)
-    events,_=asyncio.run(turn(db,ctx,'AT rail passenger kilometres 2014',ScriptedLookup(),Stopped))
+    events,_=asyncio.run(turn(runtime_db,ctx,'AT rail passenger kilometres 2014',ScriptedLookup(),Stopped))
     assert events[-1]['data']['finish_reason']==('CANCELLED' if boundary=='cancel' else 'TIMEOUT')
     assert not any(e['type']=='data-widget' for e in events)
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0
