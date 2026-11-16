@@ -33,7 +33,7 @@ class Journal:
         self.directory=self.root/(datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')+'-'+uuid4().hex[:8])
         self.directory.mkdir(mode=0o700)
         atomic(self.directory/'suite.json',suite);atomic(self.directory/'schedule.json',schedule)
-        atomic(self.directory/'implementation.json',{name:digest(Path(__file__).with_name(name+'.py').read_text()) for name in ('runner','runtime_adapter','scorer','bound_targets','effects','reset','comparison','outcome')})
+        atomic(self.directory/'implementation.json',{name:digest(Path(__file__).with_name(name+'.py').read_text()) for name in ('runner','runtime_adapter','scorer','bound_targets','effects','reset','comparison','outcome','comparison_scope')})
         self.seal()
     def seal(self):
         import hashlib
@@ -74,6 +74,16 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
     from .freeze import start_states, schedule as frozen_schedule
     validate_suite(suite,final_gate=final_gate)
     states=start_states(suite)
+    # Historical one/two-system development adapters are not three-arm freezes.
+    # New comparison dispatch must declare scope before any journal or model call.
+    if final_gate is not None or len(suite['arms']) >= 3 or any(a['id']=='bounded' or 'comparison_scope' in a.get('config',{}) for a in suite['arms']):
+        from .comparison_scope import validate_scope, cohort
+        validate_scope(suite['arms'])
+        # Final dispatch uses the actual frozen capabilities. Unfrozen development
+        # runs can only validate the intended route/type/state of their twins.
+        inputs=final_gate.manifest if final_gate else dict(arms=suite['arms'],start_states=states,
+            capabilities=suite.get('capabilities',{a['id']:{c['case_id']:True for c in suite['cases']} for a in suite['arms']}))
+        cohort(suite['cases'],inputs)
     if (runtime is None)==(arm_factory is None):raise ValueError('exactly one runtime source required')
     if runtime is not None and len(suite['arms'])!=1:raise ValueError('multiple arms require an arm factory')
     if not 0<deadline_s<3600:raise ValueError('positive bounded deadline required')
@@ -184,7 +194,9 @@ def replay(directory, *, judgments=None, final_gate=None, publish=True):
     verify_artifacts(directory)
     directory=Path(directory);suite=load_json(directory/'suite.json');rows=recover(directory)
     pins=load_json(directory/'implementation.json')
-    for component in ('scorer','bound_targets','comparison','outcome'):
+    if any('comparison_scope' in a.get('config',{}) for a in suite['arms']) and 'comparison_scope' not in pins:
+        raise ValueError('comparison scope replay pin missing')
+    for component in ('scorer','bound_targets','comparison','outcome','comparison_scope'):
         if component in pins and pins[component]!=digest(Path(__file__).with_name(component+'.py').read_text()):
             raise ValueError('saved '+component+' version differs; replay in the frozen checkout')
     validate_suite(suite,final_gate=final_gate)

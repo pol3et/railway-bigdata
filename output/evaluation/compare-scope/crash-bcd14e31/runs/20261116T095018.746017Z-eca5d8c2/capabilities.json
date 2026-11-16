@@ -1,0 +1,17 @@
+{
+  "lexical": {
+    "synthetic-ea-statistics": false,
+    "synthetic-ea-document": false,
+    "synthetic-ea-seed": false
+  },
+  "bounded": {
+    "synthetic-ea-statistics": true,
+    "synthetic-ea-document": false,
+    "synthetic-ea-seed": false
+  },
+  "engine": {
+    "synthetic-ea-statistics": true,
+    "synthetic-ea-document": false,
+    "synthetic-ea-seed": false
+  }
+}
