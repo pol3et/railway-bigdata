@@ -74,13 +74,22 @@ class Factory:
     def obs(self, evidence, value='100', period='2023', **kw):
         return dict(series_id=str(self.series), period_key=period, evidence_id=str(evidence), value_num=value, value_raw=value, value_status='observed', **kw)
 
-    def publish(self, reading, **rows):
-        pin=None
+    def publication_rows(self, reading, **rows):
+        """Retain prerequisites before a test switches role or opens a writer session."""
         if self.input_store is not None:
             from railway_engine.documents.publication.lineage import register_capture_inputs
-            source,sha,processor,version,role=self.db.execute("SELECT ds.source_id,f.artifact_sha,r.processor_key,r.processor_version,r.role FROM core.reading r JOIN core.edition e ON e.id=r.edition_id JOIN core.dataset ds ON ds.id=e.dataset_id JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE r.id=%s",(reading,)).fetchone()
+            source,sha,processor,version=self.db.execute("SELECT ds.source_id,f.artifact_sha,r.processor_key,r.processor_version FROM core.reading r LEFT JOIN core.edition e ON e.id=r.edition_id LEFT JOIN core.dataset ds ON ds.id=e.dataset_id LEFT JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE r.id=%s",(reading,)).fetchone()
+            if source is None:
+                source=self.source
+                sha=self.scalar('SELECT artifact_sha FROM raw.fetch WHERE source_id=%s ORDER BY captured_at DESC,id DESC LIMIT 1',(source,))
             pin=register_capture_inputs(self.db,self.input_store,source_id=source,sha=sha,processor_key=processor,processor_version=version,settings={"fixture":"T/TC"},code_path=__file__)
             rows["input_manifest_sha"]=pin
+        return rows
+
+    def publish(self, reading, **rows):
+        rows=self.publication_rows(reading,**rows)
+        pin=rows.get('input_manifest_sha')
+        role=self.scalar('SELECT role FROM core.reading WHERE id=%s',(reading,))
         stamp=self.scalar('SELECT (core.publish_reading(%s,%s)).published_at',(reading,Jsonb(rows)))
         if pin and role=='primary' and rows.get('documents'):
             from railway_engine.documents.publication.families import publish_rows

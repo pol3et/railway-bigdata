@@ -2,6 +2,9 @@
 
 from dataclasses import asdict
 from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
 from uuid import uuid4
 
 from psycopg import sql
@@ -9,6 +12,8 @@ from psycopg.types.json import Jsonb
 
 from railway_engine.calculations import Source
 from railway_engine.db.serving import ServingStore
+from railway_engine.documents.publication.lineage import register_capture_inputs
+from railway_engine.storage import Storage
 
 
 def insert(conn, table, **values):
@@ -152,11 +157,15 @@ class Harness:
             publisher_label="Synthetic TW",
             kind="statistical",
         )
-        digest = sha256(uuid4().bytes).hexdigest()
-        conn.execute(
-            "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'application/json',%s,'publisher_response','original',%s,'original')",
-            (digest, f"sha256/{digest[:2]}/{digest[2:4]}/{digest}", source),
-        )
+        assert (Path.home() / "t9/README.md").is_file()
+        raw_root = Path.home() / "t9/<user>/data/railway-design/b-train2/TW" / conn.info.dbname
+        raw_root.mkdir(parents=True, exist_ok=True)
+        storage = Storage(raw_root, conn)
+        digest = storage.put(
+            BytesIO(json.dumps({"source_id": source, "points": points}).encode()),
+            dict(source_id=source, artifact_class="publisher_response", durability="original",
+                 retention_class="original", run_id=None, media_type="application/json"),
+        )["sha256"]
         fetch = insert(
             conn,
             "raw.fetch",
@@ -198,7 +207,7 @@ class Harness:
             (processor,),
         )
         observations, evidence, series = [], [], {}
-        for geo, period, value in points:
+        for point_index, (geo, period, value) in enumerate(points):
             if geo not in series:
                 series[geo] = str(
                     self.store._call(
@@ -216,8 +225,8 @@ class Harness:
                 "raw.evidence",
                 artifact_sha=digest,
                 selector_type="json_pointer",
-                selector=Jsonb({"pointer": "/" + period}),
-                selector_digest=sha256((geo + period).encode()).hexdigest(),
+                selector=Jsonb({"pointer": f"/points/{point_index}/2"}),
+                selector_digest=sha256(f"/points/{point_index}/2".encode()).hexdigest(),
                 retention="original_bytes",
                 display="full",
                 strength="native_verified",
@@ -240,10 +249,14 @@ class Harness:
         reading = self.store._call(
             "core.start_reading", edition, processor, "1", "a" * 64, "primary"
         )
+        pin = register_capture_inputs(
+            conn, storage, source_id=source, sha=digest, processor_key=processor,
+            processor_version="1", settings={"fixture": "TW"}, code_path=__file__,
+        )
         self.store._call(
             "core.publish_reading",
             reading,
-            {"observations": observations, "records": []},
+            {"observations": observations, "records": [], "input_manifest_sha": pin},
         )
         rows, lineage, citations = [], {}, []
         for (geo, period, value), eid in zip(points, evidence):

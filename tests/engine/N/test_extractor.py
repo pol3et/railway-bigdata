@@ -5,13 +5,13 @@ from .test_publication import database  # noqa: F401
 TEXT = "Die Strecke soll im Dezember 2025 öffnen."
 
 
-def invoke(harness, blocks=None):
+def invoke(harness, blocks=None, *, step="claims"):
     from railway_engine.documents.news.extractor import ClaimExtractor
 
     return ClaimExtractor(harness["gateway"], prompt_version="N-test/1").extract(
         blocks or [block(TEXT)],
         metadata={"publisher": "Synthetic"},
-        run_ref={"kind": "job", "run_id": harness["run_id"], "step": "claims"},
+        run_ref={"kind": "job", "run_id": harness["run_id"], "step": step},
     )
 
 
@@ -24,10 +24,19 @@ def test_every_call_has_ledger_role(harness):
     )
     assert rows == [("doc.claim_extract", "ok")]
     assert len(result["attempt_ids"]) == 1
-    harness["replies"].append({"extractions": [extraction(TEXT)]})
     second = invoke(harness)
     assert second["checks"] == result["checks"]
-    assert second["attempt_ids"] != result["attempt_ids"]
+    assert second["attempt_ids"] == result["attempt_ids"]
+    assert len(harness["calls"]) == 1
+    assert harness["db"].execute(
+        "SELECT role_label,status FROM ops.model_call"
+    ).fetchall() == [("doc.claim_extract", "ok")]
+
+    # Replaying one paid step must not reuse it for another logical step.
+    harness["replies"].append({"extractions": [extraction(TEXT)]})
+    fresh = invoke(harness, step="claims-next")
+    assert fresh["checks"] == result["checks"]
+    assert fresh["attempt_ids"] != result["attempt_ids"]
     assert len(harness["calls"]) == 2
     assert harness["db"].execute(
         "SELECT role_label,status FROM ops.model_call ORDER BY created_at"
