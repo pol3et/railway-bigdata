@@ -131,7 +131,7 @@ END $$;
 CREATE OR REPLACE FUNCTION serve.register_manifest(c jsonb,body jsonb) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE candidate jsonb; allowed jsonb:='{}'; family text; k text; v jsonb; prior serve.evidence_manifest;
- digest text; selection jsonb; result serve.derived_result; previous jsonb; widget serve.widget_version;
+ digest text; selection jsonb; result serve.derived_result; previous jsonb; widget serve.widget_version; continuation record;
 BEGIN
  PERFORM serve._capability('rail_result_writer');
  PERFORM serve._context(c);
@@ -151,12 +151,31 @@ BEGIN
  digest:=serve._digest(body);
  PERFORM pg_advisory_xact_lock(hashtextextended('manifest:'||(c->>'workspace_id')||(c->>'conversation_id')||(c->>'task_id'),0));
  SELECT * INTO prior FROM serve.evidence_manifest WHERE workspace_id=(c->>'workspace_id')::uuid
- AND conversation_id=(c->>'conversation_id')::uuid AND task_id=(c->>'task_id')::uuid;
+ AND conversation_id=(c->>'conversation_id')::uuid AND task_id=(c->>'task_id')::uuid
+ AND agent_run_id=(c->>'agent_run_id')::uuid;
  IF prior.sha IS NOT NULL THEN
   IF prior.sha<>digest OR prior.agent_run_id<>(c->>'agent_run_id')::uuid THEN
    RAISE EXCEPTION 'task manifest is already frozen' USING ERRCODE='42501';
   END IF;
   RETURN digest;
+ END IF;
+ -- A new run may only continue its explicitly claimed saved choice. Its
+ -- frozen corpus/clocks cannot change; only selected-result closure can grow.
+ IF EXISTS(SELECT FROM serve.evidence_manifest m WHERE m.workspace_id=(c->>'workspace_id')::uuid
+  AND m.conversation_id=(c->>'conversation_id')::uuid AND m.task_id=(c->>'task_id')::uuid) THEN
+  SELECT m.body,r.id result_id,m.sha INTO continuation
+  FROM conv.widget_edit_task t JOIN serve.derived_result r
+   ON r.handle=t.payload->>'manifest_handle' AND r.agent_run_id=t.origin_run_id
+   AND r.workspace_id=t.workspace_id AND r.conversation_id=t.conversation_id AND r.revoked_at IS NULL
+  JOIN serve.evidence_manifest m ON m.workspace_id=t.workspace_id AND m.conversation_id=t.conversation_id
+   AND m.task_id=t.task_id AND m.agent_run_id=t.origin_run_id AND m.sha=r.evidence_manifest_sha
+  WHERE t.workspace_id=(c->>'workspace_id')::uuid AND t.conversation_id=(c->>'conversation_id')::uuid
+   AND t.task_id=(c->>'task_id')::uuid AND t.claimed_run_id=(c->>'agent_run_id')::uuid
+   AND register_manifest.body->'selected_results' @> jsonb_build_array(jsonb_build_object('result_id',r.id,'manifest_sha',m.sha,'widget_ref',NULL))
+  ORDER BY t.question_id LIMIT 1;
+  IF NOT FOUND OR body-'selected_results' IS DISTINCT FROM continuation.body-'selected_results' THEN
+   RAISE EXCEPTION 'continuation must select the unchanged frozen task' USING ERRCODE='42501';
+  END IF;
  END IF;
  FOREACH family IN ARRAY ARRAY['catalogue','statistics','records','documents','decisions'] LOOP
   candidate:=serve._manifest_candidates(family,(body->>'source_asof')::timestamptz,(body->>'system_asof')::timestamptz);
