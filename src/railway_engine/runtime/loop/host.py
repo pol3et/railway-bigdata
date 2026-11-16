@@ -53,7 +53,8 @@ async def ask(db, context, question, client_request_id, *, entry=None, cancel=No
     from .ports import TurnFailure
     from railway_engine.models.bounded_io import BoundedIO
     from railway_engine.runtime.lifecycle import call, produce
-    deadline=time.monotonic()+seconds
+    # The shared stream currently supports the standard 45-second profile.
+    deadline=time.monotonic()+min(seconds,45)
     message=request(context,question,client_request_id)
     cancel=cancel or asyncio.Event()
     store=store_for(db,context,deadline=deadline,cancel=cancel)

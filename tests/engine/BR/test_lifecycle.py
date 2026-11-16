@@ -123,3 +123,15 @@ def test_cli_cancellation_returns_the_durable_terminal(db,ctx):
     result=asyncio.run(host.ask(db,ctx,'Compare passengers',str(uuid4()),entry=runtime))
     assert result['events'][-1]['data']['status']=='cancelled'
     assert db.execute('SELECT active FROM conv.run_control WHERE run_id=%s',(result['run_id'],)).fetchone()==(False,)
+
+
+def test_cli_longer_allowance_keeps_standard_persisted_deadline(db,ctx):
+    from datetime import UTC,datetime
+    ctx=fresh_context(db,ctx)
+    started=datetime.now(UTC)
+    async def runtime(*args,context,**kwargs):
+        yield terminal(context['agent_run_id'],'completed','done')
+    result=asyncio.run(host.ask(db,ctx,'Compare passengers',str(uuid4()),entry=runtime,seconds=60))
+    expires=db.execute('SELECT deadline_at FROM conv.run_control WHERE run_id=%s',(result['run_id'],)).fetchone()[0]
+    assert (expires-started).total_seconds()<=45.1
+    assert result['events'][-1]['data']['status']=='completed'

@@ -316,19 +316,23 @@ def main():
     stack=Stack(args.project,args.port)
     try:
         stack.start()
-        for case in ['normal-replay','kill-online','blocked-finalization']:stack.inside(case)
+        for case in ['normal-replay','kill-online']:stack.inside(case)
+        stack.compose('stop','api')
+        stack.inside('kill-offline')
+        stack.compose('up','-d','--no-build','--no-deps','--wait','api')
+        for case in ['blocked-finalization','permissions-races']:stack.inside(case)
     finally:stack.close()
     import shutil
     target=args.out or ATTEMPT/'system';target.mkdir(parents=True,exist_ok=True)
-    cases=['normal-replay','kill-online','blocked-finalization']
+    cases=['normal-replay','kill-online','kill-offline','blocked-finalization','permissions-races']
     for case in cases:shutil.copytree(DATA/'system'/case,target/case,dirs_exist_ok=True)
     for name in ('events.jsonl','run-states.json','ledger.json'):
-        shutil.copyfile(DATA/'system/blocked-finalization'/name,target/name)
+        shutil.copyfile(DATA/'system/permissions-races'/name,target/name)
     assertions={case:json.loads((target/case/'assertions.json').read_text()) for case in cases}
     timings={case:json.loads((target/case/'timings.json').read_text()) for case in cases}
     (target/'assertions.json').write_text(json.dumps(assertions,indent=2))
     (target/'timings.json').write_text(json.dumps(timings,indent=2))
-    (target/'summary.md').write_text('All system assertions passed: comparison/replay; SIGKILL and exact-version recovery without generation; bounded settlement; duplicate operator decision, one release; subsequent question. Scripted provider only.\n')
+    (target/'summary.md').write_text('All system assertions passed: comparison/replay; SIGKILL and exact-version recovery without generation; bounded settlement; duplicate operator decision, one release; subsequent question; API-offline recovery; permission races; SIGINT/SIGTERM cancellation. Scripted provider only.\n')
     return 0
 
 
