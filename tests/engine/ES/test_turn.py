@@ -127,3 +127,13 @@ def test_receipt_mismatch_never_reports_completion(db,selected):
     assert terminal(result)['status']=='refused' and terminal(result)['finish_reason']=='REQUEST_SCOPE_MISMATCH'
     assert head(db,seed,wid)['spec']['version']==2
     assert result['model'].count==1
+
+
+def test_all_saved_work_finalizes_locally_inside_remaining_reserve(db,selected):
+    seed,sel=selected;wid=sel['widget_id']
+    def reserve(name,result,ports,ctx):
+        if name=='step_rescale' and result['ok']: ports.deadline=time.monotonic()+5
+    result=exercise(db,seed,'Index to 2010',[sel],[('step_rescale',rescale(wid))],hook=reserve)
+    assert terminal(result)['status']=='completed'
+    assert result['model'].count==1
+    assert head(db,seed,wid)['spec']['version']==2

@@ -51,6 +51,9 @@ def main():
                 shutil.rmtree(data/path,ignore_errors=True)
                 (data/path).mkdir(exist_ok=True)
             (evidence/'events.ndjson').write_text('')
+            (evidence/'invalid-terminal.ndjson').write_text('')
+            for name in ('checks.json','versions.json','requests.json'):
+                (evidence/name).unlink(missing_ok=True)
             run(['up','-d','--wait','database'])
             run(['run','--rm','runner','python','-m','tests.engine.ES.system','setup'])
             run(['up','-d','--wait','rail-evidence','rail-workspace','api','web'])

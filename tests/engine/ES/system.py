@@ -119,7 +119,7 @@ def run(stage):
             assert read('omit')['widget']['version']==2
             checks['omission_explicit_partial']=True
             events=chat('normal','Index to 2010; show estimates; add published EU total')
-            assert terminal(events)['status']=='completed',[(e['type'],e['data'].get('status')) for e in events]
+            assert next(e['data']['status'] for e in events if e['type']=='data-answer')=='completed',[(e['type'],e['data'].get('status')) for e in events]
             normal=read('normal');assert normal['widget']['version']==4
             versions['normal']=normal
             checks['all_three_saved']=True
@@ -128,7 +128,7 @@ def run(stage):
                 cases['choice']=seed_report(db)
             (DATA/'seed.json').write_text(json.dumps(seed))
             events=chat('choice','Index both to 2010, add the EU average, and show which years are estimates.')
-            assert terminal(events)['status']=='needs_input',[(e['type'],e['data'].get('status')) for e in events]
+            assert next(e['data']['status'] for e in events if e['type']=='data-answer')=='needs_input',[(e['type'],e['data'].get('status')) for e in events]
             assert read('choice')['widget']['version']==3
             qid=next(e['data']['questionId'] for e in events if e['type']=='data-question')
             (DATA/'question.json').write_text(json.dumps({'question_id':qid}))
