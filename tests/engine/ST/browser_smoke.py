@@ -12,7 +12,8 @@ from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
 QUESTION="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change."
-REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023."
+REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023, without substituting a national series."
+PARTIAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023."
 
 async def main():
     p=argparse.ArgumentParser();p.add_argument('--live',action='store_true');p.add_argument('--base-url',default='http://localhost:3457');p.add_argument('--cases',default='happy,refusal');p.add_argument('--compose-project',default='b-xweb');p.add_argument('--output-dir',type=Path,default=Path.home()/'.cache/agents/pytest/eng-xweb');a=p.parse_args()
@@ -90,9 +91,19 @@ async def main():
             if 'refusal' in cases:
                 await start(REFUSAL);data=await completed('refused')
                 assert not any(p['part']['type']=='data-widget' for p in data['parts'])
-                assert data['parts'][-1]['part']['data']['finishReason']=='ENDPOINT_MISSING'
+                assert data['parts'][-1]['part']['data']['finishReason']=='REQUEST_SCOPE_AMBIGUOUS'
                 await save('refusal',1440)
                 results.append({'case':'refusal','ok':True})
+            if 'partial' in cases:
+                await start(PARTIAL);data=await completed('partial')
+                assert data['parts'][-1]['part']['data']['finishReason']=='PARTIAL_COVERAGE'
+                answer=next(p['part']['data'] for p in reversed(data['parts']) if p['part']['type']=='data-answer')
+                assert answer['claims']==[]
+                assert any('ENDPOINT_MISSING' in c['detail'] for c in answer['coverage'])
+                assert any(p['part']['type']=='data-widget' for p in data['parts'])
+                assert await page.locator('.tile').count()==1
+                await save('partial',1440)
+                results.append({'case':'partial','ok':True,'numeric_claims':0,'calculation_refusal':'ENDPOINT_MISSING'})
             # A delay creates a deterministic reload/stop window without delaying SQL locks.
             for case in ('reload','cancel','restart','error-retry'):
                 if case not in cases:continue
