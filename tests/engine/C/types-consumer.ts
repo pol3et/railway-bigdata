@@ -1,6 +1,6 @@
 import type {
   StatsQueryArguments, RequestContext, Value, Answer, StreamClientSource,
-  StreamClientAnswer, ViewIR, ProcessorManifest,
+  StreamClientAnswer, ViewIR, ProcessorManifest, WidgetPrimitivePatch,
 } from "../../../web/src/generated/contracts";
 import type { ViewModule } from "../../../web/src/generated/view-module";
 
@@ -34,3 +34,8 @@ declare const ir: ViewIR;
 declare const module: ViewModule;
 declare const processor: ProcessorManifest;
 void [query, value, strength, resolvedText, quoteStart, blocked, context, modelAnswer, ir, module, processor];
+
+const emptyPatch: WidgetPrimitivePatch = {op: 'add', item_id: 'main', path: '/view/ir/map', value: {}};
+const numericPatch: WidgetPrimitivePatch = {op: 'replace', item_id: 'view', path: '/view/slots/decimals', value: 2};
+// @ts-expect-error An empty-object patch must not admit an arbitrary encoding object.
+const objectPatch: WidgetPrimitivePatch = {op: 'replace', item_id: 'main', path: '/view/ir', value: {arbitrary: true}};

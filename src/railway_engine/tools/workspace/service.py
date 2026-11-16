@@ -8,6 +8,7 @@ from jsonschema import ValidationError
 
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
+from railway_engine.widgets.versions.errors import control_result
 
 from .rendering import materialize, resolve_auto
 
@@ -238,7 +239,7 @@ class WorkspaceTools:
     def control(self, context, widget_id, *, kind, preset, base_period):
         """User-only view/base operation, deliberately absent from MCP discovery."""
         ctx = deepcopy(context)
-        return self._full(
+        result = self._full(
             ctx,
             lambda: self.versions.control(
                 ctx,
@@ -248,6 +249,7 @@ class WorkspaceTools:
                 base_period=base_period,
             ),
         )
+        return control_result(result, kind)
 
     def undo(self, context, widget_id, scope="turn"):
         """User-only turn/call undo; never dispatchable through tools/call."""

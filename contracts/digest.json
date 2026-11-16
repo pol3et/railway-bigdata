@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "88b566b37efc6195bb52b78b7ec9d21a3c53df02bc6d296b29a85d8e4ffbd5e9",
+  "contract_digest": "acf7a3ae8fa50ba7d850f326e84b05c471e7409b8046fb1cd7d790054bd2eab2",
   "files": {
     "contracts/endpoints.json": "e2bf96344b1b5ccc9b2741e40a7d9be4678bd7e28e2d03a97261de3909bc8d91",
     "contracts/examples/manifest.json": "79308ef38a31d150ebc4640692f6a1da0098a2f893f81850b4502cdaa28e9226",
@@ -94,7 +94,7 @@
     "contracts/schema/view.schema.json": "8628cb3c2c63838990d9677224e97bb961a9478e60054af69a97e71bf1e72467",
     "contracts/schema/widget-error.schema.json": "1669e566b4cf8f428a05f64603d85c36ba273406da9331156c2ceb5e3c733830",
     "contracts/schema/widget-interaction.schema.json": "973a1ba3f6a32828d7ea32c1d09b05864836beaa9c3e051513ce92f856a4d449",
-    "contracts/schema/widget.schema.json": "4b7b81928e66caf4593a90e9a8a09ac9b58f18a2bfc74140e07778f831a8cfad",
+    "contracts/schema/widget.schema.json": "0179c40c7425f59018325db4863a2eaedcb4b92bcf8da4e74144536f7cc940db",
     "contracts/schema/writers.schema.json": "c64ea2bcb994f49f74ebbc61dd44cbd9266e5e49246b7c516ef53e84cb6544b3",
     "contracts/signals.json": "55f8b478658debd81f9a8d124eaf975cbd679d7c1cf0a58fa2fc12ed7dfab74a",
     "contracts/sources.json": "953f78af4b02790753790e8e47ddd0f21141240cfaf30d401cc6307947ca7e0d",
