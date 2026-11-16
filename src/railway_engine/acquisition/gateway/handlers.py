@@ -103,7 +103,26 @@ def fetch(ctx, payload):
                         "artifact_sha256": result["artifact_sha"],
                         "media_type": row["media_type"],
                         "source_url": payload["item"]["url"],
-                        "captured_at": row["captured_at"].isoformat(),
+                        "captured_at": row["captured_at"]
+                        .isoformat()
+                        .replace("+00:00", "Z"),
+                        "language_hint": payload.get("language_hint"),
+                        "doc_type_hint": payload.get("doc_type_hint"),
+                        "pages": payload.get("pages"),
+                        "context": {
+                            k: str(value)
+                            if (value := getattr(ctx.request, k)) is not None
+                            else None
+                            for k in (
+                                "workspace_id",
+                                "user_id",
+                                "conversation_id",
+                                "agent_run_id",
+                                "turn_id",
+                                "root_run_id",
+                                "request_id",
+                            )
+                        },
                         "retention": row["retention"] or "original_bytes",
                         "display": row["display"] or "excerpt",
                         "rights_case": row["rights_case"] or "R3",
@@ -112,7 +131,7 @@ def fetch(ctx, payload):
                             for k, v in PRIORITIES.items()
                             if v == ctx.claim.run["priority"]
                         ),
-                        "trigger": trigger,
+                        "trigger": "on_request" if trigger == "on_request" else "batch",
                         "conversation_id": str(ctx.request.conversation_id)
                         if ctx.request.conversation_id
                         else None,
@@ -149,6 +168,8 @@ def fetch(ctx, payload):
                                     {"processor_key": key, "payload": handoff}
                                 )
                 result["handoff"] = handoff
+                # Capture identity stays in raw.fetch; the job result is closed.
+                result.pop("fetch_id", None)
                 ctx.jobs.complete(
                     ctx.claim,
                     result,

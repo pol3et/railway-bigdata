@@ -44,6 +44,11 @@ def test_duplicate_fetch_handler_no_second_effect(
     result = handlers.fetch(HandlerContext(jobs, claim), payload(source))
     assert result["handoff"]["artifact_sha256"] == result["artifact_sha"]
     assert result["handoff"]["retention"] == "original_bytes"
+    from railway_engine.documents.parse.contracts import validate
+    validate("handoff",result["handoff"])
+    assert result["handoff"]["trigger"]=="batch"
+    assert result["handoff"]["context"]["workspace_id"]==str(context.workspace_id)
+    assert result["handoff"]["pages"] is None
     assert jobs.wait(first["run_id"], 0, context=context)["status"] == "succeeded"
     second = jobs.submit("acq.fetch@1", payload(source), "interactive", context=context)
     assert second["duplicate_of"] == first["run_id"]
