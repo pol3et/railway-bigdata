@@ -2371,3 +2371,71 @@ Evidence:
 Next:
 - Use `a2/operator-commands.md` to install the narrow guard on the historical review schema, issue v3 and distribute the operator-built page. The full migration runner refuses that older ledger; the copy-tested targeted installer preserves it.
 - Import only Andrey's eventual human return, never the automated proof return.
+## 2026-11-17 - Web board tile motion, responsive sources and resizable conversation
+
+Status: done (phase 1 of the b-tile-motion lane)
+
+Changed:
+- `web/src/widgets/views.tsx`, `web/src/widgets/adapter/vega.ts`: charts resize the live Vega view in place (at most one resize per animation frame); a new view is built only when the IR, data or tokens change. "Values and sources" is an open, counted section with a sticky header, edge fades and a "scroll for more" hint only when rows overflow.
+- `web/src/design/board.css` (new) replaces the grid library stylesheets; transform-only spring glides, no transition under the pointer, one short settle after resize stop; resize grips replace the chevron-like handles. Motion tokens in `web/src/design/tokens.css`.
+- `web/src/board/PanelResizer.tsx` (new), `Workspace.tsx`: the board/conversation boundary is draggable and keyboard operable, remembered per browser; narrow screens get a conversation drawer.
+- Tests: `web/src/widgets/__tests__/motion.test.tsx`, `web/src/board/__tests__/motion.test.tsx`; harness `web/src/board/__tests__/motion-harness.tsx`.
+
+Findings:
+- Before: every tile size tick disposed and rebuilt the chart (12 rebuilds in one scripted resize, 84 builds while three charts loaded). After: 0 rebuilds during drag, resize and panel resize; 6 builds at load (two per chart: static-to-grid mount).
+- Headless Chromium on the lane machine showed no dropped frames in either version at 1x and 4x CPU throttle, so the gain is measured as removed rebuilds and removed width/height transitions, not as a frame-rate change.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 21 passed; `npm run typecheck` clean; `next build` succeeded; `./scripts/check-contracts` 62 passed; `pytest tests/engine/VW` 50 passed (with `RAIL_TEST_DATABASE_URL`).
+- Screenshots, measurement JSON and scripts are outside the repo on the lane evidence drive (b-tile-motion/phase1).
+
+Next:
+- Phase 2: whole-frontend audit and design system.
+
+## 2026-11-17 - Web design system and screen-by-screen UI pass
+
+Status: done (phase 2 of the b-tile-motion lane)
+
+Changed:
+- `web/src/design/` tokens (type, spacing, radii, elevation, colour with dark mode, focus, motion) and `components.css`; applied to the start page, board and tiles, conversation panel and evidence inspector, one commit per area.
+- `web/src/widgets/format.ts`: one display-only map for unit, place and period words, string-based percentage rounding and digit grouping; codes stay available as titles.
+- Key number tile: figure fills and scales with the tile; header hides the preset name and a first version; plain undo wording; hover/focus edit controls; calm control errors. `web/src/widgets/Controls.tsx` untouched (the engine/view-fix lane edits it).
+- `tests/engine/BE/browser_smoke.py`: selectors follow the new undo names and "Version N" text (not run here; needs a live stack).
+
+Findings:
+- The lead's key-number issues reproduced in the synthetic harness before the change (raw preset name, v1, 2686 over MIO_PKM, figure in the top quarter of the body); after: "2,686 / million passenger-km / Austria · Q4 2009", centred at 45% of the body height.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 28 passed; `tsc --noEmit` clean; `./scripts/check-contracts` 62 passed.
+- Before/after screenshots and frame measurements are on the lane evidence drive (b-tile-motion/phase2).
+
+Next:
+- Lead review of the screenshots; merge after the engine/view-fix lane lands or alongside it.
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Widget patch diff preserves container type changes, empty containers, numeric
+  leaves and array positions; closed patch schema and generated bindings agree.
+- Validation preserves error codes and known fields with readable control text.
+- Controls clears stale errors/drafts; tests verify allowed views and failed-edit
+  atomicity through both the public action API and the browser board service.
+
+Findings:
+- Original integration diff fails key_number ↔ bar/table in four matrix cases,
+  and both public single-number switch cases, by emitting untyped encoding objects.
+- Fixed matrix passes 30 cases: 28 directed pairs, 56 forward/back edits and 56
+  persisted undo probes restoring the prior spec hash. All five presets covered.
+- Patch values allow only the existing typed items/scalars/string arrays plus
+  numbers and empty objects. Arbitrary nonempty objects remain forbidden.
+
+Evidence:
+- `./scripts/check W -q`: 381 passed; TW: 43; VW: 50; C: 64; BE: 37.
+- `./scripts/check U`: 38 passed and web typecheck passed; `./scripts/check-contracts -q`: 62 passed.
+- Tests used only isolated PostgreSQL databases on 55430. No demo writes or hosted calls.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.

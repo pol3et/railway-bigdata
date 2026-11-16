@@ -142,7 +142,7 @@ test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {
   await mouse(document, 'mousemove', 340, 20);
   await mouse(document, 'mouseup', 340, 20);
   assert.equal(store.getState().layout[0].col, 3);
-  const resize = document.querySelector('.react-resizable-handle-se')!;
+  const resize = document.querySelector('.tile-resize-se')!;
   await mouse(resize, 'mousedown', 900, 300);
   await mouse(document, 'mousemove', 300, 60);
   await mouse(document, 'mouseup', 300, 60);

@@ -2045,3 +2045,18 @@ Status: done locally; orchestrator issuance pending.
 - Checks: EH 199 passed/2 opt-in skips; LA 50; labelling 80; contracts 62. Required shared test URL used.
 - Evidence and operator handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Historical review migration ledger needs the narrow, copy-tested guard installer documented there.
 - Next: orchestrator issues the page on the retained review DB and later imports only Andrey's human return.
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; publication belongs to the orchestrator.
+
+- Confirmed the original diff rejects encoding objects in key_number ↔ bar/table.
+- Fixed leaf diff/replay, empty containers and numeric values with a narrow
+  schema extension and regenerated bindings; control errors retain codes/fields.
+- Verified 30 transition cases, 56 forward/back edits and 56 exact-hash undo
+  probes. UI options remain restricted; rejected applies preserve board state,
+  and discard/version changes clear stale error/draft state.
+- Checks: W 381, TW 43, VW 50, C 64, BE 37, U 38 plus web typecheck,
+  check-contracts 62 passed. Synthetic tests used disposable databases at 55430.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+- No live collection, demo modification, model call or publication was performed.
