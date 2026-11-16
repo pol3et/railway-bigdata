@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -29,6 +30,7 @@ OWNED = {'tests/integration/checkpoint/release.py', 'tests/integration/checkpoin
          'tests/integration/checkpoint/release_receipt.py', 'tests/integration/checkpoint/release_cases.json',
          'tests/engine/Z/test_release_driver.py', 'tests/engine/Z/test_release_receipt.py'}
 PROJECT = 'b-release'
+BUDGET_PATH = Path.home()/'t9/<user>/data/RAILWAY/b-release/budget-state.json'
 SMOKES = {'retained':['tests/engine/BS/test_retained.py'],
           'safety':['tests/engine/BE/test_actions.py','tests/engine/ST/test_http.py'],
           'recovery':['tests/engine/ST/test_recovery.py','tests/engine/BR/test_lifecycle.py','tests/engine/LU/test_turn.py']}
@@ -79,8 +81,8 @@ def project_lock(directory, project):
 
 def validate_runtime(project, roles):
     if project!=PROJECT: raise ValueError('foreign project')
-    if not roles or 'lane_api' not in roles: raise ValueError('runtime role proof missing')
-    if any(value is not False for value in roles.values()): raise ValueError('superuser runtime refused')
+    if any(value is not False for value in (roles or {}).values()): raise ValueError('superuser runtime refused')
+    if set(roles or {}) != {'lane_api','lane_agent','lane_evidence','lane_workspace'}: raise ValueError('runtime role proof missing')
 
 
 def budget_guard(settled, reserved, proposed, unresolved):
@@ -134,17 +136,85 @@ def run_command(argv, root, log, *, timeout=900, env=None, junit=None):
                 log_path=str(log.resolve()),log_sha256=digest(log),started_at=started,finished_at=now())
 
 
+def docker_guard(argv, env):
+    """Refuse subprocess fixture lifecycle calls outside the assigned project."""
+    if not argv: raise ValueError('Docker command missing')
+    args=list(argv)
+    if args[0]=='compose':
+        actions={'up','down','stop','rm','restart','start','run','create','kill','build','pull'}
+        if not actions.intersection(args): return
+        project=env.get('COMPOSE_PROJECT_NAME')
+        for flag in ('-p','--project-name'):
+            if flag in args: project=args[args.index(flag)+1]
+        if project!=PROJECT: raise ValueError('foreign Compose project lifecycle refused')
+        if {'build','pull'}.intersection(args): raise ValueError('implicit image changes refused')
+        return
+    if args[0] in ('container','volume','network','image'): args=args[1:]
+    if not args: raise ValueError('Docker action missing')
+    if args[0] in ('inspect','ps','ls','info','version','logs','port'): return
+    if args[0] in ('run','create'):
+        if 'com.docker.compose.project='+PROJECT not in args:
+            raise ValueError('container must be labelled with owned project')
+        return
+    if args[0]=='exec':
+        target=next((a for a in args[1:] if not a.startswith('-')), '')
+        if not target.startswith(PROJECT+'-'): raise ValueError('exec requires an owned container')
+        return
+    # Lifecycle by exact name only. Fixture-owned random IDs are deliberately
+    # refused rather than guessing whether they belong to another running lane.
+    if args[0] in ('rm','stop','start','restart','kill'):
+        targets=[a for a in args[1:] if not a.startswith('-')]
+        if targets and all(a.startswith(PROJECT+'-') or a.startswith(PROJECT+'_') for a in targets): return
+    raise ValueError('Docker lifecycle outside owned project refused')
+
+
+def guarded_docker(argv):
+    try: docker_guard(argv,os.environ)
+    except ValueError as exc:
+        print('release Docker boundary: '+str(exc),file=sys.stderr);return 2
+    os.execv(os.environ['RAIL_RELEASE_DOCKER_BINARY'],['docker',*argv])
+
+
 def test_environment():
     env=dict(os.environ,RAIL_TEST_POSTGRES_PORT='55430',
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
+             COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
              PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
-    env['PATH']=str(ROOT/'.venv/bin')+os.pathsep+env.get('PATH','')
+    folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
+    wrapper=folder/'docker'
+    atomic_text(wrapper,'#!'+sys.executable+'\nimport sys\nsys.path.insert(0,'+
+                repr(str(Path(__file__).resolve().parent))+')\nfrom release import guarded_docker\nraise SystemExit(guarded_docker(sys.argv[1:]))\n')
+    wrapper.chmod(0o700)
+    env['RAIL_RELEASE_DOCKER_BINARY']=shutil.which('docker')
+    env['PATH']=str(folder)+os.pathsep+str(ROOT/'.venv/bin')+os.pathsep+env.get('PATH','')
+    env['RAIL_TEST_OCR_CONTAINER']=PROJECT+'-ocr'
     return env
 
 
 def shared_database():
     from infra.containers.environment import shared_container
     return shared_container('rail-shared',55430,allow_legacy=True)
+
+
+@contextmanager
+def ocr_helper(out):
+    image=os.environ.get('RAIL_RELEASE_OCR_IMAGE')
+    if not image:
+        yield
+        return
+    name=PROJECT+'-ocr'
+    existing=subprocess.run(['docker','container','inspect',name],capture_output=True)
+    if existing.returncode==0: raise ValueError('existing owned OCR helper; refuse to replace')
+    record=run_command(['docker','run','-d','--pull','never','--name',name,
+        '--label','com.docker.compose.project='+PROJECT,'--label','io.railway.lane='+PROJECT,
+        image,'sleep','infinity'],ROOT,Path(out)/'ocr-start.txt',timeout=30)
+    atomic_json(Path(out)/'ocr-helper.json',record)
+    try:
+        # A missing OCR image remains an explicit failing component check.
+        yield
+    finally:
+        if record['status']=='pass':
+            subprocess.run(['docker','rm','-f',name],check=True,capture_output=True)
 
 
 def run_checks(root, head, out):
@@ -154,15 +224,18 @@ def run_checks(root, head, out):
     commands += [('contracts',[str(root/'scripts/check-contracts')]),
                  ('bindings',[sys.executable,'contracts/generate.py','--check'])]
     records=[]
-    for scope,argv in commands:
-        print('CHECK '+scope,flush=True)
-        junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
-        env=test_environment()
-        if junit: env['PYTEST_ADDOPTS']='-p no:cacheprovider --junitxml='+shlex.quote(str(junit.resolve()))
-        record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
-        record.update(scope=scope,head=head,harness_head=harness)
-        records.append(record);atomic_json(out/'checks.json',records)
-        print(f"{scope}: {record['status']} exit={record['exit_code']} passed={record['passed']}",flush=True)
+    with ocr_helper(out):
+        for scope,argv in commands:
+            print('CHECK '+scope,flush=True)
+            junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
+            env=test_environment()
+            if junit: env['PYTEST_ADDOPTS']='-p no:cacheprovider --junitxml='+shlex.quote(str(junit.resolve()))
+            record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
+            record.update(scope=scope,head=head,harness_head=harness)
+            records.append(record);atomic_json(out/'checks.json',records)
+            if record['reason']=='interrupted': break
+            print(f"{scope}: {record['status']} exit={record['exit_code']} passed={record['passed']}",flush=True)
+
     verify_checkout(root,head)
     return records
 
@@ -230,7 +303,7 @@ def manifest_for(head, out, media):
                migration_manifest_sha256=digest(ROOT/'contracts/migrations.json'),
                capture_manifest_sha256=digest(ROOT/'src/railway_engine/bootstrap/demo-captures.json'),
                image_ids={},profile_identity_sha256=None,expected_scopes=discover_scopes(ROOT)+['contracts','bindings'],
-               ledger={'settled_micro_usd':0,'reserved_micro_usd':0,'unresolved_attempts':0},
+               ledger=json.loads(BUDGET_PATH.read_text()) if BUDGET_PATH.exists() else {'settled_micro_usd':0,'reserved_micro_usd':0,'unresolved_attempts':0},
                page_qualification={'status':'blocked','reason':'not yet available per lane rulings'},preflight_errors=[],
                reproduction=shlex.join([sys.executable,str(Path(__file__).resolve()),'all','--head',head,'--out','<new-attempt>','--media',str(media or '<T9-directory>')]))
     return value
@@ -267,7 +340,7 @@ def live_system(head, out, media, manifest, checks, cases):
     manifest['image_ids']={k:v['id'] for k,v in images['images'].items() if k in ('runtime','web')}
     if any(owned_resources().values()): raise ValueError('existing b-release resources; retain ledger and reconcile before fresh run')
     if not os.environ.get('RAIL_HOSTED_ENV_FILE'): raise ValueError('owner-supplied RAIL_HOSTED_ENV_FILE required')
-    budget_path=allowed/'budget-state.json'
+    budget_path=BUDGET_PATH
     prior=json.loads(budget_path.read_text()) if budget_path.exists() else dict(settled_micro_usd=0,reserved_micro_usd=0,unresolved_attempts=0)
     budget_guard(prior['settled_micro_usd'],prior['reserved_micro_usd'],0,prior['unresolved_attempts'])
     allowance=200000-prior['settled_micro_usd']-prior['reserved_micro_usd']
@@ -343,6 +416,10 @@ def main(argv=None):
                         cases=[c for c in cases if c['transport']!='live']+rows
                     except Exception as exc:
                         manifest['preflight_errors'].append(str(exc));operation_failed=True
+                        if (out/'live-cases.json').exists():
+                            rows=json.loads((out/'live-cases.json').read_text())
+                            for row in rows: row.update(head=args.head,harness_head=manifest['harness_head'])
+                            cases=[c for c in cases if c['transport']!='live']+rows
                 verify_checkout(ROOT,args.head)
             except (Exception,KeyboardInterrupt) as exc:
                 manifest['preflight_errors'].append(type(exc).__name__+': '+str(exc));operation_failed=True

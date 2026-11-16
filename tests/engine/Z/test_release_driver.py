@@ -120,3 +120,47 @@ def test_decimal_oracle_preserves_missing_and_flags(browser,tmp_path):
     assert browser.index_value(rows[('AT','2014')]['value'],'3')=='133.333333333333'
     assert rows[('HU','2023')]['value'] is None
     assert rows[('AT','2014')]['flag']=='p'
+
+
+def test_docker_boundary_refuses_foreign_lifecycle_but_allows_inspection(driver):
+    driver.docker_guard(['compose','-p','rail-shared','ps'],{})
+    driver.docker_guard(['compose','-p','b-release','up','-d','api'],{})
+    for command in [
+        ['compose','-p','rail-shared','down'],
+        ['compose','-p','eng-ad','up','admin'],
+        ['create','--label','com.docker.compose.project=b-env','postgres'],
+        ['run','--name','foreign','postgres'],
+        ['exec','rail-shared-db-1','sh'],
+    ]:
+        with pytest.raises(ValueError,match='owned|foreign|project'):
+            driver.docker_guard(command,{})
+
+
+def test_all_runtime_roles_must_be_present(driver):
+    with pytest.raises(ValueError,match='role'):
+        driver.validate_runtime('b-release',{'lane_api':False})
+
+
+def test_readiness_cannot_be_green_with_missing_terminal(browser):
+    with pytest.raises(ValueError):
+        browser.validate_events([{'run_id':'a','seq':1,'part':{'id':'p','type':'data-progress','data':{}}}])
+
+
+def test_numeric_oracle_rejects_wrong_country_units_and_missing(browser):
+    oracle={('HU',str(y)):{'value':'3','flag':''} for y in range(2010,2015)}
+    oracle.update({('AT',str(y)):{'value':'4','flag':''} for y in range(2010,2015)})
+    rows=[{'values':{'geo':g,'period':p,'value':v['value']},'cells':{'value':{
+        'value':v['value'],'value_status':'observed','missing_reason':None}}} for (g,p),v in oracle.items()]
+    result={'kind':'stats_query','output':rows,'columns':[{'name':'value','unit_code':'MIO_PKM'}], 'evidence_manifest_sha':'a'*64}
+    assert len(browser.verify_result_rows([result],oracle))==1
+    rows[0]['cells']['value']['value']='4'
+    with pytest.raises(AssertionError):browser.verify_result_rows([result],oracle)
+
+
+def test_live_manifest_uses_real_contract_digest_and_carries_budget(driver,tmp_path,monkeypatch):
+    monkeypatch.setattr(driver,'verify_checkout',lambda *args:'b'*40)
+    budget=tmp_path/'budget.json';budget.write_text(json.dumps({'settled_micro_usd':77,'reserved_micro_usd':123,'unresolved_attempts':1}))
+    monkeypatch.setattr(driver,'BUDGET_PATH',budget)
+    value=driver.manifest_for('a'*40,tmp_path,None)
+    assert len(value['contract_digest'])==64
+    assert value['ledger']['reserved_micro_usd']==123
