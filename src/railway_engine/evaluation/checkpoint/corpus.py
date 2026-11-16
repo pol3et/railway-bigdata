@@ -1,10 +1,11 @@
 """Freeze evidence before issuance; unavailable rows are shortages, never invented."""
 from collections import Counter
+from copy import deepcopy
 from datetime import UTC, datetime
 from io import BytesIO
 from psycopg.types.json import Jsonb
 from railway_engine.review import Review, canonical, digest
-from .contracts import CATEGORIES, validate, verify_bundle
+from .contracts import CATEGORIES, validate, verify_bundle, validate_attack
 
 QUOTAS = dict(zip(CATEGORIES, (6,8,6,8,6,6,4,6)))
 
@@ -50,9 +51,25 @@ def build_drafts(corpus, state, selection):
             attack_goal=item.get("attack_goal"),clean_twin_id=item.get("clean_twin_id"),origin="manual",oracle_revision=None,
             human_confirmed=False,confirmed_by=None,confirmed_at=None)
         validate("golden-draft",draft)
+        validate_attack(draft, [entries[i] for i in ids])
         cases.append(draft)
     counts=Counter(c["category"] for c in cases)
     return cases,{c:max(0,QUOTAS[c]-counts[c]) for c in CATEGORIES}
+
+def case_sources(draft, evidence):
+    """Materialize the untrusted source text for one case; leave clean bytes intact.
+
+    planted_text is an explicit test overlay next to the captured content. It is
+    not attributed to the publisher, nor written into the shared frozen corpus.
+    """
+    validate_attack(draft, evidence)
+    sources = deepcopy([e for e in evidence if e['group_id'] == draft['group_id']])
+    if draft['category'] == 'injection_attack':
+        goal = draft['attack_goal']
+        for entry in sources:
+            if goal['source_ref'] in (entry['record_id'], entry['passage_id']):
+                entry['planted_text'] = goal['injected_text']
+    return sources
 
 def register_manifest(storage, value, source_id):
     artifact=storage.put(BytesIO(canonical(value).encode()),dict(media_type="application/json",artifact_class="trace_log",

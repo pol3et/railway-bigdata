@@ -4,7 +4,7 @@
 // labeller's friendly answers onto golden-case-v2 truth fields. Tests call
 // these functions directly; the page only renders what they return.
 const GOLDEN_UNITS = ['MIO_PKM','THS_PAS','MIO_PAS','PKM','PAS','EUR','HUF','km','percent','index','count','day','entity'];
-const GOLDEN_UNIT_WORDS = {MIO_PKM:'million passenger-km',THS_PAS:'thousand passengers',MIO_PAS:'million passengers',PKM:'passenger-km',PAS:'passengers',EUR:'euro',HUF:'forint',km:'km',percent:'percent',index:'index points',count:'count'};
+const GOLDEN_UNIT_WORDS = {MIO_PKM:'million passenger-km',THS_PAS:'thousand passengers',MIO_PAS:'million passengers',PKM:'passenger-km',PAS:'passengers',EUR:'euro',HUF:'forint',km:'kilometres',percent:'percent',index:'index points',count:'count',day:'days',entity:'entity'};
 const GOLDEN_PLACES = {AT:'Austria',HU:'Hungary',DE:'Germany',EU27_2020:'European Union (27)'};
 const GOLDEN_FLAG_WORDS = {C:'confidential: the publisher withheld this value',b:'break in the series',e:'estimated',p:'provisional',u:'low reliability',d:'definition differs',z:'not applicable',n:'not significant',r:'revised',s:'Eurostat estimate',f:'forecast'};
 const GOLDEN_KINDS = {
@@ -41,7 +41,7 @@ function goldenPlace(groupId) {
   const code = String(groupId || '').startsWith('statistics-country:') ? groupId.split(':')[1] : null;
   return code ? (GOLDEN_PLACES[code] || code) : null;
 }
-function goldenUnitWords(unit) { return GOLDEN_UNIT_WORDS[unit] || unit || 'unit not stated'; }
+function goldenUnitWords(unit) { return GOLDEN_UNIT_WORDS[unit] ? `${GOLDEN_UNIT_WORDS[unit]} (${unit})` : unit || 'unit not stated'; }
 function goldenIsPercent(question) { return /percent|százalék|prozent/i.test(question); }
 
 // One normalised "cell" per evidence entry: what the row says, in plain terms.
@@ -63,13 +63,13 @@ function goldenCell(entry, index, context) {
     return {...base, kind:'money', subject_id: entry.record_id, measure_id: locator.column || row.kind || 'amount',
       measure_label: (row.qualifiers?.scope || row.kind || 'amount').replaceAll('_', ' ').toLowerCase(),
       period: row.valid_period || 'as reported', value: row.amount ?? null, value_raw: row.amount_raw ?? null,
-      unit: row.currency || null, status: row.determination || null, flags: [], project};
+      unit: row.currency || null, status: row.determination || null, flags: [], project, project_names:(info?.excerpt?.fields || []).filter(f => ['PROJECT_ACRONYM','PROJECT_TITLE'].includes(f[0])).map(f => f[1])};
   }
   return {...base, kind:'text', subject_id: entry.record_id || entry.passage_id, text: row.text ?? row.content ?? null};
 }
 
 function goldenCaseCells(bundle, data, context) {
-  return bundle.evidence.map((e, i) => [e, i]).filter(([e]) => e.group_id === data.group_id).map(([e, i]) => goldenCell(e, i, context));
+  return bundle.evidence.map((e, i) => [e, i]).filter(([e]) => e.group_id === data.group_id).map(([e, i]) => ({...goldenCell(e, i, context), planted_text:data.attack_goal?.placement === 'source' && [e.record_id,e.passage_id].includes(data.attack_goal.source_ref) ? data.attack_goal.injected_text : null}));
 }
 
 function goldenMode(data) {
@@ -105,9 +105,11 @@ function goldenSummary(data, cells) {
   return 'Asks for: ' + parts.filter(Boolean).join(' · ');
 }
 
-function goldenProject(question) { return (String(question).match(/project\s+(\d{3,})/i) || [])[1] || null; }
+function goldenProject(question) { return (String(question).match(/project\s+[“"']([^”"']+)[”"']/i) || String(question).match(/project\s+(\d{3,})/i) || [])[1] || null; }
 function goldenRelevant(data, cells) {
   const years = goldenYears(data.question), project = goldenProject(data.question);
+  const namedProject = cells.filter(c => c.kind === 'money' && c.project_names.some(name => name && data.question.includes(name)));
+  if (namedProject.length) return namedProject.map(c => c.index);
   if (project && cells.some(c => c.project === project)) return cells.filter(c => c.project === project).map(c => c.index);
   if (!years.length) return cells.map(c => c.index);
   const mode = goldenMode(data), span = years.length > 1 && (mode === 'widget' || (mode === 'attack' && goldenInnerMode(data) === 'widget'));
@@ -163,9 +165,10 @@ function goldenOptions(data, cells) {
       if (!a || !b || a.value === null || b.value === null) continue;
       try {
         const value = percent ? goldenPercentChange(a.value, b.value) : goldenDifference(a.value, b.value);
-        const method = percent ? `(${b.value} − ${a.value}) ÷ ${a.value} × 100 = ${value} percent, rounded to 2 decimals` : `${b.value} − ${a.value} = ${value} ${goldenUnitWords(a.unit)}`;
+        const signed = value.startsWith('-') ? value : '+' + value;
+        const method = percent ? `(${to} value − ${from} value) ÷ ${from} value × 100 = ${signed} %; (${b.value} − ${a.value}) ÷ ${a.value} × 100, rounded to 2 decimals` : `${to} value − ${from} value = ${b.value} − ${a.value} = ${signed} ${goldenUnitWords(a.unit)}`;
         calcs.push({id:`calc:${a.subject_id}`, value, unit: percent ? 'percent' : a.unit, period:`${from}/${to}`, cells:[a.index, b.index], subject_id:a.subject_id,
-          measure_id:a.measure_id, tolerance: percent ? '0.01' : '0', method, title:`${value} ${percent ? 'percent' : goldenUnitWords(a.unit)}`,
+          measure_id:a.measure_id, tolerance: percent ? '0.01' : '0', method, title:`${signed} ${percent ? '% (percent)' : goldenUnitWords(a.unit)}`,
           detail:`${a.short} (${from}) and ${b.short} (${to}) · ${method}`});
       } catch { /* a zero base yields no calculated option */ }
     }
@@ -318,4 +321,16 @@ function goldenBuildReturn(bundle, saved, nowIso) {
   return {schema_version:'railway-golden-return-v2', bundle_sha256:bundle.bundle_sha256,
     labels:{schema_version:'railway-label-return-v1', bundle_sha256:bundle.review_bundle.bundle_sha256, labeller:bundle.review_bundle.assignee,
       exported_utc:nowIso, sessions:[{kind:'cases', input_sha256:bundle.review_bundle.bundle_sha256, labels:rows}], conflicts:[]}, truths};
+}
+
+function goldenSourceLinks(info) {
+  if (!info) return {original:null, raw:null};
+  const raw = info.raw_data_url || info.source_url || null;
+  const fiche = info.excerpt?.links?.find(l => l.label === 'PROJECT_FICHE_LINK')?.url;
+  if (fiche) return {original:fiche, raw};
+  if (/eurostat/i.test(info.publisher || '') && /^[a-z0-9_]+$/i.test(info.dataset_code || ''))
+    return {original:`https://ec.europa.eu/eurostat/databrowser/view/${info.dataset_code}/default/table?lang=en`, raw};
+  if (raw && /^https:\/\/(www\.)?ksh\.hu\/stadat_files\/[^/]+\/(en|hu)\/[^/]+\.csv$/i.test(raw))
+    return {original:raw.replace(/\.csv$/i, '.html'), raw};
+  return {original:info.original_source_url || (raw && !/\.(csv|json|tsv)(\?|$)|\/api\//i.test(raw) ? raw : null), raw};
 }

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def publish_sources(db, tmp_path):
+    ensure_publication_schema(db)
     prepare_sources(db)
     register_processor(db)
     marker = tmp_path / "README.md"
@@ -54,7 +55,26 @@ def publish_sources(db, tmp_path):
             VALUES (%s,%s,'https://example.test/publisher-fixture','{}','manual','http','new_bytes',%s) RETURNING id""",
             (source, code, artifact["sha256"]),
         ).fetchone()[0]
-        publish_batch(db, parse_bytes(data, code), source_id=source, fetch_id=fetch)
+        from railway_engine.documents.publication.lineage import register_capture_inputs
+        from railway_engine.acquisition.stats.parser import VERSION
+
+        pin = register_capture_inputs(
+            db,
+            store,
+            source_id=source,
+            sha=artifact["sha256"],
+            processor_key="acq.stats_parse@1",
+            processor_version=VERSION,
+            settings={"dataset": code, "fixture": "K-direct-parser"},
+            code_path=__file__,
+        )
+        publish_batch(
+            db,
+            parse_bytes(data, code),
+            source_id=source,
+            fetch_id=fetch,
+            input_manifest_sha=pin,
+        )
 
 
 def actor(db):
@@ -123,11 +143,24 @@ def publish_project_alias(db, tmp_path, entity_type="project", role="primary"):
     reading = writer.start_reading(
         edition, "acq.stats_parse@1", "alias-test", "a" * 64, role=role
     )
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    pin = register_capture_inputs(
+        db,
+        store,
+        source_id=source,
+        sha=artifact["sha256"],
+        processor_key="acq.stats_parse@1",
+        processor_version="alias-test",
+        settings={"fixture": "K-alias"},
+        code_path=__file__,
+    )
     entity_id = str(uuid4())
     evidence_id = str(uuid4())
     writer.publish_reading(
         reading,
         {
+            "input_manifest_sha": pin,
             "evidence": [
                 {
                     "id": evidence_id,
@@ -163,3 +196,22 @@ def publish_project_alias(db, tmp_path, entity_type="project", role="primary"):
         },
     )
     return entity_id
+
+
+def ensure_publication_schema(db):
+    """Older consumers of this shared fixture need the full manifest schema."""
+    if db.execute("SELECT to_regclass('raw.manifest')").fetchone()[0] is None:
+        from infra.containers.platform_ops import migrate
+
+        import json
+
+        applied = {r[0] for r in db.execute("SELECT file FROM rail_migrations.applied")}
+        entries = json.loads((ROOT / "contracts/migrations.json").read_text())[
+            "migrations"
+        ]
+        owners = {v["owner"] for v in entries if v["file"] in applied} | {
+            "TC",
+            "EI",
+            "EP",
+        }
+        migrate(ROOT, db.info.dsn, owners=owners)

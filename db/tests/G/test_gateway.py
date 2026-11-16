@@ -33,7 +33,7 @@ def gateway(db, database, request_factory, tmp_path):
     return obj, req['run_ref'], calls
 
 
-def test_reused_response_does_not_repay(db, gateway):
+def test_reused_response_does_not_repay(db, gateway, request_factory):
     obj, ref, calls = gateway
     first = obj.complete('eval.case',[{'role':'user','content':'hello'}],None,None,None,ref,'batch',reuse=True)
     second = obj.complete('eval.case',[{'role':'user','content':'hello'}],None,None,None,ref,'batch',reuse=True)
@@ -43,6 +43,13 @@ def test_reused_response_does_not_repay(db, gateway):
     assert second['reused_from'] == first['attempt_id']
     assert len(calls) == 1
     assert db.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] == 1
+    # A new logical step or job is a new paid request, even with identical text.
+    for new_ref in (dict(ref, step='another-step'), request_factory()['run_ref']):
+        fresh = obj.complete('eval.case',[{'role':'user','content':'hello'}],None,None,None,new_ref,'batch',reuse=True)
+        assert fresh['cost']['settled'] == 130
+        assert fresh['attempt_id'] != first['attempt_id']
+    assert len(calls) == 3
+    assert db.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] == 3
 
 
 def test_failure_attempt_recorded_without_silent_fallback(db, gateway):

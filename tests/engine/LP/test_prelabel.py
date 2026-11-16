@@ -222,6 +222,16 @@ def test_job_killed_at_publication(lp, env, monkeypatch):
         submit,
     )
 
+    # The first schema-valid answer fails semantic validation; repair succeeds.
+    transport = env.gateway.transport
+
+    def repair_transport(profile, request):
+        response = transport(profile, request)
+        if len(env.calls) == 1:
+            response['output']['proposed_labels'] *= 2
+        return response
+
+    env.gateway.transport = repair_transport
     item = env.item()
     proposer = service(lp, env)
     jobs = Jobs(env.url, budget=proposer.room_left)
@@ -242,8 +252,8 @@ def test_job_killed_at_publication(lp, env, monkeypatch):
     with pytest.raises(LeaseLost):
         prelabel_job(ctx, claim.run["payload"])
     assert env.db.execute("SELECT count(*) FROM review.proposal").fetchone()[0] == 0
-    assert env.db.execute("SELECT count(*) FROM ops.model_call").fetchone()[0] == 1
+    assert env.db.execute("SELECT count(*) FROM ops.model_call").fetchone()[0] == 2
     monkeypatch.setattr(jobs, "complete", complete)
     prelabel_job(ctx, claim.run["payload"])
-    assert len(env.calls) == 1  # G reuses its durable paid step after rollback.
+    assert len(env.calls) == 2  # Both paid attempts survive publication rollback.
     assert env.db.execute("SELECT count(*) FROM review.proposal").fetchone()[0] == 1

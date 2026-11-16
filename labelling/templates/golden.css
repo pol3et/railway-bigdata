@@ -63,3 +63,5 @@ blockquote.passage{white-space:pre-wrap;margin:6px 0;padding:8px 10px;background
 #error{color:var(--danger);white-space:pre-wrap;margin:0}#error:empty{display:none}
 #case-status.done{color:var(--done);font-weight:600}#case-status.unsure{color:var(--unsure);font-weight:600}
 @media (max-width:900px){.layout{display:block}#case-list{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.cards{grid-template-columns:1fr}.top-actions{text-align:left}.top-actions .buttons{justify-content:flex-start}}
+@media (max-width:600px){table.data td,table.data th,table.fields th{white-space:normal;overflow-wrap:anywhere}table.data td{overflow-wrap:normal}.card-head{flex-wrap:wrap}.case-head{flex-wrap:wrap}}
+@media (max-width:600px){table.fields,table.fields tbody,table.fields tr,table.fields th,table.fields td{display:block;width:100%}table.fields tr{margin-bottom:6px}}

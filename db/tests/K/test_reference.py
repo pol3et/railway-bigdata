@@ -94,7 +94,7 @@ def test_manifest_replay_preserves_reference_and_history(database):
             "SELECT id FROM catalog.metric_binding ORDER BY binding_key"
         ).fetchall()
     migrate(
-        ROOT, database, owners={"DA", "DB", "DC", "T", "S", "G", "R", "J", "H", "K"}
+        ROOT, database
     )
     with psycopg.connect(database) as conn:
         assert (

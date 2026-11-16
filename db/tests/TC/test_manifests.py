@@ -67,9 +67,10 @@ def document(f, day='2026-01-01'):
     f.publish(rd, documents=[dict(id=doc,edition_id=str(e),artifact_sha=sha,doc_type='audit_report',title='Synthetic audit')],
       parse_runs=[dict(pipeline_version='test',status='published')],
       passages=[dict(id=p,document_id=doc,ordinal=0,kind='paragraph',text=text,text_unaccented=text,
-                    strength='native_verified',evidence_id=str(ev))],
-      chunks=[dict(id=chunk,document_id=doc,ordinal=0,search_text=text,language='en',token_count=6)],
-      chunk_passages=[dict(chunk_id=chunk,passage_id=p,ordinal=0,char_start=0,char_end=len(text))])
+                    strength='native_verified',evidence_id=str(ev))])
+    append_search_generation(f,doc,str(rd),dict(
+        chunks=[dict(id=chunk,document_id=doc,ordinal=0,search_text=text,language='en',token_count=6)],
+        chunk_passages=[dict(chunk_id=chunk,passage_id=p,ordinal=0,char_start=0,char_end=len(text))]))
     return dict(reading_id=str(rd), document_id=doc, passage_id=p, chunk_id=chunk, evidence_id=str(ev), text=text)
 
 
@@ -167,11 +168,11 @@ def test_empty_bounds_and_canonical_order(db,f):
 
 def test_late_search_enrichment_is_not_adopted(db,f):
     old=document(f); c=context(db); sha=register(db,c,body(db,c)); late=str(uuid4())
-    db.execute('SELECT doc.append_search(%s,%s)', (old['reading_id'],Jsonb(dict(
+    append_search_generation(f,old['document_id'],old['reading_id'],dict(
         chunks=[dict(id=late,document_id=old['document_id'],ordinal=1,search_text='railway',language='en',token_count=1)],
         chunk_passages=[dict(chunk_id=late,passage_id=old['passage_id'],ordinal=0,char_start=0,char_end=7)],
         chunk_embeddings=[dict(chunk_id=old['chunk_id'],model='synthetic',model_revision='1',dimension=3,
-                               input_digest='0'*64,vec='[1,0,0]',state='ready')]))))
+                               input_digest='0'*64,vec='[1,0,0]',state='ready')]))
     args=(Jsonb(c),sha,Jsonb({'query':'railway'}),Jsonb({'model':'synthetic','revision':'1','values':[1,0,0]}))
     result=db.execute('SELECT agent_v.manifest_search(%s,%s,%s,%s)',args).fetchone()[0]
     assert result['keyword']==[old['chunk_id']]
@@ -240,3 +241,68 @@ def test_runtime_roles_only_get_public_fence_functions(db,f):
         db.execute('SET LOCAL ROLE acq_writer')
         with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
             db.execute('SELECT core.bind_capture(%s,%s)',(uuid4(),uuid4()))
+
+def append_search_generation(f, document_id, reading_id, rows):
+    """Keep the original exact IDs while explicitly publishing the immutable index."""
+    from railway_engine.documents.publication.families import FamilyPublisher
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+    from railway_engine.db.time import CanonicalWriter
+
+    f.bind_inputs()
+    publisher = FamilyPublisher(f.db, f.input_store)
+    head = f.scalar(
+        "SELECT generation_manifest_sha FROM doc.document WHERE id=%s", (document_id,)
+    )
+    selected = publisher.load(head)["families"]
+    prior = (
+        publisher.load(selected["chunks_embeddings"])
+        if selected["chunks_embeddings"]
+        else None
+    )
+    source, data_sha, input_sha = f.db.execute(
+        "SELECT d.source_id,fe.artifact_sha,r.input_manifest_sha FROM core.reading r JOIN core.edition e ON e.id=r.edition_id JOIN core.dataset d ON d.id=e.dataset_id JOIN raw.fetch fe ON fe.id=e.first_fetch_id WHERE r.id=%s",
+        (reading_id,),
+    ).fetchone()
+    models = [
+        dict(name=x["model"], revision=x["model_revision"])
+        for x in rows.get("chunk_embeddings", [])
+    ]
+    body = input_manifest(
+        [input_entry(data_sha, "data", "sha256:" + data_sha)],
+        processor_key="doc.embed@1",
+        processor_version="1",
+        code_path=__file__,
+        settings={"fixture": "TC-search"},
+        pages=[],
+        models=models,
+        parents=[input_sha],
+    )
+    pin = publisher.manifests.put("input_manifest", body, source_id=source, run_id=None)
+    generation = dict(
+        version=1,
+        document_id=document_id,
+        family="chunks_embeddings",
+        input_manifest_sha=pin,
+        pages=[],
+        members=(prior["members"] if prior else [])
+        + [dict(kind="chunk", id=x["id"]) for x in rows.get("chunks", [])],
+        embedding_keys=(prior["embedding_keys"] if prior else [])
+        + [
+            dict(
+                chunk_id=x["chunk_id"],
+                model=x["model"],
+                model_revision=x["model_revision"],
+            )
+            for x in rows.get("chunk_embeddings", [])
+        ],
+        depends_on={k: selected[k] for k in ("passages", "tables")},
+    )
+    sha = publisher.manifests.put(
+        "document_generation", generation, source_id=source, run_id=None
+    )
+    for row in rows.get("chunks", []):
+        row["generation_sha"] = sha
+    CanonicalWriter(f.db).append_search(reading_id, rows)
+    publisher.publish(
+        document_id, {"chunks_embeddings": generation}, expected_manifest_sha=head
+    )

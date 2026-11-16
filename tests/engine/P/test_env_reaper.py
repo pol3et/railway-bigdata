@@ -113,8 +113,10 @@ def test_maintenance_lease_protects_database_without_a_target_connection(admin):
 
 def test_helper_marks_and_holds_lease_until_safe_cleanup(admin, monkeypatch):
     mod = databases()
-    monkeypatch.setattr(test_support, 'migrate', lambda *a, **kw: None)
+    migrations = []
+    monkeypatch.setattr(test_support, 'migrate', lambda *a, **kw: migrations.append(kw))
     with test_support.migrated_test_database({'DA'}, os.environ['RAIL_TEST_DATABASE_URL']) as url:
+        assert migrations == [{}]  # Full manifest, never an owner-filtered subset.
         from psycopg.conninfo import conninfo_to_dict
         name = conninfo_to_dict(url)['dbname']
         comment = admin.execute("SELECT shobj_description(oid,'pg_database') FROM pg_database WHERE datname=%s", (name,)).fetchone()[0]

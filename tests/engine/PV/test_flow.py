@@ -348,10 +348,23 @@ def test_flow_byte_adapter_refuses_ambiguous_capture(db, tmp_path):
     data = (ROOT / "tests/fixtures/A/national.csv").read_bytes()
     sha, _ = add_capture(db, store, source, data, key="sza0016:data")
     adapter = StatisticsAdapter(source)
-    assert list(adapter.parse(SimpleNamespace(store=store), {"sha256": sha}))
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    pin = register_capture_inputs(
+        db,
+        store,
+        source_id=source,
+        sha=sha,
+        processor_key="acq.stats_parse@1",
+        processor_version="1",
+        code_path=__file__,
+        settings={"fixture": "PV byte adapter", "dataset": "sza0016"},
+    )
+    context = SimpleNamespace(store=store, input_manifest_sha=pin)
+    assert list(adapter.parse(context, {"sha256": sha}))
     add_capture(db, store, source, data, key="sza0016:data")
     with pytest.raises(ValueError, match="CAPTURE_AMBIGUOUS"):
-        list(adapter.parse(SimpleNamespace(store=store), {"sha256": sha}))
+        list(adapter.parse(context, {"sha256": sha}))
 
 
 def test_system_capture_history(chain, db, monkeypatch):
@@ -372,6 +385,19 @@ def test_system_capture_history(chain, db, monkeypatch):
     monkeypatch.setattr(SafeTransport, "request", no_network)
     a = csv_bytes("projects")
     first = chain["run"]([(200, a)], windows=["project-0"], parse=False)[0]
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    store = Storage(chain["raw"], db, mount_marker=chain["marker"])
+    legacy_pin = register_capture_inputs(
+        db,
+        store,
+        source_id=chain["source"],
+        sha=first["artifact_sha"],
+        processor_key="acq.projects_parse@1",
+        processor_version="1",
+        code_path=publication.__file__,
+        settings={"parser": "cinea_csv@1", "kind": "projects"},
+    )
     legacy = publication.publish_csv(
         db,
         a,
@@ -380,6 +406,7 @@ def test_system_capture_history(chain, db, monkeypatch):
         chain["source"],
         first["fetch_id"],
         parser_version="1",
+        input_manifest_sha=legacy_pin,
     )
     chain["settle"]()
     projects = [first] + chain["run"](
@@ -410,16 +437,44 @@ def test_system_capture_history(chain, db, monkeypatch):
         chain["source"],
         stats,
         spec,
-        continuations=continuations_for(spec, chain["source"]),
+        # The fixture collector explicitly supplies its completed group after capture.
+        continuations=lambda handoff: [],
     )
     chain["item"].clear()
     chain["item"].update(next(stats.discover(None, spec, None)))
     national = (ROOT / "tests/fixtures/A/national.csv").read_bytes()
     revised = national.replace(b"161,7", b"162,7", 1)
-    statistics = chain["run"](
-        [(200, national), (200, national), (200, revised), (200, national), (304, b"")],
-        windows=["stats-" + str(n) for n in range(5)],
-    )
+    statistics = []
+    for n, response in enumerate(
+        [(200, national), (200, national), (200, revised), (200, national), (304, b"")]
+    ):
+        result = chain["run"]([response], windows=["stats-" + str(n)])[0]
+        pin = register_capture_inputs(
+            db,
+            store,
+            source_id=chain["source"],
+            sha=result["artifact_sha"],
+            processor_key="acq.stats_parse@1",
+            processor_version="1",
+            code_path=__file__,
+            settings={"fixture": "PV collected national group", "dataset": "sza0016"},
+        )
+        grouped = result["handoff"] | dict(
+            fetch_id=result["fetch_id"], input_manifest_sha=pin
+        )
+        for child in continuations_for(spec, chain["source"])(grouped):
+            parent = db.execute(
+                "SELECT run_id FROM raw.fetch WHERE id=%s", (result["fetch_id"],)
+            ).fetchone()["run_id"]
+            chain["jobs"].submit(
+                child["processor_key"],
+                child["payload"],
+                "scheduled",
+                parent_run_id=parent,
+                context=chain["context"],
+            )
+        chain["settle"]()
+        statistics.append(result)
     # A new connection proves committed state, not transaction-local objects.
     with psycopg.connect(db.info.dsn, autocommit=True, row_factory=dict_row) as read:
         captures = read.execute(
@@ -530,7 +585,9 @@ def test_system_capture_history(chain, db, monkeypatch):
         meta = dict(
             synthetic=True,
             commit=os.environ.get("RAIL_PV_COMMIT", "working-tree"),
-            contract_digest=json.loads((ROOT / "contracts/digest.json").read_text())["contract_digest"],
+            contract_digest=json.loads((ROOT / "contracts/digest.json").read_text())[
+                "contract_digest"
+            ],
             provider_calls=0,
         )
         for name, value in [

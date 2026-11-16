@@ -91,6 +91,52 @@
             "format": "date-time",
             "pattern": "Z$"
           },
+          "input_manifest_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at",
+          "input_manifest_sha"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
           "fetch_id": {
             "type": "string",
             "format": "uuid"
@@ -106,12 +152,63 @@
           "fetch_id"
         ],
         "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "fetch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "input_manifest_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at",
+          "fetch_id",
+          "input_manifest_sha"
+        ],
+        "additionalProperties": false
       }
     ],
     "type": "object",
     "additionalProperties": false,
     "patternProperties": {
-      "^(artifact_sha|parser_id|parser_version|config_digest|source_id|captured_at|fetch_id)$": {}
+      "^(artifact_sha|parser_id|parser_version|config_digest|source_id|captured_at|fetch_id|input_manifest_sha)$": {}
     }
   },
   "result_schema": {

@@ -39,6 +39,16 @@ def test_duplicate_fetch_handler_no_second_effect(
         ],
     )
     monkeypatch.setattr(handlers, "make_gateway", lambda ctx: g)
+    from railway_engine.acquisition.gateway import handoff as handoff_port
+    canonical_handoffs = []
+    document_handoff = handoff_port.document_handoff
+
+    def record_handoff(*args, **kwargs):
+        value = document_handoff(*args, **kwargs)
+        canonical_handoffs.append(value)
+        return value
+
+    monkeypatch.setattr(handoff_port, "document_handoff", record_handoff)
     first = jobs.submit("acq.fetch@1", payload(source), "interactive", context=context)
     claim = jobs.claim("r-test", lanes=["net"], queue_keys=["net"])
     result = handlers.fetch(HandlerContext(jobs, claim), payload(source))
@@ -51,6 +61,13 @@ def test_duplicate_fetch_handler_no_second_effect(
     assert "fetch_id" not in result["handoff"]
     assert result["handoff"]["artifact_sha256"] == result["artifact_sha"]
     assert result["handoff"]["retention"] == "original_bytes"
+    from railway_engine.documents.parse.contracts import validate
+    assert len(canonical_handoffs) == 1
+    canonical = canonical_handoffs[0]
+    validate("handoff", canonical)
+    assert canonical["trigger"] == "batch"
+    assert canonical["context"]["workspace_id"] == str(context.workspace_id)
+    assert canonical["pages"] is None
     assert jobs.wait(first["run_id"], 0, context=context)["status"] == "succeeded"
     second = jobs.submit("acq.fetch@1", payload(source), "interactive", context=context)
     assert second["duplicate_of"] == first["run_id"]

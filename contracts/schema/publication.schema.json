@@ -1,0 +1,431 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/publication.schema.json",
+  "title": "PublicationManifest",
+  "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/InputManifest",
+  "$defs": {
+    "InputManifest": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "role": {
+                "enum": [
+                  "data",
+                  "structure",
+                  "codes",
+                  "attachment",
+                  "page_image"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "member_path": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "sha256",
+              "role",
+              "version",
+              "member_path"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "parent_manifests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "maxItems": 100000
+        },
+        "recipe": {
+          "type": "object",
+          "properties": {
+            "processor_key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "processor_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "code_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "revision"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100000
+            },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxItems": 100000
+            },
+            "settings": {
+              "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/JsonObject"
+            }
+          },
+          "required": [
+            "processor_key",
+            "processor_version",
+            "code_sha256",
+            "models",
+            "pages",
+            "settings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "inputs",
+        "parent_manifests",
+        "recipe"
+      ],
+      "additionalProperties": false
+    },
+    "Generation": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "family": {
+          "enum": [
+            "passages",
+            "tables",
+            "chunks_embeddings",
+            "claims"
+          ]
+        },
+        "input_manifest_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "page_no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reading_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "page_no",
+              "reading_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "passage",
+                  "table",
+                  "chunk",
+                  "claim"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "embedding_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "chunk_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1
+              },
+              "model_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "chunk_id",
+              "model",
+              "model_revision"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "depends_on": {
+          "type": "object",
+          "properties": {
+            "passages": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tables": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "passages",
+            "tables"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "document_id",
+        "family",
+        "input_manifest_sha",
+        "pages",
+        "members",
+        "embedding_keys",
+        "depends_on"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentManifest": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "families": {
+          "type": "object",
+          "properties": {
+            "passages": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tables": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chunks_embeddings": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claims": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "passages",
+            "tables",
+            "chunks_embeddings",
+            "claims"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "document_id",
+        "families"
+      ],
+      "additionalProperties": false
+    },
+    "FamilyUpdate": {
+      "type": "object",
+      "properties": {
+        "families": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "passages",
+              "tables",
+              "chunks_embeddings",
+              "claims"
+            ]
+          },
+          "maxItems": 100000
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_manifest_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "families",
+        "pages",
+        "expected_manifest_sha"
+      ],
+      "additionalProperties": false
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/JsonValue"
+          }
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/JsonObject"
+        }
+      ]
+    },
+    "JsonObject": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/JsonValue"
+      }
+    }
+  }
+}
