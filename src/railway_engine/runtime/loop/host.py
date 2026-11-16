@@ -20,52 +20,57 @@ class ModelStorage(Storage):
         return row
 
 
-def admit(db, context, question, client_request_id):
-    task=str(uuid5(UUID(context['conversation_id']),client_request_id))
-    now=datetime.now(UTC).isoformat().replace('+00:00','Z')
-    context=context | dict(agent_run_id=None,tool_call_id=None,task_id=task,turn_id=task,system_asof=now,source_asof=now)
-    payload=dict(role='user',parts=[dict(type='text',text=question)],client_request_id=client_request_id)
-    with db.transaction():
-        db.execute("SET LOCAL statement_timeout='3s'")
-        admitted=db.execute('SELECT conv.cli_admit(%s,%s,%s)',(Jsonb(context),Jsonb(payload),client_request_id)).fetchone()[0]
-    run=admitted['run']
-    context=context | dict(agent_run_id=run['id'],task_id=run['task_id'],turn_id=run['task_id'])
+def request(context, question, client_request_id):
+    if not isinstance(question,str) or not question.strip() or len(question)>20000:
+        raise ValueError('INVALID_REQUEST')
     message=dict(conversation_id=context['conversation_id'],client_request_id=client_request_id,
-        message=dict(id=admitted['message']['id'],text=question),selection=[],answer_to=None,report_id=None)
+        message=dict(id=str(uuid5(UUID(context['conversation_id']),client_request_id)),text=question),
+        selection=[],answer_to=None,report_id=None)
     validator('schema/stream.schema.json#/$defs/ChatRequest').validate(message)
-    return context,message,run if admitted['seen'] else None
+    return message
+
+
+def store_for(db, context, *, deadline=None, cancel=None):
+    from railway_engine.api.stream.store import Store
+    from railway_engine.models.bounded_io import connection_config
+    config=connection_config(db,deadline=deadline,cancel=cancel)
+    return Store(config,config,context['workspace_id'],context['user_id'])
+
+
+def admit(db, context, question, client_request_id):
+    # Kept for qualification callers. New admissions always carry a lease.
+    store=store_for(db,context)
+    message=request(context,question,client_request_id)
+    admission=store.admit(message)
+    previous=None
+    if admission['replayed']:
+        previous=dict(id=admission['run_id'],status='running' if admission['active'] else 'ended')
+    return admission['context'],message,previous
 
 
 async def ask(db, context, question, client_request_id, *, entry=None, cancel=None, seconds=45):
     from .service import run_turn
     from .ports import TurnFailure
-    context,message,previous=admit(db,context,question,client_request_id)
-    if previous is not None:
-        if previous['status']=='running':
-            raise TurnFailure('ALREADY_RUNNING','This request already has an active or interrupted run; it will not be resent.')
-        return dict(run_id=previous['id'],question=question,events=previous['task_state_after']['events'],replayed=True)
+    from railway_engine.models.bounded_io import BoundedIO
+    from railway_engine.runtime.lifecycle import call, produce
+    # The shared stream currently supports the standard 45-second profile.
+    deadline=time.monotonic()+min(seconds,45)
+    message=request(context,question,client_request_id)
     cancel=cancel or asyncio.Event()
-    events=[]
-    try:
-        async for event in (entry or run_turn)(context['workspace_id'],context['conversation_id'],message,
-                context=context,cancel=cancel,deadline=time.monotonic()+seconds):
-            events.append(event)
-        if not events or events[-1]['type']!='data-run':
-            raise TurnFailure('INTERNAL_ERROR','Runtime did not finish.')
-    except BaseException:
-        cancel.set()
-        with db.transaction():
-            db.execute("SET LOCAL statement_timeout='3s'")
-            ServingStore(db).finish_run(context,context['agent_run_id'],dict(status='failed',terminal_reason='HOST_INTERRUPTED',task_state_after={'events':events}))
-        raise
-    terminal=events[-1]['data']
-    with db.transaction():
-        db.execute("SET LOCAL statement_timeout='3s'")
-        # Serialize final message and terminal state with every tool's commit fence.
-        db.execute('SELECT conv.guard_run(%s,clock_timestamp()+interval \'3 seconds\')',(Jsonb(context),))
-        final=None
-        if terminal['status'] in ('completed','partial','refused'):
-            final=ServingStore(db).append_message(context,dict(role='assistant',parts=events,client_request_id=client_request_id+':answer'))['id']
-        ServingStore(db).finish_run(context,context['agent_run_id'],dict(status=terminal['status'],terminal_reason=terminal['finish_reason'],
-            task_state_after={'events':events},totals=terminal,final_message_id=final))
-    return dict(run_id=context['agent_run_id'],question=question,events=events,replayed=False)
+    store=store_for(db,context,deadline=deadline,cancel=cancel)
+    with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=cancel) as io:
+        await call(io,'reconcile')
+        admission=await call(io,'admit',request=message)
+        if admission['replayed'] and admission['active']:
+            raise TurnFailure('ALREADY_RUNNING','This request already has an active run; it will not be resent.')
+        if not admission['replayed']:
+            await produce(store,entry or run_turn,admission,cancel,_io=io,_deadline=deadline)
+        if cancel.is_set() or io.process is None:
+            with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=None) as reader:
+                journal=await call(reader,'read',run=admission['run_id'])
+        else:
+            journal=await call(io,'read',run=admission['run_id'])
+        if journal['active']:
+            raise TurnFailure('FINALIZATION_PENDING','Run closure is deferred to lease reconciliation.')
+        return dict(run_id=admission['run_id'],question=question,
+                    events=[item['event'] for item in journal['events']],replayed=admission['replayed'])

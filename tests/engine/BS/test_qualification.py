@@ -142,6 +142,24 @@ def qualification_database():
         yield url
 
 
+
+
+def response_storage_failure_worker(channel,death,deadline):
+    """Install the storage fault inside the spawned process, not its parent."""
+    from railway_engine.models.bounded_io import _worker
+    from railway_engine.runtime.loop.host import ModelStorage
+    original=ModelStorage.put
+    def fail_response(self,stream,metadata):
+        position=stream.tell()
+        value=json.load(stream)
+        stream.seek(position)
+        if 'attempt_id' in value:
+            raise OSError('Synthetic storage interruption')
+        return original(self,stream,metadata)
+    ModelStorage.put=fail_response
+    _worker(channel,death,deadline)
+
+
 @pytest.mark.parametrize('name,partial_usage',[('course',False),('hosted',False),('course',True),('course','storage')])
 def test_cli_qualifies_selected_profile_through_real_ledger(qualification_database,endpoint,tmp_path,monkeypatch,name,partial_usage):
     database=qualification_database
@@ -157,14 +175,8 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
     p,server,requests=endpoint
     if partial_usage is True: server.mode='partial-usage'
     if partial_usage=='storage':
-        from railway_engine.runtime.loop.host import ModelStorage
-        original_put=ModelStorage.put
-        stored=[]
-        def fail_response(self,*args,**kwargs):
-            stored.append(True)
-            if len(stored)>1: raise OSError('Synthetic storage interruption')
-            return original_put(self,*args,**kwargs)
-        monkeypatch.setattr(ModelStorage,'put',fail_response)
+        from railway_engine.models import bounded_io
+        monkeypatch.setattr(bounded_io,'_worker',response_storage_failure_worker)
     for key in list(os.environ):
         if key.startswith('RAIL_') and key not in ('RAIL_TEST_DATABASE_URL','RAIL_TEST_LANE'): monkeypatch.delenv(key)
     env=course_env() | {'RAIL_COURSE_BASE_URL':p.base_url,'RAIL_COURSE_ALLOW_HTTP':'1'}

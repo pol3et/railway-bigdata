@@ -14,7 +14,7 @@ from .host import ask
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='runtime.loop')
-    parser.add_argument('command',choices=['ask','replay'])
+    parser.add_argument('command',choices=['ask','replay','reconcile'])
     parser.add_argument('--workspace-id')
     parser.add_argument('--conversation-id')
     parser.add_argument('--user-id',default=os.environ.get('RAIL_USER_ID'))
@@ -23,6 +23,17 @@ def main(argv=None):
     parser.add_argument('--output',type=Path)
     parser.add_argument('--replay',type=Path)
     args=parser.parse_args(argv)
+    if args.command=='reconcile':
+        import time
+        from railway_engine.api.stream.store import Store
+        from railway_engine.models.bounded_io import BoundedIO
+        if not args.workspace_id or not args.user_id: parser.error('workspace and user required')
+        url=os.environ.get('RAIL_AGENT_DATABASE_URL',os.environ.get('RAIL_API_DATABASE_URL'))
+        if not url: parser.error('RAIL_AGENT_DATABASE_URL required')
+        store=Store(url,url,args.workspace_id,args.user_id)
+        with BoundedIO('lifecycle',store.config(),deadline=time.monotonic()+45,cancel=None) as io:
+            print(json.dumps({'reconciled':io.call('reconcile',{})}))
+        return 0
     if args.replay:
         result=json.loads(args.replay.read_text())
         for event in result['events']: validator('schema/stream.schema.json').validate(event)
