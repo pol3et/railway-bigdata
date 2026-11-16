@@ -93,6 +93,47 @@ class Ports:
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
 
+    async def freeze_statistics(self, ctx, question, *, request=None):
+        from railway_engine.calculations import CalculationError
+        from .statistics_snapshot import freeze_statistics
+        self.check()
+        try:
+            fallback = None
+            binding_id = None
+            if request is not None:
+                from railway_engine.tools.evidence.scoped import routing_candidates
+                from .subject import statistics_request
+                def read_routing():
+                    with self.evidence.transaction():
+                        guard(self.evidence, ctx, self.expires_at)
+                        return routing_candidates(self.evidence, ctx, expires_at=self.expires_at, cancel=self.cancel)
+                candidates = await asyncio.to_thread(read_routing)
+                slots, binding_id = await statistics_request(self, request, ctx, question, candidates)
+                # Only checked saved-query metadata supplies missing slots. The
+                # final question is resolved again inside the atomic snapshot.
+                fallback = dict(metric_id=slots.metric_id, geo=slots.geos[0], frequency=slots.frequency,
+                    publisher_id=slots.publisher_id, period_from=slots.period_from, period_to=slots.period_to)
+            handle, scope = await asyncio.to_thread(freeze_statistics, self.evidence, ctx, question,
+                expires_at=self.expires_at, cancel=self.cancel, fallback=fallback, binding_id=binding_id)
+            self.manifest_handle = handle
+            self.check()
+            self.manifest = await asyncio.to_thread(load, self.evidence, ctx, handle)
+            return self.manifest, scope
+        except CalculationError as exc:
+            message = ('The requested evidence exceeds its bounds; narrow the request.'
+                       if exc.code == 'ROW_LIMIT_EXCEEDED' else str(exc))
+            raise TurnFailure(exc.code, message) from None
+        except psycopg.Error as exc:
+            if exc.sqlstate == '54000':
+                raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None
+            if exc.sqlstate in ('57014', '55P03'):
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'Snapshot preparation stopped.') from None
+            if exc.sqlstate == '42501':
+                raise TurnFailure('SCOPE_MISMATCH', 'Task evidence scope refused.') from None
+            if isinstance(exc, psycopg.OperationalError):
+                raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
+            raise
+
     async def project_candidates(self,ctx,name):
         self.check()
         def query():
@@ -125,6 +166,12 @@ class Ports:
                 ServingStore(self.api).record_signal(ctx,dict(name='data.link_unreviewed',details=dict(assertion_ids=sorted(ids))))
                 self.check()
         await asyncio.to_thread(request)
+
+    async def quote(self,ctx,passage_id,start,end,*,read_handles):
+        from railway_engine.tools.evidence.quotes import resolve_quote
+        self.check()
+        return await asyncio.to_thread(resolve_quote,self.evidence,ctx,self.manifest_handle,
+            passage_id,start,end,read_handles=read_handles)
 
     async def resume(self,ctx,question_id):
         def read():

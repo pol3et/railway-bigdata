@@ -55,7 +55,7 @@ def test_scope_observed_answer_and_status():
     assert answer['status']=='completed' and answer['claims'][0]['relation']=='observed'
     assert '123.450' in answer['claims'][0]['text']
     assert 'provisional' in answer['claims'][0]['text'] and 'break' in answer['claims'][0]['text']
-    assert derived_title(result).endswith('(2014)')
+    assert derived_title(result).endswith(', 2014') and derived_title(result, legacy=True).endswith('(2014)')
 
 
 @pytest.mark.parametrize('damage',['extra','omitted','duplicate','wrong_value','relation','handle','evidence','stale'])

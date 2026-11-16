@@ -30,7 +30,7 @@ test('digits group by thousands from the stored string, never through floating p
 
 test('places and periods read as words; unknown text is unchanged', () => {
   assert.equal(placeLabel('AT'), 'Austria');
-  assert.equal(placeLabel('EU27_2020'), 'European Union (27)');
+  assert.equal(placeLabel('EU27_2020'), 'European Union (27 countries, 2020 composition)');
   assert.equal(placeLabel('AT · reporting members'), 'Austria · reporting members');
   assert.equal(placeLabel('Atlantis'), 'Atlantis');
   assert.equal(periodLabel('2009-Q4'), 'Q4 2009');

@@ -69,8 +69,6 @@ def test_turn_partial_stops_before_second_model_call(monkeypatch, catalogue):
     from .fixtures import scoped
     scope,result=scoped(cell('4',flags=['partial']))
     result['render_tables']['captures']=[]
-    monkeypatch.setattr(service,'resolve_request',lambda *a,**k:scope)
-    monkeypatch.setattr(service,'bind_scope',lambda *a,**k:scope)
     class Ports:
         manifest_handle=scope.manifest_handle
         calls=0
@@ -78,6 +76,8 @@ def test_turn_partial_stops_before_second_model_call(monkeypatch, catalogue):
         async def record(self,ctx,*a):return ctx
         async def catalogue(self,ctx):return catalogue.snapshot
         async def freeze(self,ctx):return dict(catalogue=catalogue.snapshot,observations=[{}])
+        async def freeze_statistics(self,ctx,question):
+            return dict(catalogue=catalogue.snapshot,observations=[{}]),scope
         async def complete(self,*a):
             self.calls+=1
             assert self.calls==1, 'Partial native value must finish locally'

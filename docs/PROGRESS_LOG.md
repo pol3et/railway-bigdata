@@ -2464,6 +2464,7 @@ Next:
 - Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.
 
 ## 2026-11-17 - Source-generic PR 3 (b-sg-pr3)
+## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
 
 Status: done locally; publication belongs to the orchestrator.
 
@@ -2495,3 +2496,29 @@ Evidence:
 Next:
 - Orchestrator reviews/publishes the local branch. Scheduler/timers, document/news
   routing, new formats and catalogue proposals remain outside this PR.
+- VW summaries expose exact endpoint/change strings, counts, frequency, unit
+  code/words and series label. Backend fallback and web notes/descriptions use
+  grouped numbers and signed one-decimal percentages, retaining gaps/refusals.
+- Single-period summaries show the value and explicitly unavailable change.
+- New titles use reviewed country names; both checks accept exact legacy titles.
+- Unit words are contract-owned and generated for Python/TypeScript. Geography
+  labels are generated from the existing reviewed catalogue table.
+
+Findings:
+- Example: `Austria: From 92,930 thousand tonnes in 2004 to 96,162 in 2025:
+  +3,232 (+3.5%). All 22 years observed.` New title:
+  `Rail freight tonnes: Austria, 2004–2025`.
+- Stored titles/spec hashes survive rendering, forward/inverse replay and undo.
+  Original source codes/values remain unchanged. Presentation hashes include the
+  new text/fields; no saved-spec migration occurs.
+
+Evidence:
+- VW 57, W 383, N 52, RR 23, TW 43, RL 35, C 64; check-contracts 62 passed.
+- U 45 plus web typecheck; additional widget/evidence web tests 37 passed.
+- Disposable test databases used 55430. N required cached locked lxml on the
+  import path; the shared venv was not modified. No hosted calls/demo changes.
+- Research: `.planning/coursework/research/bigdata/b-human-text.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+
+Next:
+- Orchestrator reviews the local commit and publishes it.

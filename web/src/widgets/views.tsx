@@ -5,7 +5,7 @@ import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
-import { periodLabel, placeLabel, roundPercents, unitLabel } from './format';
+import { annotationText, periodLabel, placeLabel, roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
@@ -34,7 +34,7 @@ export function Unit({code}: {code: string | null | undefined}) {
 }
 function Notes({props}: {props: ViewRendererProps}) {
   return <>{props.tables.annotations.filter(r => r.values._vw_kind !== 'reference_line').map(row =>
-    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{roundPercents(String(row.values._vw_text ?? '')).map((piece, i) =>
+    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{roundPercents(annotationText(row.values)).map((piece, i) =>
       piece.exact ? <span key={i} title={`Exact: ${piece.exact}`}>{piece.text}</span> : <React.Fragment key={i}>{piece.text}</React.Fragment>)}</p>)}</>;
 }
 
@@ -237,7 +237,7 @@ export function Skeleton() {return <div className="vw-state vw-skeleton" role="s
 
 export function describe(tables: ViewRendererProps['tables']): {summary: string; table: ViewAccessibleTable} {
   const headers = Object.keys(tables.main[0]?.values ?? {}).filter(k => !k.startsWith('_vw_'));
-  const summary = tables.annotations.filter(row => row.values._vw_kind === 'summary').map(row => String(row.values._vw_text)).join(' ');
+  const summary = tables.annotations.filter(row => row.values._vw_kind === 'summary').map(row => annotationText(row.values)).join(' ');
   const rows = tables.main.map(row => headers.map(field => {
     const c = row.cells[field];
     return c ? c.value ?? c.missing_detail ?? String(c.missing_reason).replaceAll('_', ' ') : String(row.values[field] ?? '—');

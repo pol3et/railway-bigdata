@@ -324,6 +324,22 @@
       "owner": "BG"
     },
     {
+      "file": "0040c_scoped_statistics.sql",
+      "owner": "SS"
+    },
+    {
+      "file": "0040b_scoped_manifest.sql",
+      "owner": "SS"
+    },
+    {
+      "file": "0028a_document_inspection.sql",
+      "owner": "DV"
+    },
+    {
+      "file": "0041a_refresh_schedule.sql",
+      "owner": "RF"
+    },
+    {
       "file": "0046a_statistics_profile_dispatch.sql",
       "owner": "SV"
     }
