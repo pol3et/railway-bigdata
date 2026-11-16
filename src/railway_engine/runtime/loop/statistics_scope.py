@@ -15,6 +15,7 @@ class RequestScope(RequestSlots):
     unit_code: str
     comparability_class: str
     manifest_handle: str
+    full_published_range: bool = False
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,12 @@ def mismatch(message="Executed scope differs from the trusted request scope."):
 def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> RequestScope:
     cat = Catalogue(manifest["catalogue"])
     assumptions = list(slots.assumptions)
+    # Complete publisher snapshots synthesize missing positions on the global
+    # dataset axis. The frozen selector identifies those positions without
+    # confusing them with real publisher rows whose values are suppressed.
+    absent_rows = {c["record_id"] for c in manifest.get("captures", ())
+                   if c.get("selector", {}).get("selector_type") == "csv_cell"
+                   and c["selector"].get("row_ordinal") == 0}
     try:
         metric = cat._metric(slots.metric_id)
         bindings = [b for b in cat.bindings.values() if b["metric_id"] == metric["id"]
@@ -59,16 +66,39 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
             if len(bindings) != 1:
                 raise ScopeError("REQUEST_SCOPE_AMBIGUOUS", "Publisher has multiple native definitions; choose one.")
             named = bindings[0]["binding_key"]
-        entries = [cat._entry(b) for b in bindings]
-        held = [e for e in entries if e["period_min"] and e["period_max"]]
-        if not held:
+        available_geos = {geo for binding in bindings for geo in cat._geos(binding)}
+        missing_geos = sorted(set(slots.geos) - available_geos)
+        if missing_geos:
+            raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "No published country series for " + ", ".join(missing_geos) + ". Available countries: " + ", ".join(sorted(available_geos)) + ".")
+        def held_periods(binding, geos):
+            ids = {s["id"] for s in cat._series(binding)
+                   if s["dimensions"][binding["dimension_map"]["geo"]] in geos}
+            # Include published missing cells: defaulting to observed endpoints
+            # would silently hide suppression and incomplete historical coverage.
+            return sorted({o["period_key"] for o in cat.snapshot["observations"]
+                           if o["series_id"] in ids and o.get("record_id") not in absent_rows})
+
+        held = [held_periods(b, slots.geos) for b in bindings]
+        held = [axis for axis in held if axis]
+        if not held and (slots.period_from is None or slots.period_to is None):
             raise ScopeError("NO_EVIDENCE", "No observations are held for the selected binding.")
-        first = slots.period_from or min(e["period_min"] for e in held)
-        last = slots.period_to or max(e["period_max"] for e in held)
+        first = slots.period_from or min(axis[0] for axis in held)
+        last = slots.period_to or max(axis[-1] for axis in held)
         chosen = cat.select_binding(slots.metric_id, list(slots.geos), frequency, first, last, binding_id=named)
-        if slots.period_from is None:
-            first, last = chosen["period_min"], chosen["period_max"]
-            assumptions.append(f"Using the selected binding's full held range {first}–{last}.")
+        full_range = slots.period_from is None and slots.period_to is None
+        if full_range:
+            binding = cat._binding(chosen["binding_id"])
+            axis = held_periods(binding, slots.geos)
+            if not axis:
+                raise ScopeError("NO_EVIDENCE", "No published periods are held for the requested countries.")
+            first, last = axis[0], axis[-1]
+            for geo in slots.geos:
+                native = held_periods(binding, (geo,))
+                names = [t["term"] for t in cat.terms if t["target_kind"] == "code" and t["target_key"] == geo
+                         and t.get("language") == "en" and t["term"].casefold() != geo.casefold()]
+                country = min(names, key=lambda name: (len(name), name)) if names else geo
+                if native:
+                    assumptions.append(f"{metric['label']}: covering {native[0]}–{native[-1]}, the full published range for {country} ({frequency}).")
         periods(frequency, first, last)
         if first > last or (first == last and slots.recipe != "lookup"):
             raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "A change needs two distinct ordered native periods.")
@@ -77,7 +107,7 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
         return RequestScope(**(asdict(slots) | dict(period_from=first, period_to=last, frequency=frequency,
             publisher_id=chosen["publisher_id"], assumptions=tuple(assumptions))), metric_version_id=metric["id"],
             binding_id=chosen["binding_id"], binding_version_id=chosen["binding_version_id"], unit_code=chosen["unit"],
-            comparability_class=chosen["comparability_class"], manifest_handle=manifest_handle)
+            comparability_class=chosen["comparability_class"], manifest_handle=manifest_handle, full_published_range=full_range)
     except CatalogueError as exc:
         code = "REQUEST_SCOPE_AMBIGUOUS" if exc.code.startswith("AMBIGUOUS") else "REQUEST_SCOPE_UNRESOLVED"
         raise ScopeError(code, "No single accepted native scope matches; rephrase with a supported measure, countries and periods.") from exc

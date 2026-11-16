@@ -3,8 +3,8 @@ import pytest
 
 
 def test_reference_migrates_without_captures(db):
-    assert db.execute("SELECT count(*) FROM catalog.metric").fetchone()[0] == 2
-    assert db.execute("SELECT count(*) FROM catalog.metric_binding").fetchone()[0] == 6
+    assert db.execute("SELECT count(*) FROM catalog.metric").fetchone()[0] == 4
+    assert db.execute("SELECT count(*) FROM catalog.metric_binding").fetchone()[0] == 8
     assert db.execute("SELECT count(*) FROM core.edition").fetchone()[0] == 0
     assert (
         db.execute(
@@ -51,7 +51,7 @@ def test_unaccepted_reference_is_not_readable(db):
 def test_seed_rules_prevent_automatic_population_splice(db):
     rows = db.execute("""SELECT b.binding_key,r.use_when FROM catalog.preference_rule r
         JOIN catalog.metric_binding b ON b.id=r.binding_id ORDER BY b.binding_key""").fetchall()
-    assert len(rows) == 6
+    assert len(rows) == 8
     assert all(
         use == ("named_only" if name.startswith("ksh.") else "always")
         for name, use in rows
@@ -59,7 +59,7 @@ def test_seed_rules_prevent_automatic_population_splice(db):
     classes = db.execute(
         "SELECT count(DISTINCT comparability_class) FROM catalog.metric_binding"
     ).fetchone()[0]
-    assert classes == 6
+    assert classes == 8
 
 
 def test_seed_has_multilingual_metrics_geographies_and_project(db):

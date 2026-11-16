@@ -116,7 +116,7 @@ def collect_slice(db, store, gateway, *, actor_context):
                             "publisher_rows": 5742,
                         },
                         "sza0016": {"source_values": 50, "publisher_rows": 25},
-                    }[dataset]
+                    }.get(dataset, {})
                     for counter, expected in quoted.items():
                         actual = batch.counters[counter]
                         if actual != expected:

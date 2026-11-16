@@ -30,11 +30,14 @@ def validate_manifest(manifest):
     except ValidationError:
         raise ValueError('Invalid retained capture manifest') from None
     inputs = {item['item_key']: item for item in manifest['captures']}
-    expected = {'eurostat:toc': 'catalogue', 'rail_pa_total:structure': 'structure',
-                'rail_pa_total:data': 'data', 'rail_pa_quartal:structure': 'structure',
-                'rail_pa_quartal:data': 'data', 'sza0016:data': 'data'}
-    if len(inputs) != 6 or set(inputs) != set(expected):
-        raise ValueError('Six distinct retained inputs are required')
+    from railway_engine.acquisition.stats.adapter import StatisticsAdapter
+    expected = {}
+    for spec in source_specs():
+        for ref in StatisticsAdapter(spec['source_id']).discover(None, spec, None):
+            kind = ref['item_key'].split(':')[1]
+            expected[ref['item_key']] = 'catalogue' if kind == 'toc' else kind
+    if len(inputs) != len(expected) or set(inputs) != set(expected):
+        raise ValueError('Distinct retained inputs for every configured dataset are required')
     sources = {s['source_key']: s['source_id'] for s in source_specs()}
     for key, item in inputs.items():
         source = sources['ksh-statistics' if key.startswith('sza0016:') else 'eurostat-statistics']
@@ -61,7 +64,9 @@ def verified_inputs(raw_root, mount_marker, manifest):
                 payloads[key] = stream.read()
     batches = {code: parse_bytes(payloads[mapping['data']], code) for code, mapping in manifest['datasets'].items()}
     toc = read_toc(payloads['eurostat:toc'])
-    for code in ('rail_pa_total', 'rail_pa_quartal'):
+    for code, mapping in manifest['datasets'].items():
+        if mapping['structure'] is None:
+            continue
         if not structure_codes(payloads[code+':structure'], code) or not reconcile(batches[code], toc[code]['values'])['matches']:
             raise ValueError('Retained statistics do not reconcile')
     return inputs, batches

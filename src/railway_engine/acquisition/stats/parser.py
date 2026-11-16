@@ -38,13 +38,14 @@ NATIONAL_HEADER = [
     "Passenger kilometres, million altogether",
 ]
 NATIONAL_TITLE = "24.1.1.16. Interurban passenger transport by mode of transport"
-DATASETS = {"rail_pa_total": "A", "rail_pa_quartal": "Q", "sza0016": "A"}
+DATASETS = {"rail_pa_total": "A", "rail_pa_quartal": "Q", "sza0016": "A", "rail_go_total": "A"}
 POPULATION = {
+    "rail_go_total": None,
     "rail_pa_total": None,
     "rail_pa_quartal": "Detailed reporting only",
     "sza0016": "Interurban passenger transport",
 }
-UNITS = {"MIO_PKM": "1000000", "THS_PAS": "1000", "MIO_PAS": "1000000"}
+UNITS = {"MIO_PKM": "1000000", "THS_PAS": "1000", "MIO_PAS": "1000000", "THS_T": "1000", "MIO_TKM": "1000000"}
 
 
 class SchemaDrift(ValueError):
@@ -74,7 +75,7 @@ def read_toc(data):
     for node in xml_root(data).iter():
         fields = {x.tag.split("}")[-1]: x.text for x in node}
         code = fields.get("code")
-        if code in ("rail_pa_total", "rail_pa_quartal"):
+        if code in DATASETS and code != "sza0016":
             try:
                 entries[code] = {
                     "values": int(fields["values"]),
@@ -333,7 +334,7 @@ def parse_bytes(data, dataset):
                 or dims["freq"] != DATASETS[dataset]
             ):
                 raise SchemaDrift("Dataflow or frequency changed")
-            if dims["unit"] not in ("MIO_PKM", "THS_PAS") or not re.fullmatch(
+            if dims["unit"] not in ("MIO_PKM", "THS_PAS", "THS_T", "MIO_TKM") or not re.fullmatch(
                 r"[A-Z][A-Z0-9_]{1,30}", dims["geo"]
             ):
                 raise SchemaDrift("Unknown unit or geography encoding")

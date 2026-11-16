@@ -105,6 +105,9 @@ def create_app(store, runtime=None, origin=None):
     async def configuration():
         from railway_engine.models.composition import profile_display
         return profile_display()
+    @app.get('/api/capabilities')
+    async def capabilities():
+        return await asyncio.to_thread(store.capabilities)
     @app.post('/api/conversations')
     async def bootstrap(request:Request): return await asyncio.to_thread(store.bootstrap,await body(request))
     @app.get('/api/reports/{report}')

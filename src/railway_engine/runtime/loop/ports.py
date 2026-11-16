@@ -77,6 +77,16 @@ class Ports:
         row=await asyncio.to_thread(write)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
+    async def catalogue(self, ctx):
+        """Read published capability metadata at the admitted clocks, without values."""
+        from railway_engine.catalogue import Catalogue
+        def read():
+            with self.evidence.transaction():
+                guard(self.evidence, ctx, self.expires_at)
+                return Catalogue.from_connection(self.evidence, source_asof=ctx["source_asof"],
+                                                 system_asof=ctx["system_asof"]).snapshot
+        return await asyncio.to_thread(read)
+
     async def freeze(self, ctx, *, widget_ref=None):
         self.check()
         self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
