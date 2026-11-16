@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from railway_engine.calculations import CalculationError
+from .capture_refs import pack, unpack
 from railway_engine.catalogue import Catalogue
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import read_complete
@@ -129,8 +130,7 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
         captures = db.execute("SELECT agent_v.record_captures(%s::jsonb)", (Jsonb(selection),)).fetchone()[0]
         if {c["record_id"] for c in captures} != {str(r["record_id"]) for r in rows}:
             raise CalculationError("INVALID_ARGUMENT", "Statistics lack complete capture provenance.")
-        extra = json_value(dict(manifest=manifest, catalogue_snapshot=catalogue.snapshot,
-                               capture_details=captures, task_id=context["task_id"]))
+        extra = json_value(dict(manifest=manifest, snapshot_data=pack(json_value([catalogue.snapshot, captures])), task_id=context["task_id"], evidence_manifest_sha="0" * 64))
         if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
             raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the metadata bound.")
         sha = db.execute("SELECT serve.register_manifest(%s,%s)",
@@ -163,9 +163,12 @@ def load(db, context, handle):
             or not result.get("evidence_manifest_sha")
             or result["render_tables"].get("evidence_manifest_sha") != result["evidence_manifest_sha"]):
         raise CalculationError("INVALID_ARGUMENT", "This handle is not the current task manifest.")
+    extra = result["render_tables"]
+    catalogue, captures = (unpack(extra["snapshot_data"]) if "snapshot_data" in extra
+                           else (extra["catalogue_snapshot"], unpack(extra["capture_details"])))
     return manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
         "identity_manifest": manifest, "manifest_handle": handle,
-        "catalogue": result["render_tables"]["catalogue_snapshot"], "captures": result["render_tables"]["capture_details"]}
+        "catalogue": catalogue, "captures": captures}
 
 
 def require_result(manifest, result, context, handle):

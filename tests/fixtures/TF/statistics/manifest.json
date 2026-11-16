@@ -1,0 +1,43 @@
+{
+  "description": "Exact retained publisher bytes; offline replay registers fresh local_import captures at database time, not the unavailable original response times.",
+  "batch_started_at": "2026-11-15T18:29:49.706990Z",
+  "captures": [
+    {
+      "byte_count": 99627,
+      "fetch_id": "01a1e079-702a-7dd2-9569-7bc5c25530dc",
+      "item_key": "rail_pa_total:data",
+      "outcome": "new_bytes",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_total",
+      "file": "rail_pa_total.csv.gz"
+    },
+    {
+      "byte_count": 425366,
+      "fetch_id": "01a1e079-839a-7ed4-a59d-6ac1207452a5",
+      "item_key": "rail_pa_quartal:data",
+      "outcome": "new_bytes",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "7c5e6eb84dfb2ee5f65c2e54b813fa48b0fe03237ab2eca7917c1f966c23a731",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_quartal",
+      "file": "rail_pa_quartal.csv.gz"
+    },
+    {
+      "byte_count": 2102,
+      "fetch_id": "01a1e079-9631-7a0b-95e9-bd97f77c2027",
+      "item_key": "sza0016:data",
+      "outcome": "new_bytes",
+      "params": {},
+      "sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
+      "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "url": "https://www.ksh.hu/stadat_files/sza/en/sza0016.csv",
+      "file": "sza0016.csv.gz"
+    }
+  ]
+}

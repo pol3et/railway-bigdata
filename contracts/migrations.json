@@ -194,6 +194,10 @@
     {
       "file": "0026e_manifest_guards.sql",
       "owner": "TC"
+    },
+    {
+      "file": "0026f_bounded_provenance.sql",
+      "owner": "TC"
     }
   ],
   "business_table_count": 84,

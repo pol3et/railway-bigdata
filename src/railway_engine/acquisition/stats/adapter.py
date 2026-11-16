@@ -46,6 +46,7 @@ class StatisticsAdapter:
         outcome = ctx.http.fetch(ref, source_id=self.source_id)
         return {
             "kind": outcome["kind"],
+            "fetch_id": outcome.get("fetch_id"),
             "artifact_sha": outcome.get("artifact_sha"),
             "byte_count": outcome.get("byte_count"),
             "http_status": outcome.get("http_status"),
