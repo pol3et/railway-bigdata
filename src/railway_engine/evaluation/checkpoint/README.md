@@ -271,3 +271,30 @@ Both Python and browser validators retain all issued hashes. Shared inert JSON
 embedding is in `labelling/portable.py`; `templates/portable.js` supplies the
 Blob download helper used by golden and document/page builders. The page estimate
 is a rough 3–6 minutes per case, not an observed timing result.
+
+## Reopening pending golden labels
+
+`redo --bundle ORIGINAL.json --context SOURCE_CONTEXT.json --completed IMPORTED_RETURN.json --out DIRECTORY`
+uses `RAIL_DATABASE_URL` (review_writer), `RAIL_USER_ID` (issuing editor/admin)
+and `RAIL_WORKSPACE_ID`. Use the actual successfully imported subset as
+`--completed`, not the full unreviewed teammate return. It issues only versioned
+project/attack repairs and leaves the original issuance and completed truths
+intact. Project identities come from capture-bound PROJECT_ACRONYM or
+PROJECT_TITLE fields. The generator refuses ambiguous identities or attack
+source placement. It increments case_version and preserves set/group/twin pins.
+
+The output contains `replacement-bundle.json`, `page-selection.json`,
+`case-sources.json`, `redo.html` (pending only), and `full.html` (reference view
+with latest versions). `case-sources.json` materializes each case's source view;
+`planted_text` is a test overlay alongside the unchanged capture content, never
+publisher data. Runtime injection execution is a separate integration concern;
+this command performs issuance and offline labelling only, with no model calls.
+
+Keep the emitted directory and its database together. Run issuance once; reuse
+the emitted bundle to rebuild its HTML. A copy-built page is evidence for the
+copy database only. The publishing operator must issue against the retained
+review database and distribute that operation's `redo.html`. Do not distribute
+the full reference page as a redo task. Seven unchanged items in a mixed redo
+continue to return against their old bundle; changed items return against the
+new bundle. A single downloaded JSON array is accepted by the existing `import
+--return FILE` command atomically; retries of identical returns are no-ops.
