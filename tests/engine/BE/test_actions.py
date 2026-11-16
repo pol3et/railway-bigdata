@@ -59,6 +59,29 @@ def test_receipt_replay_and_changed_identity(h):
     assert h.counts()==count
 
 
+@pytest.mark.parametrize('preset', ['bar', 'table'])
+def test_public_single_number_view_switch_and_undo(h, preset):
+    service, _, rid = setup(h)
+    first = create(service, h, 'key_number', h.source([('AT', '2009-Q4', '30')], frequency='Q'))
+    wid = first['spec']['id']
+    tools = WorkspaceTools(service)
+    full = tools.read(h.context, wid)
+    assert set(full['interaction']['allowed_presets']) == {'key_number', 'bar', 'table'}
+    actions = facade(h)
+    changed = actions.mutate(h.context, wid, action(h, full, rid, preset=preset))
+    assert changed['ok'], changed
+    assert changed['widget']['version'] == 2
+    assert changed['widget']['spec']['view']['preset'] == preset
+    request = dict(conversation_id=h.context['conversation_id'], report_id=rid,
+                   client_request_id=uuid4().hex, base_version=2,
+                   render_hash=changed['interaction']['render_hash'], scope='call')
+    undone = actions.mutate(h.context, wid, request, undo=True)
+    assert undone['ok'], undone
+    assert undone['widget']['version'] == 3
+    assert undone['widget']['spec']['view']['preset'] == 'key_number'
+    assert service.read(h.context, wid)['version']['spec_hash'] == first['version']['spec_hash']
+
+
 def test_stale_hash_and_wrong_report_do_not_write(h):
     _,first,rid=setup(h); actions=facade(h); count=h.counts()
     for override,code in [({'render_hash':'0'*64},'STALE_VERSION'),({'report_id':str(uuid4())},'SCOPE_MISMATCH')]:

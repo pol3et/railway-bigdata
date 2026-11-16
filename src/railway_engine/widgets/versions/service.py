@@ -10,6 +10,7 @@ from railway_engine.calculations import CalculationError, Executor, result_hashe
 from railway_engine.db.serving import ServingStore
 
 from . import edits
+from .errors import control_result
 from .patches import apply_patches, diff, digest, item_changes, spec_hash, validate
 from .projection import project
 from .storage import (
@@ -164,7 +165,7 @@ class WidgetVersions:
             ctx = self._context(context, mutation=True, mode="control")
             return self._edit("control", args, ctx, self._request("control", args, ctx))
 
-        return self._safe(action)
+        return control_result(self._safe(action), kind)
 
     def undo(self, context, widget_id, scope="turn"):
         def action():

@@ -17,24 +17,27 @@ export function Controls(props: ControlsProps) {
   const restoreFocus=useRef<HTMLSelectElement|null>(null);
   useEffect(()=>{if(!pending&&restoreFocus.current){restoreFocus.current.focus();restoreFocus.current=null;}},[pending]);
   const focus=()=>{(draft?.kind==='base_period'?baseRef:viewRef).current?.focus();};
-  useEffect(()=>{setDraft(undefined);},[props.widgetId,props.version]);
+  useEffect(()=>{setDraft(undefined);setError('');},[props.widgetId,props.version]);
   async function send(action:()=>Promise<void>){
     if(busy.current||props.disabled)return;busy.current=true;setPending(true);setError('');
-    try{await action();restoreFocus.current=(draft?.kind==='base_period'?baseRef:viewRef).current;setDraft(undefined);}catch(e){setError(e instanceof Error?e.message:'The edit could not be saved.');}
+    try{await action();restoreFocus.current=(draft?.kind==='base_period'?baseRef:viewRef).current;setDraft(undefined);}catch(e){
+      const message=e instanceof Error?e.message:'The edit could not be saved.';
+      setError(/frozen contract/i.test(message)?(draft?.kind==='view'?'This view is not available for this widget.':'The edit could not be saved. Check the selected options.'):message);
+    }
     finally{busy.current=false;setPending(false);}
   }
   const disabled=pending||props.disabled;
   return <div className="vw-controls" aria-busy={disabled}>
     <label>View <select ref={viewRef} aria-label="View" value={draft?.kind==='view'?draft.preset!:props.preset} disabled={disabled}
-      onChange={e=>setDraft({widget_id:props.widgetId,base_version:props.version,kind:'view',preset:e.target.value as WidgetSpecView['preset'],base_period:null})}>
+      onChange={e=>{setError('');setDraft(e.target.value===props.preset?undefined:{widget_id:props.widgetId,base_version:props.version,kind:'view',preset:e.target.value as WidgetSpecView['preset'],base_period:null});}}>
       {props.allowedPresets.map(preset=><option key={preset} value={preset}>{labels[preset]}</option>)}
     </select></label>
     {props.basePeriod&&<label>Base period <select ref={baseRef} aria-label="Base period" value={draft?.kind==='base_period'?draft.base_period!:props.basePeriod} disabled={disabled}
-      onChange={e=>setDraft({widget_id:props.widgetId,base_version:props.version,kind:'base_period',preset:null,base_period:e.target.value})}>
+      onChange={e=>{setError('');setDraft(e.target.value===props.basePeriod?undefined:{widget_id:props.widgetId,base_version:props.version,kind:'base_period',preset:null,base_period:e.target.value});}}>
       {[...new Set([props.basePeriod,...(props.basePeriods??[])])].map(period=><option key={period}>{period}</option>)}
     </select></label>}
     {draft&&<><button type="button" disabled={disabled} onClick={()=>void send(()=>props.onEdit(draft))}>Apply</button>
-      <button type="button" disabled={disabled} onClick={()=>{setDraft(undefined);focus();}}>Discard</button></>}
+      <button type="button" disabled={disabled} onClick={()=>{setDraft(undefined);setError('');focus();}}>Discard</button></>}
     {props.onUndo&&<UndoNotice undo={props.interaction?.undo} disabled={disabled} onUndo={scope=>send(()=>props.onUndo!({widget_id:props.widgetId,base_version:props.version,scope}))}/>}
     {pending&&<span role="status">Updating…</span>}{error&&<span role="alert">{error}</span>}
   </div>;

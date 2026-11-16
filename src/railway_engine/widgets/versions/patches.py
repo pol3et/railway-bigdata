@@ -5,6 +5,7 @@ from copy import deepcopy
 from hashlib import sha256
 
 from jsonschema import ValidationError
+from jsonschema.exceptions import best_match
 
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
@@ -14,10 +15,15 @@ def validate(name, value):
     try:
         validator(name).validate(value)
     except ValidationError as exc:
+        detail = best_match([exc])
+        field = ".".join(map(str, detail.absolute_path)) or None
+        if (name.endswith("#/$defs/PrimitivePatch") and isinstance(value, dict)
+                and isinstance(value.get("path"), str)):
+            field = value.get("path") or field
         raise CalculationError(
             "INVALID_ARGUMENT",
-            "Input does not match the frozen contract.",
-            field=".".join(map(str, exc.absolute_path)) or None,
+            "This widget change is not valid. Check the selected options.",
+            field=field,
         ) from exc
 
 
@@ -126,7 +132,9 @@ def diff(before, after):
         patches.append(p)
 
     def walk(a, b, path, item):
-        if a == b:
+        # Python equates True with 1 and False with 0, but their JSON/hash
+        # identities differ, including when nested inside a container.
+        if digest(a) == digest(b):
             return
         if isinstance(a, dict) and isinstance(b, dict):
             for k in sorted(a.keys() - b.keys()):
@@ -137,34 +145,50 @@ def diff(before, after):
                     add(b[k], child, item)
                 else:
                     walk(a[k], b[k], child, item)
-        elif (
-            isinstance(a, list)
-            and isinstance(b, list)
-            and (any(isinstance(v, dict) for v in a + b))
-        ):
+        elif isinstance(a, list) and isinstance(b, list):
+            if all(isinstance(v, str) for v in a + b):
+                emit("replace", path, b, item)
+                return
             for i in range(len(a) - 1, len(b) - 1, -1):
-                emit("remove", path + "/" + str(i), item_id=a[i].get("id", item))
+                emit("remove", path + "/" + str(i), item_id=identity(a[i], item))
             for i, value in enumerate(b):
-                child, ident = path + "/" + str(i), value.get("id", item)
+                child, ident = path + "/" + str(i), identity(value, item)
                 if path.strip("/") in typed:
                     if i >= len(a):
                         emit("add", child, value, ident)
-                    elif a[i] != value:
+                    elif digest(a[i]) != digest(value):
                         emit("replace", child, value, ident)
                 elif i >= len(a):
                     add(value, child, ident)
                 else:
                     walk(a[i], value, child, ident)
+        elif isinstance(a, (dict, list)) or isinstance(b, (dict, list)):
+            # A scalar/null cannot be traversed. Remove it before constructing
+            # the replacement from bounded primitives, never an untyped object.
+            emit("remove", path, item_id=item)
+            # Removing a list member shifts its successor into this position.
+            # Insert the new container before adding leaves into that position.
+            add(b, path, item, seed=path.rsplit("/", 1)[-1].isdigit())
         else:
             emit("replace", path, b, item)
 
-    def add(value, path, item):
+    def identity(value, fallback):
+        return value.get("id", fallback) if isinstance(value, dict) else fallback
+
+    def add(value, path, item, *, seed=False):
         if isinstance(value, dict):
+            # Most parents are materialized by apply_patches. Only empty objects
+            # and objects whose first key looks like an index need an explicit
+            # object seed (otherwise inference would produce a list).
+            if seed or not value or sorted(value)[0].isdigit():
+                emit("add", path, {}, item)
             for k, v in sorted(value.items()):
                 add(v, path + "/" + _escape(k), item)
-        elif isinstance(value, list) and any(isinstance(v, dict) for v in value):
+        elif isinstance(value, list) and not all(isinstance(v, str) for v in value):
+            if seed:
+                emit("add", path, [], item)
             for i, v in enumerate(value):
-                add(v, path + "/" + str(i), item)
+                add(v, path + "/" + str(i), identity(v, item))
         else:
             emit("add", path, value, item)
 

@@ -1753,6 +1753,16 @@
                   "$ref": "https://railway.invalid/contracts/schema/widget.schema.json#/$defs/Control"
                 },
                 {
+                  "type": "number"
+                },
+                {
+                  "type": "object",
+                  "properties": {},
+                  "required": [],
+                  "additionalProperties": false,
+                  "maxProperties": 0
+                },
+                {
                   "type": "string",
                   "maxLength": 2000
                 },
@@ -1812,6 +1822,16 @@
                 },
                 {
                   "$ref": "https://railway.invalid/contracts/schema/widget.schema.json#/$defs/Control"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "object",
+                  "properties": {},
+                  "required": [],
+                  "additionalProperties": false,
+                  "maxProperties": 0
                 },
                 {
                   "type": "string",
