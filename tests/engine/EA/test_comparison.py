@@ -73,6 +73,21 @@ def test_seeded_schedule_and_case_reset(suite,tmp_path):
     assert len(result['outcomes'])==9 and host.states==[state]*9
     assert [r['repeat'] for r in result['outcomes']]==[1]*3+[2]*3+[3]*3
 
+def test_changed_pin_prevents_next_dispatch_without_losing_denominators(suite,manifest,tmp_path,monkeypatch):
+    from railway_engine.evaluation.checkpoint import freeze
+    # SQL receipt verification has separate database coverage; this isolates
+    # the runner's per-dispatch check after publication/code changes.
+    gate=freeze.FinalGate(manifest,dict(status='activated'),_authority=freeze._VERIFIED)
+    checks=[]
+    def verify(_):
+        checks.append(1)
+        if len(checks)>1:raise ValueError('implementation pin changed')
+    monkeypatch.setattr(freeze,'verify_implementation',verify)
+    host=Host(tmp_path)
+    result=asyncio.run(run_suite(suite,arm_factory=factory,store=host,final_gate=gate))
+    assert len(host.states)==1 and len(result['outcomes'])==9
+    assert all(r['outcome']=='failed' and not r['attempt_ids'] for r in result['outcomes'][1:])
+
 def test_tampered_journal_refuses_replay(suite,tmp_path):
     host=Host(tmp_path);asyncio.run(run_suite(suite,arm_factory=factory,store=host))
     path=host.directory/'events.jsonl';path.write_text(path.read_text()+'{}\n')

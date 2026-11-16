@@ -62,6 +62,17 @@ def test_freeze_activation_admission_concurrent(database_url):
         first=db.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(c),Jsonb(t))).fetchone()[0]
         second=db.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(c),Jsonb(t))).fetchone()[0]
         assert first['admitted'] and not second['admitted']
+    # A distinct scheduled identity also exercises the experiment-before-trial
+    # lock ordering under concurrent sealed-final admission.
+    other=m['schedule'][1]
+    t.update(other,config_sha256=digest(next(a for a in s['arms'] if a['id']==other['arm'])))
+    def claim(_):
+        with psycopg.connect(database_url) as db:
+            db.execute('SET LOCAL ROLE rail_eval_runner')
+            return db.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(c),Jsonb(t|{'run_id':str(uuid4())}))).fetchone()[0]
+    with ThreadPoolExecutor(max_workers=2) as pool:admissions=list(pool.map(claim,range(2)))
+    assert sorted(r['admitted'] for r in admissions)==[False,True]
+    assert admissions[0]['run_id']==admissions[1]['run_id']
 
 @pytest.mark.parametrize('damage',['no_activation','actor','changed','exposure'])
 def test_activation_rejects_invalid_authority_or_pins(database_url,damage):
