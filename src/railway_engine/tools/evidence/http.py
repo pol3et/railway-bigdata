@@ -1,5 +1,5 @@
 """Evidence MCP uses the same pinned, bounded private transport as workspace."""
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 import psycopg
 import os
 
@@ -9,7 +9,16 @@ from .service import EvidenceTools, TOOLS
 
 def create_app(provider):
     app=transport_app(provider, server_name="rail-evidence", service_type=EvidenceTools, tool_names=TOOLS)
-    if hasattr(provider,'close'):app.add_event_handler('shutdown',provider.close)
+    if hasattr(provider,'close'):
+        inner=app.router.lifespan_context
+        @asynccontextmanager
+        async def lifespan(application):
+            try:
+                async with inner(application) as state:
+                    yield state
+            finally:
+                provider.close()
+        app.router.lifespan_context=lifespan
     return app
 
 

@@ -59,3 +59,19 @@ def test_stale_manifest_is_not_used(tmp_path, monkeypatch):
     monkeypatch.setattr(image_sets, 'fingerprints', lambda *args, **kwargs: {'runtime': 'current'})
     with pytest.raises(ValueError, match='stale'):
         demo().verified_images({'RAIL_IMAGES_MANIFEST': str(path), 'RAIL_MODEL_CACHE_ROOT': str(tmp_path)})
+
+
+def test_every_compose_image_kind_is_verified_and_selected(tmp_path, monkeypatch):
+    from infra.containers import image_sets
+    path = tmp_path / 'images.json'
+    path.write_text('{}')
+    images = {kind: {'input_sha256': 'd-' + kind, 'ref': 'ref-' + kind, 'id': 'id-' + kind} for kind in image_sets.KINDS}
+    monkeypatch.setattr(image_sets, '_load_manifest', lambda _: {'platform': 'linux/arm64', 'images': images})
+    monkeypatch.setattr(image_sets, 'host_platform', lambda: 'linux/arm64')
+    monkeypatch.setattr(image_sets, 'fingerprints', lambda *args, kinds, **kwargs: {kind: 'd-' + kind for kind in kinds})
+    monkeypatch.setattr(image_sets, 'inspect_image', lambda ref: ref)
+    checked = []
+    monkeypatch.setattr(image_sets, '_verify', lambda image, kind, *args, **kwargs: checked.append(kind))
+    selected = demo().verified_images({'RAIL_IMAGES_MANIFEST': str(path), 'RAIL_MODEL_CACHE_ROOT': str(tmp_path)})
+    assert selected == {'RAIL_RUNTIME_IMAGE': 'ref-runtime', 'RAIL_DOCUMENT_IMAGE': 'ref-document', 'RAIL_WEB_IMAGE': 'ref-web'}
+    assert sorted(checked) == sorted(image_sets.KINDS)
