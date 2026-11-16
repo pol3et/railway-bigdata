@@ -334,13 +334,19 @@ Explicit process values, including empty values, win. With no explicit selection
 legacy hosted-file selection or synthetic mode emits a migration notice.
 
 Live startup requires explicit `RAIL_MODEL_BUDGET_SCOPE`,
-`RAIL_MODEL_SCOPE_CAP_MICRO_USD`, `RAIL_MODEL_RUN_CAP_MICRO_USD` and
-`RAIL_MODEL_RATE_CARD`. The run cap must fit within the scope cap and the SQL
-500000-micro-dollar ceiling. The reviewed public rate JSON must match profile/model;
-unknown rates never mean free. The current contract accepts one profile's rate card;
-when changing profiles its path must also match. Automatic rate-card routing for a
-one-variable switch is pending an orchestrator decision. Course zero rates require a nonempty
-`no_charge_basis`. Hosted's reviewed example is `config/models/gpt-6-luna.rate.json`.
+`RAIL_MODEL_SCOPE_CAP_MICRO_USD` and `RAIL_MODEL_RUN_CAP_MICRO_USD`.
+The run cap must fit within the scope cap and the SQL 500000-micro-dollar ceiling.
+Public `config/models/rates.json` selects the rate card by `RAIL_MODEL_PROFILE`;
+its hosted entry points to `gpt-6-luna.rate.json`. The course entry deliberately
+has no rate card: startup, task ports and live qualification refuse with typed
+`RATE_BASIS_NOT_CONFIGURED` (“course rate basis not configured”) until the lead
+supplies a reviewed basis. To configure it, add the reviewed card alongside the
+manifest and set the course entry's `rate_card` to that relative filename. Course
+zero rates require a nonempty `no_charge_basis`; unknown rates never mean free.
+With both entries configured, switching profile needs only `RAIL_MODEL_PROFILE`
+and qualification. `RAIL_MODEL_RATE_CARD` remains an optional explicit override;
+it must match the selected profile/model and never silently falls back to defaults.
+The launcher mounts the selected public card read-only for container consumers.
 Batch roles retain their separate settings and queues.
 
 Startup checks the selected identity through `bootstrap profile-check --record PATH`
