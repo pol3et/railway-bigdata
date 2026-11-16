@@ -2353,6 +2353,46 @@ Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
 
+## 2026-11-17 - Web board tile motion, responsive sources and resizable conversation
+
+Status: done (phase 1 of the b-tile-motion lane)
+
+Changed:
+- `web/src/widgets/views.tsx`, `web/src/widgets/adapter/vega.ts`: charts resize the live Vega view in place (at most one resize per animation frame); a new view is built only when the IR, data or tokens change. "Values and sources" is an open, counted section with a sticky header, edge fades and a "scroll for more" hint only when rows overflow.
+- `web/src/design/board.css` (new) replaces the grid library stylesheets; transform-only spring glides, no transition under the pointer, one short settle after resize stop; resize grips replace the chevron-like handles. Motion tokens in `web/src/design/tokens.css`.
+- `web/src/board/PanelResizer.tsx` (new), `Workspace.tsx`: the board/conversation boundary is draggable and keyboard operable, remembered per browser; narrow screens get a conversation drawer.
+- Tests: `web/src/widgets/__tests__/motion.test.tsx`, `web/src/board/__tests__/motion.test.tsx`; harness `web/src/board/__tests__/motion-harness.tsx`.
+
+Findings:
+- Before: every tile size tick disposed and rebuilt the chart (12 rebuilds in one scripted resize, 84 builds while three charts loaded). After: 0 rebuilds during drag, resize and panel resize; 6 builds at load (two per chart: static-to-grid mount).
+- Headless Chromium on the lane machine showed no dropped frames in either version at 1x and 4x CPU throttle, so the gain is measured as removed rebuilds and removed width/height transitions, not as a frame-rate change.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 21 passed; `npm run typecheck` clean; `next build` succeeded; `./scripts/check-contracts` 62 passed; `pytest tests/engine/VW` 50 passed (with `RAIL_TEST_DATABASE_URL`).
+- Screenshots, measurement JSON and scripts are outside the repo on the lane evidence drive (b-tile-motion/phase1).
+
+Next:
+- Phase 2: whole-frontend audit and design system.
+
+## 2026-11-17 - Web design system and screen-by-screen UI pass
+
+Status: done (phase 2 of the b-tile-motion lane)
+
+Changed:
+- `web/src/design/` tokens (type, spacing, radii, elevation, colour with dark mode, focus, motion) and `components.css`; applied to the start page, board and tiles, conversation panel and evidence inspector, one commit per area.
+- `web/src/widgets/format.ts`: one display-only map for unit, place and period words, string-based percentage rounding and digit grouping; codes stay available as titles.
+- Key number tile: figure fills and scales with the tile; header hides the preset name and a first version; plain undo wording; hover/focus edit controls; calm control errors. `web/src/widgets/Controls.tsx` untouched (the engine/view-fix lane edits it).
+- `tests/engine/BE/browser_smoke.py`: selectors follow the new undo names and "Version N" text (not run here; needs a live stack).
+
+Findings:
+- The lead's key-number issues reproduced in the synthetic harness before the change (raw preset name, v1, 2686 over MIO_PKM, figure in the top quarter of the body); after: "2,686 / million passenger-km / Austria · Q4 2009", centred at 45% of the body height.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 28 passed; `tsc --noEmit` clean; `./scripts/check-contracts` 62 passed.
+- Before/after screenshots and frame measurements are on the lane evidence drive (b-tile-motion/phase2).
+
+Next:
+- Lead review of the screenshots; merge after the engine/view-fix lane lands or alongside it.
 ## 2026-11-17 - Widget view transition repair (b-view-fix)
 
 Status: done locally; orchestrator owns publication.

@@ -44,25 +44,25 @@ export function SourceWindow({target,load=loadWindow}:{target:SourceTarget;load?
  useEffect(()=>{if(open&&window)cell.current?.focus();},[open,window]);
  if(!open)return <button ref={opener} onClick={()=>{setState(undefined);setOpen(true);}}>Open stored copy</button>;
  const code=current?.error??result?.unavailable?.code;
- return <section className="source-window" aria-label="Stored statistics source" style={{marginBlock:16,minWidth:0}}>
-  <button ref={back} onClick={()=>setOpen(false)}>Back to source details</button>
-  {!current&&<p role="status">Loading retained source…</p>}
+ return <section className="source-window" aria-label="Stored statistics source">
+  <button ref={back} className="source-window-back" onClick={()=>setOpen(false)}>Back to source details</button>
+  {!current&&<p role="status" className="source-window-loading">Loading retained source…</p>}
   {code&&<><p role="status">{messages[code]??messages.STORAGE_UNAVAILABLE}</p>{(current?.error||result?.unavailable?.retryable)&&<button onClick={()=>setAttempt(n=>n+1)}>Retry stored copy</button>}</>}
   {window&&<>
-   <div role="region" aria-label="Retained rows" tabIndex={0} style={{overflowX:'auto',maxWidth:'100%'}}>
-    <table style={{borderCollapse:'collapse',fontSize:13,marginBlock:12,width:'max-content',minWidth:'100%',overflowWrap:'normal'}}>
-     <caption style={{textAlign:'left',fontWeight:600}}>Retained source rows · cited cell outlined</caption>
-     <thead><tr>{window.header.map((heading,i)=><th scope="col" key={i} style={{textAlign:'left',padding:8,borderBottom:'2px solid #777',whiteSpace:'nowrap'}}>{heading}</th>)}</tr></thead>
+   <div role="region" aria-label="Retained rows" tabIndex={0} className="source-window-rows">
+    <table className="source-window-table">
+     <caption>Retained source rows · cited cell outlined</caption>
+     <thead><tr>{window.header.map((heading,i)=><th scope="col" key={i}>{heading}</th>)}</tr></thead>
      <tbody>{window.rows.map((row,r)=><tr key={r}>{row.map((value,c)=>{
       const focused=r===window.focus.r&&c===window.focus.c;
       return <td key={c} ref={focused?cell:undefined} tabIndex={focused?-1:undefined} aria-label={focused?'Cited cell':undefined}
-       style={{whiteSpace:'pre-wrap',padding:8,border:'1px solid #ccc',minWidth:50,...(focused?{outline:'2px solid #8f5d00',outlineOffset:-2,background:'#fff0bf',color:'#172528',fontWeight:700}:{})}}>{value}</td>;
+       className={focused?'cited':undefined}>{value}</td>;
      })}</tr>)}</tbody>
     </table>
    </div>
    <p>Publisher text is shown exactly; an empty cell remains empty.</p>
    <details><summary>Publisher flags</summary><dl>{Object.entries(window.flags_legend).map(([flag,text])=><React.Fragment key={flag}><dt>{flag}</dt><dd>{text}</dd></React.Fragment>)}</dl></details>
   </>}
-  <details><summary>Stored source identity</summary><dl style={{overflowWrap:'anywhere'}}>{Object.entries(target).map(([name,value])=><React.Fragment key={name}><dt>{name.replaceAll('_',' ')}</dt><dd>{value}</dd></React.Fragment>)}</dl></details>
+  <details><summary>Stored source identity</summary><dl className="source-window-identity">{Object.entries(target).map(([name,value])=><React.Fragment key={name}><dt>{name.replaceAll('_',' ')}</dt><dd>{value}</dd></React.Fragment>)}</dl></details>
  </section>;
 }

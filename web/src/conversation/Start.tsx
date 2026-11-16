@@ -24,7 +24,7 @@ export function Start() {
     catch { setFailed(true); setPending(false); }
   }
   return <main className="start-page">
-    <a href="/" className="start-brand">R <span>RAILWAY</span></a>
+    <a href="/" className="start-brand" aria-label="Railway home"><b aria-hidden="true">R</b><span aria-hidden="true">RAILWAY</span></a>
     <div className="start-content"><span className="eyebrow">A QUESTION. A SOURCE. A CLEARER PICTURE.</span>
       <h1>Ask about Europe’s<br />railways</h1>
       <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>
@@ -33,10 +33,14 @@ export function Start() {
         <textarea id="question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask a question…" rows={3} />
         <button className="primary" type="submit" aria-label="Start report" disabled={!services || !question.trim() || pending}>↑</button>
       </form>
-      <div className="example-questions" aria-label="Example questions">{exampleQuestions.map(text => <button
-        key={text} onClick={() => { setQuestion(text); document.getElementById('question')?.focus(); }}>{text} <span aria-hidden="true">↗</span></button>)}</div>
-      {failed && <p role="alert">Your question could not be sent. Your draft is kept.</p>}
-      {!services && <p className="connection-note" role="status">The workspace service is not connected.</p>}
+      {!!exampleQuestions.length && <p className="example-label" id="example-label">Try an example. It fills the box above; nothing is sent until you press the arrow.</p>}
+      <div className="example-questions" role="group" aria-labelledby={exampleQuestions.length ? 'example-label' : undefined} aria-label={exampleQuestions.length ? undefined : 'Example questions'}>
+        {exampleQuestions.map(text => <button type="button"
+        key={text} onClick={() => { setQuestion(text); document.getElementById('question')?.focus(); }}>{text}</button>)}</div>
+      {failed && <div className="status-note" data-tone="critical" role="alert"><span className="status-icon" aria-hidden="true">!</span>
+        <strong>Your question could not be sent.</strong><p>Your draft is kept. Try again in a moment.</p></div>}
+      {!services && <div className="status-note connection-note" data-tone="warning" role="status"><span className="status-icon" aria-hidden="true">!</span>
+        <strong>The workspace service is not connected.</strong><p>You can write a question, but it cannot be sent until the service is available.</p></div>}
     </div><footer className="start-footer">Railway research · Sources stay attached to the answer</footer>
   </main>;
 }
