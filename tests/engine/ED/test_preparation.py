@@ -129,7 +129,7 @@ def selection(tmp_path):
                 url,
                 "response",
                 payload=io.BytesIO(
-                    b"<html><body><p>Railway opening report.</p></body></html>"
+                    b"<html><body><form><div>Railway opening report.</div><input value='not article'></form></body></html>"
                 ),
                 http_headers=StatusAndHeaders(
                     "200 OK", [("Content-Type", "text/html")], protocol="HTTP/1.1"
@@ -327,3 +327,230 @@ def test_u8_selection_is_not_confirmation_and_strips_annotations(selection):
     assert result["ready_for_assignment"]
     assert not result["pages"][0]["gold"]["human_confirmed"]
     assert result["pages"][0]["gold"]["confirmed_by"] is None
+
+
+def test_registered_originals_can_stay_in_their_retained_roots(selection, tmp_path):
+    value, registry, first_store = selection
+    second_root = tmp_path / "retained"
+    second_root.mkdir()
+    entry = value["pages"][0]
+    sha = entry["gold"]["artifact_sha256"]
+    old = Path(entry["source_path"])
+    destination = second_root / first_store.key(sha)
+    destination.parent.mkdir(parents=True)
+    old.rename(destination)
+    entry["source_path"] = str(destination)
+    second_store = SimpleNamespace(root=second_root, key=first_store.key)
+    result = preparation.validate_selection(
+        value, connection=registry, storage=[first_store, second_store]
+    )
+    assert result["ready_for_assignment"]
+
+
+@pytest.fixture
+def frozen_inputs(selection, tmp_path):
+    import json
+    from contextlib import contextmanager
+    from uuid import uuid4
+
+    from labelling.build_pages import canonical_hash
+    from railway_engine.evaluation.documents.labels import bundle
+
+    value, _, _ = selection
+    assignee = str(uuid4())
+    issued = bundle(value, assignee, tmp_path / "issued")
+    pages_dir = tmp_path / "returns"
+    pages_dir.mkdir()
+    labels = []
+    for item in issued["items"]:
+        gold = deepcopy(item["payload"]["data"])
+        gold.update(
+            human_confirmed=True,
+            confirmed_by=assignee,
+            confirmed_at="2026-11-16T00:00:00Z",
+        )
+        (pages_dir / (item["item_id"] + ".json")).write_text(json.dumps(gold))
+        labels.append(
+            {
+                "item_id": item["item_id"],
+                "revision": 1,
+                "label": "confirmed",
+                "unsure_reason": None,
+                "related_kind": None,
+                "note": "SYNTHETIC",
+                "evidence_opened": [],
+                "time_spent_ms": 1,
+                "blind": True,
+                "confirmation": "correct",
+                "human_confirmed": True,
+                "annotation_sha256": canonical_hash(gold),
+            }
+        )
+    returned = {
+        "schema_version": "railway-label-return-v1",
+        "bundle_sha256": issued["bundle_sha256"],
+        "labeller": assignee,
+        "exported_utc": "2026-11-16T00:00:00Z",
+        "sessions": [
+            {"kind": "pages", "input_sha256": issued["bundle_sha256"], "labels": labels}
+        ],
+        "conflicts": [],
+    }
+    path = tmp_path / "return.json"
+    path.write_text(json.dumps(returned))
+    reading = str(uuid4())
+
+    class Snapshot:
+        def __init__(self):
+            self.active = [reading]
+            self.matches = [reading]
+            self.commands = []
+
+        @contextmanager
+        def transaction(self):
+            yield self
+
+        def execute(self, query, params=()):
+            self.commands.append(query)
+            if "agent_v.document_readings" in query:
+                self.rows = [(r,) for r in self.active]
+            elif "doc.document" in query:
+                self.rows = [(r,) for r in self.matches]
+            elif "doc.passage" in query:
+                self.rows = [(str(i),) for i in params[0]]
+            else:
+                self.rows = []
+            return self
+
+        def fetchall(self):
+            return self.rows
+
+    return (
+        value,
+        {"pages": {}, "numeric_questions": [], "passage_questions": []},
+        {
+            "bundle_path": str(tmp_path / "issued/assignment.json"),
+            "return_path": str(path),
+            "pages_dir": str(pages_dir),
+        },
+        Snapshot(),
+        {"text_layer": "synthetic/1", "structural": "synthetic/2"},
+    )
+
+
+def test_u9_freeze_replays_truth_and_pins_a_consistent_primary_corpus(frozen_inputs):
+    value, requirements, truth, db, revisions = frozen_inputs
+    manifest = preparation.freeze_manifest(
+        value, requirements, truth, connection=db, reader_revisions=revisions
+    )
+    assert manifest["release_reader"] == "structural"
+    assert len(manifest["pages"]) == 10
+    assert manifest["corpus_reading_ids"] == db.active
+    assert manifest["truth"]["intake_sha256"]
+    assert "slot" not in manifest["pages"][0]
+    assert db.commands[0] == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+    assert (
+        preparation.freeze_manifest(
+            value, requirements, truth, connection=db, reader_revisions=revisions
+        )
+        == manifest
+    )
+
+
+@pytest.mark.parametrize(
+    "matches",
+    [
+        [],
+        [
+            "00000000-0000-0000-0000-000000000001",
+            "00000000-0000-0000-0000-000000000002",
+        ],
+    ],
+)
+def test_u10_incomplete_or_ambiguous_publication_refuses(frozen_inputs, matches):
+    value, requirements, truth, db, revisions = frozen_inputs
+    db.matches = matches
+    with pytest.raises(ValueError, match="primary"):
+        preparation.freeze_manifest(
+            value, requirements, truth, connection=db, reader_revisions=revisions
+        )
+
+
+def test_freeze_refuses_missing_required_cells_and_reader_changes(frozen_inputs):
+    value, requirements, truth, db, revisions = frozen_inputs
+    requirements["pages"]["DE1"] = {
+        "required_facts": [{"id": "required", "cell_index": 0}]
+    }
+    with pytest.raises(ValueError, match="fact"):
+        preparation.freeze_manifest(
+            value, requirements, truth, connection=db, reader_revisions=revisions
+        )
+
+
+def test_synthetic_system_driver_runs_both_readers_and_preserves_failed_gate(
+    frozen_inputs, tmp_path
+):
+    import importlib.util
+    import json
+    from time import monotonic
+
+    from railway_engine.evaluation.documents.cli import write_report
+    from railway_engine.evaluation.documents.readers import TextLayerReader
+    from railway_engine.evaluation.documents.runner import compare
+
+    value, requirements, truth, db, revisions = frozen_inputs
+    selection_path = tmp_path / "selection.json"
+    selection_path.write_text(json.dumps(value))
+    req_path = tmp_path / "requirements.json"
+    req_path.write_text(json.dumps(requirements))
+    spec = importlib.util.spec_from_file_location(
+        "qualification_system", Path(__file__).with_name("qualification_system.py")
+    )
+    driver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    calls = []
+
+    class SyntheticStructural:
+        revision = "synthetic/no-model"
+
+        def read(self, data, page, *, deadline):
+            calls.append(page["page_no"])
+            raise RuntimeError("SYNTHETIC structural failure")
+
+    def execute(path, out):
+        manifest = json.loads(path.read_text())
+        report = compare(
+            manifest,
+            {"text_layer": TextLayerReader(), "structural": SyntheticStructural()},
+            deadline=monotonic() + 30,
+            cancel=lambda: False,
+        )
+        write_report(out, manifest, report)
+        return 2, None
+
+    output = tmp_path / "system"
+    result = driver.run(
+        {
+            "selection_path": str(selection_path),
+            "requirements_path": str(req_path),
+            "truth_paths": truth,
+            "reader_revisions": revisions,
+            "synthetic": True,
+        },
+        output,
+        connection=db,
+        execute_comparison=execute,
+        read_scan=lambda e: {"status": "failed", "words": [], "mean_conf": None},
+    )
+    assert result == 2
+    receipt = json.loads((output / "receipt.json").read_text())
+    assert receipt["status"] == "synthetic" and receipt["attempted_pairs"] == 8
+    assert not receipt["measurement_complete"] and not receipt["release_qualified"]
+    assert len(calls) == 8
+    assert {
+        "controls.json",
+        "prose-retrieval.json",
+        "gate.json",
+        "coverage.json",
+        "receipt.json",
+    } <= {p.name for p in output.iterdir()}
