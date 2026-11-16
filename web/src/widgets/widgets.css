@@ -3,12 +3,13 @@
 .vw-view p {margin:0}
 .vw-eyebrow,.vw-unit,.vw-provenance {color:var(--ink-2,#52514e);font-size:12px}
 /* Key number: the figure fills the tile, scaling with it (tile container units), anchored left and centred vertically. */
-.vw-key {padding:4px 2px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.vw-key {padding:4px 2px 0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .vw-key-figure {flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-height:0}
-.vw-key-figure .vw-unit {font-size:clamp(12px,4.5cqi,20px)}
+.vw-key-figure .vw-unit {font-size:clamp(12px,4.5cqi,22px)}
+.vw-key-figure .vw-eyebrow {margin-bottom:4px;font-size:clamp(12px,3.2cqi,15px)}
 .vw-key-foot {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .vw-key-foot .vw-note {flex-basis:100%}
-.vw-key-value {font-size:clamp(28px,min(18cqi,30cqh),112px);font-weight:600;line-height:1.05;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+.vw-key-value {font-size:clamp(28px,min(22cqi,30cqh),144px);font-weight:600;line-height:1.05;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
 .vw-key-missing {font-size:22px;font-weight:500;letter-spacing:-.015em}
 .vw-value {display:inline-block;vertical-align:baseline;font-variant-numeric:tabular-nums}
 .vw-symbol {font-size:10px;margin-left:3px;font-weight:500;letter-spacing:0}

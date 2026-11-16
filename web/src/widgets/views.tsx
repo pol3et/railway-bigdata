@@ -5,7 +5,7 @@ import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
-import { groupDigits, periodLabel, placeLabel, roundPercents, unitLabel } from './format';
+import { periodLabel, placeLabel, roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
@@ -74,9 +74,9 @@ export function KeyNumberView(props: ViewRendererProps) {
   const period = row.values._vw_x ? periodLabel(String(row.values._vw_x)) : '';
   const words = [series, period].filter(Boolean).join(' · ') || label;
   return <div className="vw-key vw-view">
-    <p className="vw-eyebrow" title={words !== label ? label : undefined}>{words}</p>
     <div className="vw-key-figure">
-      <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell.value === null ? cell : {...cell, display: groupDigits(cell.display)}}/></div>
+      <p className="vw-eyebrow" title={words !== label ? label : undefined}>{words}</p>
+      <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell}/></div>
       {cell.unit_label && <p className="vw-unit"><Unit code={cell.unit_label}/></p>}
     </div>
     <div className="vw-key-foot"><SourceButton props={props} row={row} field={field} kind="point"/><Notes props={props}/></div>

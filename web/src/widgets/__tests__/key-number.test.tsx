@@ -73,3 +73,9 @@ test('values show grouped digits and keep the exact stored text in the DOM', asy
   assert.doesNotMatch(missing, /data-exact/, 'gaps have no exact value to keep');
 });
 
+test('key number keeps place, figure and unit together as one centred block, with Source in the foot', async () => {
+  const { KeyNumberView } = await import('../views');
+  const markup = renderToStaticMarkup(<KeyNumberView {...props({ _vw_series: 'AT', _vw_x: '2009-Q4' }, { value: '2686', display: '2686', unit_label: 'MIO_PKM' })}/>);
+  assert.match(markup, /class="vw-key-figure"><p class="vw-eyebrow"/);
+  assert.match(markup, /class="vw-key-foot"><button type="button" class="vw-source"/);
+});
