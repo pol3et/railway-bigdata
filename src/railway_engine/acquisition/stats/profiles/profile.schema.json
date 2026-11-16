@@ -1,0 +1,379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "statistics-profile/1"
+      ]
+    },
+    "dataset": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "decoder": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "enum": [
+            "sdmx",
+            "tabular"
+          ]
+        },
+        "wire_version": {
+          "enum": [
+            "csv",
+            "csv-1.0"
+          ]
+        },
+        "version": {
+          "enum": [
+            "1"
+          ]
+        }
+      },
+      "required": [
+        "family",
+        "wire_version",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "libraries": {
+      "enum": [
+        {
+          "csv": "stdlib-python3.12",
+          "decimal": "stdlib-python3.12"
+        }
+      ]
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "iso-8859-2"
+          ]
+        },
+        "delimiter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1
+        },
+        "quotechar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1
+        },
+        "title_rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "header": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "encoding",
+        "delimiter",
+        "quotechar",
+        "title_rows",
+        "header"
+      ],
+      "additionalProperties": false
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "column": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "constant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "uniqueItems": true
+          },
+          "syntax": {
+            "enum": [
+              "geo-code"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "column"
+            ],
+            "not": {
+              "required": [
+                "constant"
+              ]
+            }
+          },
+          {
+            "required": [
+              "constant"
+            ],
+            "not": {
+              "required": [
+                "column"
+              ]
+            }
+          }
+        ]
+      },
+      "minItems": 3
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "frequency": {
+          "enum": [
+            "A",
+            "Q"
+          ]
+        }
+      },
+      "required": [
+        "column",
+        "frequency"
+      ],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "required": [
+          "column",
+          "dimensions"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "expected_columns": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "flag_columns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "attribute_columns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "numeric_locale": {
+      "enum": [
+        "decimal-point",
+        "decimal-comma"
+      ]
+    },
+    "missing_policy": {
+      "enum": [
+        "M-3.18-F5/1"
+      ]
+    },
+    "flag_policy": {
+      "enum": [
+        "legacy-flags/1",
+        "publisher-flags/1"
+      ]
+    },
+    "completeness": {
+      "enum": [
+        "global-period-axis",
+        "present-only"
+      ]
+    },
+    "key_encoding": {
+      "enum": [
+        "legacy-dot/1",
+        "ordered-json/1"
+      ]
+    },
+    "locator": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "enum": [
+            "csv_cell/1"
+          ]
+        },
+        "key_columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "version",
+        "key_columns"
+      ],
+      "additionalProperties": false
+    },
+    "unit_multipliers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$"
+      }
+    },
+    "population_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_rows": {
+      "enum": [
+        "publisher-rows",
+        "emitted-cells"
+      ]
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "consecutive-year-change"
+            ]
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^0\\.[0-9]*[1-9][0-9]*$"
+          },
+          "unit_order": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "type",
+          "threshold",
+          "unit_order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "metadata_hashes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset",
+    "decoder",
+    "libraries",
+    "table",
+    "dimensions",
+    "period",
+    "values",
+    "expected_columns",
+    "flag_columns",
+    "attribute_columns",
+    "numeric_locale",
+    "missing_policy",
+    "flag_policy",
+    "completeness",
+    "key_encoding",
+    "locator",
+    "unit_multipliers",
+    "population_note",
+    "source_rows",
+    "diagnostics",
+    "metadata_hashes"
+  ],
+  "additionalProperties": false
+}
