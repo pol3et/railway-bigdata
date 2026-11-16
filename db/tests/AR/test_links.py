@@ -1,6 +1,5 @@
 import pytest
 import psycopg
-from psycopg.types.json import Jsonb
 from tests.engine.AR.fixtures import project_fixture, accept_bundle
 
 

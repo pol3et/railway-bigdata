@@ -72,7 +72,7 @@ class NoticeAdapter:
     def discover(self, ctx, spec, watermark):
         import json
 
-        from .notices import search_page
+        from .notices import search_page, reconcile_coverage
 
         spec = (
             spec
@@ -81,7 +81,12 @@ class NoticeAdapter:
             ]
         )
         count = 0
-        self.coverage = {'status': 'pending', 'periods': {}, 'publications': {}, 'search_artifact_shas': []}
+        self.coverage = {
+            "status": "pending",
+            "periods": {},
+            "publications": {},
+            "search_artifact_shas": [],
+        }
         for page in range(1, spec["max_pages"] + 1):
             ref = {
                 "item_key": f"koralm-eforms-search:{page}",
@@ -98,37 +103,45 @@ class NoticeAdapter:
                 "size_hint": None,
                 "member_of": None,
             }
-            fetched = ctx.http.fetch(ref, source_id=self.source_id)
-            if not fetched.get("artifact_sha"):
-                self.coverage['status'] = 'failed'
-                self.coverage['source_failed'] = True
-                raise ValueError("TED search unavailable")
-            with ctx.store.open(
-                fetched["artifact_sha"],
-                {"purpose": "notice_discovery", "actor_context": actor_context(ctx)},
-            ) as f:
-                response = json.load(f)
-            self.coverage['search_artifact_shas'].append(fetched['artifact_sha'])
             try:
-                refs, more = search_page(response, page=page, limit=spec["page_size"], coverage=self.coverage)
-            except ValueError:
-                self.coverage['status'] = 'failed'
+                fetched = ctx.http.fetch(ref, source_id=self.source_id)
+                if not fetched.get("artifact_sha"):
+                    raise ValueError("TED search unavailable")
+                self.coverage["search_artifact_shas"].append(fetched["artifact_sha"])
+                with ctx.store.open(
+                    fetched["artifact_sha"],
+                    {
+                        "purpose": "notice_discovery",
+                        "actor_context": actor_context(ctx),
+                    },
+                ) as f:
+                    response = json.load(f)
+                refs, more = search_page(
+                    response, page=page, limit=spec["page_size"], coverage=self.coverage
+                )
+            except Exception:
+                self.coverage["status"] = "failed"
+                self.coverage["source_failed"] = True
                 raise
             count += len(refs)
             yield from refs
             if not more:
-                unsupported = any(c['unsupported_format'] or c['failed'] for c in self.coverage['periods'].values())
-                self.coverage.update({
-                    "status": "partial" if unsupported else "empty" if count == 0 else "complete",
-                    "matched_count": count,
-                    "search_artifact_sha": fetched["artifact_sha"],
-                })
+                self.coverage.update(
+                    {
+                        "discovery_complete": True,
+                        "matched_count": count,
+                        "search_artifact_sha": fetched["artifact_sha"],
+                    }
+                )
+                reconcile_coverage(self.coverage)
                 return
-        self.coverage.update({
-            "status": "capped",
-            "matched_count": count,
-            "limit": spec["max_pages"] * spec["page_size"],
-        })
+        self.coverage.update(
+            {
+                "status": "capped",
+                "matched_count": count,
+                "limit": spec["max_pages"] * spec["page_size"],
+            }
+        )
 
 
 def actor_context(ctx):

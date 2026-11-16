@@ -284,6 +284,29 @@ def test_scripted_project_turn_and_reload(db, tmp_path):
     assert any(e["type"] == "data-coverage" for e in result["events"])
 
 
+def test_unreviewed_turn_requests_review_without_factual_answer(db, tmp_path):
+    import asyncio
+    from tests.engine.AR.system import exercise
+    from railway_engine.review.project.service import prepare
+
+    f = project_fixture(db, tmp_path)
+    prepare(f["review"], f["spec"])
+    db.commit()
+    result = asyncio.run(exercise(db, f))
+    assert result["events"][-1]["data"]["finish_reason"] == "NO_EVIDENCE"
+    assert result["model_calls"] == 1
+    assert not any(e["type"] == "data-widget" for e in result["events"])
+    answers = [e["data"] for e in result["events"] if e["type"] == "data-answer"]
+    assert answers and not answers[0]["claims"]
+    assert (
+        db.execute(
+            "SELECT count(*) FROM conv.signal WHERE agent_run_id=%s AND name='data.link_unreviewed'",
+            (result["context"]["agent_run_id"],),
+        ).fetchone()[0]
+        == 1
+    )
+
+
 @pytest.mark.parametrize("case", ["provider", "unknown", "cancel", "timeout"])
 def test_stops_without_retry_or_late_work(db, tmp_path, case):
     import asyncio

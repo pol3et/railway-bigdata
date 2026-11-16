@@ -133,3 +133,54 @@ def test_job_record_count_does_not_include_coverage_counters():
         },
     )
     assert report["record_count"] == 2
+
+
+@pytest.mark.parametrize(
+    "malformed,capped", [(False, False), (False, True), (True, False)]
+)
+def test_discovery_pending_capped_and_failed_are_never_complete(malformed, capped):
+    from io import BytesIO
+    from types import SimpleNamespace
+    import json
+    from railway_engine.acquisition.projects.adapter import NoticeAdapter
+    from railway_engine.acquisition.projects.notices import notice_finished
+
+    page = dict(
+        totalNoticeCount=2 if capped else 1,
+        notices=[{"publication-number": "1-2023", "notice-subtype": "29"}],
+    )
+
+    class Store:
+        def open(self, *args):
+            return BytesIO(b"invalid JSON" if malformed else json.dumps(page).encode())
+
+    class HTTP:
+        def fetch(self, *args, **kwargs):
+            return {"artifact_sha": "b" * 64}
+
+    adapter = NoticeAdapter("source")
+
+    def discover():
+        return list(
+            adapter.discover(
+                SimpleNamespace(http=HTTP(), store=Store(), actor_context={}),
+                dict(
+                    max_pages=1,
+                    page_size=1,
+                    endpoint="https://example.invalid",
+                    query="synthetic",
+                ),
+                None,
+            )
+        )
+
+    if malformed:
+        with pytest.raises(ValueError):
+            discover()
+        assert adapter.coverage["status"] == "failed"
+    else:
+        assert len(discover()) == 1
+        assert adapter.coverage["status"] == ("capped" if capped else "pending")
+        notice_finished(adapter.coverage, "1-2023", "parsed")
+        assert adapter.coverage["status"] == ("capped" if capped else "complete")
+    assert adapter.coverage["search_artifact_shas"] == ["b" * 64]

@@ -5,7 +5,6 @@ import asyncio
 from contextlib import ExitStack
 import json
 from pathlib import Path
-import tempfile
 import time
 from uuid import uuid4
 import psycopg
@@ -14,8 +13,8 @@ from railway_engine.api.stream.display import resolve_display
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import read_complete
 from tests.engine.RL.support import LocalPorts
-from tests.engine.AR.fixtures import context, project_fixture, accept_bundle
-from railway_engine.review.project.service import prepare
+from tests.engine.AR.fixtures import project_fixture, accept_bundle
+from railway_engine.review.project.service import prepare, verify
 
 
 class ProjectModel:
@@ -129,6 +128,7 @@ async def exercise(db, f, *, fault=None, cancelled=False, timeout=False):
             display=display,
             model_calls=model.calls,
             manifest_handle=ports.manifest_handle,
+            manifest=ports.manifest,
         )
 
 
@@ -161,6 +161,9 @@ def main(argv=None):
         with psycopg.connect(url) as db:
             f = project_fixture(db, root / uuid4().hex)
             proposal = prepare(f["review"], f["spec"])
+            db.commit()
+            control = asyncio.run(exercise(db, f))
+            assert control["events"][-1]["data"]["finish_reason"] == "NO_EVIDENCE"
             receipt = accept_bundle(f, proposal["bundle"])
             db.commit()
             result = asyncio.run(exercise(db, f))
@@ -180,8 +183,32 @@ def main(argv=None):
             (out / "results.json").write_text(
                 json.dumps(result, ensure_ascii=False, indent=2) + "\n"
             )
+            accepted = verify(f["review"], proposal["bundle"])
+            hashes = db.execute(
+                "SELECT DISTINCT e.artifact_sha FROM raw.evidence e WHERE id=ANY(%s::uuid[])",
+                ([e for r in f["spec"]["relations"] for e in r["evidence_ids"]],),
+            ).fetchall()
+            artifacts = {
+                "accepted.json": dict(synthetic=True, **accepted),
+                "manifest.json": result["manifest"],
+                "source-hashes.json": dict(
+                    synthetic=True, hashes=[r[0] for r in hashes]
+                ),
+                "unreviewed-control.json": control,
+                "ledger.json": dict(
+                    provider="scripted",
+                    hosted_spend_micros=0,
+                    model_calls=result["model_calls"] + control["model_calls"],
+                ),
+                "counts.json": dict(synthetic_behavior_paths=2, real_tasks_completed=0),
+            }
+            for name, artifact in artifacts.items():
+                (out / name).write_text(
+                    json.dumps(artifact, ensure_ascii=False, indent=2) + "\n"
+                )
             checks = dict(
                 synthetic=True,
+                unreviewed_control=True,
                 checked_documentary_finding=True,
                 source_table=True,
                 server_resolved_quote=True,

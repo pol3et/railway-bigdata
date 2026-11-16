@@ -10,7 +10,7 @@ def resolve_quote(passage, ref):
 
 
 def resolve_display(answer, resolve):
-    if answer['answer_type']=='verdict':
+    if answer.get('answer_type')=='verdict':
         from .project_display import resolve_project_display
         return resolve_project_display(answer,resolve)
     claims=[]

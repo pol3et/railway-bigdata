@@ -6,7 +6,11 @@ import hashlib
 from db.tests.H.test_review import returned
 from railway_engine.review import Review
 from railway_engine.db.time import CanonicalWriter
-from tests.engine.TF.fixtures import publish_document, context, next_call
+from tests.engine.TF.fixtures import (
+    publish_document,
+    context as context,
+    next_call as next_call,
+)
 
 
 def project_fixture(db, root):

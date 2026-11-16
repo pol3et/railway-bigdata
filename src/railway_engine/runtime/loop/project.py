@@ -66,7 +66,7 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
             )
         project_id = ids[0]
         ctx = await ports.record(ctx, 1, "snapshot", dict(project_id=project_id))
-        manifest = await ports.freeze_project(ctx, project_id)
+        await ports.freeze_project(ctx, project_id)
         yield event(
             "data-progress",
             dict(
