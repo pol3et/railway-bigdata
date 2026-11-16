@@ -225,6 +225,7 @@ services:
     command: ["python", "-m", "railway_engine", "component", "tools.evidence", "serve", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       <<: *runtime-env
+      RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.evidence", "health"]
@@ -233,6 +234,7 @@ services:
     command: ["python", "-m", "railway_engine", "component", "tools.workspace", "serve", "--host", "0.0.0.0", "--port", "8002"]
     environment:
       <<: *runtime-env
+      RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.workspace", "health"]

@@ -431,3 +431,8 @@ def test_dev_requires_scoped_child_ports_before_docker(tmp_path, monkeypatch, po
     monkeypatch.setattr(ops, 'run', unexpected)
     with pytest.raises(ValueError, match=port):
         ops.full_dev()
+
+
+@pytest.mark.parametrize('service,port', [('rail-evidence', 'RAIL_EVIDENCE_DATABASE_URL'), ('rail-workspace', 'RAIL_WORKSPACE_DATABASE_URL')])
+def test_private_tool_servers_receive_scoped_database_ports(service, port):
+    assert compose()['services'][service]['environment'][port] == '${' + port + ':-}'
