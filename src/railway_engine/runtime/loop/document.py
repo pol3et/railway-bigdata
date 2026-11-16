@@ -1,0 +1,153 @@
+"""Unmounted passage turn. Shared activation waits for evpub and the integrator."""
+import asyncio
+from copy import deepcopy
+import json
+from pathlib import Path
+import time
+
+from railway_engine.calculations import CalculationError
+from railway_engine.calculations.contracts import validator
+from railway_engine.runtime.routing.document_checks import (checked_window, select_document,
+    DocumentChoice, validate_document_answer)
+from railway_engine.tools.evidence.documents import validate_arguments
+from railway_engine.tools.workspace.document_checks import check_passage_widget
+from .ports import TurnFailure
+from .service import definitions
+
+TOOLS = ('docs_search', 'docs_read', 'render_widget', 'final_answer')
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def local_answer(status, widgets, detail, *, question=None):
+    return dict(status=status,reason='awaiting_choice' if question else None,answer_type='clarification' if question else 'passage',
+                claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[detail],question=question,next_actions=[])
+
+
+async def run(ports, user_message, context, cancel, deadline):
+    start=time.monotonic(); seq=0; widgets=[]; reads={}; cost=0; known=True; first_widget=None
+    status,reason='failed','INTERNAL_ERROR'
+    def check(reserve=0):
+        if cancel.is_set(): raise TurnFailure('CANCELLED','Cancelled')
+        if time.monotonic() >= deadline-reserve: raise TurnFailure('TIMEOUT','Deadline reached')
+        ports.check(reserve)
+    async def bounded(call, reserve=0):
+        check(reserve)
+        work=asyncio.create_task(call()); stopped=asyncio.create_task(cancel.wait())
+        try:
+            done,_=await asyncio.wait((work,stopped),timeout=max(0,deadline-time.monotonic()-reserve),return_when=asyncio.FIRST_COMPLETED)
+            check(reserve)
+            if work not in done: raise TurnFailure('TIMEOUT','Deadline reached')
+            return work.result()
+        finally:
+            for pending in (work,stopped):
+                if not pending.done(): pending.cancel()
+            await asyncio.gather(work,stopped,return_exceptions=True)
+    def event(kind,data,part):
+        nonlocal seq
+        seq+=1
+        value=dict(seq=seq,part_id=part,type=kind,data=data)
+        validator('schema/stream.schema.json').validate(value)
+        return value
+    rid=context['agent_run_id']
+    try:
+        check()
+        yield event('data-progress',dict(operation_id=rid,tool_call_id=None,slot_id=None,stage='evidence',status='running',
+            label='Reading stored documents',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+rid)
+        ctx=await bounded(lambda:ports.record(context,1,'snapshot',{}))
+        manifest=await bounded(lambda:ports.freeze(ctx))
+        candidates=manifest.get('representations',{}).get('documents',[])
+        text=user_message['message']['text']
+        explicit=[x for x in candidates if x in text]
+        document_id=select_document(candidates, explicit[0] if len(explicit)==1 else None)
+        messages=[dict(role='system',content=(ROOT/'config/prompts/document.md').read_text()),dict(role='user',content=text),
+                  dict(role='system',content='Trusted selected report ID: '+document_id)]
+        tools=definitions(TOOLS)
+        for tool in tools:
+            tool['description']={'docs_search':'Find at most eight addressable passages in the selected report.',
+                'docs_read':'Read exact text of a returned passage before quoting.',
+                'render_widget':'Draw the read window as a table; title null.',
+                'final_answer':'Return authorized quotation placeholders and committed widget references.'}[tool['name']]
+        seen=set(); calls={}; searched=set(); selected_handle=None
+        for step in range(20):
+            check(6)
+            try:
+                reply=await bounded(lambda:ports.complete(messages,tools,ctx,step),6)
+            except Exception:
+                known=False
+                raise
+            charge=reply.get('cost',{}).get('settled')
+            if charge is None:
+                known=False; raise TurnFailure('USAGE_UNKNOWN','Provider usage unknown')
+            if type(charge) is not int or charge<0: raise ValueError('Invalid cost')
+            cost+=charge
+            call=reply.get('tool_call') or {}; name=call.get('name'); args=call.get('arguments')
+            if name not in TOOLS or not call.get('call_id'): raise ValueError('Unpermitted call')
+            validator(f'tools/{name}.model.schema.json').validate(args)
+            signature=json.dumps([name,args],sort_keys=True)
+            if call['call_id'] in calls and calls[call['call_id']] != signature: raise ValueError('Changed call payload')
+            if signature in seen: raise TurnFailure('NO_PROGRESS','Repeated operation')
+            calls[call['call_id']]=signature; seen.add(signature)
+            if name=='final_answer':
+                if not widgets or not reads: raise ValueError('Read and passage table required')
+                async def resolve(pid,lo,hi,*,read_handles):
+                    return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
+                checked=await validate_document_answer(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id)
+                check()
+                yield event('data-answer',checked,'a:'+rid)
+                status,reason=checked['status'],'answered'; break
+            if step>=16: raise TurnFailure('BUDGET_REACHED','Tool limit reached')
+            if name in ('docs_search','docs_read'): validate_arguments(name,args)
+            if name=='docs_search' and args['document_id'] != document_id: raise ValueError('Wrong report')
+            if name=='docs_read' and args['passage_id'] not in searched: raise ValueError('Read a selected search hit first')
+            if name=='render_widget' and (args['handle'] not in reads or args['preset']!='table' or args['title'] is not None):
+                raise ValueError('Draw only a checked read')
+            ctx=await bounded(lambda:ports.record(context,step+2,name,args))
+            payload,meta=await bounded(lambda:ports.tool(name,args,ctx),6)
+            if not payload['ok']: raise TurnFailure(payload['code'],'Document tool refused')
+            if name=='docs_search':
+                hits=payload['data']['hits']
+                if any(h['document_id']!=document_id for h in hits): raise ValueError('Foreign search hit')
+                if not hits: raise TurnFailure('NO_EVIDENCE','No matching passages')
+                searched.update(h['passage_id'] for h in hits)
+                yield event('data-coverage',dict(scope_key='documents',gaps=[]),'cov:'+rid+':documents')
+            if name=='docs_read':
+                window=checked_window(payload['data'],document_id)
+                if not window['text']: raise TurnFailure('NO_EVIDENCE','Empty text window')
+                if window['passage_id']!=args['passage_id']: raise ValueError('Unexpected passage')
+                sources=meta.get('railway/sources',[])
+                if not sources or any(s['evidence_id']!=window['evidence_id'] or s['strength']!=window['strength']
+                    or s['display']!=window['display'] or s['locator']!=window['locator'] for s in sources):
+                    raise ValueError('Checked attribution is missing')
+                reads[payload['handle']]=deepcopy(window)
+                for source in sources: yield event('data-source',source,'ev:'+source['evidence_id'])
+            if name=='render_widget':
+                selected_handle=args['handle']
+                stored=await bounded(lambda:asyncio.to_thread(ports.result,ctx,selected_handle))
+                if stored['data'] != [reads[selected_handle]]: raise ValueError('Changed read')
+                ref={k:payload['data'][k] for k in ('widget_id','version')}
+                full=await bounded(lambda:ports.widget(ctx,**ref)); check_passage_widget(full,stored)
+                packet=full['presentation']; spec=deepcopy(full['spec']); spec['view']=packet['view']; check()
+                if ref not in widgets: widgets.append(ref)
+                if first_widget is None: first_widget=int((time.monotonic()-start)*1000)
+                yield event('data-widget',dict(**ref,slot_id=None,state='ready',spec=spec,render_tables=packet['render_tables'],cells=packet['cells'],
+                    layout_hints=spec['layout_hints'],placement=dict(mode='append',anchor_widget_id=None),diagnostics=full['execution']['diagnostics']),f"w:{ref['widget_id']}:{ref['version']}")
+            assistant=dict(role='assistant',content=None,tool_calls=[dict(id=call['call_id'],type='function',function=dict(name=name,arguments=json.dumps(args)))])
+            if reply.get('provider_items'): assistant['provider_items']=reply['provider_items']
+            messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(dict(result=payload,metadata=meta)))])
+        else: raise TurnFailure('BUDGET_REACHED','Model call limit reached')
+    except DocumentChoice as exc:
+        status,reason='needs_input','awaiting_choice'
+        if len(exc.candidates)<=4:
+            question=dict(text='Which stored report should supply the quotation?',options=[dict(id=x,label='Report '+x,consequence='Quote only this report') for x in exc.candidates])
+        else:
+            question=None; status,reason='refused','AMBIGUOUS_REPORT'
+        yield event('data-answer',local_answer(status,widgets,'Select a report ID in the next question; no report was selected automatically.',question=question),'a:'+rid)
+    except Exception as exc:
+        reason=exc.code if isinstance(exc,(TurnFailure,CalculationError)) else 'MODEL_UNAVAILABLE' if not known else 'CHECK_FAILED'
+        status=('cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
+                else 'failed' if reason in ('MODEL_UNAVAILABLE','USAGE_UNKNOWN') else 'refused')
+        if status in ('partial','refused'):
+            yield event('data-answer',local_answer(status,widgets,'Checked work is retained. No additional quotation passed the checks. For missing text, the operator can load registered captures with documents.load; interactive Fetch is unavailable.'),'a:'+rid)
+    yield event('data-run',dict(status=status,finish_reason=reason,widget_ids=list(dict.fromkeys(r['widget_id'] for r in widgets)),
+        latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=first_widget,spend_micros=cost if known else None,
+        budget='settled' if known else 'reserved'),'r:'+rid)
