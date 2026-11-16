@@ -34,7 +34,29 @@
     {
       "method": "GET",
       "path": "/api/editions/{id}/window?cell=",
-      "owner": "EV"
+      "owner": "SV",
+      "response_schema": "schema/source-viewer.schema.json",
+      "required_query": [
+        "cell",
+        "run_id",
+        "reading_id",
+        "fetch_id"
+      ],
+      "optional_query": {
+        "rows_before": {
+          "default": 2,
+          "minimum": 0,
+          "maximum": 50
+        },
+        "rows_after": {
+          "default": 2,
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
     },
     {
       "method": "GET",
