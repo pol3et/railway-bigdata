@@ -78,14 +78,14 @@ def prepare(url,data):
         ids.append(str(passage))
         corpus=db.execute('SELECT eval.snapshot(%s::uuid[])',(ids,)).fetchone()[0]
         state=empty_state()
-        selections=[dict(case_id='synthetic-ea-'+kind,category=category,record_ids=[ids[0]],question=question,language='en',set_role='sealed_final',evidence_family='synthetic-conformance')
+        selections=[dict(case_id='synthetic-ea-'+kind,category=category,record_ids=[ids[0]],question=question,answer_type='comparison' if kind=='statistics' else 'passage',language='en',set_role='sealed_final',evidence_family='synthetic-conformance')
             for kind,category,question in [('statistics','derivation','Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014'),
                 ('document','document_question','Where does the synthetic audit discuss railway costs?')]]
         selections[1]['record_ids']=[str(passage)]
         drafts,_=build_drafts(corpus,state,selections)
         seed=module('ea_reset','tests/engine/EH/test_reset.py').recipe()
         seeded,_=build_drafts(corpus,seed,[dict(case_id='synthetic-ea-seed',category='widget_operation',record_ids=[ids[0]],
-            question='Inspect the selected widget without changing it.',language='en',set_role='sealed_final',evidence_family='synthetic-conformance')])
+            question='Inspect the selected widget without changing it.',answer_type='widget_change',language='en',set_role='sealed_final',evidence_family='synthetic-conformance')])
         for value in (corpus,state,seed):
             sha=digest(value)
             db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES(%s,0,'application/json',%s,'trace_log','unique_derived',%s,'unique_derived') ON CONFLICT DO NOTHING",(sha,f'sha256/{sha[:2]}/{sha[2:4]}/{sha}',source))
@@ -104,8 +104,9 @@ def prepare(url,data):
         drafts.extend(seeded)
         cases=[db.execute('SELECT payload FROM eval.case_pool WHERE case_id=%s',(d['case_id'],)).fetchone()[0] for d in drafts]
         seal_database(db)
-    return dict(experiment_id='synthetic-ea-'+uuid4().hex,cases=cases,corpus=corpus,start_states={digest(state):state,digest(seed):seed},
-        arms=[dict(id=a,model='scripted-test',config=dict(live=True,budget_micro_usd=200000,run_budget_micro_usd=20000)) for a in ('lexical','bounded','engine')],repeats=3),dict(workspace_id=workspace,user_id=owner),source
+    from railway_engine.evaluation.checkpoint.comparison_scope import declare_scope
+    return declare_scope(dict(experiment_id='synthetic-ea-'+uuid4().hex,cases=cases,corpus=corpus,start_states={digest(state):state,digest(seed):seed},
+        arms=[dict(id=a,model='scripted-test',config=dict(live=True,budget_micro_usd=200000,run_budget_micro_usd=20000)) for a in ('lexical','bounded','engine')],repeats=3)),dict(workspace_id=workspace,user_id=owner),source
 
 def rehearsal(url,data,out,scenario,prepared):
     import psycopg
@@ -142,6 +143,11 @@ def rehearsal(url,data,out,scenario,prepared):
             if scenario=='crash':raise RuntimeError('synthetic provider accepted then failed')
             if scenario=='timeout':raise TimeoutError('synthetic provider deadline')
             if scenario=='cancel':bounds['cancel'].set()
+            outputs=[i for i in payload['input'] if i.get('type')=='function_call_output']
+            if scenario.startswith('committed_') and current['arm']!='lexical' and len(outputs)>=4:
+                if scenario=='committed_timeout':raise TimeoutError('synthetic deadline after widget commit')
+                if scenario=='committed_crash':raise RuntimeError('synthetic provider failure after widget commit')
+                if scenario=='committed_cancel':bounds['cancel'].set()
             if current['arm']=='lexical':
                 windows=[]
                 for item in payload['input']:
@@ -197,6 +203,11 @@ def rehearsal(url,data,out,scenario,prepared):
             else:
                 assert any(r['outcome'] in ('unresolved','cancelled','timed_out') for r in rows)
                 assert any(r['outcome']=='cancelled' for r in rows[1:])
+                if scenario.startswith('committed_'):
+                    committed=[r for r in rows if r['case_id'].endswith('statistics') and r.get('raw_effects')]
+                    assert committed, 'interruption erased the committed widget'
+                    assert all(len(r['raw_effects'])==1 and r['raw_effects'][0]['version']==1 for r in committed)
+                    assert all(r['outcome']!='completed' for r in committed)
             original_socket=socket.socket
             socket.socket=lambda *a,**k:(_ for _ in ()).throw(AssertionError('network during replay'))
             try:
@@ -223,7 +234,17 @@ def rehearsal(url,data,out,scenario,prepared):
                 reader.close()
             with ev.transaction():log_report(ev,suite,first,actor_id=context['user_id'])
             atomic(store.directory/'scores.json',first);atomic(store.directory/'capabilities.json',capabilities);atomic(store.directory/'pairwise.json',first['pairwise'])
-            atomic(out/'result.json',dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,restarted_replay=True,ranking=first['ranking'],directory=str(store.directory)))
+            scope=first['ablation']
+            assert scope['eligible_case_ids']==['synthetic-ea-statistics']
+            assert scope['aggregate']['scheduled']==6
+            assert scope['excluded']==[dict(case_id='synthetic-ea-document',reason='unsupported_route'),dict(case_id='synthetic-ea-seed',reason='unsupported_route')]
+            assert all(scope['aggregate']['arms'][a]['scheduled']==3 for a in ('bounded','engine'))
+            assert first['scheduled']==27 and first['ranking'] is None
+            assert len(first['pairwise'])==3
+            if scenario=='normal':assert scope['status']=='declared',scope['route_deviations']
+            atomic(out/'result.json',dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,restarted_replay=True,ranking=first['ranking'],directory=str(store.directory),
+                synthetic_transport=True,eligible_case_ids=scope['eligible_case_ids'],excluded=scope['excluded'],
+                eligible_trials=scope['aggregate']['scheduled'],outside_ablation_trials=21,ablation_status=scope['status']))
             print(json.dumps(dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,restarted_replay=True)))
     finally:
         ports.Gateway=original_gateway;ports.open_ports=original_ports;service.open_ports=original_ports

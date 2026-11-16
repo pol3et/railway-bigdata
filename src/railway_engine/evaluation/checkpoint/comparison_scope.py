@@ -7,17 +7,19 @@ path. No inventory entry asserts that an individual trial reached a gate.
 """
 from copy import deepcopy
 
-from railway_engine.review import canonical
+from railway_engine.review import canonical, digest
 from .contracts import ROOT, load_json
 
 REVISION = 'statistics-finalizer-v1'
+# A revision names a closed inventory, not an editable policy switch.
+SCOPE_SHA256 = '7fb48f17362cf9a0493c05215bf34c7fe3ebc8a3befb14f40bbc70216987be45'
 ARMS = {'lexical', 'bounded', 'engine'}
 
 
 def _canonical_scope():
     record = load_json(ROOT / 'config/evaluation/comparison-scope.json')
-    if record.get('revision') != REVISION:
-        raise ValueError('unsupported comparison scope revision')
+    if record.get('revision') != REVISION or digest(record) != SCOPE_SHA256:
+        raise ValueError('unsupported comparison scope revision or inventory')
     return record
 
 

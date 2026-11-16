@@ -74,9 +74,9 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
     from .freeze import start_states, schedule as frozen_schedule
     validate_suite(suite,final_gate=final_gate)
     states=start_states(suite)
-    # Historical single-system development adapters are not three-arm freezes.
+    # Historical one/two-system development adapters are not three-arm freezes.
     # New comparison dispatch must declare scope before any journal or model call.
-    if final_gate is not None or len(suite['arms']) > 1 or any('comparison_scope' in a.get('config',{}) for a in suite['arms']):
+    if final_gate is not None or len(suite['arms']) >= 3 or any(a['id']=='bounded' or 'comparison_scope' in a.get('config',{}) for a in suite['arms']):
         from .comparison_scope import validate_scope, cohort
         validate_scope(suite['arms'])
         # Final dispatch uses the actual frozen capabilities. Unfrozen development

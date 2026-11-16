@@ -39,6 +39,7 @@ def test_u01_lookup_and_comparison_eligible_without_lexical_capability(suite):
 
 def test_u02_declaration_is_explicit_stable_and_does_not_mutate_input(suite):
     scope = scope_module()
+    for arm in suite['arms']:arm['config'].pop('comparison_scope',None)
     original = deepcopy(suite)
     declared = scope.declare_scope(suite)
     assert suite == original
@@ -255,3 +256,28 @@ def test_u15_declared_replay_cannot_drop_scope_pin(suite,tmp_path):
     path=host.directory/'implementation.json';pins=load_json(path);del pins['comparison_scope']
     atomic(path,pins);host.seal()
     with pytest.raises(ValueError,match='scope.*pin'):replay(host.directory,publish=False)
+
+
+@pytest.mark.parametrize('damage',['extra_key','inventory'])
+def test_u04_revision_cannot_silently_redefine_canonical_inventory(suite,monkeypatch,damage):
+    scope=scope_module()
+    original=scope.load_json
+    def changed(raw):
+        record=original(raw)
+        if str(raw).endswith('comparison-scope.json'):
+            if damage=='extra_key':record['unknown']=True
+            else:record['route_checks']['statistics']['bounded']=['statistics_finalizer']
+        return record
+    monkeypatch.setattr(scope,'load_json',changed)
+    for arm in suite['arms']:arm['config'].pop('comparison_scope',None)
+    with pytest.raises(ValueError,match='scope'):scope.declare_scope(suite)
+
+
+def test_u13_twins_checked_again_before_development_dispatch(suite,tmp_path):
+    import asyncio
+    from test_comparison import Host,factory
+    from railway_engine.evaluation.checkpoint.runner import run_suite
+    add_case(suite,'attack',intent='document',clean_twin_id=suite['cases'][0]['case_id'])
+    host=Host(tmp_path)
+    with pytest.raises(ValueError,match='twin'):asyncio.run(run_suite(suite,arm_factory=factory,store=host))
+    assert host.directory is None
