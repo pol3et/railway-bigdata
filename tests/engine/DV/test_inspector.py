@@ -47,7 +47,7 @@ def test_image_scope_and_narrow_audit(target,resolved,image_fixture):
     with pytest.raises(Exception): storage.open('f'*64,dict(actor_context={}))
 
 
-@pytest.mark.parametrize('case',['hash','page','oversize','missing','corrupt','news'])
+@pytest.mark.parametrize('case',['hash','page','oversize','missing','corrupt','news','missing_original','corrupt_original'])
 def test_image_failure_modes(target,resolved,image_fixture,case):
     from railway_engine.api.evidence.document_storage import DocumentStorage,read_page
     from railway_engine.api.evidence.statistics import SourceError
@@ -62,6 +62,8 @@ def test_image_failure_modes(target,resolved,image_fixture,case):
     elif case=='oversize': resolved['artifacts'][0]['byte_count']=21*1024*1024
     elif case=='missing': image_fixture.path.unlink()
     elif case=='corrupt': image_fixture.path.write_bytes(b'corrupt')
+    elif case=='missing_original': image_fixture.original_path.unlink()
+    elif case=='corrupt_original': image_fixture.original_path.write_bytes(b'corrupt')
     else: resolved['resolution']['viewer_payload']['kind']='news'
     with pytest.raises(SourceError): read_page(resolved,storage,sha,page)
 

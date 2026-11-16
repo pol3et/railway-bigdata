@@ -39,6 +39,10 @@ def read_page(resolved,storage,sha,page):
         row=storage._row(image_sha)
         if row['byte_count']>MAX_IMAGE: raise SourceError('TOO_LARGE',413)
         if row['media_type']!='image/png': raise SourceError('UNAVAILABLE',404)
+        # An image is inspection of retained original bytes, not a substitute
+        # for an original that has disappeared or failed its integrity check.
+        with storage.open(sha,dict(actor_context=storage.actor,purpose='cited_document',evidence_id=storage.target['evidence_id'])):
+            pass
         data=PageImages(storage,actor_context=storage.actor,run_id=None).page_image(
             dict(pages=[dict(page_no=page,image_sha_view=image_sha)]),page,'view',
             display=resolution['display'],retention=resolution['retention'],evidence_id=storage.target['evidence_id'])

@@ -43,7 +43,11 @@ def image_fixture(tmp_path,resolved):
     path=raw/Storage.key(image_sha);path.parent.mkdir(parents=True);path.write_bytes(data)
     resolved['resolution']['viewer_payload']['image_sha_view']=image_sha
     resolved['artifacts']=[dict(sha256=image_sha,byte_count=len(data),storage_key=Storage.key(image_sha),media_type='image/png')]
-    return SimpleNamespace(raw=raw,marker=marker,data=data,sha=image_sha,path=path)
+    original_data=b'Synthetic original';original_sha=sha256(original_data).hexdigest()
+    original_path=raw/Storage.key(original_sha);original_path.parent.mkdir(parents=True);original_path.write_bytes(original_data)
+    resolved['resolution']['artifact_sha']=original_sha
+    resolved['artifacts'].append(dict(sha256=original_sha,byte_count=len(original_data),storage_key=Storage.key(original_sha),media_type='application/pdf'))
+    return SimpleNamespace(raw=raw,marker=marker,data=data,sha=image_sha,path=path,original_path=original_path)
 
 
 @pytest.fixture(scope='session')
