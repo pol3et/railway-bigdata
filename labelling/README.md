@@ -136,6 +136,13 @@ documents; each retains its original inner/outer hashes. The checkpoint `import`
 command validates every part and imports the array in one database transaction.
 Single-issuance pages still export the original single-document format.
 
+Project v3 questions use exact titles or the documented aliases in
+`evaluation/checkpoint/project_names.py`. The compiler supplies those aliases
+to source-card selection without changing any issued bundle or capture.
+Issuance checks uniqueness against the full retained capture. The three-bundle
+redo shows only the selected latest projects, while the source cards retain
+the full publisher record for verification.
+
 Attack instructions are case-local source overlays. The page shows the planted
 text on the referenced source card as test material, without changing captured
 bytes or the clean twin. Missing/blank instructions, absent twins, and source

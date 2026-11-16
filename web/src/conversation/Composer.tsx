@@ -7,6 +7,7 @@ import type { SendRequest } from '../board/types';
 export function Composer({ store, onSend }: { store: BoardStore;
   onSend?: (request: SendRequest) => void | Promise<void> }) {
   const selection = useStore(store, state => state.selection);
+  const selectedTitle = useStore(store, state => state.selection ? state.widgets[state.selection.widgetId]?.current.spec?.title : undefined);
   const active = useStore(store, state => Object.values(state.activeRuns).some(Boolean));
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -23,7 +24,7 @@ export function Composer({ store, onSend }: { store: BoardStore;
     finally { setSending(false); }
   }
   return <form className="composer" onSubmit={event => void send(event)}>
-    {selection && <div className="selection-chip">{selection.widgetId} · whole widget · v{selection.version}
+    {selection && <div className="selection-chip"><span><small>Asking about</small>{selectedTitle ?? selection.widgetId} · whole widget · v{selection.version}</span>
       <button type="button" aria-label="Clear widget selection" onClick={() => store.getState().select(null)}>×</button></div>}
     <label htmlFor="followup" className="sr-only">Ask a follow-up</label>
     <textarea id="followup" value={text} onChange={event => setText(event.target.value)} placeholder="Ask a follow-up…" rows={3} />

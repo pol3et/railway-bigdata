@@ -171,3 +171,36 @@ def test_multi_issuance_return_is_atomic_and_keeps_old_issuance(database_url):
         for b in (first,second):
             assert db.execute('SELECT review.bundle_document(%s)',(b['review_bundle']['bundle_sha256'],)).fetchone()[0]==b['review_bundle']
         db.rollback()
+
+
+def test_newer_issuance_rejects_superseded_returns_before_truth_and_rolls_back_batch(database_url):
+    from railway_engine.evaluation.checkpoint.corpus import export_bundle
+    from railway_engine.evaluation.checkpoint.intake import import_truth
+    from railway_engine.labelling.golden import make_return
+    with psycopg.connect(database_url) as db:
+        old, returned, actor, workspace = issue(db)
+        other, good, _, _ = issue(db)
+        owner=str(db.execute("SELECT id FROM app.user_account WHERE platform_role='admin'").fetchone()[0])
+        draft=deepcopy(old['review_bundle']['items'][0]['payload']['data'])
+        draft.update(case_version=2, question='A repaired question')
+        with db.transaction():
+            db.execute('SET LOCAL ROLE review_writer')
+            newer=export_bundle(db,selection=dict(cases=[draft],corpus=old['corpus'],start_state=old['start_state'],actor_id=owner,workspace_id=workspace),assignee=actor)
+        db.execute('RESET ROLE')
+        before=db.execute('SELECT count(*) FROM review.verdict').fetchone()[0]
+        unsure=make_return(old,{},unsure={old['review_bundle']['items'][0]['item_id']:'Old page'})
+        for stale in (returned, unsure):
+            with pytest.raises(psycopg.Error, match='superseded'):
+                with db.transaction():
+                    db.execute('SET LOCAL ROLE review_writer')
+                    import_truth(db,[good,stale],actor_id=actor,workspace_id=workspace)
+            assert db.execute('SELECT count(*) FROM review.verdict').fetchone()[0]==before
+        assert db.execute('SELECT review.bundle_document(%s)',(old['review_bundle']['bundle_sha256'],)).fetchone()[0]==old['review_bundle']
+        assert not db.execute("SELECT has_function_privilege('review_writer','eval._import_truth_issued(jsonb,uuid,uuid)','EXECUTE')").fetchone()[0]
+        # Current version is accepted; retry inserts no new truth.
+        truth=deepcopy(returned['truths'][0]['truth']);truth.update(case_version=2,question=draft['question'])
+        current=make_return(newer,{newer['review_bundle']['items'][0]['item_id']:truth})
+        receipt=import_truth(db,[good,current],actor_id=actor,workspace_id=workspace)
+        assert receipt['truths_inserted']==2
+        assert import_truth(db,[good,current],actor_id=actor,workspace_id=workspace)['truths_inserted']==0
+        db.rollback()

@@ -138,7 +138,7 @@ class Harness:
             ctx["tool_call_id"] = call["id"]
         return ctx
 
-    def source(self, points, *, estimated=False, definition="synthetic-v1"):
+    def source(self, points, *, estimated=False, definition="synthetic-v1", frequency="A"):
         conn = self.conn
         source = insert(
             conn,
@@ -228,7 +228,7 @@ class Harness:
                         {
                             "dataset_id": str(dataset),
                             "series_key": geo,
-                            "dimensions": {"geo": geo, "freq": "A"},
+                            "dimensions": {"geo": geo, "freq": frequency},
                             "unit_code": "UNIT",
                         },
                     )
@@ -350,7 +350,7 @@ class Harness:
             "value",
             "synthetic",
             definition,
-            "A",
+            frequency,
         )
         metadata = {
             k: v

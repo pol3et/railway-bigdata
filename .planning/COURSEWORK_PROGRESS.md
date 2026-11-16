@@ -2044,3 +2044,28 @@ Status: done locally; publication belongs to the orchestrator.
 - Runtime/routing regressions include the exact AT incident, stale/cross-report selections, ambiguity, edit/continuation priority, and a committed 20-case EN/DE trigger gate fixture.
 - Required checks passed: RL 69, RR 55, BT 87, BE 35, contracts 62. Test DB: localhost:55430. Initial missing-TypeScript and bootstrap-lock environment failures were resolved using the existing compiler and a serial rerun; no code bypasses were added.
 - Evidence/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. Arithmetic/cell citations and document explanations remain E2. No live causal evidence or model qualification is claimed.
+## 2026-11-17 - Golden project naming correction
+
+Status: done locally; orchestrator issuance pending.
+
+- Six v3 project questions now use capture-verified titles or documented aliases, each unique among 8,082 rows. Seven original items and six v2 attacks keep their issued payloads and identities.
+- The SQL guard rejects superseded project returns atomically. The original and a1 issuances remain unchanged; all 25 existing truths stayed byte-identical.
+- Disposable-copy proof: 19 automated browser labels imported, replay zero, stale v2 rejected. Twelve desktop/phone screenshots inspected. Copy databases dropped; retained review DB unchanged; no demo or hosted calls.
+- Checks: EH 199 passed/2 opt-in skips; LA 50; labelling 80; contracts 62. Required shared test URL used.
+- Evidence and operator handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Historical review migration ledger needs the narrow, copy-tested guard installer documented there.
+- Next: orchestrator issues the page on the retained review DB and later imports only Andrey's human return.
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; publication belongs to the orchestrator.
+
+- Confirmed the original diff rejects encoding objects in key_number ↔ bar/table.
+- Fixed leaf diff/replay, empty containers and numeric values with a narrow
+  schema extension and regenerated bindings; control errors retain codes/fields.
+- Verified 30 transition cases, 56 forward/back edits and 56 exact-hash undo
+  probes. UI options remain restricted; rejected applies preserve board state,
+  and discard/version changes clear stale error/draft state.
+- Checks: W 381, TW 43, VW 50, C 64, BE 37, U 38 plus web typecheck,
+  check-contracts 62 passed. Synthetic tests used disposable databases at 55430.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+- No live collection, demo modification, model call or publication was performed.

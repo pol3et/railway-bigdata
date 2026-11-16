@@ -81,6 +81,10 @@ class Generator:
             if nested:
                 self.register(name, node)
                 return repr(name) if language == "python" else name
+            if language == "web" and not node.get("properties"):
+                # TypeScript's {} accepts every non-null value, including
+                # arbitrary objects. A closed empty schema permits no keys.
+                return f"export type {name} = {{ [key: string]: never }};"
             fields = []
             for key, value in node.get("properties", {}).items():
                 typ = self.type_expr(value, name + pascal(key), language)

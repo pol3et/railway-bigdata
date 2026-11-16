@@ -63,7 +63,8 @@ function goldenCell(entry, index, context) {
     return {...base, kind:'money', subject_id: entry.record_id, measure_id: locator.column || row.kind || 'amount',
       measure_label: (row.qualifiers?.scope || row.kind || 'amount').replaceAll('_', ' ').toLowerCase(),
       period: row.valid_period || 'as reported', value: row.amount ?? null, value_raw: row.amount_raw ?? null,
-      unit: row.currency || null, status: row.determination || null, flags: [], project, project_names:(info?.excerpt?.fields || []).filter(f => ['PROJECT_ACRONYM','PROJECT_TITLE'].includes(f[0])).map(f => f[1])};
+      unit: row.currency || null, status: row.determination || null, flags: [], project,
+      project_names:[...(info?.project_aliases || []), ...(info?.excerpt?.fields || []).filter(f => ['PROJECT_ACRONYM','PROJECT_TITLE'].includes(f[0])).map(f => f[1])]};
   }
   return {...base, kind:'text', subject_id: entry.record_id || entry.passage_id, text: row.text ?? row.content ?? null};
 }
