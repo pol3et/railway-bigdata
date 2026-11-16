@@ -64,4 +64,5 @@ def materialize(versions, full, context):
         citations=resolved.citations,
         cell_metadata=metadata,
     )
-    return full | {"presentation": packet}
+    from railway_engine.widgets.versions.eligibility import interaction
+    return full | {"presentation": packet, "interaction": interaction(versions, full, context, packet)}

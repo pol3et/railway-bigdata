@@ -124,11 +124,20 @@ test('test_base_control_one_commit_no_model and no speculative value', async () 
       }}/>); });
     const select = dom.window.document.querySelector<HTMLSelectElement>('[aria-label="Base period"]')!;
     await act(async () => {select.value = '2011'; select.dispatchEvent(new dom.window.Event('change', {bubbles: true}));});
+    assert.equal(calls.length, 0);
+    assert.equal(select.value, '2011');
+    const button = (label:string) => [...dom.window.document.querySelectorAll('button')].find(b=>b.textContent===label)!;
+    await act(async()=>button('Discard').click());
+    assert.equal(calls.length, 0);
+    assert.equal(select.value, '2010');
+    await act(async()=>{select.value='2011';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
+    await act(async()=>button('Apply').click());
     assert.equal(calls.length, 1);
     assert.deepEqual(calls[0], {widget_id: 'w', base_version: 3, kind: 'base_period', preset: null, base_period: '2011'});
     assert.ok(select.disabled);
-    assert.equal(select.value, '2010');
+    assert.equal(select.value, '2011'); // Draft only; the committed prop remains 2010.
     await act(async () => finish());
+    assert.equal(select.value, '2010');
   } finally {
     await act(async () => root.unmount()); dom.window.close();
     for (const key of ['window','document','HTMLElement','IS_REACT_ACT_ENVIRONMENT']) {

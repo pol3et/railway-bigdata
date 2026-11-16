@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/widget-interaction.schema.json",
+  "title": "WidgetInteraction",
+  "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Reply",
+  "$defs": {
+    "EditRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conversation_id",
+        "report_id",
+        "client_request_id",
+        "base_version",
+        "render_hash",
+        "kind",
+        "preset",
+        "base_period"
+      ],
+      "properties": {
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "client_request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "render_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "kind": {
+          "enum": [
+            "view",
+            "base_period"
+          ]
+        },
+        "preset": {
+          "enum": [
+            "key_number",
+            "line",
+            "bar",
+            "table",
+            "source_comparison",
+            null
+          ]
+        },
+        "base_period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UndoRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conversation_id",
+        "report_id",
+        "client_request_id",
+        "base_version",
+        "render_hash",
+        "scope"
+      ],
+      "properties": {
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "client_request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "render_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope": {
+          "enum": [
+            "turn",
+            "call"
+          ]
+        }
+      }
+    },
+    "Dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "widget_version_id",
+        "version",
+        "origin",
+        "summary"
+      ],
+      "properties": {
+        "widget_version_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "Eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eligible",
+        "code",
+        "dependencies",
+        "safe_actions"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Dependency"
+          }
+        },
+        "safe_actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "keep_current",
+              "undo_call"
+            ]
+          }
+        }
+      }
+    },
+    "Interaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "widget_id",
+        "version",
+        "head_version",
+        "render_hash",
+        "allowed_presets",
+        "base_periods",
+        "undo"
+      ],
+      "properties": {
+        "widget_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "head_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "render_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "allowed_presets": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "key_number",
+              "line",
+              "bar",
+              "table",
+              "source_comparison"
+            ]
+          }
+        },
+        "base_periods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "undo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "turn",
+            "call"
+          ],
+          "properties": {
+            "turn": {
+              "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Eligibility"
+            },
+            "call": {
+              "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Eligibility"
+            }
+          }
+        }
+      }
+    },
+    "Reply": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "widget",
+            "interaction"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "widget": {
+              "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/Widget"
+            },
+            "interaction": {
+              "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Interaction"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "error",
+            "interaction"
+          ],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "$ref": "https://railway.invalid/contracts/schema/widget-error.schema.json"
+            },
+            "interaction": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Interaction"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

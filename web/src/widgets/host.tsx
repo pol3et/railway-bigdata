@@ -1,7 +1,7 @@
 'use client';
-import React from 'react';
+import React, {useEffect,useState} from 'react';
 import type { RendererHost } from '../board/types';
-import type { Selection, SelectionMarkKey, StreamClientWidget, ViewThemeTokens, WidgetSpecView } from '../generated/contracts';
+import type { Selection, SelectionMarkKey, StreamClientWidget, ViewThemeTokens, WidgetSpecView, WidgetInteractionInteraction } from '../generated/contracts';
 import { registry } from './registry';
 import { Controls, type ControlAction } from './Controls';
 import { Empty, Failure, Skeleton } from './views';
@@ -9,6 +9,9 @@ import { Empty, Failure, Skeleton } from './views';
 export type HostOptions = {
   onSelect: (selection: Selection) => void; onOpenMark: (mark: SelectionMarkKey) => void;
   onEdit?: (action: ControlAction) => Promise<void>;
+  onUndo?: (action: {widget_id:string;base_version:number;scope:'turn'|'call'})=>Promise<void>;
+  interaction?: (widget:StreamClientWidget)=>Promise<WidgetInteractionInteraction>;
+  busy?: ()=>boolean;
   allowedPresets?: (widget: StreamClientWidget) => WidgetSpecView['preset'][];
   highlight?: SelectionMarkKey[]; tokens?: ViewThemeTokens;
 };
@@ -29,14 +32,21 @@ export function createRendererHost(options: HostOptions): RendererHost {
     },
     controls(widget) {
       if (!widget.spec || !options.onEdit) return null;
-      const spec = widget.spec;
-      const base = spec.params.find(p => p.binds.some(b => b.field === 'base_period'));
-      return <Controls widgetId={widget.widgetId} version={widget.version} preset={spec.view.preset}
-        allowedPresets={options.allowedPresets?.(widget) ?? [spec.view.preset]}
-        basePeriod={base && typeof base.value === 'string' ? base.value : undefined}
-        basePeriods={base?.domain?.values.length ? base.domain.values :
-          [...new Set(widget.renderTables.main.map(row => String(row.values._vw_x ?? '')).filter(Boolean))].sort()}
-        onEdit={options.onEdit}/>;
+      return <EditableControls key={widget.widgetId} widget={widget} options={options}/>;
     },
   };
+}
+
+function EditableControls({widget,options}:{widget:StreamClientWidget;options:HostOptions}){
+ const [interaction,setInteraction]=useState<WidgetInteractionInteraction>();const [error,setError]=useState('');
+ useEffect(()=>{let active=true;setInteraction(undefined);
+  void options.interaction?.(widget).then(value=>{if(active&&value.version===widget.version)setInteraction(value);}).catch(()=>{if(active)setError('Controls are unavailable. Reopen the report to retry.');});
+  return ()=>{active=false;};},[widget.widgetId,widget.version,options]);
+ const spec=widget.spec!;const step=spec.steps.find(s=>s.op==='rescale'&&s.as===spec.view.slots.y);
+ const base=spec.params.find(p=>p.binds.some(b=>b.field==='base_period'&&b.item_id===step?.id));
+ return <>{error&&<span role="alert">{error}</span>}<Controls widgetId={widget.widgetId} version={widget.version} preset={spec.view.preset}
+  allowedPresets={interaction?.allowed_presets??options.allowedPresets?.(widget)??[spec.view.preset]}
+  basePeriod={typeof base?.value==='string'?base.value:undefined} basePeriods={interaction?.base_periods??[]}
+  disabled={options.busy?.()||!!options.interaction&&!interaction} interaction={interaction}
+  onEdit={options.onEdit!} onUndo={options.onUndo}/></>;
 }
