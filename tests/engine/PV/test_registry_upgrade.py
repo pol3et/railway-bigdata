@@ -16,6 +16,7 @@ from railway_engine.jobs import JobContext, Jobs
 
 ROOT = Path(__file__).resolve().parents[3]
 MIGRATION = "0037a_producer_registry_v2.sql"
+INPUTS_MIGRATION = "0029i_statistics_registry_inputs.sql"
 
 
 def current():
@@ -79,6 +80,13 @@ def test_registry_upgrade_retains_queued_v1(upgrade):
     before = db.execute(
         "SELECT * FROM ops.run WHERE id=%s", (run["run_id"],)
     ).fetchone()
+    stats_payload = payload | dict(parser_id="sza0016")
+    stats_run = jobs.submit(
+        "acq.stats_parse@1", stats_payload, "scheduled", context=context
+    )
+    stats_before = db.execute(
+        "SELECT * FROM ops.run WHERE id=%s", (stats_run["run_id"],)
+    ).fetchone()
     apply(db)
     for _ in range(2):
         for manifest in current():
@@ -94,6 +102,65 @@ def test_registry_upgrade_retains_queued_v1(upgrade):
         == run["run_id"]
     )
 
+    assert (
+        db.execute(
+            "SELECT * FROM ops.run WHERE id=%s", (stats_run["run_id"],)
+        ).fetchone()
+        == stats_before
+    )
+    assert (
+        jobs.submit("acq.stats_parse@1", stats_payload, "scheduled", context=context)[
+            "duplicate_of"
+        ]
+        == stats_run["run_id"]
+    )
+    proven = stats_payload | dict(fetch_id=str(uuid4()), input_manifest_sha="c" * 64)
+    pinned = jobs.submit("acq.stats_parse@1", proven, "scheduled", context=context)
+    assert (
+        jobs.submit("acq.stats_parse@1", proven, "scheduled", context=context)[
+            "duplicate_of"
+        ]
+        == pinned["run_id"]
+    )
+
+
+def test_original_registry_migration_noops_at_its_own_prefix(upgrade, monkeypatch):
+    db, _ = upgrade
+    files = platform_ops.migration_files(ROOT)
+    prefix = files[: next(i for i, p in enumerate(files) if p.name == MIGRATION) + 1]
+    with monkeypatch.context() as patch:
+        patch.setattr(platform_ops, "migration_files", lambda *a, **kw: prefix)
+        apply(db)
+    before = db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
+    with db.transaction():
+        db.execute((ROOT / "db/migrations" / MIGRATION).read_text(), prepare=False)
+    assert (
+        db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
+        == before
+    )
+
+
+def test_input_registry_migration_refuses_unknown_schema(db):
+    jobs = Jobs(db.info.dsn)
+    manifest = next(m for m in current() if m["processor_key"] == "acq.stats_parse@1")
+    jobs.register(manifest)
+    with db.transaction():
+        db.execute("ALTER TABLE ops.processor DISABLE TRIGGER reject_change")
+        db.execute(
+            "UPDATE ops.processor SET payload_schema=%s WHERE processor_key='acq.stats_parse@1'",
+            (Jsonb({"type": "string"}),),
+        )
+        db.execute("ALTER TABLE ops.processor ENABLE TRIGGER reject_change")
+    before = db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
+    with pytest.raises(psycopg.Error, match="REGISTRY_SCHEMA_DRIFT"), db.transaction():
+        db.execute(
+            (ROOT / "db/migrations" / INPUTS_MIGRATION).read_text(), prepare=False
+        )
+    assert (
+        db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
+        == before
+    )
+
 
 def test_registry_fresh_install(db):
     for _ in range(2):
@@ -101,7 +168,9 @@ def test_registry_fresh_install(db):
             Jobs(db.info.dsn).register(manifest)
     before = db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
     with db.transaction():
-        db.execute((ROOT / "db/migrations" / MIGRATION).read_text(), prepare=False)
+        db.execute(
+            (ROOT / "db/migrations" / INPUTS_MIGRATION).read_text(), prepare=False
+        )
     assert (
         db.execute("SELECT * FROM ops.processor ORDER BY processor_key").fetchall()
         == before

@@ -88,19 +88,9 @@ def test_frozen_snapshot_excludes_concurrent_publication(seeded):
                 ]
                 == "on"
             )
-            seeded["db"].execute(
-                "INSERT INTO core.reading SELECT (jsonb_populate_record(NULL::core.reading,to_jsonb(r.*)||%s)).* FROM core.reading r WHERE id=%s",
-                (
-                    Jsonb(
-                        dict(
-                            id=str(uuid4()),
-                            config_digest=uuid4().hex * 2,
-                            processor_version=uuid4().hex,
-                        )
-                    ),
-                    frozen[0],
-                ),
-            )
+            from db.tests.ED.test_permissions import clone_reading
+
+            clone_reading(seeded, seeded["run_id"], role="primary")
             observed.extend(map(str, service._active_readings()))
             return old(query, **filters)
 

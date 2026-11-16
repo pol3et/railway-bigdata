@@ -93,7 +93,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.reading"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.reading",
+      "column_migrations": {
+        "input_manifest_sha": "0029b_reading_inputs.sql"
+      }
     },
     {
       "table": "core.record",
@@ -242,7 +245,10 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/doc.document"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/doc.document",
+      "column_migrations": {
+        "generation_manifest_sha": "0029c_document_families.sql"
+      }
     },
     {
       "table": "doc.parse_run",
@@ -296,7 +302,10 @@
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/doc.chunk",
       "storage_only_columns": [
         "lex"
-      ]
+      ],
+      "column_migrations": {
+        "generation_sha": "0029c_document_families.sql"
+      }
     },
     {
       "table": "doc.chunk_passage",
@@ -763,6 +772,14 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.widget_edit_task"
+    },
+    {
+      "table": "raw.manifest",
+      "key": [
+        "sha256"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/raw.manifest"
     }
   ],
   "deferred_references": [

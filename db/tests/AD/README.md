@@ -1,28 +1,24 @@
 # Lane AD acceptance
 
-Uses P's checksummed, manifest-ordered migration runner with merged owners
-DA/DB/DC/T/S/G/R/J/H. No private migrations, extra grants, mock service, or
-provider stand-in. Synthetic fixture rows are confined to a uniquely named
-disposable database, dropped after the suite. They are not course data.
+Uses P's checksummed migration runner with the complete authoritative manifest.
+No private migrations, extra grants, mock service, or provider stand-in. Synthetic
+fixture rows live in a uniquely named disposable database, dropped after the suite.
+They are not course data.
 
 From this worktree:
 
 ```sh
-uv sync --frozen --group dev
-RAIL_TEST_POSTGRES_PORT=55448 docker compose --env-file /dev/null -p eng-ad \
-  -f infra/containers/compose.test.yaml up -d --wait
-RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55448/postgres \
-  ./scripts/check AD -q -s --tb=short \
-  --basetemp=<home>/.cache/agents/pytest/eng-ad
-RAIL_TEST_POSTGRES_PORT=55448 docker compose --env-file /dev/null -p eng-ad \
-  -f infra/containers/compose.test.yaml down --volumes --remove-orphans
+./scripts/check AD -q -ra
+# Optional private port override (never the shared server's 55430):
+RAIL_AD_TEST_POSTGRES_PORT=55449 ./scripts/check AD -q -ra
 ```
 
-Only Postgres publishes a host port, loopback 55448. The browser fixture extends
-P's actual pinned admin service, replaces its migration dependency with the test
-database, and applies the production AD command override. It starts and removes
-that private service automatically. The connection is an actual `admin_ro`
-login, not a superuser using `SET ROLE`.
+The session fixture starts and removes its private `eng-ad-scope-test` compose
+project and volume. Only Postgres publishes a host port, loopback 55448 by default.
+The fixture overrides `RAIL_TEST_DATABASE_URL` locally so seeded rows and pgweb
+use this same database; it never sets `RAIL_TEST_POSTGRES_PORT`. The browser
+extends P's pinned admin service and applies the production AD command override.
+Its connection is an actual `admin_ro` login, not a superuser using `SET ROLE`.
 
 Playwright is already locked in the dev group. Supply an installed browser via
 `RAIL_TEST_CHROMIUM_EXECUTABLE` if its bundled Chromium revision is unavailable;

@@ -188,7 +188,23 @@ def test_removed_source_not_served(indexed, publication):
             "actor_context": context["context"],
         }
     )
-    assert removed["removed"] and not removed["failures"]
+    # K14 supersedes forced deletion of required inputs. Exercise an external
+    # loss separately; the read policy must still refuse unavailable originals.
+    assert not removed["removed"] and not removed["failures"]
+    assert (
+        storage.scalar("SELECT artifact_sha FROM doc.document LIMIT 1")
+        in removed["protected"]
+    )
+    for sha in removed["protected"]:
+        (storage.root / storage.key(sha)).unlink()
+        storage._audit(
+            sha,
+            "storage.cleanup",
+            context["context"],
+            {"dry_run": False, "fixture_external_loss": True},
+            {"state": "removed"},
+            "Synthetic external file loss",
+        )
     with pytest.raises(SearchError, match="DOCUMENT_NOT_STORED"):
         service.read_passage(first["passage_id"])
     assert not service.search_passages("railway")["hits"]
@@ -242,7 +258,7 @@ def test_ambiguous_document_types_are_explicit(indexed):
             service.search_passages("railway", doc_type=kind)
 
 
-def test_project_requires_accepted_about_link(indexed, published, db):
+def test_project_requires_accepted_about_link(indexed, published, db, publication):
     from psycopg.types.json import Jsonb
 
     from railway_engine.db.time import CanonicalWriter
@@ -251,6 +267,22 @@ def test_project_requires_accepted_about_link(indexed, published, db):
     hit = service.search_passages("project cost")["hits"][0]
     project, claim, assertion = [str(uuid4()) for _ in range(3)]
     writer = CanonicalWriter(db)
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    storage = publication[-1]
+    source, sha = db.execute(
+        "SELECT a.source_id,a.sha256 FROM raw.artifact a JOIN doc.document d ON d.artifact_sha=a.sha256 LIMIT 1"
+    ).fetchone()
+    input_sha = register_capture_inputs(
+        db,
+        storage,
+        source_id=source,
+        sha=sha,
+        processor_key="doc.parse_on_request@1",
+        processor_version="test-facts",
+        settings={"fixture": "F-project-about"},
+        code_path=__file__,
+    )
     fact_reading = writer.start_reading(
         published[2]["edition_id"],
         "doc.parse_on_request@1",
@@ -273,6 +305,7 @@ def test_project_requires_accepted_about_link(indexed, published, db):
     writer.publish_reading(
         fact_reading,
         {
+            "input_manifest_sha": input_sha,
             "records": [
                 record(project, "entity", {"entity_type": "project"}),
                 record(
@@ -297,7 +330,7 @@ def test_project_requires_accepted_about_link(indexed, published, db):
                         "method": "synthetic F fixture",
                     },
                 ),
-            ]
+            ],
         },
     )
     assert not service.search_passages("project cost", project_id=project)["hits"]

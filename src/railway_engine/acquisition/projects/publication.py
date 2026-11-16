@@ -7,9 +7,18 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from railway_engine.db.time import CanonicalWriter
+from railway_engine.documents.publication.lineage import config_digest as lineage_digest
 
 from .contracts import validate
-from .portfolio import PARSER_VERSION, digest, fiche_links, identity, parse_csv, rows, semantic_hash
+from .portfolio import (
+    PARSER_VERSION,
+    digest,
+    fiche_links,
+    identity,
+    parse_csv,
+    rows,
+    semantic_hash,
+)
 
 
 def register_source(db, key, publisher, kind, home_url=None):
@@ -43,8 +52,17 @@ def register_links(db, links):
 
 
 def publish_csv(
-    db, data, kind, sha, source_id, fetch_id, *, config_digest=None, run_id=None,
+    db,
+    data,
+    kind,
+    sha,
+    source_id,
+    fetch_id,
+    *,
+    config_digest=None,
+    run_id=None,
     parser_version=PARSER_VERSION,
+    input_manifest_sha,
 ):
     if hashlib.sha256(data).hexdigest() != sha:
         raise ValueError("Artifact hash mismatch")
@@ -60,10 +78,12 @@ def publish_csv(
         semantic=semantic,
         source_rows=count,
         processor="acq.projects_parse@1",
-        config_digest=config_digest or digest({"parser": "cinea_csv@" + parser_version, "kind": kind}),
+        config_digest=config_digest
+        or digest({"parser": "cinea_csv@" + parser_version, "kind": kind}),
         parser_version=parser_version,
         run_id=run_id,
         links=fiche_links(data, sha) if kind == "projects" else [],
+        input_manifest_sha=input_manifest_sha,
     )
 
 
@@ -82,8 +102,10 @@ def publish_records(
     run_id=None,
     links=(),
     parser_version="1",
+    input_manifest_sha,
 ):
     with db.transaction(), db.cursor(row_factory=dict_row) as c:
+        c.execute("SELECT raw.manifest_write_lock()")
         # Lock entire source so shared native anchors across all three files never race.
         c.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
@@ -117,12 +139,26 @@ def publish_records(
         )
         # Every occurrence reaches the canonical writer. Semantic equality is
         # diagnostic only: changed bytes require their own locators and reading.
-        edition = str(writer.register_edition({
-            "dataset_id": dataset, "edition_key": sha, "first_fetch_id": fetch_id,
-            "captured_basis": "captured", "scope": {}, "completeness": "partial",
-        }))
+        edition = str(
+            writer.register_edition(
+                {
+                    "dataset_id": dataset,
+                    "edition_key": sha,
+                    "first_fetch_id": fetch_id,
+                    "captured_basis": "captured",
+                    "scope": {},
+                    "completeness": "partial",
+                }
+            )
+        )
         reading = str(
-            writer.start_reading(edition, processor, parser_version, config_digest, run_id=run_id)
+            writer.start_reading(
+                edition,
+                processor,
+                parser_version,
+                lineage_digest(config_digest, input_manifest_sha),
+                run_id=run_id,
+            )
         )
         prior = c.execute(
             "SELECT status,counters FROM core.reading WHERE id=%s", (reading,)
@@ -199,6 +235,7 @@ def publish_records(
             reading,
             {
                 "records": payload,
+                "input_manifest_sha": input_manifest_sha,
                 "evidence": [e for e in evidence.values() if e and "existing" not in e],
                 "counters": dict(counts),
             },

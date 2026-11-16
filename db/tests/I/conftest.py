@@ -41,6 +41,10 @@ def store(db):
 
 @pytest.fixture
 def manifest():
-    path = Path(os.environ.get("RAIL_LEGACY_MANIFEST", "prototype/datasets/seed.json"))
-    assert path.is_file(), "Supply RAIL_LEGACY_MANIFEST"
+    supplied = os.environ.get("RAIL_LEGACY_MANIFEST")
+    reason = "Supply RAIL_LEGACY_MANIFEST pointing to the frozen seed and originals"
+    if not supplied:
+        pytest.skip(reason)
+    path = Path(supplied)
+    assert path.is_file(), reason
     return path

@@ -54,6 +54,15 @@ def setup_job(db, monkeypatch, key):
         )
 
     monkeypatch.setattr(handlers, "make_gateway", make)
+    # Preserve the integration capture identity, with the publication schema
+    # required by the real handler on this branch.
+    from infra.containers.platform_ops import migrate, ROOT
+    import json
+
+    applied = {r["file"] for r in db.execute("SELECT file FROM rail_migrations.applied")}
+    entries = json.loads((ROOT / "contracts/migrations.json").read_text())["migrations"]
+    owners = {v["owner"] for v in entries if v["file"] in applied} | {"TC", "EI", "EP"}
+    migrate(ROOT, db.info.dsn, owners=owners)
     jobs = Jobs(db.info.dsn)
     workspace = db.execute(
         "SELECT id FROM app.workspace WHERE slug='system'"

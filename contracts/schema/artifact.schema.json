@@ -39,7 +39,10 @@
         "trace_log",
         "legacy_export",
         "geometry",
-        "upload"
+        "upload",
+        "input_manifest",
+        "document_generation",
+        "document_manifest"
       ]
     },
     "source_id": {
@@ -119,7 +122,10 @@
             "trace_log",
             "legacy_export",
             "geometry",
-            "upload"
+            "upload",
+            "input_manifest",
+            "document_generation",
+            "document_manifest"
           ]
         },
         "source_id": {
@@ -216,7 +222,10 @@
             "trace_log",
             "legacy_export",
             "geometry",
-            "upload"
+            "upload",
+            "input_manifest",
+            "document_generation",
+            "document_manifest"
           ]
         },
         "source_id": {

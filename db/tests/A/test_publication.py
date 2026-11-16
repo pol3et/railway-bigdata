@@ -39,6 +39,19 @@ def setup_capture(db, tmp_path, data=None):
         VALUES (%s,'sza0016:data','https://www.ksh.hu/stadat_files/sza/en/sza0016.csv','{}','manual','http','new_bytes',%s) RETURNING id""",
         (source, artifact["sha256"]),
     ).fetchone()[0]
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+    from railway_engine.acquisition.stats.parser import VERSION
+
+    artifact["input_manifest_sha"] = register_capture_inputs(
+        db,
+        store,
+        source_id=source,
+        sha=artifact["sha256"],
+        processor_key="acq.stats_parse@1",
+        processor_version=VERSION,
+        settings={"dataset": "sza0016", "fixture": "A"},
+        code_path=__file__,
+    )
     return store, source, fetch, artifact
 
 
@@ -47,8 +60,20 @@ def test_repeat_parse_no_new_reading(db, tmp_path):
 
     _store, source, fetch, _artifact = setup_capture(db, tmp_path)
     batch = parse_bytes((FIXTURES / "national.csv").read_bytes(), "sza0016")
-    first = publish_batch(db, batch, source_id=source, fetch_id=fetch)
-    again = publish_batch(db, batch, source_id=source, fetch_id=fetch)
+    first = publish_batch(
+        db,
+        batch,
+        source_id=source,
+        fetch_id=fetch,
+        input_manifest_sha=_artifact["input_manifest_sha"],
+    )
+    again = publish_batch(
+        db,
+        batch,
+        source_id=source,
+        fetch_id=fetch,
+        input_manifest_sha=_artifact["input_manifest_sha"],
+    )
     assert first["reading_id"] == again["reading_id"]
     assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 1
     assert db.execute("SELECT count(*) FROM stats.observation").fetchone()[0] == 50
@@ -77,7 +102,7 @@ from railway_engine.acquisition.stats import parse_bytes,publish_batch
 args=json.loads(sys.stdin.readline())
 with psycopg.connect(args['database']) as db:
     batch=parse_bytes(Path(args['fixture']).read_bytes(),'sza0016')
-    publish_batch(db,batch,source_id=args['source'],fetch_id=args['fetch'])
+    publish_batch(db,batch,source_id=args['source'],fetch_id=args['fetch'],input_manifest_sha=args['input_manifest_sha'])
     print('uncommitted',flush=True)
     signal.pause()
 """
@@ -95,6 +120,7 @@ with psycopg.connect(args['database']) as db:
                     "fixture": str((FIXTURES / "national.csv").resolve()),
                     "source": str(source),
                     "fetch": str(fetch),
+                    "input_manifest_sha": _artifact["input_manifest_sha"],
                 }
             )
             + "\n"
@@ -110,7 +136,14 @@ with psycopg.connect(args['database']) as db:
     assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 0
     assert db.execute("SELECT count(*) FROM stats.observation").fetchone()[0] == 0
     assert (
-        publish_batch(db, batch, source_id=source, fetch_id=fetch)["record_count"] == 50
+        publish_batch(
+            db,
+            batch,
+            source_id=source,
+            fetch_id=fetch,
+            input_manifest_sha=_artifact["input_manifest_sha"],
+        )["record_count"]
+        == 50
     )
 
 
@@ -127,6 +160,7 @@ def test_unknown_schema_pauses_source(db, tmp_path):
             source_id=source,
             fetch_id=fetch,
             dataset="sza0016",
+            input_manifest_sha=_artifact["input_manifest_sha"],
             actor_context={
                 "workspace_id": str(
                     db.execute(
@@ -166,7 +200,12 @@ def test_adapter_records_use_published_clocks_and_frozen_schema(db, tmp_path):
         schema, registry=registry, format_checker=FormatChecker()
     )
     records = list(
-        StatisticsAdapter(source).parse(SimpleNamespace(store=store), artifact)
+        StatisticsAdapter(source).parse(
+            SimpleNamespace(
+                store=store, input_manifest_sha=artifact["input_manifest_sha"]
+            ),
+            artifact,
+        )
     )
     assert len(records) == 50
     for record in records:
@@ -193,7 +232,10 @@ def test_real_job_publication_and_retry(database, db, tmp_path, monkeypatch):
     # Job store uses the real external marker by default. Supply the already
     # verified test store at the storage factory boundary, not a service double.
     monkeypatch.setattr(
-        "railway_engine.acquisition.stats.jobs.open_store", lambda connection: store
+        "railway_engine.acquisition.stats.jobs.open_store",
+        lambda connection: __import__(
+            "railway_engine.storage", fromlist=["Storage"]
+        ).Storage(store.root, connection, mount_marker=tmp_path / "README.md"),
     )
     jobs = Jobs(database, backend="thin-ledger")
     workspace = db.execute(
@@ -207,6 +249,7 @@ def test_real_job_publication_and_retry(database, db, tmp_path, monkeypatch):
     payload = continuations_for(spec, source)(
         {
             "source_url": spec["url"],
+            "input_manifest_sha": artifact["input_manifest_sha"],
             "artifact_sha256": artifact["sha256"],
             "captured_at": capture.isoformat(),
             "fetch_id": str(fetch),
@@ -344,6 +387,37 @@ def test_collection_captures_metadata_and_reconciles_real_gateway(
     assert first["ok"] is True
     assert len(first["captures"]) == (10 if async_mode else 8)
     assert len(first["datasets"]) == 4
+    assert len(first["continuations"]) == 4
+    for continuation in first["continuations"]:
+        payload = continuation["payload"]
+        body = db.execute(
+            "SELECT body FROM raw.manifest WHERE sha256=%s",
+            (payload["input_manifest_sha"],),
+        ).fetchone()[0]
+        used = {(i["sha256"], i["role"]) for i in body["inputs"]}
+        assert (payload["artifact_sha"], "data") in used
+        if payload["parser_id"] != "sza0016":
+            structure = next(
+                c["sha256"]
+                for c in first["captures"]
+                if c["item_key"] == payload["parser_id"] + ":structure"
+            )
+            toc = next(
+                c["sha256"]
+                for c in first["captures"]
+                if c["item_key"] == "eurostat:toc"
+            )
+            assert {
+                (structure, "structure"),
+                (structure, "codes"),
+                (toc, "structure"),
+            } <= used
+        assert payload["fetch_id"] == str(
+            db.execute(
+                "SELECT id FROM raw.fetch WHERE id=%s AND artifact_sha=%s",
+                (payload["fetch_id"], payload["artifact_sha"]),
+            ).fetchone()[0]
+        )
     assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 4
     assert all(x["matches"] for x in first["reconciliation"].values())
     counts = db.execute("SELECT count(*) FROM stats.observation").fetchone()[0]
@@ -367,6 +441,7 @@ def test_fetch_outcome_matches_frozen_contract():
         def fetch(self, ref, *, source_id):
             return {
                 "kind": "new_bytes",
+                "fetch_id": str(uuid4()),
                 "artifact_sha": "a" * 64,
                 "byte_count": 1,
                 "http_status": 200,
@@ -383,3 +458,13 @@ def test_fetch_outcome_matches_frozen_contract():
     )["$defs"]["FetchOutcome"]
     Draft202012Validator(schema).validate(outcome)
     assert outcome["fetch_id"] == fetch_id
+
+
+@pytest.fixture
+def database():
+    from infra.containers.test_support import migrated_test_database
+
+    with migrated_test_database(
+        None, "postgresql://postgres@127.0.0.1:55430/postgres"
+    ) as url:
+        yield url

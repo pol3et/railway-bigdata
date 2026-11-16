@@ -1,5 +1,6 @@
 """Exercise native pgweb, not a replacement admin application or mocked HTTP API."""
 import os
+import sys
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,9 +15,8 @@ ORIGIN = 'http://eng-ad.internal'
 
 @pytest.fixture(scope='session')
 def browser_page(database):
-    env = dict(os.environ, RAIL_AD_TEST_DATABASE=conninfo_to_dict(database['url'])['dbname'],
-               RAIL_TEST_POSTGRES_PORT=conninfo_to_dict(database['url']).get('port','55448'))
-    command = ['docker','compose','--env-file',os.devnull,'-p',os.environ.get('COMPOSE_PROJECT_NAME','eng-ad'),
+    env = dict(os.environ, RAIL_AD_TEST_DATABASE=conninfo_to_dict(database['url'])['dbname'])
+    command = ['docker','compose','--env-file',os.devnull,'-p','eng-ad-scope-test',
                '-f',str(ROOT/'db/tests/AD/compose.yaml'),
                '-f',str(ROOT/'infra/admin/compose.yaml')]
     # P owns the pinned image, base service and /queries mount; AD only adds its query flags.
@@ -114,7 +114,7 @@ def test_browser_loads_saved_queries_and_current_results(browser_page, saved_que
 
 
 def test_query_exports_are_current(saved_queries):
-    completed=subprocess.run([str(ROOT/'.venv/bin/python'),str(ROOT/'infra/admin/export_queries.py'),'--check'],
+    completed=subprocess.run([sys.executable,str(ROOT/'infra/admin/export_queries.py'),'--check'],
                              capture_output=True,text=True,check=False)
     assert completed.returncode==0, completed.stdout+completed.stderr
     assert len(list((ROOT/'infra/admin/queries').glob('*.sql')))==len(saved_queries)

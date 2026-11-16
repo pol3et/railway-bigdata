@@ -28,18 +28,19 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "G", "R", "J", "H"},
+        None,
         "postgresql://postgres@127.0.0.1:55455/postgres",
     ) as dsn:
         yield dsn
 
 
 @pytest.fixture
-def raw_root():
+def raw_root(monkeypatch):
     assert (Path.home() / "t9/README.md").is_file()
     parent = Path.home() / "t9/<user>/data/RAILWAY/eng-f/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=parent, prefix="synthetic-") as path:
+        monkeypatch.setenv("RAIL_RAW_ROOT", path)
         yield Path(path)
 
 
