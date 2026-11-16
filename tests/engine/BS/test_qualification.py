@@ -201,7 +201,7 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
     ratefile=tmp_path/'rate.json';ratefile.write_text(json.dumps(rate | {'verified_on':'2026-11-16'}))
     raw=tmp_path/'raw';raw.mkdir();marker=tmp_path/'README.md';marker.write_text('Synthetic storage')
     from railway_engine.models.settings import rate_card_from_config
-    rate=rate_card_from_config(ratefile,profile=profile)
+    rate=rate_card_from_config(None if name=='course' else ratefile,profile=profile)
     with psycopg.connect(database,autocommit=True) as db:
         keys=list(rate)
         db.execute(sql.SQL('INSERT INTO ops.rate_card({}) VALUES({})').format(sql.SQL(',').join(map(sql.Identifier,keys)),
@@ -216,6 +216,7 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
     config=dict(RAIL_API_DATABASE_URL=make_conninfo(database,options='-c role=rail_agent_writer'),RAIL_MODEL_SOURCE_ID=source,
         RAIL_RAW_ROOT=str(raw),RAIL_EXTERNAL_DRIVE_MARKER=str(marker),RAIL_MODEL_BUDGET_SCOPE='bs-'+uuid4().hex,
         RAIL_MODEL_SCOPE_CAP_MICRO_USD='20000',RAIL_MODEL_RUN_CAP_MICRO_USD='10000',RAIL_MODEL_RATE_CARD=str(ratefile))
+    if name=='course': config.pop('RAIL_MODEL_RATE_CARD')
     for key,value in config.items(): monkeypatch.setenv(key,value)
     connect=psycopg.connect
     def scoped_connect(dsn,**kwargs):
@@ -247,6 +248,9 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
     assert not qualification_available(public | {'RAIL_DEMO_WORKSPACE_ID':str(uuid4())},record,identity)
     with psycopg.connect(database) as db:
         assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(ctx['agent_run_id'],)).fetchone()[0]==6
+        if name=='course':
+            entries=db.execute('SELECT amount_micro_usd FROM ops.spend_entry WHERE agent_run_id=%s', (ctx['agent_run_id'],)).fetchall()
+            assert entries and all(row[0] == 0 for row in entries)
 
 
 def test_qualification_record_validates_against_packaged_schema():

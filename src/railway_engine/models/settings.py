@@ -149,6 +149,13 @@ def rate_card_from_config(path=None, *, profile=None):
                 'cache_write_micro_usd_per_million','output_micro_usd_per_million')
         if any(type(rate.get(k)) is not int or rate[k]<0 for k in fields): raise ValueError()
         if not rate.get('version') or not rate.get('source_note'): raise ValueError()
+        # A reviewed free course basis follows the owner-configured model identity.
+        # Paid cards and hosted cards always require an exact model match.
+        if rate.get('model_id') == '*':
+            if ((profile and profile.name != 'course') or rate.get('provider_profile') != 'course'
+                    or not all(rate[k] == 0 for k in fields)):
+                raise ValueError()
+            if profile: rate['model_id'] = profile.model_id
         if profile and (rate.get('provider_profile')!=profile.name or rate.get('model_id')!=profile.model_id): raise ValueError()
         if rate.get('provider_profile')=='course' and all(rate[k]==0 for k in fields):
             if not isinstance(rate.get('no_charge_basis'),str) or not rate['no_charge_basis'].strip(): raise ValueError()

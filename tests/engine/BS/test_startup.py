@@ -95,9 +95,9 @@ def test_hosted_startup_routes_default_card_into_container(tmp_path):
     assert api['environment']['RAIL_MODEL_RATE_CARD']=='/run/railway/rate-card.json'
 
 
-def test_profile_only_startup_switch_refuses_unconfigured_course():
+def test_profile_only_startup_switch_routes_free_course_card():
     env={'RAIL_MODEL_PROFILE':'hosted'}
     bootstrap.model_environment(env,ROOT)
-    with pytest.raises(ModelUnavailable,match='course rate basis not configured') as error:
-        bootstrap.model_environment(env | {'RAIL_MODEL_PROFILE':'course'},ROOT)
-    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
+    course=bootstrap.model_environment(env | {'RAIL_MODEL_PROFILE':'course'},ROOT)
+    assert Path(course['RAIL_MODEL_RATE_CARD'])==ROOT/'config/models/course.rate.json'
+    assert course.get('RAIL_COURSE_ALLOW_HTTP', '0') == '0'

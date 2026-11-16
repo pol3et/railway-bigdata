@@ -55,10 +55,10 @@ Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
 `gpt-6-luna` with low reasoning effort. The course file must supply its endpoint,
 model, key and configured input bound. Public `config/models/rates.json` routes
 the selected profile to its reviewed rate card; hosted uses the existing Luna card.
-The course entry refuses with `RATE_BASIS_NOT_CONFIGURED` (“course rate basis not
-configured”) until the lead supplies a reviewed basis. Zero rates require an explicit
-no-charge basis. Once configured, change only `RAIL_MODEL_PROFILE` and run startup
-for qualification. `RAIL_MODEL_RATE_CARD` is an optional explicit override and must
+The course entry uses the lead-reviewed zero-charge basis, bound to the configured
+course model. Calls remain recorded; count and time limits still apply. Plain HTTP
+requires explicit course opt-in and is off by default. Change `RAIL_MODEL_PROFILE`
+and run startup for qualification. `RAIL_MODEL_RATE_CARD` is an optional explicit override and must
 match the selected profile and model. Startup qualifies inside the API container.
 There is no automatic fallback or retry after an unresolved provider attempt.
 
