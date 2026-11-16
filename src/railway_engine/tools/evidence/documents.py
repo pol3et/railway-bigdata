@@ -1,4 +1,4 @@
-"""Bounded document projections for TF results; shared dispatch stays gated."""
+"""Bounded, addressable document projections over frozen TF results."""
 from copy import deepcopy
 import json
 from jsonschema import ValidationError
@@ -42,7 +42,7 @@ def search_envelope(handle, asof, data, *, embedding_available=False):
     if not embedding_available:
         limits.append('Query embeddings unavailable; keyword-only retrieval.')
     if not data['hits']:
-        limits.append('No matching stored passages. The operator can load registered captures with documents.load; interactive Fetch is not available.')
+        limits.append('No matching readable passages in the stored documents. An operator can load registered captures with documents.load.')
     return _envelope('docs_search', 'passage_set', handle, asof, len(data['hits']), data, limits)
 
 

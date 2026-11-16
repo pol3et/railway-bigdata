@@ -2,6 +2,7 @@
 import React from 'react';
 import type { Inspection } from './types';
 import { SourceWindow } from '../evidence/SourceWindow';
+import { PassageView } from '../evidence/PassageView';
 export function safeLink(value:string):string|undefined {
   try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;}catch{return undefined;}
 }
@@ -11,6 +12,7 @@ export function Inspector({data,onClose}:{data:Inspection;onClose:()=>void}){
     <button onClick={onClose} aria-label="Close evidence inspector">Close</button><h2>Source observations</h2>
     {calculation && <section><h3>Recorded calculation</h3><p>{calculation.arguments?.to_period} minus {calculation.arguments?.from_period} ({calculation.formula})</p><p>Both endpoint observations support this change.</p></section>}
     {!!data.unavailableSources && <p role="status">Some source details are unavailable. Other sources remain usable.</p>}
+    {data.documents?.map(entry=><PassageView key={JSON.stringify(entry.target)} entry={entry}/>)}
     {data.captures.map((capture,i)=>{const o=capture.observation;return <section key={i} style={{borderTop:'1px solid #ddd',paddingTop:16,marginTop:16,overflowWrap:'anywhere'}}>
       <h3>{capture.publisher} · {capture.title}</h3><p>Retained capture · local import</p>
       {capture.artifact_available === false && <p role="status">Original capture unavailable; preserved observation metadata is shown.</p>}

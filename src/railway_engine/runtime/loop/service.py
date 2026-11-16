@@ -155,9 +155,16 @@ class Loop:
                     latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget='settled'),'r:'+run_id)
                 return
             from railway_engine.runtime.routing.widget_edit import classify
-            if user_message['selection'] or user_message['answer_to'] or classify(user_message['message']['text'],False):
+            from railway_engine.runtime.routing.document_checks import is_document_choice
+            if user_message['selection'] or (user_message['answer_to'] and not is_document_choice(question)) or classify(user_message['message']['text'],False):
                 from .edit import run as run_edit
                 async for update in run_edit(self.ports,user_message,context,cancel,deadline):
+                    yield update
+                return
+            from railway_engine.runtime.routing.document_checks import is_document_question
+            if is_document_question(question):
+                from .document import run as run_document
+                async for update in run_document(self.ports,user_message,context,cancel,deadline):
                     yield update
                 return
             from railway_engine.runtime.routing.project_checks import is_project_question

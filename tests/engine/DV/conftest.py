@@ -52,12 +52,8 @@ def image_fixture(tmp_path,resolved):
 
 @pytest.fixture(scope='session')
 def database_url():
-    import psycopg
     from infra.containers.test_support import migrated_test_database
-    migration=ROOT/'db/migrations/0028a_document_inspection.sql'
-    assert migration.is_file(), 'Saved document authorization migration is missing'
     with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
-        with psycopg.connect(url,autocommit=True) as db, db.transaction(): db.execute(migration.read_text())
         yield url
 
 
@@ -97,17 +93,19 @@ def document_db(database_url,tmp_path,request):
         evidence=str(db.execute("INSERT INTO raw.evidence(artifact_sha,selector_type,selector,selector_digest,retention,display,strength) VALUES(%s,'pdf_region',%s,%s,'original_bytes','full','text_layer_verified') RETURNING id",(original,Jsonb(selector),sha256(json.dumps(selector).encode()).hexdigest())).fetchone()[0])
         passage=str(db.execute("INSERT INTO doc.passage(reading_id,document_id,ordinal,kind,text,page_no,bbox,bbox_norm,language,strength,retention,display,evidence_id) VALUES(%s,%s,0,'paragraph',%s,3,ARRAY[60,80,300,160],ARRAY[.1,.1,.5,.2],'de','text_layer_verified','original_bytes','full',%s) RETURNING id",(reading,document,text,evidence)).fetchone()[0])
         manifest=dict(version=2,representations=dict(documents=[str(document)],passages=[passage],evidence=[evidence],pages=[dict(reading_id=str(reading),page_no=3)]),readings=[str(reading)])
+        if getattr(request,'param',None)=='unsorted':manifest['catalogue']={'metrics':['synthetic-z','synthetic-a']}
+        canonical=db.execute('SELECT serve._canonical_manifest(%s)',(Jsonb(manifest),)).fetchone()[0]
         digest=db.execute('SELECT serve._digest(%s)',(Jsonb(manifest),)).fetchone()[0]
-        db.execute('INSERT INTO serve.evidence_manifest VALUES(%s,%s,%s,%s,%s,%s)',(context['workspace_id'],context['conversation_id'],context['task_id'],context['agent_run_id'],digest,Jsonb(manifest)))
+        db.execute('INSERT INTO serve.evidence_manifest VALUES(%s,%s,%s,%s,%s,%s)',(context['workspace_id'],context['conversation_id'],context['task_id'],context['agent_run_id'],digest,Jsonb(canonical)))
         locator=dict(page=3,page_size_pt=dict(width=600,height=800),boxes_pt=[[60,80,300,160]],boxes_norm=[[.1,.1,.5,.2]],char_offsets=dict(start=0,end=len(text)),selector=selector)
         window=dict(passage_id=passage,document_id=str(document),page=3,text=text,untrusted=True,instruction_like_text=False,start=0,end=len(text),next_offset=None,extraction='parsed',strength='text_layer_verified',evidence_id=evidence,retention='original_bytes',display='full',heading_path=[],language='de',locator=locator)
         manifest_handle='h_'+uuid4().hex;handle='h_'+uuid4().hex
-        for h,kind,output,extra in [(manifest_handle,'search_hits',[],dict(manifest=manifest)),(handle,'passage_window',[window],dict(manifest_handle=manifest_handle))]:
+        for h,kind,output,extra in [(manifest_handle,'stats_query',[],dict(manifest=manifest)),(handle,'passage_window',[window],dict(manifest_handle=manifest_handle))]:
             extra.update(task_id=context['task_id'],evidence_manifest_sha=digest)
             if kind=='passage_window' and getattr(request,'param',None) in ('task_id','evidence_manifest_sha'):
                 extra.pop(request.param)
             db.execute("""INSERT INTO serve.derived_result(workspace_id,conversation_id,agent_run_id,handle,kind,normalised_args,source_asof,source_time_basis,system_asof,engine,engine_version,status,output,render_tables,row_count,input_manifest_digest,output_digest,evidence_manifest_sha)
-            VALUES(%s,%s,%s,%s,%s,'{}',now(),'captured',now(),'postgres','DV-synthetic','success',%s,%s,%s,%s,%s,%s)""",(context['workspace_id'],context['conversation_id'],context['agent_run_id'],h,kind,Jsonb(output),Jsonb(extra),len(output),'0'*64,'1'*64,digest))
+            VALUES(%s,%s,%s,%s,%s,%s,now(),'captured',now(),'postgres','DV-synthetic','success',%s,%s,%s,%s,%s,%s)""",(context['workspace_id'],context['conversation_id'],context['agent_run_id'],h,kind,Jsonb({'private_manifest_version':2} if kind=='stats_query' else {}),Jsonb(output),Jsonb(extra),len(output),'0'*64,'1'*64,digest))
         target=dict(run_id=context['agent_run_id'],evidence_id=evidence,passage_id=passage,read_handle=handle,start=0,end=len(text))
         claim=dict(id='c1',text=text,relation='quoted',quote_refs=[dict(ref='q1',passage_id=passage,start=0,end=len(text))],evidence_ids=[evidence],value_refs=[],corroborated_by=[],independence=None)
         event=dict(seq=1,part_id='a:'+context['agent_run_id'],type='data-answer',data=dict(claims=[claim]))

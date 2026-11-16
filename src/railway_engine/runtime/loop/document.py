@@ -1,4 +1,4 @@
-"""Unmounted passage turn. Shared activation waits for evpub and the integrator."""
+"""Frozen document answering with server-resolved quotations and passage tables."""
 import asyncio
 from copy import deepcopy
 import json
@@ -91,7 +91,9 @@ async def run(ports, user_message, context, cancel, deadline):
                 if not widgets or not reads: raise ValueError('Read and passage table required')
                 async def resolve(pid,lo,hi,*,read_handles):
                     return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
-                checked=await validate_document_answer(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id)
+                policy=getattr(ports,'evaluation_policy',None)
+                checked=(deepcopy(args) if policy is not None and not policy.claim_checks else
+                    await validate_document_answer(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id))
                 check()
                 yield event('data-answer',checked,'a:'+rid)
                 status,reason=checked['status'],'answered'; break
@@ -138,7 +140,7 @@ async def run(ports, user_message, context, cancel, deadline):
     except DocumentChoice as exc:
         status,reason='needs_input','awaiting_choice'
         if len(exc.candidates)<=4:
-            question=dict(text='Which stored report should supply the quotation?',options=[dict(id=x,label='Report '+x,consequence='Quote only this report') for x in exc.candidates])
+            question=dict(text='Which stored report should supply the quotation?',options=[dict(id='document:'+x,label='Report '+x,consequence='Quote only this report') for x in exc.candidates])
         else:
             question=None; status,reason='refused','AMBIGUOUS_REPORT'
         yield event('data-answer',local_answer(status,widgets,'Select a report ID in the next question; no report was selected automatically.',question=question),'a:'+rid)
@@ -147,7 +149,7 @@ async def run(ports, user_message, context, cancel, deadline):
         status=('cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
                 else 'failed' if reason in ('MODEL_UNAVAILABLE','USAGE_UNKNOWN') else 'refused')
         if status in ('partial','refused'):
-            yield event('data-answer',local_answer(status,widgets,'Checked work is retained. No additional quotation passed the checks. For missing text, the operator can load registered captures with documents.load; interactive Fetch is unavailable.'),'a:'+rid)
+            yield event('data-answer',local_answer(status,widgets,'Checked work is retained. No additional quotation passed the checks. This question can use readable documents already stored in the workspace.'),'a:'+rid)
     yield event('data-run',dict(status=status,finish_reason=reason,widget_ids=list(dict.fromkeys(r['widget_id'] for r in widgets)),
         latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=first_widget,spend_micros=cost if known else None,
         budget='settled' if known else 'reserved'),'r:'+rid)

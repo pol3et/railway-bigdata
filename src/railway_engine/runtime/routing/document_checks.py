@@ -9,7 +9,12 @@ from railway_engine.tools.evidence.quotes import _available
 
 def is_document_question(text):
     """Invoke on current user text only, never on tool results or source titles."""
-    return isinstance(text, str) and bool(re.search(r'\b(audit report|document|passage|quote|quotation)\b', text, re.I))
+    return isinstance(text, str) and bool(re.search(r'\b(audit|document|passage|quote|quotation|report says)\b', text, re.I))
+
+
+def is_document_choice(text):
+    """A user-selected report starts a fresh, explicitly scoped document task."""
+    return isinstance(text,str) and bool(re.fullmatch(r'document:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',text))
 
 
 class DocumentChoice(ValueError):

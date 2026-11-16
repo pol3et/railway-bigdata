@@ -1,4 +1,4 @@
-"""Unmounted page route; only canonical saved target fields reach the resolver."""
+"""Saved document page and lineage routes with scoped canonical targets."""
 import asyncio
 import re
 from fastapi import Request
@@ -10,6 +10,19 @@ HEADERS={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
 
 
 def register_document_routes(app,viewer):
+    @app.get('/api/lineage/{cell_key}')
+    async def lineage(cell_key:str,request:Request):
+        try:
+            pairs=list(request.query_params.multi_items());q=dict(pairs)
+            if len(pairs)!=len(q) or set(q)!={'run_id','evidence_id','passage_id','read_handle','start','end'}:raise SourceError('INVALID_REQUEST',400)
+            if any(not re.fullmatch('0|[1-9][0-9]{0,9}',q[k]) for k in ('start','end')):raise SourceError('INVALID_REQUEST',400)
+            t=q|dict(start=int(q['start']),end=int(q['end']));validate_target(t)
+            if cell_key!=f"{t['passage_id']}:{t['start']}:{t['end']}":raise SourceError('INVALID_REQUEST',400)
+            resolved=await viewer.resolve(t,asyncio.get_running_loop().time()+5)
+            return JSONResponse(dict(target=t,manifest_handle=resolved['manifest_handle'],window=resolved['window'],
+                original_sha=resolved['resolution']['artifact_sha'],page_images=[a['sha256'] for a in resolved['artifacts'] if a['media_type']=='image/png']),headers=HEADERS)
+        except SourceError as exc:return JSONResponse(dict(code=exc.code),status_code=exc.status,headers=HEADERS)
+
     @app.get('/api/artifacts/{sha}/pages/{page}')
     async def image(sha:str,page:str,request:Request):
         cancel=asyncio.Event();watcher=None

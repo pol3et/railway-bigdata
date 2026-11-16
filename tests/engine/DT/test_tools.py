@@ -90,3 +90,16 @@ def test_failed_embedding_stays_a_sanitized_fallback():
         for _ in range(2):
             with pytest.raises(EmbeddingUnavailable,match='keyword fallback'): encoder.encode(['cost'])
         assert encoder.unavailable and not encoder.process.is_alive()
+
+
+def test_query_pool_reuses_process_with_separate_caller_bounds():
+    from railway_engine.tools.evidence.embedding_worker import QueryPool
+    pool=QueryPool('.',factory=FixedEncoder)
+    try:
+        a=pool.query('Kosten',deadline=time.monotonic()+10,cancel=threading.Event())
+        pid=pool.encoder.process.pid
+        b=pool.query('cost',deadline=time.monotonic()+10,cancel=threading.Event())
+        assert a==b and pool.encoder.process.pid==pid
+        stopped=threading.Event();stopped.set()
+        assert pool.query('never',deadline=time.monotonic()+10,cancel=stopped) is None
+    finally:pool.close()

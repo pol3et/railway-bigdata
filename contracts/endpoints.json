@@ -28,8 +28,12 @@
     },
     {
       "method": "GET",
-      "path": "/api/artifacts/{sha}/pages/{n}?size=thumb|view",
-      "owner": "EV"
+      "path": "/api/artifacts/{sha}/pages/{n}?size=view",
+      "owner": "DV",
+      "required_query": ["size", "evidence", "run_id", "passage_id", "read_handle", "start", "end"],
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
     },
     {
       "method": "GET",
@@ -61,7 +65,11 @@
     {
       "method": "GET",
       "path": "/api/lineage/{cell_key}",
-      "owner": "EV"
+      "owner": "DV",
+      "required_query": ["evidence_id", "run_id", "passage_id", "read_handle", "start", "end"],
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
     },
     {
       "method": "POST",
@@ -71,7 +79,11 @@
     {
       "method": "GET",
       "path": "/api/fetch/{request_id}",
-      "owner": "ST"
+      "owner": "ST",
+      "required_query": ["conversation_id"],
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
     },
     {
       "method": "GET",

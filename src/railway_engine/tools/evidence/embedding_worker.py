@@ -85,3 +85,35 @@ class BoundedEmbedder:
 
     def __enter__(self): return self
     def __exit__(self, *exc): self.close()
+
+
+class QueryPool:
+    """One reusable offline process; a caller never changes another's budget."""
+    def __init__(self,root,*,factory=LocalEmbedder):
+        self.root,self.factory=root,factory
+        self.encoder=None;self.lock=threading.Lock()
+
+    def query(self,text,*,deadline,cancel):
+        while not cancel.is_set() and time.monotonic()<deadline:
+            if self.lock.acquire(timeout=min(.025,max(0,deadline-time.monotonic()))):break
+        else:return None
+        try:
+            if self.encoder is None or self.encoder.unavailable:
+                if self.encoder:self.encoder.close()
+                self.encoder=BoundedEmbedder(self.root,deadline=deadline,cancel=cancel,factory=self.factory)
+            self.encoder.deadline,self.encoder.cancel=deadline,cancel
+            try:return self.encoder.encode([text])[0]
+            except EmbeddingUnavailable:return None
+        finally:self.lock.release()
+
+    def close(self):
+        with self.lock:
+            if self.encoder:self.encoder.close()
+
+
+class EncodedQuery:
+    model,revision,dimension=MODEL,REVISION,DIMENSION
+    def __init__(self,text,vector):self.text,self.vector=text,vector
+    def encode(self,texts):
+        if list(texts)!=[self.text]:raise ValueError('Encoded query differs')
+        return [self.vector]

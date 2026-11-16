@@ -1,5 +1,29 @@
 -- DV: saved, cited document targets only. The integrator appends this migration.
+SET LOCAL ROLE view_owner;
+-- The manifest authorizes identity; no unscoped corpus metadata is exposed.
+CREATE FUNCTION agent_v.document_attribution(c jsonb,sha text,pid uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE passages jsonb; result jsonb;
+BEGIN
+ passages:=agent_v.manifest_rows(c,sha,'passages',ARRAY[pid]);
+ IF jsonb_array_length(passages)<>1 THEN RAISE EXCEPTION 'passage unavailable' USING ERRCODE='42501'; END IF;
+ SELECT jsonb_build_object('source_id',s.id,'title',coalesce(d.title,''),
+   'publisher',coalesce(d.issuer_label,s.publisher_label),'publication_date',lower(d.issued_period),
+   'edition_ref',e.id,'known_from',to_char(e.captured_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+   'publisher_url',f.requested_uri) INTO result
+ FROM doc.passage p JOIN doc.document d ON d.id=p.document_id JOIN core.edition e ON e.id=d.edition_id
+ JOIN raw.fetch f ON f.id=e.first_fetch_id JOIN raw.source s ON s.id=f.source_id WHERE p.id=pid;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION agent_v.document_attribution(jsonb,text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION agent_v.document_attribution(jsonb,text,uuid) TO rail_document_reader;
+RESET ROLE;
 SET LOCAL ROLE data_owner;
+CREATE FUNCTION conv.stream_fetch_scope(c jsonb,conversation uuid) RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN PERFORM conv._stream_scope(c,conversation); RETURN true; END $$;
+REVOKE ALL ON FUNCTION conv.stream_fetch_scope(jsonb,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION conv.stream_fetch_scope(jsonb,uuid) TO app_rw;
 CREATE FUNCTION conv.stream_document_target(c jsonb,target jsonb) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE rc conv.run_control; dr serve.derived_result; mf serve.derived_result;
@@ -28,8 +52,9 @@ BEGIN
    AND agent_run_id=rid AND task_id=(rc.context->>'task_id')::uuid AND sha=dr.evidence_manifest_sha;
  SELECT * INTO mf FROM serve.derived_result WHERE handle=dr.render_tables->>'manifest_handle'
    AND workspace_id=rc.workspace_id AND conversation_id=rc.conversation_id AND agent_run_id=rid
-   AND evidence_manifest_sha=m.sha AND render_tables->'manifest'=m.body
-   AND kind='search_hits' AND status='success' AND revoked_at IS NULL;
+   AND evidence_manifest_sha=m.sha AND serve._canonical_manifest(render_tables->'manifest')=m.body
+   AND kind='stats_query' AND normalised_args->>'private_manifest_version'='2'
+   AND status='success' AND revoked_at IS NULL;
  IF dr.id IS NULL OR m.sha IS NULL OR mf.id IS NULL OR dr.render_tables->>'task_id' IS DISTINCT FROM m.task_id::text
    OR dr.render_tables->>'evidence_manifest_sha' IS DISTINCT FROM m.sha OR jsonb_typeof(dr.output) IS DISTINCT FROM 'array'
    OR jsonb_array_length(dr.output)<>1 THEN
@@ -120,6 +145,46 @@ BEGIN
    jsonb_build_object('purpose','cited_document','target',target),jsonb_build_object('state','present')) RETURNING id INTO action_id;
  RETURN action_id;
 END $$;
+CREATE FUNCTION conv.stream_document_reads(c jsonb,rid uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE rc conv.run_control; result jsonb; n integer;
+BEGIN
+ SELECT * INTO rc FROM conv.run_control WHERE run_id=rid;
+ PERFORM conv._stream_scope(c,rc.conversation_id);
+ SELECT count(*),coalesce(jsonb_object_agg(dr.handle,dr.output->0),'{}') INTO n,result
+ FROM serve.derived_result dr WHERE dr.agent_run_id=rid AND dr.workspace_id=rc.workspace_id
+ AND dr.conversation_id=rc.conversation_id AND dr.kind='passage_window' AND dr.status='success'
+ AND dr.revoked_at IS NULL AND dr.row_count=1 AND dr.render_tables->>'task_id'=rc.context->>'task_id';
+ IF n>256 THEN RAISE EXCEPTION 'read bound exceeded' USING ERRCODE='22023'; END IF;
+ RETURN result;
+END $$;
+
+CREATE FUNCTION conv.stream_document_inspect(c jsonb,rid uuid,eid uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE reads jsonb; item record; span record; t jsonb; r jsonb; found jsonb:='[]';
+BEGIN
+ reads:=conv.stream_document_reads(c,rid);
+ FOR item IN SELECT key,value FROM jsonb_each(reads) WHERE value->>'evidence_id'=eid::text LOOP
+  FOR span IN
+   SELECT DISTINCT (q->>'start')::integer lo,(q->>'end')::integer hi
+   FROM conv.stream_event se,LATERAL jsonb_array_elements(coalesce(se.event->'data'->'claims','[]')) claim,
+     LATERAL jsonb_array_elements(coalesce(claim->'quote_refs','[]')) q
+   WHERE se.run_id=rid AND q->>'passage_id'=item.value->>'passage_id'
+   UNION SELECT (item.value->>'start')::integer,(item.value->>'end')::integer
+  LOOP
+   t:=jsonb_build_object('run_id',rid,'evidence_id',eid,'passage_id',item.value->>'passage_id','read_handle',item.key,'start',span.lo,'end',span.hi);
+   BEGIN
+    r:=conv.stream_document_target(c,t);
+    found:=found||jsonb_build_array(jsonb_build_object('target',t,'resolution',r->'resolution'));
+   EXCEPTION WHEN insufficient_privilege THEN CONTINUE;
+   END;
+  END LOOP;
+ END LOOP;
+ IF found='[]'::jsonb THEN RAISE EXCEPTION 'evidence unavailable' USING ERRCODE='42501'; END IF;
+ RETURN jsonb_build_object('evidence_id',eid,'captures','[]'::jsonb,'documents',found);
+END $$;
+REVOKE ALL ON FUNCTION conv.stream_document_reads(jsonb,uuid),conv.stream_document_inspect(jsonb,uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION conv.stream_document_reads(jsonb,uuid),conv.stream_document_inspect(jsonb,uuid,uuid) TO app_rw;
 REVOKE ALL ON FUNCTION conv.stream_document_target(jsonb,jsonb),conv.stream_document_access(jsonb,jsonb,text) FROM PUBLIC;
 GRANT USAGE ON SCHEMA raw TO app_rw;
 GRANT EXECUTE ON FUNCTION conv.stream_document_target(jsonb,jsonb),conv.stream_document_access(jsonb,jsonb,text),raw.storage_lock(text) TO app_rw;

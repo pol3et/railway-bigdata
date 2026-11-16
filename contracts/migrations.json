@@ -310,6 +310,10 @@
     {
       "file": "0044a_freight_reference.sql",
       "owner": "K"
+    },
+    {
+      "file": "0028a_document_inspection.sql",
+      "owner": "DV"
     }
   ],
   "business_table_count": 88,

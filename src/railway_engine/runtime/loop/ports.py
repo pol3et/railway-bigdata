@@ -126,6 +126,12 @@ class Ports:
                 self.check()
         await asyncio.to_thread(request)
 
+    async def quote(self,ctx,passage_id,start,end,*,read_handles):
+        from railway_engine.tools.evidence.quotes import resolve_quote
+        self.check()
+        return await asyncio.to_thread(resolve_quote,self.evidence,ctx,self.manifest_handle,
+            passage_id,start,end,read_handles=read_handles)
+
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]

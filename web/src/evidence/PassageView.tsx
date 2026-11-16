@@ -1,11 +1,10 @@
 'use client';
 import React, {useEffect,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import type {InternalPortsEvidenceResolution as EvidenceResolution} from '../generated/contracts';
+import type {InternalPortsEvidenceResolution as EvidenceResolution,SourceViewerDocumentTarget,SourceViewerDocumentInspection} from '../generated/contracts';
 
-// Reserved stage-one adapter. C generates this exact target in the shared-hook step.
-export type DocumentTarget={run_id:string;evidence_id:string;passage_id:string;read_handle:string;start:number;end:number};
-export type DocumentInspection={target:DocumentTarget;resolution:EvidenceResolution};
+export type DocumentTarget=SourceViewerDocumentTarget;
+export type DocumentInspection=SourceViewerDocumentInspection;
 type Loader=(url:string,signal:AbortSignal)=>Promise<string>;
 function safeLink(value:string):string|undefined {
  try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:undefined;}catch{return undefined;}

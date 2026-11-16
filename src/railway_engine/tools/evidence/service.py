@@ -61,10 +61,13 @@ def record_detail(row, evidence):
 
 
 class EvidenceTools:
-    def __init__(self, connection, *, manifest_handle=None, expires_at=None):
+    def __init__(self, connection, *, manifest_handle=None, expires_at=None, embedder=None, query_pool=None):
         self.connection = connection
         self.store = ServingStore(connection)
         self.manifest_handle, self.expires_at = manifest_handle, expires_at
+        self.embedder = embedder
+        from threading import Event
+        self.query_pool,self.cancel=query_pool,Event()
 
     def tools(self):
         return [dict(name=name, description="Read frozen evidence; unsupported branches refuse explicitly.",
@@ -77,7 +80,11 @@ class EvidenceTools:
         return result
 
     def facts(self, context, handle):
-        rows = self.result(context, handle)["data"]
+        stored = self.result(context, handle)
+        if stored['kind'] == 'passage_window' or stored['data'] and 'passage_id' in stored['data'][0]:
+            from .documents import facts
+            return facts(stored)
+        rows = stored['data']
         result = dict(handle=handle, rows=[dict(row_id=r.get("row_id",r.get("passage_id")),
             keys={k: v for k, v in r.get("values", {}).items() if k != "value"}, role="value") for r in rows])
         if len(json.dumps(result).encode()) > 1_000_000:
@@ -86,10 +93,23 @@ class EvidenceTools:
 
     def call(self, name, arguments, context):
         try:
-            if name not in TOOLS or name == "docs_search":
+            if name not in TOOLS:
                 raise CalculationError("UNSUPPORTED_FEATURE", "This version serves published statistics only.")
+            if name in ('docs_search', 'docs_read'):
+                from .documents import validate_arguments
+                validate_arguments(name, arguments)
             validator(f"tools/{name}.model.schema.json").validate(arguments)
             validator("schema/request-context.schema.json").validate(context)
+            if name=='docs_search' and self.query_pool is not None:
+                from datetime import UTC,datetime
+                import time
+                from .embedding_worker import EncodedQuery
+                with self.connection.transaction():
+                    guard(self.connection,context,self.expires_at)
+                    load(self.connection,context,self.manifest_handle)
+                remaining=(datetime.fromisoformat(self.expires_at.replace('Z','+00:00'))-datetime.now(UTC)).total_seconds()
+                vector=self.query_pool.query(arguments['query'],deadline=time.monotonic()+max(0,min(5,remaining-6)),cancel=self.cancel)
+                self.embedder=EncodedQuery(arguments['query'],vector) if vector is not None else None
             with self.connection.transaction():
                 guard(self.connection, context, self.expires_at)
                 manifest = load(self.connection, context, self.manifest_handle)
@@ -112,7 +132,7 @@ class EvidenceTools:
         sha = manifest["evidence_manifest_sha"]
         extra = (extra or {}) | {"manifest_handle": self.manifest_handle,
                                 "evidence_manifest_sha": sha, "task_id": ctx["task_id"]}
-        stored_kind = {"catalog_search": "search_hits", "analyze": "analysis", "record_get": "record_detail"}.get(name, name)
+        stored_kind = {"catalog_search": "search_hits", "docs_search": "search_hits", "analyze": "analysis", "record_get": "record_detail"}.get(name, name)
         payload = dict(kind=stored_kind, normalised_args=args, source_time_basis="captured", engine_version="evidence/1",
             status="success", output=rows, row_count=len(rows), columns=list(columns), render_tables=extra,
             coverage=data.get("coverage", {}), warnings=[], catalog_refs=[], evidence_manifest_sha=sha)
@@ -212,11 +232,39 @@ class EvidenceTools:
             lineage=project_lineage({"row_lineage": result["row_lineage"]}))
 
     def _docs_read(self, args, ctx, manifest):
-        if not manifest['representations'].get('project_roots'):
-            raise CalculationError('UNSUPPORTED_FEATURE', 'This reader requires an accepted project path.')
         from .quotes import read_frozen_passage
-        read=read_frozen_passage(self.connection,ctx,self.manifest_handle,args['passage_id'],args['offset'],args['max_chars'])
-        return dict(schema_version=1,ok=True,kind='docs_read',handle=read['handle'],handle_kind='passage',as_of_resolved=ctx['source_asof'],row_count=1,matched_count=1,complete=True,next_cursor=None,preview_count=1,preview_truncated=False,limitations=[],data=read['window'])
+        from .documents import read_envelope
+        from railway_engine.documents.search.projection import SearchError
+        try:
+            read=read_frozen_passage(self.connection,ctx,self.manifest_handle,args['passage_id'],args['offset'],args['max_chars'])
+        except SearchError:
+            raise CalculationError('ITEM_NOT_FOUND','The frozen passage is unavailable.') from None
+        return read_envelope(read,ctx['source_asof'])
+
+    def _docs_search(self, args, ctx, manifest):
+        from railway_engine.documents.search.service import SearchService
+        from .documents import search_envelope
+        data = SearchService.for_task(self.connection,ctx,manifest['evidence_manifest_sha'],
+                                      embedder=self.embedder).search_passages(**args)
+        for hit in data['hits']:
+            attribution=self.connection.execute('SELECT agent_v.document_attribution(%s,%s,%s)',
+                (Jsonb(ctx),manifest['evidence_manifest_sha'],hit['passage_id'])).fetchone()[0]
+            hit['issuer']=attribution['publisher']
+            hit['issued_date']=attribution['publication_date']
+        saved = self._save('docs_search',args,ctx,data['hits'],data)
+        return search_envelope(saved['handle'],ctx['source_asof'],data,
+            embedding_available=self.embedder is not None and not getattr(self.embedder,'unavailable',False))
+
+    def metadata(self, ctx, result):
+        if result['kind'] != 'docs_read': return {}
+        w=result['data']; manifest=load(self.connection,ctx,self.manifest_handle)
+        attribution=self.connection.execute('SELECT agent_v.document_attribution(%s,%s,%s)',
+            (Jsonb(ctx),manifest['evidence_manifest_sha'],w['passage_id'])).fetchone()[0]
+        source=dict(**{k:attribution[k] for k in ('source_id','title','publisher','edition_ref','known_from','publisher_url')},
+            evidence_id=w['evidence_id'],kind='passage',locator=w['locator'],retention=w['retention'],
+            display=w['display'],strength=w['strength'],flags=[],role='context')
+        validator('schema/stream.schema.json#/$defs/Source').validate(source)
+        return {'railway/sources':[source], 'railway/attribution':attribution}
 
     def _record_get(self, args, ctx, manifest):
         if args['record_id'] in manifest['representations'].get('project_roots',[]):

@@ -2,6 +2,29 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/schema/source-viewer.schema.json",
   "$defs": {
+    "DocumentTarget": {
+      "type": "object",
+      "properties": {
+        "run_id": {"type":"string","format":"uuid"},
+        "evidence_id": {"type":"string","format":"uuid"},
+        "passage_id": {"type":"string","format":"uuid"},
+        "read_handle": {"type":"string","pattern":"^h_[0-9a-f]{32}$"},
+        "start": {"type":"integer","minimum":0,"maximum":2147483647},
+        "end": {"type":"integer","minimum":1,"maximum":2147483647}
+      },
+      "required":["run_id","evidence_id","passage_id","read_handle","start","end"],
+      "additionalProperties":false,
+      "description":"Saved cited window; half-open Unicode code points, end > start and at most 1500. Server authenticates run, fence, checked citation and retained original."
+    },
+    "DocumentInspection": {
+      "type":"object",
+      "properties": {
+        "target":{"$ref":"https://railway.invalid/contracts/schema/source-viewer.schema.json#/$defs/DocumentTarget"},
+        "resolution":{"$ref":"https://railway.invalid/contracts/schema/internal-ports.schema.json#/$defs/EvidenceResolution"}
+      },
+      "required":["target","resolution"],
+      "additionalProperties":false
+    },
     "SourceTarget": {
       "type": "object",
       "properties": {

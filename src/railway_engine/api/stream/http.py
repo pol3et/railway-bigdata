@@ -173,6 +173,11 @@ def create_app(store, runtime=None, origin=None):
         UUID(evidence); UUID(run_id); return await asyncio.to_thread(store.inspect,run_id,evidence)
     from railway_engine.api.evidence.routes import register_source_routes
     register_source_routes(app,store)
+    from railway_engine.api.evidence.documents import DocumentViewer
+    from railway_engine.api.evidence.documents_http import register_document_routes
+    register_document_routes(app,DocumentViewer(store))
+    from railway_engine.api.evidence.fetch_http import register_fetch_routes
+    register_fetch_routes(app,store,origin)
     from railway_engine.api.evidence.reports import ReportService
     from railway_engine.api.evidence.reports_http import create_router
     app.include_router(create_router(ReportService(store),origin))

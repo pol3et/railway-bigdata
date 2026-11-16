@@ -1,8 +1,9 @@
-# Stage-one component checks only. Shared hooks and the live browser wait for evpub.
+# Registered document checks. Reuse installed document dependencies.
 # Reuse installed, pinned dependency layers; never start the shared database here.
 services:
   tests:
-    image: b-scoped-snapshot-runner:local
+    network_mode: bridge
+    image: b-page-qual-runner:local
     pull_policy: never
     working_dir: /workspace
     environment:
@@ -10,16 +11,23 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTEST_ADDOPTS: -p no:cacheprovider
       RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
-      RAIL_TEST_POSTGRES_PORT: "55430"
       RAIL_TEST_LANE: b-docs
+      RAIL_MOUNT_MARKER: /drive-marker
+      RAIL_EXTERNAL_DRIVE_MARKER: /drive-marker
+      RAIL_RAW_ROOT: /data/tests
     volumes:
       - ../../..:/workspace:ro
       - ${RAIL_DOCS_EVIDENCE:?set absolute attempt path}:/evidence
       - ${RAIL_DOCS_DATA:?set T9 lane path}:/data
+      - <data-drive>/README.md:/drive-marker:ro
+      - <data-drive>/README.md:/root/t9/README.md:ro
+      # EP's historical fixture path is isolated onto this lane's own T9 data.
+      - ${RAIL_DOCS_DATA}/tests/evpub:/root/<data-drive>/data/RAILWAY/b-evpub
     tmpfs:
       - /workspace/.venv
     command: ["./scripts/check", "DV"]
   webtests:
+    network_mode: bridge
     image: railway-engine-web:local
     pull_policy: never
     working_dir: /app

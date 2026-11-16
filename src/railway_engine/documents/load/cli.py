@@ -1,8 +1,11 @@
 """Retained document inventory; no implicit model/download or legacy publication."""
 import argparse
 import json
+import os
+import threading
+import time
 
-from .service import PublicationUnavailable, inventory, read_config
+from .service import PublicationUnavailable, inventory, read_config, load
 
 
 def main(argv=None):
@@ -13,7 +16,12 @@ def main(argv=None):
     try:
         config = read_config(args.config)
         if args.command == 'load':
-            raise PublicationUnavailable('Blocked: waiting for evpub merge; inventory remains available')
+            import psycopg
+            from railway_engine.storage import Storage
+            with psycopg.connect(os.environ['RAIL_DOCUMENT_LOAD_DATABASE_URL'],autocommit=True) as db:
+                result=load(config,connection=db,storage=Storage(config['raw_root'],db),cancel=threading.Event(),deadline=time.monotonic()+900)
+            print(json.dumps(result,ensure_ascii=False,indent=2))
+            return 0 if all(i['published'] for i in result['items']) else 1
         result = inventory(config)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result['verified'] == len(result['items']) else 1

@@ -179,7 +179,8 @@ class WorkspaceTools:
                         source_result = read_complete(self.versions.store, ctx, arguments["handle"])
                         require_result(manifest, source_result, ctx, arguments["handle"])
                         project_source = source_result['render_tables'].get('project_detail')
-                        allowed_presets = ('table',) if project_source else ('line', 'key_number')
+                        passage = source_result['kind'] == 'passage_window'
+                        allowed_presets = ('table',) if project_source or passage else ('line', 'key_number')
                         if arguments['preset'] not in allowed_presets:
                             raise CalculationError('UNSUPPORTED_FEATURE', 'Use the checked preset for this source.')
                         if arguments["preset"] == "key_number":
@@ -195,7 +196,11 @@ class WorkspaceTools:
                             if "partial" in row["cells"]["value"]["cell_flags"]:
                                 raise CalculationError("INVALID_ARGUMENT", "Partial value cannot support a complete-period number.")
                         from .project_checks import TITLE
-                        title = TITLE if project_source else derived_title(source_result)
+                        if passage:
+                            from .document_checks import derived_title as passage_title
+                            title = passage_title(source_result)
+                        else:
+                            title = TITLE if project_source else derived_title(source_result)
                         if arguments["title"] not in (None, title):
                             raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
                         arguments = arguments | {"title": title}
@@ -217,7 +222,10 @@ class WorkspaceTools:
                 full = materialize(self.versions, full, ctx)
                 if source_result is not None:
                     from railway_engine.runtime.routing.checks import check_widget
-                    if source_result['render_tables'].get('project_detail'):
+                    if source_result['kind'] == 'passage_window':
+                        from .document_checks import check_passage_widget
+                        check_passage_widget(full,source_result)
+                    elif source_result['render_tables'].get('project_detail'):
                         from .project_checks import check_project_table
                         check_project_table(full,source_result)
                     else:
