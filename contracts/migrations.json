@@ -208,6 +208,10 @@
       "owner": "ST"
     },
     {
+      "file": "0027c_current_run_manifest.sql",
+      "owner": "ST"
+    },
+    {
       "file": "0031a_document_numeric_quality.sql",
       "owner": "ED"
     },

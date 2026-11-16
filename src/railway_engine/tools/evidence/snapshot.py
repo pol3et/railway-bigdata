@@ -1,4 +1,5 @@
 """Freeze accepted catalogue identities and exact values in one short snapshot."""
+from copy import deepcopy
 from datetime import UTC, datetime
 from decimal import Decimal
 import json
@@ -97,6 +98,28 @@ def guard(db, context, expires_at):
     db.execute("SELECT conv.guard_run(%s,%s)", (Jsonb(context), expires_at))
 
 
+def _persist(db, context, manifest, rows, extra, expires_at, cancel):
+    """Shared atomic admission for a new task and its claimed continuation."""
+    if len(rows) > MAX_ROWS or identity_count(manifest) > MAX_IDENTITIES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds its row/identity bound.")
+    if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the metadata bound.")
+    sha = db.execute("SELECT serve.register_manifest(%s,%s)",
+                     (Jsonb(context), Jsonb(manifest))).fetchone()[0]
+    extra["evidence_manifest_sha"] = sha
+    payload = dict(kind="stats_query", normalised_args={"private_manifest_version": 2},
+        source_time_basis="captured", engine_version="live-manifest/2", status="success", evidence_manifest_sha=sha,
+        output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
+        render_tables=extra)
+    handle=ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
+        output_column="*", input_record_id=str(r["record_id"]), role="value", step_id=None, decision_id=None)
+        for r in rows])["handle"]
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError('Snapshot cancelled')
+    guard(db, context, expires_at)
+    return handle
+
+
 def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
     """Caller supplies a connection with no open transaction; commits before G."""
     if db.info.transaction_status != TransactionStatus.IDLE:
@@ -134,22 +157,46 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
         extra = json_value(dict(manifest=manifest, widget_selection=widget_selection,
             snapshot_data=pack(json_value([catalogue.snapshot, captures])),
             task_id=context["task_id"], evidence_manifest_sha="0" * 64))
-        if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
-            raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the metadata bound.")
-        sha = db.execute("SELECT serve.register_manifest(%s,%s)",
-                         (Jsonb(context), Jsonb(manifest))).fetchone()[0]
-        extra["evidence_manifest_sha"] = sha
-        payload = dict(kind="stats_query", normalised_args={"private_manifest_version": 2},
-            source_time_basis="captured", engine_version="live-manifest/2", status="success", evidence_manifest_sha=sha,
-            output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
-            render_tables=extra)
-        handle=ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
-            output_column="*", input_record_id=str(r["record_id"]), role="value", step_id=None, decision_id=None)
-            for r in rows])["handle"]
-        if cancel is not None and cancel.is_set():
-            raise TimeoutError('Snapshot cancelled')
-        guard(db, context, expires_at)
-        return handle
+        return _persist(db, context, manifest, rows, extra, expires_at, cancel)
+
+
+def resume(db, context, task, *, expires_at, cancel=None):
+    """Register a claimed edit's explicitly selected snapshot for this run.
+
+    Read the origin as a selected saved result, never as this run's manifest.
+    Reuse all frozen values/identities; do not recollect later enrichments.
+    """
+    if db.info.transaction_status != TransactionStatus.IDLE:
+        raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError("Snapshot cancelled")
+    try:
+        with db.transaction():
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            guard(db, context, expires_at)
+            handle = task["payload"]["manifest_handle"]
+            if (task.get("claimed_run_id") != context["agent_run_id"]
+                    or any(task.get(k) != context[k] for k in ("workspace_id", "conversation_id", "task_id"))
+                    or not db.execute("SELECT conv.edit_manifest_allowed(%s,%s)",
+                        (Jsonb(context), handle)).fetchone()[0]):
+                raise CalculationError("SCOPE_MISMATCH", "Edit continuation scope refused.")
+            original = read_complete(ServingStore(db), context, handle)
+            extra = deepcopy(original["render_tables"])
+            manifest = extra.get("manifest")
+            if (not manifest or manifest.get("version") != 2
+                    or original["normalised_args"].get("private_manifest_version") != 2
+                    or original["agent_run_id"] != task["origin_run_id"]
+                    or extra.get("task_id") != context["task_id"]
+                    or not original.get("evidence_manifest_sha")
+                    or extra.get("evidence_manifest_sha") != original["evidence_manifest_sha"]):
+                raise CalculationError("SCOPE_MISMATCH", "The selected task snapshot is unavailable.")
+            merge_identities(manifest, {"selected_results": [dict(result_id=original["id"],
+                manifest_sha=original["evidence_manifest_sha"], widget_ref=None)]})
+            pinned = {k: task["payload"][k] for k in ("widget_id", "version", "render_hash")}
+            extra["widget_selection"] = selected_widget(db, context, pinned, manifest)
+            return _persist(db, context, manifest, original["data"], extra, expires_at, cancel)
+    except InsufficientPrivilege:
+        raise CalculationError("SCOPE_MISMATCH", "Edit continuation scope refused.") from None
 
 
 def load(db, context, handle):

@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.calculations.contracts import validator
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
-from railway_engine.tools.evidence.snapshot import freeze, load, guard, require_result
+from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
@@ -84,7 +84,7 @@ class Ports:
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
-            self.manifest_handle=task['payload']['manifest_handle']
+            self.manifest_handle=resume(self.evidence,ctx,task,expires_at=self.expires_at,cancel=self.cancel)
             self.manifest=load(self.evidence,ctx,self.manifest_handle)
             return task
         return await asyncio.to_thread(read)

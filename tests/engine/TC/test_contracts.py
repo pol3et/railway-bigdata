@@ -27,7 +27,7 @@ def test_money_and_occurrence_writer_contracts():
     defs=schema('writers')['$defs']
     assert 'contribution_reported' in defs['fact.money_flow']['properties']['kind']['enum']
     assert defs['core.edition_capture']['x-key']==['edition_id','fetch_id']
-    assert defs['serve.evidence_manifest']['x-key']==['workspace_id','conversation_id','task_id']
+    assert defs['serve.evidence_manifest']['x-key']==['workspace_id','conversation_id','task_id','agent_run_id']
     assert 'evidence_manifest_sha' in defs['serve.derived_result']['properties']
     assert 'fetch_id' in schema('acquisition')['$defs']['FetchOutcome']['properties']
 

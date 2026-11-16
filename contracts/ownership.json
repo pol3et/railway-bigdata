@@ -1341,6 +1341,11 @@
       "path": "db/migrations/0027b_edit_tasks.sql",
       "owner": "ST",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0027c_current_run_manifest.sql",
+      "owner": "ST",
+      "kind": "file"
     }
   ],
   "exclusions": [
