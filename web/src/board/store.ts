@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { appendItem, constrain, isLayout } from './layout';
-import type { LayoutItem, LayoutRepository, Selection, ShellPart, UserMessage, WidgetEntry } from './types';
+import type { LayoutItem, LayoutRepository, ReportLayoutPut, Selection, ShellPart, UserMessage, WidgetEntry } from './types';
 
 type StoredPart = ShellPart & { runId: string };
 type Slot = { runId: string; label: string; elapsedMs: number; status: string;
@@ -10,7 +10,10 @@ export type BoardState = {
   parts: Record<string, StoredPart>; layout: LayoutItem[]; choices: Record<string, string>;
   userMessages: Record<string, UserMessage>;
   selection: Selection | null; activeRuns: Record<string, boolean>;
-  saveState: 'saved' | 'saving' | 'retrying' | 'unavailable';
+  saveState: 'saved' | 'saving' | 'retrying' | 'unavailable' | 'conflict' | 'paused';
+  reportVersion: number; storageFailed: boolean; displayed: Record<string, number>;
+  setDisplayed(id: string, version?: number): void;
+  reloadLayout(): Promise<void>; applyDraft(): void;
   applyPart(part: ShellPart, runId: string): void;
   applyUserMessage(message: UserMessage): void;
   choose(questionId: string, choiceId: string): void;
@@ -22,9 +25,16 @@ export type BoardStore = ReturnType<typeof createBoardStore>;
 
 export function createBoardStore(options: { reportId: string; layoutRepository?: LayoutRepository;
   choices?: Record<string, string>; userMessages?: UserMessage[];
+  draftStorageUnavailable?: boolean;
   draftStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }) {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let revision = 0;
+  type Draft = ReportLayoutPut & { schema_version: 1 };
+  let pending: Draft | undefined;
+  let inFlight: Draft | undefined;
+  let sending = false;
+  let paused = false;
+  const makeDraft = (layout: LayoutItem[], base: number): Draft => ({schema_version:1,base_version:base,client_request_id:crypto.randomUUID(),layout:layout.map(i=>({...i}))});
   let disposed = false;
   let retryDelay = 1000;
   const seenPayloads = new Map<string, Set<string>>();
@@ -32,30 +42,51 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
   const repository = options.layoutRepository;
   const draft = options.draftStorage;
   const store = createStore<BoardState>((set, get) => {
-    const save = async () => {
-      if (disposed) return;
-      const atRevision = revision;
-      const layout = get().layout.map(item => ({ ...item }));
-      if (!repository) { set({ saveState: 'unavailable' }); return; }
+    const persist = () => {
       try {
-        await repository.save(options.reportId, layout);
-        if (disposed || revision !== atRevision) return;
-        retryDelay = 1000;
-        try { draft?.removeItem(key); } catch { /* Browser storage can be unavailable. */ }
-        set({ saveState: 'saved' });
-      } catch {
-        if (disposed || revision !== atRevision) return;
-        set({ saveState: 'retrying' });
-        if (revision === atRevision) {
-          saveTimer = setTimeout(save, retryDelay);
-          retryDelay = Math.min(retryDelay * 2, 30000);
+        for (const [suffix,value] of [['',pending],[':inflight',inFlight]] as const) {
+          if(value) draft?.setItem(key+suffix,JSON.stringify(value)); else draft?.removeItem(key+suffix);
         }
+      } catch { set({storageFailed:true}); }
+    };
+    const merge = (layout: LayoutItem[]) => {
+      const result=layout.map(i=>({...i}));
+      for(const entry of Object.values(get().widgets)) if(!result.some(i=>i.item_id===entry.current.widgetId)) result.push(appendItem(result,entry.current));
+      return result;
+    };
+    const save = async () => {
+      if (disposed || sending || paused) return;
+      if (!repository) { set({saveState:'unavailable'}); return; }
+      if(!inFlight){inFlight=pending;pending=undefined;}
+      if(!inFlight)return;
+      persist();sending=true;set({saveState:'saving'});
+      const dispatched=inFlight;
+      try {
+        const {schema_version:_,...request}=dispatched;
+        const reply=await repository.save(options.reportId,request);
+        if(disposed)return;
+        set({reportVersion:Math.max(get().reportVersion,reply.report_version)});
+        inFlight=undefined;retryDelay=1000;
+        if(pending){
+          if(pending.base_version!==get().reportVersion){paused=true;set({saveState:'conflict'});}
+          else set({saveState:'saving'});
+        } else set({saveState:'saved'});
+        persist();
+      } catch(error) {
+        if(disposed)return;
+        const status=(error as {status?:number}).status;
+        if(status===409){paused=true;set({saveState:'conflict'});}
+        else if(status && status!==503 && status!==504){paused=true;set({saveState:'paused'});}
+        else {set({saveState:'retrying'});saveTimer=setTimeout(save,retryDelay);retryDelay=Math.min(retryDelay*2,30000);}
+      } finally {
+        sending=false;
+        if(!disposed&&!paused&&!inFlight&&pending)saveTimer=setTimeout(save,800);
       }
     };
     return {
       reportId: options.reportId, widgets: {}, slots: {}, parts: {}, layout: [], choices: { ...options.choices },
       userMessages: Object.fromEntries((options.userMessages ?? []).map(message => [message.id, message])),
-      selection: null, activeRuns: {}, saveState: repository ? 'saved' : 'unavailable',
+      selection: null, activeRuns: {}, reportVersion:0, storageFailed:options.draftStorageUnavailable??false, displayed:{}, saveState: repository ? 'saved' : 'unavailable',
       applyPart(part, runId) {
         if (disposed) return;
         const state = get();
@@ -110,31 +141,63 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         set({ choices: { ...get().choices, [questionId]: choiceId } });
       },
       select(selection) { set({ selection }); },
+      setDisplayed(id,version) {
+        if(disposed || get().displayed[id]===version)return;
+        const displayed={...get().displayed};if(version===undefined)delete displayed[id];else displayed[id]=version;
+        set({displayed});
+      },
       changeLayout(layout) {
-        if (disposed) return;
+        if(disposed)return;
         revision++;
-        const widgets = get().widgets;
-        const next = layout.map(item => constrain(item, widgets[item.item_id]?.current));
-        set({ layout: next, saveState: repository ? 'saving' : 'unavailable' });
-        try { draft?.setItem(key, JSON.stringify(next)); } catch { /* Remote saving still works. */ }
-        clearTimeout(saveTimer);
-        if (repository) saveTimer = setTimeout(save, 800);
+        const next=layout.map(item=>{
+          const entry=get().widgets[item.item_id];
+          const visible=get().displayed[item.item_id];
+          const widget=visible!==undefined && entry?.lastGood?.version===visible?entry.lastGood:entry?.current;
+          return {...constrain(item,widget),widget_version:visible??item.widget_version};
+        });
+        pending=makeDraft(next,inFlight ? inFlight.base_version+1 : get().reportVersion);
+        set({layout:next,saveState:paused?get().saveState:repository?'saving':'unavailable'});persist();
+        clearTimeout(saveTimer);if(repository&&!paused)saveTimer=setTimeout(save,800);
       },
       async loadLayout() {
-        const before = revision;
-        let locallySaved: unknown;
-        try { locallySaved = JSON.parse(draft?.getItem(key) ?? 'null'); } catch { locallySaved = null; }
+        const before=revision;
+        let local: unknown;let active: unknown;
+        try {local=JSON.parse(draft?.getItem(key)??'null');active=JSON.parse(draft?.getItem(key+':inflight')??'null');}
+        catch {set({storageFailed:true});}
+        const valid=(v:any):v is Draft=>v?.schema_version===1&&Number.isInteger(v.base_version)&&v.base_version>=0&&typeof v.client_request_id==='string'&&isLayout(v.layout);
+        pending=valid(local)?local:undefined;inFlight=valid(active)?active:undefined;
         try {
-          const remote = await repository?.load(options.reportId);
-          if (disposed || revision !== before) return;
-          const layout = isLayout(locallySaved) ? locallySaved : remote;
-          if (isLayout(layout)) set({ layout: layout.map(item => constrain(item, get().widgets[item.item_id]?.current)) });
-          if (isLayout(locallySaved)) get().changeLayout(locallySaved);
+          const remote=await repository?.load(options.reportId);
+          if(disposed||revision!==before)return;
+          if(remote && remote.report_version>=get().reportVersion)set({reportVersion:remote.report_version,layout:merge(remote.layout)});
+          if(isLayout(local))pending=makeDraft(local,-1);
+          if(inFlight){
+            set({...(get().reportVersion<=inFlight.base_version+1?{layout:merge(pending?.layout??inFlight.layout)}:{}),saveState:'retrying'});
+            void save(); // Resolve the exact receipt before deciding whether a successor is safe.
+          } else if(pending){
+            paused=pending.base_version!==get().reportVersion;
+            set({layout:merge(pending.layout),saveState:paused?'conflict':'saving'});
+            if(!paused)saveTimer=setTimeout(save,800);
+          }
         } catch {
-          if (disposed || revision !== before) return;
-          if (isLayout(locallySaved)) set({ layout: locallySaved.map(item => constrain(item)), saveState: 'retrying' });
-          else set({ saveState: 'unavailable' });
+          if(disposed||revision!==before)return;
+          if(pending||inFlight)set({layout:merge((pending??inFlight)!.layout),saveState:'retrying'});
+          else set({saveState:'unavailable'});
+          saveTimer=setTimeout(()=>void get().loadLayout(),retryDelay);retryDelay=Math.min(retryDelay*2,30000);
         }
+      },
+      async reloadLayout() {
+        if(sending||!repository)return;
+        const remote=await repository.load(options.reportId);
+        if(disposed)return;
+        if(remote.report_version>=get().reportVersion)set({reportVersion:remote.report_version,layout:merge(remote.layout)});
+        paused=true;set({saveState:'conflict'}); // Keep draft until an explicit apply.
+      },
+      applyDraft() {
+        if(sending)return;
+        const held=pending??inFlight;if(!held)return;
+        pending=makeDraft(merge(held.layout),get().reportVersion);inFlight=undefined;paused=false;
+        set({layout:pending.layout,saveState:'saving'});persist();saveTimer=setTimeout(save,800);
       },
     };
   });

@@ -3488,6 +3488,51 @@
         "cost_micro_usd": null,
         "reason": "Synthetic contract fixture"
       }
+    },
+    {
+      "name": "document-quality.empty-unqualified",
+      "schema": "schema/document-quality.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "document-quality/1",
+        "target": 10,
+        "release_reader": "text_layer",
+        "reader_revisions": {
+          "text_layer": "synthetic/1",
+          "structural": "synthetic/2"
+        },
+        "policy_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contract_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "settings": {
+          "page_timeout_s": 60,
+          "run_timeout_s": 1200,
+          "hosted_enabled": false,
+          "max_cells_per_page": 10000
+        },
+        "corpus_reading_ids": [],
+        "required_languages": [
+          "de",
+          "hu",
+          "en"
+        ],
+        "pages": [],
+        "questions": [],
+        "truth": {
+          "bundle_path": "synthetic/assignment.json",
+          "return_path": "synthetic/return.json",
+          "pages_dir": "synthetic/pages",
+          "intake_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      }
+    },
+    {
+      "name": "report-workspace.empty",
+      "schema": "schema/report-workspace.schema.json",
+      "valid": true,
+      "instance": {
+        "report_version": 0,
+        "layout": []
+      }
     }
   ]
 }

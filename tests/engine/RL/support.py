@@ -70,7 +70,8 @@ async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_u
     deadline=time.monotonic()+45
     model=Scripted(missing=missing,poison=poison,unknown_usage=unknown_usage)
     ports=LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
-    message=dict(conversation_id=ctx["conversation_id"],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"),selection=[],answer_to=None,report_id=None)
+    question="Compare annual rail passenger-kilometres in Hungary from 2010 to 2023" if missing else "Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"
+    message=dict(conversation_id=ctx["conversation_id"],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None,report_id=None)
     events=[event async for event in Loop(ports).run(ctx["workspace_id"],ctx["conversation_id"],message,context=ctx,cancel=cancel,deadline=deadline)]
     if cancelled: assert model.calls==0
     if unknown_usage: assert model.calls==1

@@ -8,9 +8,12 @@ CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set'
 
 
 def qualify(profile, probe=None, *, cases=None, fail_fast=False):
+    from .composition import profile_identity, identity_sha256
     outcomes = {case:None for case in CASES}
     outcomes.update(tool_calling=None,observed_prefix_caching=None)
     measurements = []
+    def measure(case, reply):
+        measurements.append({key:reply.get(key) for key in ('latency','ttft','usage','attempt_id','cost')} | {'case':case})
     if probe is not None:
         for case in (CASES if cases is None else cases):
             reply={}
@@ -19,36 +22,39 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                                            'required':['ok'],'additionalProperties':False}}
             try:
                 reply = probe(case,payload)
-                if reply.get('unverified'):
-                    continue
-                measurements.append({'case':case,'latency':reply.get('latency'),'ttft':reply.get('ttft'),
-                                     'usage':reply.get('usage'),'attempt_id':reply.get('attempt_id'),'cost':reply.get('cost')})
+                if reply.get('unverified'): continue
+                measure(case,reply)
+                if fail_fast and (reply.get('cost') or {}).get('settled') is None:
+                    outcomes[case] = False
+                    break
                 if case in ('named_tool_choice','forced_final','forced_route'):
                     outcomes[case] = (reply.get('tool_call',{}).get('name') == name
                                       and reply['tool_call'].get('arguments') == {'ok':True})
                 elif case == 'repeat_prefix':
                     second = probe(case,payload)
-                    measurements.append({'case':case,'latency':second.get('latency'),'ttft':second.get('ttft'),
-                                         'usage':second.get('usage')})
-                    outcomes[case] = reply.get('output') == second.get('output')
+                    measure(case,second)
+                    # Repeated input is the probe; generated text need not be byte-identical.
+                    outcomes[case] = reply.get('output') is not None and second.get('output') is not None
+                    if fail_fast:
+                        outcomes[case] &= bool(second.get('attempt_id') and second['attempt_id'] != reply.get('attempt_id')
+                                               and (second.get('cost') or {}).get('settled') is not None)
                     cached = (second.get('usage') or {}).get('cached')
                     outcomes['observed_prefix_caching'] = None if cached is None else cached > 0
                 elif case == 'json_schema':
                     result = reply.get('output')
                     outcomes[case] = (json.loads(result) if isinstance(result,str) else result) == {'ok':True}
                 else:
-                    # Probe must assert the case-specific observed outcome. A
-                    # successful HTTP response is not evidence for a capability.
                     outcomes[case] = reply.get('observed') if type(reply.get('observed')) is bool else None
-            except Exception:
+            except Exception as exc:
+                if getattr(exc,'model_attempt_id',None):
+                    measure(case,{'attempt_id':exc.model_attempt_id})
                 outcomes[case] = False
-            if fail_fast and (outcomes[case] is not True or (reply.get('cost') or {}).get('settled') is None):
-                break
+            if fail_fast and outcomes[case] is not True: break
         outcomes['tool_calling'] = outcomes['named_tool_choice']
-    return {'schema_version':1,'profile':profile.name,'provider':profile.provider,
-            'model_id':profile.model_id,'model_revision':profile.revision,'family':profile.family,'reasoning_effort':profile.reasoning_effort,
+    return {'schema_version':2,**profile_identity(profile),'identity_sha256':identity_sha256(profile),
             'qualified_at':datetime.now(timezone.utc).isoformat(),'outcomes':outcomes,
-            'measurements':measurements,'limitation':None if probe else 'No configured qualification runner; all capabilities unverified'}
+            'measurements':measurements,'limitation':'Text/tool qualification only; untested capabilities remain null' if probe else
+            'No configured qualification runner; all capabilities unverified'}
 
 
 class GatewayProbe:
@@ -69,7 +75,9 @@ class GatewayProbe:
             return self.extensions[case](self.gateway,self.run_ref,payload)
         messages = [{'role':'system','content':'Railway qualification v1. Follow the specified output.'},
                     {'role':'user','content':'Return {"ok":true}.'}]
-        kwargs = {'prompt_version':'qualification/1','max_output_tokens':self.max_output_tokens,'reuse':False}
+        from .composition import identity_sha256
+        identity = identity_sha256(self.gateway.profile) if hasattr(self.gateway,'profile') else 'synthetic-test'
+        kwargs = {'prompt_version':'qualification/2:'+identity,'max_output_tokens':self.max_output_tokens,'reuse':False}
         if self.deadline is not None:
             kwargs['deadline']=self.deadline
         tools, schema = None,None

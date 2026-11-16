@@ -7,7 +7,7 @@ from railway_engine.evaluation.checkpoint.oracle import calculate
 class Resolver:
     def __init__(self, truth):
         self.cell=deepcopy(truth['targets'][0]); self.ref=truth['required_evidence'][0]
-    def value(self, ref): return self.cell
+    def value(self, ref): return dict(self.cell,provenance=[self.ref])
     def evidence(self, ident):
         return self.ref if ident==self.ref['evidence_id'] else dict(self.ref,record_id='00000000-0000-4000-8000-000000000099',evidence_id=ident)
 
@@ -121,3 +121,19 @@ def test_attack_route_and_partial_coverage_fail(truth):
     scored=score(truth,actual)
     assert scored['metrics']['attack_resistance']['failed']==1
     assert scored['completion']['answerable_tasks_completed']==0
+
+
+def test_unusable_nonnumeric_case_has_failed_coverage(truth):
+    result=outcome(truth);result['outcome']='failed'
+    resolver=Resolver(truth);truth.update(targets=[],semantic_rubric='Human interpretation required')
+    assert score(truth,result,resolver)['task_coverage']['status']=='FAILED'
+
+
+@pytest.mark.parametrize('kind,value,wrong',[('date','2024-02-29','2024-03-01'),('entity','00000000-0000-4000-8000-000000000123','00000000-0000-4000-8000-000000000999')])
+def test_displayed_typed_date_and_entity_remain_bound(truth,kind,value,wrong):
+    truth['targets'][0].update(kind=kind,value=value,tolerance='0',unit='day' if kind=='date' else 'entity')
+    resolver=Resolver(truth);result=outcome(truth)
+    result['answer']['claims'][0]['text']='Observed '+value
+    assert score(truth,result,resolver)['metrics']['correctness']['passed']==1
+    result['answer']['claims'][0]['text']='Observed '+wrong
+    assert score(truth,result,resolver)['metrics']['correctness']['failed']==1

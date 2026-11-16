@@ -27,8 +27,8 @@ def test_explicit_hosted_file_selects_real_entry_and_public_low_defaults(tmp_pat
     assert env['RAIL_HOSTED_BASE_URL']=='https://api.openai.com/v1'
     assert env['RAIL_HOSTED_ENV_FILE']==str(owner)
     assert env['RAIL_CONTAINER_HOSTED_ENV_FILE']=='/run/railway/hosted.env'
-    assert env['RAIL_MODEL_BUDGET_SCOPE']=='b-xweb-live'
-    assert env['RAIL_MODEL_SCOPE_CAP_MICRO_USD']=='300000'
+    assert 'RAIL_MODEL_BUDGET_SCOPE' not in env
+    assert 'RAIL_MODEL_SCOPE_CAP_MICRO_USD' not in env
     assert 'RAIL_HOSTED_API_KEY' not in env
     override=bootstrap.model_environment({'RAIL_HOSTED_ENV_FILE':str(owner),'RAIL_HOSTED_REASONING_EFFORT':'medium'},ROOT)
     assert override['RAIL_HOSTED_REASONING_EFFORT']=='medium'
@@ -49,7 +49,7 @@ def test_compose_keeps_owner_file_read_only_and_avoids_empty_key_shadow(tmp_path
     owner=tmp_path/'owner.env';owner.touch()
     env={k:v for k,v in os.environ.items() if not k.startswith(('RAIL_','COMPOSE_'))}
     env.update(RAIL_HOSTED_ENV_FILE=str(owner),RAIL_CONTAINER_HOSTED_ENV_FILE='/run/railway/hosted.env')
-    result=subprocess.run(['docker','compose','--env-file','/dev/null','-f','compose.yaml','-f','src/railway_engine/api/stream/compose.scripted.yaml','config','--format','json'],cwd=ROOT,env=env,text=True,capture_output=True,check=True)
+    result=subprocess.run(['docker','compose','--env-file','/dev/null','--profile','system','-f','compose.yaml','-f','src/railway_engine/api/stream/compose.scripted.yaml','config','--format','json'],cwd=ROOT,env=env,text=True,capture_output=True,check=True)
     api=json.loads(result.stdout)['services']['api']
     mounted=next(v for v in api['volumes'] if v['target']=='/run/railway/hosted.env')
     assert mounted['source']==str(owner) and mounted['read_only'] is True

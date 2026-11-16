@@ -14,6 +14,7 @@ from psycopg.rows import dict_row
 from .contracts import validate
 from .publication import DocumentPublisher, canonical_json, stable_id
 from .structure import DocumentParser
+from railway_engine.documents.tables import quality
 
 DEFAULT_POLICY = {
     "mode": "batch",
@@ -243,6 +244,7 @@ def configured_service(ctx, payload):
         normalizer = TableNormalizer(store, actor_context=actor)
         image_service = PageImages(store, actor_context=actor, run_id=run_id)
         identity = {
+            "numeric_policy": quality.policy_digest(),
             "config": config,
             "hints": {
                 k: payload[k]

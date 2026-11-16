@@ -24,20 +24,30 @@ def claim_template(result, row, field, ref="v1"):
     return f"{subject}: {measure} in {label} from {args['from_period']} to {args['to_period']} was {{{ref}}} {unit}."
 
 
-def validate_answer(draft, resolve, *, manifest_handle, widgets):
+def validate_answer(draft, resolve, *, manifest_handle, widgets, scope, source, analysis):
+    from railway_engine.runtime.loop.statistics_scope import check_results, limitations
+    checked = check_results(scope, source, analysis)
+    if manifest_handle != scope.manifest_handle:
+        raise ValueError("Answer manifest differs from the trusted request.")
     validator("schema/answer.schema.json").validate(draft)
     result = deepcopy(draft)
-    if (draft["status"] != "completed" or draft["answer_type"] != "comparison"
+    if (draft["status"] not in ("completed", "partial") or draft["answer_type"] != "comparison"
         or draft["verdicts"] or draft["question"] or draft["next_actions"] or draft["coverage"] or draft["limitations"]
-        or draft["reason"] or not draft["claims"] or not widgets or draft["widget_refs"] != widgets):
+        or draft["reason"] or not widgets or draft["widget_refs"] != widgets):
         raise ValueError("Answer is outside the implemented statistics checks.")
-    seen = set()
+    seen = set(); claim_ids = set()
+    expected_refs = {(analysis["handle"], row["row_id"], scope.recipe) for row in analysis["data"]}
     for claim in result["claims"]:
         if (claim["relation"] != "derived" or claim["quote_refs"] or claim["corroborated_by"]
             or claim["independence"] is not None or len(claim["value_refs"]) != 1):
             raise ValueError("Only checked period-change claims are available.")
         ref = claim["value_refs"][0]
+        if claim["id"] in claim_ids or (ref["handle"], ref["row_id"], ref["column"]) not in expected_refs:
+            raise ValueError("Claims must uniquely cover the checked requested calculations.")
+        claim_ids.add(claim["id"])
         stored = resolve(ref["handle"])
+        if stored != analysis:
+            raise ValueError("Claim handle differs from the checked analysis.")
         if stored["render_tables"].get("manifest_handle") != manifest_handle:
             raise ValueError("Reference belongs to another task.")
         row = next((r for r in stored["data"] if r["row_id"] == ref["row_id"]), None)
@@ -51,8 +61,12 @@ def validate_answer(draft, resolve, *, manifest_handle, widgets):
         if claim["text"] != expected:
             raise ValueError("Unbound number or unchecked comparison subject/direction.")
         claim["text"] = expected.replace("{"+ref["ref"]+"}", row["values"][ref["column"]])
-    result["limitations"] = ["The chart shows the visual country gap; the reported changes compare periods within each country.",
-                              "Only reference, equality, subject and period-direction checks are implemented."]
+    if seen != expected_refs:
+        raise ValueError("Answer omits a successful requested calculation.")
+    result["status"] = checked.status
+    result["coverage"] = list(checked.coverage)
+    result["limitations"] = limitations(scope)
+    validator("schema/answer.schema.json").validate(result)
     return result
 
 
