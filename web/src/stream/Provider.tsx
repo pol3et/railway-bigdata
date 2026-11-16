@@ -5,7 +5,7 @@ import { createServices } from './services';
 import { Inspector } from './Inspector';
 import type { Inspection } from './types';
 export function ModelNotice({text}:{text:string}){
-  return text ? <p role="status" aria-label="Model mode" style={{position:'fixed',left:64,bottom:8,zIndex:90,margin:0,padding:'6px 10px',background:'#fff3cd',color:'#503d00',borderRadius:6,fontSize:12}}>{text}</p> : null;
+  return text ? <p role="status" aria-label="Model mode" className="model-notice">{text}</p> : null;
 }
 export function StreamProvider({children}:{children:React.ReactNode}){
   const [inspection,setInspection]=useState<Inspection>();
