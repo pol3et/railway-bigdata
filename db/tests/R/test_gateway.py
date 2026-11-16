@@ -383,7 +383,9 @@ def test_header_images_and_body_are_bounded(store, source):
 ])
 def test_statistics_publisher_types_are_source_scoped(store, db, source, source_key, url, media):
     from urllib.parse import urlsplit
-    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') RETURNING id", (source_key,)).fetchone()[0])
+    # Full-manifest reference data already includes registered publishers.
+    db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') ON CONFLICT (source_key) DO NOTHING", (source_key,))
+    source = str(db.execute("SELECT id FROM raw.source WHERE source_key=%s", (source_key,)).fetchone()[0])
     origin = 'https://' + urlsplit(url).netloc
     g = gateway(store, [(origin + '/robots.txt', 200, {'content-type':'text/plain'}, b'User-agent: *\nAllow: /\n'),
                         (url, 200, {'content-type':media}, b'synthetic publisher bytes')])
@@ -404,7 +406,9 @@ def test_statistics_publisher_types_are_source_scoped(store, db, source, source_
 def test_source_type_exceptions_cannot_escape(store, db, source, source_key, url, media, redirect):
     from urllib.parse import urlsplit
     from railway_engine.acquisition.gateway import FetchError
-    source = str(db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') RETURNING id", (source_key,)).fetchone()[0])
+    # Full-manifest reference data already includes registered publishers.
+    db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic type test','statistical') ON CONFLICT (source_key) DO NOTHING", (source_key,))
+    source = str(db.execute("SELECT id FROM raw.source WHERE source_key=%s", (source_key,)).fetchone()[0])
     origin = 'https://' + urlsplit(url).netloc
     responses = [(origin + '/robots.txt', 200, {'content-type':'text/plain'}, b'User-agent: *\nAllow: /\n')]
     if redirect:

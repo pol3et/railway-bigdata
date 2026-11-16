@@ -298,6 +298,10 @@
     {
       "file": "0029i_statistics_registry_inputs.sql",
       "owner": "EI"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "owner": "H"
     }
   ],
   "business_table_count": 88,
