@@ -22,15 +22,16 @@ def test_offline_roundtrip(tmp_path):
     with migrated_test_database(None,"postgresql://postgres@127.0.0.1:55430/postgres") as url:
         with psycopg.connect(url) as db:
             bundle,_,actor,workspace=db_helpers().issue(db)
-            path=tmp_path / "bundle.json";path.write_text(json.dumps(bundle))
-            html=build_golden_page(tmp_path / "golden.html")
+            html=build_golden_page(tmp_path / "golden.html", bundle=bundle)
             with sync_playwright() as p:
                 cached=sorted((Path.home() / 'Library/Caches/ms-playwright').glob('chromium-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'))
                 browser=p.chromium.launch(executable_path=str(cached[-1]) if cached else None,headless=True)
                 ctx=browser.new_context(accept_downloads=True,offline=True)
                 page=ctx.new_page();requests=[]
                 page.on('request',lambda r: requests.append(r.url) if r.url.startswith(('http:','https:')) else None)
-                page.goto(html.as_uri());page.locator('#bundle-file').set_input_files(path)
+                page.goto(html.as_uri())
+                assert page.locator('#bundle-file').count() == 0
+                page.get_by_role('button', name='Download my labels (JSON)').wait_for()
                 page.locator('#answerable').select_option('true')
                 page.locator('#add-target').click()
                 page.locator('[data-field=id]').fill('value')
@@ -52,9 +53,30 @@ def test_offline_roundtrip(tmp_path):
                 returned=tmp_path / 'return.json';download.value.save_as(returned)
                 with page.expect_download() as download:
                     page.locator('#save-resume').click()
-                resume=tmp_path/'resume.json';download.value.save_as(resume)
-                page.reload();page.locator('#bundle-file').set_input_files(resume)
+                resume=tmp_path/'resume.html';download.value.save_as(resume)
+                page.reload()
+                page.locator('#export-truth:not([disabled])').wait_for()
                 assert page.locator('#progress').inner_text().startswith('1 / 1')
+                page.locator('#note').fill('</script><script>window.injected=true</script>')
+                page.reload()
+                page.locator('#export-truth:not([disabled])').wait_for()
+                assert page.locator('#note').input_value().startswith('</script>')
+                with page.expect_download() as backup:
+                    page.locator('#save-resume').click()
+                backup.value.save_as(resume)
+                # A portable backup must work in a fresh browser without storage.
+                isolated=browser.new_context(accept_downloads=True,offline=True)
+                isolated.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
+                reopened=isolated.new_page();reopened.goto(resume.as_uri())
+                reopened.locator('#export-truth:not([disabled])').wait_for()
+                assert reopened.locator('#progress').inner_text().startswith('1 / 1')
+                assert reopened.evaluate('window.injected') is None
+                reopened.locator('#note').fill('Backup still works without browser storage')
+                assert 'unavailable' in reopened.locator('#autosave-status').inner_text()
+                with reopened.expect_download() as final_download:
+                    reopened.locator('#export-truth').click()
+                assert final_download.value.suggested_filename == 'golden-return.json'
+                isolated.close()
                 assert requests==[]
                 screenshot=Path.home()/'.cache/agents/b-eval/offline-roundtrip.png'
                 screenshot.parent.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(screenshot),full_page=True)

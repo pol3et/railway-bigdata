@@ -29,9 +29,10 @@ python -m railway_engine evaluation.checkpoint import --return golden-return.jso
 ```
 
 The selection file contains `corpus`, `start_state` and `cases`. The issued
-directory contains `golden.html` and `bundle.json`. Open the HTML locally, load
-the bundle, inspect the embedded source rows and capture locators, enter truth,
-then download one return. Save-session JSON preserves unfinished forms. Each
+directory contains `golden.html` and `bundle.json`. Send only `golden.html` to the
+reviewer: double-click it, inspect the embedded source rows and capture locators,
+enter truth, then download one return. Browser autosave preserves unfinished
+forms; Save progress downloads a resumable HTML backup. Each
 selected source can name its own comma-separated target/rubric obligations;
 alternative evidence groups use the contract's JSON form. No source content is
 executed or fetched. Only synthetic practice truth is authored by automated tests.
@@ -239,3 +240,10 @@ It uses port 55484 and private loopback MCP ports 58084/58085. Bulk/raw artifact
 stay under the lane's T9 directory. Unit/database checks use the shared server.
 BL regression fixtures additionally need the declared pdfplumber and lingua
 document extras; no model weights or document inference stack is required.
+
+To regenerate an existing issuance without database writes, call
+`labelling.build_pages.build_golden_page(output_path, bundle=issued_bundle)`.
+Both Python and browser validators retain all issued hashes. Shared inert JSON
+embedding is in `labelling/portable.py`; `templates/portable.js` supplies the
+Blob download helper used by golden and document/page builders. The page estimate
+is a rough 3–6 minutes per case, not an observed timing result.

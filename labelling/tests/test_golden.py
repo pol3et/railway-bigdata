@@ -4,30 +4,35 @@ from pathlib import Path
 import pytest
 from labelling.build_pages import build_golden_page
 
-def test_empty_shell_loads_no_network(tmp_path, page):
-    built=build_golden_page(tmp_path / "golden.html")
+def issued():
+    return json.loads((Path(__file__).resolve().parents[2]/'tests/fixtures/EH/bundle.json').read_text())
+
+def test_embedded_bundle_loads_no_network(tmp_path, page):
+    built=build_golden_page(tmp_path / "golden.html", bundle=issued())
     page.goto(built.as_uri())
-    assert page.locator('#bundle-file').count()==1
+    assert page.locator('#bundle-file').count()==0
     assert page.locator('#golden-title').inner_text()=="Independent golden cases"
-    assert page.locator('#export-truth').is_disabled()
+    page.locator('#export-truth:not([disabled])').wait_for()
 
 def test_browser_hash_parity(tmp_path,page):
     from railway_engine.review import digest
-    page.goto(build_golden_page(tmp_path / "golden.html").as_uri())
+    page.goto(build_golden_page(tmp_path / "golden.html", bundle=issued()).as_uri())
     value={"ű":"Österreich","small":0.00000001,"zero":-0.0,"array":[True,None]}
     assert page.evaluate("async v => goldenDigest(v)",value)==digest(value)
 
 def test_evidence_obligations_can_be_set_per_source(tmp_path,page):
     root=Path(__file__).resolve().parents[2]
-    page.goto(build_golden_page(tmp_path/'golden.html').as_uri())
-    page.locator('#bundle-file').set_input_files(root/'tests/fixtures/EH/bundle.json')
+    page.goto(build_golden_page(tmp_path/'golden.html', bundle=issued()).as_uri())
     from playwright.sync_api import expect
     expect(page.locator('[data-obligations]').first).to_be_visible()
     page.locator('[data-obligations]').first.fill('value, definition')
     with page.expect_download() as downloaded:page.locator('#save-resume').click()
-    path=tmp_path/'resume.json';downloaded.value.save_as(path)
-    page.reload();page.locator('#bundle-file').set_input_files(path)
+    path=tmp_path/'resume.html';downloaded.value.save_as(path)
+    page.goto(path.as_uri())
     expect(page.locator('[data-obligations]').first).to_have_value('value, definition')
+    page.locator('[data-obligations]').first.fill('newer work after reopening backup')
+    page.reload()
+    expect(page.locator('[data-obligations]').first).to_have_value('newer work after reopening backup')
 
 def test_duplicate_json_and_script_text_are_inert(tmp_path,page):
     from railway_engine.review import digest
@@ -39,10 +44,19 @@ def test_duplicate_json_and_script_text_are_inert(tmp_path,page):
     item['payload_sha256']=digest(item['payload'])
     bundle['review_bundle']['bundle_sha256']=digest({k:v for k,v in bundle['review_bundle'].items() if k!='bundle_sha256'})
     bundle['bundle_sha256']=digest({k:v for k,v in bundle.items() if k!='bundle_sha256'})
-    path=tmp_path/'bundle.json';path.write_text(json.dumps(bundle))
-    page.goto(build_golden_page(tmp_path/'golden.html').as_uri())
-    page.locator('#bundle-file').set_input_files(path)
+    page.goto(build_golden_page(tmp_path/'golden.html', bundle=bundle).as_uri())
     from playwright.sync_api import expect
     expect(page.locator('#question')).to_have_text(item['payload']['data']['question'])
     assert page.evaluate('window.compromised') is None
     assert page.evaluate("() => {try {goldenParse('{\"x\":1,\"x\":2}');return false;} catch(e){return true;}}")
+
+
+def test_tampered_embedded_bundle_is_rejected(tmp_path,page):
+    built=build_golden_page(tmp_path/'golden.html', bundle=issued())
+    text=built.read_text()
+    text=text.replace(issued()['bundle_sha256'], '0'*64)
+    built.write_text(text)
+    page.goto(built.as_uri())
+    from playwright.sync_api import expect
+    expect(page.locator('#error')).to_have_text('Bundle hash mismatch')
+    assert page.locator('#export-truth').is_disabled()

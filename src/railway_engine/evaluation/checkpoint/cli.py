@@ -52,7 +52,7 @@ def main(argv=None):
                 result=export_bundle(db,selection=selection,assignee=args.assignee)
             out=dated(args.out);atomic(out/'bundle.json',result)
             from labelling.build_pages import build_golden_page
-            build_golden_page(out/'golden.html');result=dict(directory=str(out),drafts=len(result['review_bundle']['items']))
+            build_golden_page(out/'golden.html', bundle=result);result=dict(directory=str(out),drafts=len(result['review_bundle']['items']))
         elif args.command=='generate':
             result=generate(load_json(args.corpus),seed=args.seed);out=dated(args.out);atomic(out/'oracle-proposals.json',result)
             result=dict(directory=str(out),proposals=len(result['proposals']),sample_status='pending')
