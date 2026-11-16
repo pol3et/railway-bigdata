@@ -2050,3 +2050,22 @@ Status: done locally; publication belongs to the orchestrator.
 - Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
 - Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
 - No live collection, demo modification, model call or publication was performed.
+
+## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
+
+Status: done locally; publication belongs to the orchestrator.
+
+- Structured summaries preserve exact decimal endpoints/changes and expose unit
+  words, series labels and observed/expected counts. Display adds digit grouping
+  and signed one-decimal percentages; gaps and single-point limits stay explicit.
+- New derived titles use reviewed country names; existing saved titles and spec
+  hashes are preserved, tested through render, replay/inverse and persisted undo.
+- One contract unit table and the existing geography table generate both runtime
+  label tables. Unknown codes remain unchanged; source codes stay structured.
+- Checks passed: VW 57, W 383, N 52, RR 23, TW 43, RL 35, C 64,
+  check-contracts 62, U 45 plus typecheck, and widget/evidence web tests 37.
+- N's initial missing-lxml failure was resolved through the existing locked
+  package cache on the test import path; no shared-venv modification.
+- Research: `.planning/coursework/research/bigdata/b-human-text.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+- Tests used isolated databases on 55430; no demo writes, hosted calls or publication.

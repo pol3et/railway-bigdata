@@ -288,11 +288,11 @@ def limitations(scope):
 
 
 def check_chart(scope, full, source, ref):
-    from railway_engine.runtime.routing.checks import derived_title
+    from railway_engine.runtime.routing.checks import is_derived_title
     check_source(scope, source)
     if not full.get("ok") or full.get("spec", {}).get("id") != ref["widget_id"] or full.get("version", {}).get("version") != ref["version"]:
         mismatch("Chart version differs from the admitted scope.")
-    if full["spec"]["title"] != derived_title(source):
+    if not is_derived_title(full["spec"]["title"], source):
         mismatch("Chart title differs from the admitted scope.")
     if scope.recipe == "lookup" and full["spec"]["view"]["preset"] != "key_number":
         mismatch("Native lookup requires a key-number view.")
