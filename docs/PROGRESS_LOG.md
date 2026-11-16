@@ -2373,3 +2373,23 @@ Evidence:
 
 Next:
 - Phase 2: whole-frontend audit and design system.
+
+## 2026-11-17 - Web design system and screen-by-screen UI pass
+
+Status: done (phase 2 of the b-tile-motion lane)
+
+Changed:
+- `web/src/design/` tokens (type, spacing, radii, elevation, colour with dark mode, focus, motion) and `components.css`; applied to the start page, board and tiles, conversation panel and evidence inspector, one commit per area.
+- `web/src/widgets/format.ts`: one display-only map for unit, place and period words, string-based percentage rounding and digit grouping; codes stay available as titles.
+- Key number tile: figure fills and scales with the tile; header hides the preset name and a first version; plain undo wording; hover/focus edit controls; calm control errors. `web/src/widgets/Controls.tsx` untouched (the engine/view-fix lane edits it).
+- `tests/engine/BE/browser_smoke.py`: selectors follow the new undo names and "Version N" text (not run here; needs a live stack).
+
+Findings:
+- The lead's key-number issues reproduced in the synthetic harness before the change (raw preset name, v1, 2686 over MIO_PKM, figure in the top quarter of the body); after: "2,686 / million passenger-km / Austria · Q4 2009", centred at 45% of the body height.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 28 passed; `tsc --noEmit` clean; `./scripts/check-contracts` 62 passed.
+- Before/after screenshots and frame measurements are on the lane evidence drive (b-tile-motion/phase2).
+
+Next:
+- Lead review of the screenshots; merge after the engine/view-fix lane lands or alongside it.
