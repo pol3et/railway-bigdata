@@ -1,7 +1,9 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "034491fa5ed615a2fa7b019c0fa5b84174fd3a938d09faef590f26a60b83a209",
+  "contract_digest": "d00ef807daee79f5b6a1dff31c4a9e6c4c25cbd9fafe39eaed7cbc7f6c288cae",
   "files": {
+    "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
+    "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
     "contracts/endpoints.json": "e2bf96344b1b5ccc9b2741e40a7d9be4678bd7e28e2d03a97261de3909bc8d91",
     "contracts/examples/manifest.json": "bf2198d534f19a849b15614a04db3c5edfeef22576094152a1963480f157fb93",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",

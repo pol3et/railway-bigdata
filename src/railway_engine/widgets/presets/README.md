@@ -58,6 +58,21 @@ VW's stricter shape guards apply. Do not publish an incompatible chart first.
   use server Decimal arithmetic over supplied uncertainty.
 - V computes analytical summaries. VW only formats its exact endpoint/change
   output and refusals. Status call-outs name the affected stored rows.
+  Summary annotation values include `_vw_first_period`, `_vw_last_period`,
+  `_vw_first_value`, `_vw_last_value`, `_vw_difference`, `_vw_percent_change`,
+  `_vw_observed`, `_vw_expected`, `_vw_frequency`, `_vw_series_label`,
+  `_vw_unit_code` and `_vw_unit_label`. Decimal values retain V's strings and
+  unavailable values remain null; percentage division retains V's existing
+  12-place calculation policy. Only display rounds percent to one decimal,
+  half away from zero, with explicit signs. `_vw_text` remains a readable
+  fallback. Missing-endpoint labels and change-refusal detail accompany nulls.
+  Single-period read-side summaries expose their one value without a comparison.
+  These additive fields use ExecutionRow's existing scalar map, not spec fields.
+- `contracts/display-labels.json` owns unit words. `contracts/generate.py` emits
+  Python and TypeScript label tables and derives country names from the reviewed
+  `config/catalogue/geographies.json`; there is no separate client dictionary.
+  Unknown codes remain verbatim. New derived titles use names; validation accepts
+  the exact legacy title as well. Reading/rendering does not rewrite saved titles.
 - `render_hash` hashes sorted-key, compact UTF-8 JSON of view, tables and cells
   before stamping the hash into those tables. It includes widget/version
   identity and excludes elapsed timings. It is separate from W's spec hash.
