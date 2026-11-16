@@ -98,14 +98,24 @@ def serve():
 
 def start_scripted():
     from pathlib import Path
+    import tempfile
     from railway_engine.api.stream import bootstrap
-    original=bootstrap.model_environment
-    def provider(env,root):
-        result=original(env,root)
-        if result['RAIL_DEMO_SCRIPTED_PROVIDER']!='1':raise ValueError('This driver never uses a hosted provider')
-        return result|dict(RAIL_STREAM_ENTRY='tests/engine/BE/smoke.py',RAIL_STREAM_MODULE='serve')
-    bootstrap.model_environment=provider
-    bootstrap.start(Path(__file__).resolve().parents[3])
+    import os
+    if os.environ.get('RAIL_MODEL_PROFILE','scripted')!='scripted':
+        raise ValueError('This driver never uses a hosted provider')
+    scratch=Path.home()/'.cache/agents/b-edit';scratch.mkdir(parents=True,exist_ok=True)
+    original=bootstrap.subprocess.run
+    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+        overlay=Path(directory)/'edit-provider.yaml'
+        overlay.write_text('services:\n  api:\n    command: [python, tests/engine/BE/smoke.py, serve]\n')
+        def run(command,**kwargs):
+            if command[:2]==['docker','compose']:
+                position=next(i for i,value in enumerate(command) if value in ('up','run'))
+                command=command[:position]+['-f',str(overlay)]+command[position:]
+            return original(command,**kwargs)
+        bootstrap.subprocess.run=run
+        try:bootstrap.start(Path(__file__).resolve().parents[3])
+        finally:bootstrap.subprocess.run=original
 
 if __name__=='__main__':
     import sys

@@ -95,7 +95,7 @@ def create_app(store, runtime=None, origin=None):
     app=FastAPI(lifespan=lifespan); app.state.supervisor=supervisor
     @app.middleware('http')
     async def boundary(request,call_next):
-        if request.method=='POST' and request.headers.get('origin')!=origin:
+        if request.method in {'POST','PUT'} and request.headers.get('origin')!=origin:
             return JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
         try: return await call_next(request)
         except RuntimeUnavailable: return JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)
@@ -122,10 +122,19 @@ def create_app(store, runtime=None, origin=None):
         return StreamingResponse(tail(run,after),media_type='text/event-stream',headers={
             'x-vercel-ai-ui-message-stream':'v1','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no','X-Run-ID':run})
     @app.get('/health')
-    async def health(): return {'ok':True}
+    async def health():
+        from railway_engine.models.composition import selected_profile_name, resolve_profile
+        try:
+            if selected_profile_name()!='scripted':
+                from pathlib import Path
+                resolve_profile(record=json.loads(Path(os.environ['RAIL_MODEL_QUALIFICATION']).read_text()))
+        except Exception:
+            return JSONResponse({'ok':False,'code':'MODEL_UNQUALIFIED'},status_code=503)
+        return {'ok':True}
     @app.get('/api/configuration')
     async def configuration():
-        return dict(model_notice=os.environ.get('RAIL_MODEL_NOTICE',''),model=os.environ.get('RAIL_HOSTED_MODEL',''))
+        from railway_engine.models.composition import profile_display
+        return profile_display()
     @app.post('/api/conversations')
     async def bootstrap(request:Request): return await asyncio.to_thread(store.bootstrap,await body(request))
     @app.get('/api/reports/{report}')
@@ -189,4 +198,7 @@ def create_app(store, runtime=None, origin=None):
     @app.get('/api/evidence/{evidence}')
     async def evidence(evidence:str,run_id:str):
         UUID(evidence); UUID(run_id); return await asyncio.to_thread(store.inspect,run_id,evidence)
+    from railway_engine.api.evidence.reports import ReportService
+    from railway_engine.api.evidence.reports_http import create_router
+    app.include_router(create_router(ReportService(store),origin))
     return app

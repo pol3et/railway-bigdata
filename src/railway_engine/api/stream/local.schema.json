@@ -136,6 +136,8 @@
         "cursors",
         "active_run_ids",
         "layout",
+        "report_version",
+        "feedback",
         "widgets"
       ],
       "properties": {
@@ -168,7 +170,19 @@
         },
         "layout": {
           "type": "array",
-          "maxItems": 0
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
+          }
+        },
+        "report_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "feedback": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/feedback.schema.json"
+          }
         },
         "widgets": {
           "type": "array",

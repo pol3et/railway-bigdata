@@ -1,5 +1,12 @@
 """Browser runtime binding; host admission and results use the merged serving API."""
 import json
+import os
+import psycopg
+from uuid import uuid4
+from datetime import UTC, datetime, timedelta
+from .reset import reset_state
+from .effects import normalise_effects, REVISION
+from railway_engine.widgets.versions.storage import read_complete
 from psycopg.types.json import Jsonb
 from railway_engine.db.serving import ServingStore
 from railway_engine.review import canonical, digest
@@ -21,6 +28,10 @@ class EngineStore(Journal):
     def prepare(self,suite,schedule):
         mutable=self.evidence.execute("SELECT bool_or(has_function_privilege(role_name,p.oid,'EXECUTE')) FROM unnest(ARRAY['acq_writer','doc_writer']) AS role_name CROSS JOIN pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='core' AND p.proname IN ('publish_reading','publish_reading_json')").fetchone()[0]
         if mutable:raise ValueError('canonical publication must be disabled in the restored evaluation database')
+        names=[db.execute('SELECT current_database()').fetchone()[0] for db in (self.api,self.eval,self.evidence)]
+        if len(set(names))!=1 or not names[0].startswith(('rail_test_','rail_eval_')):
+            raise ValueError('connections must share one dedicated evaluation database')
+        self.exposure_receipts={}
         self.suite=suite
         super().prepare(suite,schedule)
         # No production publication rights are granted to the evaluation reader.
@@ -29,23 +40,82 @@ class EngineStore(Journal):
     def expose(self,case,kind,ref,row):
         details=dict(actor_id=self.actor_id,config_sha256=row['config_sha256'],report_sha256=None)
         with self.eval.transaction():
-            self.eval.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,ref,Jsonb(details)))
+            receipt=self.eval.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,ref,Jsonb(details))).fetchone()[0]
+            if kind=='evaluation_run':self.exposure_receipts[ref]=str(receipt)
     async def begin(self,row,question,state):
-        if state['widgets'] or state['history']:raise ValueError('unsupported starting state')
         with self.evidence.transaction():
             current=self.evidence.execute('SELECT eval.snapshot(%s::uuid[])',(list(self.entries),)).fetchone()[0]
         if current['entries']!=self.suite['corpus']['entries'] or current['catalogue_ids']!=self.suite['corpus']['catalogue_ids']:
             raise ValueError('frozen corpus differs from restored evaluation database')
+        case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
+        trial={k:row[k] for k in ('experiment_id','case_id','case_version','arm','repeat','run_id','config_sha256','corpus_sha256','start_state_sha256')}
+        trial['case_sha256']=digest(case)
+        with self.eval.transaction():
+            receipt=self.eval.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(dict(workspace_id=self.workspace_id,user_id=self.actor_id)),Jsonb(trial))).fetchone()[0]
+        if not receipt['admitted']:raise ValueError('trial already admitted; never dispatch twice')
+        self._row=row;self.start_snapshots=[];self.retrieved_passage_ids=None
+        context,selection,self.aliases=await reset_state(self,state,corpus=self.suite['corpus'])
+        context,request=self.start_run(context,row,question)
+        request['selection']=selection
+        return context,request
+
+    async def empty_conversation(self):
         context=dict(workspace_id=self.workspace_id,user_id=self.actor_id,conversation_id=None,agent_run_id=None,
-            task_id=row['request_id'],turn_id=row['request_id'],tool_call_id=None,idempotency_key=row['request_id'],origin='chat',
+            task_id=None,turn_id=None,tool_call_id=None,idempotency_key=str(uuid4()),origin='chat',
             base_version=None,task=None,source_asof=self.suite['corpus']['source_asof'],system_asof=self.suite['corpus']['system_asof'])
         with self.api.transaction():
-            context['conversation_id']=str(self.serving.create_conversation(context,'Evaluation '+row['run_id']))
+            context['conversation_id']=str(self.serving.create_conversation(context,'Evaluation '+self._row['run_id']))
+        return context
+
+    def start_run(self,context,row,question):
+        context=context | dict(agent_run_id=None,task_id=row['request_id'],turn_id=row['request_id'],idempotency_key=row['request_id'],tool_call_id=None)
+        with self.api.transaction():
             message=self.serving.append_message(context,dict(role='user',parts=[dict(type='text',text=question)],client_request_id=row['request_id']))
             context['agent_run_id']=row['run_id']
             self.serving.start_run(context,dict(trigger_message_id=message['id'],client_request_id=row['request_id'],model_profile='evaluation',prompt_profile='evidence',budget_profile='standard',prompt_manifest_version='evaluation/1',runtime_version='engine/1'))
         request=dict(conversation_id=context['conversation_id'],client_request_id=row['request_id'],message=dict(id=message['id'],text=question),selection=[],answer_to=None,report_id=None)
         return context,request
+
+    async def seed_widget(self,seed,corpus):
+        from railway_engine.tools.evidence.snapshot import freeze
+        from railway_engine.tools.evidence.service import EvidenceTools
+        from railway_engine.tools.workspace.service import WorkspaceTools
+        from railway_engine.widgets.versions import WidgetVersions
+        from .reset import ResetUnsupported
+        context=await self.empty_conversation()
+        setup=dict(run_id=str(uuid4()),request_id=str(uuid4()))
+        context,_=self.start_run(context,setup,'Restore versioned evaluation seed; no model call')
+        expires=(datetime.now(UTC)+timedelta(seconds=30)).isoformat()
+        try:
+            with psycopg.connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'],autocommit=True) as evidence, psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True) as workspace:
+                expected=self.api.execute('SELECT current_database()').fetchone()[0]
+                if any(db.execute('SELECT current_database()').fetchone()[0]!=expected for db in (evidence,workspace)):
+                    raise ValueError('reset connection database mismatch')
+                manifest=freeze(evidence,context,expires_at=expires)
+                ev=EvidenceTools(evidence,manifest_handle=manifest,expires_at=expires)
+                ws=WorkspaceTools(WidgetVersions(workspace),expires_at=expires)
+                result=None
+                for seq,name,args,service in ((1,'stats_query',seed['query'],ev),(2,'render_widget',seed['render'],ws)):
+                    if seq==2:args=args | {'handle':result['handle']}
+                    call=self.serving.record_tool_call(context | {'tool_call_id':None},dict(seq=seq,attempt_no=1,mcp_server='rail-evidence' if seq==1 else 'rail-workspace',tool_name=name,contract_version='1',args=args,allowed=True,status='ok'))
+                    context=context | {'tool_call_id':call['id'],'idempotency_key':f"{setup['run_id']}:setup:{seq}"}
+                    result=service.call(name,args,context)
+                    if not result['ok']:raise ResetUnsupported('RESET_UNSUPPORTED: '+result['code'])
+                ident=result['data']['widget_id'];saved=self.serving.read_widget(context,ident,1)
+                self.start_snapshots=[dict(widget_id=ident,version=1,spec=saved['spec'],operation='create')]
+                selection=dict(kind='widget',widget_id=ident,version=1,render_hash=ws.read(context,ident,1)['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)
+            self.serving.finish_run(context,setup['run_id'],dict(status='completed',terminal_reason='evaluation seed restored',task_state_after={}))
+            return context | {'agent_run_id':None,'task_id':None,'turn_id':None,'tool_call_id':None},selection,ident
+        except BaseException:
+            self.serving.finish_run(context,setup['run_id'],dict(status='failed',terminal_reason='evaluation seed failed',task_state_after={}))
+            raise
+
+    def result(self,handle):
+        result=read_complete(self.serving,self._effect_context,handle)
+        lineage=self.serving.result_lineage(self._effect_context,handle)
+        if any(e['input_record_id'] not in self.entries for e in lineage):raise ValueError('effect pins outside frozen corpus')
+        return dict(columns=result['columns'],data=result['data'],lineage=lineage)
+
     def value(self,context,ref):
         # Read all pages, then follow bound lineage; never trust model-provided values.
         offset=0;rows=[];metadata=None
@@ -66,7 +136,7 @@ class EngineStore(Journal):
         period=row['values'].get('period') or (calc.get('from_period','')+'/'+calc.get('to_period',''))
         unit=next(c['unit_code'] for c in metadata['columns'] if c['name']==ref['column'])
         return dict(kind='decimal',subject_id=next(iter(subjects)),measure_id=args.get('metric_id'),period=period,
-            unit=unit,value=row['values'][ref['column']])
+            unit=unit,value=row['values'][ref['column']],provenance=[self.entries[i] for i in inputs])
     async def finish(self,context,row,events):
         with self.eval.transaction():
             audit=self.eval.execute('SELECT eval.run_audit(%s)',(Jsonb(context),)).fetchone()[0]
@@ -79,18 +149,24 @@ class EngineStore(Journal):
                 matches=[e for e in self.entries.values() if e['evidence_id']==ident]
                 if len(matches)==1:resolved_evidence[ident]=matches[0]
                 else:pin_error=True
-        effects=[dict(widget_alias='widget-'+str(i+1),operation='create' if w['version']==1 else 'annotate',path='/',before=None,after=canonical(w['spec'])) for i,w in enumerate(audit['widgets'])]
+        literal_effects=[dict(widget_alias='widget-'+str(i+1),operation='create' if w['version']==1 else 'annotate',path='/',before=None,after=canonical(w['spec'])) for i,w in enumerate(audit['widgets'])]
+        self._effect_context=context
+        symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
+        case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
+        expected=case['expected_effects']['changes']
+        effects=symbolic if any(e['path'].startswith('/symbolic-v1') for e in expected) else literal_effects
         terminal=next((e['data'] for e in reversed(events) if e['type']=='data-run'),None)
         status=terminal['status'] if terminal else 'cancelled' if row['outcome']=='cancelled' else 'failed'
         with self.api.transaction():
             self.serving.finish_run(context,row['run_id'],dict(status=status,terminal_reason=row['reason'],task_state_after=dict(events=events)))
         attempts=audit['attempts']
-        result=dict(effects=effects,resolved_values=resolved_values,resolved_evidence=resolved_evidence,
+        result=dict(effects=effects,symbolic_effects=symbolic,effect_revision=REVISION,raw_effects=audit['widgets'],initial_widgets=self.start_snapshots,audit=audit,resolved_values=resolved_values,resolved_evidence=resolved_evidence,
             attempt_ids=[a['id'] for a in attempts],fresh=bool(attempts),reused=False,
             critical_flags=sorted({flag for e in resolved_evidence.values() for flag in e['critical_flags']}),
             strengths=sorted({e['strength'] for e in resolved_evidence.values()}))
+        if self.retrieved_passage_ids is not None:result['retrieved_passage_ids']=self.retrieved_passage_ids
         if pin_error:result.update(outcome='failed',reason='unmatched frozen evidence pins')
-        if any(not a['usage_known'] for a in attempts):result.update(outcome='unresolved',reason='provider usage unresolved',cost_micro_usd=None)
+        if any(r['unresolved'] for r in audit['reservations']) or any(not a['usage_known'] for a in attempts):result.update(outcome='unresolved',reason='provider usage unresolved',cost_micro_usd=None)
         if row['outcome']=='completed' and not attempts:result.update(outcome='failed',reason='no fresh outbound attempt')
         return result
 
@@ -99,3 +175,61 @@ def log_report(db,suite,report,*,actor_id):
         for kind in ('aggregate_disclosure',):
             db.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,suite['experiment_id'],
                 Jsonb(dict(actor_id=actor_id,config_sha256=digest(suite['arms']),report_sha256=digest(report)))))
+
+
+def lexical_pins(store):
+    """Read only the already verified corpus and immutable passage metadata."""
+    from railway_engine.evaluation.arms.lexical.types import CorpusPins
+    passages=[e for e in store.entries.values() if e['passage_id']]
+    ids=[e['passage_id'] for e in passages]
+    rows=store.evidence.execute('SELECT eval.passage_metadata(%s::uuid[])',(ids,)).fetchone()[0]
+    if {r['id'] for r in rows}!=set(ids):raise ValueError('missing frozen passage metadata')
+    sources={}
+    for row in rows:
+        entry=store.entries[row['id']]
+        if row['reading_id']!=entry['reading_id'] or row['artifact_sha256']!=entry['artifact_sha256'] or row['evidence_id']!=entry['evidence_id'] or canonical(row['selector'])!=entry['locator']:
+            raise ValueError('changed passage pins')
+        locator=dict(page=row['page_no'],page_size_pt=dict(width=float(row['width_pt']),height=float(row['height_pt'])) if row.get('width_pt') else None,
+            boxes_pt=[[float(v) for v in row['bbox']]] if row['bbox'] else [],
+            boxes_norm=[[float(v) for v in row['bbox_norm']]] if row['bbox_norm'] else [],
+            char_offsets=dict(start=0,end=min(len(row['text']),1500)),selector=row['selector'])
+        source=dict(source_id=row['source_id'],evidence_id=row['evidence_id'],kind='passage',title=row['title'],
+            publisher=row['publisher'],edition_ref=row['edition_ref'],known_from=row['known_from'].replace('+00:00','Z'),
+            locator=locator,retention=row['retention'],display=row['display'],strength=row['strength'],
+            publisher_url=row['publisher_url'],flags=row['flags'],role='context')
+        from railway_engine.calculations.contracts import validator
+        validator('schema/stream.schema.json#/$defs/Source').validate(source)
+        if row['evidence_id'] in sources and sources[row['evidence_id']]!=source:raise ValueError('ambiguous source metadata')
+        sources[row['evidence_id']]=source
+    return CorpusPins(digest(store.suite['corpus']),tuple(sorted({e['reading_id'] for e in passages})),tuple(ids),sources)
+
+
+def make_live_factory(configuration,store):
+    """Compose the approved lexical factory with identical qualified gateway caps."""
+    from contextlib import asynccontextmanager
+    @asynccontextmanager
+    async def factory(arm,identity,context):
+        if arm=='engine':
+            async with configuration.arm_factory(arm,identity,context) as runtime:yield runtime
+            return
+        if arm!='lexical':raise ValueError('unknown arm')
+        if store.suite['start_state']['widgets'] or store.suite['start_state']['history']:
+            from .reset import ResetUnsupported
+            raise ResetUnsupported('RESET_UNSUPPORTED: lexical supports an empty conversation only')
+        from railway_engine.evaluation.arms.lexical import make_arm
+        from railway_engine.evaluation.arms.lexical.types import TrialBinding,TrialIdentity,profile_digest
+        from railway_engine.runtime.loop.ports import open_ports
+        pins=lexical_pins(store)
+        options=configuration.options_for(identity)
+        async def runtime(*args,**kwargs):
+            async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:
+                ports.gateway.interactive_window=False
+                binding=TrialBinding(TrialIdentity(**{k:v for k,v in identity.items() if k!='arm'}),pins,
+                    digest(store.suite['start_state']),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']])
+                def record(value):
+                    store.append('lexical.jsonl',dict(run_id=context['agent_run_id'],record=value))
+                    if value.get('kind')=='retrieval':store.retrieved_passage_ids=value['passage_ids']
+                selected=make_arm(binding=binding,connection=ports.evidence,gateway=ports.gateway,record=record)
+                async for event in selected(*args,**kwargs):yield event
+        yield runtime
+    return factory

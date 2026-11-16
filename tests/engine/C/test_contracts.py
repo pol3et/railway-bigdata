@@ -184,8 +184,8 @@ def test_migration_manifest_order_and_counts():
     files = [m["file"] for m in manifest["migrations"]]
     assert len(files) == len(set(files))
     assert files.index("0018e_storage_register.sql") < files.index("0019_grants.sql") < files.index("0021a_catalogue_reference.sql")
-    assert manifest["business_table_count"] == 82
-    assert sum(manifest["schema_table_counts"].values()) == 82
+    assert manifest["business_table_count"] == 85
+    assert sum(manifest["schema_table_counts"].values()) == 85
     assert len(manifest["schema_table_counts"]) == 14
     assert "0020_tests.sql" not in files
 

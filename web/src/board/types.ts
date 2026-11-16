@@ -11,11 +11,12 @@ export type AnswerBindings = {
   value(ref: AnswerPart['claims'][number]['valueRefs'][number]): CellView | undefined;
   quote(ref: AnswerPart['claims'][number]['quoteRefs'][number]): DocumentRead | undefined;
 };
-export type LayoutItem = { item_id: string; widget_version: number; col: number; row: number;
-  width: number; height: number; breakpoint: 'desktop' };
+export type { ReportWorkspaceLayoutItem as LayoutItem, ReportWorkspaceLayout as ReportLayout,
+  ReportWorkspaceLayoutPut as ReportLayoutPut } from '../generated/contracts';
+import type { ReportWorkspaceLayout as ReportLayout, ReportWorkspaceLayoutPut as ReportLayoutPut } from '../generated/contracts';
 export type LayoutRepository = {
-  load(reportId: string): Promise<LayoutItem[]>;
-  save(reportId: string, layout: LayoutItem[]): Promise<void>;
+  load(reportId: string): Promise<ReportLayout>;
+  save(reportId: string, request: ReportLayoutPut): Promise<ReportLayout>;
 };
 export type RendererHost = {
   attach?(store: import('./store').BoardStore): () => void;

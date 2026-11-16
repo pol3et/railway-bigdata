@@ -60,7 +60,11 @@ class Store:
         return self.call('stream_admit',self.scope,request,datetime.now(UTC)+timedelta(seconds=seconds),producer=True)
     def read(self,run,after=0): return self.call('stream_read',self.scope,run,after)
     def snapshot(self,report):
-        result=self.call('stream_snapshot',self.scope,report)
+        from railway_engine.api.evidence.reports import read_workspace
+        with self.connection() as db, db.transaction():
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+            result=db.execute('SELECT conv.stream_snapshot(%s,%s)',(Jsonb(self.scope),report)).fetchone()[0]
+            result.update(read_workspace(db,self.scope,report))
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
         from .widget_actions import WidgetActions
         c=self.action_context(result['conversation_id'])
