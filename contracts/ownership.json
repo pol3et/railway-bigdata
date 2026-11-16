@@ -1451,6 +1451,11 @@
       "path": "tests/fixtures/PV",
       "owner": "PV",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0042b_legacy_case_argument.sql",
+      "owner": "H",
+      "kind": "file"
     }
   ],
   "exclusions": [
