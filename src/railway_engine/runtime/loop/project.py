@@ -9,6 +9,7 @@ from pathlib import Path
 import psycopg
 from jsonschema import ValidationError
 from railway_engine.calculations.contracts import validator
+from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.project_checks import (
     project_request,
     validate_project_answer,
@@ -98,9 +99,9 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
         messages = [
             dict(
                 role="system",
-                content=(
+                content=load_prompt(
                     Path(__file__).resolve().parents[4] / "config/prompts/project.md"
-                ).read_text(),
+                ),
             ),
             dict(role="user", content=user_message["message"]["text"]),
             dict(role="system", content="Trusted selected project_id: " + project_id),

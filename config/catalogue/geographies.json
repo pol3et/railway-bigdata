@@ -1,0 +1,895 @@
+{
+  "schema_version": 1,
+  "source": "Unicode CLDR 48.0.0 territory names and official languages; Eurostat EL→GR, UK→GB; EU aggregates retain composition-specific names.",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-core/supplemental/territoryInfo.json",
+      "sha256": "b50369a0e1f5434c942dfe45064b39f488604ca0cedac5117e993248c19f2c0a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/bg/territories.json",
+      "sha256": "718139be0ba80a32a3637b4b611075abaacced2468f618a5f3ca52481446c1d3"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/bs-Cyrl/territories.json",
+      "sha256": "014f4b77302376dffda13536b008c326b3457dfcbd41ea12300a3663dff7faae"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/bs/territories.json",
+      "sha256": "396d8e0647aaddd8098096041ec94a50b90f70dcf03b3b663b3c1917a4ad66f7"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/cs/territories.json",
+      "sha256": "8e35c020f86ffd5b9532ad36ef1bc04d73744c85471a70449df666795eadb147"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/da/territories.json",
+      "sha256": "d6762b0bed0362ff76a3ad52296e51c71ba6ed40113af7b7fc2c0cabb1d68292"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/de/territories.json",
+      "sha256": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/el/territories.json",
+      "sha256": "489974d90d8ccc4647b267467e70cbe9abad3c5995e878a6238a853a3315975c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/en/territories.json",
+      "sha256": "158c1d575308f7e46912edbeda435c8fe2ef5dad280798231f3a432e406b1807"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/es/territories.json",
+      "sha256": "027b9c91d4e923d506b404415648691ef41ebde721aa454cee4d9f7f66b3ea62"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/et/territories.json",
+      "sha256": "f34c869f0f4d2907c9d2150fb1cb94192053726e696ad4060f6f3eeba90cb45f"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/fi/territories.json",
+      "sha256": "0d63e08a7b21a66e8cc477f510c5539aa00962346b5a03675ec91d3477cd4cfd"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/fr/territories.json",
+      "sha256": "42d67b78cb74ffe87380db1d702d06be995c3082d7f711ffd6e75a721133c5e0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/ga/territories.json",
+      "sha256": "725323aba2a1293bf2a37448214e96e5bcfcfdd7304979b9ffdfacaecaac630c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/gsw/territories.json",
+      "sha256": "b6b29139aa0aa78142c67b39ef4e46d1ae2d3e1f9b11c9fbf939a671315ef282"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/hr/territories.json",
+      "sha256": "bb7f643684b21aff3dd38f09895103f000e6d38124712de9292c885924526d81"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/hu/territories.json",
+      "sha256": "2315359c90f44c5de51d5466bf70b4b4914924cb4bdbef80d8650f9da071184c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/it/territories.json",
+      "sha256": "d41462485baabf9b0b70de0092a173a45a7af8c415ace686e6cbe1909baf390f"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/lb/territories.json",
+      "sha256": "12079581e57ea0896f10c77fcf47efa75e9d0fc9f411820e86c23a4ce58c68da"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/lt/territories.json",
+      "sha256": "77e977ef4775a176acc989ee91b86af37102cc0011835b80bebc81b99e72ae43"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/lv/territories.json",
+      "sha256": "f67bf7a4bfdb101d06facb129bbfafe8615b8f465e46837d512edaf9b5fcbed6"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/mk/territories.json",
+      "sha256": "591362bc1bafdfcc5fe09ea60ea6734c87bc28e4429b2deba91eecf425f5b41a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/nb/territories.json",
+      "sha256": "4f0634fb6ae7b6717313fdde40f84b4df677f98987652497ad4e19298c5b76ee"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/nl/territories.json",
+      "sha256": "51f5d8ffc56cee8b610b2857eb491d151ad2866da49eccbd7b9ff0d6461f9b3c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/nn/territories.json",
+      "sha256": "9498342396301e8bc1ee4f6da112143af5b67c242d7a7e148f09e79caeed7462"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/no/territories.json",
+      "sha256": "71d78db1b8e6010d58d6f978f280ea0be73438dca7900dc12d6c31fab486c7b0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/pl/territories.json",
+      "sha256": "ae91e6cb2c761bc158f08ae3bf9a6d495b05914ac945cc6eea1bee2b8b532aab"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/pt/territories.json",
+      "sha256": "89604c7cd2eecc83c7a7f65129e7e6fe70a04f2d52263345530d714146f99ee8"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/ro/territories.json",
+      "sha256": "eb7343d8858c2888cc56b076c216e1bbee84ce4efcccc0d41308c62a0a56664a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/ru/territories.json",
+      "sha256": "305ba1f9eecb1b0151ab081a111aaa8a5898d38c9d57bfbfa125734e508a2389"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sk/territories.json",
+      "sha256": "aa1615793010ed154ba7a6d660039018a18d24f73fd09b5f8b1f7d9b25f081f0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sl/territories.json",
+      "sha256": "800ebf19f1879faa438be80f303ee8d6c3e9c82a7ebc5a262807236f704ddf16"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sq/territories.json",
+      "sha256": "3624479ecf38c14499c4b766fe00f642ae155ae66e4d4b53bd1bdd8c0db05f30"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sr-Latn/territories.json",
+      "sha256": "afc92126a8b29a72a115e9ef3efeeec69ad197f717d3ea9dd8ea759cbbdf03ff"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sr/territories.json",
+      "sha256": "5cb0f60de68acf8cc20973ac9fd41b0cd8a582f981031daa80cd1428eb14b4ac"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/sv/territories.json",
+      "sha256": "8f11c17116f5740ca6f0ccbe404542b65c678033594d1f0f027942131bd981cd"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/tr/territories.json",
+      "sha256": "4b9b52e756c79f8b4c81e7c2c5bd2c2ba9338f0c80f2dceeee53ba4561d872b5"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/uk/territories.json",
+      "sha256": "be0b7a34fb070cb4e7749a69eed93e62af6acf7a298437d4eb436ef0163284af"
+    }
+  ],
+  "geographies": [
+    {
+      "code": "AT",
+      "iso": "AT",
+      "names": {
+        "de": [
+          "Österreich"
+        ],
+        "en": [
+          "Austria"
+        ],
+        "hu": [
+          "Ausztria"
+        ]
+      }
+    },
+    {
+      "code": "BA",
+      "iso": "BA",
+      "names": {
+        "bs": [
+          "Bosna i Hercegovina"
+        ],
+        "bs-Cyrl": [
+          "Босна и Херцеговина"
+        ],
+        "de": [
+          "Bosnien und Herzegowina"
+        ],
+        "en": [
+          "Bosnia & Herzegovina",
+          "Bosnia"
+        ],
+        "hr": [
+          "Bosna i Hercegovina"
+        ],
+        "hu": [
+          "Bosznia-Hercegovina"
+        ],
+        "sr": [
+          "Босна и Херцеговина"
+        ],
+        "sr-Latn": [
+          "Bosna i Hercegovina"
+        ]
+      }
+    },
+    {
+      "code": "BE",
+      "iso": "BE",
+      "names": {
+        "de": [
+          "Belgien"
+        ],
+        "en": [
+          "Belgium"
+        ],
+        "fr": [
+          "Belgique"
+        ],
+        "hu": [
+          "Belgium"
+        ],
+        "nl": [
+          "België"
+        ]
+      }
+    },
+    {
+      "code": "BG",
+      "iso": "BG",
+      "names": {
+        "bg": [
+          "България"
+        ],
+        "de": [
+          "Bulgarien"
+        ],
+        "en": [
+          "Bulgaria"
+        ],
+        "hu": [
+          "Bulgária"
+        ]
+      }
+    },
+    {
+      "code": "CH",
+      "iso": "CH",
+      "names": {
+        "de": [
+          "Schweiz"
+        ],
+        "en": [
+          "Switzerland"
+        ],
+        "fr": [
+          "Suisse"
+        ],
+        "gsw": [
+          "Schwiiz"
+        ],
+        "hu": [
+          "Svájc"
+        ],
+        "it": [
+          "Svizzera"
+        ]
+      }
+    },
+    {
+      "code": "CZ",
+      "iso": "CZ",
+      "names": {
+        "cs": [
+          "Česko",
+          "Česká republika"
+        ],
+        "de": [
+          "Tschechien",
+          "Tschechische Republik"
+        ],
+        "en": [
+          "Czechia",
+          "Czech Republic"
+        ],
+        "hu": [
+          "Csehország",
+          "Cseh Köztársaság"
+        ]
+      }
+    },
+    {
+      "code": "DE",
+      "iso": "DE",
+      "names": {
+        "de": [
+          "Deutschland"
+        ],
+        "en": [
+          "Germany"
+        ],
+        "hu": [
+          "Németország"
+        ]
+      }
+    },
+    {
+      "code": "DK",
+      "iso": "DK",
+      "names": {
+        "da": [
+          "Danmark"
+        ],
+        "de": [
+          "Dänemark"
+        ],
+        "en": [
+          "Denmark"
+        ],
+        "hu": [
+          "Dánia"
+        ]
+      }
+    },
+    {
+      "code": "EE",
+      "iso": "EE",
+      "names": {
+        "de": [
+          "Estland"
+        ],
+        "en": [
+          "Estonia"
+        ],
+        "et": [
+          "Eesti"
+        ],
+        "hu": [
+          "Észtország"
+        ]
+      }
+    },
+    {
+      "code": "EL",
+      "iso": "GR",
+      "names": {
+        "de": [
+          "Griechenland"
+        ],
+        "el": [
+          "Ελλάδα"
+        ],
+        "en": [
+          "Greece"
+        ],
+        "hu": [
+          "Görögország"
+        ]
+      }
+    },
+    {
+      "code": "ES",
+      "iso": "ES",
+      "names": {
+        "de": [
+          "Spanien"
+        ],
+        "en": [
+          "Spain"
+        ],
+        "es": [
+          "España"
+        ],
+        "hu": [
+          "Spanyolország"
+        ]
+      }
+    },
+    {
+      "code": "EU27_2007",
+      "iso": null,
+      "names": {
+        "en": [
+          "European Union (27 countries, 2007 composition)"
+        ]
+      }
+    },
+    {
+      "code": "EU27_2020",
+      "iso": null,
+      "names": {
+        "en": [
+          "European Union (27 countries, 2020 composition)"
+        ]
+      }
+    },
+    {
+      "code": "EU28",
+      "iso": null,
+      "names": {
+        "en": [
+          "European Union (28 countries)"
+        ]
+      }
+    },
+    {
+      "code": "FI",
+      "iso": "FI",
+      "names": {
+        "de": [
+          "Finnland"
+        ],
+        "en": [
+          "Finland"
+        ],
+        "fi": [
+          "Suomi"
+        ],
+        "hu": [
+          "Finnország"
+        ],
+        "sv": [
+          "Finland"
+        ]
+      }
+    },
+    {
+      "code": "FR",
+      "iso": "FR",
+      "names": {
+        "de": [
+          "Frankreich"
+        ],
+        "en": [
+          "France"
+        ],
+        "fr": [
+          "France"
+        ],
+        "hu": [
+          "Franciaország"
+        ]
+      }
+    },
+    {
+      "code": "HR",
+      "iso": "HR",
+      "names": {
+        "de": [
+          "Kroatien"
+        ],
+        "en": [
+          "Croatia"
+        ],
+        "hr": [
+          "Hrvatska"
+        ],
+        "hu": [
+          "Horvátország"
+        ]
+      }
+    },
+    {
+      "code": "HU",
+      "iso": "HU",
+      "names": {
+        "de": [
+          "Ungarn"
+        ],
+        "en": [
+          "Hungary"
+        ],
+        "hu": [
+          "Magyarország"
+        ]
+      }
+    },
+    {
+      "code": "IE",
+      "iso": "IE",
+      "names": {
+        "de": [
+          "Irland"
+        ],
+        "en": [
+          "Ireland"
+        ],
+        "ga": [
+          "Éire"
+        ],
+        "hu": [
+          "Írország"
+        ]
+      }
+    },
+    {
+      "code": "IT",
+      "iso": "IT",
+      "names": {
+        "de": [
+          "Italien"
+        ],
+        "en": [
+          "Italy"
+        ],
+        "hu": [
+          "Olaszország"
+        ],
+        "it": [
+          "Italia"
+        ]
+      }
+    },
+    {
+      "code": "LI",
+      "iso": "LI",
+      "names": {
+        "de": [
+          "Liechtenstein"
+        ],
+        "en": [
+          "Liechtenstein"
+        ],
+        "gsw": [
+          "Liächteschtäi"
+        ],
+        "hu": [
+          "Liechtenstein"
+        ]
+      }
+    },
+    {
+      "code": "LT",
+      "iso": "LT",
+      "names": {
+        "de": [
+          "Litauen"
+        ],
+        "en": [
+          "Lithuania"
+        ],
+        "hu": [
+          "Litvánia"
+        ],
+        "lt": [
+          "Lietuva"
+        ]
+      }
+    },
+    {
+      "code": "LU",
+      "iso": "LU",
+      "names": {
+        "de": [
+          "Luxemburg"
+        ],
+        "en": [
+          "Luxembourg"
+        ],
+        "fr": [
+          "Luxembourg"
+        ],
+        "hu": [
+          "Luxemburg"
+        ],
+        "lb": [
+          "Lëtzebuerg"
+        ]
+      }
+    },
+    {
+      "code": "LV",
+      "iso": "LV",
+      "names": {
+        "de": [
+          "Lettland"
+        ],
+        "en": [
+          "Latvia"
+        ],
+        "hu": [
+          "Lettország"
+        ],
+        "lv": [
+          "Latvija"
+        ]
+      }
+    },
+    {
+      "code": "MD",
+      "iso": "MD",
+      "names": {
+        "de": [
+          "Republik Moldau"
+        ],
+        "en": [
+          "Moldova"
+        ],
+        "hu": [
+          "Moldova"
+        ],
+        "ro": [
+          "Republica Moldova"
+        ]
+      }
+    },
+    {
+      "code": "ME",
+      "iso": "ME",
+      "names": {
+        "de": [
+          "Montenegro"
+        ],
+        "en": [
+          "Montenegro"
+        ],
+        "hu": [
+          "Montenegró"
+        ],
+        "sr-Latn": [
+          "Crna Gora"
+        ]
+      }
+    },
+    {
+      "code": "MK",
+      "iso": "MK",
+      "names": {
+        "de": [
+          "Nordmazedonien"
+        ],
+        "en": [
+          "North Macedonia"
+        ],
+        "hu": [
+          "Észak-Macedónia"
+        ],
+        "mk": [
+          "Северна Македонија"
+        ]
+      }
+    },
+    {
+      "code": "NL",
+      "iso": "NL",
+      "names": {
+        "de": [
+          "Niederlande"
+        ],
+        "en": [
+          "Netherlands"
+        ],
+        "hu": [
+          "Hollandia"
+        ],
+        "nl": [
+          "Nederland"
+        ]
+      }
+    },
+    {
+      "code": "NO",
+      "iso": "NO",
+      "names": {
+        "de": [
+          "Norwegen"
+        ],
+        "en": [
+          "Norway"
+        ],
+        "hu": [
+          "Norvégia"
+        ],
+        "nb": [
+          "Norge"
+        ],
+        "nn": [
+          "Noreg"
+        ],
+        "no": [
+          "Norge"
+        ]
+      }
+    },
+    {
+      "code": "PL",
+      "iso": "PL",
+      "names": {
+        "de": [
+          "Polen"
+        ],
+        "en": [
+          "Poland"
+        ],
+        "hu": [
+          "Lengyelország"
+        ],
+        "pl": [
+          "Polska"
+        ]
+      }
+    },
+    {
+      "code": "PT",
+      "iso": "PT",
+      "names": {
+        "de": [
+          "Portugal"
+        ],
+        "en": [
+          "Portugal"
+        ],
+        "hu": [
+          "Portugália"
+        ],
+        "pt": [
+          "Portugal"
+        ]
+      }
+    },
+    {
+      "code": "RO",
+      "iso": "RO",
+      "names": {
+        "de": [
+          "Rumänien"
+        ],
+        "en": [
+          "Romania"
+        ],
+        "hu": [
+          "Románia"
+        ],
+        "ro": [
+          "România"
+        ]
+      }
+    },
+    {
+      "code": "RS",
+      "iso": "RS",
+      "names": {
+        "de": [
+          "Serbien"
+        ],
+        "en": [
+          "Serbia"
+        ],
+        "hu": [
+          "Szerbia"
+        ],
+        "sr": [
+          "Србија"
+        ],
+        "sr-Latn": [
+          "Srbija"
+        ]
+      }
+    },
+    {
+      "code": "SE",
+      "iso": "SE",
+      "names": {
+        "de": [
+          "Schweden"
+        ],
+        "en": [
+          "Sweden"
+        ],
+        "hu": [
+          "Svédország"
+        ],
+        "sv": [
+          "Sverige"
+        ]
+      }
+    },
+    {
+      "code": "SI",
+      "iso": "SI",
+      "names": {
+        "de": [
+          "Slowenien"
+        ],
+        "en": [
+          "Slovenia"
+        ],
+        "hu": [
+          "Szlovénia"
+        ],
+        "sl": [
+          "Slovenija"
+        ]
+      }
+    },
+    {
+      "code": "SK",
+      "iso": "SK",
+      "names": {
+        "de": [
+          "Slowakei"
+        ],
+        "en": [
+          "Slovakia"
+        ],
+        "hu": [
+          "Szlovákia"
+        ],
+        "sk": [
+          "Slovensko"
+        ]
+      }
+    },
+    {
+      "code": "TR",
+      "iso": "TR",
+      "names": {
+        "de": [
+          "Türkei"
+        ],
+        "en": [
+          "Türkiye",
+          "Turkey"
+        ],
+        "hu": [
+          "Törökország"
+        ],
+        "tr": [
+          "Türkiye"
+        ]
+      }
+    },
+    {
+      "code": "UA",
+      "iso": "UA",
+      "names": {
+        "de": [
+          "Ukraine"
+        ],
+        "en": [
+          "Ukraine"
+        ],
+        "hu": [
+          "Ukrajna"
+        ],
+        "ru": [
+          "Украина"
+        ],
+        "uk": [
+          "Україна"
+        ]
+      }
+    },
+    {
+      "code": "UK",
+      "iso": "GB",
+      "names": {
+        "de": [
+          "Vereinigtes Königreich",
+          "UK"
+        ],
+        "en": [
+          "United Kingdom",
+          "UK"
+        ],
+        "hu": [
+          "Egyesült Királyság",
+          "UK"
+        ]
+      }
+    },
+    {
+      "code": "XK",
+      "iso": "XK",
+      "names": {
+        "de": [
+          "Kosovo"
+        ],
+        "en": [
+          "Kosovo"
+        ],
+        "hu": [
+          "Koszovó"
+        ],
+        "sq": [
+          "Kosovë"
+        ],
+        "sr": [
+          "Косово"
+        ],
+        "sr-Latn": [
+          "Kosovo"
+        ]
+      }
+    }
+  ]
+}

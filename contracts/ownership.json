@@ -1546,6 +1546,11 @@
       "path": "db/migrations/0042b_legacy_case_argument.sql",
       "owner": "H",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0043a_geography_terms.sql",
+      "owner": "K",
+      "kind": "file"
     }
   ],
   "exclusions": [

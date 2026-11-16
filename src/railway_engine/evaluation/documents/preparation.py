@@ -507,11 +507,13 @@ def coverage_receipt(selection, manifest, requirements, *, synthetic=False):
 
 def build_assignment_page(issued, selection, out):
     """Render PageGold in LA's golden shell with its stylesheet and safe helpers."""
+    import re
+
     from labelling import build_pages
     from labelling.portable import script_json
     from labelling.source_context import SCHEMA_VERSION
 
-    from ._assignment import SCRIPT
+    from ._assignment import FLOW_HTML, PURPOSE_HTML, SCRIPT, STYLE, page_context
 
     build_pages._verify(issued, "pages")
     if issued["mode"] != "blind" or any("prelabel" in item for item in issued["items"]):
@@ -538,27 +540,48 @@ def build_assignment_page(issued, selection, out):
         ):
             raise ValueError("assignment image changed")
         context["images"][page["image_sha_view"]] = build_pages._raster(data)
-        context["entries"][item["item_id"]] = {
-            "slot": entry["slot"],
-            "artifact_sha256": page["artifact_sha256"],
-            "publisher": entry.get(
-                "publisher",
-                entry.get("publisher_family", "Publisher not recorded"),
-            ),
-            "dataset_title": entry.get(
-                "dataset_title", entry.get("publisher_family", "Document")
-            ),
-            "captured_at": entry["captured_at"],
-            "source_url": entry["source_url"],
-        }
+        context["entries"][item["item_id"]] = page_context(entry, page)
     templates = build_pages.ROOT / "templates"
     html = (templates / "golden.html").read_text()
     html = html.replace("default-src 'none';", "default-src 'none'; img-src data:;")
-    html = html.replace("/* GOLDEN_STYLE */", (templates / "golden.css").read_text())
     html = html.replace(
-        "<title>Railway question cases: your labels</title>",
-        "<title>Railway document pages: your labels</title>",
+        "/* GOLDEN_STYLE */", (templates / "golden.css").read_text() + STYLE
     )
+    # Page-specific wording in the shared shell. Each anchor must exist exactly
+    # once, so a golden template change cannot silently drop the purpose block.
+    for pattern, replacement in [
+        (r"<title>[^<]*</title>", "<title>Railway document pages: your labels</title>"),
+        (
+            r'(<h1 id="golden-title">)[^<]*',
+            r"\1Railway document pages: your careful copy",
+        ),
+        (
+            r'(<p class="lede">)[^<]*',
+            r"\1Copy 10 real source pages exactly. Your copy becomes the answer key for testing two document readers.",
+        ),
+        (r'<ol class="flow".*?</ol>', FLOW_HTML),
+        (r'<details id="how">.*?</details>', PURPOSE_HTML),
+        (r'aria-label="Cases"', 'aria-label="Pages"'),
+        (r"(<span class=\"step\">1</span>) The question", r"\1 This page’s task"),
+        (
+            r"(<span class=\"step\">2</span>) Sources <small>\(the inputs\)</small>",
+            r"\1 Source page <small>(draw your boxes here)</small>",
+        ),
+        (
+            r"(<span class=\"step\">3</span>) Your answer <small>\(the correct output\)</small>",
+            r"\1 Your copy <small>(becomes the answer key)</small>",
+        ),
+        (
+            r"required when you mark a case unsure",
+            "required when you mark a page unsure",
+        ),
+        (r'(<p id="recorded")', r'<div id="missing" role="status"></div>\1'),
+    ]:
+        html, count = re.subn(
+            pattern, lambda m, r=replacement: m.expand(r), html, flags=re.DOTALL
+        )
+        if count != 1:
+            raise ValueError(f"golden template anchor changed: {pattern}")
     # The canonical hash/parser helpers are shared with the golden adapter; its
     # checkpoint-only controller is replaced with the PageGold controller.
     helpers = (templates / "golden.js").read_text().split("(() => {", 1)[0]
@@ -570,7 +593,6 @@ def build_assignment_page(issued, selection, out):
             SCRIPT,
         ]
     )
-    import re
 
     values = {
         "ISSUED_BUNDLE": script_json(issued),

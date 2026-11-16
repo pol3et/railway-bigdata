@@ -184,3 +184,14 @@ def test_superuser_publication_refused(database):
                 ),
                 manifest=module.default_manifest(),
             )
+
+
+def test_acceptance_retry_identity_tracks_the_reviewed_vocabulary():
+    from uuid import uuid4
+    module=retained()
+    workspace=str(uuid4())
+    old={'tables': {'term': [{'term': 'Austria'}]}}
+    new=copy.deepcopy(old);new['tables']['term'].append({'term': 'Germany'})
+    first=module.acceptance_request_id(workspace,'a'*64,old)
+    assert first==module.acceptance_request_id(workspace,'a'*64,copy.deepcopy(old))
+    assert first!=module.acceptance_request_id(workspace,'a'*64,new)

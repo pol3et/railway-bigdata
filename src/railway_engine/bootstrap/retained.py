@@ -23,12 +23,17 @@ from railway_engine.acquisition.stats.service import (
     publish_batch,
     source_specs,
 )
-from railway_engine.catalogue.reference import accept_reference
+from railway_engine.catalogue.reference import accept_reference, reference_config
 from railway_engine.storage import Storage
 
 
 def default_manifest():
     return json.loads(files(__package__).joinpath("demo-captures.json").read_text())
+
+
+def acceptance_request_id(workspace_id, manifest_sha, reference):
+    digest = hashlib.sha256(json.dumps(reference, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return str(uuid5(UUID(workspace_id), 'retained-demo-accept/'+manifest_sha+'/'+digest))
 
 
 def validate_manifest(manifest):
@@ -234,11 +239,8 @@ def load_retained(
                 admin_db,
                 actor_id=result["actor_id"],
                 workspace_id=result["workspace_id"],
-                request_id=str(
-                    uuid5(
-                        UUID(result["workspace_id"]),
-                        "retained-demo-accept/" + manifest_sha,
-                    )
+                request_id=acceptance_request_id(
+                    result["workspace_id"], manifest_sha, reference_config()
                 ),
                 reason="Accept verified retained statistics for local comparison",
             )
