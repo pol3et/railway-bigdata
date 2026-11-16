@@ -60,3 +60,11 @@ def test_image_continuation_uses_image_owner_payload():
     schema=next(m['payload_schema'] for m in manifests() if m['processor_key']=='doc.page_images@1')
     validate(payload,schema)
     assert payload['artifact_sha']=='a'*64
+
+
+def test_fetch_role_has_presence_check_without_passage_text(jobs, login):
+    import psycopg
+    with Jobs(login('rail_fetch_host')).connection() as db:
+        assert db.execute('SELECT doc.has_readable_passages(%s,%s) AS ready', (uuid4(),uuid4())).fetchone()['ready'] is False
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            db.execute('SELECT text FROM doc.passage')

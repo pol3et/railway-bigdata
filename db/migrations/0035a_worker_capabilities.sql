@@ -25,3 +25,15 @@ GRANT INSERT(source_key,publisher_label,kind,home_url,reuse_class) ON raw.source
 GRANT SELECT(id,edition_id,artifact_sha,retention,display,rights_case) ON doc.document TO rail_fetch_host;
 GRANT SELECT(id,edition_id,role,status,published_at) ON core.reading TO rail_fetch_host;
 GRANT SELECT(reading_id,status,instruction_like_text) ON doc.parse_run TO rail_fetch_host;
+
+-- Metadata-only readiness: the fetch host never receives passage text access.
+CREATE FUNCTION doc.has_readable_passages(reading_id uuid, document_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT EXISTS (
+  SELECT FROM doc.passage p JOIN core.reading r ON r.id=p.reading_id
+  WHERE p.reading_id=$1 AND p.document_id=$2
+    AND r.role='primary' AND r.status='published' AND p.text ~ '[^[:space:]]'
+ )
+$$;
+REVOKE ALL ON FUNCTION doc.has_readable_passages(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION doc.has_readable_passages(uuid,uuid) TO rail_fetch_host;
