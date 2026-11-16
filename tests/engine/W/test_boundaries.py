@@ -190,7 +190,7 @@ def test_two_sessions_cannot_commit_one_base_twice(database_url):
 
     with psycopg.connect(database_url, autocommit=True) as conn:
         h = Harness(conn)
-        first = create(WidgetVersions(conn), h)
+        first = create(WidgetVersions(conn), h, handle=h.right)
         wid = first["spec"]["id"]
         contexts = [h.ctx(1), h.ctx(1)]
     barrier = Barrier(2)
@@ -198,7 +198,7 @@ def test_two_sessions_cannot_commit_one_base_twice(database_url):
     def worker(ctx):
         with psycopg.connect(database_url, autocommit=True) as conn:
             barrier.wait(timeout=10)
-            return WidgetVersions(conn).call("widget_annotate", annotation(wid), ctx)
+            return WidgetVersions(conn).call("widget_annotate", annotation(wid, kind="status_callout", status="estimated"), ctx)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(worker, contexts))

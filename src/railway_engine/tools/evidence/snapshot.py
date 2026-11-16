@@ -37,7 +37,7 @@ def guard(db, context, expires_at):
     db.execute("SELECT conv.guard_run(%s,%s)", (Jsonb(context), expires_at))
 
 
-def freeze(db, context, *, expires_at, cancel=None):
+def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
     """Caller supplies a connection with no open transaction; commits before G."""
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
@@ -56,6 +56,14 @@ def freeze(db, context, *, expires_at, cancel=None):
             raise CalculationError("INVALID_ARGUMENT", "Statistics lack complete capture provenance.")
         manifest = json_value(dict(version=1, source_asof=context["source_asof"], system_asof=context["system_asof"],
             catalogue=catalogue.snapshot, readings=sorted({str(r["reading_id"]) for r in rows}), captures=captures))
+        if widget_ref is not None:
+            from railway_engine.widgets.versions import WidgetVersions
+            from railway_engine.tools.workspace.service import WorkspaceTools
+            pinned = WorkspaceTools(WidgetVersions(db)).read(context,widget_ref['widget_id'],widget_ref['version'])
+            if not pinned['ok'] or pinned['presentation']['render_hash'] != widget_ref['render_hash']:
+                raise CalculationError('STALE_VERSION','The selected widget is unavailable or changed.')
+            manifest['widget_ref'] = widget_ref
+            manifest['widget_sources'] = pinned['spec']['sources']
         payload = dict(kind="stats_query", normalised_args={"private_manifest_version": 1},
             source_time_basis="captured", engine_version="live-manifest/1", status="success",
             output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
@@ -71,6 +79,9 @@ def freeze(db, context, *, expires_at, cancel=None):
 def load(db, context, handle):
     result = read_complete(ServingStore(db), context, handle)
     manifest = result["render_tables"].get("manifest")
-    if not manifest or manifest["version"] != 1 or result["agent_run_id"] != context["agent_run_id"]:
+    allowed = result['agent_run_id'] == context['agent_run_id']
+    if not allowed:
+        allowed = db.execute('SELECT conv.edit_manifest_allowed(%s,%s)',(Jsonb(context),handle)).fetchone()[0]
+    if not manifest or manifest["version"] != 1 or not allowed:
         raise CalculationError("INVALID_ARGUMENT", "This handle is not the current task manifest.")
     return manifest | {"observations": result["data"]}
