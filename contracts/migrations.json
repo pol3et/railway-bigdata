@@ -330,6 +330,10 @@
     {
       "file": "0040b_scoped_manifest.sql",
       "owner": "SS"
+    },
+    {
+      "file": "0028a_document_inspection.sql",
+      "owner": "DV"
     }
   ],
   "business_table_count": 89,

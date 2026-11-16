@@ -1,0 +1,9 @@
+{
+  "capture_manifest": "<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/e-b/a1/documents-final.json",
+  "source_root": "<data-root>/eng-b/raw",
+  "raw_root": "<data-root>/raw",
+  "capture_ids": [
+    "koralm-audit-2025"
+  ],
+  "output_dir": "<data-root>/b-docs"
+}

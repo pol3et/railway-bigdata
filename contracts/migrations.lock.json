@@ -329,6 +329,10 @@
     {
       "file": "0040b_scoped_manifest.sql",
       "sha256": "edd0b880e1c422a338fb20b4caf4a730789e3de18a3c594eed0b0eaf015c5a62"
+    },
+    {
+      "file": "0028a_document_inspection.sql",
+      "sha256": "6dee2724ad97394ee5bce72173bca7c34386db08094e41b7b8a603e2ea69d15e"
     }
   ]
 }

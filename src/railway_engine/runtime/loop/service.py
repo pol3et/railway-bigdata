@@ -137,7 +137,8 @@ class Loop:
             question=user_message["message"]["text"]
             from railway_engine.runtime.routing.widget_edit import classify
             direct = classify(question, bool(user_message['selection'])) == 'undo'
-            if user_message['answer_to'] or direct:
+            from railway_engine.runtime.routing.document_checks import is_document_choice
+            if (user_message['answer_to'] and not is_document_choice(question)) or direct:
                 from .edit import run as run_edit
                 async for update in run_edit(self.ports,user_message,context,cancel,deadline):
                     yield update
@@ -171,6 +172,12 @@ class Loop:
             if user_message['selection'] or classify(question,False):
                 from .edit import run as run_edit
                 async for update in run_edit(self.ports,user_message,context,cancel,deadline):
+                    yield update
+                return
+            from railway_engine.runtime.routing.document_checks import is_document_question
+            if is_document_question(question):
+                from .document import run as run_document
+                async for update in run_document(self.ports,user_message,context,cancel,deadline):
                     yield update
                 return
             from railway_engine.runtime.routing.project_checks import is_project_question

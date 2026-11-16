@@ -32,6 +32,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const values=await Promise.allSettled(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`,undefined,controller.signal)));
     if(request!==inspectionRequest||controller.signal.aborted)return;
     inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,
+      documents:values.flatMap(v=>v.status==='fulfilled'?(v.value.documents??[]):[]),
       unavailableSources:values.filter(v=>v.status==='rejected').length});
   }
   function remember(part:ShellPart,run:string){
