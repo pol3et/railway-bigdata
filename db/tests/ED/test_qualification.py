@@ -230,3 +230,56 @@ def test_selection_queries_actual_registered_capture(database, selection):  # no
         assert {"slot": "DE1", "reason": "capture_not_registered"} in result[
             "unresolved"
         ]
+
+
+from tests.engine.Q.conftest import make_draft  # noqa: F401
+from tests.engine.Q.test_enrichment import config, seeded  # noqa: F401
+
+
+def test_terminal_trace_is_checked_again_through_a_fresh_connection(seeded):  # noqa: F811
+    import io
+
+    from db.tests.ED.test_permissions import comparison_run
+    from railway_engine.evaluation.documents.reporting import verify_terminal
+
+    _, claim, _, _ = comparison_run(seeded)
+    artifact = seeded["store"].put(
+        io.BytesIO(b'{"synthetic":true}'),
+        {
+            "source_id": str(
+                seeded["db"]
+                .execute(
+                    "SELECT source_id FROM raw.artifact WHERE sha256=%s",
+                    (seeded["payload"]["artifact_sha"],),
+                )
+                .fetchone()[0]
+            ),
+            "artifact_class": "trace_log",
+            "durability": "unique_derived",
+            "retention_class": "unique_derived",
+            "source_artifact_sha": None,
+            "run_id": str(claim.run["id"]),
+            "media_type": "application/json",
+        },
+    )
+    result = {
+        "artifact_sha": artifact["sha256"],
+        "byte_count": 18,
+        "record_count": 0,
+        "upstream_version": "document-quality/1",
+        "reading_id": None,
+        "output_ids": [],
+        "counters": {},
+        "failures": [],
+    }
+    with psycopg.connect(seeded["dsn"]) as fresh:
+        assert not verify_terminal(fresh, result)["terminal_verified"]
+    seeded["jobs"].complete(claim, result)
+    with psycopg.connect(seeded["dsn"]) as fresh:
+        receipt = verify_terminal(fresh, result)
+    assert receipt["terminal_verified"] and receipt["run_id"] == str(claim.run["id"])
+    with psycopg.connect(seeded["dsn"]) as fresh:
+        assert not verify_terminal(fresh, {**result, "record_count": 1})["terminal_verified"]
+    changed = {**result, "output_ids": [str(uuid4())]}
+    with psycopg.connect(seeded["dsn"]) as fresh:
+        assert not verify_terminal(fresh, changed)["terminal_verified"]

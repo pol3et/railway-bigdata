@@ -178,7 +178,7 @@ def collect_slice(db, store, gateway, *, actor_context, enqueue=None):
                         "rail_pa_total": {"source_values": 1328},
                         "rail_pa_quartal": {
                             "source_values": 5324,
-                            "publisher_rows": 5741,
+                            "publisher_rows": 5742,
                         },
                         "sza0016": {"source_values": 50, "publisher_rows": 25},
                     }[dataset]

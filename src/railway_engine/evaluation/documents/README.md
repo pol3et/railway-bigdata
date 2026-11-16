@@ -34,11 +34,10 @@ before evaluation, never gold labels. They cannot replace independent returns.
 Preparation clears all cells, regions, reading order and human confirmation in
 its output. It never grants roles or changes the raw register.
 
-The headless lane stops for a real reviewer assignment/return and upstream
-publication. `freeze`, combined coverage reporting and the real qualification
-system driver are deferred until that stop is lifted; no empty or synthetic
-return can close the ten-page gate. `selection-candidates.json` is only an
-inventory if it names unregistered previews or missing slots. Do not issue it.
+The issued assignment waits for independent human returns and upstream corpus
+publication. An unassigned candidate inventory must never be used as truth. The
+preparation and system commands below can be exercised against explicitly
+synthetic returns while those inputs are pending.
 
 ED measures two frozen readers against independently confirmed page annotations.
 Run commands through `python -m railway_engine evaluation.documents`:
@@ -109,3 +108,53 @@ runtime for the existing offline editor checks. Test databases use `rail-shared`
 on port 55430; the isolated preparation stack uses port 55486. Never manage the
 shared server's lifecycle. A full stack's captures are not published corpus
 evidence; retain registration receipts before removing its local volume.
+
+The preparation command also supports `freeze` and `import`. Freeze configuration
+supplies `selection_path`, `requirements_path`, `truth_paths` (bundle_path,
+return_path, pages_dir), `reader_revisions`, and an explicit `synthetic` marker for
+fixtures. Requirements contain `pages` keyed by page ID with required_facts and
+required_quote_region_ids, plus numeric_questions and passage_questions. Freeze
+replays the cumulative return, joins one published primary reading per page and
+pins active readings in one read-only repeatable snapshot. It writes the existing
+DocumentQuality manifest and a separate coverage.json. Prose questions stay in the
+coverage receipt because the numeric-question contract requires fact IDs. The
+release reader is fixed as structural before scoring.
+
+`build_assignment_page(issued, selection, out)` uses LA's golden HTML/CSS,
+portable embedding, contract validator, and canonical hash helpers. Its PageGold
+controller adds source-region drawing, block/cell fields and reading order. It
+exports **one** page-labels.json containing the canonical label return and the
+exact PageGold annotations. Source cards retain publisher, document title,
+capture time and original link; source content remains inert. This renderer is
+for an already issued blind Review bundle; it does not create reviewer truth.
+The selection CLI accepts an explicit list of existing `raw_roots` for retained
+stores. The ordinary canonical root remains preferred. Retained originals can
+also be exposed there with regular hard links on the same filesystem: verify
+inode identity and SHA-256; never create a second payload copy.
+
+For a teammate return, use `preparation import --config /absolute/import.json
+--out /absolute/truth.json`. Configuration contains bundle_path and export_path.
+Configure Review as the issued reviewer through RAIL_DATABASE_URL, RAIL_USER_ID
+and RAIL_WORKSPACE_ID. The import unpacks and validates the exact annotations,
+uses the existing registered intake, and archives assignment, return and
+item-UUID page JSON files under truth.inputs. Missing, conflicting and changed
+returns fail closed. The new controller records elapsed editing time; delivery
+time is a separate operational fact and remains null until real delivery.
+
+The system driver is `python tests/engine/ED/qualification_system.py --data
+/absolute/data --out /absolute/run`. It consumes system-config.json, freezes
+truth, calls the existing comparison command, runs separate native quote/OCR
+controls and prose retrieval, verifies the terminal registered trace through a
+fresh database connection, checks the corpus again, and writes receipt.json.
+A missing real return writes a blocked receipt. Synthetic fixtures always keep
+measurement_complete and release_qualified false. OCR configuration needs an
+existing attributed ocr_run_id; its strength and confidence are kept separately.
+
+Reporting sums metric numerators and denominators by reader, language and page
+kind; it never averages page percentages. All ten confirmed slots, eight reader
+pairs attempted, both native controls attempted and a verified terminal trace
+are required for measurement completion. Release additionally requires the
+existing numeric gate and every declared numeric/prose question passing keyword,
+vector and merged top-ten retrieval. Reader failures retain attempted pairs and
+missing predictions. Native-control geometry remains unsupported. No automatic
+promotion or T61 year exemption is introduced.
