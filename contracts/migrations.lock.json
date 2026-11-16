@@ -341,6 +341,10 @@
     {
       "file": "0046a_statistics_profile_dispatch.sql",
       "sha256": "d85069f223a506cdc44c191d403625f6d6dc0587d42e0629055e1a11f55d14f6"
+    },
+    {
+      "file": "0046a_scoped_group_gate.sql",
+      "sha256": "d2d88f167d667969a9dbb59fefa900b04887376364d38c2286c6ec0913f8d7dc"
     }
   ]
 }

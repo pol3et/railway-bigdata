@@ -2522,3 +2522,37 @@ Evidence:
 
 Next:
 - Orchestrator reviews the local commit and publishes it.
+
+## 2026-11-17 - Restore scoped statistics sealed-group eligibility (b-scoped-gate)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Append SS-owned `0046a_scoped_group_gate.sql` after the integrated statistics
+  profile migration. Apply BG's sealed-group gate to scoped preparation and
+  manifest capture selection, retaining series/grain limits and legacy behavior.
+- Extend migration manifest, checksum lock and ownership; regenerate contracts.
+- Add four BG/SS parity regressions for pending/returning captures, recipe
+  history, source/system cutoffs and ungrouped latest-recipe selection.
+
+Findings:
+- Baseline reproduced all three reported failures (82 passed, 3 failed).
+  Both `0040c` preparation and `0040b` admission duplicated ungated selection;
+  the four new cases failed before the migration and passed after it.
+- Integrated refresh and statistics-profile changes through `875b7d4`.
+  Refresh already supplies the BG migration-index assertion fix.
+
+Evidence:
+- Final checks: BG 89, SS 64, LU 138, RR 61, RL 69, DV 54, P 140,
+  check-contracts 64 passed; no skips or failures (679 total).
+- Additional retained replay: 1 passed, 8,490 rows, registration 0.584 s,
+  every statement below the unchanged 3 s limit, metadata below 8 MiB.
+- Scoped EXPLAIN probe returned the same 22 rows for one selected series;
+  execution 0.191 ms in this local run (old function 0.132 ms).
+- Disposable databases used localhost:55430; this lane's residual marked,
+  inactive databases were removed. No container lifecycle changes or hosted calls.
+- Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit.
