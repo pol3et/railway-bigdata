@@ -34,13 +34,13 @@ def test_production_parse_releases_verification_transaction(
             connection.execute("SELECT raw.manifest_write_lock()")
 
     opened = []
-    original_store, original_parse = stats_jobs.open_store, stats_jobs.parse_bytes
+    original_store, original_parse = stats_jobs.open_store, stats_jobs.decode
 
     def observe_store(connection):
         opened.append(connection)
         return original_store(connection)
 
-    def observe_parse(raw, parser_id):
+    def observe_parse(raw, bundle, profile):
         connection = opened[-1]
         assert connection.info.transaction_status == TransactionStatus.IDLE
         assert connection.execute("SELECT current_setting('role') AS role").fetchone()[
@@ -50,7 +50,7 @@ def test_production_parse_releases_verification_transaction(
             "SELECT count(*) AS n FROM pg_locks WHERE pid=%s AND relation='raw.manifest'::regclass AND mode='RowExclusiveLock'",
             (connection.info.backend_pid,),
         ).fetchone()["n"] == 0
-        batch = original_parse(raw, parser_id)
+        batch = original_parse(raw, bundle, profile)
         if after_parse == "cancel":
             chain.admin_jobs.cancel(chain.root, context=chain.context)
         elif after_parse == "corrupt":
@@ -60,7 +60,7 @@ def test_production_parse_releases_verification_transaction(
         return batch
 
     monkeypatch.setattr(stats_jobs, "open_store", observe_store)
-    monkeypatch.setattr(stats_jobs, "parse_bytes", observe_parse)
+    monkeypatch.setattr(stats_jobs, "decode", observe_parse)
     context = HandlerContext(chain.jobs, claim)
     if after_parse == "publish":
         stats_jobs.stats_parse(context, claim.run["payload"])

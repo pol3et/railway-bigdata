@@ -121,6 +121,8 @@ def resolve(data, spec, locator, options):
     if locator['row_ordinal'] == 0:
         raise ValueError('ROW_ABSENT')
     matches = [i for i, row in enumerate(rows) if all(dict(zip(header, row)).get(k) == v for k, v in locator['key'].items())]
+    if not matches:
+        raise ValueError('ROW_ABSENT')
     if len(matches) != 1:
         raise ValueError('Publisher row is absent or not unique')
     focus = matches[0]

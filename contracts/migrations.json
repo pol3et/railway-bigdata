@@ -322,6 +322,10 @@
     {
       "file": "0043b_stats_group_visibility.sql",
       "owner": "BG"
+    },
+    {
+      "file": "0046a_statistics_profile_dispatch.sql",
+      "owner": "SV"
     }
   ],
   "business_table_count": 89,

@@ -121,11 +121,13 @@ class FetchGateway:
         user_agent="RailwayCourse/1.0 (+https://github.com/pol3et/railway-bigdata)",
         byte_cap=25_000_000,
         timeout=60,
+        media_policy=None,
     ):
         self.store, self.db = store, store.db
         self.transport, self.resolver = transport or SafeTransport(), resolver
         self.budget = budget or HostBudget(os.environ.get("RAIL_JOB_DATABASE_URL", self.db.info.dsn))
         self.user_agent, self.byte_cap, self.timeout = user_agent, byte_cap, timeout
+        self.media_policy = media_policy
 
     def _prior(self, source_id, url, ref=None):
         with self.db.cursor(row_factory=dict_row) as c:
@@ -206,6 +208,7 @@ class FetchGateway:
         robots_check=None,
         deadline=None,
         source_key=None,
+        policy_source_key=None,
     ):
         cap = self.byte_cap if cap is None else min(cap, self.byte_cap)
         deadline = deadline or time.monotonic() + self.timeout
@@ -270,7 +273,8 @@ class FetchGateway:
                             .split(";")[0]
                             .lower()
                             .strip()
-                            not in accepted_media(source_key, url)
+                            not in (accepted_media(source_key, url) |
+                                    (self.media_policy(policy_source_key, url) if self.media_policy else set()))
                         ):
                             raise FetchError("UNSUPPORTED_TYPE")
                         if (
@@ -476,6 +480,9 @@ class FetchGateway:
                 "((kind='statistical' AND source_key IN ('eurostat-statistics','ksh-statistics')) "
                 "OR (kind='news' AND source_key IN ('orf-steiermark','orf-kaernten'))))", (source_id,)
             )
+            policy_source_key = self.store.scalar(
+                "SELECT (SELECT source_key FROM raw.source WHERE id=%s AND kind='statistical')", (source_id,)
+            ) if self.media_policy else None
             url, _, _, _ = validate_url(ref["url"], self.resolver)
             method = ref.get("method", "GET").upper()
             if method not in ("GET", "POST"):
@@ -527,6 +534,7 @@ class FetchGateway:
                     robots_check=robots_check,
                     deadline=deadline,
                     source_key=source_key,
+                    policy_source_key=policy_source_key,
                 )
                 if capture.status == 304:
                     if prior is None:

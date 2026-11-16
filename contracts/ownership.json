@@ -1581,6 +1581,11 @@
       "path": "db/migrations/0045a_eval_superseded.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0046a_statistics_profile_dispatch.sql",
+      "owner": "SV",
+      "kind": "file"
     }
   ],
   "exclusions": [

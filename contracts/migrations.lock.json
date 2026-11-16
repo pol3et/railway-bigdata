@@ -321,6 +321,10 @@
     {
       "file": "0043b_stats_group_visibility.sql",
       "sha256": "5ac71db15876b53359e7877c37902818e377cbb54cee5834b61018dd84bd4a87"
+    },
+    {
+      "file": "0046a_statistics_profile_dispatch.sql",
+      "sha256": "d85069f223a506cdc44c191d403625f6d6dc0587d42e0629055e1a11f55d14f6"
     }
   ]
 }

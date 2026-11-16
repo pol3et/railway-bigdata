@@ -121,6 +121,9 @@ class ProfileRegistry:
         except KeyError as exc:
             raise SchemaDrift('Unknown immutable profile digest') from exc
 
+    def compatibility_profiles(self):
+        return tuple({p.full_digest: p for p in self._digests.values() if p.compatibility}.values())
+
 
 def _metadata(bundle, spec):
     expected = spec.config['metadata_hashes']
