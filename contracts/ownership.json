@@ -1451,6 +1451,26 @@
       "path": "tests/fixtures/PV",
       "owner": "PV",
       "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/project_real",
+      "owner": "PR",
+      "kind": "tree"
+    },
+    {
+      "path": "config/projects/koralmbahn.json",
+      "owner": "PR",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/PR",
+      "owner": "PR",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/PR",
+      "owner": "PR",
+      "kind": "tree"
     }
   ],
   "exclusions": [

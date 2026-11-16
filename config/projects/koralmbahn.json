@@ -1,0 +1,12 @@
+{
+  "loader_config": "<data-root>/b-project-real/loader.json",
+  "capture_id": "koralm-audit-2025",
+  "source_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+  "pdf_page": 42,
+  "printed_page": "40",
+  "quote_start": "Mit dem Rahmenplan 2007–2012",
+  "quote_end": "24 %.",
+  "project_name": "Koralmbahn",
+  "assignee": "REPLACE_WITH_EXISTING_REVIEWER_UUID",
+  "output_dir": "<data-root>/b-project-real/review"
+}
