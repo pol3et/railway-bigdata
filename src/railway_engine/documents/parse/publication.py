@@ -149,9 +149,16 @@ class DocumentPublisher:
                 "AND processor_key=%s AND processor_version=%s AND config_digest=%s AND role=%s "
                 "AND input_manifest_sha IS NULL AND status='published' AND counters ? 'parse_result' "
                 "AND NOT EXISTS(SELECT FROM doc.passage p WHERE p.reading_id=r.id AND p.text ~ '[^[:space:]]')",
-                tuple(reading_context[k] for k in (
-                    "edition_id", "processor_key", "processor_version", "config_digest", "role"
-                )),
+                tuple(
+                    reading_context[k]
+                    for k in (
+                        "edition_id",
+                        "processor_key",
+                        "processor_version",
+                        "config_digest",
+                        "role",
+                    )
+                ),
             )
             if legacy:
                 cached = deepcopy(legacy["counters"]["parse_result"])
@@ -180,15 +187,24 @@ class DocumentPublisher:
                     )
                 ),
             )
-            if existing and existing["status"] in ("published", "failed") and "parse_result" in existing["counters"]:
+            if (
+                existing
+                and existing["status"] in ("published", "failed")
+                and "parse_result" in existing["counters"]
+            ):
                 cached = deepcopy(existing["counters"]["parse_result"])
-                if existing["status"] == "published" and not self._read(
-                    "SELECT EXISTS(SELECT FROM doc.passage WHERE reading_id=%s AND text ~ '[^[:space:]]') AS readable",
-                    (existing["id"],),
-                )["readable"]:
+                if (
+                    existing["status"] == "published"
+                    and not self._read(
+                        "SELECT EXISTS(SELECT FROM doc.passage WHERE reading_id=%s AND text ~ '[^[:space:]]') AS readable",
+                        (existing["id"],),
+                    )["readable"]
+                ):
                     # Correct the response, preserving terminal historical rows.
                     cached["status"] = "failed"
-                    cached["flags"] = sorted(set(cached["flags"]) | {"NO_READABLE_TEXT"})
+                    cached["flags"] = sorted(
+                        set(cached["flags"]) | {"NO_READABLE_TEXT"}
+                    )
                 return validate("doc-model", cached, "ParseResult")
             if existing and existing["status"] != "running":
                 raise ValueError("terminal reading cannot be reopened")
@@ -268,7 +284,21 @@ class DocumentPublisher:
                 validate("doc-model", result, "ParseResult")
                 self.connection.execute(
                     "SELECT core.finish_reading(%s,'failed',%s)",
-                    (reading, Jsonb({"parse_result": result, "reason": "NO_READABLE_TEXT"})),
+                    (
+                        reading,
+                        Jsonb(
+                            {
+                                "parse_result": result,
+                                "reason": "NO_READABLE_TEXT",
+                                "parse_recovery": dict(
+                                    version=1,
+                                    input_manifest_sha=input_sha,
+                                    images=images,
+                                    doc_type=self.doc_type,
+                                ),
+                            }
+                        ),
+                    ),
                 )
                 return result
             result["status"] = "text_ready"
