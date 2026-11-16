@@ -1,0 +1,1 @@
+"""Capture-aware producer acceptance."""

@@ -1436,6 +1436,21 @@
       "path": "src/railway_engine/evaluation/arms/bounded",
       "owner": "EH",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0037a_producer_registry_v2.sql",
+      "owner": "PV",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/PV",
+      "owner": "PV",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/PV",
+      "owner": "PV",
+      "kind": "tree"
     }
   ],
   "exclusions": [

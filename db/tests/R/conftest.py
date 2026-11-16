@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 from infra.containers.test_support import migrated_test_database
 from psycopg.conninfo import conninfo_to_dict
 
-OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J'}
+OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J', 'TC', 'PV'}
 
 @pytest.fixture
 def database():

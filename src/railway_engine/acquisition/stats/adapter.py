@@ -1,6 +1,7 @@
 """Frozen discovery/fetch/parse adapter, with no job submission side effects."""
 
 from datetime import UTC, datetime
+from uuid import UUID
 
 from .parser import DATASETS, VERSION, configuration_digest
 from .service import source_specs
@@ -72,11 +73,14 @@ class StatisticsAdapter:
 
         db = ctx.store.db
         with db.cursor(row_factory=tuple_row) as cur:
-            capture = cur.execute(
+            captures = cur.execute(
                 "SELECT id,request_key FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s "
-                "AND outcome<>'failed' AND request_key LIKE '%%:data' ORDER BY captured_at,id LIMIT 1",
+                "AND outcome<>'failed' AND request_key LIKE '%%:data' ORDER BY captured_at,id LIMIT 2",
                 (self.source_id, artifact["sha256"]),
-            ).fetchone()
+            ).fetchall()
+            if len(captures) > 1:
+                raise ValueError("CAPTURE_AMBIGUOUS")
+            capture = captures[0] if captures else None
             if capture is None or capture[1].split(":")[0] not in DATASETS:
                 raise ValueError("Artifact has no registered statistics data capture")
             workspace = cur.execute(
@@ -179,6 +183,7 @@ def continuations_for(spec, source_id):
         dataset = data_urls.get(handoff["source_url"])
         if dataset is None:
             return []
+        fetch_id = str(UUID(handoff["fetch_id"]))
         captured = datetime.fromisoformat(handoff["captured_at"])
         if captured.tzinfo is None:
             raise ValueError("Capture time must include a timezone")
@@ -189,6 +194,7 @@ def continuations_for(spec, source_id):
                     "artifact_sha": handoff["artifact_sha256"],
                     "parser_id": dataset,
                     "parser_version": VERSION,
+                    "fetch_id": fetch_id,
                     "config_digest": configuration_digest(dataset),
                     "source_id": str(source_id),
                     "captured_at": captured.astimezone(UTC)
