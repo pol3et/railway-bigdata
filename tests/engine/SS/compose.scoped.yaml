@@ -1,0 +1,27 @@
+services:
+  runner:
+    build:
+      context: .
+      args:
+        RAIL_SS_IMAGE: ${RAIL_SS_IMAGE:-eng-int-runtime:local}
+    image: b-scoped-snapshot-runner:local
+    working_dir: /app
+    environment:
+      PYTHONPATH: /app/src:/app
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTEST_ADDOPTS: '-p no:cacheprovider --basetemp=/data/pytest'
+      RAIL_TEST_LANE: SS
+      RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+    volumes:
+      - ${RAIL_SS_ROOT}/src:/app/src:ro
+      - ${RAIL_SS_ROOT}/tests:/app/tests:ro
+      - ${RAIL_SS_ROOT}/db:/app/db:ro
+      - ${RAIL_SS_ROOT}/contracts:/app/contracts:ro
+      - ${RAIL_SS_ROOT}/config:/app/config:ro
+      - ${RAIL_SS_ROOT}/infra:/app/infra:ro
+      - ${RAIL_SS_ROOT}/scripts:/app/scripts:ro
+      - ${RAIL_SS_ROOT}/web:/app/web:ro
+      - ${RAIL_SS_ROOT}/pyproject.toml:/app/pyproject.toml:ro
+      - ${RAIL_SS_EVIDENCE}:/evidence
+      - ${RAIL_SS_DATA}:/data
+    command: ['./scripts/check', SS]

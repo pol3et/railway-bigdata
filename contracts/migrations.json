@@ -234,6 +234,10 @@
     {
       "file": "0039a_run_reconciliation.sql",
       "owner": "BR"
+    },
+    {
+      "file": "0040c_scoped_statistics.sql",
+      "owner": "SS"
     }
   ],
   "business_table_count": 87,

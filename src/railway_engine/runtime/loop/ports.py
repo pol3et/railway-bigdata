@@ -82,6 +82,30 @@ class Ports:
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
 
+    async def freeze_statistics(self, ctx, question):
+        from railway_engine.calculations import CalculationError
+        from .statistics_snapshot import freeze_statistics
+        self.check()
+        try:
+            handle, scope = await asyncio.to_thread(freeze_statistics, self.evidence, ctx, question,
+                expires_at=self.expires_at, cancel=self.cancel)
+            self.manifest_handle = handle
+            self.check()
+            self.manifest = await asyncio.to_thread(load, self.evidence, ctx, handle)
+            return self.manifest, scope
+        except CalculationError as exc:
+            raise TurnFailure(exc.code, str(exc)) from None
+        except psycopg.Error as exc:
+            if exc.sqlstate == '54000':
+                raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None
+            if exc.sqlstate in ('57014', '55P03'):
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'Snapshot preparation stopped.') from None
+            if exc.sqlstate == '42501':
+                raise TurnFailure('SCOPE_MISMATCH', 'Task evidence scope refused.') from None
+            if isinstance(exc, psycopg.OperationalError):
+                raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
+            raise
+
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]

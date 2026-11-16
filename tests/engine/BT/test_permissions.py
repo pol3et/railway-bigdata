@@ -32,8 +32,8 @@ def test_cancellation_and_timeout_boundaries(db, ctx, stage):
 
 def test_timeout_before_model_and_provider_failure(db, ctx):
     class Timeout(LocalPorts):
-        async def freeze(self, ctx):
-            manifest = await super().freeze(ctx)
+        async def freeze_statistics(self, ctx, question):
+            manifest = await super().freeze_statistics(ctx, question)
             self.deadline = 0
             return manifest
     model = Scripted()
@@ -88,8 +88,8 @@ def test_actual_loop_replay_has_no_new_generation_or_version(db, ctx):
 
 def test_catalogue_publication_after_freeze_does_not_change_scope(db, ctx):
     class Publish(LocalPorts):
-        async def freeze(self, ctx):
-            manifest = await super().freeze(ctx)
+        async def freeze_statistics(self, ctx, question):
+            manifest = await super().freeze_statistics(ctx, question)
             # A later accepted alias is outside the already frozen reference.
             db.execute("""INSERT INTO catalog.term(term,language,target_kind,target_key,is_default,weight,origin,version,status)
                 SELECT term,language,target_kind,target_key,is_default,weight,origin,version+1,'retired'

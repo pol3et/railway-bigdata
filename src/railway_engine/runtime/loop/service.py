@@ -15,8 +15,8 @@ from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEv
 from railway_engine.runtime.routing.service import ROOT, route
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
-from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection, ScopeError
-from .statistics_scope import bind_scope, admit_call, check_results, coverage_gaps, check_chart, limitations
+from railway_engine.runtime.routing.statistics import ScopeError
+from .statistics_scope import admit_call, check_results, coverage_gaps, check_chart, limitations
 
 TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
 TOOL_DESCRIPTIONS={
@@ -81,11 +81,7 @@ class Loop:
             if user_message["selection"] or user_message["answer_to"]:
                 raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
             ctx=await self.ports.record(context,1,"snapshot",{})
-            manifest=await self.ports.freeze(ctx)
-            if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
-                raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
-            slots=resolve_request(question,candidates=candidate_projection(manifest["catalogue"]))
-            scope=bind_scope(slots,manifest=manifest,manifest_handle=self.ports.manifest_handle)
+            manifest,scope=await self.ports.freeze_statistics(ctx,question)
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
             messages=[dict(role="system",content=(ROOT/"config/prompts/analyst.md").read_text()),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, per-country calculation or refusal, checked chart. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))

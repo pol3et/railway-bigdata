@@ -1356,6 +1356,21 @@
       "path": "db/migrations/0039a_run_reconciliation.sql",
       "owner": "BR",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0040c_scoped_statistics.sql",
+      "owner": "SS",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/SS",
+      "owner": "SS",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/SS",
+      "owner": "SS",
+      "kind": "tree"
     }
   ],
   "exclusions": [
