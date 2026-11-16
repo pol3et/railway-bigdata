@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/project-audit.schema.json",
+  "title": "ProjectAuditSpec",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "assignee": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "predicate": {
+            "type": "string",
+            "enum": [
+              "about",
+              "funds",
+              "has_contract"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 256,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "subject_id",
+          "predicate",
+          "object_id",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "project_id",
+    "assignee",
+    "relations"
+  ],
+  "additionalProperties": false,
+  "description": "Bounded proposal inputs, never human acceptance. Source endpoint and evidence membership are checked by the publisher."
+}

@@ -75,6 +75,12 @@ class Loop:
                 async for update in run_edit(self.ports,user_message,context,cancel,deadline):
                     yield update
                 return
+            from railway_engine.runtime.routing.project_checks import is_project_question
+            if is_project_question(user_message['message']['text']):
+                from .project import run_project
+                async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
+                    yield update
+                return
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]

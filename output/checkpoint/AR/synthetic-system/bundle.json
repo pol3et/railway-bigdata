@@ -1,0 +1,63 @@
+{
+  "mode": "blind",
+  "pool": "dev",
+  "items": [
+    {
+      "item_id": "01a1e216-5a97-7e22-98ed-0a0f44de3e21",
+      "payload": {
+        "data": {
+          "object_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "predicate": "funds",
+          "subject_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+          "evidence_ids": [
+            "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+          ],
+          "object_label": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "subject_label": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed"
+        },
+        "kind": "pairs"
+      },
+      "revision": 1,
+      "item_kind": "match.funding_funds_project",
+      "label_space": [
+        "yes",
+        "no",
+        "partial",
+        "unsure"
+      ],
+      "payload_sha256": "6ade8b021ab2012987dda8e34ba7346466ffa52c5d15b2842eac2d7836281de6"
+    },
+    {
+      "item_id": "01a1e216-5a98-783a-96a9-3feb3a7057cc",
+      "payload": {
+        "data": {
+          "object_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "predicate": "about",
+          "subject_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+          "evidence_ids": [
+            "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+          ],
+          "object_label": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "subject_label": "fc57fdd4-caa3-4842-84ad-37938e19db5a"
+        },
+        "kind": "pairs"
+      },
+      "revision": 1,
+      "item_kind": "match.passage_about_project",
+      "label_space": [
+        "about",
+        "not_about",
+        "unsure"
+      ],
+      "payload_sha256": "73c4bbe53178e134b2a2a4320de6a0336553a9f81c0840d172d5f4bc55235ae8"
+    }
+  ],
+  "assignee": "01a1e216-599d-76c8-ab0d-69d11ab0e868",
+  "bundle_id": "3e30b7a8-35e4-4cbd-89a5-70a380b590a1",
+  "created_at": "2026-11-16T02:01:18.234158Z",
+  "assignee_role": "reviewer",
+  "bundle_sha256": "55cd16ea6a95818e8d355230ae69965131cd921a58bd6e9c2d724cce00ad8306",
+  "audit_fraction": "0.05",
+  "schema_version": "railway-review-bundle-v1",
+  "minimum_audit_items": 1
+}

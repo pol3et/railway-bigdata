@@ -3773,6 +3773,35 @@
         }
       },
       "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "project-audit-proposal",
+      "schema": "schema/project-audit.schema.json",
+      "valid": true,
+      "instance": {
+        "project_id": "00000000-0000-4000-8000-000000000001",
+        "assignee": "00000000-0000-4000-8000-000000000002",
+        "relations": [
+          {
+            "subject_id": "00000000-0000-4000-8000-000000000003",
+            "predicate": "about",
+            "object_id": "00000000-0000-4000-8000-000000000001",
+            "evidence_ids": [
+              "00000000-0000-4000-8000-000000000004"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "project-audit-empty",
+      "schema": "schema/project-audit.schema.json",
+      "valid": false,
+      "instance": {
+        "project_id": "00000000-0000-4000-8000-000000000001",
+        "assignee": "00000000-0000-4000-8000-000000000002",
+        "relations": []
+      }
     }
   ]
 }

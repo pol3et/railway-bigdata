@@ -242,6 +242,18 @@
     {
       "file": "0035b_unresolved_job_guard.sql",
       "owner": "J"
+    },
+    {
+      "file": "0036a_project_review.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "owner": "AR"
     }
   ],
   "business_table_count": 87,

@@ -10,6 +10,9 @@ def resolve_quote(passage, ref):
 
 
 def resolve_display(answer, resolve):
+    if answer.get('answer_type')=='verdict':
+        from .project_display import resolve_project_display
+        return resolve_project_display(answer,resolve)
     claims=[]
     for claim in answer['claims']:
         if len(claim['value_refs'])!=1 or claim['quote_refs']:
