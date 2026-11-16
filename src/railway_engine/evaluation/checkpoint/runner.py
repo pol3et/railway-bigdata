@@ -33,7 +33,7 @@ class Journal:
         self.directory=self.root/(datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')+'-'+uuid4().hex[:8])
         self.directory.mkdir(mode=0o700)
         atomic(self.directory/'suite.json',suite);atomic(self.directory/'schedule.json',schedule)
-        atomic(self.directory/'implementation.json',{name:digest(Path(__file__).with_name(name+'.py').read_text()) for name in ('runner','runtime_adapter','scorer','bound_targets','effects','reset')})
+        atomic(self.directory/'implementation.json',{name:digest(Path(__file__).with_name(name+'.py').read_text()) for name in ('runner','runtime_adapter','scorer','bound_targets','effects','reset','comparison','outcome')})
         self.seal()
     def seal(self):
         import hashlib
@@ -184,8 +184,9 @@ def replay(directory, *, judgments=None, final_gate=None, publish=True):
     verify_artifacts(directory)
     directory=Path(directory);suite=load_json(directory/'suite.json');rows=recover(directory)
     pins=load_json(directory/'implementation.json')
-    if pins.get('scorer')!=digest(Path(__file__).with_name('scorer.py').read_text()):
-        raise ValueError('saved scorer version differs; replay in the frozen checkout')
+    for component in ('scorer','bound_targets','comparison','outcome'):
+        if component in pins and pins[component]!=digest(Path(__file__).with_name(component+'.py').read_text()):
+            raise ValueError('saved '+component+' version differs; replay in the frozen checkout')
     validate_suite(suite,final_gate=final_gate)
     if final_gate is not None:
         if not (directory/'manifest.json').is_file() or load_json(directory/'freeze.json')!=final_gate.manifest:

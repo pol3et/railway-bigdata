@@ -57,6 +57,15 @@ def test_duplicate_trial_refused(suite,manifest):
     actual=row(suite)
     with pytest.raises(ValueError,match='duplicate'):compare([actual,actual],suite['cases'],policy=manifest,judgments=[])
 
+def test_duplicate_attempt_in_envelopes_stays_a_failed_trial(suite,manifest):
+    from railway_engine.evaluation.checkpoint.comparison import compare
+    from railway_engine.evaluation.checkpoint.outcome import normalize_outcome
+    first=row(suite);second=deepcopy(first);second.update(arm='bounded',run_id=str(uuid4()))
+    for actual in (first,second):actual['evaluation_outcome']=normalize_outcome(actual,resolver=Resolver(),capability=False)
+    report=compare([first,second],suite['cases'],policy=manifest,judgments=[])
+    assert report['scheduled']==9 and report['fresh_generations']==1
+    assert sum(s['outcome']=='failed' for s in report['cases'])==1
+
 def test_seeded_schedule_and_case_reset(suite,tmp_path):
     state=deepcopy(suite.pop('start_state'));suite['start_states']={digest(state):state};suite['seed']=20261216
     host=Host(tmp_path)
@@ -69,13 +78,14 @@ def test_tampered_journal_refuses_replay(suite,tmp_path):
     path=host.directory/'events.jsonl';path.write_text(path.read_text()+'{}\n')
     with pytest.raises(ValueError,match='hash|artifact'):replay(host.directory)
 
-def test_replay_refuses_silent_scorer_version_change(suite,tmp_path):
+@pytest.mark.parametrize('component',['scorer','comparison','outcome'])
+def test_replay_refuses_silent_scorer_version_change(suite,tmp_path,component):
     from railway_engine.evaluation.checkpoint.runner import atomic
     from railway_engine.evaluation.checkpoint.contracts import load_json
     host=Host(tmp_path);asyncio.run(run_suite(suite,arm_factory=factory,store=host))
-    path=host.directory/'implementation.json';pins=load_json(path);pins['scorer']='f'*64
+    path=host.directory/'implementation.json';pins=load_json(path);pins[component]='f'*64
     atomic(path,pins);host.seal()
-    with pytest.raises(ValueError,match='scorer'):replay(host.directory)
+    with pytest.raises(ValueError,match='version'):replay(host.directory)
 
 @pytest.mark.parametrize('kind',['cancel','crash','duplicate_attempt','missing_attempt'])
 def test_interruption_and_freshness_are_retained(suite,tmp_path,kind):
