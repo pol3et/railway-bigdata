@@ -93,6 +93,7 @@ class StatisticsAdapter:
             fetch_id=capture[0],
             dataset=capture[1].split(":")[0],
             actor_context={"workspace_id": str(workspace), "user_id": None},
+            input_manifest_sha=ctx.input_manifest_sha,
         )
 
         with db.cursor(row_factory=dict_row) as cur:
@@ -183,11 +184,13 @@ def continuations_for(spec, source_id):
         dataset = data_urls.get(handoff["source_url"])
         if dataset is None:
             return []
+        if not handoff.get("input_manifest_sha"):
+            raise ValueError("GROUPED_INPUT_MANIFEST_REQUIRED")
         fetch_id = str(UUID(handoff["fetch_id"]))
         captured = datetime.fromisoformat(handoff["captured_at"])
         if captured.tzinfo is None:
             raise ValueError("Capture time must include a timezone")
-        return [
+        children = [
             {
                 "processor_key": "acq.stats_parse@1",
                 "payload": {
@@ -203,6 +206,17 @@ def continuations_for(spec, source_id):
                 },
             }
         ]
+        if handoff.get("input_manifest_sha"):
+            from railway_engine.documents.publication.lineage import config_digest
+
+            payload = children[0]["payload"]
+            payload["input_manifest_sha"] = handoff["input_manifest_sha"]
+            payload["config_digest"] = config_digest(
+                payload["config_digest"], payload["input_manifest_sha"]
+            )
+        if handoff.get("fetch_id"):
+            children[0]["payload"]["fetch_id"] = handoff["fetch_id"]
+        return children
 
     return continue_capture
 

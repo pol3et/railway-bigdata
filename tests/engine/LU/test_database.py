@@ -67,9 +67,16 @@ def test_database_frozen_source_survives_publication(db,ctx,runtime_db,tmp_path)
     from railway_engine.storage import Storage
     from io import BytesIO
     marker=tmp_path/'README.md';marker.write_text('Disposable lookup fixture')
-    artifact=Storage(tmp_path/'raw',db,mount_marker=marker).put(BytesIO(content),dict(source_id=str(source),artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
+    storage=Storage(tmp_path/'raw',db,mount_marker=marker)
+    artifact=storage.put(BytesIO(content),dict(source_id=str(source),artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
     fetch=db.execute("INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES(%s,'rail_pa_total','https://example.invalid/synthetic-lookup-revision','{}','manual','http','new_bytes',%s) RETURNING id",(source,artifact['sha256'])).fetchone()[0]
-    publish_batch(db,parse_bytes(content,'rail_pa_total'),source_id=source,fetch_id=fetch)
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+    from railway_engine.acquisition.stats.parser import VERSION
+    batch=parse_bytes(content,'rail_pa_total')
+    pin=register_capture_inputs(db,storage,source_id=source,sha=artifact['sha256'],
+        processor_key='acq.stats_parse@1',processor_version=VERSION,code_path=__file__,
+        settings=dict(fixture='LU lookup revision',dataset=batch.dataset,config_digest=batch.config_digest))
+    publish_batch(db,batch,source_id=source,fetch_id=fetch,input_manifest_sha=pin)
     assert db.execute("SELECT count(*) FROM stats.observation WHERE value_num=11982").fetchone()[0]>0
     assert tool.result(ctx,result['handle'])==original
     assert load(db,ctx,scope.manifest_handle)==manifest

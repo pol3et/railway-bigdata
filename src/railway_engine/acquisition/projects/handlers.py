@@ -14,7 +14,9 @@ def result(sha, size, reading=None, counters=None):
         "artifact_sha": sha,
         "byte_count": size,
         "record_count": sum(
-            v for k, v in (counters or {}).items() if k != "source_rows" and not k.startswith("ted_")
+            v
+            for k, v in (counters or {}).items()
+            if k != "source_rows" and not k.startswith("ted_")
         ),
         "upstream_version": None,
         "reading_id": reading,
@@ -31,8 +33,15 @@ def _resolve_capture(db, payload, *, request_key=None):
             AND outcome<>'failed' AND captured_at=%s::timestamptz
             AND (%s::uuid IS NULL OR id=%s::uuid)
             AND (%s::text IS NULL OR request_key=%s) LIMIT 2""",
-            (payload["artifact_sha"], payload["source_id"], payload["captured_at"],
-             payload.get("fetch_id"), payload.get("fetch_id"), request_key, request_key),
+            (
+                payload["artifact_sha"],
+                payload["source_id"],
+                payload["captured_at"],
+                payload.get("fetch_id"),
+                payload.get("fetch_id"),
+                request_key,
+                request_key,
+            ),
         ).fetchall()
     if len(captures) != 1:
         raise ValueError("CAPTURE_AMBIGUOUS" if captures else "CAPTURE_NOT_REGISTERED")
@@ -49,7 +58,9 @@ def _parse(ctx, payload, notice=False):
     if payload["parser_version"] not in (("1",) if notice else ("1", "2")):
         raise ValueError("Unsupported parser version")
     kind = None if notice else payload["parser_id"].removeprefix("cinea_csv:")
-    if not notice and (not payload["parser_id"].startswith("cinea_csv:") or kind not in HEADERS):
+    if not notice and (
+        not payload["parser_id"].startswith("cinea_csv:") or kind not in HEADERS
+    ):
         raise ValueError("Parser must name its CINEA file kind")
     gateway = make_gateway(ctx)
     try:
@@ -69,6 +80,27 @@ def _parse(ctx, payload, notice=False):
         with ctx.jobs.publication(ctx.claim) as db:
             capture = _resolve_capture(db, payload, request_key=kind)
             with ctx.writer(db):
+                from railway_engine.storage import Storage
+                from railway_engine.documents.publication.lineage import (
+                    register_capture_inputs,
+                )
+
+                input_sha = register_capture_inputs(
+                    db,
+                    Storage(gateway.store.root, db),
+                    source_id=payload["source_id"],
+                    sha=payload["artifact_sha"],
+                    processor_key="acq.notice_parse@1"
+                    if notice
+                    else "acq.projects_parse@1",
+                    processor_version=payload["parser_version"],
+                    settings={
+                        "parser_id": payload["parser_id"],
+                        "config_digest": payload["config_digest"],
+                    },
+                    code_path=__file__,
+                    run_id=str(ctx.claim.run["id"]),
+                )
                 if notice:
                     records = list(
                         notices.parse_notice(
@@ -87,6 +119,7 @@ def _parse(ctx, payload, notice=False):
                         processor="acq.notice_parse@1",
                         config_digest=payload["config_digest"],
                         run_id=str(ctx.claim.run["id"]),
+                        input_manifest_sha=input_sha,
                     )
                 else:
                     published = publication.publish_csv(
@@ -98,14 +131,26 @@ def _parse(ctx, payload, notice=False):
                         str(capture["id"]),
                         config_digest=payload["config_digest"],
                         run_id=str(ctx.claim.run["id"]),
+                        input_manifest_sha=input_sha,
                         parser_version=payload["parser_version"],
                     )
+
             if notice:
                 import re
-                match=re.search(r'[0-9]{1,8}-([0-9]{4})$',capture['request_key'])
+
+                match = re.search(r"[0-9]{1,8}-([0-9]{4})$", capture["request_key"])
                 if match:
-                    year=match[1]
-                    published['counters'].update({f'ted_{year}_eligible':1,f'ted_{year}_current_format':1,f'ted_{year}_parsed':1,f'ted_{year}_unsupported_format':0,f'ted_{year}_failed':0,f'ted_{year}_pending':0})
+                    year = match[1]
+                    published["counters"].update(
+                        {
+                            f"ted_{year}_eligible": 1,
+                            f"ted_{year}_current_format": 1,
+                            f"ted_{year}_parsed": 1,
+                            f"ted_{year}_unsupported_format": 0,
+                            f"ted_{year}_failed": 0,
+                            f"ted_{year}_pending": 0,
+                        }
+                    )
             output = result(
                 payload["artifact_sha"],
                 len(data),

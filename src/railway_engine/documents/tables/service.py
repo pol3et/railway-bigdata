@@ -111,17 +111,125 @@ class TablesService:
         writer_role="doc_writer",
         publisher_factory=None,
         scan_reader=None,
+        embedding=None,
     ):
         self.storage, self.reader, self.config = (
             storage,
             reader,
             validate_config(deepcopy(config)),
         )
+        self.embedding = embedding
         self.writer_role, self.publisher_factory, self.scan_reader = (
             writer_role,
             publisher_factory,
             scan_reader,
         )
+
+    def _source(self, payload):
+        """Read an exact publication or a retained, explicitly pinned failed parse."""
+        from railway_engine.documents.publication.lineage import require_inputs
+        from railway_engine.storage.manifests import ManifestStore
+
+        with self.reader.cursor(row_factory=dict_row) as cursor:
+            source = cursor.execute(
+                "SELECT r.edition_id,r.role,r.status,r.counters,r.processor_key,r.processor_version,"
+                "p.parse_output_sha,r.input_manifest_sha,d.generation_manifest_sha,d.doc_type,ds.source_id "
+                "FROM core.reading r JOIN core.edition e ON e.id=r.edition_id "
+                "JOIN core.dataset ds ON ds.id=e.dataset_id JOIN raw.fetch f ON f.id=e.first_fetch_id "
+                "LEFT JOIN doc.parse_run p ON p.reading_id=r.id "
+                "LEFT JOIN doc.document d ON d.edition_id=e.id AND d.artifact_sha=f.artifact_sha "
+                "WHERE r.id=%s AND f.artifact_sha=%s",
+                (payload["reading_id"], payload["artifact_sha"]),
+            ).fetchone()
+            if not source:
+                raise ValueError("source reading is not a matching document")
+            if (
+                source["status"] == "failed"
+                and source["counters"].get("reason") == "NO_READABLE_TEXT"
+            ):
+                recovery = source["counters"].get("parse_recovery")
+                if (
+                    not isinstance(recovery, dict)
+                    or set(recovery)
+                    != {"version", "input_manifest_sha", "images", "doc_type"}
+                    or recovery["version"] != 1
+                ):
+                    raise ValueError("failed parse requires explicit recovery inputs")
+                result = source["counters"]["parse_result"]
+                validate("doc-model", result, "ParseResult")
+                if (
+                    result["status"] != "failed"
+                    or result["parse_run_id"] != payload["reading_id"]
+                ):
+                    raise ValueError("failed parse recovery identity differs")
+                source.update(
+                    input_manifest_sha=recovery["input_manifest_sha"],
+                    parse_output_sha=result["doc_model_sha256"],
+                    doc_type=recovery["doc_type"],
+                )
+                images = deepcopy(recovery["images"])
+            elif source["status"] == "published" and source["parse_output_sha"]:
+                rows = cursor.execute(
+                    "SELECT * FROM doc.page WHERE reading_id=%s ORDER BY page_no",
+                    (payload["reading_id"],),
+                ).fetchall()
+                if not rows:
+                    raise ValueError("source has no retained page images")
+                images = dict(
+                    artifact_sha=payload["artifact_sha"],
+                    renderer_version=rows[0]["renderer_version"],
+                    pages=[
+                        dict(
+                            page_no=p["page_no"],
+                            width_pt=float(p["width_pt"]),
+                            height_pt=float(p["height_pt"]),
+                            rotation=p["rotation"],
+                            image_sha_thumb=p["image_sha_thumb"],
+                            image_sha_view=p["image_sha_view"],
+                        )
+                        for p in rows
+                    ],
+                )
+            else:
+                raise ValueError(
+                    "source reading is not a published or recoverable document"
+                )
+            validate("internal-ports", images, "PageImageManifest")
+            if (
+                images["artifact_sha"] != payload["artifact_sha"]
+                or not source["input_manifest_sha"]
+            ):
+                raise ValueError("source requires explicit recovery inputs")
+            pin = cursor.execute(
+                "SELECT m.body,a.source_id FROM raw.manifest m JOIN raw.artifact a ON a.sha256=m.sha256 "
+                "WHERE m.sha256=%s AND m.kind='input_manifest'",
+                (source["input_manifest_sha"],),
+            ).fetchone()
+            if (
+                not pin
+                or pin["source_id"] != source["source_id"]
+                or any(
+                    pin["body"]["recipe"][key] != source[key]
+                    for key in ("processor_key", "processor_version")
+                )
+            ):
+                raise ValueError("source recovery input identity differs")
+        require_inputs(
+            pin["body"],
+            [(payload["artifact_sha"], "data")]
+            + [
+                (p[k], "page_image")
+                for p in images["pages"]
+                for k in ("image_sha_thumb", "image_sha_view")
+            ],
+        )
+        # Repeated by ManifestStore.put inside the final publication fence. A
+        # cleanup/corruption race after this read must still abort publication.
+        ManifestStore(self.storage.db, self.storage).verify(
+            source["input_manifest_sha"]
+        )
+        self.storage.verify_integrity(source["parse_output_sha"])
+        return source, images
 
     def run(self, ctx, payload):
         from jsonschema import Draft202012Validator
@@ -137,19 +245,7 @@ class TablesService:
             != ctx.claim.processor["idempotency_template"]
         ):
             raise ValueError("registered tables configuration differs")
-        with self.reader.cursor(row_factory=dict_row) as cursor:
-            source = cursor.execute(
-                "SELECT r.edition_id,r.role,r.status,p.parse_output_sha,d.artifact_sha,d.doc_type "
-                "FROM core.reading r JOIN doc.parse_run p ON p.reading_id=r.id "
-                "JOIN doc.document d ON d.edition_id=r.edition_id WHERE r.id=%s AND d.artifact_sha=%s",
-                (payload["reading_id"], payload["artifact_sha"]),
-            ).fetchone()
-            if not source or source["status"] != "published":
-                raise ValueError("source reading is not a matching published document")
-            image_rows = cursor.execute(
-                "SELECT * FROM doc.page WHERE reading_id=%s ORDER BY page_no",
-                (payload["reading_id"],),
-            ).fetchall()
+        source, images = self._source(payload)
         actor = {
             k: str(v) if v is not None else None for k, v in asdict(ctx.request).items()
         }
@@ -168,6 +264,12 @@ class TablesService:
         ):
             raise ValueError("source reading model identity differs")
         pages = {p["page_no"]: p for p in draft["pages"]}
+        if set(pages) != {p["page_no"] for p in images["pages"]} or any(
+            pages[p["page_no"]]["images"]
+            != dict(thumb_sha256=p["image_sha_thumb"], view_sha256=p["image_sha_view"])
+            for p in images["pages"]
+        ):
+            raise ValueError("retained model/page image identity differs")
         if not set(payload["pages"]) <= pages.keys():
             raise ValueError("enrichment page outside source reading")
         now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -187,6 +289,7 @@ class TablesService:
             self.storage, actor_context=actor, run_id=str(ctx.claim.run["id"])
         )
         failures = []
+        replaces_passages = False
         for no in payload["pages"]:
             page = pages[no]
             if page["signals"]["text_chars"] > 0 or page["route"]["reader"] in {
@@ -218,6 +321,7 @@ class TablesService:
                 if not any(r.get("page_no") == no for r in b["regions"])
             ]
             draft["blocks"].extend(scan["blocks"])
+            replaces_passages |= any(b["text"].strip() for b in scan["blocks"])
             page.update(
                 status=scan["status"],
                 text_available=bool(scan["blocks"]),
@@ -278,23 +382,14 @@ class TablesService:
                 for no in table["pages"]:
                     if pages[no]["status"] == "accepted":
                         pages[no]["status"] = "accepted_with_flags"
-        images = {
-            "artifact_sha": payload["artifact_sha"],
-            "renderer_version": image_rows[0]["renderer_version"],
-            "pages": [
-                {
-                    "page_no": p["page_no"],
-                    "width_pt": float(p["width_pt"]),
-                    "height_pt": float(p["height_pt"]),
-                    "rotation": p["rotation"],
-                    "image_sha_thumb": p["image_sha_thumb"],
-                    "image_sha_view": p["image_sha_view"],
-                }
-                for p in image_rows
-            ],
-        }
         identity = hashlib.sha256(
-            canonical_json({"payload": payload, "config": self.config, "numeric_policy": quality.policy_digest()})
+            canonical_json(
+                {
+                    "payload": payload,
+                    "config": self.config,
+                    "numeric_policy": quality.policy_digest(),
+                }
+            )
         ).hexdigest()
         context = {
             "edition_id": str(source["edition_id"]),
@@ -319,8 +414,38 @@ class TablesService:
                         doc_type=source["doc_type"],
                     )
                 )
+                from railway_engine.documents.publication.lineage import parse_inputs
+                from psycopg.rows import tuple_row
+
+                parent = source["generation_manifest_sha"]
+                body = parse_inputs(
+                    draft,
+                    images,
+                    context,
+                    settings={"payload": payload, "config": self.config},
+                    code_path=__file__,
+                )
+                from railway_engine.documents.publication.lineage import input_entry
+
+                body["parent_manifests"] = [source["input_manifest_sha"]]
+                body["inputs"].append(
+                    input_entry(
+                        source["parse_output_sha"], "attachment", "parse-output/1"
+                    )
+                )
                 published = publisher.publish_document(
-                    draft, images, normalized, context
+                    draft,
+                    images,
+                    normalized,
+                    context,
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["passages", "tables"]
+                        if replaces_passages
+                        else ["tables"],
+                        pages=payload["pages"],
+                        expected_manifest_sha=parent,
+                    ),
                 )
                 with connection.cursor() as cursor:
                     row = cursor.execute(
@@ -350,7 +475,29 @@ class TablesService:
                     },
                     "failures": failures,
                 }
-            ctx.jobs.complete(ctx.claim, result, connection=connection)
+            with connection.cursor(row_factory=tuple_row) as cur:
+                chosen = cur.execute(
+                    "SELECT d.id,m.body->'families' FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+                    (published["parse_run_id"],),
+                ).fetchone()
+            continuations = []
+            # The indexing recipe is an explicit service configuration, never guessed from stored vectors.
+            if self.embedding and chosen and published["status"] == "text_ready":
+                continuations = [
+                    dict(
+                        processor_key="doc.embed@1",
+                        payload=dict(
+                            document_id=str(chosen[0]),
+                            passages_sha=chosen[1]["passages"],
+                            tables_sha=chosen[1]["tables"],
+                            **self.embedding,
+                        ),
+                        priority_class="scheduled",
+                    )
+                ]
+            ctx.jobs.complete(
+                ctx.claim, result, connection=connection, continuations=continuations
+            )
         return result
 
 
@@ -366,5 +513,12 @@ def configured_service(ctx):
         psycopg.connect(os.environ["RAIL_DATABASE_URL"], autocommit=True) as storage_db,
     ):
         yield TablesService(
-            Storage(os.environ["RAIL_RAW_ROOT"], storage_db), reader, config
+            Storage(os.environ["RAIL_RAW_ROOT"], storage_db),
+            reader,
+            config,
+            embedding=json.loads(Path(os.environ["RAIL_PARSE_CONFIG"]).read_text())[
+                "embedding"
+            ]
+            if os.environ.get("RAIL_PARSE_CONFIG")
+            else None,
         )

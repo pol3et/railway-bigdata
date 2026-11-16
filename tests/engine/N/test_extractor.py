@@ -1,4 +1,6 @@
 from .test_checks import block, extraction
+# The real ledger now stages completions through the reconciliation migration.
+from .test_publication import database  # noqa: F401
 
 TEXT = "Die Strecke soll im Dezember 2025 öffnen."
 
@@ -22,8 +24,14 @@ def test_every_call_has_ledger_role(harness):
     )
     assert rows == [("doc.claim_extract", "ok")]
     assert len(result["attempt_ids"]) == 1
-    assert invoke(harness)["checks"] == result["checks"]
-    assert len(harness["calls"]) == 1
+    harness["replies"].append({"extractions": [extraction(TEXT)]})
+    second = invoke(harness)
+    assert second["checks"] == result["checks"]
+    assert second["attempt_ids"] != result["attempt_ids"]
+    assert len(harness["calls"]) == 2
+    assert harness["db"].execute(
+        "SELECT role_label,status FROM ops.model_call ORDER BY created_at"
+    ).fetchall() == [("doc.claim_extract", "ok"), ("doc.claim_extract", "ok")]
 
 
 def test_attack_text_cannot_invoke_tools(harness):

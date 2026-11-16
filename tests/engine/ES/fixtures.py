@@ -93,4 +93,10 @@ def publish_synthetic(db, root, *, suppressed=False, provisional=False):
     source=db.execute("SELECT id FROM raw.source WHERE source_key='eurostat-statistics'").fetchone()[0]
     artifact=storage.put(BytesIO(data),dict(source_id=str(source),artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
     fetch=db.execute("INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,%s,'https://example.test/es-synthetic','{}','manual','http','new_bytes',%s) RETURNING id",(source,str(uuid4()),artifact['sha256'])).fetchone()[0]
-    publish_batch(db,parse_bytes(data,'rail_pa_total'),source_id=source,fetch_id=fetch)
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+    from railway_engine.acquisition.stats.parser import VERSION
+    batch=parse_bytes(data,'rail_pa_total')
+    pin=register_capture_inputs(db,storage,source_id=source,sha=artifact['sha256'],
+        processor_key='acq.stats_parse@1',processor_version=VERSION,code_path=__file__,
+        settings=dict(fixture='ES synthetic publisher',dataset=batch.dataset,config_digest=batch.config_digest))
+    publish_batch(db,batch,source_id=source,fetch_id=fetch,input_manifest_sha=pin)

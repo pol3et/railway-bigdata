@@ -24,7 +24,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     required = ["RAIL_DATABASE_URL", "RAIL_USER_ID", "RAIL_WORKSPACE_ID"]
     if args.command == "prepare":
-        required.append("RAIL_PROJECT_WRITER_DATABASE_URL")
+        required.extend(["RAIL_PROJECT_WRITER_DATABASE_URL", "RAIL_RAW_ROOT"])
     if any(not os.environ.get(k) for k in required):
         print("required environment: " + ", ".join(required), file=sys.stderr)
         return 78
