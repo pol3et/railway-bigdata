@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .test_publication import publish_html
+from .test_publication import publish_html, database  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[3]
 
