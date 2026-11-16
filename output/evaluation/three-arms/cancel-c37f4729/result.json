@@ -1,0 +1,9 @@
+{
+  "scenario": "cancel",
+  "scheduled": 27,
+  "scripted_calls": 1,
+  "network_denied_replay": true,
+  "restarted_replay": true,
+  "ranking": null,
+  "directory": "<home>/work/wt/railway-bigdata/eng-eval-three-arms/output/evaluation/three-arms/cancel-c37f4729/runs/20261116T022223.747700Z-8b17440d"
+}
