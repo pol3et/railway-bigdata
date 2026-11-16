@@ -176,10 +176,22 @@ class WorkspaceTools:
                     manifest = load(self.versions.connection, ctx, self.manifest_handle)
                     self.versions.manifest = manifest
                     if name == "render_widget":
-                        if arguments["preset"] != "line":
-                            raise CalculationError("UNSUPPORTED_FEATURE", "New live statistics use line charts.")
+                        if arguments["preset"] not in ("line", "key_number"):
+                            raise CalculationError("UNSUPPORTED_FEATURE", "New live statistics use line or singleton key-number views.")
                         source_result = read_complete(self.versions.store, ctx, arguments["handle"])
                         require_result(manifest, source_result, ctx, arguments["handle"])
+                        if arguments["preset"] == "key_number":
+                            from railway_engine.calculations.core import Source, lookup
+                            extra = source_result["render_tables"]
+                            metadata = dict(extra["source_metadata"])
+                            metadata.update(series_key=tuple(metadata["series_key"]), row_key=tuple(metadata["row_key"]))
+                            if source_result["kind"] != "stats_query" or len(source_result["data"]) != 1:
+                                raise CalculationError("INVALID_ARGUMENT", "Key-number requires exactly one native row.")
+                            selected = source_result["data"][0]
+                            row = lookup(Source(source_result["data"], source_result["columns"], extra["row_lineage"], **metadata),
+                                         geo=selected["values"]["geo"], period=selected["values"]["period"])
+                            if "partial" in row["cells"]["value"]["cell_flags"]:
+                                raise CalculationError("INVALID_ARGUMENT", "Partial value cannot support a complete-period number.")
                         title = derived_title(source_result)
                         if arguments["title"] not in (None, title):
                             raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")

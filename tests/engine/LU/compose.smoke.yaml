@@ -1,0 +1,14 @@
+# Override only this lane's full stack. Never manage rail-shared.
+services:
+  database:
+    shm_size: 256m
+  api:
+    command: [python, -m, tests.engine.LU.server]
+    volumes:
+      - type: bind
+        source: ./tests
+        target: /app/tests
+        read_only: true
+        bind: {create_host_path: false}
+    environment:
+      PYTHONPATH: /app/src:/app

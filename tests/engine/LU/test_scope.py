@@ -73,3 +73,23 @@ def test_scope_claim_completeness(damage):
     if damage=='stale':resolved['data'][0]['values']['value']='999'
     with pytest.raises(ValueError):
         validate_answer(answer,lambda h:resolved,manifest_handle=scope.manifest_handle,widgets=widgets,scope=scope,source=result,analysis=None)
+
+
+@pytest.mark.parametrize('probe,geo,period,value,status', [
+    ('U01','AT','2014','123.450','completed'),
+    ('U02','HU','2023-Q2','98.70','completed'),
+    ('U03','AT','2014','13','completed'),
+    ('U04','AT','2014','0','completed'),
+    ('U05','AT','2014',cell('5','estimated_publisher',flags=['break']),'completed'),
+    ('U06','AT','2014',cell(None,reason='suppressed'),'refused'),
+    ('U07','AT','2014',cell(None,reason='not_observed'),'refused'),
+    ('U08','AT','2014',cell(None,reason='not_applicable'),'refused'),
+])
+def test_scope_exposed_development_probes(probe,geo,period,value,status):
+    scope,result=scoped(value,geo=geo,period=period)
+    assert check_results(scope,result,None).status==status
+    if status=='completed':
+        widgets=[dict(widget_id=uid(probe),version=1)]
+        answer=validate_answer(draft(result,widgets),lambda h:result,manifest_handle=scope.manifest_handle,widgets=widgets,scope=scope,source=result,analysis=None)
+        assert answer['claims'][0]['value_refs'][0]['row_id']==result['data'][0]['row_id']
+        assert result['data'][0]['values']['value'] in answer['claims'][0]['text']

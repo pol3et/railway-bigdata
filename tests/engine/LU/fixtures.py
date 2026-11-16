@@ -37,3 +37,32 @@ def draft(result, widgets):
         value_refs=[dict(ref='v1',handle=result['handle'],row_id=row['row_id'],column='value')],
         quote_refs=[],corroborated_by=[],independence=None)],verdicts=[],coverage=[],widget_refs=widgets,
         limitations=[],question=None,next_actions=[])
+
+
+class ScriptedLookup:
+    """Only the provider is scripted; scope and all tools remain production code."""
+    def __init__(self, *, geo='AT', period='2014', failure=None):
+        self.geo, self.period, self.failure = geo, period, failure
+        self.calls = 0
+
+    def complete(self, role, messages, *args, **kwargs):
+        import json
+        from railway_engine.runtime.loop.ports import TurnFailure
+        self.calls += 1
+        if self.failure == 'provider': raise TurnFailure('MODEL_UNAVAILABLE','Synthetic provider failure')
+        if self.failure == 'malformed': return dict(cost={'settled':0})
+        history = [json.loads(m['content']) for m in messages if m['role']=='tool']
+        if not history:
+            name='stats_query'
+            args=dict(metric_id='rail.passenger_km',binding_id=None,geo=[self.geo],frequency='Q' if '-Q' in self.period else 'A',
+                period_from=self.period,period_to=self.period,rollup_to=None,dim1=None,values1=[],dim2=None,values2=[],
+                group_by=['geo'],other_publishers='none',as_of=None)
+            if self.failure == 'scope': args['geo']=['HU']
+            if self.failure == 'binding': args['binding_id']='foreign'
+        elif len(history)==1:
+            name='render_widget';args=dict(handle=history[0]['result']['handle'],preset='key_number',title=None)
+        else:
+            name='final_answer';widget=history[-1]['result']['data']
+            args=dict(status='completed',reason=None,answer_type='key_number',claims=history[0]['metadata']['railway/claims'],
+                verdicts=[],coverage=[],widget_refs=[dict(widget_id=widget['widget_id'],version=widget['version'])],limitations=[],question=None,next_actions=[])
+        return dict(tool_call=dict(name=name,arguments=args,call_id='lookup-'+str(len(history))),cost={'settled':None if self.failure=='usage' else 0})
