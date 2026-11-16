@@ -2034,3 +2034,19 @@ Evidence:
 Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
+
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; publication belongs to the orchestrator.
+
+- Confirmed the original diff rejects encoding objects in key_number ↔ bar/table.
+- Fixed leaf diff/replay, empty containers and numeric values with a narrow
+  schema extension and regenerated bindings; control errors retain codes/fields.
+- Verified 30 transition cases, 56 forward/back edits and 56 exact-hash undo
+  probes. UI options remain restricted; rejected applies preserve board state,
+  and discard/version changes clear stale error/draft state.
+- Checks: W 381, TW 43, VW 50, C 64, BE 37, U 38 plus web typecheck,
+  check-contracts 62 passed. Synthetic tests used disposable databases at 55430.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+- No live collection, demo modification, model call or publication was performed.
