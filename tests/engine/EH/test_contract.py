@@ -58,3 +58,9 @@ def test_cli_incomplete_and_unavailable(tmp_path,monkeypatch):
     monkeypatch.delenv('RAIL_DATABASE_URL',raising=False)
     path.write_text((__import__('pathlib').Path(__file__).resolve().parents[2]/'fixtures/EH/return.json').read_text())
     assert main(['import','--return',str(path)])==78
+
+
+def test_widget_contract_resolves_tool_schema_references():
+    from test_effects import snapshot
+    from railway_engine.evaluation.checkpoint.contracts import validate
+    assert validate('widget',snapshot()['spec'])['version']==1

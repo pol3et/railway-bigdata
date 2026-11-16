@@ -184,6 +184,10 @@
       "owner": "ED"
     },
     {
+      "file": "0033a_eval_trials.sql",
+      "owner": "EH"
+    },
+    {
       "file": "0035a_worker_capabilities.sql",
       "owner": "J"
     },
