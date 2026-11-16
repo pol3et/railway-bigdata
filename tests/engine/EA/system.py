@@ -29,6 +29,15 @@ def compose(env,*args):
     subprocess.run(['docker','compose','--env-file',os.devnull,'-f',str(ROOT/'tests/engine/EA/compose.eval.yaml'),
         '-p','b-eval-three-arms',*args],env=env,check=True,stdout=subprocess.DEVNULL)
 
+def offline_replay(directory,gate,connection):
+    """Fresh process receives an already SQL-verified immutable gate, no DB handle."""
+    from railway_engine.evaluation.checkpoint.runner import replay
+    from railway_engine.evaluation.checkpoint.contracts import load_json
+    socket.socket=lambda *a,**k:(_ for _ in ()).throw(AssertionError('network during restarted replay'))
+    try:
+        connection.send(replay(directory,final_gate=gate,judgments=load_json(Path(directory)/'judgments.json'),publish=False))
+    finally:connection.close()
+
 def prepare(url,data):
     import psycopg
     from psycopg import sql
@@ -197,11 +206,25 @@ def rehearsal(url,data,out,scenario,prepared):
                 first=replay(store.directory,final_gate=gate,judgments=labels,publish=False)
                 assert first==replay(store.directory,final_gate=gate,judgments=labels,publish=False)
             finally:socket.socket=original_socket
+            atomic(store.directory/'judgments.json',labels)
+            # Spawn a fresh interpreter: no inherited runtime, gateway or DB
+            # connection can supply missing replay state.
+            import multiprocessing
+            ctx=multiprocessing.get_context('spawn');reader,writer=ctx.Pipe(duplex=False)
+            child=ctx.Process(target=offline_replay,args=(str(store.directory),gate,writer))
+            child.start();writer.close()
+            try:
+                assert reader.poll(30), 'restarted replay did not finish'
+                assert reader.recv()==first
+                child.join(5)
+                assert child.exitcode==0
+            finally:
+                if child.is_alive():child.terminate();child.join(5)
+                reader.close()
             with ev.transaction():log_report(ev,suite,first,actor_id=context['user_id'])
             atomic(store.directory/'scores.json',first);atomic(store.directory/'capabilities.json',capabilities);atomic(store.directory/'pairwise.json',first['pairwise'])
-            atomic(store.directory/'judgments.json',labels)
-            atomic(out/'result.json',dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,ranking=first['ranking'],directory=str(store.directory)))
-            print(json.dumps(dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True)))
+            atomic(out/'result.json',dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,restarted_replay=True,ranking=first['ranking'],directory=str(store.directory)))
+            print(json.dumps(dict(scenario=scenario,scheduled=27,scripted_calls=len(captures),network_denied_replay=True,restarted_replay=True)))
     finally:
         ports.Gateway=original_gateway;ports.open_ports=original_ports;service.open_ports=original_ports
 
