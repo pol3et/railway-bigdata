@@ -86,6 +86,7 @@ def locate(config, rows):
     selector cannot attest database publication or create a selection receipt.
     """
     matches = []
+    rows = [row for row in rows if row['page_no'] == config['pdf_page']]
     for row in rows:
         if row['page_no'] != config['pdf_page']:
             continue
@@ -106,6 +107,9 @@ def locate(config, rows):
             raise ValueError('Selected paragraph is unqualified')
         matches.append(dict(row, quote=dict(text=quote, start=start, end=end)))
     if len(matches) != 1:
+        if not matches and any(config['quote_start'] in r['text'] for r in rows) and any(
+                config['quote_end'] in r['text'] for r in rows):
+            raise ValueError('Selected paragraph is split across passages; re-publication required')
         raise ValueError('Missing or ambiguous selected paragraph')
     return matches[0]
 
@@ -130,6 +134,70 @@ def validate_selection(selection):
 def select(config, *, connection, storage, cancel, deadline):
     check(cancel, deadline)
     inventory(config)
-    # The approved stage boundary is deliberate, even if a later DL installation
-    # becomes importable. Re-ground its registered result contract in stage two.
-    raise PrerequisiteMissing(BLOCKED)
+    if connection is None or storage is None:
+        raise PrerequisiteMissing('Explicit publication connection and storage required')
+    loader = shared_loader()
+    loaded = loader.load(loader.read_config(config['loader_config']), connection=connection,
+                         storage=storage, cancel=cancel, deadline=deadline)
+    items = loaded['items']
+    if len(items) != 1 or items[0]['id'] != config['capture_id'] or not items[0]['published']:
+        raise ValueError('Shared loader did not publish the selected capture')
+    item = items[0]
+    with connection.transaction():
+        check(cancel, deadline)
+        remaining_ms = max(1, int((deadline-time.monotonic())*1000))
+        for setting in ('statement_timeout', 'lock_timeout'):
+            connection.execute('SELECT set_config(%s,%s,true)', (setting, str(remaining_ms)))
+        rows = published_passages(connection, item, page=config['pdf_page'])
+        chosen = locate(config, rows)
+        if chosen['source_sha256'] != config['source_sha256']:
+            raise ValueError('Selected registered source differs')
+        workspace = str(connection.execute("SELECT id FROM app.workspace WHERE slug='system'").fetchone()[0])
+        with storage.open(config['source_sha256'], dict(purpose='project_real_selection',
+                                                       actor_context={'workspace_id': workspace})):
+            pass
+        result = dict(schema_version=1, **{k: chosen[k] for k in (
+            'document_id', 'edition_id', 'source_id', 'reading_id', 'passage_id',
+            'evidence_id', 'source_sha256', 'passages_sha', 'input_manifest_sha', 'quote')},
+            captured_at=item['captured_at'], pdf_page=config['pdf_page'],
+            project_name=config['project_name'], assignee=config['assignee'])
+        validate_selection(result)
+        check(cancel, deadline)
+        return result
+
+
+def published_passages(connection, item, *, page):
+    """Read only members of the registered current passage family, with its page state.
+
+    Call inside a transaction: the document share lock pins the family pointer
+    until selection completes. An earlier loader receipt cannot pin an old family.
+    This does not qualify, merge or rewrite any source text.
+    """
+    from psycopg.rows import dict_row
+    with connection.cursor(row_factory=dict_row) as cur:
+        document = cur.execute('''SELECT id,edition_id,artifact_sha,generation_manifest_sha
+            FROM doc.document WHERE id=%s FOR SHARE''', (item['document_id'],)).fetchone()
+        if (not document or str(document['edition_id']) != item['edition_id'] or
+                document['artifact_sha'] != item['sha256'] or not document['generation_manifest_sha']):
+            raise ValueError('Registered document differs from retained capture')
+        rows = cur.execute('''SELECT p.id::text AS passage_id,p.document_id::text,
+            p.reading_id::text,p.evidence_id::text,p.text,p.page_no,p.ordinal,p.strength,
+            p.retention,p.display,pg.status AS page_status,pg.image_sha_view,
+            r.edition_id::text,r.input_manifest_sha,ds.source_id::text,
+            e.artifact_sha AS source_sha256,g.sha256 AS passages_sha
+            FROM raw.manifest head JOIN raw.manifest g
+              ON g.sha256=head.body#>>'{families,passages}' AND g.kind='document_generation'
+            CROSS JOIN LATERAL jsonb_array_elements(g.body->'members') member
+            JOIN doc.passage p ON p.id=(member->>'id')::uuid AND member->>'kind'='passage'
+            JOIN doc.page pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)
+            JOIN core.reading r ON r.id=p.reading_id AND r.status='published' AND r.role='primary'
+            JOIN raw.manifest input ON input.sha256=r.input_manifest_sha AND input.kind='input_manifest'
+            JOIN core.edition ed ON ed.id=r.edition_id
+            JOIN core.dataset ds ON ds.id=ed.dataset_id
+            JOIN raw.evidence e ON e.id=p.evidence_id
+            WHERE head.sha256=%s AND head.kind='document_manifest'
+              AND p.document_id=%s AND p.page_no=%s
+              AND e.artifact_sha=%s AND ed.id=%s
+            ORDER BY p.ordinal,p.id''', (document['generation_manifest_sha'], item['document_id'],
+                page, item['sha256'], item['edition_id'])).fetchall()
+    return rows

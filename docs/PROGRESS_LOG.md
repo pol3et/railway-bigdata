@@ -2494,3 +2494,39 @@ Evidence:
 
 Next:
 - Orchestrator reviews the local commit and publishes it.
+
+## 2026-11-17 - T72 real project selection gate (b-project-real stage 2)
+
+Status: blocked before authentic claim/reviewer bundle.
+
+Changed:
+- `project_real/selection.py` reads the shared loader's registered current
+  passage family under a document lock, preserving exact text and capture time.
+- PR tests cover a synthetic qualified selection, retry/reparse and source gates.
+- PR compose uses its own 4 GiB PostgreSQL on 55489, with database data on T9;
+  removes the prohibited test-port override and HOME reassignment.
+
+Findings:
+- Fresh retained publication succeeded: 124 pages, 3,790 passages, same source SHA.
+- Approved PDF page 42 paragraph is four separate passages; both context pages
+  42–43 are `needs_review`. The actual selector rejects it. No local joining,
+  status promotion or substitute quotation was performed.
+- Shared R1 fallback emits line passages; the docs owner must provide qualified
+  paragraph publication or the orchestrator must revise the selection contract.
+- The reviewer UUID remains unconfigured. No authentic bundle/import command,
+  accepted finding or end-to-end project answer is ready. Ledger: zero calls,
+  USD 0.00. Existing public preparation commands remain gated.
+
+Evidence:
+- Docker checks passed: PR 40, AR 61, H 46, N 52, DL 16, DV 54, contracts 64;
+  synthetic smoke 28. S4: 78 (reviewer placeholder). Full S5–S8 not established.
+- `.planning/coursework/research/bigdata/b-project-real-stage2.md`.
+- `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`:
+  `publication.json`, `selection-blocker.json`, `ledger.json`, `checks.json`.
+- Bilingual reviewer notes: adjacent `handoff/stage2.md`. Own containers,
+  network/database data removed; shared/demo lifecycle untouched.
+
+Next:
+- Restore the shared source representation/qualification, configure Andrey's
+  actual reviewer ID, then resume identity/qualified worker/bundle preparation.
+  Human acceptance and source-opening/restart proof remain later stages.
