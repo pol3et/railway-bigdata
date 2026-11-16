@@ -307,6 +307,25 @@ def _check_source(source):
         )
 
 
+def lookup(source: Source, *, geo: str, period: str) -> dict:
+    """Return one unchanged native row, including an explicit missing cell."""
+    _check_source(source)
+    if (source.frequency not in ("A", "Q") or source.series_key != ("geo",)
+        or source.row_key != ("geo", "period") or source.period_field != "period"
+        or source.value_field != "value" or not isinstance(period, str)
+        or not _PERIOD[source.frequency].fullmatch(period)):
+        raise CalculationError("INVALID_ARGUMENT", "Lookup requires one native country/period key.")
+    rows = [row for row in source.table if row["values"]["geo"] == geo and row["values"]["period"] == period]
+    if len(rows) != 1:
+        raise CalculationError("INVALID_ARGUMENT", "Lookup requires exactly one matching native row.")
+    row = rows[0]
+    cell = row["cells"]["value"]
+    if cell["value"] is not None and (cell["value_status"] not in ("observed", "provisional", "estimated_publisher")
+                                    or "derived" in cell["cell_flags"] or not row["evidence_ids"]):
+        raise CalculationError("INVALID_ARGUMENT", "Lookup requires an attributed native publisher value.")
+    return deepcopy(row)
+
+
 def _per(source, fields):
     fields = tuple(fields or source.series_key)
     for field in fields:

@@ -111,8 +111,14 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
             frequencies.add("Q"); used.add(i)
     date_matches = list(re.finditer(r"(?<!\w)(\d{4}(?:[-–—]Q\d+)?)(?!\w)", normalized, re.I))
     dates = [re.sub("[–—]", "-", m[1].upper()) for m in date_matches]
-    if len(dates) not in (0, 2):
+    if len(dates) not in (0, 1, 2):
         raise ScopeError(ambiguous)
+    lookup = len(dates) == 1
+    comparison_words = set("compare comparison compared change changes difference differenz absolute percent percentage prozentuale prozent gap versus vs vergleich vergleiche änderung entwicklung".split()) | {"%"}
+    if lookup and (len(found["code"]) != 1 or set(words) & comparison_words):
+        raise ScopeError(unresolved, "A native lookup needs one country and one period without a comparison.")
+    if lookup:
+        dates.append(dates[0])
     for i, word in enumerate(words):
         if re.fullmatch(r"\d{4}|q\d+", word):
             used.add(i)
@@ -129,7 +135,7 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
             periods(frequency or "A", *dates)
         except CatalogueError as exc:
             raise ScopeError(unresolved) from exc
-        if dates[0] >= dates[1]:
+        if dates[0] > dates[1] or (dates[0] == dates[1] and not lookup):
             raise ScopeError(unresolved)
     percent = any(w in ("percent", "percentage", "prozentuale", "prozent", "%") for w in words)
     difference = any(w in ("difference", "differenz", "absolute") for w in words)
@@ -137,10 +143,12 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError(ambiguous)
     grammar = set("compare comparison show please rail railway in for and of the from to between both series visual gap each country s change changes transport versus vs with by over during years year chart draw plot a an as per according published total all native data vergleich vergleiche zeige für und von bis zwischen beide reihen im den die der das änderung entwicklung difference differenz absolute percent percentage prozentuale prozent".split()) | {"%"}
     grammar.update(("how", "did", "compared"))
+    if lookup:
+        grammar.update("what is was value wie hoch war ist wert".split())
     if any(i not in used and word not in grammar for i, word in enumerate(words)):
         raise ScopeError(unresolved)
     metric = next(iter(found["metric"]))
     assumptions = ("Passenger transport uses the accepted passenger-kilometre reading.",) if metric in defaults and metric == "rail.passenger_km" else ()
     return RequestSlots(metric, tuple(sorted(found["code"])), dates[0] if dates else None,
         dates[1] if dates else None, frequency, next(iter(found["publisher"]), None),
-        "percent_change" if percent else "difference", assumptions, question)
+        "lookup" if lookup else "percent_change" if percent else "difference", assumptions, question)
