@@ -24,11 +24,11 @@ def test_freeze_values_identities_and_exact_capture_under_real_role(db, ctx):
     name = "te_" + uuid4().hex
     db.execute(sql.SQL("CREATE ROLE {} INHERIT").format(sql.Identifier(name)))
     try:
-        db.execute(sql.SQL("GRANT rail_stats_reader, rail_catalog_reader, rail_record_reader, rail_result_reader, rail_result_writer TO {}").format(sql.Identifier(name)))
+        db.execute(sql.SQL("GRANT rail_stats_reader, rail_catalog_reader, rail_record_reader, rail_document_reader, rail_result_reader, rail_result_writer TO {}").format(sql.Identifier(name)))
         db.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(name)))
         handle = freeze(db, ctx, expires_at=expiry())
         manifest = load(db, ctx, handle)
-        assert manifest["version"] == 1
+        assert manifest["version"] == 2
         assert len(manifest["observations"]) > 8
         assert all(isinstance(o["value_num"], str) for o in manifest["observations"] if o["value_num"] is not None)
         hu = next(o for o in manifest["observations"] if o["period_key"] == "2010" and o["value_num"] == "7653")
@@ -45,11 +45,13 @@ def test_freeze_values_identities_and_exact_capture_under_real_role(db, ctx):
 
 
 def test_manifest_scope_denied(db, ctx):
+    from railway_engine.calculations import CalculationError
     freeze, load = implementation()
     handle = freeze(db, ctx, expires_at=expiry())
     other = ServingStore(db).create_conversation(ctx | {"conversation_id": None, "agent_run_id": None, "tool_call_id": None}, "Other")
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+    with pytest.raises(CalculationError) as denied:
         load(db, ctx | {"conversation_id": str(other)}, handle)
+    assert denied.value.code == "SCOPE_MISMATCH"
 
 
 def test_terminal_and_expired_turn_cannot_commit_snapshot(db, ctx):

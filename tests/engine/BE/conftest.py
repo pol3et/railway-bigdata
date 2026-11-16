@@ -16,3 +16,10 @@ def database_url():
 def h(database_url):
     with psycopg.connect(database_url, autocommit=True) as db, db.transaction(force_rollback=True):
         yield Harness(db)
+
+
+@pytest.fixture
+def live_database_url():
+    """Live snapshots commit, so each case needs its own database and raw root."""
+    with migrated_test_database(None, 'postgresql://postgres@127.0.0.1:55430/postgres') as url:
+        yield url

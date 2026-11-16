@@ -41,7 +41,7 @@ class PublicHTTP:
 
 
 def setup_job(db, monkeypatch, key):
-    source, sha, _fetch, root = captured(
+    source, sha, fetch, root = captured(
         db, csv_bytes("beneficiaries"), "beneficiaries"
     )
 
@@ -82,10 +82,11 @@ def setup_job(db, monkeypatch, key):
                 },
             )
             sha = art["sha256"]
-            db.execute(
-                "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'notice','https://example.org/notice','{}','manual','http','new_bytes',%s)",
+            fetch = str(db.execute(
+                "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'notice','https://example.org/notice','{}','manual','http','new_bytes',%s) RETURNING id",
                 (source, sha),
-            )
+            ).fetchone()["id"])
+        capture_time = db.execute("SELECT captured_at FROM raw.fetch WHERE id=%s", (fetch,)).fetchone()["captured_at"]
         payload = {
             "source_id": source,
             "artifact_sha": sha,
@@ -94,7 +95,8 @@ def setup_job(db, monkeypatch, key):
             else "cinea_csv:beneficiaries",
             "parser_version": "1",
             "config_digest": digest(key),
-            "captured_at": "2026-11-15T00:00:00Z",
+            "captured_at": capture_time.isoformat().replace("+00:00", "Z"),
+            "fetch_id": fetch,
         }
     submission = jobs.submit(
         "acq." + key + "@1", payload, "admin", context=context, trigger="manual"

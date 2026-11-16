@@ -695,6 +695,26 @@
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.admin_action"
     },
     {
+      "table": "core.edition_capture",
+      "key": [
+        "edition_id",
+        "fetch_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.edition_capture"
+    },
+    {
+      "table": "serve.evidence_manifest",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "task_id",
+        "agent_run_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.evidence_manifest"
+    },
+    {
       "table": "conv.run_control",
       "key": [
         "workspace_id",

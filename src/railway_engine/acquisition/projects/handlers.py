@@ -1,6 +1,7 @@
 """Bounded processors; all durable effects commit behind J's publication fence."""
 
 from railway_engine.acquisition.gateway.handlers import make_gateway
+from psycopg.rows import dict_row
 
 from . import feeds, notices, publication
 from .contracts import validate
@@ -23,6 +24,21 @@ def result(sha, size, reading=None, counters=None):
     }
 
 
+def _resolve_capture(db, payload, *, request_key=None):
+    with db.cursor(row_factory=dict_row) as cur:
+        captures = cur.execute(
+            """SELECT id,request_key FROM raw.fetch WHERE artifact_sha=%s AND source_id=%s
+            AND outcome<>'failed' AND captured_at=%s::timestamptz
+            AND (%s::uuid IS NULL OR id=%s::uuid)
+            AND (%s::text IS NULL OR request_key=%s) LIMIT 2""",
+            (payload["artifact_sha"], payload["source_id"], payload["captured_at"],
+             payload.get("fetch_id"), payload.get("fetch_id"), request_key, request_key),
+        ).fetchall()
+    if len(captures) != 1:
+        raise ValueError("CAPTURE_AMBIGUOUS" if captures else "CAPTURE_NOT_REGISTERED")
+    return captures[0]
+
+
 def _parse(ctx, payload, notice=False):
     validate(
         "jobs/acq."
@@ -30,8 +46,11 @@ def _parse(ctx, payload, notice=False):
         + ".payload.schema.json",
         payload,
     )
-    if payload["parser_version"] != "1":
+    if payload["parser_version"] not in (("1",) if notice else ("1", "2")):
         raise ValueError("Unsupported parser version")
+    kind = None if notice else payload["parser_id"].removeprefix("cinea_csv:")
+    if not notice and (not payload["parser_id"].startswith("cinea_csv:") or kind not in HEADERS):
+        raise ValueError("Parser must name its CINEA file kind")
     gateway = make_gateway(ctx)
     try:
         with gateway.store.open(
@@ -48,12 +67,7 @@ def _parse(ctx, payload, notice=False):
         ) as f:
             data = f.read()
         with ctx.jobs.publication(ctx.claim) as db:
-            capture = db.execute(
-                "SELECT id,request_key FROM raw.fetch WHERE artifact_sha=%s AND source_id=%s ORDER BY captured_at,id LIMIT 1",
-                (payload["artifact_sha"], payload["source_id"]),
-            ).fetchone()
-            if capture is None:
-                raise ValueError("Capture missing")
+            capture = _resolve_capture(db, payload, request_key=kind)
             with ctx.writer(db):
                 if notice:
                     records = list(
@@ -75,9 +89,6 @@ def _parse(ctx, payload, notice=False):
                         run_id=str(ctx.claim.run["id"]),
                     )
                 else:
-                    kind = payload["parser_id"].removeprefix("cinea_csv:")
-                    if kind not in HEADERS:
-                        raise ValueError("Parser must name its CINEA file kind")
                     published = publication.publish_csv(
                         db,
                         data,
@@ -87,6 +98,7 @@ def _parse(ctx, payload, notice=False):
                         str(capture["id"]),
                         config_digest=payload["config_digest"],
                         run_id=str(ctx.claim.run["id"]),
+                        parser_version=payload["parser_version"],
                     )
             output = result(
                 payload["artifact_sha"],

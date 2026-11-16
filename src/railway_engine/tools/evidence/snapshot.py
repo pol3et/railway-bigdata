@@ -1,17 +1,78 @@
 """Freeze accepted catalogue identities and exact values in one short snapshot."""
+from copy import deepcopy
 from datetime import UTC, datetime
 from decimal import Decimal
+import json
 from uuid import UUID
 
+from psycopg.pq import TransactionStatus
+from psycopg.errors import InsufficientPrivilege
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from railway_engine.calculations import CalculationError
+from .capture_refs import pack, unpack
 from railway_engine.catalogue import Catalogue
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import read_complete
 
 MAX_ROWS = 50000
+MAX_IDENTITIES = 100000
+MAX_METADATA_BYTES = 8 * 1024 * 1024
+
+
+def merge_identities(target, fragment):
+    """Union TC candidate fragments without changing ordered source text/values."""
+    for key, values in fragment.items():
+        if isinstance(values, dict):
+            merge_identities(target.setdefault(key, {}), values)
+        elif isinstance(values, list):
+            unique = {json.dumps(v, sort_keys=True): v for v in target.get(key, []) + values}
+            target[key] = [unique[k] for k in sorted(unique)]
+        else:
+            raise CalculationError("INVALID_ARGUMENT", "Invalid manifest identity fragment.")
+
+
+def identity_count(value):
+    if isinstance(value, list):
+        return len(value) + sum(identity_count(v) for v in value)
+    if isinstance(value, dict):
+        return sum(identity_count(v) for v in value.values())
+    return 0
+
+
+def selected_widget(db, context, widget_ref, body):
+    if widget_ref is None:
+        return
+    if (not isinstance(widget_ref, dict) or set(widget_ref) != {"widget_id", "version", "render_hash"}
+            or type(widget_ref["version"]) is not int or widget_ref["version"] < 1):
+        raise CalculationError("INVALID_ARGUMENT", "Invalid selected widget identity.")
+    store = ServingStore(db)
+    widget = store.read_widget(context, widget_ref["widget_id"], widget_ref["version"])
+    from railway_engine.tools.workspace.rendering import materialize
+    from railway_engine.widgets.versions import WidgetVersions
+    versions = WidgetVersions(db)
+    rendered = materialize(versions, versions.read(context, widget_ref["widget_id"], widget_ref["version"]), context)
+    if rendered["presentation"]["render_hash"] != widget_ref["render_hash"]:
+        raise CalculationError("STALE_VERSION", "Selected widget render identity differs.")
+    handles = [widget["spec"]["provenance"]["lineage_root"]]
+    handles.extend(s["handle"] for s in widget["spec"]["sources"])
+    for handle in dict.fromkeys(handles):
+        result = read_complete(store, context, handle)
+        sha = result.get("evidence_manifest_sha")
+        manifest_handle = result["render_tables"].get("manifest_handle")
+        if not sha or not manifest_handle:
+            raise CalculationError("UNSUPPORTED_FEATURE", "Legacy results have no evidence manifest to select.")
+        previous = read_complete(store, context, manifest_handle)
+        if previous.get("evidence_manifest_sha") != sha or previous["render_tables"].get("manifest", {}).get("version") != 2:
+            raise CalculationError("SCOPE_MISMATCH", "Selected result manifest is unavailable.")
+        old = previous["render_tables"]["manifest"]
+        merge_identities(body, {k: old[k] for k in ("catalogue", "readings", "captures", "decisions", "representations")})
+        selection = dict(result_id=result["id"], manifest_sha=sha, widget_ref=None)
+        if handle == handles[0]:
+            selection["widget_ref"] = widget_ref
+        merge_identities(body, {"selected_results": [selection, *old["selected_results"]]})
+    return dict(widget_ref=widget_ref, widget_sources=widget["spec"]["sources"])
 
 
 def json_value(value):
@@ -37,11 +98,46 @@ def guard(db, context, expires_at):
     db.execute("SELECT conv.guard_run(%s,%s)", (Jsonb(context), expires_at))
 
 
+def _persist(db, context, manifest, rows, extra, expires_at, cancel):
+    """Shared atomic admission for a new task and its claimed continuation."""
+    if len(rows) > MAX_ROWS or identity_count(manifest) > MAX_IDENTITIES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds its row/identity bound.")
+    if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
+        raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the metadata bound.")
+    sha = db.execute("SELECT serve.register_manifest(%s,%s)",
+                     (Jsonb(context), Jsonb(manifest))).fetchone()[0]
+    extra["evidence_manifest_sha"] = sha
+    payload = dict(kind="stats_query", normalised_args={"private_manifest_version": 2},
+        source_time_basis="captured", engine_version="live-manifest/2", status="success", evidence_manifest_sha=sha,
+        output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
+        render_tables=extra)
+    handle=ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
+        output_column="*", input_record_id=str(r["record_id"]), role="value", step_id=None, decision_id=None)
+        for r in rows])["handle"]
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError('Snapshot cancelled')
+    guard(db, context, expires_at)
+    return handle
+
+
 def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
     """Caller supplies a connection with no open transaction; commits before G."""
+    if db.info.transaction_status != TransactionStatus.IDLE:
+        raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError("Snapshot cancelled")
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         guard(db, context, expires_at)
+        manifest = dict(version=2, source_asof=context["source_asof"], system_asof=context["system_asof"],
+                        catalogue={}, readings=[], captures=[], decisions=[], representations={}, selected_results=[])
+        for family in ("catalogue", "statistics", "records", "documents", "decisions"):
+            fragment = db.execute("SELECT agent_v.manifest_candidates(%s,%s,%s)",
+                (family, context["source_asof"], context["system_asof"])).fetchone()[0]
+            merge_identities(manifest, fragment)
+        widget_selection = selected_widget(db, context, widget_ref, manifest) or {}
+        if identity_count(manifest) > MAX_IDENTITIES:
+            raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds the identity bound.")
         catalogue = Catalogue.from_connection(db, source_asof=context["source_asof"], system_asof=context["system_asof"])
         series = [s["id"] for s in catalogue.snapshot["series"]]
         with db.cursor(row_factory=dict_row) as cur:
@@ -50,38 +146,91 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
                 (context["source_asof"], context["system_asof"], series)).fetchall()
         if len(rows) > MAX_ROWS:
             raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen statistics exceed the bounded manifest.")
-        captures = db.execute("SELECT agent_v.record_captures(%s::uuid[])",
-                              ([r["record_id"] for r in rows],)).fetchone()[0]
+        with db.cursor(row_factory=dict_row) as cur:
+            selection = cur.execute("SELECT * FROM agent_v.observation_occurrences(%s,%s)",
+                (context["source_asof"], context["system_asof"])).fetchall()
+        row_ids = {str(r["record_id"]) for r in rows}
+        selection = [json_value(r) for r in selection if str(r["record_id"]) in row_ids]
+        captures = db.execute("SELECT agent_v.record_captures(%s::jsonb)", (Jsonb(selection),)).fetchone()[0]
         if {c["record_id"] for c in captures} != {str(r["record_id"]) for r in rows}:
             raise CalculationError("INVALID_ARGUMENT", "Statistics lack complete capture provenance.")
-        manifest = json_value(dict(version=1, source_asof=context["source_asof"], system_asof=context["system_asof"],
-            catalogue=catalogue.snapshot, readings=sorted({str(r["reading_id"]) for r in rows}), captures=captures))
-        if widget_ref is not None:
-            from railway_engine.widgets.versions import WidgetVersions
-            from railway_engine.tools.workspace.service import WorkspaceTools
-            pinned = WorkspaceTools(WidgetVersions(db)).read(context,widget_ref['widget_id'],widget_ref['version'])
-            if not pinned['ok'] or pinned['presentation']['render_hash'] != widget_ref['render_hash']:
-                raise CalculationError('STALE_VERSION','The selected widget is unavailable or changed.')
-            manifest['widget_ref'] = widget_ref
-            manifest['widget_sources'] = pinned['spec']['sources']
-        payload = dict(kind="stats_query", normalised_args={"private_manifest_version": 1},
-            source_time_basis="captured", engine_version="live-manifest/1", status="success",
-            output=json_value(rows), row_count=len(rows), columns=[], coverage={}, warnings=[], catalog_refs=[],
-            render_tables={"manifest": manifest})
-        handle=ServingStore(db).save_result(context, payload, [dict(output_row_key=str(r["record_id"]),
-            output_column="*", input_record_id=str(r["record_id"]), role="value", step_id=None, decision_id=None)
-            for r in rows])["handle"]
-        if cancel is not None and cancel.is_set():
-            raise TimeoutError('Snapshot cancelled')
-        return handle
+        extra = json_value(dict(manifest=manifest, widget_selection=widget_selection,
+            snapshot_data=pack(json_value([catalogue.snapshot, captures])),
+            task_id=context["task_id"], evidence_manifest_sha="0" * 64))
+        return _persist(db, context, manifest, rows, extra, expires_at, cancel)
+
+
+def resume(db, context, task, *, expires_at, cancel=None):
+    """Register a claimed edit's explicitly selected snapshot for this run.
+
+    Read the origin as a selected saved result, never as this run's manifest.
+    Reuse all frozen values/identities; do not recollect later enrichments.
+    """
+    if db.info.transaction_status != TransactionStatus.IDLE:
+        raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
+    if cancel is not None and cancel.is_set():
+        raise TimeoutError("Snapshot cancelled")
+    try:
+        with db.transaction():
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            guard(db, context, expires_at)
+            handle = task["payload"]["manifest_handle"]
+            if (task.get("claimed_run_id") != context["agent_run_id"]
+                    or any(task.get(k) != context[k] for k in ("workspace_id", "conversation_id", "task_id"))
+                    or not db.execute("SELECT conv.edit_manifest_allowed(%s,%s)",
+                        (Jsonb(context), handle)).fetchone()[0]):
+                raise CalculationError("SCOPE_MISMATCH", "Edit continuation scope refused.")
+            original = read_complete(ServingStore(db), context, handle)
+            extra = deepcopy(original["render_tables"])
+            manifest = extra.get("manifest")
+            if (not manifest or manifest.get("version") != 2
+                    or original["normalised_args"].get("private_manifest_version") != 2
+                    or original["agent_run_id"] != task["origin_run_id"]
+                    or extra.get("task_id") != context["task_id"]
+                    or not original.get("evidence_manifest_sha")
+                    or extra.get("evidence_manifest_sha") != original["evidence_manifest_sha"]):
+                raise CalculationError("SCOPE_MISMATCH", "The selected task snapshot is unavailable.")
+            merge_identities(manifest, {"selected_results": [dict(result_id=original["id"],
+                manifest_sha=original["evidence_manifest_sha"], widget_ref=None)]})
+            pinned = {k: task["payload"][k] for k in ("widget_id", "version", "render_hash")}
+            extra["widget_selection"] = selected_widget(db, context, pinned, manifest)
+            return _persist(db, context, manifest, original["data"], extra, expires_at, cancel)
+    except InsufficientPrivilege:
+        raise CalculationError("SCOPE_MISMATCH", "Edit continuation scope refused.") from None
 
 
 def load(db, context, handle):
-    result = read_complete(ServingStore(db), context, handle)
+    try:
+        with db.transaction():
+            result = read_complete(ServingStore(db), context, handle)
+    except InsufficientPrivilege:
+        raise CalculationError("SCOPE_MISMATCH", "Task manifest scope refused.") from None
     manifest = result["render_tables"].get("manifest")
-    allowed = result['agent_run_id'] == context['agent_run_id']
-    if not allowed:
-        allowed = db.execute('SELECT conv.edit_manifest_allowed(%s,%s)',(Jsonb(context),handle)).fetchone()[0]
-    if not manifest or manifest["version"] != 1 or not allowed:
+    if (not manifest or manifest["version"] != 2
+            or any(result.get(k) != context.get(k) for k in
+                   ("workspace_id", "conversation_id", "agent_run_id"))
+            or result["render_tables"].get("task_id") != context.get("task_id")
+            or not result.get("evidence_manifest_sha")
+            or result["render_tables"].get("evidence_manifest_sha") != result["evidence_manifest_sha"]):
         raise CalculationError("INVALID_ARGUMENT", "This handle is not the current task manifest.")
-    return manifest | {"observations": result["data"]}
+    extra = result["render_tables"]
+    catalogue, captures = (unpack(extra["snapshot_data"]) if "snapshot_data" in extra
+                           else (extra["catalogue_snapshot"], unpack(extra["capture_details"])))
+    return manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
+        "identity_manifest": manifest, "manifest_handle": handle,
+        "catalogue": catalogue, "captures": captures,
+        "widget_ref": extra.get("widget_selection", {}).get("widget_ref"),
+        "widget_sources": extra.get("widget_selection", {}).get("widget_sources", [])}
+
+
+def require_result(manifest, result, context, handle):
+    """A conversation handle is not permission to import another task's evidence."""
+    sha = result.get("evidence_manifest_sha")
+    if (sha == manifest["evidence_manifest_sha"]
+            and result.get("task_id", result["render_tables"].get("task_id")) == context.get("task_id")
+            and result.get("agent_run_id") == context.get("agent_run_id")):
+        return
+    if any(item.get("result_id") == result.get("id") and item.get("manifest_sha") == sha
+           for item in manifest["selected_results"]):
+        return
+    raise CalculationError("SCOPE_MISMATCH", "Handle is outside the frozen task and its selected prior results.")

@@ -91,7 +91,8 @@
         "upstream_version": null,
         "rights_check_id": null,
         "error_code": null,
-        "retry_after_s": null
+        "retry_after_s": null,
+        "fetch_id": null
       }
     },
     {
@@ -3089,6 +3090,77 @@
             }
           }
         ]
+      }
+    },
+    {
+      "name": "truth-empty-manifest",
+      "schema": "schema/truth.schema.json",
+      "valid": true,
+      "instance": {
+        "version": 2,
+        "source_asof": "2026-01-01T00:00:00Z",
+        "system_asof": "2026-01-01T00:00:00Z",
+        "catalogue": {
+          "metrics": [],
+          "bindings": [],
+          "semantics": [],
+          "policies": [],
+          "rules": [],
+          "terms": [],
+          "series": []
+        },
+        "readings": [],
+        "captures": [],
+        "decisions": [],
+        "representations": {
+          "records": [],
+          "evidence": [],
+          "documents": [],
+          "passages": [],
+          "pages": [],
+          "tables": [],
+          "cells": [],
+          "chunks": [],
+          "chunk_passages": [],
+          "embeddings": []
+        },
+        "selected_results": []
+      }
+    },
+    {
+      "name": "truth-reject-live-fallback",
+      "schema": "schema/truth.schema.json",
+      "valid": false,
+      "instance": {
+        "version": 2,
+        "source_asof": "2026-01-01T00:00:00Z",
+        "system_asof": "2026-01-01T00:00:00Z",
+        "catalogue": {
+          "metrics": [],
+          "bindings": [],
+          "semantics": [],
+          "policies": [],
+          "rules": [],
+          "terms": [],
+          "series": []
+        },
+        "readings": [],
+        "captures": [],
+        "decisions": [],
+        "representations": {
+          "records": [],
+          "evidence": [],
+          "documents": [],
+          "passages": [],
+          "pages": [],
+          "tables": [],
+          "cells": [],
+          "chunks": [],
+          "chunk_passages": [],
+          "embeddings": []
+        },
+        "selected_results": [],
+        "fallback": "live"
       }
     },
     {

@@ -176,11 +176,39 @@
       "owner": "EH"
     },
     {
+      "file": "0026a_capture_occurrences.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026b_occurrence_reads.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026c_contribution_kind.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026d_evidence_manifest.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026e_manifest_guards.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026f_bounded_provenance.sql",
+      "owner": "TC"
+    },
+    {
       "file": "0027a_widget_actions.sql",
       "owner": "ST"
     },
     {
       "file": "0027b_edit_tasks.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027c_current_run_manifest.sql",
       "owner": "ST"
     },
     {
@@ -216,11 +244,11 @@
       "owner": "BR"
     }
   ],
-  "business_table_count": 85,
+  "business_table_count": 87,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
-    "core": 4,
+    "core": 5,
     "stats": 3,
     "entity": 8,
     "fact": 5,
@@ -230,7 +258,7 @@
     "eval": 2,
     "app": 2,
     "conv": 10,
-    "serve": 9,
+    "serve": 10,
     "ops": 10
   },
   "view_schemas": [

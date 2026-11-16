@@ -29,7 +29,8 @@ def test_model_status_text_is_derived_and_note_refused(h):
 
 
 @pytest.mark.parametrize('scenario',['success','provider_failure','foreign_target','cancel_after_commit'])
-def test_selected_turn_commits_one_index_with_scripted_gateway(database_url,scenario):
+def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url,scenario,tmp_path):
+    database_url=live_database_url
     import asyncio,time
     from uuid import uuid4
     import psycopg
@@ -56,8 +57,15 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(database_url,scen
         events=[e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
         return events,model.calls
     with psycopg.connect(database_url,autocommit=True) as db:
-        h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
-        service=WidgetVersions(db);first=create(service,h);wid=first['spec']['id'];full=WorkspaceTools(service).read(h.context,wid)
+        from types import SimpleNamespace
+        from railway_engine.api.stream.store import Store
+        from tests.engine.BE.live_fixture import publish_catalogue,saved_widget,request
+        publish_catalogue(db,tmp_path)
+        seed,selected=saved_widget(db)
+        stream=Store(database_url,database_url,seed['workspace_id'],seed['user_id'])
+        live=stream.admit(request(seed,'Index to 2010',selection=[selected]))['context']
+        h=SimpleNamespace(context=live,turn=live['task_id'],run=live['agent_run_id'])
+        service=WidgetVersions(db);wid=selected['widget_id'];full=WorkspaceTools(service).read(live,wid)
         events,calls=asyncio.run(exercise(db,h))
         if scenario=='foreign_target':
             assert events[-1]['data']['finish_reason']=='SCOPE_MISMATCH',events
