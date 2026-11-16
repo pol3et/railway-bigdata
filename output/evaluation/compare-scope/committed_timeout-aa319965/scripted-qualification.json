@@ -1,0 +1,33 @@
+{
+  "profile": "hosted",
+  "provider": "scripted-test",
+  "model_id": "scripted-test",
+  "model_revision": null,
+  "family": "scripted-test",
+  "reasoning_effort": null,
+  "endpoint_sha256": "f677fca43779ab00586b45fc05129b16a8a0845f72e469fe16fcc31d7041dfcd",
+  "adapter": "responses",
+  "server_revision": "synthetic/1",
+  "template_revision": "synthetic/1",
+  "role_setting_version": "2026-11-15.1",
+  "prompt_manifest_sha256": "bb2884890e6a2e279ce0eaf0619fea36615f917ffe2c7c7acc8d51933dc8a3f5",
+  "configured_limits": {
+    "input_token_upper_bound": 262144,
+    "concurrency": 1,
+    "basis": "synthetic transport"
+  },
+  "schema_version": 2,
+  "identity_sha256": "16a4e88ba60dd003bbadf5bfa803224e9defc144334b08e0f268e2fe71b7c91e",
+  "qualified_at": "2026-11-16T09:59:05.245080+00:00",
+  "outcomes": {
+    "tool_calling": true,
+    "named_tool_choice": true,
+    "forced_final": true,
+    "forced_route": true,
+    "usage_fields": true,
+    "input_token_upper_bound": 262144,
+    "concurrency": 1
+  },
+  "measurements": [],
+  "limitation": "SYNTHETIC transport only; not course qualification"
+}

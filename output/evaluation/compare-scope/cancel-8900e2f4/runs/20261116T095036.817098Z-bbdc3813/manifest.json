@@ -1,0 +1,12 @@
+{
+  "schema_version": "railway-evaluation-artifacts-v1",
+  "files": {
+    "suite.json": "712004b65d648bbab9953c73299b74fceec18e4d720257eb86f7a2067a42a408",
+    "schedule.json": "6db0c7214a54f4bfa305e00c15a5bb0855b2cd3efb9dad1e4d740394af2e8a51",
+    "implementation.json": "7ecaae68d1fa389f35a933d18776edcc8edefd0a15c3c960c64670c2e861bd04",
+    "events.jsonl": "442ddbe4adad4ca73b5166a2cc384d1925bd8819b05c4abacb73c3592b692ef2",
+    "outcomes.jsonl": "0921b18f0f407feb05a666c102087c8c2a0ab6056eca37f2a7a3e9504f6e8c4a",
+    "freeze.json": "5eb00de013636e34bc180fda2625ab93f08d26b2e5e7af2350b1957f0849cc74",
+    "activation.json": "4a8b7b9f4f921e8b6803eaf372fa8aed49d75aaf2958430bfe454058df156185"
+  }
+}

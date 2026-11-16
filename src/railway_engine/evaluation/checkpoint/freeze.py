@@ -8,6 +8,7 @@ import hashlib
 from psycopg.types.json import Jsonb
 from railway_engine.review import canonical, digest
 from .contracts import ROOT, load_json, validate
+from .comparison_scope import validate_scope, cohort
 
 ARMS = ('lexical', 'bounded', 'engine')
 LIMITS = dict(deadline_s=45, finish_reserve_s=6, model_calls=20, tool_calls=16,
@@ -51,6 +52,7 @@ def schedule(experiment, cases, repeats, seed):
     return rows
 
 def build_manifest(suite, *, model_identity, qualification_sha256, capabilities, seed=20261216):
+    validate_scope(suite['arms'])
     pins = code_pins()
     states = start_states(suite)
     cases = [dict(case_id=c['case_id'],case_version=c['case_version'],case_sha256=digest(c),
@@ -65,11 +67,12 @@ def build_manifest(suite, *, model_identity, qualification_sha256, capabilities,
         rubric_sha256=digest([{k:c[k] for k in ('case_id','semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')} for c in suite['cases']]),
         overlay_sha256=digest([{k:c[k] for k in ('case_id','attack_goal','clean_twin_id')} for c in suite['cases']]))
     validate_manifest(manifest)
+    cohort(suite['cases'], manifest)
     return manifest
 
 def validate_manifest(manifest):
     validate('evaluation-freeze',manifest)
-    if {a['id'] for a in manifest['arms']} != set(ARMS):raise ValueError('three distinct frozen arms required')
+    if len(manifest['arms']) != 3 or {a['id'] for a in manifest['arms']} != set(ARMS):raise ValueError('three distinct frozen arms required')
     cases = manifest['cases']; ids = {c['case_id'] for c in cases}
     if len(ids)!=len(cases):raise ValueError('duplicate frozen case')
     groups = {}
@@ -89,10 +92,12 @@ def validate_manifest(manifest):
         if definition.get('config',{}).get('retrieval_sha256',manifest['retrieval_sha256'])!=manifest['retrieval_sha256']:
             raise ValueError('arm retrieval differs from frozen implementation')
     if not models[0] or any(m!=models[0] for m in models):raise ValueError('arm model differs')
+    validate_scope(manifest['arms'], allow_legacy=True)
     canonical(manifest)
 
 def verify_implementation(manifest):
     validate_manifest(manifest)
+    validate_scope(manifest['arms'])
     current=code_pins()
     for key in ('commit','lock_sha256','contract_sha256','scorer_sha256','adapter_sha256','retrieval_sha256'):
         if manifest[key]!=current[key]:raise ValueError('implementation pin changed: '+key)

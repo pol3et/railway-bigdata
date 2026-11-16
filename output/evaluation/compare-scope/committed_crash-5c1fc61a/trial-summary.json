@@ -1,0 +1,251 @@
+[
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "unresolved",
+    "reason": "provider usage unresolved",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e3cb-a02c-7948-a9e8-98e84236fe3d",
+      "01a1e3cb-a1f4-7ebc-8041-1de8507b8015",
+      "01a1e3cb-a3a4-7d81-ac2d-3c21d7da7bc7",
+      "01a1e3cb-a56d-7c7a-9943-917d8043fabb",
+      "01a1e3cb-a7b5-7445-954f-965766f0db52"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "cancelled",
+    "reason": "not dispatched after cancellation or unresolved work",
+    "fresh": false,
+    "attempt_ids": []
+  }
+]
