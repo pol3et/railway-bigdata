@@ -48,13 +48,13 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [chatOpen]);
-  const saveLabel = { saved: 'Saved', saving: 'Saving…', retrying: 'Save failed · retrying', unavailable: 'Layout storage unavailable', conflict:'Layout changed · draft retained', paused:'Save refused · draft retained' }[saveState];
+  const saveLabel = { saved: 'Saved', saving: 'Saving…', retrying: 'Save failed · retrying', unavailable: "Layout won't be saved in this browser", conflict:'Layout changed · draft retained', paused:'Save refused · draft retained' }[saveState];
   return <div className="workspace-shell" ref={shell} data-chat-open={chatOpen || undefined}
     style={{ '--chat-width': `${chatWidth}px` } as React.CSSProperties}>
     <nav className="navigation-rail" aria-label="Main navigation"><a href="/" aria-label="Ask a new question" className="rail-logo">R</a><span aria-hidden="true">▦</span></nav>
     <div className="workspace-main">
       <header className="report-header"><div><span className="eyebrow">RAILWAY / REPORT</span><h1>{title}</h1></div>
-        <span className="save-state" role="status">{readOnly ? 'Saved results · layout editing not in this version' : saveLabel}</span>
+        <span className="save-state" role="status" data-state={readOnly ? 'read-only' : saveState}>{readOnly ? 'Saved results · layout editing not in this version' : saveLabel}</span>
         <button type="button" className="chat-toggle" aria-controls="conversation-panel" aria-expanded={chatOpen}
           onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? 'Close conversation' : 'Conversation'}</button>
         {['conflict','paused'].includes(saveState) && <div><button disabled={reloadingLayout} onClick={()=>void reloadLayout()}>Reload layout</button><button disabled={reloadingLayout} onClick={()=>store.getState().applyDraft()}>Apply retained draft</button></div>}
