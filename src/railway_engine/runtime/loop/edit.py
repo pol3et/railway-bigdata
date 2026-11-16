@@ -166,7 +166,13 @@ async def run(ports, user_message, context, cancel, deadline):
                     raise TurnFailure('INVALID_MODEL_OUTPUT','Expected one typed edit call.')
                 name, args = call['name'], call['arguments']
                 validator(f'tools/{name}.model.schema.json').validate(args)
-                if name == 'final_answer': break
+                if name == 'final_answer':
+                    policy = getattr(ports, 'evaluation_policy', None)
+                    if policy is not None and not policy.claim_checks:
+                        draft = policy.answer(args, lambda a: a)
+                        yield event('data-answer', draft, 'a:' + run_id)
+                        status, reason = draft['status'], 'evaluation_draft'
+                    break
                 if name == 'step_append':
                     if args['handle'] not in queried:
                         raise TurnFailure('REQUEST_SCOPE_MISMATCH','Append requires a checked query from this run.')
@@ -249,8 +255,11 @@ async def run(ports, user_message, context, cancel, deadline):
         for i, op in enumerate(scope.operations):
             if offers.get(op.id):
                 lines[i] = lines[i].rstrip('.') + '; Available bases: ' + ', '.join(offers[op.id]) + '.'
-        yield answer(lines,completion.answer_status,completion.answer_reason,list(completion.widget_refs))
-        status, reason = completion.run_status, completion.finish_reason
+        if reason != 'evaluation_draft' or stop_code:
+            yield answer(lines,completion.answer_status,completion.answer_reason,list(completion.widget_refs))
+            status, reason = completion.run_status, completion.finish_reason
+        elif completion.run_status == 'needs_input':
+            status, reason = completion.run_status, completion.finish_reason
         widgets = list(completion.widget_refs)
     elif stop_code:
         # A legacy question may retain earlier receipts, but never authorizes replay.

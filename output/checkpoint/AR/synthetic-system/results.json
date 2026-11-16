@@ -1,0 +1,895 @@
+{
+  "context": {
+    "workspace_id": "01a1e216-599d-74d4-9b08-9db970c359f3",
+    "user_id": "01a1e216-599d-7548-8d4e-d2dabbb1f71e",
+    "source_asof": "2026-11-16T02:01:18.322448Z",
+    "system_asof": "2026-11-16T02:01:18.322448Z",
+    "idempotency_key": "6f32eca5-b904-4c6d-8724-00f9098420fc",
+    "origin": "chat",
+    "conversation_id": "01a1e216-5af3-730b-865b-ece1e363a130",
+    "task_id": "f67f741b-c1a8-400e-ac65-69d640c0719d",
+    "agent_run_id": "7be7ede3-8cd8-4804-9095-a3fae643d40a",
+    "turn_id": "f67f741b-c1a8-400e-ac65-69d640c0719d",
+    "tool_call_id": null,
+    "base_version": null,
+    "task": null
+  },
+  "events": [
+    {
+      "seq": 1,
+      "part_id": "op:7be7ede3-8cd8-4804-9095-a3fae643d40a",
+      "type": "data-progress",
+      "data": {
+        "operation_id": "7be7ede3-8cd8-4804-9095-a3fae643d40a",
+        "tool_call_id": null,
+        "slot_id": null,
+        "stage": "evidence",
+        "status": "running",
+        "label": "Reading accepted project sources",
+        "elapsed_ms": 0,
+        "completed": null,
+        "total": null,
+        "placement": null
+      }
+    },
+    {
+      "seq": 2,
+      "part_id": "ev:76fe4bfd-1c82-48d1-88d2-62b6df44e3ec",
+      "type": "data-source",
+      "data": {
+        "kind": "passage",
+        "role": "context",
+        "flags": [],
+        "title": "Synthetic Unicode audit",
+        "display": "full",
+        "locator": {
+          "page": null,
+          "boxes_pt": [],
+          "selector": {
+            "quote": "🚆 Synthetic project costs increased from EUR 10 to EUR 12, according to the audit. Fixture 3ebc1ac732604fbe960a55838183b93a",
+            "char_end": 123,
+            "text_sha": "38115e96cda68cdc4132e20d13810f11e0bbd2c9e14b4c5e198e89411d7e5e1d",
+            "char_start": 0,
+            "selector_type": "text_span"
+          },
+          "boxes_norm": [],
+          "char_offsets": {
+            "end": 123,
+            "start": 0
+          },
+          "page_size_pt": null
+        },
+        "strength": "native_verified",
+        "publisher": "Synthetic TF",
+        "retention": "original_bytes",
+        "source_id": "01a1e216-5a7b-7b1d-ab13-cc9630ab5329",
+        "known_from": "2026-11-16T02:01:18.187928Z",
+        "edition_ref": "01a1e216-5a7c-7f51-bf39-d07fb74e99b4",
+        "evidence_id": "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec",
+        "publisher_url": "https://example.invalid/tf-synthetic"
+      }
+    },
+    {
+      "seq": 3,
+      "part_id": "ev:01a1e216-5a6f-769a-bc92-a0066620cdb7",
+      "type": "data-source",
+      "data": {
+        "kind": "record_field",
+        "role": "context",
+        "flags": [],
+        "title": "Synthetic H",
+        "display": "full",
+        "locator": {
+          "page": null,
+          "boxes_pt": [],
+          "selector": {
+            "pointer": "/synthetic",
+            "selector_type": "json_pointer"
+          },
+          "boxes_norm": [],
+          "char_offsets": {
+            "end": 0,
+            "start": 0
+          },
+          "page_size_pt": null
+        },
+        "strength": "native_verified",
+        "publisher": "Synthetic H",
+        "retention": "original_bytes",
+        "source_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "known_from": "2026-01-01T00:00:00.000000Z",
+        "edition_ref": "01a1e216-5a71-7a18-aab0-4e3edb6d16ad",
+        "evidence_id": "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+        "publisher_url": "https://example.org/synthetic"
+      }
+    },
+    {
+      "seq": 4,
+      "part_id": "cov:7be7ede3-8cd8-4804-9095-a3fae643d40a",
+      "type": "data-coverage",
+      "data": {
+        "scope_key": "project-cost",
+        "gaps": []
+      }
+    },
+    {
+      "seq": 5,
+      "part_id": "w:01a1e216-5b95-7435-a70a-2af4ba8f815b",
+      "type": "data-widget",
+      "data": {
+        "widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+        "version": 1,
+        "slot_id": null,
+        "state": "ready",
+        "spec": {
+          "id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+          "view": {
+            "preset": "table",
+            "slots": {
+              "source_id": "source",
+              "x": null,
+              "y": null,
+              "series": null,
+              "facet": null,
+              "value": null,
+              "label": null,
+              "columns": [
+                "kind",
+                "amount",
+                "currency",
+                "grain",
+                "field"
+              ],
+              "compare_by": null,
+              "y_scale": "linear",
+              "label_points": "none",
+              "decimals": 1,
+              "status_styling": true,
+              "x_domain": null,
+              "visible_series": []
+            },
+            "ir": {
+              "ir_version": 1,
+              "coordinate": "table",
+              "scales": {
+                "x": null,
+                "y": null,
+                "color": {
+                  "type": "nominal",
+                  "grain": null,
+                  "zero": null,
+                  "domain": [
+                    ""
+                  ],
+                  "palette": "categorical"
+                }
+              },
+              "axes": {
+                "x": {
+                  "title": null
+                },
+                "y": {
+                  "title": null
+                }
+              },
+              "layers": [
+                {
+                  "id": "column-0",
+                  "mark": "cell",
+                  "data": "main",
+                  "encoding": {
+                    "x": null,
+                    "x2": null,
+                    "y": null,
+                    "y2": null,
+                    "color": null,
+                    "fill": null,
+                    "size": null,
+                    "shape": null,
+                    "opacity": null,
+                    "stroke_dash": null,
+                    "text": {
+                      "field": "kind",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "detail": null,
+                    "order": null,
+                    "key": {
+                      "field": "_vw_row_id",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "href": null,
+                    "tooltip": [
+                      "_vw_label",
+                      "_vw_display",
+                      "_vw_unit",
+                      "_vw_description"
+                    ]
+                  },
+                  "annotation_id": null
+                },
+                {
+                  "id": "column-1",
+                  "mark": "cell",
+                  "data": "main",
+                  "encoding": {
+                    "x": null,
+                    "x2": null,
+                    "y": null,
+                    "y2": null,
+                    "color": null,
+                    "fill": null,
+                    "size": null,
+                    "shape": null,
+                    "opacity": null,
+                    "stroke_dash": null,
+                    "text": {
+                      "field": "amount",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "detail": null,
+                    "order": null,
+                    "key": {
+                      "field": "_vw_row_id",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "href": null,
+                    "tooltip": [
+                      "_vw_label",
+                      "_vw_display",
+                      "_vw_unit",
+                      "_vw_description"
+                    ]
+                  },
+                  "annotation_id": null
+                },
+                {
+                  "id": "column-2",
+                  "mark": "cell",
+                  "data": "main",
+                  "encoding": {
+                    "x": null,
+                    "x2": null,
+                    "y": null,
+                    "y2": null,
+                    "color": null,
+                    "fill": null,
+                    "size": null,
+                    "shape": null,
+                    "opacity": null,
+                    "stroke_dash": null,
+                    "text": {
+                      "field": "currency",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "detail": null,
+                    "order": null,
+                    "key": {
+                      "field": "_vw_row_id",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "href": null,
+                    "tooltip": [
+                      "_vw_label",
+                      "_vw_display",
+                      "_vw_unit",
+                      "_vw_description"
+                    ]
+                  },
+                  "annotation_id": null
+                },
+                {
+                  "id": "column-3",
+                  "mark": "cell",
+                  "data": "main",
+                  "encoding": {
+                    "x": null,
+                    "x2": null,
+                    "y": null,
+                    "y2": null,
+                    "color": null,
+                    "fill": null,
+                    "size": null,
+                    "shape": null,
+                    "opacity": null,
+                    "stroke_dash": null,
+                    "text": {
+                      "field": "grain",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "detail": null,
+                    "order": null,
+                    "key": {
+                      "field": "_vw_row_id",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "href": null,
+                    "tooltip": [
+                      "_vw_label",
+                      "_vw_display",
+                      "_vw_unit",
+                      "_vw_description"
+                    ]
+                  },
+                  "annotation_id": null
+                },
+                {
+                  "id": "column-4",
+                  "mark": "cell",
+                  "data": "main",
+                  "encoding": {
+                    "x": null,
+                    "x2": null,
+                    "y": null,
+                    "y2": null,
+                    "color": null,
+                    "fill": null,
+                    "size": null,
+                    "shape": null,
+                    "opacity": null,
+                    "stroke_dash": null,
+                    "text": {
+                      "field": "field",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "detail": null,
+                    "order": null,
+                    "key": {
+                      "field": "_vw_row_id",
+                      "type": "nominal",
+                      "unit": null,
+                      "format": null,
+                      "map": null
+                    },
+                    "href": null,
+                    "tooltip": [
+                      "_vw_label",
+                      "_vw_display",
+                      "_vw_unit",
+                      "_vw_description"
+                    ]
+                  },
+                  "annotation_id": null
+                }
+              ],
+              "legends": [],
+              "facet": null,
+              "projection": null,
+              "geometry_set": null
+            }
+          },
+          "steps": [],
+          "title": "Accepted project sources; individual amounts",
+          "params": [],
+          "sources": [
+            {
+              "id": "source",
+              "label": "Accepted project sources; individual amounts",
+              "handle": "h_930eab8dc96f43d3a8444e258a9b9dd2",
+              "query_ref": {
+                "tool": "render_widget",
+                "arguments": {
+                  "title": null,
+                  "handle": "h_930eab8dc96f43d3a8444e258a9b9dd2",
+                  "preset": "table"
+                }
+              },
+              "known_from": "2026-11-16T02:01:18.322448Z",
+              "snapshot_hash": "026d6b619e3b6bce5c8f032b2a39b8d0f53da4b1cc1a1cffa246e96be4c51ebb"
+            }
+          ],
+          "version": 1,
+          "controls": [],
+          "provenance": {
+            "run_id": "7be7ede3-8cd8-4804-9095-a3fae643d40a",
+            "coverage": [],
+            "executor": "direct-projection/1",
+            "warnings": [],
+            "data_hash": "53d4735b5c8c0c15cc5cfc6882188b0d2301d49e61292b37156120725eaeba94",
+            "spec_hash": "4f2fcd54d40b497dbe9bf3feea08671f4a4016079fe9f6d5bd4f457876bf5c6d",
+            "computed_at": "2026-11-16T02:01:18.488856Z",
+            "lineage_root": "h_1db39528d4eb48b0befc12d6adac7c12",
+            "metadata_hash": "2b1c83a2c328c99b136403f1735ce9bc47b3f360e42a4a592787fe0e3217e586",
+            "source_handles": [
+              "h_930eab8dc96f43d3a8444e258a9b9dd2"
+            ]
+          },
+          "annotations": [],
+          "interactions": [],
+          "layout_hints": {
+            "aspect": null,
+            "min_cols": 2,
+            "min_rows": 2,
+            "pref_cols": 6,
+            "pref_rows": 4,
+            "compact_preset": null,
+            "compact_below_cols": null
+          },
+          "parent_version": null,
+          "schema_version": 2
+        },
+        "render_tables": {
+          "main": [
+            {
+              "cells": {},
+              "row_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+              "values": {
+                "kind": "entity",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+              "values": {
+                "kind": "assertion",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+              "values": {
+                "kind": "entity",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "a800e465-6e46-455c-9474-bd0a2fa53a44",
+              "values": {
+                "kind": "entity_name",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "a800e465-6e46-455c-9474-bd0a2fa53a44",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+              "values": {
+                "kind": "contribution_reported",
+                "field": "euContribution",
+                "grain": "project",
+                "amount": "12.30",
+                "currency": "EUR",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "ed0f8195-15f6-5360-a996-288aa2c7148b",
+              "values": {
+                "kind": "assertion",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "ed0f8195-15f6-5360-a996-288aa2c7148b",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+              ]
+            },
+            {
+              "cells": {},
+              "row_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+              "values": {
+                "kind": "claim",
+                "field": "",
+                "grain": "",
+                "amount": "",
+                "currency": "",
+                "_vw_widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+                "_vw_version": 1,
+                "_vw_row_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+                "_vw_x": "",
+                "_vw_series": "",
+                "_vw_subject": "",
+                "_vw_label": "",
+                "_vw_render_hash": "1bc61059759e58f569fc23a08e78086f01291c2dd488343c676faeac2e351965"
+              },
+              "evidence_ids": [
+                "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+              ]
+            }
+          ],
+          "gaps": [],
+          "annotations": [],
+          "endpoints": [],
+          "nodes": [],
+          "links": [],
+          "bands": []
+        },
+        "cells": [],
+        "layout_hints": {
+          "min_cols": 4,
+          "min_rows": 3,
+          "pref_cols": 8,
+          "pref_rows": 5,
+          "aspect": null,
+          "compact_preset": null,
+          "compact_below_cols": null
+        },
+        "placement": {
+          "mode": "append",
+          "anchor_widget_id": null
+        },
+        "diagnostics": []
+      }
+    },
+    {
+      "seq": 6,
+      "part_id": "a:7be7ede3-8cd8-4804-9095-a3fae643d40a",
+      "type": "data-answer",
+      "data": {
+        "status": "completed",
+        "reason": null,
+        "answer_type": "verdict",
+        "claims": [
+          {
+            "id": "project-money:cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+            "text": "EU contribution as reported; finality unknown (project grain; euContribution): 12.30 EUR.",
+            "relation": "observed",
+            "evidence_ids": [
+              "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+            ],
+            "value_refs": [
+              {
+                "ref": "v1",
+                "handle": "h_930eab8dc96f43d3a8444e258a9b9dd2",
+                "row_id": "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+                "column": "amount"
+              }
+            ],
+            "quote_refs": [],
+            "corroborated_by": [],
+            "independence": null
+          },
+          {
+            "id": "project-quote:h_1c3ba53a71124a63b9a63245d5dfa5b7:0:123",
+            "text": "Accepted source reports: “🚆 Synthetic project costs increased from EUR 10 to EUR 12, according to the audit. Fixture 3ebc1ac732604fbe960a55838183b93a”",
+            "relation": "quoted",
+            "evidence_ids": [
+              "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+            ],
+            "value_refs": [],
+            "quote_refs": [
+              {
+                "ref": "q1",
+                "passage_id": "7aab89fc-ae5a-42f8-82b9-68ae96af56e7",
+                "start": 0,
+                "end": 123
+              }
+            ],
+            "corroborated_by": [],
+            "independence": null
+          }
+        ],
+        "verdicts": [
+          {
+            "aspect": "cost",
+            "label": "insufficient_evidence",
+            "provisional_label": null,
+            "blocked_by_links": [
+              "5eb2ede3-1b62-423a-878f-37208a2f4c7f"
+            ],
+            "promise_claim_ids": [],
+            "outcome_claim_ids": [],
+            "basis": "originals",
+            "note": "Interpretation unchecked. Individual reported amounts do not establish whether the whole project was on budget; summary remains open."
+          }
+        ],
+        "coverage": [],
+        "widget_refs": [
+          {
+            "widget_id": "01a1e216-5b95-7435-a70a-2af4ba8f815b",
+            "version": 1
+          }
+        ],
+        "limitations": [
+          "Interpretation unchecked. Individual reported amounts do not establish whether the whole project was on budget; summary remains open.",
+          "Quotation evidence: native_verified; retained as original_bytes."
+        ],
+        "question": null,
+        "next_actions": []
+      }
+    },
+    {
+      "seq": 7,
+      "part_id": "r:7be7ede3-8cd8-4804-9095-a3fae643d40a",
+      "type": "data-run",
+      "data": {
+        "status": "completed",
+        "finish_reason": "documentary_finding",
+        "widget_ids": [
+          "01a1e216-5b95-7435-a70a-2af4ba8f815b"
+        ],
+        "latency_ms": 216,
+        "first_widget_ms": null,
+        "spend_micros": 0,
+        "budget": "settled"
+      }
+    }
+  ],
+  "display": {
+    "claims": [
+      {
+        "claim_id": "project-money:cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+        "segments": [
+          {
+            "kind": "text",
+            "text": "EU contribution as reported; finality unknown (project grain; euContribution): 12.30 EUR."
+          }
+        ]
+      },
+      {
+        "claim_id": "project-quote:h_1c3ba53a71124a63b9a63245d5dfa5b7:0:123",
+        "segments": [
+          {
+            "kind": "text",
+            "text": "Accepted source reports: “"
+          },
+          {
+            "kind": "quote",
+            "text": "🚆 Synthetic project costs increased from EUR 10 to EUR 12, according to the audit. Fixture 3ebc1ac732604fbe960a55838183b93a",
+            "ref": {
+              "ref": "q1",
+              "passage_id": "7aab89fc-ae5a-42f8-82b9-68ae96af56e7",
+              "start": 0,
+              "end": 123
+            },
+            "evidence_ids": [
+              "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "”"
+          }
+        ]
+      }
+    ]
+  },
+  "model_calls": 4,
+  "manifest_handle": "h_f244853c3bf04fa0b4ad92138f1a8ab2",
+  "manifest": {
+    "version": 2,
+    "captures": [],
+    "readings": [
+      "01a1e216-5a72-7e47-a306-5df1c99126cc",
+      "01a1e216-5a7d-7b3f-b44b-550853f762ef",
+      "01a1e216-5a81-7703-ace2-612c6a92940b",
+      "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+      "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+      "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+    ],
+    "catalogue": {},
+    "decisions": [
+      "01a1e216-5af0-77b9-b174-2f1bfa3395fd",
+      "01a1e216-5af1-73df-a0ed-fe19bd688fcb"
+    ],
+    "source_asof": "2026-11-16T02:01:18.322448Z",
+    "system_asof": "2026-11-16T02:01:18.322448Z",
+    "representations": {
+      "cells": [],
+      "pages": [],
+      "chunks": [],
+      "tables": [],
+      "records": [
+        "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+        "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+        "798b411c-ca05-4b10-8967-dd31df598c92",
+        "a800e465-6e46-455c-9474-bd0a2fa53a44",
+        "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+        "ed0f8195-15f6-5360-a996-288aa2c7148b",
+        "fc57fdd4-caa3-4842-84ad-37938e19db5a"
+      ],
+      "evidence": [
+        "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+        "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+      ],
+      "passages": [
+        "7aab89fc-ae5a-42f8-82b9-68ae96af56e7"
+      ],
+      "documents": [
+        "dc9c0c35-82c8-4954-b915-4bd9b083f2b9"
+      ],
+      "embeddings": [],
+      "project_links": [
+        "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+        "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+        "ed0f8195-15f6-5360-a996-288aa2c7148b"
+      ],
+      "project_roots": [
+        "798b411c-ca05-4b10-8967-dd31df598c92"
+      ],
+      "chunk_passages": []
+    },
+    "selected_results": [],
+    "observations": [],
+    "evidence_manifest_sha": "9a68be9fa6269bc756e6fc20a81614aa6c829d5bc18c1b8720c3ed939ef4cd38",
+    "identity_manifest": {
+      "version": 2,
+      "captures": [
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+          "reading_id": "01a1e216-5a72-7e47-a306-5df1c99126cc"
+        },
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "reading_id": "01a1e216-5a72-7e47-a306-5df1c99126cc"
+        },
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "a800e465-6e46-455c-9474-bd0a2fa53a44",
+          "reading_id": "01a1e216-5a84-7110-88fe-d349ec43d2f1"
+        },
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+          "reading_id": "01a1e216-5a84-7110-88fe-d349ec43d2f1"
+        },
+        {
+          "fetch_id": "01a1e216-5a7b-7b1d-ab13-cc9630ab5329",
+          "record_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+          "reading_id": "01a1e216-5a81-7703-ace2-612c6a92940b"
+        }
+      ],
+      "readings": [
+        "01a1e216-5a72-7e47-a306-5df1c99126cc",
+        "01a1e216-5a7d-7b3f-b44b-550853f762ef",
+        "01a1e216-5a81-7703-ace2-612c6a92940b",
+        "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+        "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+        "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+      ],
+      "catalogue": {},
+      "decisions": [
+        "01a1e216-5af0-77b9-b174-2f1bfa3395fd",
+        "01a1e216-5af1-73df-a0ed-fe19bd688fcb"
+      ],
+      "source_asof": "2026-11-16T02:01:18.322448Z",
+      "system_asof": "2026-11-16T02:01:18.322448Z",
+      "representations": {
+        "cells": [],
+        "pages": [],
+        "chunks": [],
+        "tables": [],
+        "records": [
+          "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+          "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+          "798b411c-ca05-4b10-8967-dd31df598c92",
+          "a800e465-6e46-455c-9474-bd0a2fa53a44",
+          "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+          "ed0f8195-15f6-5360-a996-288aa2c7148b",
+          "fc57fdd4-caa3-4842-84ad-37938e19db5a"
+        ],
+        "evidence": [
+          "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+          "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+        ],
+        "passages": [
+          "7aab89fc-ae5a-42f8-82b9-68ae96af56e7"
+        ],
+        "documents": [
+          "dc9c0c35-82c8-4954-b915-4bd9b083f2b9"
+        ],
+        "embeddings": [],
+        "project_links": [
+          "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+          "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+          "ed0f8195-15f6-5360-a996-288aa2c7148b"
+        ],
+        "project_roots": [
+          "798b411c-ca05-4b10-8967-dd31df598c92"
+        ],
+        "chunk_passages": []
+      },
+      "selected_results": []
+    },
+    "manifest_handle": "h_f244853c3bf04fa0b4ad92138f1a8ab2",
+    "widget_ref": null,
+    "widget_sources": []
+  }
+}

@@ -82,6 +82,39 @@ class Ports:
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
 
+    async def project_candidates(self,ctx,name):
+        self.check()
+        def query():
+            with self.evidence.transaction():
+                guard(self.evidence,ctx,self.expires_at)
+                return self.evidence.execute('SELECT agent_v.project_candidates(%s,%s,%s,4)',(ctx['source_asof'],ctx['system_asof'],name)).fetchone()[0]
+        return await asyncio.to_thread(query)
+
+    async def freeze_project(self,ctx,project_id):
+        from railway_engine.tools.evidence.project_snapshot import freeze_project
+        self.check()
+        self.manifest_handle=await asyncio.to_thread(freeze_project,self.evidence,ctx,project_id=project_id,expires_at=self.expires_at,cancel=self.cancel)
+        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
+        return self.manifest
+
+    async def project_quote(self,ctx,ref,read_handles):
+        from railway_engine.tools.evidence.quotes import resolve_quote
+        # Only passage reads enter the quote resolver, never the project table handle.
+        windows=[h for h in read_handles if self.result(ctx,h)['kind']=='passage_window']
+        self.check()
+        return await asyncio.to_thread(resolve_quote,self.evidence,ctx,self.manifest_handle,ref['passage_id'],ref['start'],ref['end'],read_handles=windows)
+
+    async def request_project_reviews(self,ctx,ids):
+        from railway_engine.review import Review
+        def request():
+            with self.api.transaction():
+                guard(self.api,ctx,self.expires_at)
+                api=Review(self.api,actor_id=ctx['user_id'],workspace_id=ctx['workspace_id'])
+                for rid in sorted(ids): api.request_review(rid)
+                ServingStore(self.api).record_signal(ctx,dict(name='data.link_unreviewed',details=dict(assertion_ids=sorted(ids))))
+                self.check()
+        await asyncio.to_thread(request)
+
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
@@ -109,6 +142,8 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        policy=getattr(self,'evaluation_policy',None)
+        if policy is not None:messages=policy.messages(messages)
         try:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
