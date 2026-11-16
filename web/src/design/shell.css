@@ -1,6 +1,6 @@
 /* Workspace layout and screens. Base element and component rules live in components.css. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.eyebrow { color: var(--ink-2); font-size: 12px; letter-spacing: .12em; }
+.eyebrow { color: var(--ink-2); font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: .12em; }
 .workspace-shell { display: grid; grid-template-columns: 56px minmax(0, 1fr) 0 var(--chat-width, 400px); height: 100dvh; overflow: hidden; }
 .dock-slot { display: grid; min-height: 0; min-width: 0; }
 .dock-slot > .conversation-dock { min-width: 0; }
@@ -32,7 +32,6 @@
 .tile-body > .vw-root, .tile-body > .previous-render { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tile-body .vw-root > .vw-view { flex: 1 1 auto; min-height: 0; }
 .tile-badges { display: flex; gap: 6px; padding: 0 12px; }
-.badge { font-size: 12px; padding: 1px 6px; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink-2); }
 .tile-footer { flex: none; border-top: 1px solid var(--hairline); padding: 6px 12px; color: var(--ink-2); font-size: 12px; }
 .tile-controls { flex: none; padding: 0 12px; }
 @container tile (max-height: 420px) { .tile-controls .vw-controls { padding: 4px 0; } .tile-footer { padding: 4px 12px; } }
@@ -76,25 +75,33 @@
 .source-line button { border: 0; padding: 0 3px; background: transparent; text-align: left; text-decoration: underline; }
 .progress-line, .run-status { color: var(--ink-2); font-size: 12px; padding: 6px 0; text-transform: none; }
 .composer { padding: 16px; border-top: 1px solid var(--hairline); }
-textarea { display: block; resize: vertical; width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); padding: 12px; }
 .composer-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
 .selection-chip { display: flex; justify-content: space-between; padding: 4px 8px; margin-bottom: 8px; background: var(--surface-2); font-size: 12px; border-radius: 5px; }
 .selection-chip button { padding: 0; border: 0; background: transparent; }
 .undo-toast { position: absolute; bottom: 24px; left: 24px; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.1); }
+/* Start page */
 .start-page { min-height: 100dvh; display: flex; flex-direction: column; padding: 28px 40px; }
-.start-brand { text-decoration: none; font-size: 20px; font-weight: 700; color: var(--ink); }
-.start-brand span { font-size: 12px; letter-spacing: .15em; margin-left: 10px; }
+.start-brand { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; color: var(--ink); align-self: flex-start; }
+.start-brand > b { display: grid; place-items: center; width: 30px; height: 32px; border-radius: var(--radius-sm); background: var(--ink); color: var(--surface); font-size: var(--text-lg); }
+.start-brand > span { font-size: var(--text-xs); font-weight: var(--weight-strong); letter-spacing: .15em; }
 .start-content { width: min(720px, 100%); margin: auto; padding: 72px 0; }
-.start-content h1 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -.035em; margin-top: 22px; }
-.start-description { color: var(--ink-2); font-size: 16px; margin: 20px 0 28px; }
+.start-content > * { animation: enter-rise var(--motion-enter) var(--ease-out) both; }
+.start-content > :nth-child(2) { animation-delay: 30ms; }
+.start-content > :nth-child(3) { animation-delay: 60ms; }
+.start-content > :nth-child(n+4) { animation-delay: 90ms; }
+.start-content .eyebrow { display: block; }
+.start-content h1 { font-size: var(--text-3xl); line-height: 1.1; font-weight: var(--weight-strong); letter-spacing: -.035em; margin-top: 18px; text-wrap: balance; }
+.start-description { color: var(--ink-2); font-size: var(--text-lg); margin: 16px 0 28px; text-wrap: pretty; }
 .start-composer { position: relative; }
-.start-composer textarea { padding: 18px 64px 18px 18px; font-size: 16px; min-height: 130px; box-shadow: 0 2px 10px rgba(0,0,0,.03); }
+.start-composer textarea { padding: 18px 64px 18px 18px; font-size: var(--text-lg); min-height: 128px; border-radius: var(--radius-lg); box-shadow: var(--elevation-1); }
 .start-composer button { position: absolute; bottom: 14px; right: 14px; }
-.example-questions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-.example-questions button { text-align: left; font-size: 13px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 8px; }
-.example-questions button span { color: var(--ink-2); }
-.connection-note { font-size: 12px; color: var(--ink-2); margin-top: 16px; }
-.start-footer { color: var(--ink-2); font-size: 12px; }
+.example-label { margin: 22px 0 8px; font-size: var(--text-xs); color: var(--ink-2); }
+.example-questions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.example-questions button { justify-content: flex-start; text-align: left; font-size: var(--text-sm); padding: 10px 12px; min-height: 44px;
+  border-radius: var(--radius-md); background: var(--surface); border-color: var(--hairline); color: var(--ink); }
+.example-questions button:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.start-content .status-note { margin-top: var(--space-4); }
+.start-footer { color: var(--ink-2); font-size: var(--text-xs); }
 .route-notice { padding: 40px; }
 .tile-highlight { animation: tile-pulse 1s ease-out; }
 @keyframes tile-pulse { 0% { outline: 2px solid var(--accent); } 100% { outline: 2px solid transparent; } }
