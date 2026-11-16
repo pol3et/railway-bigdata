@@ -448,7 +448,7 @@ def test_system_driver_contract(chain, db):
 
     result = journey(chain, db)
     assert all(result["checks"].values())
-    assert result["limitations"] == ["parser_role_adapter"]
+    assert result["limitations"] == []
 
 
 @pytest.mark.parametrize("mode", ["fetch", "hash", "run", "item", "source"])
@@ -637,7 +637,6 @@ def test_u20_no_storage_fallback(chain, db, monkeypatch):
 def test_u20_manifest_and_config_tampering_refused(chain, db):
     from railway_engine.acquisition.stats.jobs import stats_parse
     from railway_engine.jobs.worker import HandlerContext
-    from .support import parser_role_adapter
 
     inputs = fixture_inputs()
     chain.start("tampered")
@@ -647,10 +646,7 @@ def test_u20_manifest_and_config_tampering_refused(chain, db):
     claim = chain.jobs.claim(
         "tamper-parse", lanes=["cpu"], queue_keys=["acq.stats_parse", "cpu"]
     )
-    with (
-        parser_role_adapter(),
-        pytest.raises(JobError, match="PARSER_CONFIGURATION_MISMATCH"),
-    ):
+    with pytest.raises(JobError, match="PARSER_CONFIGURATION_MISMATCH"):
         stats_parse(
             HandlerContext(chain.jobs, claim),
             claim.run["payload"] | {"config_digest": "f" * 64},
@@ -662,7 +658,7 @@ def test_u20_manifest_and_config_tampering_refused(chain, db):
     )
     from railway_engine.storage.store import IntegrityError
 
-    with parser_role_adapter(), pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError):
         stats_parse(HandlerContext(chain.jobs, claim), claim.run["payload"])
     assert db.execute("SELECT count(*) AS n FROM core.reading").fetchone()["n"] == 0
 

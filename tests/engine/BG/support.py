@@ -237,10 +237,9 @@ class Chain:
         while claim := self.jobs.claim(
             "BG-parse", lanes=["cpu"], queue_keys=["acq.stats_parse", "cpu"]
         ):
-            with parser_role_adapter():
-                handler_for(claim.processor)(
-                    HandlerContext(self.jobs, claim), claim.run["payload"]
-                )
+            handler_for(claim.processor)(
+                HandlerContext(self.jobs, claim), claim.run["payload"]
+            )
 
     def group(self, dataset="rail_pa_total"):
         return self.db.execute(
@@ -343,38 +342,6 @@ def freeze(db):
         "SELECT serve.register_manifest(%s,%s) AS sha", (Jsonb(c), Jsonb(body))
     ).fetchone()["sha"]
     return c, sha, body
-
-
-from contextlib import contextmanager
-
-
-@contextmanager
-def parser_role_adapter():
-    """TEST ONLY: evpub jobs.py verifies outside ctx.writer; see lane report."""
-    from unittest.mock import patch
-    from railway_engine.acquisition.stats import jobs as stats_jobs
-
-    original = stats_jobs.require_grouped_inputs
-
-    def verify(connection, storage, payload):
-        with connection.transaction():
-            role = connection.execute(
-                "SELECT current_setting('role') AS role"
-            ).fetchone()["role"]
-            connection.execute("SET LOCAL ROLE acq_writer")
-            try:
-                return original(connection, storage, payload)
-            finally:
-                from psycopg import sql
-                from psycopg.pq import TransactionStatus
-
-                if connection.info.transaction_status != TransactionStatus.INERROR:
-                    connection.execute(
-                        sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role))
-                    )
-
-    with patch.object(stats_jobs, "require_grouped_inputs", verify):
-        yield
 
 
 def _crash_callback(chain, claim):

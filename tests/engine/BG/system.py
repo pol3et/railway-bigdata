@@ -1,4 +1,4 @@
-"""Queued fixture replay. Includes an explicit test-only upstream role adapter."""
+"""Queued fixture replay through the production parser and scoped worker role."""
 
 import argparse
 import json
@@ -76,7 +76,7 @@ def journey(chain, db):
         "checks": checks,
         "visibility": visibility,
         "crash": crash,
-        "limitations": ["parser_role_adapter"],
+        "limitations": [],
         "kind": "fixture replay; synthetic metadata and B revision; no live publisher or model calls",
     }
 
@@ -150,7 +150,7 @@ def main():
                 "head": os.environ.get("BG_HEAD", "unrecorded"),
                 "command": sys.argv,
                 "exit_code": exit_code,
-                "parser_role_adapter": True,
+                "parser": "railway_engine.acquisition.stats.jobs.stats_parse",
             },
         )
     return exit_code
