@@ -1,0 +1,126 @@
+"""Selected-edit routing and display boundary with deterministic inputs."""
+import importlib.util
+import pytest
+from tests.engine.W.helpers import annotation,create
+from railway_engine.widgets.versions import WidgetVersions
+
+
+def test_edit_router_refuses_deferred_operations():
+    name='railway_engine.runtime.routing.widget_edit'
+    assert importlib.util.find_spec(name), 'Selected edit router missing'
+    from railway_engine.runtime.routing.widget_edit import classify
+    for text in ('show it per capita','only 2015 to 2020','filter dates to 2020'):
+        assert classify(text,True)=='unavailable'
+    assert classify('index to 2010',True)=='edit'
+    assert classify('undo',True)=='undo'
+    assert classify('index to 2010',False)=='select'
+
+
+def test_model_status_text_is_derived_and_note_refused(h):
+    service=WidgetVersions(h.conn); first=create(service,h,handle=h.right); wid=first['spec']['id']
+    result=service.call('widget_annotate',annotation(wid,kind='status_callout',status='estimated',text='FAKE claim 999'),h.ctx(1))
+    assert result['ok'],result
+    note=result['spec']['annotations'][-1]
+    assert note['text']=='Estimated values are marked.'
+    count=h.counts()
+    bad=service.call('widget_annotate',annotation(wid,text='Unbound claim'),h.ctx(2))
+    assert bad['code']=='UNSUPPORTED_FEATURE'
+    assert h.counts()==count
+
+
+@pytest.mark.parametrize('scenario',['success','provider_failure','foreign_target','cancel_after_commit'])
+def test_selected_turn_commits_one_index_with_scripted_gateway(database_url,scenario):
+    import asyncio,time
+    from uuid import uuid4
+    import psycopg
+    from railway_engine.runtime.loop.ports import Ports
+    from railway_engine.runtime.loop.service import Loop
+    from railway_engine.tools.workspace.service import WorkspaceTools
+    from tests.engine.W.helpers import Harness,rescale
+    class Script:
+        calls=0
+        def complete(self,*args,**kwargs):
+            self.calls+=1
+            if scenario=='provider_failure' and self.calls==2: raise RuntimeError('Synthetic provider failure')
+            target=str(uuid4()) if scenario=='foreign_target' else wid
+            return dict(cost={'settled':0},tool_call=dict(call_id=str(self.calls),name='step_rescale' if self.calls==1 else 'final_answer',arguments=rescale(target) if self.calls==1 else dict(status='completed',reason=None,answer_type='widget_change',claims=[],verdicts=[],coverage=[],widget_refs=[],limitations=[],question=None,next_actions=[])))
+    async def exercise(db,h):
+        model=Script();signal=asyncio.Event();ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        async def direct(name,args,c):
+            result=WorkspaceTools(WidgetVersions(db),expires_at=ports.expires_at,manifest_handle=ports.manifest_handle).call(name,args,c)
+            if scenario=='cancel_after_commit':signal.set()
+            return result,{}
+        ports.tool=direct
+        request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text='Index to 2010'),selection=[dict(kind='widget',widget_id=wid,version=1,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
+        context=h.context|dict(origin='chat',task_id=h.turn,turn_id=h.turn,agent_run_id=h.run)
+        events=[e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
+        return events,model.calls
+    with psycopg.connect(database_url,autocommit=True) as db:
+        h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
+        service=WidgetVersions(db);first=create(service,h);wid=first['spec']['id'];full=WorkspaceTools(service).read(h.context,wid)
+        events,calls=asyncio.run(exercise(db,h))
+        if scenario=='foreign_target':
+            assert events[-1]['data']['finish_reason']=='SCOPE_MISMATCH',events
+            assert service.read(h.context,wid)['spec']['version']==1
+            assert calls==1
+            return
+        assert events[-1]['data']['status']==('completed' if scenario=='success' else 'partial'),events
+        if scenario=='provider_failure':
+            assert events[-1]['data']['spend_micros'] is None
+            assert events[-1]['data']['budget']=='reserved'
+        updates=[e['data'] for e in events if e['type']=='data-widget']
+        assert len(updates)==1 and updates[0]['version']==2
+        assert updates[0]['placement']['mode']=='replace' and calls==(1 if scenario=='cancel_after_commit' else 2)
+        saved=service.read(h.context,wid)
+        assert saved['execution']['table'][0]['cells'][saved['spec']['view']['slots']['y']]['value']=='100'
+
+
+def test_unsupported_edit_is_local_refusal():
+    import asyncio,time
+    from uuid import uuid4
+    from railway_engine.runtime.loop.edit import run
+    class Local:
+        def check(self,*args): pass
+    async def exercise():
+        return [e async for e in run(Local(),dict(message={'text':'show it per capita'},selection=[{}],answer_to=None),{'agent_run_id':str(uuid4())},asyncio.Event(),time.monotonic()+15)]
+    result=asyncio.run(exercise())
+    assert result[-1]['data']['status']=='refused'
+    assert 'not available in this version' in result[0]['data']['limitations'][0]
+
+
+def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
+    service=WidgetVersions(h.conn);first=create(service,h);wid=first['spec']['id']
+    appended=service.call('step_append',dict(widget_id=wid,position='auto',show=True,handle=h.right),h.ctx(1))
+    row=next(r for r in appended['execution']['table'] if r['values']['geo']=='A')
+    before=h.counts()
+    result=service.call('widget_annotate',annotation(wid,kind='status_callout',status='estimated',row_id=row['row_id']),h.ctx(2))
+    assert result['code']=='UNKNOWN_STATUS_GROUP',result
+    assert h.counts()==before
+
+
+def test_chat_undo_uses_no_model_and_restores_saved_values(database_url):
+    import asyncio,time
+    from uuid import uuid4
+    import psycopg
+    from railway_engine.runtime.loop.ports import Ports
+    from railway_engine.runtime.loop.service import Loop
+    from railway_engine.tools.workspace.service import WorkspaceTools
+    from tests.engine.W.helpers import Harness,rescale
+    class NoModel:
+        def complete(self,*args,**kwargs):
+            raise AssertionError('Undo must not invoke a model')
+    async def exercise(db,h,full):
+        signal=asyncio.Event();ports=Ports(db,db,db,NoModel(),evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text='Undo'),selection=[dict(kind='widget',widget_id=full['spec']['id'],version=2,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
+        context=h.context|dict(origin='chat',task_id=h.turn,turn_id=h.turn,agent_run_id=h.run)
+        return [e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
+    with psycopg.connect(database_url,autocommit=True) as db:
+        h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
+        v=WidgetVersions(db);first=create(v,h);wid=first['spec']['id']
+        assert v.call('step_rescale',rescale(wid),h.ctx(1))['ok']
+        events=asyncio.run(exercise(db,h,WorkspaceTools(v).read(h.context,wid)))
+        assert events[-1]['data']['status']=='completed'
+        assert events[-1]['data']['spend_micros']==0
+        saved=v.read(h.context,wid)
+        assert saved['spec']['version']==3
+        assert saved['version']['data_hash']==first['version']['data_hash']

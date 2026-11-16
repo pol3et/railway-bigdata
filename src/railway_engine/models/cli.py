@@ -14,12 +14,12 @@ from .settings import Profile, ModelUnavailable, load_settings, budget_limits_fr
 
 def require_live_configuration(profile, environ=None):
     env=os.environ if environ is None else environ
-    required=('RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD','RAIL_MODEL_RATE_CARD')
+    required=('RAIL_MODEL_BUDGET_SCOPE','RAIL_MODEL_SCOPE_CAP_MICRO_USD','RAIL_MODEL_RUN_CAP_MICRO_USD')
     if any(not env.get(key) for key in required):
-        raise ModelUnavailable('Live profiles require explicit scope, scope/run caps and reviewed rate card')
-    from .settings import rate_card_from_config
+        raise ModelUnavailable('Live profiles require explicit scope and scope/run caps')
+    from .settings import rate_card_from_config, rate_card_path
     budget_limits_from_environment(env)
-    return rate_card_from_config(env['RAIL_MODEL_RATE_CARD'],profile=profile)
+    return rate_card_from_config(rate_card_path(profile.name,env),profile=profile)
 
 
 def main(argv=None, *, profiles=None, probes=None):
@@ -62,11 +62,11 @@ def main(argv=None, *, profiles=None, probes=None):
                 profile=resolve_profile(profile_name=name)
                 if not profile.api_key or not profile.base_url or not profile.model_id:
                     raise ModelUnavailable('Selected profile is not configured')
+                require_live_configuration(profile)
                 db=stack.enter_context(psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True,
                     connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000'))
                 if db.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
                     raise ModelUnavailable('Qualification requires a non-superuser connection')
-                require_live_configuration(profile)
                 gateway=Gateway(PostgresLedger(os.environ['RAIL_API_DATABASE_URL']),ModelStorage(os.environ['RAIL_RAW_ROOT'],db,mount_marker=os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER')),
                     settings,profile,workspace_id=args.workspace_id,source_id=os.environ['RAIL_MODEL_SOURCE_ID'],
                     budget_limits=budget_limits_from_environment())

@@ -2,6 +2,7 @@ import React from 'react';
 import { StreamProvider } from '../src/stream/Provider';
 import '../src/design/tokens.css';
 import '../src/design/shell.css';
+import '../src/widgets/widgets.css';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 

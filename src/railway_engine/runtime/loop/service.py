@@ -28,7 +28,7 @@ TOOL_DESCRIPTIONS={
     'final_answer':'Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.'}
 
 
-def definitions():
+def definitions(names=TOOL_NAMES):
     from railway_engine.calculations.contracts import _schemas
     schemas,_=_schemas()
     def expand(node):
@@ -41,7 +41,7 @@ def definitions():
                 for k in fragment.lstrip("/").split("/"): target=target[k]
             return expand(target)
         return {k:expand(v) for k,v in node.items() if k not in ("$schema","$id","$defs")}
-    return [dict(name=name,description=TOOL_DESCRIPTIONS[name],parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in TOOL_NAMES]
+    return [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
 
 
 def local_answer(status, reason, widgets, message):
@@ -69,6 +69,12 @@ class Loop:
             if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
+            from railway_engine.runtime.routing.widget_edit import classify
+            if user_message['selection'] or user_message['answer_to'] or classify(user_message['message']['text'],False):
+                from .edit import run as run_edit
+                async for update in run_edit(self.ports,user_message,context,cancel,deadline):
+                    yield update
+                return
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]

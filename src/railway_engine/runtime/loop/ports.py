@@ -69,18 +69,43 @@ class Ports:
             with self.api.transaction():
                 guard(self.api,ctx,self.expires_at)
                 row=ServingStore(self.api).record_tool_call(ctx | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
-                    mcp_server="rail-workspace" if name=="render_widget" else "rail-evidence",
+                    mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate") else "rail-evidence",
                     tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
                 self.check()
                 return row
         row=await asyncio.to_thread(write)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
-    async def freeze(self, ctx):
+    async def freeze(self, ctx, widget_ref=None):
         self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel)
+        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
+
+    async def resume(self,ctx,question_id):
+        def read():
+            task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
+            self.manifest_handle=task['payload']['manifest_handle']
+            self.manifest=load(self.evidence,ctx,self.manifest_handle)
+            return task
+        return await asyncio.to_thread(read)
+
+    async def save_question(self,ctx,payload):
+        def write():
+            with self.api.transaction():
+                guard(self.api,ctx,self.expires_at)
+                self.check()
+                return self.api.execute('SELECT conv.edit_task_put(%s,%s)',(Jsonb(ctx),Jsonb(payload))).fetchone()[0]
+        return await asyncio.to_thread(write)
+
+    async def direct_undo(self,ctx,widget_id,scope):
+        from railway_engine.api.stream.widget_actions import WidgetActions
+        def act():
+            with self.workspace.transaction():
+                guard(self.workspace,ctx,self.expires_at)
+                direct=ctx|dict(origin='undo',agent_run_id=None,task_id=None,turn_id=None,tool_call_id=None)
+                return WorkspaceTools(WidgetVersions(self.workspace)).undo(direct,widget_id,scope)
+        return await asyncio.to_thread(act)
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
@@ -97,7 +122,7 @@ class Ports:
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
-        url=self.workspace_url if name=="render_widget" else self.evidence_url
+        url=self.workspace_url if name in ("render_widget","step_rescale","step_append","widget_annotate") else self.evidence_url
         ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
         headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}
         meta={"railway/context":ctx,"railway/turn":{"manifest_handle":self.manifest_handle,
@@ -146,14 +171,23 @@ async def open_ports(context, cancel, deadline, model_options=None):
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
     settings=load_settings()
     profile_name=model_options.profile_name if model_options else selected_profile_name()
-    qualification=model_options.qualification_path if model_options else Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
-    if not qualification.is_file():
-        raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
-    record=json.loads(qualification.read_text())
     environment=dict(os.environ)
     if model_options and profile_name=='hosted':
         for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):environment.pop(key,None)
         if not environment.get('RAIL_HOSTED_ENV_FILE'):raise TurnFailure('CONFIGURATION_MISSING','RAIL_HOSTED_ENV_FILE is required')
+    if profile_name!='scripted':
+        from railway_engine.models.settings import rate_card_path, rate_card_from_config, RateBasisNotConfigured, ModelUnavailable
+        try:
+            path=rate_card_path(profile_name,environment)
+            rate_card_from_config(path,profile=resolve_profile(environment,profile_name=profile_name))
+        except RateBasisNotConfigured as exc:
+            raise TurnFailure(exc.code,str(exc)) from exc
+        except ModelUnavailable as exc:
+            raise TurnFailure('CONFIGURATION_MISSING',str(exc)) from exc
+    qualification=model_options.qualification_path if model_options else Path(os.environ.get("RAIL_MODEL_QUALIFICATION",str(ROOT/"output/checkpoint/models"/f"{profile_name}.json")))
+    if not qualification.is_file():
+        raise TurnFailure("MODEL_UNQUALIFIED","A ledgered model qualification record is required.")
+    record=json.loads(qualification.read_text())
     try:
         profile=scripted_profile(environment) if profile_name=='scripted' else resolve_profile(environment,profile_name=profile_name,record=record)
     except Exception as exc:
