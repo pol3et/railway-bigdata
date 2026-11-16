@@ -1,0 +1,257 @@
+{
+  "acq.fetch@1": {
+    "result_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "new_bytes",
+            "unchanged_hash",
+            "not_modified",
+            "gone"
+          ]
+        },
+        "artifact_sha": {
+          "type": "string"
+        },
+        "byte_count": {
+          "type": "integer"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "headers_subset": {
+          "type": "object"
+        },
+        "injection_suspect": {
+          "type": "boolean"
+        },
+        "handoff": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "artifact_sha256": {
+                  "type": "string"
+                },
+                "media_type": {
+                  "type": "string"
+                },
+                "source_url": {
+                  "type": "string"
+                },
+                "captured_at": {
+                  "type": "string"
+                },
+                "retention": {
+                  "enum": [
+                    "original_bytes"
+                  ]
+                },
+                "display": {
+                  "enum": [
+                    "full",
+                    "excerpt"
+                  ]
+                },
+                "rights_case": {
+                  "enum": [
+                    "R3"
+                  ]
+                },
+                "priority_class": {
+                  "type": "string"
+                },
+                "trigger": {
+                  "type": "string"
+                },
+                "conversation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "turn_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "artifact_sha256",
+                "media_type",
+                "source_url",
+                "captured_at",
+                "retention",
+                "display",
+                "rights_case",
+                "priority_class",
+                "trigger",
+                "conversation_id",
+                "turn_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "http_status",
+        "headers_subset",
+        "handoff"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "acq.stats_parse@1": {
+    "payload_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://railway.invalid/contracts/jobs/acq.stats_parse.payload.schema.json",
+      "title": "JobAcqStatsParsePayload",
+      "type": "object",
+      "properties": {
+        "artifact_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parser_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "parser_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "artifact_sha",
+        "parser_id",
+        "parser_version",
+        "config_digest",
+        "source_id",
+        "captured_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "acq.projects_parse@1": {
+    "payload_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://railway.invalid/contracts/jobs/acq.projects_parse.payload.schema.json",
+      "title": "JobAcqProjectsParsePayload",
+      "type": "object",
+      "properties": {
+        "artifact_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parser_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "parser_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "artifact_sha",
+        "parser_id",
+        "parser_version",
+        "config_digest",
+        "source_id",
+        "captured_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "acq.notice_parse@1": {
+    "payload_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://railway.invalid/contracts/jobs/acq.notice_parse.payload.schema.json",
+      "title": "JobAcqNoticeParsePayload",
+      "type": "object",
+      "properties": {
+        "artifact_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parser_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "parser_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "artifact_sha",
+        "parser_id",
+        "parser_version",
+        "config_digest",
+        "source_id",
+        "captured_at"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
