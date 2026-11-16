@@ -34,6 +34,7 @@ class Stack:
             RAIL_RAW_ROOT=str(Path.home()/'t9/<user>/data/RAILWAY/raw'),RAIL_OUTPUT_ROOT=str(DATA/'output'),
             RAIL_BR_DATA=str(DATA),RAIL_MODEL_PROFILE='scripted',RAIL_EXTERNAL_DRIVE_MARKER=str(Path.home()/'t9/README.md'),RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_HOSTED_ENV_FILE='/dev/null',
             RAIL_CONTAINER_HOSTED_ENV_FILE='',RAIL_HOSTED_API_KEY='',RAIL_COURSE_API_KEY='',
+            RAIL_COURSE_ENV_FILE='/dev/null',RAIL_CONTAINER_COURSE_ENV_FILE='',RAIL_MODEL_RATE_CARD='/dev/null',
             RAIL_HOSTED_MODEL='scripted-test',RAIL_HOSTED_REASONING_EFFORT='',RAIL_STREAM_ENTRY='tests/engine/ST/test_server.py',
             RAIL_STREAM_MODULE='serve',RAIL_PUBLIC_ORIGIN='http://localhost:3478',
             RAIL_MODEL_QUALIFICATION='/rail/output/checkpoint/stream/scripted-qualification.json',
@@ -41,7 +42,7 @@ class Stack:
             RAIL_TEST_DATABASE_URL='postgresql://postgres@host.docker.internal:55430/postgres')
         for label,role in [('MIGRATOR','rail_migrator'),('API','lane_api'),('AGENT','lane_agent'),('EVIDENCE','lane_evidence'),('WORKSPACE','lane_workspace'),('DEMO_ACQ','acq_writer'),('ADMIN_RO','br_admin_ro'),('ADMIN_OPS','br_admin_ops')]:
             self.env['RAIL_'+label+'_DATABASE_URL']=f'postgresql://{role}:{password}@database:5432/railway'
-        self.command=['docker','compose','--env-file',os.devnull,'-p',project,'-f',str(ROOT/'compose.yaml'),
+        self.command=['docker','compose','--env-file',os.devnull,'-p',project,'--profile','system','--profile','br','-f',str(ROOT/'compose.yaml'),
                       '-f',str(ROOT/'src/railway_engine/api/stream/compose.scripted.yaml'),'-f',str(ROOT/'tests/engine/BR/compose.yaml')]
         (DATA/'output/checkpoint/stream').mkdir(parents=True,exist_ok=True)
 
