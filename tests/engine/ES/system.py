@@ -106,6 +106,14 @@ def run(stage):
             case=cases[name];params=dict(conversation_id=case['context']['conversation_id'],report_id=case['report_id'])
             if version is not None: params['version']=version
             response=client.get('/api/widgets/'+case['selection']['widget_id'],params=params)
+            if response.status_code != 200:
+                # Diagnose the same read under the real workspace role; do not
+                # repair or substitute its result for a failed HTTP assertion.
+                from railway_engine.api.stream.store import Store
+                from railway_engine.api.stream.widget_actions import WidgetActions
+                store=Store(os.environ['RAIL_API_DATABASE_URL'],os.environ['RAIL_AGENT_DATABASE_URL'],seed['workspace_id'],seed['user_id'])
+                with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,options='') as db:
+                    WidgetActions(db).read(store.action_context(case['context']['conversation_id']),case['selection']['widget_id'],case['report_id'],version)
             assert response.status_code==200,response.text
             return response.json()
         def terminal(events):return last_terminal

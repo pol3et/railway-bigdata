@@ -64,7 +64,7 @@ def main():
         else:
             run(['run','--rm','runner','python','-m','pytest',*CASES[a.case],'-q','-p','no:cacheprovider','--basetemp=/lane/pytest'])
     finally:
-        run(['logs','--no-color','--tail','100','api','rail-evidence','rail-workspace'],False)
+        run(['logs','--no-color','--tail','2000','api','rail-evidence','rail-workspace'],False)
         run(['down','--volumes','--remove-orphans'],False)
         inventory={kind:subprocess.check_output(['docker',kind,'ls','-q','--filter','label=com.docker.compose.project=b-edit-scope'],text=True).split() for kind in ('container','network','volume')}
         cleanup=dict(case=a.case,resources=inventory,clean=not any(inventory.values()))

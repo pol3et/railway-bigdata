@@ -144,10 +144,11 @@ async def run(ports, user_message, context, cancel, deadline):
                 if any(o['state'] == 'pending' for o in outcomes.values()) and all(o.kind == 'append' and o.geo is None for o in scope.operations if outcomes[o.id]['state'] == 'pending'):
                     break
                 if (all(o['state'] == 'applied' for o in outcomes.values())
-                        and (ports.deadline - time.monotonic() <= 6
-                             or used_ms + int((time.monotonic() - start) * 1000) >= 9000)):
-                    # No unmet work justifies spending the finishing reserve on
-                    # another generation. The head is still checked below.
+                        and (ports.deadline - time.monotonic() <= 9
+                             or used_ms + int((time.monotonic() - start) * 1000) >= 6000)):
+                    # A nonessential final generation needs three seconds of
+                    # active headroom beyond the six-second finishing reserve.
+                    # Otherwise finalize saved work locally and check its head.
                     break
                 check()
                 try:

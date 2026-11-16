@@ -129,10 +129,11 @@ def test_receipt_mismatch_never_reports_completion(db,selected):
     assert result['model'].count==1
 
 
-def test_all_saved_work_finalizes_locally_inside_remaining_reserve(db,selected):
+@pytest.mark.parametrize('seconds_left', [5,8])
+def test_all_saved_work_finalizes_locally_inside_remaining_reserve(db,selected,seconds_left):
     seed,sel=selected;wid=sel['widget_id']
     def reserve(name,result,ports,ctx):
-        if name=='step_rescale' and result['ok']: ports.deadline=time.monotonic()+5
+        if name=='step_rescale' and result['ok']: ports.deadline=time.monotonic()+seconds_left
     result=exercise(db,seed,'Index to 2010',[sel],[('step_rescale',rescale(wid))],hook=reserve)
     assert terminal(result)['status']=='completed'
     assert result['model'].count==1
