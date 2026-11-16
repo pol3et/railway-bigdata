@@ -9,8 +9,8 @@ import { createRendererHost } from '../widgets/host';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 
-async function json(url:string, payload?:unknown){
-  const response=await fetch(url,payload===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+async function json(url:string, payload?:unknown, signal?:AbortSignal){
+  const response=await fetch(url,payload===undefined?{signal}:{signal,method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
   if(!response.ok)throw new Error(`Request failed (${response.status})`);
   return response.json();
 }
@@ -22,9 +22,13 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
   const selections=new Map<string,Selection>();
+  let inspectionRequest=0;let inspectionAbort:AbortController|undefined;
   async function open(ids:string[],run:string,calculation?:unknown){
-    const values=await Promise.all(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`)));
-    inspect({captures:values.flatMap(v=>v.captures),calculation});
+    const request=++inspectionRequest;inspectionAbort?.abort();const controller=new AbortController();inspectionAbort=controller;
+    const values=await Promise.allSettled(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`,undefined,controller.signal)));
+    if(request!==inspectionRequest||controller.signal.aborted)return;
+    inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,
+      unavailableSources:values.filter(v=>v.status==='rejected').length});
   }
   function remember(part:ShellPart,run:string){
     if(part.type==='data-source')sourceRuns.set(part.data.evidenceId,run);
