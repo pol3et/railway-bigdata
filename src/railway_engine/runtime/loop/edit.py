@@ -15,6 +15,7 @@ from jsonschema import ValidationError
 from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
+from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.widget_edit import classify
 from railway_engine.runtime.routing.edit_request import resolve_edit_request
 from railway_engine.runtime.routing.statistics import ScopeError
@@ -134,7 +135,7 @@ async def run(ports, user_message, context, cancel, deadline):
                         saved = await ports.widget(ctx,scope.widget_id,item['version'])
                         if not saved['ok'] or saved['version']['call_id'] != item['tool_call_id'] or saved['version']['turn_id'] != ctx['task_id']:
                             raise TurnFailure('EDIT_SCOPE_UNAVAILABLE','A saved edit receipt no longer validates.')
-            messages = [dict(role='system',content=(ROOT/'config/prompts/widget-edit.md').read_text()),
+            messages = [dict(role='system',content=load_prompt(ROOT/'config/prompts/widget-edit.md')),
                 dict(role='user',content=json.dumps(dict(request=text,selected=pinned,choice='published_eu' if resumed else None,
                     edit_scope=asdict(scope),edit_outcomes=outcomes)))]
             tools, seen, queried = definitions(EDIT_TOOLS), set(), set()

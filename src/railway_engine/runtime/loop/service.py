@@ -13,6 +13,7 @@ import psycopg
 from railway_engine.calculations.contracts import validator
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT, route
+from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
 from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection, ScopeError
@@ -93,7 +94,7 @@ class Loop:
             slots=resolve_request(question,candidates=candidate_projection(manifest["catalogue"]))
             scope=bind_scope(slots,manifest=manifest,manifest_handle=self.ports.manifest_handle)
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
-            messages=[dict(role="system",content=(ROOT/"config/prompts/analyst.md").read_text()),dict(role="user",content=question)]
+            messages=[dict(role="system",content=load_prompt(ROOT/"config/prompts/analyst.md")),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, native observed claim for lookup (no analyze) or per-country calculation for comparison, checked widget. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))
             tools=definitions(); seen=set(); claims=[]; selected=None; tool_count=0; forced_call=None
             for step in range(20):
