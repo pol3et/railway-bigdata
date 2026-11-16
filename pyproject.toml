@@ -30,6 +30,8 @@ railway-engine = "railway_engine.cli:main"
 
 [project.optional-dependencies]
 documents = [
+  "torch==2.15.0",
+  "torchvision==0.29.1",
   "docling==2.150.1",
   "lingua-language-detector==2.2.0",
   "fonttools==4.68.0",
@@ -80,6 +82,16 @@ dev = [
 
 [tool.uv]
 conflicts = [[{ extra = "legacy" }, { extra = "documents" }]]
+
+# Explicit CPU index prevents Linux document installs from resolving CUDA wheels.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'", extra = "documents" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'", extra = "documents" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.setuptools.package-dir]
 "" = "src"
