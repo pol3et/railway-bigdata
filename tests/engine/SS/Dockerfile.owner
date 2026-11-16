@@ -1,0 +1,3 @@
+# EP's existing image supplies the real PDF publisher dependencies.
+FROM b-evpub-runner:local
+RUN uv pip install --no-cache --python /opt/quality/.venv/bin/python fastapi==0.163.1 uvicorn==0.54.0 warcio==1.8.1

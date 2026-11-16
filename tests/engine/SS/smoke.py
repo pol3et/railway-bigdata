@@ -1,8 +1,4 @@
-"""Stage-1 Docker smoke: growth isolation of preparation, or fault tests.
-
-End-to-end growth isolation is deliberately NOT claimed until 0040b can replace
-registration after the evpub/audit dependency gate. No provider calls occur.
-"""
+"""Docker smoke: published unrelated growth and scoped admission, or faults."""
 import argparse
 from contextlib import contextmanager
 import json
@@ -25,13 +21,26 @@ def write(path, value):
 
 
 def add_growth(db, root):
-    document = publish_document(db, root/'unrelated')
-    # Synthetic immutable representations in real tables; no mocked collector.
-    db.execute("""INSERT INTO doc.passage(document_id,reading_id,ordinal,kind,text,text_unaccented,
+    from railway_engine.documents.publication.families import FamilyPublisher
+    from railway_engine.storage import Storage
+    # Two published generations respect the per-generation 100,000-member cap
+    # while their union exceeds the global admission cap. Unpublished rows no
+    # longer count after EP, so explicitly activate the immutable generations.
+    for number in range(2):
+        document = publish_document(db, root/f'unrelated-{number}', text=f'Synthetic unrelated growth document {number}')
+        db.execute("""INSERT INTO doc.passage(document_id,reading_id,ordinal,kind,text,text_unaccented,
       language,strength,retention,display,evidence_id)
       SELECT %s,%s,n,'paragraph','Synthetic unrelated growth','Synthetic unrelated growth',
-      'en','native_verified','original_bytes','full',%s FROM generate_series(1,100001) n""",
-      (document['document_id'],document['reading_id'],document['evidence_id']))
+      'en','native_verified','original_bytes','full',%s FROM generate_series(1,50000) n""",
+          (document['document_id'],document['reading_id'],document['evidence_id']))
+        raw = Path(os.environ['RAIL_RAW_ROOT'])
+        publisher = FamilyPublisher(db, Storage(raw, db, mount_marker=raw.parent/'README.md'))
+        head = db.execute('SELECT generation_manifest_sha FROM doc.document WHERE id=%s',
+                          (document['document_id'],)).fetchone()[0]
+        generation = publisher.load(publisher.load(head)['families']['passages'])
+        generation['members'] = [dict(kind='passage', id=str(row[0])) for row in db.execute(
+            'SELECT id FROM doc.passage WHERE document_id=%s ORDER BY id', (document['document_id'],))]
+        publisher.publish(document['document_id'], {'passages': generation}, expected_manifest_sha=head)
     return document
 
 
@@ -67,9 +76,11 @@ def growth(out):
                 overflow=True
             stable={k: before['manifest'][k] == after['manifest'][k] for k in
                     ('catalogue','readings','captures','decisions','representations','selected_results')}
-            checks=dict(stage='preparation_only',global_document_overflow=overflow,
+            from db.tests.TC.test_manifests import register
+            admitted = register(db, grown_ctx, after['manifest'])
+            checks=dict(stage='scoped_admission',global_document_overflow=overflow,
                         identity_sets_unchanged=all(stable.values()),values_unchanged=before['observations']==after['observations'],
-                        no_project_discovery=after['catalogue']['projects']==[],registration_pending=True)
+                        no_project_discovery=after['catalogue']['projects']==[],registered=len(admitted)==64)
             write(out/'checks.json',checks)
             write(out/'fixture-counts.json',dict(synthetic_passages=100002,statistics_rows=len(after['observations'])))
             write(out/'manifests.json',dict(before=before['manifest'],after=after['manifest']))
@@ -91,7 +102,7 @@ def main():
         with (args.out/'pytest.txt').open('w') as log:
             result=subprocess.run([sys.executable,'-m','pytest','tests/engine/SS/test_bounds.py','tests/engine/SS/test_turn.py','-q'],
                                   stdout=log,stderr=subprocess.STDOUT)
-        write(args.out/'checks.json',dict(stage='preparation_only',returncode=result.returncode))
+        write(args.out/'checks.json',dict(stage='scoped_admission',returncode=result.returncode))
         print((args.out/'pytest.txt').read_text()[-3000:])
         raise SystemExit(result.returncode)
 

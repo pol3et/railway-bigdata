@@ -325,6 +325,13 @@ class Loop:
                     detail=refusal(str(exc), available, question)
                     answer["limitations"]=[]
                     answer["coverage"]=[dict(scope="Requested scope",state="not_covered",detail=detail[:2000],fetch_candidates=[])]
+                elif status == "refused" and isinstance(exc, ScopeError):
+                    # Resolution failed before numeric collection. Offer the
+                    # existing capability question without reopening the corpus.
+                    answer["limitations"]=[]
+                    answer["coverage"]=[dict(scope="Requested scope",state="not_covered",
+                        detail=(str(exc)+' Try: “What can I research?” for published measures, countries and periods.')[:2000],
+                        fetch_candidates=[])]
                 if widgets and scope_check:
                     answer["coverage"]=list(scope_check.coverage)
                 yield event("data-answer",answer,"a:"+run_id)

@@ -1,4 +1,4 @@
--- SS stage 1: statistics preparation. Registration/closure remains a stage-2 gate.
+-- SS: bounded statistics preparation; 0040b supplies scoped registration.
 SET ROLE view_owner;
 GRANT USAGE,CREATE ON SCHEMA agent_v TO data_owner;
 GRANT EXECUTE ON FUNCTION agent_v.record_captures(jsonb) TO data_owner;
@@ -154,7 +154,7 @@ BEGIN
  END LOOP;
  IF selector->>'period_from' IS NOT NULL THEN
   PERFORM stats.period_range(selector->>'period_from'); PERFORM stats.period_range(selector->>'period_to');
-  IF selector->>'period_from'>=selector->>'period_to' THEN RAISE EXCEPTION 'invalid statistics periods' USING ERRCODE='22023'; END IF;
+  IF selector->>'period_from'>selector->>'period_to' THEN RAISE EXCEPTION 'invalid statistics periods' USING ERRCODE='22023'; END IF;
  END IF;
  cat:=serve._statistics_catalogue((c->>'system_asof')::timestamptz,selector,false);
  IF jsonb_array_length(cat->'metrics')<>1 OR EXISTS(
@@ -172,7 +172,7 @@ BEGIN
  -- contribute only deterministic endpoint and per-flag witnesses for metadata.
  WITH memberships AS MATERIALIZED (
  SELECT * FROM serve._statistics_memberships(series_ids,(c->>'source_asof')::timestamptz,(c->>'system_asof')::timestamptz)
- WHERE state='present'
+ WHERE state='present' AND EXISTS(SELECT FROM core.reading rd WHERE rd.id=reading_id AND rd.input_manifest_sha IS NOT NULL)
  ), bound AS (
  SELECT b.id binding_id,s.id series_id,selector->'geos' ? (s.dimensions->>(b.dimension_map->>'geo')) requested
  FROM jsonb_to_recordset(cat->'bindings') b(id uuid,dataset_id uuid,native_filter jsonb,frequency text,dimension_map jsonb)
@@ -217,7 +217,11 @@ BEGIN
  'representations',jsonb_build_object('records',(SELECT coalesce(jsonb_agg(DISTINCT o->'record_id'),'[]') FROM jsonb_array_elements(observations) o),
  'evidence',(SELECT coalesce(jsonb_agg(DISTINCT o->'evidence_id'),'[]') FROM jsonb_array_elements(observations) o),
  'documents','[]'::jsonb,'passages','[]'::jsonb,'pages','[]'::jsonb,'tables','[]'::jsonb,'cells','[]'::jsonb,
- 'chunks','[]'::jsonb,'chunk_passages','[]'::jsonb,'embeddings','[]'::jsonb));
+ 'chunks','[]'::jsonb,'chunk_passages','[]'::jsonb,'embeddings','[]'::jsonb,
+ 'document_manifests','[]'::jsonb,'input_manifests',(
+ SELECT coalesce(jsonb_agg(DISTINCT rd.input_manifest_sha),'[]') FROM
+ (SELECT DISTINCT (o->>'reading_id')::uuid id FROM jsonb_array_elements(observations) o) ids
+ JOIN core.reading rd ON rd.id=ids.id)));
  IF serve._manifest_entries(manifest)>100000 THEN RAISE EXCEPTION 'statistics identity bound exceeded' USING ERRCODE='54000'; END IF;
  result:=jsonb_build_object('manifest',manifest,'catalogue',cat,'observations',observations,'captures',details);
  RETURN serve._statistics_bound(result);

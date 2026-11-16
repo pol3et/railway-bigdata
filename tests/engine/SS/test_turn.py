@@ -45,3 +45,20 @@ def test_normal_chart_and_partial_endpoint(db, ctx):
     assert events[-1]['data']['status'] == 'completed', events[-1]
     assert sum(e['type'] == 'data-widget' for e in events) == 1
     assert db.info.transaction_status == TransactionStatus.IDLE
+
+
+def test_database_disconnect_during_freeze_admits_nothing(db, ctx, monkeypatch):
+    import psycopg
+    from railway_engine.runtime.loop import statistics_snapshot
+    dsn = db.info.dsn
+    original = statistics_snapshot.read_statistics
+    def disconnected(*args, **kwargs):
+        db.close()
+        return original(*args, **kwargs)
+    monkeypatch.setattr(statistics_snapshot, 'read_statistics', disconnected)
+    model = Scripted()
+    events, _ = asyncio.run(turn(db, ctx, QUESTION, model=model))
+    assert events[-1]['data']['finish_reason'] == 'TOOL_UNAVAILABLE'
+    assert model.calls == 0 and not any(e['type'] == 'data-widget' for e in events)
+    with psycopg.connect(dsn, autocommit=True) as check:
+        assert check.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0

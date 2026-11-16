@@ -1571,6 +1571,11 @@
       "path": "db/tests/SS",
       "owner": "SS",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0040b_scoped_manifest.sql",
+      "owner": "SS",
+      "kind": "file"
     }
   ],
   "exclusions": [
