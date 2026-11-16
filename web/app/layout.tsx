@@ -1,6 +1,7 @@
 import React from 'react';
 import { StreamProvider } from '../src/stream/Provider';
 import '../src/design/tokens.css';
+import '../src/design/components.css';
 import '../src/design/shell.css';
 import '../src/widgets/widgets.css';
 // The grid's base rules and motion live in src/design/board.css. The library
