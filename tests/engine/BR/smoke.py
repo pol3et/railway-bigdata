@@ -96,7 +96,7 @@ def shared(port,suites):
         # Exact test extra from pyproject; runtime dependencies remain in the reused image.
         stack.compose('run','--rm','--no-deps','br-runner','uv','pip','install','--target','/rail/data/test-deps','pytest==9.0.1')
         paths=[str(Path(base)/suite) for suite in suites.split(',') for base in ('tests/engine','db/tests') if (ROOT/base/suite).is_dir()]
-        stack.compose('run','--rm','--no-deps','br-runner','env','-u','RAIL_WORKSPACE_DATABASE_URL','-u','RAIL_EVIDENCE_DATABASE_URL','-u','RAIL_API_DATABASE_URL',
+        stack.compose('run','--rm','--no-deps','br-runner','env','-u','RAIL_MODEL_PROFILE','-u','RAIL_WORKSPACE_DATABASE_URL','-u','RAIL_EVIDENCE_DATABASE_URL','-u','RAIL_API_DATABASE_URL',
                       'python','-m','pytest',*paths,'-q','--tb=short','-k','not test_compose_keeps_owner_file_read_only_and_avoids_empty_key_shadow','-o','cache_dir=/tmp/pytest-cache','-o','faulthandler_timeout=20',timeout=600)
     finally:
         stack.close()
