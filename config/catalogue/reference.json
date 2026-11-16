@@ -42,6 +42,14 @@
       "release_lineage": "1",
       "title": "sza0016",
       "domain": "stats"
+    },
+    {
+      "id": "eb2664b5-b7aa-57cc-a246-e2319374a0ef",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "publisher_code": "rail_go_total",
+      "release_lineage": "1",
+      "title": "Rail goods transport, total annual",
+      "domain": "stats"
     }
   ],
   "tables": {
@@ -83,6 +91,44 @@
           "preserve_publisher_flags": true,
           "null_is_not_zero": true
         }
+      },
+      {
+        "id": "aad7ed0e-e4ec-51b7-b0c3-5f0ec4ff3698",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "flow_freight_tonnes",
+        "measure_kind": "flow",
+        "unit_code": "THS_T",
+        "unit_dimension": "mass",
+        "scale_to_base": "1000",
+        "additive_axes": [
+          "time"
+        ],
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true
+        }
+      },
+      {
+        "id": "f004bcd0-b5f7-59cf-8306-f20872e92554",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "flow_freight_tonne_km",
+        "measure_kind": "flow",
+        "unit_code": "MIO_TKM",
+        "unit_dimension": "mass_distance",
+        "scale_to_base": "1000000",
+        "additive_axes": [
+          "time"
+        ],
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true
+        }
       }
     ],
     "metric": [
@@ -103,6 +149,24 @@
         "label": "Rail passengers",
         "definition": "Number of passengers carried by rail.",
         "semantics_id": "8593386b-6369-549b-9e2d-8abd740aaccb"
+      },
+      {
+        "id": "2adeb5b6-89b7-5240-867a-8cb9ece39fd5",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.freight_tonnes",
+        "label": "Rail freight tonnes",
+        "definition": "Goods carried by rail, measured in thousand tonnes.",
+        "semantics_id": "aad7ed0e-e4ec-51b7-b0c3-5f0ec4ff3698"
+      },
+      {
+        "id": "b2a522a7-80dd-5541-b0e2-49cac0e55b27",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.freight_tonne_km",
+        "label": "Rail freight tonne-kilometres",
+        "definition": "Goods carried by rail multiplied by distance travelled, measured in million tonne-kilometres.",
+        "semantics_id": "f004bcd0-b5f7-59cf-8306-f20872e92554"
       }
     ],
     "metric_binding": [
@@ -299,6 +363,72 @@
         "population_note": "Interurban passenger transport",
         "definition_note": "Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
         "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "fa47f346-8150-5935-933f-2bd6dfeeb33e",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_go_total.ths_t",
+        "metric_id": "2adeb5b6-89b7-5240-867a-8cb9ece39fd5",
+        "dataset_id": "eb2664b5-b7aa-57cc-a246-e2319374a0ef",
+        "native_filter": {
+          "freq": "A",
+          "unit": "THS_T"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "aad7ed0e-e4ec-51b7-b0c3-5f0ec4ff3698",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.freight_tonnes.annual",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": null,
+        "definition_note": null,
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "ea1d6890-73a0-59fd-a759-de685b5d7c07",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_go_total.mio_tkm",
+        "metric_id": "b2a522a7-80dd-5541-b0e2-49cac0e55b27",
+        "dataset_id": "eb2664b5-b7aa-57cc-a246-e2319374a0ef",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_TKM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "f004bcd0-b5f7-59cf-8306-f20872e92554",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.freight_tonne_km.annual",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT",
+            "EU27_2020"
+          ]
+        },
+        "population_note": null,
+        "definition_note": null,
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
       }
     ],
     "preference_policy": [
@@ -328,6 +458,36 @@
           "primary_classes": {
             "A": "rail.passengers.annual",
             "Q": "rail.passengers.detailed_quarterly"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "One comparable binding across requested geographies; native frequency only. No publisher check in this release."
+      },
+      {
+        "id": "30016767-54ef-50a6-90bc-2023bbe857cc",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "freight_tonnes_default",
+        "metric_id": "2adeb5b6-89b7-5240-867a-8cb9ece39fd5",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.freight_tonnes.annual"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "One comparable binding across requested geographies; native frequency only. No publisher check in this release."
+      },
+      {
+        "id": "903be765-4967-52ad-be62-b8ff10ac213a",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "freight_tonne_km_default",
+        "metric_id": "b2a522a7-80dd-5541-b0e2-49cac0e55b27",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.freight_tonne_km.annual"
           }
         },
         "tie_behaviour": "require_choice",
@@ -396,6 +556,28 @@
         "ordinal": 2,
         "binding_id": "25286ce8-418c-5f2c-85ec-3197470eab90",
         "use_when": "named_only",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "30016767-54ef-50a6-90bc-2023bbe857cc",
+        "ordinal": 0,
+        "binding_id": "fa47f346-8150-5935-933f-2bd6dfeeb33e",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "903be765-4967-52ad-be62-b8ff10ac213a",
+        "ordinal": 0,
+        "binding_id": "ea1d6890-73a0-59fd-a759-de685b5d7c07",
+        "use_when": "always",
         "conditions": {
           "frequency": "A"
         },
@@ -676,6 +858,198 @@
         "language": "hu",
         "target_kind": "entity_type",
         "target_key": "project:koralm",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "ccc26d20-f592-5786-a355-2cd69f7be55c",
+        "version": 1,
+        "status": "proposed",
+        "term": "freight",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "5bdb8d63-e8f3-5480-b0b8-f300cc71a895",
+        "version": 1,
+        "status": "proposed",
+        "term": "goods transport",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "1427041d-86e4-5d73-a03b-0d9f4c128540",
+        "version": 1,
+        "status": "proposed",
+        "term": "rail freight tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "4583c598-4284-50c1-b186-b1161fbaaab1",
+        "version": 1,
+        "status": "proposed",
+        "term": "freight tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "74c4970e-1341-5939-b899-8c49f2b13a29",
+        "version": 1,
+        "status": "proposed",
+        "term": "tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "3a423ec0-e9d0-5701-83f1-023b89fb22a7",
+        "version": 1,
+        "status": "proposed",
+        "term": "Güterverkehr",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "9d3200a1-31c8-5357-9898-4c828db6f859",
+        "version": 1,
+        "status": "proposed",
+        "term": "Gütertonnen",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "ecba48f5-a7cd-536b-968e-5640ab78283c",
+        "version": 1,
+        "status": "proposed",
+        "term": "Tonnen",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "8e550e91-3468-52f4-9571-e09d8300e2c4",
+        "version": 1,
+        "status": "proposed",
+        "term": "áruszállítás",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "a1a7cc46-435c-5ca3-9ef5-4b5c7869aa7f",
+        "version": 1,
+        "status": "proposed",
+        "term": "árutonna",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "0da0ae40-8181-5af4-b39c-c345d6c08128",
+        "version": 1,
+        "status": "proposed",
+        "term": "rail freight tonne-kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "14d2d008-05f7-58db-a0ff-45d5df253b6b",
+        "version": 1,
+        "status": "proposed",
+        "term": "freight tonne-kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "a74ded03-a93a-538d-9280-6f791e6230f0",
+        "version": 1,
+        "status": "proposed",
+        "term": "freight tonne-km",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "01ac01d1-9793-525e-b07e-28764bc894b8",
+        "version": 1,
+        "status": "proposed",
+        "term": "tonne-km",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "c9fed3c6-c8bd-5896-adfd-b35305f72c12",
+        "version": 1,
+        "status": "proposed",
+        "term": "Tonnenkilometer",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "6780a24f-ea79-5f73-9962-d94bc1ec2cd4",
+        "version": 1,
+        "status": "proposed",
+        "term": "árutonna-kilométer",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
         "is_default": true,
         "weight": "2",
         "origin": "curated"

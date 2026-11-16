@@ -51,6 +51,13 @@ class Store:
                 return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',
                     tuple(Jsonb(a) if isinstance(a,(dict,list)) else a for a in args)).fetchone()[0]
 
+    def capabilities(self):
+        from railway_engine.catalogue import Catalogue
+        from railway_engine.runtime.routing.capabilities import describe
+        from railway_engine.models.bounded_io import connect
+        with connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'], time.monotonic()+3) as db:
+            return describe(Catalogue.from_connection(db).snapshot)
+
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
     def admit(self,request,seconds=45,*,deadline=None,cancel=None):
         from railway_engine.models.ledger import remaining

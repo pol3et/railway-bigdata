@@ -306,6 +306,10 @@
     {
       "file": "0043a_geography_terms.sql",
       "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
     }
   ],
   "business_table_count": 88,

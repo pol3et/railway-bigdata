@@ -155,7 +155,7 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
         if {c["record_id"] for c in captures} != {str(r["record_id"]) for r in rows}:
             raise CalculationError("INVALID_ARGUMENT", "Statistics lack complete capture provenance.")
         extra = json_value(dict(manifest=manifest, widget_selection=widget_selection,
-            snapshot_data=pack(json_value([catalogue.snapshot, captures])),
+            snapshot_data=pack(json_value([catalogue.snapshot, captures]), compress=True),
             task_id=context["task_id"], evidence_manifest_sha="0" * 64))
         return _persist(db, context, manifest, rows, extra, expires_at, cancel)
 

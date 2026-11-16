@@ -46,7 +46,7 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
             return json.loads(result.stdout)
 
         validated = run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")
-        assert validated["validated_bindings"] == 6
+        assert validated["validated_bindings"] == 8
         assert validated["accepted_bindings"] == 0
         result = run(
             [
@@ -63,12 +63,12 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
             "RAIL_MIGRATOR_DATABASE_URL",
             "migrator",
         )
-        assert result["accepted_bindings"] == 6
+        assert result["accepted_bindings"] == 8
         assert (
             run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")[
                 "accepted_bindings"
             ]
-            == 6
+            == 8
         )
         search = run(
             ["search", "passenger traffic Hungary"],

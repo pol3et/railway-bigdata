@@ -17,12 +17,12 @@ def retained():
     return retained
 
 
-def test_packaged_manifest_has_six_originals_and_no_historical_ids():
+def test_packaged_manifest_has_eight_originals_and_no_historical_ids():
     module = retained()
     manifest = module.default_manifest()
     assert manifest["schema_version"] == 1
-    assert len(manifest["captures"]) == 6
-    assert set(manifest["datasets"]) == {"rail_pa_total", "rail_pa_quartal", "sza0016"}
+    assert len(manifest["captures"]) == 8
+    assert set(manifest["datasets"]) == {"rail_pa_total", "rail_pa_quartal", "sza0016", "rail_go_total"}
     assert all("fetch_id" not in row for row in manifest["captures"])
     assert ".ship" not in json.dumps(manifest)
     assert all(
@@ -118,8 +118,8 @@ def test_real_import_retry_and_concurrency(database):
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(pool.map(lambda _: load(), range(2)))
     assert first["reading_ids"] == second["reading_ids"]
-    assert first["counts"]["observations"] == 8406
-    assert first["counts"]["series"] == 150
+    assert first["counts"]["observations"] == 9968
+    assert first["counts"]["series"] == 221
     with psycopg.connect(database) as db:
         from railway_engine.storage import Storage
         from railway_engine.storage.manifests import ManifestStore
@@ -145,7 +145,7 @@ def test_real_import_retry_and_concurrency(database):
             db.execute(
                 "SELECT count(*) FROM raw.fetch WHERE capture_kind='local_import'"
             ).fetchone()[0]
-            == 6
+            == 8
         )
         assert (
             db.execute(

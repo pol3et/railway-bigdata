@@ -116,6 +116,11 @@ def test_full_collection_drift_pauses_without_partial_publication(db, tmp_path, 
     collect = import_module('railway_engine.acquisition.stats.collect')
     store = store_for(db, tmp_path)
     inputs = changed_inputs(case)
+    # Replay this frozen inventory. Newly registered datasets have separate
+    # acquisition tests; they are not responses in the immutable legacy oracle.
+    specs = [dict(spec, datasets=[code for code in spec['datasets'] if code+':data' in inputs])
+             if 'datasets' in spec else spec for spec in collect.source_specs()]
+    monkeypatch.setattr(collect, 'source_specs', lambda: specs)
     entries = {e['item_key']: e for e in MANIFEST['verified_originals']}
     refs = {}
     for key, data in inputs.items():

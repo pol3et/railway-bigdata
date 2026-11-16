@@ -33,6 +33,7 @@ def publish_sources(db, tmp_path):
             "eurostat-statistics",
         ),
         ("sza0016", ROOT / "tests/fixtures/A/national.csv", "ksh-statistics"),
+        ("rail_go_total", ROOT / "tests/fixtures/K/rail_go_total.csv", "eurostat-statistics"),
     ]:
         data = path.read_bytes()
         source = db.execute(

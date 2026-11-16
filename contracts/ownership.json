@@ -1551,6 +1551,11 @@
       "path": "db/migrations/0043a_geography_terms.sql",
       "owner": "K",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0044a_freight_reference.sql",
+      "kind": "file",
+      "owner": "K"
     }
   ],
   "exclusions": [

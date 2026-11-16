@@ -5,12 +5,12 @@ sources:
     publisher: Eurostat
     source_id: 7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1
     home_url: https://ec.europa.eu/eurostat/
-    datasets: [rail_pa_total, rail_pa_quartal]
+    datasets: [rail_pa_total, rail_pa_quartal, rail_go_total]
     base_url: https://ec.europa.eu/eurostat/api/dissemination
     toc_url: https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/xml
     encoding: utf-8-sig
     dimensions: [freq, unit, geo]
-    units: {MIO_PKM: '1000000', THS_PAS: '1000'}
+    units: {MIO_PKM: '1000000', THS_PAS: '1000', THS_T: '1000', MIO_TKM: '1000000'}
     expected_media: application/vnd.sdmx.data+csv
     refresh: '11:30 and 23:30 Europe/Luxembourg; TOC update and structure signals'
     rate_per_min: 60
