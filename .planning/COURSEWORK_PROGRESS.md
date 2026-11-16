@@ -2130,3 +2130,23 @@ Status: done locally; orchestrator owns publication.
 - Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
 - Tests used isolated databases on 55430. No hosted calls, collectors, demo
   changes, GitHub access, push or publication. E2 implementation remains next.
+## 2026-11-17 - Scoped statistics sealed-group gate (b-scoped-gate)
+
+Status: done locally; orchestrator owns publication.
+
+- Confirmed the three reported baseline failures and four new red parity cases.
+  Scoped preparation and registration both omitted BG's group eligibility gate.
+- Append SS-owned `0046a_scoped_group_gate.sql` after the `875b7d4` integration
+  prefix; preserve series/grain limits, absence selection, legacy ungrouped
+  readings and non-statistics lineages. No locked migration edits.
+- Four new BG/SS regressions cover sealed/repeated/pending/returning groups,
+  metadata recipe history and historical source/system cutoffs. Refresh's
+  migration-index assertion fix is inherited from integration.
+- Final checks passed: BG 89, SS 64, LU 138, RR 61, RL 69, DV 54, P 140,
+  check-contracts 64 (679 total; no skips). Retained replay additionally passed
+  with 8,490 rows, 0.584 s registration and unchanged 3 s/8 MiB limits.
+- One-series EXPLAIN/legacy parity probe retained exactly 22 rows. No hosted
+  calls, live collection, demo changes, container changes or GitHub actions.
+  Tests used isolated databases at localhost:55430; lane leftovers were removed.
+- Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
+- Report/PR body/logs: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.

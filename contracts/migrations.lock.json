@@ -343,6 +343,10 @@
       "sha256": "d85069f223a506cdc44c191d403625f6d6dc0587d42e0629055e1a11f55d14f6"
     },
     {
+      "file": "0046a_scoped_group_gate.sql",
+      "sha256": "d2d88f167d667969a9dbb59fefa900b04887376364d38c2286c6ec0913f8d7dc"
+    },
+    {
       "file": "0047a_skill_selection.sql",
       "sha256": "a17f2102f8e7bce1b2ef94bc460d65ded339fea1f7da528ac88c94cad12ffde9"
     }

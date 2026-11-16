@@ -1603,6 +1603,11 @@
       "kind": "file"
     },
     {
+      "path": "db/migrations/0046a_scoped_group_gate.sql",
+      "owner": "SS",
+      "kind": "file"
+    },
+    {
       "path": "src/railway_engine/documents/load",
       "owner": "DL",
       "kind": "tree"

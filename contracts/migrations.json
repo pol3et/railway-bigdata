@@ -344,11 +344,15 @@
       "owner": "SV"
     },
     {
+      "file": "0046a_scoped_group_gate.sql",
+      "owner": "SS"
+    },
+    {
       "file": "0047a_skill_selection.sql",
       "owner": "RL"
     }
   ],
-  "business_table_count": 90,
+  "business_table_count": 89,
   "schema_table_counts": {
     "raw": 5,
     "acq": 5,
@@ -363,7 +367,7 @@
     "app": 2,
     "conv": 10,
     "serve": 10,
-    "ops": 11
+    "ops": 10
   },
   "view_schemas": [
     "agent_v",
