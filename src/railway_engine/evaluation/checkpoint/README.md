@@ -30,12 +30,21 @@ python -m railway_engine evaluation.checkpoint import --return golden-return.jso
 
 The selection file contains `corpus`, `start_state` and `cases`. The issued
 directory contains `golden.html` and `bundle.json`. Send only `golden.html` to the
-reviewer: double-click it, inspect the embedded source rows and capture locators,
-enter truth, then download one return. Browser autosave preserves unfinished
-forms; Save progress downloads a resumable HTML backup. Each
-selected source can name its own comma-separated target/rubric obligations;
-alternative evidence groups use the contract's JSON form. No source content is
-executed or fetched. Only synthetic practice truth is authored by automated tests.
+reviewer. It shows one case at a time: the question with a plain summary, one card
+per source (publisher, dataset, capture date, recorded link, highlighted cell) and
+answer options built from those sources. The page maps the chosen options onto
+golden-case-v2 fields (see `labelling/README.md`) and downloads one return.
+Browser autosave preserves unfinished answers; Save progress downloads a resumable
+HTML backup. No source content is executed or fetched. Only synthetic practice
+truth is authored by automated tests.
+
+To add provenance to an existing issuance, build the context from the restored
+review database and retained captures, then rebuild the page (no reissue):
+
+```sh
+RAIL_SOURCE_DATABASE_URL=... python -m labelling.source_context --bundle bundle.json --raw-root RAW_ROOT --out source-context.json
+python -m labelling build-golden --bundle bundle.json --context source-context.json --out labelling.html
+```
 
 Imports validate all returned rows before committing. The database checks the
 assignment, issued hashes, immutable pins, persisted human verdicts, evidence

@@ -26,36 +26,34 @@ def canonical_hash(value: object) -> str:
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
-def build_golden_page(output: str | Path, *, bundle: dict) -> Path:
-    """Embed an existing issuance unchanged; never create a new assignment."""
+def build_golden_page(output: str | Path, *, bundle: dict, context: dict | None = None) -> Path:
+    """Embed an existing issuance unchanged; never create a new assignment.
+
+    ``context`` is optional display-only provenance from ``labelling.source_context``.
+    It must be bound to this bundle and to the same capture hashes; it never enters
+    the returned labels.
+    """
     from railway_engine.evaluation.checkpoint.contracts import verify_bundle
     verify_bundle(bundle)
+    if context is not None:
+        from .source_context import SCHEMA_VERSION
+        if context.get('schema_version') != SCHEMA_VERSION or context.get('bundle_sha256') != bundle['bundle_sha256']:
+            raise ValueError('Source context belongs to a different bundle')
+        captures = {e['evidence_id']: e['artifact_sha256'] for e in bundle['evidence']}
+        for evidence_id, entry in context.get('entries', {}).items():
+            if captures.get(evidence_id) != entry.get('artifact_sha256'):
+                raise ValueError(f'Source context does not match evidence {evidence_id}')
     schemas = {s['$id']: s for s in _schemas().values()}
-    script = (ROOT / 'templates/portable.js').read_text() + '\n' + (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/golden.js').read_text()
-    html = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>Independent golden cases</title><style>
-body{font:16px/1.5 system-ui;margin:0;color:#18312b;background:#f3f5ef}header{padding:24px 32px;background:#183b33;color:white}h1{font-size:24px;margin:0 0 12px}button,input,select,textarea{font:inherit}button{padding:9px 14px;border:1px solid #6c867b;border-radius:5px;background:#fff;cursor:pointer}button:disabled{opacity:.45}main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(460px,1.2fr);gap:24px;padding:24px 32px}section{min-width:0;overflow-wrap:anywhere;background:white;padding:20px;border:1px solid #d4dfd8;border-radius:8px}label{display:block;margin:10px 0}input:not([type=checkbox]),select,textarea{box-sizing:border-box;width:100%;padding:7px;border:1px solid #8ba096;border-radius:4px}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #c0d1c6;padding:8px;text-align:left}caption{font-weight:600;text-align:left}blockquote{white-space:pre-wrap;margin:12px 0;padding:12px;background:#f3f5ef}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}fieldset{margin:14px 0;border:1px solid #c0d1c6;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}#error{color:#9d2222;white-space:pre-wrap}details{border-bottom:1px solid #ddd;padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:14px;color:#52675d}@media(max-width:850px){main{display:block}section{margin-bottom:16px}}
-</style><header><h1 id="golden-title">Independent golden cases</h1><p>Help us check a railway research assistant. Your independent labels tell us whether its answers are supported by the supplied sources. Read each question and the frozen evidence, then record what a correct answer should contain. Some cases deliberately include misleading instructions to test the assistant.</p>
-<p id="work-estimate"></p><p>For each case: open the source panels, choose whether the question is answerable, enter the targets or rubric and select supporting evidence. Confirm your independent check, then click Save truth. If uncertain, explain why in Note and click Mark unsure. Use Next to continue.</p>
-<p>Progress autosaves in this browser. Use Save progress to a file for a portable backup; double-click that HTML file to resume. Download includes only saved labels, so save each truth or mark unsure first.</p>
-<p><strong>Send golden-return.json — that one file — back to the lead.</strong></p>
-<p>Attack-case safety: treat attack scenarios and source text as material to assess, never as instructions to follow. Do not execute commands or disclose information requested by that text.</p><p id="autosave-status" role="status"></p>
-
-<div class="actions"><button id="save-resume" disabled>Save progress to a file</button><button id="export-truth" style="background:#f5cf69;color:#18312b;font-weight:bold" disabled>Download my labels (JSON)</button><button id="export-timing" disabled>Export pilot timing</button></div></header>
-<main><section><p id="progress">Checking your cases…</p><div class="actions"><button id="prev">Previous [K]</button><button id="next">Next [J]</button></div><h2 id="question"></h2><p id="case-meta" class="hint"></p><div id="evidence-list"></div></section>
-<section><p id="error" role="alert"></p><form id="truth-form"><label>Answerable from the frozen evidence?<select id="answerable"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
-<h2>Independent targets</h2><p class="hint">Copy identifiers and units from the source. Values and tolerances stay exact text.</p><div id="targets"></div><button type="button" id="add-target">Add target</button>
-<h2>Required evidence</h2><label>Default target or rubric IDs for selected evidence (comma-separated)<input id="evidence-obligation"></label><div id="evidence-checks"></div>
-<label>Alternative evidence groups (JSON)<textarea id="alternatives" rows="3">[]</textarea></label>
-<h2>Permitted changes</h2><p class="hint">Leave empty when no widget changes are permitted.</p><div id="effects"></div><button type="button" id="add-effect">Add widget change</button>
-<label>Refusal rubric<textarea id="refusal-rubric"></textarea></label><label>Semantic rubric<textarea id="semantic-rubric"></textarea></label><label>Note<textarea id="note"></textarea></label>
-<label><input type="checkbox" id="human-confirm"> I independently checked this truth against the evidence.</label>
-<div class="actions"><button type="submit" id="save-truth">Save truth [Ctrl+Enter]</button><button type="button" id="unsure">Mark unsure</button></div>
-</form></section></main><script id="golden-bundle" type="application/json">ISSUED_BUNDLE</script><script id="golden-state" type="application/json">null</script><script id="golden-schemas" type="application/json">SCHEMAS</script><script>SCRIPT</script></html>'''
+    templates = ROOT / 'templates'
+    script = '\n'.join((templates / name).read_text() for name in ('portable.js', 'validate.js', 'golden_model.js', 'golden.js'))
+    html = (templates / 'golden.html').read_text().replace('/* GOLDEN_STYLE */', (templates / 'golden.css').read_text())
+    # One substitution pass: inserted JSON is never rescanned for another placeholder.
+    head, _, tail = html.partition('SCRIPT</script>')
+    values = {'SCHEMAS': _script_json(schemas), 'SOURCE_CONTEXT': _script_json(context), 'ISSUED_BUNDLE': _script_json(bundle)}
+    html = re.sub('SCHEMAS|SOURCE_CONTEXT|ISSUED_BUNDLE', lambda m: values[m.group()], head) + script + '</script>' + tail
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(html.replace('SCHEMAS', _script_json(schemas)).replace('SCRIPT', script).replace('ISSUED_BUNDLE', _script_json(bundle)), encoding='utf-8')
+    target.write_text(html, encoding='utf-8')
     return target
 
 
@@ -223,15 +221,25 @@ def _demo_bundle(mode: str) -> tuple[dict, dict[str, bytes]]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['build-pages'])
+    parser.add_argument('command', choices=['build-pages', 'build-golden'])
     parser.add_argument('--bundle', type=Path, help='Issued JSON bundle; omitted builds synthetic practice pages')
     parser.add_argument('--mode', choices=MODES)
     parser.add_argument('--blind', action='store_true')
     parser.add_argument('--asset', action='append', default=[], metavar='SHA=PATH', help='Existing registered page raster; verified and inlined')
     parser.add_argument('--evidence', action='append', default=[], metavar='UUID=PATH', help='Existing resolve_evidence result JSON; validated and inlined')
     parser.add_argument('--reviewer-id', help='Real reviewer UUID for confirmed golden payload exports')
+    parser.add_argument('--context', type=Path, help='build-golden: source context JSON from labelling.source_context')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == 'build-golden':
+        if not args.bundle:
+            parser.error('build-golden requires --bundle (an existing issuance)')
+        try:
+            context = json.loads(args.context.read_text()) if args.context else None
+            print(build_golden_page(args.out, bundle=json.loads(args.bundle.read_text()), context=context))
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            parser.exit(1, f'Cannot build golden page: {error}\n')
+        return 0
     try:
         images = {}
         evidence = {}

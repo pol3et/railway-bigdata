@@ -16,37 +16,37 @@ def load(page,tmp_path,content):
     bundle['review_bundle']['bundle_sha256']=digest({k:v for k,v in bundle['review_bundle'].items() if k!='bundle_sha256'})
     bundle['bundle_sha256']=digest({k:v for k,v in bundle.items() if k!='bundle_sha256'})
     page.goto(build_golden_page(tmp_path/'golden.html', bundle=bundle).as_uri())
-    expect(page.locator('#progress')).to_contain_text('case 1')
+    expect(page.locator('#case-position')).to_contain_text('Case 1 of 1')
     return bundle
 
 
-def test_stats_table_and_identifier_button_leave_values_blank(page,tmp_path):
-    load(page,tmp_path,dict(series_id='series-hu',period_key='2023',value_num='12.500000000001',unit_code='MIO_PKM',value_status='observed',cell_flags=['break'],series={'metric_id':'rail.passenger_km'}))
-    page.locator('#evidence-list summary').first.click()
-    expect(page.locator('[data-evidence-table]')).to_contain_text('12.500000000001')
-    expect(page.locator('[data-evidence-table]')).to_contain_text('MIO_PKM')
-    expect(page.locator('[data-evidence-table]')).to_contain_text('break')
-    page.get_by_role('button',name='Use source identifiers').click()
-    expect(page.locator('[data-field=subject_id]')).to_have_value('series-hu')
-    expect(page.locator('[data-field=value]')).to_have_value('')
-    expect(page.locator('[data-field=tolerance]')).to_have_value('')
+def test_stats_row_values_and_flags_visible_without_preselecting(page,tmp_path):
+    load(page,tmp_path,dict(series_id='00000000-0000-4000-8000-000000000009',period_key='2023',value_num='12.500000000001',unit_code='MIO_PKM',value_status='observed',cell_flags=['b'],series={'metric_id':'rail.passenger_km'}))
+    card=page.locator('#evidence-list .card').first
+    expect(card).to_contain_text('12.500000000001')
+    expect(card).to_contain_text('million passenger-km')
+    expect(card).to_contain_text('break in the series')
+    page.locator('[data-option="q1:yes"]').click()
+    option=page.locator('[data-option="pick:cell:0"]')
+    expect(option).to_contain_text('12.500000000001')
+    expect(option).to_have_attribute('aria-checked','false')
+    expect(page.locator('[data-evidence]').first).not_to_be_checked()
 
 
 def test_passage_html_unicode_is_inert_and_readable(page,tmp_path):
     text='Österreich 🚆 <img src=x onerror="window.compromised=true">'
     load(page,tmp_path,dict(text=text))
-    page.locator('#evidence-list summary').first.click()
     expect(page.locator('[data-evidence-passage]')).to_have_text(text)
     assert page.locator('#evidence-list img').count()==0
     assert page.evaluate('window.compromised') is None
-    expect(page.locator('#evidence-list')).to_contain_text('Source identity')
+    expect(page.locator('#evidence-list')).to_contain_text('Source details are not embedded')
 
 
 def test_money_meaning_and_missing_metadata_visible(page,tmp_path):
     load(page,tmp_path,dict(amount='123.45',amount_kind='contribution_as_reported',currency='EUR'))
-    page.locator('#evidence-list summary').first.click()
     expect(page.locator('[data-evidence-fields]')).to_contain_text('contribution_as_reported')
-    expect(page.locator('#evidence-list')).to_contain_text('Unavailable')
+    expect(page.locator('#evidence-list')).to_contain_text('123.45 EUR')
+    expect(page.locator('#evidence-list')).to_contain_text('not embedded')
 
 
 def test_timing_accumulates_across_navigation_and_resume(page,tmp_path):

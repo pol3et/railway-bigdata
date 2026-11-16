@@ -11,7 +11,7 @@ def test_embedded_bundle_loads_no_network(tmp_path, page):
     built=build_golden_page(tmp_path / "golden.html", bundle=issued())
     page.goto(built.as_uri())
     assert page.locator('#bundle-file').count()==0
-    assert page.locator('#golden-title').inner_text()=="Independent golden cases"
+    assert page.locator("#golden-title").inner_text()=="Railway question cases"
     page.locator('#export-truth:not([disabled])').wait_for()
 
 def test_browser_hash_parity(tmp_path,page):
@@ -20,19 +20,21 @@ def test_browser_hash_parity(tmp_path,page):
     value={"ű":"Österreich","small":0.00000001,"zero":-0.0,"array":[True,None]}
     assert page.evaluate("async v => goldenDigest(v)",value)==digest(value)
 
-def test_evidence_obligations_can_be_set_per_source(tmp_path,page):
-    root=Path(__file__).resolve().parents[2]
+def test_answers_and_ticks_survive_backup_and_reload(tmp_path,page):
     page.goto(build_golden_page(tmp_path/'golden.html', bundle=issued()).as_uri())
     from playwright.sync_api import expect
-    expect(page.locator('[data-obligations]').first).to_be_visible()
-    page.locator('[data-obligations]').first.fill('value, definition')
+    page.locator('[data-option="q1:partly"]').click()
+    page.locator('[data-evidence]').first.check()
+    page.locator('#note').fill('value, definition')
     with page.expect_download() as downloaded:page.locator('#save-resume').click()
     path=tmp_path/'resume.html';downloaded.value.save_as(path)
     page.goto(path.as_uri())
-    expect(page.locator('[data-obligations]').first).to_have_value('value, definition')
-    page.locator('[data-obligations]').first.fill('newer work after reopening backup')
+    expect(page.locator('#note')).to_have_value('value, definition')
+    expect(page.locator('[data-option="q1:partly"]')).to_have_attribute('aria-checked','true')
+    expect(page.locator('[data-evidence]').first).to_be_checked()
+    page.locator('#note').fill('newer work after reopening backup')
     page.reload()
-    expect(page.locator('[data-obligations]').first).to_have_value('newer work after reopening backup')
+    expect(page.locator('#note')).to_have_value('newer work after reopening backup')
 
 def test_duplicate_json_and_script_text_are_inert(tmp_path,page):
     from railway_engine.review import digest
