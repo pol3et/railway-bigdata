@@ -190,7 +190,7 @@ def test_environment(shared_id=None):
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
              COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
              RAIL_RELEASE_COMPONENT_CHECK='1',RAIL_EVAL_SYSTEM='0',RAIL_EVAL_LIVE='0',RAIL_LEXICAL_LIVE='0',
-             PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+             PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',PYTEST_ADDOPTS='-p no:cacheprovider')
     folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
     wrapper=folder/'docker'
     binary=shutil.which('docker')
@@ -256,7 +256,9 @@ def run_checks(root, head, out):
             if junit:
                 temporary=Path.home()/'.cache/agents/release/pytest'/scope
                 temporary.parent.mkdir(parents=True,exist_ok=True)
-                env['PYTEST_ADDOPTS']='-p no:cacheprovider --basetemp='+shlex.quote(str(temporary))+' --junitxml='+shlex.quote(str(junit.resolve()))
+                # CLI-only options must not leak into pytest subprocesses launched
+                # by component tests from inside their own temporary directories.
+                argv=[*argv,'--basetemp',str(temporary),'--junitxml',str(junit.resolve())]
             record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
             record.update(scope=scope,head=head,harness_head=harness)
             records.append(record);atomic_json(out/'checks.json',records)
@@ -337,7 +339,8 @@ def manifest_for(head, out, media):
         'RAIL_IMAGES_MANIFEST','RAIL_RELEASE_TEST_IMAGE','RAIL_RELEASE_OCR_IMAGE','RAIL_RAW_ROOT','RAIL_MODEL_CACHE_ROOT')}
     from importlib.metadata import version, PackageNotFoundError
     value['test_packages']={}
-    for package in ('pytest','psycopg','playwright','pdfplumber','docling'):
+    for package in ('pytest','psycopg','playwright','pdfplumber','docling','lxml',
+                    'lingua-language-detector','sentence-transformers','transformers'):
         try: value['test_packages'][package]=version(package)
         except PackageNotFoundError: value['test_packages'][package]=None
     value['environment'].update(COMPOSE_PROJECT_NAME=PROJECT,RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',

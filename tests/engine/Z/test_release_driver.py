@@ -238,13 +238,17 @@ def test_docker_wrapper_survives_component_environment_filtering(driver,tmp_path
     assert completed.stdout=='read-only docker config works'
 
 
-def test_checks_runner_executes_tmp_path_tests_from_a_fresh_home(driver,tmp_path,monkeypatch):
+@pytest.mark.parametrize('nested',[False,True])
+def test_checks_runner_executes_tmp_path_tests_from_a_fresh_home(driver,tmp_path,monkeypatch,nested):
     from contextlib import nullcontext
     root=tmp_path/'checkout';home=tmp_path/'fresh-home';root.mkdir();home.mkdir()
     for directory in ('scripts','contracts','tests/engine/Z'):(root/directory).mkdir(parents=True)
-    (root/'tests/engine/Z/test_good.py').write_text('def test_scratch(tmp_path):\n    (tmp_path/"proof").write_text("safe")\n')
+    code='def test_scratch(tmp_path):\n    (tmp_path/"proof").write_text("safe")\n'
+    if nested:
+        code+='    import subprocess,sys\n    child=tmp_path/"child";child.mkdir()\n    (child/"test_child.py").write_text("def test_child(): pass\\n")\n    result=subprocess.run([sys.executable,"-m","pytest","-q",str(child)],cwd=child,capture_output=True,text=True)\n    assert result.returncode==0,result.stderr\n'
+    (root/'tests/engine/Z/test_good.py').write_text(code)
     check=root/'scripts/check'
-    check.write_text('#!'+sys.executable+'\nimport subprocess,sys\nsys.exit(subprocess.call([sys.executable,"-m","pytest","tests/engine/"+sys.argv[1]]))\n');check.chmod(0o700)
+    check.write_text('#!'+sys.executable+'\nimport subprocess,sys\nsys.exit(subprocess.call([sys.executable,"-m","pytest","tests/engine/"+sys.argv[1],*sys.argv[2:]]))\n');check.chmod(0o700)
     contracts=root/'scripts/check-contracts';contracts.write_text('#!'+sys.executable+'\n');contracts.chmod(0o700)
     (root/'contracts/generate.py').write_text('')
     monkeypatch.setattr(Path,'home',classmethod(lambda cls:home))
