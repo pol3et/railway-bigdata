@@ -1,5 +1,7 @@
 """These tests catch overspend, lost charges, replay payments and bad attribution."""
 from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
 from uuid import uuid4
 
 import psycopg
@@ -43,12 +45,12 @@ def test_campaign_and_daily_caps(db, request_factory):
                    max_output_tokens=0)
     first = reserve(db, request)
     assert first['admitted']
-    denied = reserve(db, dict(request, input_digest='c'*64, input_bound=200_000))
+    denied = reserve(db, dict(request, input_digest='c'*64, input_bound=200_000, run_ref=request['run_ref'] | {'step':'daily-cap-check'}))
     assert denied['reason'] == 'document_daily_cap'
     evaluation = dict(request, role='eval.case', input_digest='d'*64, input_bound=1_500_000)
     assert reserve(db, evaluation)['admitted']
     assert room(db, evaluation)['state'] == 'restricted'
-    assert reserve(db, dict(evaluation, input_digest='e'*64))['reason'] == 'campaign_cap'
+    assert reserve(db, dict(evaluation, input_digest='e'*64, run_ref=evaluation['run_ref'] | {'step':'campaign-cap-check'}))['reason'] == 'campaign_cap'
 
 
 def test_missing_usage_keeps_reservation(db, request_factory):
@@ -75,7 +77,7 @@ def test_exact_settlement_and_idempotent_finish(db, request_factory):
 def test_all_attempts_have_role_and_run(db, request_factory):
     req = request_factory()
     for status in ['ok','error','timeout','rejected','refused']:
-        attempt = reserve(db, dict(req, input_digest=uuid4().hex*2))
+        attempt = reserve(db, dict(req, input_digest=uuid4().hex*2, run_ref=req['run_ref'] | {'step':'status:'+status}))
         finish(db, attempt['attempt_id'], status=status, usage=None)
     rows = db.execute('SELECT role_label,run_id,status FROM ops.model_call').fetchall()
     assert len(rows) == 5
@@ -175,11 +177,11 @@ def test_role_allowance_and_daily_call_gate_are_atomic(db, request_factory):
         FROM ops.admin_action WHERE action='set_policy' ORDER BY at DESC LIMIT 1""")
     first = reserve(db,req)
     assert first['admitted']
-    assert reserve(db,dict(req,input_digest='1'*64))['reason'] == 'role_cap'
+    assert reserve(db,dict(req,input_digest='1'*64,run_ref=req['run_ref'] | {'step':'role-cap-check'}))['reason'] == 'role_cap'
     finish(db,first['attempt_id'])
-    second = reserve(db,dict(req,input_digest='2'*64,input_bound=1,max_output_tokens=1))
+    second = reserve(db,dict(req,input_digest='2'*64,input_bound=1,max_output_tokens=1,run_ref=req['run_ref'] | {'step':'second-call'}))
     assert second['admitted']
-    assert reserve(db,dict(req,input_digest='3'*64,input_bound=1,max_output_tokens=1))['reason'] == 'daily_calls'
+    assert reserve(db,dict(req,input_digest='3'*64,input_bound=1,max_output_tokens=1,run_ref=req['run_ref'] | {'step':'daily-call-check'}))['reason'] == 'daily_calls'
 
 
 def test_settlement_above_reserved_is_accounted_honestly(db, request_factory):
@@ -199,14 +201,27 @@ def test_repeated_finish_with_conflicting_payload_is_refused(db, request_factory
         finish(db,attempt['attempt_id'],status='error')
 
 
-def test_retries_get_distinct_numbered_attempts(db, request_factory):
+def test_retries_after_known_failure_get_distinct_numbered_attempts(db, request_factory):
     req = request_factory()
     first = reserve(db,req)
-    finish(db,first['attempt_id'],status='error',usage=None)
+    finish(db,first['attempt_id'],status='error')
     second = reserve(db,req)
     finish(db,second['attempt_id'],status='ok')
     assert first['attempt_id'] != second['attempt_id']
     assert db.execute('SELECT attempt_no FROM ops.model_call ORDER BY created_at,id').fetchall() == [(1,),(2,)]
+
+
+def test_unknown_usage_error_keeps_reservation_and_blocks_retry(db, request_factory):
+    req=request_factory()
+    first=reserve(db,req)
+    assert finish(db,first['attempt_id'],status='error',usage=None)['settled'] is None
+    for retry in (req,dict(req,input_digest=uuid4().hex*2)):
+        blocked=reserve(db,retry)
+        assert not blocked['admitted'] and blocked['reason']=='unresolved_attempt'
+        assert blocked['attempt_id']==first['attempt_id']
+    assert room(db,req)['reserved']==500
+    assert room(db,req)['known_spend']==0
+    assert db.execute('SELECT count(*) FROM ops.model_call').fetchone()==(1,)
 
 
 def test_rolling_window_and_earlier_campaign_threshold(db, request_factory):
@@ -220,8 +235,15 @@ def test_rolling_window_and_earlier_campaign_threshold(db, request_factory):
 
 
 def test_functions_add_no_business_tables(db):
-    assert db.execute("""SELECT count(*) FROM information_schema.tables WHERE table_type='BASE TABLE'
-        AND table_schema IN ('raw','acq','core','stats','entity','fact','doc','catalog','review','eval','app','conv','serve','ops')""").fetchone()[0] == 80
+    root=Path(__file__).resolve().parents[3]
+    manifest=json.loads((root/'contracts/migrations.json').read_text())
+    registered=json.loads((root/'contracts/table-keys.json').read_text())['tables']
+    expected={entry['table'] for entry in registered}
+    assert len(expected)==manifest['business_table_count']
+    actual={row[0] for row in db.execute(
+        "SELECT schemaname||'.'||tablename FROM pg_tables WHERE schemaname=ANY(%s)",
+        (list(manifest['schema_table_counts']),))}
+    assert actual==expected
 
 
 def test_lower_configured_campaign_cap_is_enforced(db, request_factory):
@@ -231,7 +253,7 @@ def test_lower_configured_campaign_cap_is_enforced(db, request_factory):
         jsonb_set(params,'{caps,campaign_micro_usd}','600'),'{}',clock_timestamp()
         FROM ops.admin_action WHERE action='set_policy' ORDER BY at DESC LIMIT 1""")
     assert reserve(db,req)['admitted']
-    assert reserve(db,dict(req,input_digest='9'*64))['reason'] == 'campaign_cap'
+    assert reserve(db,dict(req,input_digest='9'*64,run_ref=req['run_ref'] | {'step':'lower-cap-check'}))['reason'] == 'campaign_cap'
 
 
 def test_course_unknown_rate_is_not_treated_as_unbilled(db, request_factory):

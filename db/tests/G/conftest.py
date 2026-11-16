@@ -10,11 +10,10 @@ ROOT = Path(__file__).resolve().parents[3]
 from infra.containers.test_support import migrated_test_database
 from psycopg.conninfo import conninfo_to_dict
 
-OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J', 'BR'}
-
 @pytest.fixture
 def database():
-    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55423/postgres') as url:
+    # Inventory assertions follow the complete integrated migration manifest.
+    with migrated_test_database(None, 'postgresql://postgres@127.0.0.1:55423/postgres') as url:
         options = dict(conninfo_to_dict(url), autocommit=True)
         with psycopg.connect(**options) as conn:
             conn.execute("""INSERT INTO ops.processor
