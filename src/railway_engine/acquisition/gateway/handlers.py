@@ -88,7 +88,10 @@ def fetch(ctx, payload):
             with ctx.jobs.publication(ctx.claim) as connection:
                 from .handoff import document_handoff, register_document_edition, continuation_payload
                 with ctx.writer(connection):
-                    result = write(connection)
+                    result = dict(write(connection))
+                # The gateway's exact-capture reference is internal metadata;
+                # the versioned job result keeps its established closed shape.
+                fetch_id = result.pop("fetch_id", None)
                 handoff = None
                 continuations = []
                 if result.get("artifact_sha"):
@@ -128,7 +131,25 @@ def fetch(ctx, payload):
                         handoff["pages"] = payload["pages"]
                     source = source_for(payload["source_id"])
                     if source and source.continuations:
-                        continuations = list(source.continuations(handoff))
+                        capture = row
+                        if fetch_id is not None:
+                            capture = connection.execute(
+                                "SELECT id,captured_at FROM raw.fetch WHERE id=%s AND source_id=%s AND artifact_sha=%s",
+                                (fetch_id, payload["source_id"], result["artifact_sha"]),
+                            ).fetchone()
+                            if capture is None:
+                                raise ValueError("CAPTURE_NOT_REGISTERED")
+                        native_handoff = dict(handoff, fetch_id=str(capture["id"]),
+                                              captured_at=capture["captured_at"].isoformat())
+                        continuations = list(source.continuations(native_handoff))
+                        for continuation in continuations:
+                            if continuation["processor_key"] in (
+                                "acq.stats_parse@1", "acq.projects_parse@1", "acq.notice_parse@1",
+                            ):
+                                body = continuation["payload"]
+                                if body.get("fetch_id") not in (None, native_handoff["fetch_id"]):
+                                    raise ValueError("CAPTURE_REFERENCE_MISMATCH")
+                                body["fetch_id"] = native_handoff["fetch_id"]
                     elif (
                         result["kind"] == "new_bytes" or trigger == "on_request"
                     ) and (
