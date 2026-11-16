@@ -35,7 +35,7 @@ def main(argv=None, *, profiles=None, probes=None):
     from .completion import add_commands, maintenance
     add_commands(sub)
     args = parser.parse_args(argv)
-    if args.command in ('pending','reconcile'):
+    if args.command in ('pending','reconcile','receipt'):
         return maintenance(args)
     names = args.profiles.split(',')
     if any(name not in ('course','hosted') for name in names):

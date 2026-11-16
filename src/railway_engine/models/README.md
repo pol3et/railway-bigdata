@@ -132,7 +132,21 @@ maintenance is `runtime.loop reconcile --workspace-id UUID --user-id UUID`.
 Pre-upgrade CLI rows without leases require confirmed owner maintenance; age
 alone is not evidence that those runs have stopped.
 
-Current boundary: settlement requires a completion receipt staged while its
-original deadline was live. Intake of a provider receipt obtained only after
-expiry is not defined yet; those attempts stay unresolved. Do not bypass the
-expiry fence or accept an unverified usage assertion to release their liability.
+For evidence first obtained after expiry, an active named administrator uses
+`models receipt --workspace-id UUID --attempt-id UUID --operator-id UUID
+--request-id UUID --receipt FILE`, with `RAIL_ADMIN_OPS_DATABASE_URL`. The closed
+JSON payload contains `provider`, `evidence_sha` (SHA-256 of the verified provider
+receipt), `reason`, and `result` (the same closed completion metadata used by
+settlement). A nonempty provider request ID must match the attempt's provider;
+no response text or credentials belong in this file. The operator verifies the
+external evidence before attesting it; this is an audited manual intake, not an
+automatic provider billing lookup.
+
+Intake is expired-attempt-only and never releases money. It records one immutable
+audit row and returns `receipt_sha` for a separate `reconcile` decision. Reuse the
+same request ID on a lost acknowledgment. Conflicting evidence hashes, attempts,
+actors or payloads refuse. One receipt accepts one decision, with exact request
+replay supported. Unknown usage stays reserved; a later, separately verified
+receipt can supply complete usage without changing the earlier receipt. Runtime
+writers and read-only administrators cannot invoke intake. Nothing is replayed
+into the ended conversation.

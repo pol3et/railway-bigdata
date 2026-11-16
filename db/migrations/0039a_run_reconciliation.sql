@@ -87,6 +87,58 @@ BEGIN
  RETURN receipt;
 END $$;
 
+-- Operator attestation registers metadata only; it never settles or restarts work.
+CREATE FUNCTION ops.intake_model_receipt(p_workspace uuid,p_attempt uuid,p_actor uuid,p_request uuid,p_receipt jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE a ops.admin_action; old ops.admin_action; r jsonb; sha text; outcome jsonb;
+BEGIN
+ PERFORM pg_advisory_xact_lock(718020001);
+ IF NOT EXISTS(SELECT FROM app.user_account WHERE id=p_actor AND status='active' AND platform_role='admin') THEN
+  RAISE EXCEPTION 'Active administrator required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO a FROM ops.admin_action WHERE action='model_attempt_started' AND request_id=p_attempt AND workspace_id=p_workspace;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Attempt unavailable' USING ERRCODE='42501'; END IF;
+ IF a.params->>'deadline_at' IS NULL OR (a.params->>'deadline_at')::timestamptz>clock_timestamp() THEN
+  RAISE EXCEPTION 'Attempt may still be live' USING ERRCODE='55000'; END IF;
+ IF p_request IS NULL OR jsonb_typeof(p_receipt) IS DISTINCT FROM 'object'
+ OR NOT p_receipt ?& ARRAY['provider','evidence_sha','reason','result']
+ OR EXISTS(SELECT FROM jsonb_object_keys(p_receipt) k WHERE k NOT IN ('provider','evidence_sha','reason','result'))
+ OR jsonb_typeof(p_receipt->'provider') IS DISTINCT FROM 'string'
+ OR p_receipt->>'provider' IS DISTINCT FROM a.params->>'provider'
+ OR jsonb_typeof(p_receipt->'evidence_sha') IS DISTINCT FROM 'string'
+ OR coalesce(p_receipt->>'evidence_sha','') !~ '^[0-9a-f]{64}$'
+ OR jsonb_typeof(p_receipt->'reason') IS DISTINCT FROM 'string'
+ OR length(btrim(p_receipt->>'reason')) NOT BETWEEN 1 AND 2000
+ OR octet_length(p_receipt::text)>65536 THEN
+  RAISE EXCEPTION 'Invalid provider receipt' USING ERRCODE='22023'; END IF;
+ r:=p_receipt->'result';
+ IF NOT ops._completion_valid(r) OR nullif(r->>'provider_request_id','') IS NULL THEN
+  RAISE EXCEPTION 'Provider request identity required' USING ERRCODE='22023'; END IF;
+ sha:=encode(sha256(convert_to(jsonb_build_array(p_attempt,a.params->>'provider',r)::text,'UTF8')),'hex');
+ outcome:=jsonb_build_object('attempt_id',p_attempt,'receipt_sha',sha);
+ SELECT * INTO old FROM ops.admin_action WHERE workspace_id=p_workspace AND request_id=p_request;
+ IF FOUND THEN
+  IF old.action<>'model_receipt_intake' OR old.target_id<>p_attempt::text OR old.actor_user_id<>p_actor OR old.params->'intake'<>p_receipt THEN
+   RAISE EXCEPTION 'Conflicting intake replay' USING ERRCODE='22023'; END IF;
+  RETURN old.result;
+ END IF;
+ -- Evidence bytes are immutable; a provider request stays bound to its attempt.
+ IF EXISTS(SELECT FROM ops.admin_action WHERE action='model_receipt_intake'
+ AND params->>'provider'=p_receipt->>'provider' AND params->'completion'->>'provider_request_id'=r->>'provider_request_id'
+ AND (workspace_id<>p_workspace OR target_id<>p_attempt::text)) THEN
+  RAISE EXCEPTION 'Provider request belongs to another attempt' USING ERRCODE='22023'; END IF;
+ SELECT * INTO old FROM ops.admin_action WHERE action='model_receipt_intake'
+ AND params->'intake'->>'evidence_sha'=p_receipt->>'evidence_sha' LIMIT 1;
+ IF FOUND THEN
+  IF old.workspace_id<>p_workspace OR old.target_id<>p_attempt::text OR old.params->'intake'<>p_receipt OR old.actor_user_id<>p_actor THEN
+   RAISE EXCEPTION 'Conflicting provider evidence' USING ERRCODE='22023'; END IF;
+  RETURN old.result;
+ END IF;
+ INSERT INTO ops.admin_action(workspace_id,actor_user_id,action,target_kind,target_id,request_id,params,reason,result)
+ VALUES(p_workspace,p_actor,'model_receipt_intake','model_call',p_attempt::text,p_request,
+  jsonb_build_object('receipt_sha',sha,'provider',a.params->>'provider','completion',r,'intake',p_receipt),p_receipt->>'reason',outcome);
+ RETURN outcome;
+END $$;
+
 RESET ROLE;
 SET LOCAL ROLE view_owner;
 CREATE VIEW admin.v_model_reconciliation AS
@@ -101,7 +153,7 @@ CREATE VIEW admin.v_model_reconciliation AS
  CASE WHEN EXISTS(SELECT FROM ops.spend_entry s WHERE s.model_call_id=a.request_id AND s.kind='release') THEN 'settled'
       WHEN (a.params->>'deadline_at')::timestamptz>clock_timestamp() THEN 'pending' ELSE 'unresolved' END AS state
  FROM ops.admin_action a LEFT JOIN LATERAL
-  (SELECT params FROM ops.admin_action r WHERE r.action='model_completion_staged' AND r.target_id=a.request_id::text ORDER BY r.at DESC,r.id DESC LIMIT 1) receipt ON true
+  (SELECT params FROM ops.admin_action r WHERE r.action IN ('model_completion_staged','model_receipt_intake') AND r.target_id=a.request_id::text ORDER BY r.at DESC,r.id DESC LIMIT 1) receipt ON true
  WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true';
 
 GRANT SELECT ON admin.v_model_reconciliation TO admin_ro,admin_ops;
@@ -130,6 +182,10 @@ BEGIN
    RAISE EXCEPTION 'Conflicting decision replay' USING ERRCODE='22023'; END IF;
   RETURN old.result;
  END IF;
+ IF p_decision->>'receipt_sha' IS NOT NULL AND EXISTS(SELECT FROM ops.admin_action
+  WHERE action='model_reconciliation' AND workspace_id=p_workspace AND target_id=p_attempt::text
+   AND params->>'receipt_sha'=p_decision->>'receipt_sha') THEN
+  RAISE EXCEPTION 'Receipt already decided' USING ERRCODE='22023'; END IF;
  -- Undated pre-upgrade attempts require explicit owner maintenance; age is not proof.
  IF a.params->>'deadline_at' IS NULL OR (a.params->>'deadline_at')::timestamptz>clock_timestamp() THEN
   RAISE EXCEPTION 'Attempt may still be live' USING ERRCODE='55000'; END IF;
@@ -140,7 +196,7 @@ BEGIN
   r:=p_decision->'result';
   IF NOT ops._completion_valid(r) THEN RAISE EXCEPTION 'Invalid completion' USING ERRCODE='22023'; END IF;
   SELECT params->'completion' INTO evidence FROM ops.admin_action
-   WHERE action='model_completion_staged' AND target_id=p_attempt::text AND workspace_id=p_workspace
+   WHERE action IN ('model_completion_staged','model_receipt_intake') AND target_id=p_attempt::text AND workspace_id=p_workspace
     AND params->>'receipt_sha'=p_decision->>'receipt_sha' AND params->>'provider'=a.params->>'provider';
   IF evidence IS NULL OR evidence<>r OR (nullif(r->>'provider_request_id','') IS NULL
    AND NOT EXISTS(SELECT FROM raw.artifact WHERE sha256=r->>'response_artifact_sha')) THEN
@@ -180,9 +236,9 @@ BEGIN
 END $$;
 
 REVOKE ALL ON FUNCTION ops._completion_valid(jsonb),ops.reserve_model_call(jsonb),ops.record_model_call(uuid,jsonb),
- ops.stage_model_completion(uuid,jsonb,timestamptz),ops.reconcile_model_call(uuid,uuid,uuid,uuid,jsonb) FROM PUBLIC;
+ ops.stage_model_completion(uuid,jsonb,timestamptz),ops.intake_model_receipt(uuid,uuid,uuid,uuid,jsonb),ops.reconcile_model_call(uuid,uuid,uuid,uuid,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ops.reserve_model_call(jsonb),ops.record_model_call(uuid,jsonb),ops.stage_model_completion(uuid,jsonb,timestamptz)
  TO rail_agent_writer,acq_writer,doc_writer,review_writer,rail_eval_runner;
 GRANT USAGE ON SCHEMA ops TO admin_ops;
-GRANT EXECUTE ON FUNCTION ops.reconcile_model_call(uuid,uuid,uuid,uuid,jsonb) TO admin_ops;
+GRANT EXECUTE ON FUNCTION ops.reconcile_model_call(uuid,uuid,uuid,uuid,jsonb),ops.intake_model_receipt(uuid,uuid,uuid,uuid,jsonb) TO admin_ops;
 RESET ROLE;
