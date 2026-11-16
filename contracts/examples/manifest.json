@@ -3533,6 +3533,226 @@
         "report_version": 0,
         "layout": []
       }
+    },
+    {
+      "name": "source_window",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": {
+          "header": [
+            "geo",
+            "OBS_VALUE",
+            "OBS_FLAG"
+          ],
+          "rows": [
+            [
+              "HU",
+              "7710",
+              "p"
+            ]
+          ],
+          "focus": {
+            "r": 0,
+            "c": 1
+          },
+          "source_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "flags_legend": {
+            "p": "Provisional"
+          }
+        },
+        "unavailable": null
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_unavailable",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": null,
+        "unavailable": {
+          "code": "NOT_STORED",
+          "retryable": true
+        }
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_neither",
+      "valid": false,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": null,
+        "unavailable": null
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_both",
+      "valid": false,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": {
+          "header": [
+            "geo",
+            "OBS_VALUE",
+            "OBS_FLAG"
+          ],
+          "rows": [
+            [
+              "HU",
+              "7710",
+              "p"
+            ]
+          ],
+          "focus": {
+            "r": 0,
+            "c": 1
+          },
+          "source_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "flags_legend": {
+            "p": "Provisional"
+          }
+        },
+        "unavailable": {
+          "code": "NOT_STORED",
+          "retryable": true
+        }
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_path_forgery",
+      "valid": false,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": "/raw/source.csv"
+        },
+        "window": {
+          "header": [
+            "geo",
+            "OBS_VALUE",
+            "OBS_FLAG"
+          ],
+          "rows": [
+            [
+              "HU",
+              "7710",
+              "p"
+            ]
+          ],
+          "focus": {
+            "r": 0,
+            "c": 1
+          },
+          "source_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "flags_legend": {
+            "p": "Provisional"
+          }
+        },
+        "unavailable": null
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_bad_identity",
+      "valid": false,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "latest",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": {
+          "header": [
+            "geo",
+            "OBS_VALUE",
+            "OBS_FLAG"
+          ],
+          "rows": [
+            [
+              "HU",
+              "7710",
+              "p"
+            ]
+          ],
+          "focus": {
+            "r": 0,
+            "c": 1
+          },
+          "source_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "flags_legend": {
+            "p": "Provisional"
+          }
+        },
+        "unavailable": null
+      },
+      "schema": "schema/source-viewer.schema.json"
+    },
+    {
+      "name": "source_window_unknown_state",
+      "valid": false,
+      "instance": {
+        "schema_version": 1,
+        "target": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "evidence_id": "00000000-0000-4000-8000-000000000002",
+          "edition_id": "00000000-0000-4000-8000-000000000003",
+          "reading_id": "00000000-0000-4000-8000-000000000004",
+          "fetch_id": "00000000-0000-4000-8000-000000000005",
+          "artifact_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "window": null,
+        "unavailable": {
+          "code": "UNKNOWN",
+          "retryable": false
+        }
+      },
+      "schema": "schema/source-viewer.schema.json"
     }
   ]
 }
