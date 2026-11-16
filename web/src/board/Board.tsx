@@ -8,6 +8,7 @@ import type { RendererHost } from './types';
 
 export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost }) {
   const state = useStore(store);
+  const controlRows = rendererHost?.controls ? 2 : 0;
   const [gridRevision, setGridRevision] = useState(0);
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1280 });
   const children = state.layout.map(item => <div
@@ -26,9 +27,9 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
       dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !readOnly }}
       resizeConfig={{ enabled: !readOnly, handles: ['e', 's', 'se'] }}
       layout={state.layout.map(item => ({ i: item.item_id,
-        x: item.col, y: item.row, w: item.width, h: item.height,
+        x: item.col, y: item.row, w: item.width, h: Math.max(item.height, (state.widgets[item.item_id]?.current.layoutHints.minRows ?? 1) + controlRows),
         minW: state.widgets[item.item_id]?.current.layoutHints.minCols ?? 1,
-        minH: state.widgets[item.item_id]?.current.layoutHints.minRows ?? 1 }))}
+        minH: (state.widgets[item.item_id]?.current.layoutHints.minRows ?? 1) + controlRows }))}
       onDragStop={(layout, _old, _new, _placeholder, event) => {
         const bounds = containerRef.current?.getBoundingClientRect();
         const pointer = event as MouseEvent;

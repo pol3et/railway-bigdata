@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/source-viewer.schema.json",
+  "$defs": {
+    "SourceTarget": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "evidence_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "edition_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reading_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fetch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "artifact_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "run_id",
+        "evidence_id",
+        "edition_id",
+        "reading_id",
+        "fetch_id",
+        "artifact_sha"
+      ],
+      "additionalProperties": false
+    },
+    "SourceUnavailable": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "NOT_STORED",
+            "DRIVE_UNAVAILABLE",
+            "INTEGRITY_FAILED",
+            "ROW_ABSENT",
+            "LOCATOR_MISMATCH",
+            "FORMAT_UNSUPPORTED",
+            "DISPLAY_DENIED"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "additionalProperties": false
+    },
+    "SourceWindowResponse": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "target": {
+          "$ref": "https://railway.invalid/contracts/schema/source-viewer.schema.json#/$defs/SourceTarget"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/internal-ports.schema.json#/$defs/CellWindowResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unavailable": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/source-viewer.schema.json#/$defs/SourceUnavailable"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "target",
+        "window",
+        "unavailable"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "window": {
+              "not": {
+                "type": "null"
+              }
+            },
+            "unavailable": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "window": {
+              "type": "null"
+            },
+            "unavailable": {
+              "not": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$ref": "https://railway.invalid/contracts/schema/source-viewer.schema.json#/$defs/SourceWindowResponse",
+  "title": "SourceWindowResponse"
+}

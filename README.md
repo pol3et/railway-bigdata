@@ -49,13 +49,17 @@ real model call”. It is not live model qualification.
 
 For a live profile, explicitly select `RAIL_MODEL_PROFILE=hosted` or `course`.
 Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
-`RAIL_COURSE_ENV_FILE`), `RAIL_MODEL_RATE_CARD`, and all three budget variables:
+`RAIL_COURSE_ENV_FILE`) and all three budget variables:
 `RAIL_MODEL_BUDGET_SCOPE`, `RAIL_MODEL_SCOPE_CAP_MICRO_USD`, and
 `RAIL_MODEL_RUN_CAP_MICRO_USD`. Startup preserves these caps. Hosted defaults are
 `gpt-6-luna` with low reasoning effort. The course file must supply its endpoint,
-model, key and configured input bound. After owner setup, selecting a profile with its matching rate card and running
-startup qualifies it inside the API container. Automatic rate-card routing for a
-one-variable switch remains a design decision.
+model, key and configured input bound. Public `config/models/rates.json` routes
+the selected profile to its reviewed rate card; hosted uses the existing Luna card.
+The course entry refuses with `RATE_BASIS_NOT_CONFIGURED` (“course rate basis not
+configured”) until the lead supplies a reviewed basis. Zero rates require an explicit
+no-charge basis. Once configured, change only `RAIL_MODEL_PROFILE` and run startup
+for qualification. `RAIL_MODEL_RATE_CARD` is an optional explicit override and must
+match the selected profile and model. Startup qualifies inside the API container.
 There is no automatic fallback or retry after an unresolved provider attempt.
 
 The launcher never reads model key files. Only the selected consuming process

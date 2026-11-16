@@ -156,14 +156,19 @@ def load(db, context, handle):
     except InsufficientPrivilege:
         raise CalculationError("SCOPE_MISMATCH", "Task manifest scope refused.") from None
     manifest = result["render_tables"].get("manifest")
+    same_run=result.get("agent_run_id")==context.get("agent_run_id")
+    if not same_run:
+        same_run=db.execute("SELECT conv.edit_manifest_allowed(%s,%s)",(Jsonb(context),handle)).fetchone()[0]
     if (not manifest or manifest["version"] != 2
             or any(result.get(k) != context.get(k) for k in
-                   ("workspace_id", "conversation_id", "agent_run_id"))
+                   ("workspace_id", "conversation_id")) or not same_run
             or result["render_tables"].get("task_id") != context.get("task_id")
             or not result.get("evidence_manifest_sha")
             or result["render_tables"].get("evidence_manifest_sha") != result["evidence_manifest_sha"]):
         raise CalculationError("INVALID_ARGUMENT", "This handle is not the current task manifest.")
-    return manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
+    widgets=[item["widget_ref"] for item in manifest["selected_results"] if item.get("widget_ref")]
+    widget_projection={"widget_ref":widgets[0]} if len(widgets)==1 else {}
+    return manifest | widget_projection | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
         "identity_manifest": manifest, "manifest_handle": handle,
         "catalogue": result["render_tables"]["catalogue_snapshot"], "captures": result["render_tables"]["capture_details"]}
 

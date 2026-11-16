@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "hosted": {
+      "rate_card": "gpt-6-luna.rate.json"
+    },
+    "course": {
+      "rate_card": null,
+      "reason": "rate basis not configured"
+    }
+  }
+}
