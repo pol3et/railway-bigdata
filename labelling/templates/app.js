@@ -374,12 +374,7 @@
       persist(); render();
     } catch (cause) { error(cause.message); }
   }
-  function download(content, type, filename) {
-    const url = URL.createObjectURL(new Blob([content], {type}));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = filename;
-    document.body.append(anchor); anchor.click(); anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  const download = downloadPortable;
   function returnEnvelope() {
     return {schema_version: "railway-label-return-v1", bundle_sha256: issuedHash, labeller: bundle.assignee, exported_utc: new Date().toISOString(), sessions: [{kind: mode, input_sha256: issuedHash, labels: items.filter(item => state.labels[item.item_id]).map(item => {
       const row = clone(state.labels[item.item_id]); delete row.annotation; return row;

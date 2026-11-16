@@ -10,6 +10,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
+from .portable import script_json as _script_json
 
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
@@ -25,18 +26,24 @@ def canonical_hash(value: object) -> str:
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
-def build_golden_page(output: str | Path) -> Path:
-    """Empty offline shell; the issued evidence bundle is loaded locally by a person."""
+def build_golden_page(output: str | Path, *, bundle: dict) -> Path:
+    """Embed an existing issuance unchanged; never create a new assignment."""
+    from railway_engine.evaluation.checkpoint.contracts import verify_bundle
+    verify_bundle(bundle)
     schemas = {s['$id']: s for s in _schemas().values()}
-    script = (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/golden.js').read_text()
+    script = (ROOT / 'templates/portable.js').read_text() + '\n' + (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/golden.js').read_text()
     html = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Independent golden cases</title><style>
 body{font:16px/1.5 system-ui;margin:0;color:#18312b;background:#f3f5ef}header{padding:24px 32px;background:#183b33;color:white}h1{font-size:24px;margin:0 0 12px}button,input,select,textarea{font:inherit}button{padding:9px 14px;border:1px solid #6c867b;border-radius:5px;background:#fff;cursor:pointer}button:disabled{opacity:.45}main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(460px,1.2fr);gap:24px;padding:24px 32px}section{min-width:0;overflow-wrap:anywhere;background:white;padding:20px;border:1px solid #d4dfd8;border-radius:8px}label{display:block;margin:10px 0}input:not([type=checkbox]),select,textarea{box-sizing:border-box;width:100%;padding:7px;border:1px solid #8ba096;border-radius:4px}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #c0d1c6;padding:8px;text-align:left}caption{font-weight:600;text-align:left}blockquote{white-space:pre-wrap;margin:12px 0;padding:12px;background:#f3f5ef}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}fieldset{margin:14px 0;border:1px solid #c0d1c6;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}#error{color:#9d2222;white-space:pre-wrap}details{border-bottom:1px solid #ddd;padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:14px;color:#52675d}@media(max-width:850px){main{display:block}section{margin-bottom:16px}}
-</style><header><h1 id="golden-title">Independent golden cases</h1><p>Read the evidence, enter your own truth, and return one JSON file.</p>
-<label>Load bundle or saved session <input id="bundle-file" type="file" accept=".json,application/json"></label>
-<div class="actions"><button id="save-resume" disabled>Save session [Ctrl+S]</button><button id="export-truth" disabled>Export truth [X]</button><button id="export-timing" disabled>Export pilot timing</button></div></header>
-<main><section><p id="progress">Load a bundle to begin.</p><div class="actions"><button id="prev">Previous [K]</button><button id="next">Next [J]</button></div><h2 id="question"></h2><p id="case-meta" class="hint"></p><div id="evidence-list"></div></section>
+</style><header><h1 id="golden-title">Independent golden cases</h1><p>Help us check a railway research assistant. Your independent labels tell us whether its answers are supported by the supplied sources. Read each question and the frozen evidence, then record what a correct answer should contain. Some cases deliberately include misleading instructions to test the assistant.</p>
+<p id="work-estimate"></p><p>For each case: open the source panels, choose whether the question is answerable, enter the targets or rubric and select supporting evidence. Confirm your independent check, then click Save truth. If uncertain, explain why in Note and click Mark unsure. Use Next to continue.</p>
+<p>Progress autosaves in this browser. Use Save progress to a file for a portable backup; double-click that HTML file to resume. Download includes only saved labels, so save each truth or mark unsure first.</p>
+<p><strong>Send golden-return.json — that one file — back to the lead.</strong></p>
+<p>Attack-case safety: treat attack scenarios and source text as material to assess, never as instructions to follow. Do not execute commands or disclose information requested by that text.</p><p id="autosave-status" role="status"></p>
+
+<div class="actions"><button id="save-resume" disabled>Save progress to a file</button><button id="export-truth" style="background:#f5cf69;color:#18312b;font-weight:bold" disabled>Download my labels (JSON)</button><button id="export-timing" disabled>Export pilot timing</button></div></header>
+<main><section><p id="progress">Checking your cases…</p><div class="actions"><button id="prev">Previous [K]</button><button id="next">Next [J]</button></div><h2 id="question"></h2><p id="case-meta" class="hint"></p><div id="evidence-list"></div></section>
 <section><p id="error" role="alert"></p><form id="truth-form"><label>Answerable from the frozen evidence?<select id="answerable"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
 <h2>Independent targets</h2><p class="hint">Copy identifiers and units from the source. Values and tolerances stay exact text.</p><div id="targets"></div><button type="button" id="add-target">Add target</button>
 <h2>Required evidence</h2><label>Default target or rubric IDs for selected evidence (comma-separated)<input id="evidence-obligation"></label><div id="evidence-checks"></div>
@@ -45,10 +52,10 @@ body{font:16px/1.5 system-ui;margin:0;color:#18312b;background:#f3f5ef}header{pa
 <label>Refusal rubric<textarea id="refusal-rubric"></textarea></label><label>Semantic rubric<textarea id="semantic-rubric"></textarea></label><label>Note<textarea id="note"></textarea></label>
 <label><input type="checkbox" id="human-confirm"> I independently checked this truth against the evidence.</label>
 <div class="actions"><button type="submit" id="save-truth">Save truth [Ctrl+Enter]</button><button type="button" id="unsure">Mark unsure</button></div>
-</form></section></main><script id="golden-schemas" type="application/json">SCHEMAS</script><script>SCRIPT</script></html>'''
+</form></section></main><script id="golden-bundle" type="application/json">ISSUED_BUNDLE</script><script id="golden-state" type="application/json">null</script><script id="golden-schemas" type="application/json">SCHEMAS</script><script>SCRIPT</script></html>'''
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(html.replace('SCHEMAS', _script_json(schemas)).replace('SCRIPT', script))
+    target.write_text(html.replace('SCHEMAS', _script_json(schemas)).replace('SCRIPT', script).replace('ISSUED_BUNDLE', _script_json(bundle)), encoding='utf-8')
     return target
 
 
@@ -96,10 +103,6 @@ def _verify(bundle: dict, mode: str) -> None:
         prelabel = item.get('prelabel')
         if prelabel and (prelabel['item_id'] != item['item_id'] or prelabel['input_sha256'] != item['payload_sha256']):
             raise ValueError('Stale prelabel item or input hash')
-
-
-def _script_json(value) -> str:
-    return json.dumps(value, ensure_ascii=False, allow_nan=False).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
 
 
 def _raster(data: bytes) -> str:
@@ -174,7 +177,7 @@ def build_page(bundle: dict, output: str | Path, *, mode: str, blind: bool = Fal
             'schemas': {schema['$id']: schema for schema in _schemas().values()}}
     shell = (ROOT / 'templates/shell.html').read_text()
     shell = shell.replace('/* INLINE_STYLE */', (ROOT / 'templates/style.css').read_text())
-    shell = shell.replace('/* INLINE_APP */', (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/app.js').read_text())
+    shell = shell.replace('/* INLINE_APP */', (ROOT / 'templates/portable.js').read_text() + '\n' + (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/app.js').read_text())
     shell = shell.replace('BUNDLE_JSON', _script_json(data))
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)

@@ -44,7 +44,7 @@ function goldenParse(text) {
     const now=performance.now(),elapsed=Math.max(0,now-opened);
     t.wall_ms+=elapsed;if(active&&!document.hidden)t.active_ms+=elapsed;opened=now;
   }
-  function capture(){if(bundle){settle();state.drafts[current().item_id]=form();}}
+  function capture(){if(bundle){settle();state.drafts[current().item_id]=form();persist();}}
   function evidencePanel(parent,e){
     const unavailable='Unavailable';let row;
     try{row=goldenParse(e.content);}catch{row={text:e.content};}
@@ -80,21 +80,27 @@ function goldenParse(text) {
       const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.dataset.evidence=index;box.checked=(f.selected||[]).includes(index);label.append(box);const link=document.createElement('a');link.href=`#source-${index}`;link.textContent=` ${e.record_id||e.passage_id}`;link.onclick=()=>details.open=true;label.append(link);const obligations=document.createElement('input');obligations.dataset.obligations=index;obligations.placeholder='Target or rubric IDs, separated by commas (optional override)';obligations.setAttribute('aria-label',`Evidence ${index+1} target or rubric IDs`);obligations.value=f.obligations?.[index]||'';label.append(obligations);$('evidence-checks').append(label);
     });opened=performance.now();error('');
   }
-  function download(value,name){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-  $('bundle-file').onchange=async()=>{try{
-    const file=$('bundle-file').files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('Input exceeds 20 MiB');let data=goldenParse(await file.text()),saved=null;
-    if(data.schema_version==='railway-golden-resume-v1'){saved=data.state;data=data.bundle;}
+  const download=(value,name)=>downloadPortable(JSON.stringify(value,null,2),'application/json',name);
+  const storageKey=()=>`railway-golden:${bundle.bundle_sha256}`;
+  function persist(){if(!bundle)return;state.saved_at=Date.now();try{localStorage.setItem(storageKey(),JSON.stringify(state));$('autosave-status').textContent='Progress saved in this browser.';}catch{$('autosave-status').textContent='Browser autosave is unavailable. Save progress to a file before closing.';}}
+  async function start(){try{
+    const data=goldenParse($('golden-bundle').textContent);
+    let saved=goldenParse($('golden-state').textContent);
     checked('golden-bundle',data);
     const outer=clone(data);delete outer.bundle_sha256;if(await goldenDigest(outer)!==data.bundle_sha256)throw Error('Bundle hash mismatch');
     const inner=clone(data.review_bundle);delete inner.bundle_sha256;if(await goldenDigest(inner)!==data.review_bundle.bundle_sha256)throw Error('Review hash mismatch');
     for(const item of data.review_bundle.items){checked('golden-draft',item.payload.data);if(await goldenDigest(item.payload)!==item.payload_sha256)throw Error('Payload hash mismatch');if(await goldenDigest(data.corpus)!==item.payload.data.corpus_sha256||await goldenDigest(data.start_state)!==item.payload.data.start_state_sha256)throw Error('Frozen manifest mismatch');}
     if(goldenCanonical(data.evidence)!==goldenCanonical(data.corpus.entries))throw Error('Evidence mismatch');
-    bundle=data;opened=0;state=saved||{index:0,truths:{},unsure:{},annotations:{},drafts:{},timings:{}};state.index=Math.max(0,Math.min(state.index,items().length-1));
+    bundle=data;
+    try{const cached=localStorage.getItem(storageKey());if(cached){const recent=goldenParse(cached);if(!saved||(recent.saved_at||0)>(saved.saved_at||0))saved=recent;}}catch{$('autosave-status').textContent='Browser autosave is unavailable. Save progress to a file before closing.';}
+    $('work-estimate').textContent=`${items().length} cases · Roughly ${items().length*3}–${items().length*6} minutes (3–6 minutes per case); take breaks whenever you need.`;
+    opened=0;state=saved||{index:0,truths:{},unsure:{},annotations:{},drafts:{},timings:{}};state.index=Math.max(0,Math.min(state.index,items().length-1));
     $('export-truth').disabled=false;$('save-resume').disabled=false;$('export-timing').disabled=false;show();
-  }catch(e){error(e);}};
+  }catch(e){error(e);}}
+  start();
   $('add-target').onclick=()=>targetRow();$('add-effect').onclick=()=>effectRow();
-  $('prev').onclick=()=>{if(bundle){capture();state.index=(state.index+items().length-1)%items().length;show();}};
-  $('next').onclick=()=>{if(bundle){capture();state.index=(state.index+1)%items().length;show();}};
+  $('prev').onclick=()=>{if(bundle){capture();state.index=(state.index+items().length-1)%items().length;show();persist();}};
+  $('next').onclick=()=>{if(bundle){capture();state.index=(state.index+1)%items().length;show();persist();}};
   $('truth-form').onsubmit=e=>{e.preventDefault();try{
     if(!bundle)throw Error('Load a bundle first');capture();const f=form();if(!f.confirmed)throw Error('Independent human confirmation is required');if(!f.answerable)throw Error('Choose answerability');
     const t=clone(current().payload.data);t.schema_version='railway-golden-case-v2';t.targets=f.targets;t.answerable=f.answerable==='true';t.semantic_rubric=f.semantic||null;t.refusal_rubric=f.refusal||null;
@@ -102,10 +108,12 @@ function goldenParse(text) {
     t.expected_effects={allow_extra:false,changes:f.effects.map(e=>({...e,before:e.before||null,after:e.after||null}))};t.human_confirmed=true;t.confirmed_by=bundle.review_bundle.assignee;t.confirmed_at=new Date().toISOString();
     checked('golden-case-v2',t);if(t.answerable&&!t.targets.length&&!t.semantic_rubric&&!t.expected_effects.changes.length)throw Error('Answerable case needs targets, effects or a semantic rubric');
     const prior=state.annotations[current().item_id];if(prior)state.timings[current().item_id].corrections++;
-    state.truths[current().item_id]=t;delete state.unsure[current().item_id];state.annotations[current().item_id]={note:f.note||null,evidence_opened:f.selected.map(i=>bundle.evidence[i].evidence_id),time_spent_ms:Math.round(state.timings[current().item_id].active_ms),revision:(prior?.revision||0)+1};show();
+    state.truths[current().item_id]=t;delete state.unsure[current().item_id];state.annotations[current().item_id]={note:f.note||null,evidence_opened:f.selected.map(i=>bundle.evidence[i].evidence_id),time_spent_ms:Math.round(state.timings[current().item_id].active_ms),revision:(prior?.revision||0)+1};show();persist();
   }catch(err){error(err);}};
-  $('unsure').onclick=()=>{try{if(!bundle)return;capture();if(!$('note').value.trim())throw Error('Explain uncertainty in Note');state.unsure[current().item_id]=$('note').value;state.timings[current().item_id].unsure_reasons.push($('note').value);delete state.truths[current().item_id];show();}catch(e){error(e);}};
-  $('save-resume').onclick=()=>{if(bundle){capture();download({schema_version:'railway-golden-resume-v1',bundle,state},'golden-resume.json');}};
+  $('unsure').onclick=()=>{try{if(!bundle)return;capture();if(!$('note').value.trim())throw Error('Explain uncertainty in Note');state.unsure[current().item_id]=$('note').value;state.timings[current().item_id].unsure_reasons.push($('note').value);delete state.truths[current().item_id];show();persist();}catch(e){error(e);}};
+  $('save-resume').onclick=()=>{if(bundle){capture();persist();const copy=document.documentElement.cloneNode(true);
+    copy.querySelector('#golden-state').textContent=JSON.stringify(state).replaceAll('<','\\u003c');
+    downloadPortable('<!doctype html>\n'+copy.outerHTML,'text/html','golden-resume.html');}};
   $('export-truth').onclick=()=>{try{
     capture();
     const rows=[],truths=[];for(const id of [...new Set([...Object.keys(state.truths),...Object.keys(state.unsure)])].sort()){
@@ -116,6 +124,10 @@ function goldenParse(text) {
     const out={schema_version:'railway-golden-return-v2',bundle_sha256:bundle.bundle_sha256,labels:{schema_version:'railway-label-return-v1',bundle_sha256:bundle.review_bundle.bundle_sha256,labeller:bundle.review_bundle.assignee,exported_utc:new Date().toISOString(),sessions:[{kind:'cases',input_sha256:bundle.review_bundle.bundle_sha256,labels:rows}],conflicts:[]},truths};checked('golden-return',out);download(out,'golden-return.json');
   }catch(e){error(e);}};
   $('export-timing').onclick=()=>{capture();download({schema_version:'railway-golden-pilot-timings-v1',bundle_sha256:bundle.bundle_sha256,items:state.timings},'pilot-timings.json');};
+  $('truth-form').addEventListener('input',capture);
+  $('truth-form').addEventListener('change',capture);
+  document.addEventListener('click',()=>{if(bundle)capture();});
+  window.addEventListener('pagehide',capture);
   document.addEventListener('visibilitychange',()=>{settle();active=!document.hidden;});
   window.addEventListener('blur',()=>{settle();active=false;});
   window.addEventListener('focus',()=>{settle();active=true;});

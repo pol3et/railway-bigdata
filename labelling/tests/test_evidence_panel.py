@@ -15,8 +15,7 @@ def load(page,tmp_path,content):
     item['payload_sha256']=digest(item['payload'])
     bundle['review_bundle']['bundle_sha256']=digest({k:v for k,v in bundle['review_bundle'].items() if k!='bundle_sha256'})
     bundle['bundle_sha256']=digest({k:v for k,v in bundle.items() if k!='bundle_sha256'})
-    path=tmp_path/'bundle.json';path.write_text(json.dumps(bundle))
-    page.goto(build_golden_page(tmp_path/'golden.html').as_uri());page.locator('#bundle-file').set_input_files(path)
+    page.goto(build_golden_page(tmp_path/'golden.html', bundle=bundle).as_uri())
     expect(page.locator('#progress')).to_contain_text('case 1')
     return bundle
 
@@ -55,11 +54,12 @@ def test_timing_accumulates_across_navigation_and_resume(page,tmp_path):
     page.wait_for_timeout(80);page.locator('#next').click();page.wait_for_timeout(80)
     page.locator('#note').fill('Needs independent review');page.locator('#unsure').click()
     with page.expect_download() as d:page.locator('#save-resume').click()
-    first=tmp_path/'resume.json';d.value.save_as(first)
-    state=json.loads(first.read_text())['state'];item=next(iter(state['timings']))
+    first=tmp_path/'resume.html';d.value.save_as(first)
+    page.goto(first.as_uri())
+    page.locator('#export-truth:not([disabled])').wait_for()
+    state=json.loads(page.locator('#golden-state').text_content());item=next(iter(state['timings']))
     assert state['timings'][item]['active_ms']>=100
     assert state['timings'][item]['wall_ms']>=state['timings'][item]['active_ms']
-    page.reload();page.locator('#bundle-file').set_input_files(first)
     page.wait_for_timeout(80)
     with page.expect_download() as d:page.locator('#export-truth').click()
     returned=tmp_path/'returned.json';d.value.save_as(returned)
