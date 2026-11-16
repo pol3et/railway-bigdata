@@ -560,7 +560,8 @@ def test_u24_audited_flow_retry_resumes_original_receipt(chain, db):
     assert chain.group()["sealed_at"]
 
 
-def test_u24_unrelated_root_cannot_adopt_group(chain, db):
+@pytest.mark.parametrize("other_workspace", [False, True])
+def test_u09_u24_unrelated_scope_cannot_adopt_group(chain, db, other_workspace):
     from railway_engine.jobs import JobContext
     from uuid import uuid4
     from psycopg.types.json import Jsonb
@@ -570,11 +571,16 @@ def test_u24_unrelated_root_cannot_adopt_group(chain, db):
     old = chain.claim("rail_pa_total:data")
     chain.jobs.fail(old, "GROUP_INPUT_MISSING")
     payload = old.run["payload"]
+    workspace = (
+        db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()["id"]
+        if other_workspace
+        else chain.context.workspace_id
+    )
     chain.jobs.submit(
         "acq.fetch@1",
         payload,
         "scheduled",
-        context=JobContext(chain.context.workspace_id, uuid4()),
+        context=JobContext(workspace, uuid4()),
     )
     db.execute(
         "UPDATE ops.run SET run_after=clock_timestamp()+interval '1 day' WHERE root_run_id=%s AND status='queued'",
