@@ -12,12 +12,15 @@ from .test_manifests import body, context, register, rows, document
 
 def test_json_publisher_uses_source_before_dataset_lock(committed_database):
     with psycopg.connect(**committed_database) as setup:
-        f=Factory(setup); e,ev,_=f.edition(); rd=f.reading(e)
+        f=Factory(setup); e,ev,data_sha=f.edition()
+        from railway_engine.documents.publication.lineage import register_capture_inputs
+        pin=register_capture_inputs(setup,f.input_store,source_id=f.source,sha=data_sha,processor_key=f.processor,processor_version='1',settings={'fixture':'TC-lock'},code_path=__file__)
+        rd=f.reading(e)
     ready,finished=Event(),Event()
     def publisher():
         with psycopg.connect(**committed_database) as conn:
             ready.set()
-            conn.execute('SELECT core.publish_reading_json(%s,%s::json)', (rd,Jsonb({'observations':[f.obs(ev)]})))
+            conn.execute('SELECT core.publish_reading_json(%s,%s::json)', (rd,Jsonb({'input_manifest_sha':pin,'observations':[f.obs(ev)]})))
             finished.set()
     with psycopg.connect(**dict(committed_database,autocommit=False)) as lock:
         lock.execute("SELECT pg_advisory_xact_lock(hashtextextended('capture:'||%s::text,0))", (f.source,))

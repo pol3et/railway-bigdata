@@ -37,6 +37,7 @@ def publish_html(harness, html=None):
         }
         from contextlib import redirect_stdout
         from io import StringIO
+
         with redirect_stdout(StringIO()):
             migrate(ROOT, harness["db"].info.dsn, owners=owners)
     data = warc_bytes() if html is None else warc_bytes(html)
@@ -360,7 +361,9 @@ def test_missing_original_stops_claims_before_model(harness):
     assert harness["calls"] == []
 
 
-def test_late_result_failure_rolls_back_claims_and_keeps_paid_response(harness):
+def test_late_result_failure_rolls_back_claims_and_keeps_paid_response(
+    harness, monkeypatch
+):
     from jsonschema import ValidationError
 
     from railway_engine.documents.news.extractor import ClaimExtractor
@@ -369,6 +372,11 @@ def test_late_result_failure_rolls_back_claims_and_keeps_paid_response(harness):
     from railway_engine.jobs.worker import HandlerContext
     from railway_engine.storage import Storage
 
+    from functools import partial
+
+    monkeypatch.setattr(
+        harness["gateway"], "complete", partial(harness["gateway"].complete, reuse=True)
+    )
     published, _, _ = publish_html(harness)
     payload = request(harness, published)
     harness["replies"].append(
