@@ -182,6 +182,24 @@ def probe_extensions(url):
     return result
 
 
+def check_scopes(root):
+    """Discover runnable scopes from both test trees, including the U frontend."""
+    root = Path(root)
+    candidates = {path.name for tree in ("tests/engine", "db/tests")
+                  for path in (root / tree).glob("*")
+                  if path.is_dir() and re.fullmatch(r"[A-Z]{1,2}", path.name)}
+    if (root / "web/package.json").is_file():
+        candidates.add("U")
+    result = []
+    for lane in sorted(candidates):
+        try:
+            check_commands(lane, root)
+        except ValueError:
+            continue
+        result.append(lane)
+    return result
+
+
 def check_commands(lane, root):
     if not re.fullmatch(r"[A-Z]{1,2}", lane):
         raise ValueError("lane must be its uppercase identifier")
@@ -286,7 +304,8 @@ def main(argv=None):
     startup.add_argument("--lane")
     startup.add_argument("--full", action="store_true", help="start all workers and offline document services")
     checks = sub.add_parser("check", help="run only the named lane's tests")
-    checks.add_argument("lane")
+    checks.add_argument("lane", nargs="?")
+    checks.add_argument("--list", action="store_true", help="list all runnable test scopes")
     checks.add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("migrate")
     sub.add_parser("probe")
@@ -301,6 +320,13 @@ def main(argv=None):
         elif args.action == "assets":
             print("offline assets verified: " + ", ".join(verify_assets(args.root)))
         elif args.action == "check":
+            if args.list:
+                if args.lane:
+                    raise ValueError("--list does not accept a lane")
+                print("\n".join(check_scopes(ROOT)))
+                return 0
+            if not args.lane:
+                raise ValueError("supply a lane or --list")
             for command in check_commands(args.lane, ROOT):
                 subprocess.run(command + (args.args if "pytest" in command else []), cwd=ROOT, check=True)
         elif args.action in ("migrate", "probe"):

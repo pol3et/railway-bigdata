@@ -44,16 +44,16 @@ def test_link_status_controls_number_eligibility(db):
     money=f.record('money_flow',dict(context_id=grant['id'],kind='commitment',amount='100.01',amount_raw='100.01',currency='EUR',currency_source='publisher',price_basis='current',vat_basis='unknown',determination='reported',balance_role='total'))
     link=f.record('assertion',dict(subject_id=grant['id'],predicate='funds',object_id=project['id'],basis='inferred',method='synthetic'))
     before=f.publish([project,grant,money,link])
-    db.execute("INSERT INTO review.item_kind(key,label_space,payload_schema,apply_action) VALUES ('match.funding_funds_project',ARRAY['accept','reject'],'{}','link')")
+    # Use the manifest-seeded item kind and its yes/no label space.
     item=insert(db,'review.item',kind='match.funding_funds_project',subject_record_id=link['id'],payload=Jsonb({}),payload_sha256='a'*64,origin='owner')
     user=insert(db,'app.user_account',display_name='Synthetic reviewer',platform_role='editor')
     def amounts(at):
         with role(db,'rail_record_reader'):
             return db.execute("SELECT amount FROM agent_v.project_money_at(%s,'infinity',%s)",(project['id'],at)).fetchall()
     assert amounts(before)==[]
-    accepted,accepted_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,decided_at) VALUES (%s,'human','accept',%s,clock_timestamp()) RETURNING id,decided_at",(item,user)).fetchone()
+    accepted,accepted_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,decided_at) VALUES (%s,'human','yes',%s,clock_timestamp()) RETURNING id,decided_at",(item,user)).fetchone()
     assert [str(x[0]) for x in amounts(accepted_at)]==['100.01']
-    rejected_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,reverses_decision_id,decided_at) VALUES (%s,'reversal','reject',%s,%s,clock_timestamp()) RETURNING decided_at",(item,user,accepted)).fetchone()[0]
+    rejected_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,reverses_decision_id,decided_at) VALUES (%s,'reversal','no',%s,%s,clock_timestamp()) RETURNING decided_at",(item,user,accepted)).fetchone()[0]
     assert amounts(rejected_at)==[]
     assert [str(x[0]) for x in amounts(accepted_at)]==['100.01']
 

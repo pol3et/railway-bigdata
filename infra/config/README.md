@@ -198,6 +198,7 @@ The orchestrator starts the shared server once:
 ./scripts/shared status
 export RAIL_TEST_POSTGRES_PORT=55430
 export RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres
+./scripts/check --list  # All runnable scopes, including database and frontend checks.
 ./scripts/check P
 ```
 
