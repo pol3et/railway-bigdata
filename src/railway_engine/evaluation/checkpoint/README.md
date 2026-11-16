@@ -274,12 +274,31 @@ is a rough 3–6 minutes per case, not an observed timing result.
 
 ## Reopening pending golden labels
 
+For the title-based project correction, use
+`redo-projects --bundle ORIGINAL.json --previous-bundle A1_REPLACEMENT.json --context SOURCE_CONTEXT.json --completed IMPORTED_RETURN.json --raw-root CAPTURES --out DIRECTORY`.
+This issues only the six v3 project cases. The page retains the seven pending
+original items and the six a1 v2 attack items with their original IDs/hashes.
+The a1 issuance remains intact in history; it was issued but never distributed.
+Apply `0045a_eval_superseded.sql` before issuance. Intake rejects an entire
+return batch containing a superseded item, even before any newer truth exists;
+unsure labels are also rejected. It never promotes a v2 label into v3 truth.
+The guard and registration share the same transaction advisory lock.
+
+`project_names.py` documents the exact-title aliases. Full captured CSV bytes
+must pass their SHA-256 check; each displayed name must resolve to one row in
+that complete capture. Ambiguous titles require a reviewed disambiguation,
+rather than an automatic match. None of these six titles needs country/year
+disambiguation. `project-resolutions.json` records the capture hash, exact title,
+alias and unique match; `supersession.json` maps each old item to its replacement.
+The source card retains the publisher's full title and identifiers for checking.
+
+The earlier a1 repair command is retained for historical tooling:
 `redo --bundle ORIGINAL.json --context SOURCE_CONTEXT.json --completed IMPORTED_RETURN.json --out DIRECTORY`
 uses `RAIL_DATABASE_URL` (review_writer), `RAIL_USER_ID` (issuing editor/admin)
 and `RAIL_WORKSPACE_ID`. Use the actual successfully imported subset as
 `--completed`, not the full unreviewed teammate return. It issues only versioned
 project/attack repairs and leaves the original issuance and completed truths
-intact. Project identities come from capture-bound PROJECT_ACRONYM or
+intact. Its historical project identities come from capture-bound PROJECT_ACRONYM or
 PROJECT_TITLE fields. The generator refuses ambiguous identities or attack
 source placement. It increments case_version and preserves set/group/twin pins.
 
@@ -298,3 +317,5 @@ the full reference page as a redo task. Seven unchanged items in a mixed redo
 continue to return against their old bundle; changed items return against the
 new bundle. A single downloaded JSON array is accepted by the existing `import
 --return FILE` command atomically; retries of identical returns are no-ops.
+The project v3 redo combines three envelopes (7 original, 6 a1 attacks, 6 v3
+projects); old project items are not selected for display or export.

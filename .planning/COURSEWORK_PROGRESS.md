@@ -2034,3 +2034,14 @@ Evidence:
 Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
+
+## 2026-11-17 - Golden project naming correction
+
+Status: done locally; orchestrator issuance pending.
+
+- Six v3 project questions now use capture-verified titles or documented aliases, each unique among 8,082 rows. Seven original items and six v2 attacks keep their issued payloads and identities.
+- The SQL guard rejects superseded project returns atomically. The original and a1 issuances remain unchanged; all 25 existing truths stayed byte-identical.
+- Disposable-copy proof: 19 automated browser labels imported, replay zero, stale v2 rejected. Twelve desktop/phone screenshots inspected. Copy databases dropped; retained review DB unchanged; no demo or hosted calls.
+- Checks: EH 199 passed/2 opt-in skips; LA 50; labelling 80; contracts 62. Required shared test URL used.
+- Evidence and operator handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Historical review migration ledger needs the narrow, copy-tested guard installer documented there.
+- Next: orchestrator issues the page on the retained review DB and later imports only Andrey's human return.
