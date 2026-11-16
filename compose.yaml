@@ -43,6 +43,8 @@ x-runtime: &runtime
     RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
     RAIL_OUTPUT_ROOT: /rail/output
     RAIL_KEYWORD_ENGINE: builtin
+    RAIL_PARSE_CONFIG: /app/config/jobs/parse.json
+    RAIL_TABLES_CONFIG: /app/config/jobs/tables.json
   volumes: &runtime-volumes
     - type: bind
       source: ./src
@@ -87,6 +89,7 @@ x-worker: &worker
     RAIL_JOB_DATABASE_URL: ${RAIL_JOB_DATABASE_URL:-}
     RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-}
     RAIL_WORKER_CONCURRENCY: "1"
+    RAIL_ADMIN_RO_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:-}
 
 services:
   database:
@@ -133,6 +136,14 @@ services:
         bind: {create_host_path: false}
     depends_on:
       extension-probe: {condition: service_completed_successfully}
+    healthcheck: {disable: true}
+  jobs-setup:
+    <<: *runtime
+    command: ["python", "-m", "railway_engine", "component", "jobs", "setup"]
+    environment:
+      <<: *runtime-env
+      RAIL_MIGRATOR_DATABASE_URL: ${RAIL_MIGRATOR_DATABASE_URL:-}
+      RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-thin-ledger}
     healthcheck: {disable: true}
   api:
     <<: *runtime
@@ -227,12 +238,24 @@ services:
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.workspace", "health"]
-  worker-net:
+  worker-net: &acq-worker
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "net", "--queue", "acquisition"]
+    environment: &acq-env
+      <<: *worker-env
+      RAIL_ACQ_WORKER_DATABASE_URL: ${RAIL_ACQ_WORKER_DATABASE_URL:-}
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "net", "--queues", "net", "acq.feed_poll"]
+  worker-net-express:
+    <<: *acq-worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "net", "--queues", "net", "--min-priority", "100"]
   worker-cpu:
+    <<: *acq-worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "cpu", "--queues", "cpu", "acq.projects_parse", "acq.notice_parse"]
+  worker-review:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "cpu", "--queue", "cpu"]
+    environment:
+      <<: *worker-env
+      RAIL_REVIEW_WORKER_DATABASE_URL: ${RAIL_REVIEW_WORKER_DATABASE_URL:-}
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "cpu", "--queues", "review.admin"]
   worker-doc: &document-worker
     <<: *worker
     image: ${RAIL_DOCUMENT_IMAGE:-railway-engine-document:local}
@@ -241,10 +264,10 @@ services:
       dockerfile: infra/containers/document.Dockerfile
       additional_contexts:
         model_assets: ${RAIL_MODEL_CACHE_ROOT:-/nonexistent/railway-models}
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "doc", "--queue", "documents"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents"]
     environment: &document-env
       <<: *worker-env
-      RAIL_DATABASE_URL: ${RAIL_DATABASE_URL:-}
+      RAIL_DOC_WORKER_DATABASE_URL: ${RAIL_DOC_WORKER_DATABASE_URL:-}
       RAIL_MODEL_CACHE_ROOT: /opt/rail-models
       DOCLING_ARTIFACTS_PATH: /opt/rail-models/docling
       HF_HUB_OFFLINE: "1"
@@ -255,30 +278,39 @@ services:
     mem_limit: 6g # unmeasured starting estimate, one document at a time
     cpus: 2
     tmpfs: ["/tmp:size=512m"]
+  worker-doc-express:
+    <<: *document-worker
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents-express", "--min-priority", "100"]
   worker-embed:
     <<: *document-worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "embed", "--queue", "embeddings"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "embed", "--queues", "embeddings"]
     mem_limit: 4g # unmeasured starting estimate
+  worker-claims:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      RAIL_DOC_WORKER_DATABASE_URL: ${RAIL_DOC_WORKER_DATABASE_URL:-}
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "batch.doc.claim_extract"]
   worker-model:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "interactive"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "interactive"]
     environment: &model-env
       <<: [*worker-env, *provider-env]
   worker-matcher:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-matcher"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "batch.match.propose"]
     environment: *model-env
   worker-judge:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-judge"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "batch.judge"]
     environment: *model-env
   worker-triage:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-triage"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "batch.triage"]
     environment: *model-env
   worker-prelabel:
     <<: *worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "model", "--queue", "batch-prelabel"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "model", "--queues", "batch.label.prelabel"]
     environment:
       <<: *model-env
       RAIL_PRELABEL_MODEL: ${RAIL_PRELABEL_MODEL:-}

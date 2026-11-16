@@ -28,7 +28,7 @@ class ArtifactUnavailable(FileNotFoundError):
 class Storage:
     def __init__(self, root, connection, *, mount_marker=None):
         self.root = Path(root).absolute()
-        self.marker = Path(mount_marker or "<data-drive>/README.md").expanduser()
+        self.marker = Path(mount_marker or os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER") or "<data-drive>/README.md").expanduser()
         self.db = connection
         self._check_mount()
         self.device = self.root.stat().st_dev

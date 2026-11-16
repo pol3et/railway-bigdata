@@ -42,6 +42,7 @@ def test_duplicate_fetch_handler_no_second_effect(
     first = jobs.submit("acq.fetch@1", payload(source), "interactive", context=context)
     claim = jobs.claim("r-test", lanes=["net"], queue_keys=["net"])
     result = handlers.fetch(HandlerContext(jobs, claim), payload(source))
+    assert "fetch_id" not in result  # Internal capture metadata is not the job envelope.
     assert result["handoff"]["artifact_sha256"] == result["artifact_sha"]
     assert result["handoff"]["retention"] == "original_bytes"
     assert jobs.wait(first["run_id"], 0, context=context)["status"] == "succeeded"
@@ -216,3 +217,23 @@ def test_unchanged_handler_preserves_capture_time(
         results.append(handlers.fetch(HandlerContext(jobs, claim), data))
     assert results[1]["kind"] == "unchanged_hash"
     assert results[1]["handoff"]["captured_at"] == results[0]["handoff"]["captured_at"]
+
+
+def test_native_continuation_gets_exact_capture_reference(db, jobs, context, store, source, monkeypatch):
+    from railway_engine.acquisition.gateway import handlers
+    from railway_engine.jobs.worker import HandlerContext
+    store.db = psycopg.connect(db.info.dsn, autocommit=True)
+    g = gateway(store, [robots(), ('https://public.example/a.pdf',200,{'content-type':'application/pdf'},b'%PDF capture')])
+    monkeypatch.setattr(handlers, 'make_gateway', lambda ctx:g)
+    seen=[]
+    def continuations(handoff):
+        seen.append(handoff)
+        return []
+    handlers.register_source(source, object(), {}, continuations=continuations)
+    jobs.submit('acq.fetch@1', payload(source), 'interactive', context=context)
+    claim=jobs.claim('r-reference',lanes=['net'],queue_keys=['net'])
+    result=handlers.fetch(HandlerContext(jobs,claim),payload(source))
+    captured=db.execute('SELECT id,captured_at FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s',(source,result['artifact_sha'])).fetchone()
+    assert seen[0]['fetch_id']==str(captured[0])
+    assert seen[0]['captured_at']==captured[1].isoformat()
+    assert 'fetch_id' not in result and 'fetch_id' not in result['handoff']

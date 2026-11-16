@@ -230,43 +230,45 @@ class FetchService:
                 artifact_sha=sha,
                 injection_suspect=bool(data.get("injection_suspect")),
             )
+            parses = [r for r in runs if r["processor_key"] in (
+                "doc.parse@1", "doc.parse_on_request@1",
+            )]
+            selected_reading = None
+            if parses:
+                latest = parses[-1]
+                parsed = latest["result"] or {}
+                if parsed.get("status") == "failed":
+                    code = "NO_READABLE_TEXT" if "NO_READABLE_TEXT" in parsed.get("flags", []) else "PARSE_FAILED"
+                    return dict(result, status="failed", error_code=code)
+                if latest["status"] in ("failed", "cancelled") and latest["final"]:
+                    return dict(result, status="failed", error_code=latest["error_code"] or "PARSE_FAILED")
+                selected_reading = parsed.get("parse_run_id")
+                if selected_reading is None:
+                    return dict(result, status="parsing")
             docs = db.execute(
-                """SELECT d.id,d.retention,d.display,d.rights_case,r.role,r.status AS reading_status,p.status AS parse_status,p.instruction_like_text
-                FROM doc.document d LEFT JOIN core.reading r ON r.edition_id=d.edition_id
-                LEFT JOIN doc.parse_run p ON p.reading_id=r.id WHERE d.artifact_sha=%s ORDER BY r.published_at DESC NULLS LAST""",
-                (sha,),
+                """SELECT d.id,d.retention,d.display,d.rights_case,r.role,r.reading_status,
+                    r.parse_status,r.instruction_like_text,r.has_text
+                FROM doc.document d LEFT JOIN LATERAL (
+                    SELECT c.id,c.role,c.status AS reading_status,c.published_at,
+                        p.status AS parse_status,p.instruction_like_text,
+                        doc.has_readable_passages(c.id,d.id) AS has_text
+                    FROM core.reading c LEFT JOIN doc.parse_run p ON p.reading_id=c.id
+                    WHERE c.edition_id=d.edition_id AND c.role='primary' AND c.status='published'
+                        AND (%s::uuid IS NULL OR c.id=%s::uuid)
+                    ORDER BY c.published_at DESC,c.id DESC LIMIT 1
+                ) r ON true
+                WHERE d.artifact_sha=%s ORDER BY r.published_at DESC NULLS LAST,r.id DESC""",
+                (selected_reading, selected_reading, sha),
             ).fetchall()
             for d in docs:
-                if (
-                    d["role"] == "primary"
-                    and d["reading_status"] == "published"
-                    and d["parse_status"] in ("text_ready", "published")
-                ):
+                if d["reading_status"] == "published" and d["parse_status"] in ("text_ready", "published"):
+                    if not d["has_text"]:
+                        return dict(result, status="failed", error_code="NO_READABLE_TEXT")
                     return dict(
-                        result,
-                        status="ready",
-                        document_id=str(d["id"]),
-                        retention=d["retention"],
-                        display=d["display"],
-                        rights_case=d["rights_case"],
-                        injection_suspect=result["injection_suspect"]
-                        or bool(d["instruction_like_text"]),
+                        result, status="ready", document_id=str(d["id"]),
+                        retention=d["retention"], display=d["display"], rights_case=d["rights_case"],
+                        injection_suspect=result["injection_suspect"] or bool(d["instruction_like_text"]),
                     )
-            parses = [
-                r
-                for r in runs
-                if r["processor_key"] in ("doc.parse@1", "doc.parse_on_request@1")
-            ]
-            if (
-                parses
-                and parses[-1]["status"] in ("failed", "cancelled")
-                and parses[-1]["final"]
-            ):
-                return dict(
-                    result,
-                    status="failed",
-                    error_code=parses[-1]["error_code"] or "PARSE_FAILED",
-                )
             if docs or parses:
                 result["status"] = "parsing"
         elif run["status"] in ("failed", "cancelled") and run["final"]:

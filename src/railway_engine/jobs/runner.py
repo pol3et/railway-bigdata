@@ -318,6 +318,10 @@ class Jobs:
                 if not run:
                     return None
             processor = self._processor(db, run["processor_key"])
+            # A queued retry may have been created by an older runner before an
+            # admitted attempt was reconciled. Fence it before invoking a handler.
+            if self._hold_unresolved(db, run, job):
+                return None
             # Lock order: run -> processor/resource -> host -> event sequence.
             capacity_key = (
                 "heavy-local"
@@ -450,6 +454,8 @@ class Jobs:
             ):
                 return False
             if row["cancel_requested"]:
+                if self._hold_unresolved(db, row, claim.transport_job):
+                    return False
                 self._finish(db, row, "cancelled", claim.transport_job)
                 self._event(db, row, "cancelled", {"by": "request"})
                 self._settle_flow(db, row["root_run_id"])
@@ -654,7 +660,19 @@ class Jobs:
             self._enqueue(db, retry)
         return retry
 
+    def _hold_unresolved(self, db, row, job=None):
+        if not db.execute("SELECT ops.has_unresolved_model_attempt(%s) AS unresolved", (row['id'],)).fetchone()['unresolved']:
+            return False
+        if row['status'] == 'held' and row['error_code'] == 'unresolved_model_attempt':
+            return True
+        self._finish(db, row, 'held', job, error_code='unresolved_model_attempt', final=False)
+        db.execute("UPDATE ops.run SET hold_reason='approval',finished_at=NULL WHERE id=%s", (row['id'],))
+        self._event(db, row, 'held', {'reason':'approval'})
+        return True
+
     def _fail(self, db, row, processor, error_code, retry_after=None, job=None):
+        if self._hold_unresolved(db, row, job):
+            return None
         allowed = error_code in processor["retryable_errors"] or error_code in {
             "lease_expired",
             "timeout",
@@ -812,6 +830,8 @@ class Jobs:
             root = self._scope(db, run_id, context)["root_run_id"]
             self._lock(db, "tree:" + str(root))
             row = self._scope(db, run_id, context, lock=True)
+            if self._hold_unresolved(db, row):
+                return row['id']
             self._lock(db, "admin:" + str(context.request_id))
             audit = db.execute(
                 "SELECT * FROM ops.admin_action WHERE workspace_id=%s AND request_id=%s",
@@ -870,6 +890,9 @@ class Jobs:
             changed = []
             for row in rows:
                 if row["status"] in ("queued", "held"):
+                    if self._hold_unresolved(db, row):
+                        db.execute("UPDATE ops.run SET cancel_requested=true WHERE id=%s", (row['id'],))
+                        continue
                     db.execute(
                         "UPDATE ops.run SET status='cancelled',cancel_requested=true,final=true,finished_at=clock_timestamp() WHERE id=%s",
                         (row["id"],),
