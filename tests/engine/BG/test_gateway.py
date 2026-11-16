@@ -166,7 +166,7 @@ def test_u14_required_input_missing_fails(chain, db, status):
     assert chain.group()["input_manifest_sha"] is None
 
 
-def test_u26_shared_toc_last_pairs_two_datasets(chain, db):
+def test_u26_shared_toc_last_pairs_all_configured_datasets(chain, db):
     from .support import Chain
     from railway_engine.acquisition.stats.service import source_specs
 
@@ -194,6 +194,11 @@ def test_u26_shared_toc_last_pairs_two_datasets(chain, db):
     assert {
         r["payload"]["parser_id"]: r["payload"]["fetch_id"] for r in children
     } == data
+    assert db.execute(
+        """SELECT count(*) AS n FROM acq.stats_input_group g
+        JOIN core.reading r ON r.input_manifest_sha=g.input_manifest_sha
+        WHERE r.status='published'"""
+    ).fetchone()["n"] == len(inputs)
 
 
 def test_u07_two_final_callbacks_seal_once(chain, db):
@@ -700,10 +705,12 @@ def test_u25_upgrade_from_published_tail():
     from infra.containers.platform_ops import migrate
     import psycopg
 
-    entries = json.loads((ROOT / "contracts/migrations.json").read_text())["migrations"]
-    owners = {e["owner"] for e in entries if e["owner"] != "BG"}
+    prefix = json.loads((ROOT / "tests/fixtures/BG/base-migrations.json").read_text())[
+        "migrations"
+    ]
     with migrated_test_database(
-        owners, "postgresql://postgres@127.0.0.1:55430/postgres"
+        None, "postgresql://postgres@127.0.0.1:55430/postgres",
+        through=prefix[-1]["file"],
     ) as url:
         with psycopg.connect(url, autocommit=True) as connection:
             assert (

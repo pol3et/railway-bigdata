@@ -42,6 +42,22 @@ def test_u03_ksh_has_only_data():
     assert set(g.expected) == {"sza0016:data"}
 
 
+def test_enabled_freight_uses_the_complete_metadata_contract():
+    g = group()
+    inputs = fixture_inputs("rail_go_total")
+    batch = g.validate_inputs("rail_go_total", inputs)
+    assert {c.dimensions["unit"] for c in batch.cells} == {"THS_T", "MIO_TKM"}
+    assert all(c.value_num == "100" for c in batch.cells)  # Synthetic K fixture.
+    body = g.manifest("rail_go_total", hashes(inputs))
+    assert sorted(i["role"] for i in body["inputs"]) == [
+        "codes",
+        "data",
+        "structure",
+        "structure",
+    ]
+    assert body["recipe"]["settings"]["dataset"] == "rail_go_total"
+
+
 @pytest.mark.parametrize(
     "mode", ["empty", "missing", "dsd", "codes", "unknown", "toc", "async", "truncated"]
 )

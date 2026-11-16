@@ -20,7 +20,7 @@ class StatisticsGrouping:
         allowed = (
             {"sza0016"}
             if spec.get("source_key") == "ksh-statistics"
-            else {"rail_pa_total", "rail_pa_quartal"}
+            else {"rail_pa_total", "rail_pa_quartal", "rail_go_total"}
         )
         if (
             spec.get("source_key") not in {"ksh-statistics", "eurostat-statistics"}

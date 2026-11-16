@@ -6,7 +6,7 @@ CREATE TABLE acq.stats_input_group (
  source_id uuid NOT NULL REFERENCES raw.source(id),
  root_run_id uuid NOT NULL,
  "window" text NOT NULL CHECK (length("window") BETWEEN 1 AND 120),
- dataset text NOT NULL CHECK (dataset IN ('rail_pa_total','rail_pa_quartal','sza0016')),
+ dataset text NOT NULL CHECK (dataset IN ('rail_pa_total','rail_pa_quartal','rail_go_total','sza0016')),
  spec_digest text NOT NULL CHECK (spec_digest ~ '^[0-9a-f]{64}$'),
  data_fetch_id uuid REFERENCES raw.fetch(id),
  toc_fetch_id uuid REFERENCES raw.fetch(id),
@@ -59,7 +59,7 @@ BEGIN
  r:=acq._stats_group_run(run_id,worker);
  SELECT s.source_key INTO source_key FROM raw.source s WHERE s.id=(r.payload->>'source_id')::uuid;
  IF r.processor_key<>'acq.discover@1' OR spec_digest IS NULL OR spec_digest !~ '^[0-9a-f]{64}$'
- OR dataset IS NULL OR NOT ((source_key='eurostat-statistics' AND dataset IN ('rail_pa_total','rail_pa_quartal'))
+ OR dataset IS NULL OR NOT ((source_key='eurostat-statistics' AND dataset IN ('rail_pa_total','rail_pa_quartal','rail_go_total'))
  OR (source_key='ksh-statistics' AND dataset='sza0016')) OR source_key IS NULL THEN
   RAISE EXCEPTION 'GROUP_SPEC_INVALID' USING ERRCODE='23514';
  END IF;

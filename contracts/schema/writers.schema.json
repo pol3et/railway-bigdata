@@ -15084,6 +15084,7 @@
           "enum": [
             "rail_pa_total",
             "rail_pa_quartal",
+            "rail_go_total",
             "sza0016"
           ]
         },

@@ -1,1 +1,3 @@
 BG replays the small public CSV extracts retained in tests/fixtures/A. support.fixture_inputs constructs explicitly synthetic DSD responses with resolved dimension code lists, and TOC entries whose counts match these extracts. They are not live Eurostat metadata. Revision B changes AT-2010 from 10263 to 10264 and is explicitly synthetic. No hosted models or live publisher calls are used.
+
+The all-dataset shared-TOC replay also uses tests/fixtures/K/rail_go_total.csv, an explicitly synthetic freight fixture with values of 100. This covers the freight dataset already enabled by integration; it is not evidence of observed freight values or a live freight pilot.

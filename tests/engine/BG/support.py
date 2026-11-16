@@ -1,4 +1,4 @@
-"""Retained public extracts with explicitly synthetic, complete metadata."""
+"""Public passenger extracts and synthetic freight, with synthetic metadata."""
 
 from pathlib import Path
 import hashlib
@@ -15,8 +15,10 @@ def fixture_inputs(dataset="rail_pa_total", *, revision=False):
         "rail_pa_total": "annual.csv",
         "rail_pa_quartal": "quarterly.csv",
         "sza0016": "national.csv",
+        "rail_go_total": "rail_go_total.csv",
     }[dataset]
-    data = (FIXTURES / filename).read_bytes()
+    directory = ROOT / "tests/fixtures/K" if dataset == "rail_go_total" else FIXTURES
+    data = (directory / filename).read_bytes()
     if revision:
         data = data.replace(b",10263,", b",10264,", 1)
     batch = parse_bytes(data, dataset)
