@@ -38,7 +38,7 @@ def verified_images(env):
         raise ValueError('Prepared images missing: run scripts/images build --lane b-demo --output output/demo-images.json with the external raw/model roots configured')
     data = _load_manifest(path)
     platform = host_platform()
-    inputs = fingerprints(ROOT, platform, Path(env['RAIL_MODEL_CACHE_ROOT']))
+    inputs = fingerprints(ROOT, platform, Path(env['RAIL_MODEL_CACHE_ROOT']), kinds=('runtime', 'web'))
     selected = {}
     for kind in ('runtime', 'web'):
         image = data['images'][kind]

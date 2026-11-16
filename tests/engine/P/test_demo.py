@@ -56,6 +56,6 @@ def test_stale_manifest_is_not_used(tmp_path, monkeypatch):
     monkeypatch.setattr(image_sets, '_load_manifest', lambda _: {
         'platform': 'linux/arm64', 'images': {'runtime': {'input_sha256': 'old'}}})
     monkeypatch.setattr(image_sets, 'host_platform', lambda: 'linux/arm64')
-    monkeypatch.setattr(image_sets, 'fingerprints', lambda *args: {'runtime': 'current'})
+    monkeypatch.setattr(image_sets, 'fingerprints', lambda *args, **kwargs: {'runtime': 'current'})
     with pytest.raises(ValueError, match='stale'):
         demo().verified_images({'RAIL_IMAGES_MANIFEST': str(path), 'RAIL_MODEL_CACHE_ROOT': str(tmp_path)})
