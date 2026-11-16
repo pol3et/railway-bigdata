@@ -52,6 +52,9 @@ test('tile_edges_are_resize_grips_and_the_footer_is_plain_text', async () => {
   const subtitle = document.querySelector('.tile-subtitle')!;
   assert.equal(subtitle.getAttribute('data-preset'), 'line', 'the preset stays machine-readable');
   assert.equal(subtitle.textContent, 'Line chart', 'and reads as words');
+  const version = document.querySelector('.version')!;
+  assert.equal(version.textContent, 'Version 1');
+  assert.equal(version.getAttribute('data-version'), '1', 'a first version is marked so it can stay quiet');
   await act(async () => root.unmount());
   dom.window.close();
 });

@@ -9,7 +9,7 @@ import { Start } from '../../conversation/Start';
 import { Inspector } from '../../stream/Inspector';
 import { createRendererHost } from '../../widgets/host';
 import type { AnswerPart, RendererHost, ShellPart, WidgetPart } from '../types';
-import type { CellView, FeedbackEvent } from '../../generated/contracts';
+import type { CellView, FeedbackEvent, WidgetInteractionInteraction } from '../../generated/contracts';import keyPacket from '../../../../tests/fixtures/VW/key_number.json';
 
 type Fixtures = { widget: WidgetPart; answer: AnswerPart; question: Extract<ShellPart, { type: 'data-question' }>['data'];
   progress: Extract<ShellPart, { type: 'data-progress' }>['data']; run: Extract<ShellPart, { type: 'data-run' }>['data'];
@@ -44,8 +44,23 @@ function lineWidget(f: Fixtures, id: string, title: string, state: WidgetPart['s
     cells: state === 'ready' ? f.packet.cells : [],
     diagnostics: state === 'error' ? [{ code: 'SOURCE_FAILED', message: 'The publisher table could not be read.' }] as WidgetPart['diagnostics'] : [] };
 }
+// A single-number tile shaped like the lead's example: a place code, a quarter code and a unit code.
+function keyWidget(f: Fixtures, id: string): WidgetPart {
+  const packet = keyPacket as unknown as Fixtures['packet'];
+  const row = packet.render_tables.main[0];
+  return { ...f.widget, widgetId: id, version: 1, slotId: `slot-${id}`, state: 'ready',
+    spec: { ...f.widget.spec!, title: 'Rail passenger-kilometres: AT (2009-Q4)', version: 1, view: packet.view },
+    renderTables: { ...packet.render_tables, annotations: [], main: [{ ...row, values: { ...row.values, _vw_series: 'AT', _vw_subject: 'AT', _vw_x: '2009-Q4',
+      _vw_label: 'AT · 2009-Q4', _vw_display: '2686', _vw_y: '2686' } }] },
+    cells: [{ ...packet.cells[0], value: '2686', display: '2686', unit_label: 'MIO_PKM' }], diagnostics: [] };
+}
+const interaction = async (w: WidgetPart) => ({ widget_id: w.widgetId, version: w.version, head_version: w.version, render_hash: 'h',
+  allowed_presets: ['key_number', 'line', 'bar', 'table'], base_periods: [],
+  undo: { turn: { eligible: false, code: null, dependencies: [] }, call: { eligible: true, code: null, dependencies: [] } } }) as unknown as WidgetInteractionInteraction;
 const host = (): RendererHost => {
-  const base = createRendererHost({ onSelect() {}, onOpenMark() {}, onEdit: async () => {}, onUndo: async () => {},
+  const base = createRendererHost({ onSelect() {}, onOpenMark() {}, onUndo: async () => {}, interaction: interaction as never,
+    // The edit fails the way the lead saw it, to show how a control error reads.
+    onEdit: async () => { throw new Error('Input does not match the frozen contract.'); },
     allowedPresets: () => ['line', 'bar', 'table'] });
   return { ...base, render: (w, size) => base.render(w, { width: Math.max(180, size.width - 24), height: Math.max(140, Math.min(220, size.height - 170)) }) };
 };
@@ -66,6 +81,7 @@ function report(f: Fixtures, kind: string) {
     s.applyPart(part('data-coverage', { gaps: [{ subject: 'Austria 2026', needed: 'Not yet published by the source' }] } as never), run);
     s.applyPart(part('data-run', { ...f.run, status: 'completed' }), run);
     s.applyWidget(lineWidget(f, 'w2', 'Rail passenger-km: AT (2004–2025)'));
+    s.applyWidget(keyWidget(f, 'w5'));
     s.applyWidget(lineWidget(f, 'w3', 'Rail freight tonnes: HU', 'loading'));
     s.applyWidget(lineWidget(f, 'w4', 'Rail freight tonnes: SK', 'error'));
   }

@@ -27,21 +27,21 @@ async def main():
                 for preset in seed['widgets']:assert await page.locator('[data-widget-id="'+seed['widgets'][preset]['widget_id']+'"] .tile-subtitle').get_attribute('data-preset')==preset
                 await page.screenshot(path=str(a.output_dir/'five-views.png'),full_page=True);results.append('five existing renderers visible')
             await tile.get_by_label('View',exact=True).select_option('table')
-            assert await tile.locator('.version').inner_text()=='v1'
+            assert await tile.locator('.version').inner_text()=='Version 1'
             await tile.get_by_role('button',name='Discard',exact=True).click()
             assert await tile.get_by_label('View',exact=True).input_value()=='line'
             await tile.get_by_label('View',exact=True).select_option('table');await tile.get_by_role('button',name='Apply',exact=True).click()
-            await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v2'",arg=wid)
+            await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='Version 2'",arg=wid)
             await page.screenshot(path=str(a.output_dir/'edit.png'),full_page=True);results.append('Apply v2, Discard zero writes')
             if 'undo' in a.cases:
-                await tile.get_by_role('button',name='Undo last call',exact=True).click()
-                await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v3'",arg=wid)
+                await tile.get_by_role('button',name='Undo last change',exact=True).click()
+                await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='Version 3'",arg=wid)
                 assert await tile.locator('.tile-subtitle').get_attribute('data-preset')=='line';results.append('call undo restores line as v3')
             if 'reload' in a.cases:
-                await page.reload();await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v3'",arg=wid);results.append('reload keeps v3')
+                await page.reload();await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='Version 3'",arg=wid);results.append('reload keeps v3')
             if 'restart' in a.cases:
                 subprocess.run(['docker','restart',a.project+'-api-1',a.project+'-web-1'],check=True,capture_output=True)
-                await page.wait_for_timeout(3000);await page.reload();await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v3'",arg=wid)
+                await page.wait_for_timeout(3000);await page.reload();await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='Version 3'",arg=wid)
                 results.append('API/web restart keeps v3')
             await page.screenshot(path=str(a.output_dir/'reopened.png'),full_page=True)
             snapshot=await (await page.request.get(a.base_url+'/api/reports/'+seed['report_id'])).json()
@@ -50,16 +50,16 @@ async def main():
                 turn=prepared('prepare_turn');reports.append(turn['report_id']);target=turn['widgets']['line']['widget_id']
                 await page.goto(a.base_url+'/r/'+turn['report_id'])
                 edited=page.locator('[data-widget-id="'+target+'"]')
-                await edited.get_by_role('button',name='Undo turn',exact=True).click()
-                await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v5'",arg=target)
+                await edited.get_by_role('button',name='Undo answer',exact=True).click()
+                await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='Version 5'",arg=target)
                 results.append('synthetic three-edit turn undo restores v1 content as v5')
                 dependent=prepared('prepare_scenarios');reports.append(dependent['report_id']);target=dependent['widgets']['line']['widget_id']
                 await page.goto(a.base_url+'/r/'+dependent['report_id'])
                 edited=page.locator('[data-widget-id="'+target+'"]')
-                await edited.get_by_text('Turn undo is blocked by',exact=False).wait_for()
+                await edited.get_by_text('cannot be undone while later edits depend on it',exact=False).wait_for()
                 assert await edited.get_by_label('Base period',exact=True).input_value()=='2011'
-                assert await edited.get_by_role('button',name='Undo turn',exact=True).is_disabled()
-                assert await edited.get_by_role('button',name='Undo last call',exact=True).is_enabled()
+                assert await edited.get_by_role('button',name='Undo answer',exact=True).is_disabled()
+                assert await edited.get_by_role('button',name='Undo last change',exact=True).is_enabled()
                 await page.screenshot(path=str(a.output_dir/'dependency.png'),full_page=True)
                 results.append('dependent undo names intervening v3 and offers explicit call undo')
             if 'edit' in a.cases:
@@ -73,19 +73,19 @@ async def main():
                 await page.get_by_label('Ask a follow-up').fill('Index to 2010, mark estimates, and add the EU average.')
                 await page.get_by_role('button',name='Send question').click()
                 await page.get_by_role('button',name='Published EU total',exact=False).wait_for(timeout=30000)
-                assert await page.locator('.tile .version').first.inner_text()=='v2'
+                assert await page.locator('.tile .version').first.inner_text()=='Version 2'
                 await page.screenshot(path=str(a.output_dir/'real-index-question.png'),full_page=True)
                 await page.get_by_role('button',name='Published EU total',exact=False).click()
                 await page.locator('.run-status').filter(has_text='partial').last.wait_for(timeout=30000)
                 real=await (await page.request.get(a.base_url+'/api/reports/'+real_id)).json()
                 terminal=[p['part']['data'] for p in real['parts'] if p['part']['type']=='data-run'][-1]
                 assert terminal['finishReason']=='BASE_MISSING',terminal
-                assert await page.locator('.tile .version').first.inner_text()=='v2'
+                assert await page.locator('.tile .version').first.inner_text()=='Version 2'
                 await page.screenshot(path=str(a.output_dir/'base-missing.png'),full_page=True)
                 base=page.get_by_label('Base period',exact=True)
                 await base.select_option('2011');await page.get_by_role('button',name='Apply',exact=True).click()
-                await page.wait_for_function("()=>document.querySelector('.tile .version')?.textContent==='v3'")
-                await page.reload();await page.wait_for_function("()=>document.querySelector('.tile .version')?.textContent==='v3'")
+                await page.wait_for_function("()=>document.querySelector('.tile .version')?.textContent==='Version 3'")
+                await page.reload();await page.wait_for_function("()=>document.querySelector('.tile .version')?.textContent==='Version 3'")
                 results.append('real HU/AT index; EU question resumes same task; missing EU base preserves v2; explicit 2011 base v3 survives reload')
                 (a.output_dir/'real-versions.json').write_text(json.dumps(real,indent=2))
                 (a.output_dir/'events.jsonl').write_text('\n'.join(json.dumps(p) for p in real['parts'])+'\n')

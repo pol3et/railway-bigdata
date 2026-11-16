@@ -27,6 +27,35 @@ export function sentenceCase(text: string): string {
   return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
+// Country and aggregate codes held by the catalogue, matching the place words used on the labelling page.
+const placeWords: Record<string, string> = {
+  AT: 'Austria', HU: 'Hungary', DE: 'Germany', CZ: 'Czechia', SK: 'Slovakia', PL: 'Poland', SI: 'Slovenia',
+  CH: 'Switzerland', IT: 'Italy', FR: 'France', NL: 'Netherlands', BE: 'Belgium', RO: 'Romania', HR: 'Croatia',
+  EU27_2020: 'European Union (27)', EU28: 'European Union (28)', EA20: 'Euro area (20)',
+};
+/** Words for a series name whose first part is a place code ("AT · reporting members"), otherwise unchanged. */
+export function placeLabel(text: string): string {
+  const [head, ...rest] = text.split(' · ');
+  return placeWords[head] ? [placeWords[head], ...rest].join(' · ') : text;
+}
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2009-Q4" as "Q4 2009", "2009-03" as "March 2009", "2009-S1" as "H1 2009"; anything else unchanged. */
+export function periodLabel(text: string): string {
+  let match = /^(\d{4})-?Q([1-4])$/.exec(text);
+  if (match) return `Q${match[2]} ${match[1]}`;
+  match = /^(\d{4})-?[SH]([12])$/.exec(text);
+  if (match) return `H${match[2]} ${match[1]}`;
+  match = /^(\d{4})-?M?(0[1-9]|1[0-2])$/.exec(text);
+  if (match) return `${months[Number(match[2]) - 1]} ${match[1]}`;
+  return text;
+}
+/** Thousands separators on a plain decimal string, by digit position only (no floating point). */
+export function groupDigits(text: string): string {
+  const match = /^(-?)(\d+)(\.\d+)?$/.exec(text);
+  if (!match) return text;
+  return match[1] + match[2].replace(/\B(?=(\d{3})+$)/g, ',') + (match[3] ?? '');
+}
+
 const presetNames: Record<string, string> = { key_number: 'Key number', line: 'Line chart', bar: 'Bar chart',
   table: 'Table', source_comparison: 'Source comparison' };
 export function presetLabel(preset: string): string {

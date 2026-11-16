@@ -39,13 +39,26 @@
 .tile-title:hover { background: transparent; color: var(--accent); }
 .tile-meta { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-2); font-size: var(--text-xs); margin-left: auto; white-space: nowrap; flex: none; }
 .tile-subtitle { color: var(--ink-2); }
-.tile-meta .version { padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.tile-meta .version { font-variant-numeric: tabular-nums; }
+/* Quiet header: a first version and the key-number preset name add nothing, so they stay hidden (still in the DOM for tests and tools). */
+.tile-meta .version[data-version="1"], .tile-subtitle[data-preset=key_number] { display: none; }
 .tile-body { padding: 8px 12px; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .tile-body > .vw-root, .tile-body > .previous-render { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tile-body .vw-root > .vw-view { flex: 1 1 auto; min-height: 0; }
 .tile-badges { display: flex; gap: 6px; padding: 6px 12px 0; }
 .tile-footer { flex: none; border-top: 1px solid var(--hairline); padding: 6px 12px; color: var(--ink-3); font-size: var(--text-2xs); }
 .tile-controls { flex: none; padding: 0 12px; }
+/* With a mouse, edit controls sit over the footer row and appear on hover or keyboard focus, so they do not
+   take space from a small tile. They stay shown while an edit is drafted, running or has a message. */
+@media (hover: hover) and (pointer: fine) {
+  .tile { position: relative; }
+  .tile-footer { min-height: 37px; display: flex; align-items: center; }
+  .tile-controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--hairline);
+    opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity var(--motion-quick) var(--ease-out), transform var(--motion-quick) var(--ease-out); }
+  .tile-controls .vw-controls { padding: 4px 0; }
+  .tile:hover .tile-controls, .tile:has(:focus-visible) .tile-controls, .tile-controls:has([role=alert], [role=status], .vw-controls > button) {
+    opacity: 1; transform: none; pointer-events: auto; }
+}
 @container tile (max-height: 420px) { .tile-controls .vw-controls { padding: 4px 0; } .tile-footer { padding: 4px 12px; } }
 @container tile (max-width: 380px) { .tile-subtitle { display: none; } }
 .empty-view { color: var(--ink-2); display: grid; place-content: center; text-align: center; min-height: 120px; }

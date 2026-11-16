@@ -41,7 +41,7 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
       <span className="tile-drag" aria-label="Drag tile">⠿</span>
       <button className="tile-title" onClick={() => onSelect?.(shown)}>{widget.spec?.title ?? 'Result'}</button>
       <span className="tile-meta"><span className="tile-subtitle" data-preset={preset}>{presetLabel(preset)}</span>
-        <span className="version" title={`Version ${shown.version} of this result`}>v{shown.version}</span></span>
+        <span className="version" data-version={shown.version} title={`Version ${shown.version} of this result`}>Version {shown.version}</span></span>
     </header>
     {(!!missing || partial) && <div className="tile-badges">
       {!!missing && <span className="badge" title={`${missing} value${missing === 1 ? '' : 's'} missing in this view`}>▧ gap {missing}</span>}

@@ -89,7 +89,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
       const title = widgetTitle?.(ref.widgetId);
       return <button key={ref.widgetId} className="chip" disabled={!onWidget} onClick={() => onWidget?.(ref.widgetId)}
         aria-label={`Show ${title ?? 'result'} on the board, version ${ref.version}`}>
-        <span aria-hidden="true">↗</span> {title ?? 'Result on the board'} · v{ref.version}</button>;
+        <span aria-hidden="true">↗</span> {title ?? 'Result on the board'}{ref.version > 1 ? ` · version ${ref.version}` : ''}</button>;
     })}</div>}
     {answer.nextActions.some(a => a.kind === 'fetch_source') && <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
       <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>}

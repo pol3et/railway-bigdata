@@ -2,8 +2,13 @@
 .vw-view {width:100%;min-width:0;background:var(--surface,#fcfcfb)}
 .vw-view p {margin:0}
 .vw-eyebrow,.vw-unit,.vw-provenance {color:var(--ink-2,#52514e);font-size:12px}
-.vw-key {padding:12px 4px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.vw-key-value {font-size:clamp(26px,4vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+/* Key number: the figure fills the tile, scaling with it (tile container units), anchored left and centred vertically. */
+.vw-key {padding:4px 2px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.vw-key-figure {flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-height:0}
+.vw-key-figure .vw-unit {font-size:clamp(12px,4.5cqi,20px)}
+.vw-key-foot {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.vw-key-foot .vw-note {flex-basis:100%}
+.vw-key-value {font-size:clamp(28px,min(18cqi,30cqh),112px);font-weight:600;line-height:1.05;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
 .vw-key-missing {font-size:22px;font-weight:500;letter-spacing:-.015em}
 .vw-value {display:inline-block;vertical-align:baseline;font-variant-numeric:tabular-nums}
 .vw-symbol {font-size:10px;margin-left:3px;font-weight:500;letter-spacing:0}
@@ -54,7 +59,10 @@
 .vw-controls > span {display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
 .vw-controls label {display:flex;align-items:center;gap:6px;color:var(--ink-2,#52514e)}
 .vw-controls select,.vw-controls button {font:inherit;min-height:28px;border:1px solid var(--hairline-strong,rgba(11,11,11,.18));border-radius:var(--radius-sm,6px);padding:4px 8px;background:var(--surface-raised,#fff);color:var(--ink,#0b0b0b);max-width:180px}
-.vw-controls [role=alert] {color:var(--critical,#d03b3b);flex-basis:100%}
+/* Control errors read as a calm inline note, not an alarm. */
+.vw-controls [role=alert] {flex-basis:100%;padding:4px 8px;border-radius:var(--radius-sm,6px);background:var(--warning-soft,#fff4d6);color:var(--ink,#0b0b0b)}
+.vw-undo button[data-eligible=false] {display:none}
+.vw-undo-note {flex-basis:100%;color:var(--ink-2,#52514e)}
 .vw-controls [disabled] {opacity:.6}
 
 /* Chart view. The chart box is sized by CSS; the SVG is laid out absolutely inside it so it
