@@ -161,6 +161,13 @@ def docker_guard(argv, env):
         return
     if args[0]=='exec':
         target=next((a for a in args[1:] if not a.startswith('-')), '')
+        if target==env.get('RAIL_RELEASE_SHARED_CONTAINER_ID'):
+            command=args[args.index(target)+1:]
+            if (args[:args.index(target)]==['exec','-i'] and len(command)==7
+                    and command[:4]==['pg_dump','-U','postgres','-d']
+                    and re.fullmatch(r'da_test_[0-9a-f]{32}',command[4])
+                    and command[5:]==['--schema-only','--no-security-labels']): return
+            raise ValueError('shared database exec requires the read-only test schema dump')
         if not target.startswith(PROJECT+'-'): raise ValueError('exec requires an owned container')
         return
     # Lifecycle by exact name only. Fixture-owned random IDs are deliberately
@@ -178,7 +185,7 @@ def guarded_docker(argv):
     os.execv(os.environ['RAIL_RELEASE_DOCKER_BINARY'],['docker',*argv])
 
 
-def test_environment():
+def test_environment(shared_id=None):
     env=dict({k:v for k,v in os.environ.items() if not any(word in k for word in ('API_KEY','TOKEN','SECRET','PASSWORD','ENV_FILE'))},RAIL_TEST_POSTGRES_PORT='55430',
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
              COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
@@ -187,7 +194,7 @@ def test_environment():
     folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
     wrapper=folder/'docker'
     binary=shutil.which('docker')
-    atomic_text(wrapper,'#!'+sys.executable+'\nimport os,sys\nos.environ[\"RAIL_RELEASE_DOCKER_BINARY\"]='+repr(binary)+'\nos.environ[\"RAIL_RELEASE_COMPONENT_CHECK\"]=\"1\"\nsys.path.insert(0,'+
+    atomic_text(wrapper,'#!'+sys.executable+'\nimport os,sys\nos.environ[\"RAIL_RELEASE_DOCKER_BINARY\"]='+repr(binary)+'\nos.environ[\"RAIL_RELEASE_COMPONENT_CHECK\"]=\"1\"\nos.environ[\"RAIL_RELEASE_SHARED_CONTAINER_ID\"]='+repr(shared_id or '')+'\nsys.path.insert(0,'+
                 repr(str(Path(__file__).resolve().parent))+')\nfrom release import guarded_docker\nraise SystemExit(guarded_docker(sys.argv[1:]))\n')
     wrapper.chmod(0o700)
     env['RAIL_RELEASE_DOCKER_BINARY']=binary
@@ -235,7 +242,7 @@ def check_services(out):
 
 
 def run_checks(root, head, out):
-    root=Path(root);out=Path(out); harness=verify_checkout(root,head);shared_database()
+    root=Path(root);out=Path(out); harness=verify_checkout(root,head);shared=shared_database()
     scopes=discover_scopes(root)
     commands=[(s,[str(root/'scripts/check'),s]) for s in scopes]
     commands += [('contracts',[str(root/'scripts/check-contracts')]),
@@ -245,7 +252,7 @@ def run_checks(root, head, out):
         for scope,argv in commands:
             print('CHECK '+scope,flush=True)
             junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
-            env=test_environment()
+            env=test_environment(shared['id'] if shared else None)
             if junit:
                 temporary=Path.home()/'.cache/agents/release/pytest'/scope
                 temporary.parent.mkdir(parents=True,exist_ok=True)

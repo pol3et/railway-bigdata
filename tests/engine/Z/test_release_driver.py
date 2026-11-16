@@ -254,3 +254,11 @@ def test_checks_runner_executes_tmp_path_tests_from_a_fresh_home(driver,tmp_path
     checks=driver.run_checks(root,'a'*40,tmp_path/'evidence')
     assert all(c['status']=='pass' for c in checks),[(c['scope'],Path(c['log_path']).read_text()) for c in checks]
     assert checks[0]['collected']==checks[0]['passed']==1
+
+
+def test_shared_schema_dump_allowed_without_general_exec(driver):
+    env={'RAIL_RELEASE_SHARED_CONTAINER_ID':'verified-shared-id'}
+    command=['exec','-i','verified-shared-id','pg_dump','-U','postgres','-d','da_test_'+'a'*32,'--schema-only','--no-security-labels']
+    driver.docker_guard(command,env)
+    for invalid in [command+['--file=/tmp/dump'],['exec','verified-shared-id','sh'],command[:2]+['foreign']+command[3:]]:
+        with pytest.raises(ValueError):driver.docker_guard(invalid,env)
