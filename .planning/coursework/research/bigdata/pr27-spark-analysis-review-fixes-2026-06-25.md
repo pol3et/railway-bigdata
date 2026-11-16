@@ -3,7 +3,7 @@
 ## Local research
 
 - Reviewed PR #27 with `ship-it:ship-pr` and retained the isolated worktree at
-  `../<workspace>`.
+  `../worktree-pr-27`.
 - Inspected local contracts first: `AGENTS.md`, `docs/DATA_CONTRACTS.md`,
   `docs/VERIFICATION.md`, `docs/TASKS.md`, and `docs/index.html`.
 - Confirmed Gold contract does not define `terrain_complexity`; hardcoding it in

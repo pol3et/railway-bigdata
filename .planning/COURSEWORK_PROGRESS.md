@@ -1502,7 +1502,7 @@ Status: done.
 
 Research:
 - Required note written at `.planning/coursework/research/bigdata/pr21-eurostat-pipeline-review-2026-06-24.md`.
-- Local files were researched first in the detached PR worktree `<workspace>`.
+- Local files were researched first in the detached PR worktree `worktree-pr-21`.
 - External checks were bounded to Eurostat TOC / SDMX endpoint probes needed to verify PR claims.
 
 Changed:
@@ -1571,7 +1571,7 @@ Status: done for read-only review; no PR comments posted.
 
 Research:
 - Required note written at `.planning/coursework/research/bigdata/pr26-uic-pdf-reader-review-2026-06-24.md`.
-- Local files were researched first in detached worktree `<workspace>`.
+- Local files were researched first in detached worktree `worktree-pr-26`.
 - External checks used Context7 pdfplumber/Camelot docs, Tavily PDF extraction research, and a Ref attempt that was unavailable due credits.
 
 Changed:
@@ -2010,3 +2010,27 @@ Evidence:
 
 Next:
 - Use `docs/GOLDEN_SET_PROTOCOL.md` for the future real corpus; keep live fetching/labeling outside this harness-only PR.
+
+## 2026-11-16 - Engine prepared for main
+
+Status: done locally; publication/merge into main remains outside this lane.
+
+Changed:
+- Course profile now uses an explicit no-charge rate basis bound to the configured model; hosted Luna rates and default HTTP policy are unchanged.
+- Startup validates the public template before container identity resolution, then provisions a concrete model rate. Calls and zero spend remain ledgered; count/time and qualification gates remain.
+- Merged main's `7d91deb` documentation-path correction without conflicts.
+- Updated `docs/TASKS.md` and the published dashboard with the engine runtime, supported user paths, explicit gates and `./scripts/dev` instructions; preserved June history.
+
+Findings:
+- Statistics answers with charts/evidence, source viewing, native single-period lookups, asked edits/undo and saved boards are implemented; coverage/refusal behavior remains explicit.
+- Document parse/publication and preparation readiness exist; general document questions, authentic project findings, refresh journeys and a measured course-model quality baseline remain gated or pending.
+- Evidence: `output/evaluation/compare-scope/README.md` is synthetic conformance only; `output/checkpoint/AR/README.md` records the authentic project gate. Code/test links for each capability are in `docs/TASKS.md`.
+
+Evidence:
+- `./scripts/check-contracts`: 62 passed; `./scripts/check BS`: 74 passed; `./scripts/check G`: 68 passed; `./scripts/check B`: 44 passed; `./scripts/check ST`: 30 passed (legacy-selection warnings).
+- All used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres`; no hosted calls. Exact environment and initial toolchain failures are recorded in `.planning/coursework/research/bigdata/b-to-main.md`.
+- Rate regression uses a local stub and real PostgreSQL ledger; it does not establish live course quality.
+
+Next:
+- Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
+- Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.

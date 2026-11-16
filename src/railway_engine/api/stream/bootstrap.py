@@ -95,7 +95,7 @@ def provision(env):
             rate=rate_card_from_config(env['RAIL_MODEL_RATE_CARD'])
             if rate['provider_profile']!=env['RAIL_MODEL_PROFILE']:
                 raise ValueError('Rate card does not match selected profile')
-            if not db.execute('SELECT 1 FROM ops.rate_card WHERE provider_profile=%s AND model_id=%s AND version=%s',
+            if rate['model_id'] != '*' and not db.execute('SELECT 1 FROM ops.rate_card WHERE provider_profile=%s AND model_id=%s AND version=%s',
                     (rate['provider_profile'],rate['model_id'],rate['version'])).fetchone():
                 keys=list(rate)
                 db.execute(sql.SQL('INSERT INTO ops.rate_card({}) VALUES({})').format(
@@ -226,13 +226,19 @@ def start(root):
         # Selected files are opened by this process in the actual API container.
         identity=json.loads(run(['run','--rm','--no-deps','api','python','-m','railway_engine','bootstrap','profile-check',
             '--record',str(qualification)],capture=True).stdout)
-        from railway_engine.models.settings import rate_card_from_config
-        rate=rate_card_from_config(env['RAIL_MODEL_RATE_CARD'])
+        from railway_engine.models.settings import rate_card_from_config, Profile
+        rate=rate_card_from_config(env['RAIL_MODEL_RATE_CARD'], profile=Profile(
+            identity['profile'], identity['profile'], identity['model_id'], None))
         if rate['model_id']!=identity['model_id'] or rate['provider_profile']!=identity['profile']:
             raise ValueError('Reviewed rate card does not match container model')
         # Hold one scope/identity lock until qualification finishes, preventing two
         # concurrent launchers from admitting duplicate qualification runs.
         with psycopg.connect(local['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:
+            if not db.execute('SELECT 1 FROM ops.rate_card WHERE provider_profile=%s AND model_id=%s AND version=%s',
+                    (rate['provider_profile'],rate['model_id'],rate['version'])).fetchone():
+                keys=list(rate)
+                db.execute(sql.SQL('INSERT INTO ops.rate_card({}) VALUES({})').format(
+                    sql.SQL(',').join(map(sql.Identifier,keys)),sql.SQL(',').join(sql.Placeholder() for _ in keys)),list(rate.values()))
             lock='qualification:'+loaded['workspace_id']+':'+env['RAIL_MODEL_BUDGET_SCOPE']+':'+identity['identity_sha256']
             db.execute('SELECT pg_advisory_lock(hashtextextended(%s,0))',(lock,))
             check_unresolved(db,workspace_id=loaded['workspace_id'],scope=env['RAIL_MODEL_BUDGET_SCOPE'],identity=identity['identity_sha256'])

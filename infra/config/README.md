@@ -337,12 +337,11 @@ Live startup requires explicit `RAIL_MODEL_BUDGET_SCOPE`,
 `RAIL_MODEL_SCOPE_CAP_MICRO_USD` and `RAIL_MODEL_RUN_CAP_MICRO_USD`.
 The run cap must fit within the scope cap and the SQL 500000-micro-dollar ceiling.
 Public `config/models/rates.json` selects the rate card by `RAIL_MODEL_PROFILE`;
-its hosted entry points to `gpt-6-luna.rate.json`. The course entry deliberately
-has no rate card: startup, task ports and live qualification refuse with typed
-`RATE_BASIS_NOT_CONFIGURED` (“course rate basis not configured”) until the lead
-supplies a reviewed basis. To configure it, add the reviewed card alongside the
-manifest and set the course entry's `rate_card` to that relative filename. Course
-zero rates require a nonempty `no_charge_basis`; unknown rates never mean free.
+its hosted entry points to `gpt-6-luna.rate.json`. The course entry points to `course.rate.json`: the lead confirmed no charge to the
+course team on 2026-11-16. Its zero-only course template binds to the configured
+model when loaded; hosted and paid cards still require exact identity matches.
+Calls and zero spend remain in the ledger; count/time bounds remain enforced.
+Course zero rates require a nonempty `no_charge_basis`; unknown rates never mean free.
 With both entries configured, switching profile needs only `RAIL_MODEL_PROFILE`
 and qualification. `RAIL_MODEL_RATE_CARD` remains an optional explicit override;
 it must match the selected profile/model and never silently falls back to defaults.

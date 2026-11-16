@@ -1,4 +1,45 @@
-# Historical Task Board
+# Railway engine — main runtime
+
+Updated 2026-11-16. This is the engine status shipped by the main-target change.
+`railway_engine` replaces the historical lakehouse scheduler as the default runtime.
+The integration baseline is `cf0bb4d`; main's documentation-path correction
+`7d91deb` is included. This lane prepares the merge; it does not publish or push it.
+
+## What a person can do today
+
+| Capability | Available behavior and evidence |
+| --- | --- |
+| Statistics answer | Ask for a supported railway metric and period; receive checked values, a stored chart and linked evidence. [Runtime](../src/railway_engine/runtime/loop/service.py), [committed synthetic comparison evidence](../output/evaluation/compare-scope/README.md). |
+| Source viewer | Open source observations and the retained statistics copy with the cited cell highlighted; missing bytes and unsupported formats are explicit. [Inspector](../web/src/stream/Inspector.tsx), [viewer](../web/src/evidence/SourceWindow.tsx). |
+| Single-period lookup | Request one country and one native period without a comparison; ambiguous requests refuse. [Resolver](../src/railway_engine/runtime/routing/statistics.py). |
+| Asked edits and undo | Request supported edits to saved results; undo respects version and dependency checks. [Edit loop](../src/railway_engine/runtime/loop/edit.py), [action checks](../tests/engine/BE/test_actions.py). |
+| Saved boards | Reopen report boards and their saved results/layouts. [Board state](../web/src/board/store.ts), [report repository](../web/src/reports/repository.ts). |
+| Refusals and partial coverage | Missing endpoints, unavailable sources and unsupported scopes stay visible; missing evidence is not filled in. [Coverage checks](../src/railway_engine/runtime/routing/checks.py), [scope tests](../tests/engine/BT/test_scope.py). |
+| Document readiness | Operators can inspect parse/publication and preparation readiness; retaining a document alone does not establish answer quality. [Publication](../src/railway_engine/documents/parse/publication.py), [preparation checks](../tests/engine/ED/test_preparation.py). |
+
+## Gated or pending
+
+- **Document question:** general document answering remains pending; parsing, page/table quality checks and retrieval preparation do not prove a completed answer journey. [Document evaluation](../src/railway_engine/evaluation/documents/).
+- **Project finding:** the bounded reviewed-evidence route exists, but authentic publication and human review are still required. Synthetic project receipts are not real completed tasks. [Committed gate evidence](../output/checkpoint/AR/README.md), [real-project stage checks](../tests/engine/PR/test_journey.py).
+- **Refresh:** a user-facing end-to-end refresh journey remains pending. Default startup reuses retained captures without network collection; worker startup is separate. [Startup contract](../README.md#starting-the-configured-laptop).
+- **Course-model quality baseline:** pending endpoint configuration, qualification and measured quality evidence. The course rate basis is now zero, with calls recorded and count/time bounds retained; hosted Luna rates are unchanged. HTTP remains opt-in and off by default. The committed comparison captures use synthetic transport and are not course-model quality measurements.
+
+## Start locally
+
+Run `./scripts/dev` after mounting the T9 drive, installing dependencies and selecting
+verified runtime/web images. For the explicit synthetic smoke path use
+`RAIL_MODEL_PROFILE=scripted ./scripts/dev`, then open `http://localhost:3000`.
+For course use select `RAIL_MODEL_PROFILE=course`, supply the owner-managed endpoint,
+model, key and input bound, plus the required budget scope/caps. Startup must pass
+qualification; zero cost does not bypass that gate. See the
+[configuration runbook](../infra/config/README.md#portable-browser-bootstrap).
+
+Verification of this change: [executed check record](../.planning/coursework/research/bigdata/b-to-main.md).
+No hosted calls or live course-quality claims were made in this lane.
+
+---
+
+## Historical coursework task board
 
 Retired snapshot: this file is retained as historical coursework evidence, not a live
 engine progress board. Engine progress is recorded by the build orchestrator.

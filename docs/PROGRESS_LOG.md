@@ -1002,18 +1002,18 @@ Next:
 Status: done; both PR branches pushed and mergeable.
 
 Changed:
-- `../<workspace>/src/railway_lakehouse/silver/stats/merge.py`
-- `../<workspace>/tests/test_silver_characterization.py`
-- `../<workspace>/tests/test_silver_stats_integration.py`
-- `../<workspace>/docs/SILVER_DESIGN.md`
-- `../<workspace>/src/railway_lakehouse/pipeline.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/extract.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/gdelt.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/records.py`
-- `../<workspace>/src/railway_lakehouse/silver/news/rss.py`
-- `../<workspace>/tests/test_pipeline_gaps.py`
-- `../<workspace>/tests/test_silver_news_parsers.py`
-- `../<workspace>/tests/fixtures/bronze/news/rss/hu_telex/ingest_date=2026-06-22/hu_telex.xml`
+- `../worktree-pr-10/src/railway_lakehouse/silver/stats/merge.py`
+- `../worktree-pr-10/tests/test_silver_characterization.py`
+- `../worktree-pr-10/tests/test_silver_stats_integration.py`
+- `../worktree-pr-9/docs/SILVER_DESIGN.md`
+- `../worktree-pr-9/src/railway_lakehouse/pipeline.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/extract.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/gdelt.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/records.py`
+- `../worktree-pr-9/src/railway_lakehouse/silver/news/rss.py`
+- `../worktree-pr-9/tests/test_pipeline_gaps.py`
+- `../worktree-pr-9/tests/test_silver_news_parsers.py`
+- `../worktree-pr-9/tests/fixtures/bronze/news/rss/hu_telex/ingest_date=2026-06-22/hu_telex.xml`
 - `.planning/coursework/research/bigdata/pr9-pr10-rebase-fixes-2026-06-23.md`
 
 Findings:
@@ -1635,7 +1635,7 @@ Evidence:
 - `python -m pytest -q tests/test_eurostat_hardening.py tests/test_eurostat_silver_reader.py tests/test_bronze_live_check.py -k eurostat` -> 14 passed, 10 deselected.
 - `python -m pytest -q` -> 121 passed, 1 skipped.
 - `python -m pytest -q -m unit tests/test_eurostat_hardening.py tests/test_eurostat_silver_reader.py tests/test_bronze_live_check.py -k eurostat` -> 1 passed, 23 deselected.
-- Live Eurostat probe with `PYTHONPATH` pinned to `<workspace>`: bounded codes `tran_r_rago`, `tran_r_rapa`; both `silver_rows=0`.
+- Live Eurostat probe with `PYTHONPATH` pinned to `worktree-pr-21`: bounded codes `tran_r_rago`, `tran_r_rapa`; both `silver_rows=0`.
 
 Next:
 - PR author should either choose bounded seeds that exercise mapped Eurostat features, or add rules/tests for `tran_r_rago` and `tran_r_rapa`; isolate the test crosswalk cache; and update `docs/TASKS.md` / `docs/index.html` if the PR changes Eurostat status.
@@ -2328,3 +2328,27 @@ Evidence:
 
 Next:
 - Future real quality evaluation must first run the owner-approved bounded re-extraction described in `docs/GOLDEN_SET_PROTOCOL.md`; do not label from `summary_en`.
+
+## 2026-11-16 - Engine prepared for main
+
+Status: done locally; publication/merge into main remains outside this lane.
+
+Changed:
+- Course profile now uses an explicit no-charge rate basis bound to the configured model; hosted Luna rates and default HTTP policy are unchanged.
+- Startup validates the public template before container identity resolution, then provisions a concrete model rate. Calls and zero spend remain ledgered; count/time and qualification gates remain.
+- Merged main's `7d91deb` documentation-path correction without conflicts.
+- Updated `docs/TASKS.md` and the published dashboard with the engine runtime, supported user paths, explicit gates and `./scripts/dev` instructions; preserved June history.
+
+Findings:
+- Statistics answers with charts/evidence, source viewing, native single-period lookups, asked edits/undo and saved boards are implemented; coverage/refusal behavior remains explicit.
+- Document parse/publication and preparation readiness exist; general document questions, authentic project findings, refresh journeys and a measured course-model quality baseline remain gated or pending.
+- Evidence: `output/evaluation/compare-scope/README.md` is synthetic conformance only; `output/checkpoint/AR/README.md` records the authentic project gate. Code/test links for each capability are in `docs/TASKS.md`.
+
+Evidence:
+- `./scripts/check-contracts`: 62 passed; `./scripts/check BS`: 74 passed; `./scripts/check G`: 68 passed; `./scripts/check B`: 44 passed; `./scripts/check ST`: 30 passed (legacy-selection warnings).
+- All used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres`; no hosted calls. Exact environment and initial toolchain failures are recorded in `.planning/coursework/research/bigdata/b-to-main.md`.
+- Rate regression uses a local stub and real PostgreSQL ledger; it does not establish live course quality.
+
+Next:
+- Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
+- Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
