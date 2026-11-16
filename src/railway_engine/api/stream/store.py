@@ -110,7 +110,14 @@ class Store:
         with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,connect_timeout=3,
                 options='-c statement_timeout=3000 -c lock_timeout=3000') as db:
             return WidgetActions(db).read(self.action_context(conversation_id),widget_id,report_id,version)
-    def heartbeat(self,c,token,*,deadline=None,cancel=None): return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
+    def heartbeat(self,c,token,*,deadline=None,cancel=None):
+        try:
+            return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
+        except (psycopg.errors.QueryCanceled,psycopg.errors.LockNotAvailable):
+            # Evidence mutations briefly lock the same run row. Report this
+            # bounded check as inconclusive without killing the producer's I/O
+            # session. The host still honors the original lease and deadline.
+            return None
     def append(self,c,event,*,deadline=None,cancel=None):
         client_part(event)  # Reject invalid canonical/client envelopes before persistence.
         display=None

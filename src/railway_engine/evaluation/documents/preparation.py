@@ -148,8 +148,9 @@ def _registered_bytes(connection, storage, sha, path, media_type, *, parent=None
     ):
         raise ValueError("image_lineage")
     path = Path(path)
-    canonical = Path(storage.root) / storage.key(sha)
-    if not path.is_absolute() or path.resolve() != canonical.resolve():
+    stores = storage if isinstance(storage, (list, tuple)) else [storage]
+    canonical = [Path(store.root) / store.key(sha) for store in stores]
+    if not path.is_absolute() or path.resolve() not in {p.resolve() for p in canonical}:
         raise ValueError("canonical_path_required")
     if path.stat().st_size != row["byte_count"]:
         raise ValueError("artifact_size")
@@ -278,14 +279,28 @@ def validate_selection(selection, *, connection, storage):
             else:
                 if gold["page_no"] != 1:
                     raise ValueError("native_control_page")
-                from railway_engine.documents.news.html import read_warc
+                from railway_engine.documents.news.html import (
+                    _response,
+                    _tree,
+                    visible_text,
+                )
 
-                native = read_warc(
+                body, encoding, _ = _response(
                     data, entry["source_url"], expected_sha=gold["artifact_sha256"]
                 )
-                if not any(block["text"].strip() for block in native["blocks"]):
+                source = _tree(body, encoding)
+                # ASP.NET wraps whole articles in a form. Unwrap it for source
+                # inventory only; do not repair or score the native reader here.
+                for form in source.xpath("//form"):
+                    form.drop_tag()
+                bodies = source.xpath("//body")
+                if not bodies or not visible_text(bodies[0]).strip():
                     raise ValueError("native_text_missing")
-                inspected = {"native_control": True, "geometry_metrics": "unsupported"}
+                inspected = {
+                    "native_control": True,
+                    "geometry_metrics": "unsupported",
+                    "source_text_present": True,
+                }
             entry["source_checks"] = inspected
             entry["fetch_id"] = str(fetch["id"])
             checked.append(entry)
@@ -315,9 +330,304 @@ def validate_selection(selection, *, connection, storage):
     }
 
 
+def freeze_manifest(
+    selection, requirements, truth_paths, *, connection, reader_revisions
+):
+    """Replay one cumulative blind return and pin published readings in one snapshot.
+
+    Output is the existing closed DocumentQuality contract. Prose questions and
+    coverage stay in a separate receipt; the release reader is fixed here.
+    """
+    from labelling.build_pages import canonical_hash
+    from railway_engine.documents.tables.quality import policy_digest
+
+    from .cli import DEFAULTS, ROOT, validate_manifest
+    from .labels import intake
+
+    for key in ("bundle_path", "return_path", "pages_dir"):
+        if not Path(truth_paths[key]).is_absolute():
+            raise ValueError("absolute truth paths required")
+    issued = load_json(truth_paths["bundle_path"])
+    returned = load_json(truth_paths["return_path"])
+    payloads = {
+        p.stem: load_json(p) for p in Path(truth_paths["pages_dir"]).glob("*.json")
+    }
+    accepted = intake(issued, returned, payloads)
+    confirmed = {p["page_id"]: p for p in accepted["confirmed_pages"]}
+    selected = selection["pages"]
+    if len({p["gold"]["page_id"] for p in selected}) != len(selected):
+        raise ValueError("duplicate selection page")
+    if set(confirmed) - {p["gold"]["page_id"] for p in selected}:
+        raise ValueError("truth outside selection")
+    pages = []
+    with connection.transaction():
+        connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        active = sorted(
+            str(r[0])
+            for r in connection.execute(
+                "SELECT id FROM agent_v.document_readings()"
+            ).fetchall()
+        )
+        for entry in selected:
+            page_id = entry["gold"]["page_id"]
+            if page_id not in confirmed:
+                continue
+            gold = confirmed[page_id]
+            if any(
+                gold[k] != entry["gold"][k]
+                for k in (
+                    "artifact_sha256",
+                    "page_no",
+                    "image_sha_view",
+                    "language",
+                    "page_kind",
+                )
+            ):
+                raise ValueError("truth selection identity changed")
+            if entry["media_type"] == "application/pdf":
+                rows = connection.execute(
+                    """SELECT DISTINCT r.id FROM doc.document d
+                    JOIN core.reading r ON r.edition_id=d.edition_id
+                    JOIN doc.page p ON p.reading_id=r.id
+                    WHERE d.artifact_sha=%s AND p.page_no=%s AND p.image_sha_view=%s
+                    AND r.id=ANY(%s::uuid[]) AND r.role='primary' AND r.status='published'""",
+                    (
+                        gold["artifact_sha256"],
+                        gold["page_no"],
+                        gold["image_sha_view"],
+                        active,
+                    ),
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    """SELECT DISTINCT r.id FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id
+                    WHERE d.artifact_sha=%s AND r.id=ANY(%s::uuid[]) AND r.role='primary' AND r.status='published'""",
+                    (gold["artifact_sha256"], active),
+                ).fetchall()
+            if len(rows) != 1:
+                raise ValueError("unique published primary reading required")
+            required = requirements.get("pages", {}).get(page_id, {})
+            facts = deepcopy(required.get("required_facts", []))
+            if any(
+                f["cell_index"] >= len(gold["cells"])
+                or gold["cells"][f["cell_index"]]["value_num"] is None
+                for f in facts
+            ):
+                raise ValueError("required numeric fact missing")
+            pages.append(
+                {
+                    **{
+                        k: entry[k]
+                        for k in (
+                            "source_path",
+                            "image_path",
+                            "media_type",
+                            "source_url",
+                            "captured_at",
+                            "publisher_family",
+                        )
+                    },
+                    "gold": deepcopy(gold),
+                    "primary_reading_id": str(rows[0][0]),
+                    "required_facts": facts,
+                    "required_quote_region_ids": required.get(
+                        "required_quote_region_ids", []
+                    ),
+                }
+            )
+        questions = deepcopy(requirements.get("numeric_questions", []))
+        prose = requirements.get("passage_questions", [])
+        all_questions = questions + prose
+        if len(all_questions) > 100 or len({q["id"] for q in all_questions}) != len(
+            all_questions
+        ):
+            raise ValueError("question identities or limit")
+        for q in all_questions:
+            if not q.get("required_passage_groups") or any(
+                not g for g in q["required_passage_groups"]
+            ):
+                raise ValueError("required passage judgments missing")
+            ids = sorted({i for g in q["required_passage_groups"] for i in g})
+            present = {
+                str(r[0])
+                for r in connection.execute(
+                    "SELECT id FROM doc.passage WHERE id=ANY(%s::uuid[]) AND reading_id=ANY(%s::uuid[]) AND display<>'link_only' AND retention<>'metadata_only'",
+                    (ids, active),
+                ).fetchall()
+            }
+            if set(ids) != present:
+                raise ValueError("required passages outside frozen corpus")
+        manifest = {
+            "schema_version": "document-quality/1",
+            "target": 10,
+            "release_reader": "structural",
+            "reader_revisions": deepcopy(reader_revisions),
+            "policy_digest": policy_digest(),
+            "contract_digest": load_json(ROOT / "contracts/digest.json")[
+                "contract_digest"
+            ],
+            "settings": deepcopy(DEFAULTS),
+            "corpus_reading_ids": active,
+            "required_languages": ["de", "hu", "en"],
+            "pages": pages,
+            "questions": questions,
+            "truth": {**truth_paths, "intake_sha256": canonical_hash(accepted)},
+        }
+        validate_manifest(manifest)
+    return manifest
+
+
+def coverage_receipt(selection, manifest, requirements, *, synthetic=False):
+    """Keep every target and question in scope even when only a subset is labelled."""
+    confirmed = {e["gold"]["page_id"] for e in manifest["pages"]}
+    return {
+        "target": 10,
+        "synthetic": synthetic,
+        "pages": [
+            {
+                "slot": e["slot"],
+                "page_id": e["gold"]["page_id"],
+                "language": e["gold"]["language"],
+                "page_kind": e["gold"]["page_kind"],
+                "media_type": e["media_type"],
+            }
+            for e in selection["pages"]
+        ],
+        "confirmed_slots": [
+            e["slot"] for e in selection["pages"] if e["gold"]["page_id"] in confirmed
+        ],
+        "numeric_question_ids": [
+            q["id"] for q in requirements.get("numeric_questions", [])
+        ],
+        "passage_question_ids": [
+            q["id"] for q in requirements.get("passage_questions", [])
+        ],
+    }
+
+
+def build_assignment_page(issued, selection, out):
+    """Render PageGold in LA's golden shell with its stylesheet and safe helpers."""
+    import re
+
+    from labelling import build_pages
+    from labelling.portable import script_json
+    from labelling.source_context import SCHEMA_VERSION
+
+    from ._assignment import FLOW_HTML, PURPOSE_HTML, SCRIPT, STYLE, page_context
+
+    build_pages._verify(issued, "pages")
+    if issued["mode"] != "blind" or any("prelabel" in item for item in issued["items"]):
+        raise ValueError("blind assignment required")
+    by_id = {e["gold"]["page_id"]: e for e in selection["pages"]}
+    context = {
+        "schema_version": SCHEMA_VERSION,
+        "bundle_sha256": issued["bundle_sha256"],
+        "entries": {},
+        "images": {},
+    }
+    for item in issued["items"]:
+        page = item["payload"]["data"]
+        entry = by_id[page["page_id"]]
+        if any(
+            page[k] != entry["gold"][k]
+            for k in ("artifact_sha256", "image_sha_view", "page_no")
+        ):
+            raise ValueError("assignment source changed")
+        data = Path(entry["image_path"]).read_bytes()
+        if (
+            len(data) > BYTE_LIMIT
+            or hashlib.sha256(data).hexdigest() != page["image_sha_view"]
+        ):
+            raise ValueError("assignment image changed")
+        context["images"][page["image_sha_view"]] = build_pages._raster(data)
+        context["entries"][item["item_id"]] = page_context(entry, page)
+    templates = build_pages.ROOT / "templates"
+    html = (templates / "golden.html").read_text()
+    html = html.replace("default-src 'none';", "default-src 'none'; img-src data:;")
+    html = html.replace(
+        "/* GOLDEN_STYLE */", (templates / "golden.css").read_text() + STYLE
+    )
+    # Page-specific wording in the shared shell. Each anchor must exist exactly
+    # once, so a golden template change cannot silently drop the purpose block.
+    for pattern, replacement in [
+        (r"<title>[^<]*</title>", "<title>Railway document pages: your labels</title>"),
+        (
+            r'(<h1 id="golden-title">)[^<]*',
+            r"\1Railway document pages: your careful copy",
+        ),
+        (
+            r'(<p class="lede">)[^<]*',
+            r"\1Copy 10 real source pages exactly. Your copy becomes the answer key for testing two document readers.",
+        ),
+        (r'<ol class="flow".*?</ol>', FLOW_HTML),
+        (r'<details id="how">.*?</details>', PURPOSE_HTML),
+        (r'aria-label="Cases"', 'aria-label="Pages"'),
+        (r"(<span class=\"step\">1</span>) The question", r"\1 This page’s task"),
+        (
+            r"(<span class=\"step\">2</span>) Sources <small>\(the inputs\)</small>",
+            r"\1 Source page <small>(draw your boxes here)</small>",
+        ),
+        (
+            r"(<span class=\"step\">3</span>) Your answer <small>\(the correct output\)</small>",
+            r"\1 Your copy <small>(becomes the answer key)</small>",
+        ),
+        (
+            r"required when you mark a case unsure",
+            "required when you mark a page unsure",
+        ),
+        (r'(<p id="recorded")', r'<div id="missing" role="status"></div>\1'),
+    ]:
+        html, count = re.subn(
+            pattern, lambda m, r=replacement: m.expand(r), html, flags=re.DOTALL
+        )
+        if count != 1:
+            raise ValueError(f"golden template anchor changed: {pattern}")
+    # The canonical hash/parser helpers are shared with the golden adapter; its
+    # checkpoint-only controller is replaced with the PageGold controller.
+    helpers = (templates / "golden.js").read_text().split("(() => {", 1)[0]
+    script = "\n".join(
+        [
+            (templates / "portable.js").read_text(),
+            (templates / "validate.js").read_text(),
+            helpers,
+            SCRIPT,
+        ]
+    )
+
+    values = {
+        "ISSUED_BUNDLE": script_json(issued),
+        "SOURCE_CONTEXT": script_json(context),
+        "SCHEMAS": script_json(
+            {s["$id"]: s for s in build_pages._registry_schemas().values()}
+        ),
+        "SCRIPT": script,
+    }
+    html = re.sub(
+        "ISSUED_BUNDLE|SOURCE_CONTEXT|SCHEMAS|SCRIPT(?=</script>)",
+        lambda m: values[m.group()],
+        html,
+    )
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    return out
+
+
+def unpack_page_export(issued, exported, *, existing=None):
+    """One teammate download carries the original return and exact PageGold files."""
+    from .labels import intake
+
+    if (
+        set(exported) != {"schema_version", "labels", "pages"}
+        or exported["schema_version"] != "railway-page-export/1"
+    ):
+        raise ValueError("page export envelope")
+    return intake(issued, exported["labels"], exported["pages"], existing=existing)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["selection"])
+    parser.add_argument("command", choices=["selection", "freeze", "import"])
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -328,17 +638,71 @@ def main(argv=None):
     from railway_engine.storage import Storage
 
     config = load_json(args.config)
+    if args.command == "import":
+        from .cli import configured_review
+
+        issued = load_json(config["bundle_path"])
+        exported = load_json(config["export_path"])
+        result = unpack_page_export(
+            issued,
+            exported,
+            existing=load_json(args.out) if args.out.exists() else None,
+        )
+        with configured_review() as review:
+            if review is None:
+                raise ValueError("registered review configuration required")
+            receipt = review.import_return(exported["labels"])
+            if receipt.get("rejected") or receipt.get("conflicting"):
+                raise ValueError("registered review refused return")
+        archive = args.out.with_suffix(".inputs")
+        archive.mkdir(parents=True, exist_ok=True)
+        (archive / "assignment.json").write_text(json.dumps(issued, indent=2) + "\n")
+        (archive / "return.json").write_text(
+            json.dumps(exported["labels"], indent=2) + "\n"
+        )
+        for item_id, gold in exported["pages"].items():
+            from uuid import UUID
+
+            UUID(item_id)
+            (archive / (item_id + ".json")).write_text(
+                json.dumps(gold, ensure_ascii=False, indent=2) + "\n"
+            )
+        args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+        return 0
     path = Path(config["selection_path"])
     if not path.is_absolute():
         parser.error("absolute selection_path required")
     with psycopg.connect(os.environ["RAIL_DATABASE_URL"]) as connection:
-        store = Storage(os.environ["RAIL_RAW_ROOT"], connection)
-        result = validate_selection(
-            load_json(path), connection=connection, storage=store
-        )
+        if args.command == "selection":
+            stores = [
+                Storage(root, connection)
+                for root in config.get("raw_roots", [os.environ["RAIL_RAW_ROOT"]])
+            ]
+            result = validate_selection(
+                load_json(path), connection=connection, storage=stores
+            )
+        else:
+            requirements = load_json(config["requirements_path"])
+            result = freeze_manifest(
+                load_json(path),
+                requirements,
+                config["truth_paths"],
+                connection=connection,
+                reader_revisions=config["reader_revisions"],
+            )
+            coverage = coverage_receipt(
+                load_json(path),
+                result,
+                requirements,
+                synthetic=config.get("synthetic", False),
+            )
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            (args.out.parent / "coverage.json").write_text(
+                json.dumps(coverage, indent=2) + "\n"
+            )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
-    return 0 if result["ready_for_assignment"] else 3
+    return 0 if args.command == "freeze" or result["ready_for_assignment"] else 3
 
 
 if __name__ == "__main__":

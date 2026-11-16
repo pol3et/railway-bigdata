@@ -21,6 +21,7 @@ from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
+from .policy import isolate_sources
 from railway_engine.models.settings import budget_limits_from_environment
 from railway_engine.models.composition import resolve_profile, selected_profile_name, scripted_profile
 
@@ -153,11 +154,12 @@ class Ports:
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
         policy=getattr(self,'evaluation_policy',None)
-        if policy is not None:messages=policy.messages(messages)
+        messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
         try:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
+                **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc

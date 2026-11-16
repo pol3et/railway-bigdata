@@ -2,9 +2,9 @@
 
 `Gateway.complete(role, messages, tools, output_schema, images, run_ref, priority)`
 is the remote-call entry point. Construct one gateway with a pinned `Profile` per
-task. `select_profile` runs at task boundaries and returns an explicit fallback
-announcement. The host owns rerunning a task before workspace changes or offering
-“Retry on fallback” afterwards; this library never switches a running task.
+task. Automatic fallback between profiles is not implemented: the uncalled
+`select_profile` helper was removed (PR #75). Task-level switching, if added, belongs
+to the host; this library never switches a running task.
 
 `ModelRunRef` uses the frozen tagged agent/job shape. The host supplies workspace,
 registered system source, role settings, profile identity/family and R's `Storage`.

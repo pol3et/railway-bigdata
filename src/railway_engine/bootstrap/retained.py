@@ -11,12 +11,17 @@ from psycopg.types.json import Jsonb
 
 from railway_engine.acquisition.stats.parser import parse_bytes, read_toc, structure_codes, reconcile
 from railway_engine.acquisition.stats.service import prepare_sources, register_processor, publish_batch, source_specs
-from railway_engine.catalogue.reference import accept_reference
+from railway_engine.catalogue.reference import accept_reference, reference_config
 from railway_engine.storage import Storage
 
 
 def default_manifest():
     return json.loads(files(__package__).joinpath('demo-captures.json').read_text())
+
+
+def acceptance_request_id(workspace_id, manifest_sha, reference):
+    digest = hashlib.sha256(json.dumps(reference, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return str(uuid5(UUID(workspace_id), 'retained-demo-accept/'+manifest_sha+'/'+digest))
 
 
 def validate_manifest(manifest):
@@ -112,7 +117,7 @@ def load_retained(admin_db, acq_db, *, raw_root: Path, mount_marker: Path, manif
                 result['datasets'][code] = publish_batch(acq_db,batch,source_id=source,fetch_id=fetch)
         with admin_db.transaction():
             accept_reference(admin_db,actor_id=result['actor_id'],workspace_id=result['workspace_id'],
-                request_id=str(uuid5(UUID(result['workspace_id']), 'retained-demo-accept/'+manifest_sha)),
+                request_id=acceptance_request_id(result['workspace_id'], manifest_sha, reference_config()),
                 reason='Accept verified retained statistics for local comparison')
             result['counts'] = dict(admin_db.execute("""SELECT 'observations',count(*) FROM stats.observation
                 UNION ALL SELECT 'series',count(*) FROM stats.series

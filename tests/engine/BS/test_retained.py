@@ -85,3 +85,14 @@ def test_superuser_publication_refused(database):
                 raw_root=Path(os.environ.get('RAIL_BS_RAW_ROOT', str(Path.home()/'t9/<user>/data/RAILWAY/raw'))),
                 mount_marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER', str(Path.home()/'t9/README.md'))),
                 manifest=module.default_manifest())
+
+
+def test_acceptance_retry_identity_tracks_the_reviewed_vocabulary():
+    from uuid import uuid4
+    module=retained()
+    workspace=str(uuid4())
+    old={'tables': {'term': [{'term': 'Austria'}]}}
+    new=copy.deepcopy(old);new['tables']['term'].append({'term': 'Germany'})
+    first=module.acceptance_request_id(workspace,'a'*64,old)
+    assert first==module.acceptance_request_id(workspace,'a'*64,copy.deepcopy(old))
+    assert first!=module.acceptance_request_id(workspace,'a'*64,new)

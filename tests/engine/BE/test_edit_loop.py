@@ -28,10 +28,16 @@ def test_model_status_text_is_derived_and_note_refused(h):
     assert h.counts()==count
 
 
-@pytest.mark.parametrize('scenario',['success','provider_failure','foreign_target','cancel_after_commit'])
-def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url,scenario,tmp_path):
+@pytest.mark.parametrize('scenario',['success','provider_failure','foreign_target','cancel_after_commit','slow_generation'])
+def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url,scenario,tmp_path,monkeypatch):
     database_url=live_database_url
     import asyncio,time
+    from types import SimpleNamespace
+    from railway_engine.runtime.loop import edit
+    elapsed=[0]
+    monotonic=time.monotonic
+    if scenario=='slow_generation':
+        monkeypatch.setattr(edit,'time',SimpleNamespace(monotonic=lambda:monotonic()+elapsed[0]))
     from uuid import uuid4
     import psycopg
     from railway_engine.runtime.loop.ports import Ports
@@ -42,6 +48,7 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url
         calls=0
         def complete(self,*args,**kwargs):
             self.calls+=1
+            if scenario=='slow_generation' and self.calls==1: elapsed[0]=11
             if scenario=='provider_failure' and self.calls==2: raise RuntimeError('Synthetic provider failure')
             target=str(uuid4()) if scenario=='foreign_target' else wid
             return dict(cost={'settled':0},tool_call=dict(call_id=str(self.calls),name='step_rescale' if self.calls==1 else 'final_answer',arguments=rescale(target) if self.calls==1 else dict(status='completed',reason=None,answer_type='widget_change',claims=[],verdicts=[],coverage=[],widget_refs=[],limitations=[],question=None,next_actions=[])))
@@ -72,13 +79,13 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url
             assert service.read(h.context,wid)['spec']['version']==1
             assert calls==1
             return
-        assert events[-1]['data']['status']==('completed' if scenario=='success' else 'partial'),events
+        assert events[-1]['data']['status']==('completed' if scenario in ('success','slow_generation') else 'partial'),events
         if scenario=='provider_failure':
             assert events[-1]['data']['spend_micros'] is None
             assert events[-1]['data']['budget']=='reserved'
         updates=[e['data'] for e in events if e['type']=='data-widget']
         assert len(updates)==1 and updates[0]['version']==2
-        assert updates[0]['placement']['mode']=='replace' and calls==(1 if scenario=='cancel_after_commit' else 2)
+        assert updates[0]['placement']['mode']=='replace' and calls==(1 if scenario in ('cancel_after_commit','slow_generation') else 2)
         saved=service.read(h.context,wid)
         assert saved['execution']['table'][0]['cells'][saved['spec']['view']['slots']['y']]['value']=='100'
 
@@ -106,7 +113,8 @@ def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
     assert h.counts()==before
 
 
-def test_chat_undo_uses_no_model_and_restores_saved_values(database_url):
+@pytest.mark.parametrize('text',['Undo','Undo turn'])
+def test_chat_undo_uses_no_model_and_restores_saved_values(database_url,text):
     import asyncio,time
     from uuid import uuid4
     import psycopg
@@ -119,7 +127,7 @@ def test_chat_undo_uses_no_model_and_restores_saved_values(database_url):
             raise AssertionError('Undo must not invoke a model')
     async def exercise(db,h,full):
         signal=asyncio.Event();ports=Ports(db,db,db,NoModel(),evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
-        request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text='Undo'),selection=[dict(kind='widget',widget_id=full['spec']['id'],version=2,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
+        request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text=text),selection=[dict(kind='widget',widget_id=full['spec']['id'],version=2,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
         context=h.context|dict(origin='chat',task_id=h.turn,turn_id=h.turn,agent_run_id=h.run)
         return [e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
     with psycopg.connect(database_url,autocommit=True) as db:

@@ -105,16 +105,6 @@ def test_qualification_cli_records_profiles_without_live_claims(models, tmp_path
         assert record['outcomes']['image_input'] is None
 
 
-def test_profile_selection_honors_role_order_and_family(models):
-    settings = models.load_settings()
-    course = models.Profile('course','synthetic','m','same',capabilities={'tool_calling':True,'named_tool_choice':True})
-    hosted = models.Profile('hosted','synthetic','m','different',capabilities={'tool_calling':True,'named_tool_choice':True})
-    selection = models.select_profile('label.prelabel',settings,[course,hosted],evaluated_family='same')
-    assert selection['profile'] is hosted
-    assert selection['fallback'] is True
-    assert selection['announcement']
-
-
 def test_responses_adapter_translates_tool_history(models):
     from railway_engine.models.transport import build_request
     profile = models.Profile('hosted','synthetic','m','f',adapter='responses')
