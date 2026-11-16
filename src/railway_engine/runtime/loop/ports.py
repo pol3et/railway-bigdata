@@ -109,6 +109,8 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        policy=getattr(self,'evaluation_policy',None)
+        if policy is not None:messages=policy.messages(messages)
         try:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",

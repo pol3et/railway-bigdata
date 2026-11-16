@@ -1,0 +1,22 @@
+{
+  "schema_version": "defense-comparison-policy/1",
+  "arms": ["lexical", "bounded", "engine"],
+  "repeats": 3,
+  "seed": 20261216,
+  "limits": {
+    "deadline_s": 45,
+    "finish_reserve_s": 6,
+    "model_calls": 20,
+    "tool_calls": 16,
+    "output_tokens": 2048,
+    "lexical_calls": 1
+  },
+  "manual_core_target": 50,
+  "whole_groups_required": true,
+  "automatic_promotion": false,
+  "automatic_link_bands": false,
+  "review_skipping": false,
+  "final_jobs_enabled": false,
+  "profile": "course",
+  "fallback": false
+}

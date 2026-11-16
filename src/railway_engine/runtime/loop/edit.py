@@ -89,7 +89,13 @@ async def run(ports,user_message,context,cancel,deadline):
                 if not call or call.get('name') not in EDIT_TOOLS or not call.get('call_id'):
                     raise TurnFailure('INVALID_MODEL_OUTPUT','Expected one typed edit call.')
                 name,args=call['name'],call['arguments'];validator(f'tools/{name}.model.schema.json').validate(args)
-                if name=='final_answer': break
+                if name=='final_answer':
+                    policy=getattr(ports,'evaluation_policy',None)
+                    if policy is not None and not policy.claim_checks:
+                        draft=policy.answer(args,lambda a:a)
+                        yield event('data-answer',draft,'a:'+run_id)
+                        status=draft['status'];reason='evaluation_draft'
+                    break
                 if name=='route_decision':
                     # Never replay evidence to another classifier, or let it change the pinned target.
                     if args['target_widget'] not in (None,pinned['widget_id']): raise TurnFailure('SCOPE_MISMATCH','The edit target cannot change.')
@@ -125,7 +131,7 @@ async def run(ports,user_message,context,cancel,deadline):
                     dict(id='published_eu',label='Published EU total',consequence='Append only if compatible and its index base is available.'),
                     dict(id='country_mean',label='Mean of country indices',consequence='Not available in this version.')],allow_free_text=False,target_widget_id=pinned['widget_id']),'q:'+qid)
                 status='needs_input';reason='EU_MEANING'
-            else:
+            elif reason!='evaluation_draft':
                 yield answer('; '.join(summaries) if summaries else 'No widget changes were committed.')
                 status='completed';reason='edited'
     except (TurnFailure,CalculationError,TimeoutError,ValueError,KeyError,ValidationError,psycopg.Error,httpx.HTTPError) as exc:

@@ -32,9 +32,16 @@ def main(argv=None):
     p=sub.add_parser('run');p.add_argument('--suite',type=Path,required=True);p.add_argument('--runtime',choices=['engine','lexical','suite'],default='engine');p.add_argument('--out',type=Path,required=True)
     p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course']);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int);p.add_argument('--qualification',type=Path);p.add_argument('--deadline-s',type=float,default=45)
     p=sub.add_parser('score');p.add_argument('--run',type=Path,required=True);p.add_argument('--judgments',type=Path)
+    p=sub.add_parser('freeze');p.add_argument('--manifest',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p=sub.add_parser('activate-final');p.add_argument('--freeze',type=Path,required=True)
+    p=sub.add_parser('compare');p.add_argument('--freeze',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course'])
+    p.add_argument('--qualification',type=Path);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int)
     args=parser.parse_args(argv)
     try:
-        if args.command=='import':
+        if args.command in ('freeze','activate-final','compare'):
+            result=campaign(args)
+        elif args.command=='import':
             data=load_json(args.returned);validate_return(data)
             with psycopg.connect(env('RAIL_DATABASE_URL')) as db:
                 result=import_truth(db,data,actor_id=env('RAIL_USER_ID'),workspace_id=env('RAIL_WORKSPACE_ID'))
@@ -53,9 +60,14 @@ def main(argv=None):
             suite=load_json(args.run/'suite.json')
             # Aggregate disclosure is audited before an operator sees the result.
             with psycopg.connect(env('RAIL_EVAL_DATABASE_URL')) as db:
-                result=replay(args.run,judgments=load_json(args.judgments) if args.judgments else None)
+                gate=None
+                if (args.run/'freeze.json').exists():
+                    from .freeze import final_gate
+                    gate=final_gate(db,load_json(args.run/'freeze.json'),context=actor_context())
+                result=replay(args.run,judgments=load_json(args.judgments) if args.judgments else None,final_gate=gate,publish=False)
                 from .runtime_adapter import log_report
                 log_report(db,suite,result,actor_id=env('RAIL_USER_ID'))
+            atomic(args.run/'scores.json',result)
         else:
             suite=load_json(args.suite);validate_suite(suite)
             if args.runtime!='suite' and [a['id'] for a in suite['arms']]!=[args.runtime]:
@@ -80,15 +92,80 @@ def main(argv=None):
                 evidence=stack.enter_context(psycopg.connect(env('RAIL_EVAL_EVIDENCE_DATABASE_URL'),autocommit=True))
                 store=EngineStore(args.out,api_db=api,eval_db=ev,evidence_db=evidence,actor_id=env('RAIL_USER_ID'),workspace_id=env('RAIL_WORKSPACE_ID'))
                 asyncio.run(run_suite(suite,store=store,deadline_s=args.deadline_s,**({'arm_factory':make_live_factory(config,store)} if config else {'runtime':run_turn})))
-                result=replay(store.directory);log_report(ev,suite,result,actor_id=env('RAIL_USER_ID'))
+                result=replay(store.directory,publish=False)
+                with ev.transaction():log_report(ev,suite,result,actor_id=env('RAIL_USER_ID'))
+                atomic(store.directory/'scores.json',result)
                 result=dict(directory=str(store.directory),scheduled=result['scheduled'],complete=result['complete'])
         print(json.dumps(result,ensure_ascii=False))
-        return 0
+        return 3 if args.command in ('compare','score') and result.get('complete') is False else 0
     except (ValueError,KeyError,TypeError,OSError) as exc:
         print('Invalid/incomplete input: '+str(exc),file=sys.stderr);return 2
     except RuntimeError as exc:
         print('Unavailable configuration: '+str(exc),file=sys.stderr);return 78
     except psycopg.Error:
         print('Database rejected the operation; no return was partially imported.',file=sys.stderr);return 2
+
+def actor_context():
+    return dict(workspace_id=env('RAIL_WORKSPACE_ID'),user_id=env('RAIL_USER_ID'))
+
+def campaign(args):
+    from .freeze import verify_implementation,freeze_experiment,activate_final,final_gate
+    from .contracts import validate
+    from railway_engine.review import digest
+    from psycopg.types.json import Jsonb
+    path=args.manifest if args.command=='freeze' else args.freeze
+    manifest=load_json(path);verify_implementation(manifest)
+    if args.command=='compare' and (not args.live or args.model_profile!='course'):
+        raise RuntimeError('comparison requires --live --model-profile course; no fallback')
+    context=actor_context()
+    if args.command in ('freeze','activate-final'):
+        if args.command=='freeze':
+            corpus=load_json(path.with_name('corpus.json'))
+            qualification=load_json(path.with_name('qualification.json'))
+            if digest(corpus)!=manifest['corpus_sha256'] or digest(qualification)!=manifest['qualification_sha256']:
+                raise ValueError('corpus or qualification differs from freeze')
+            if qualification.get('model_id')!=manifest['model_identity']['model_id'] or 'qwen' not in qualification.get('model_id','').lower():
+                raise ValueError('freeze requires qualified course Qwen')
+            if any(qualification.get('outcomes',{}).get(k) is not True for k in ('tool_calling','named_tool_choice','forced_final','forced_route')):
+                raise ValueError('freeze qualification lacks required tool checks')
+        with psycopg.connect(env('RAIL_EVAL_ADMIN_DATABASE_URL')) as db:
+            receipt=(freeze_experiment(db,manifest,context=context) if args.command=='freeze' else activate_final(db,manifest,context=context))
+        if args.command=='freeze':
+            args.out.mkdir(parents=True,exist_ok=True)
+            atomic(args.out/'freeze.json',manifest);atomic(args.out/'corpus.json',corpus)
+            atomic(args.out/'qualification.json',qualification);atomic(args.out/'freeze-receipt.json',receipt)
+        else:atomic(path.with_name('activation.json'),receipt)
+        return receipt
+    from .runtime_adapter import EngineStore,make_live_factory,log_report
+    from .live import preflight,require_dependencies
+    with ExitStack() as stack:
+        ev=stack.enter_context(psycopg.connect(env('RAIL_EVAL_DATABASE_URL'),autocommit=True))
+        gate=final_gate(ev,manifest,context=context)
+        corpus=load_json(path.with_name('corpus.json'))
+        if digest(corpus)!=manifest['corpus_sha256']:raise ValueError('corpus differs from freeze')
+        cases=[]
+        for pin in manifest['cases']:
+            # Commit disclosure before materializing protected truth in the host.
+            with ev.transaction():
+                ev.execute("SELECT eval.log_exposure(%s,%s,'selection',%s,%s)",(pin['case_id'],pin['case_version'],manifest['experiment_id'],
+                    Jsonb(dict(actor_id=context['user_id'],config_sha256=digest(manifest),report_sha256=None))))
+            found=ev.execute('SELECT payload FROM eval.case_pool WHERE case_id=%s AND case_version=%s',(pin['case_id'],pin['case_version'])).fetchone()
+            if not found or digest(found[0])!=pin['case_sha256']:raise ValueError('frozen case unavailable')
+            cases.append(found[0])
+        suite=dict(experiment_id=manifest['experiment_id'],cases=cases,corpus=corpus,start_states=manifest['start_states'],
+            arms=[load_json(a['definition_json']) for a in manifest['arms']],repeats=manifest['repeats'],seed=manifest['seed'])
+        gate.check_suite(suite)
+        config=preflight(suite,profile=args.model_profile,budget=args.budget_micro_usd,run_budget=args.run_budget_micro_usd,
+            qualification=args.qualification,final_gate=gate)
+        require_dependencies(suite)
+        api=stack.enter_context(psycopg.connect(env('RAIL_EVAL_API_DATABASE_URL'),autocommit=True))
+        evidence=stack.enter_context(psycopg.connect(env('RAIL_EVAL_EVIDENCE_DATABASE_URL'),autocommit=True))
+        store=EngineStore(args.out,api_db=api,eval_db=ev,evidence_db=evidence,actor_id=context['user_id'],workspace_id=context['workspace_id'])
+        asyncio.run(run_suite(suite,arm_factory=make_live_factory(config,store),store=store,final_gate=gate,deadline_s=manifest['limits']['deadline_s']))
+        gate=final_gate(ev,manifest,context=context)
+        report=replay(store.directory,final_gate=gate,publish=False)
+        with ev.transaction():log_report(ev,suite,report,actor_id=context['user_id'])
+        atomic(store.directory/'scores.json',report);atomic(store.directory/'capabilities.json',manifest['capabilities']);atomic(store.directory/'pairwise.json',report['pairwise'])
+        return dict(directory=str(store.directory),scheduled=report['scheduled'],complete=report['complete'])
 
 if __name__=='__main__':raise SystemExit(main())
