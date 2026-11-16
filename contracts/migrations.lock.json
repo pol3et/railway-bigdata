@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "note": "Merged migrations in applied order. Append new entries only; never reorder, remove or edit.",
+  "migrations": [
+    {
+      "file": "0001_extensions.sql",
+      "sha256": "aa218d28d6494ce4dbb84a912c9c94026f5eb1d26b659e970e471561354681e0"
+    },
+    {
+      "file": "0002_roles.sql",
+      "sha256": "43213bc341603ac81e2297cff5e24525eed4a9cbf52b7be7773bc4eef98812a9"
+    },
+    {
+      "file": "0003_schemas.sql",
+      "sha256": "bc860ef180f40acad63f9cf184090058384cc5a9d055b84e59c273ecbb4b26a9"
+    },
+    {
+      "file": "0004_app.sql",
+      "sha256": "94533d21ee0ac535391f2bab68fac16d6acf04cddb3851b4ee0d4e7ca74ae3c3"
+    },
+    {
+      "file": "0005_ops.sql",
+      "sha256": "c4862068530646bde9b192b2d34326355ccb04975283e6f297d95add4092938e"
+    },
+    {
+      "file": "0006_raw_acq.sql",
+      "sha256": "bde5b6522b5f453f83d1d29314ee053d5802516d090fa10e6af049a0b7912197"
+    },
+    {
+      "file": "0007_core_tables.sql",
+      "sha256": "238d4eaae0501f89d8413d47ce9b6dfb582be39b5bd9ccbf6f89a932f9d9a6fb"
+    },
+    {
+      "file": "0008_stats.sql",
+      "sha256": "1dee733b4fb4ef7cf0393a1dc24e92387b6f4eedfd31c14ac5bd78d5c5e61713"
+    },
+    {
+      "file": "0009_entities_facts.sql",
+      "sha256": "3e065b57c7fea2450a263f3e7fe9bc9a42cf507f19ba1668fb3e948b20fb76fd"
+    },
+    {
+      "file": "0010_documents.sql",
+      "sha256": "9e97b32df156faba46a0c3ac3210ee714ed59f63ac0ef708333de3696bbcc1c1"
+    },
+    {
+      "file": "0011_catalogue.sql",
+      "sha256": "55a6ff88c98ce117e27cc596167fb5e747b58d006d54b5b1e2c0bf0a4c50b1fa"
+    },
+    {
+      "file": "0012_review.sql",
+      "sha256": "1b1e4dc2ad95e147103f8ba723eeb9ee64a16de4dd5a84bfeac7e25411140836"
+    },
+    {
+      "file": "0013_evaluation.sql",
+      "sha256": "ba5990b07495cbaaa6d2113278bf035828a92dd5def77f8ff0f66a5f97dc05d7"
+    },
+    {
+      "file": "0014_conversation.sql",
+      "sha256": "ee7ce3e9ceb79592350f31b1c7286b61f7091a6ac9cc6d42fd237eb6769e0451"
+    },
+    {
+      "file": "0015_serving.sql",
+      "sha256": "c0b9aeb9cf301a9a290a6a9a5cbdbb165605a9a7bec0ddba014d536676b506bd"
+    },
+    {
+      "file": "0016_cross_keys.sql",
+      "sha256": "c34aaf2db4f7e2770e55d20f9ce1fb6bd909d9125a2ff8ff9ad3864466ca95d1"
+    },
+    {
+      "file": "0016a_scoped_keys.sql",
+      "sha256": "b367d6e3cdc2caf43a6f5ab598b7608654c54f28f434a5be671162e2b9093f5b"
+    },
+    {
+      "file": "0017a_time.sql",
+      "sha256": "d5684bb0cd9d476bcb90f56b4311161298d206fd89a9929be1a21c4ded6188ed"
+    },
+    {
+      "file": "0017b_read_views.sql",
+      "sha256": "0928bcc321e34a1ca4ad8586156448415952c1c44bd1f105ebbbd28950f934c4"
+    },
+    {
+      "file": "0018a_canonical_writes.sql",
+      "sha256": "ff863efeebf77628360e98b46e1efe0c6517736e8c520a5f3ad15a19ce87379d"
+    },
+    {
+      "file": "0018b_app_writes.sql",
+      "sha256": "7a5d72d173fd48c8b9a7ae0bcc9c8f8e1081ed57bf23a1a5e9f8cc1e936fcd15"
+    },
+    {
+      "file": "0018c_model_ledger.sql",
+      "sha256": "17a5002f7a34ba81474a5a36ed895efeafd86d0ecb72df16cc4dd6fbe23d016e"
+    },
+    {
+      "file": "0018d_review_apply.sql",
+      "sha256": "2c80c3ad2d777c310ab69a3063202e4263a6b6635c22c8e8ab79aaa4750dd0c3"
+    },
+    {
+      "file": "0018e_storage_register.sql",
+      "sha256": "4b9bccb0b26e0154625a66f72e58dcbd7b932054c3cd00c5ab30d9ca9bfaae28"
+    },
+    {
+      "file": "0018f_storage_write_lock.sql",
+      "sha256": "90e368471c1f3950fe1cf7c8474ebe65be48420d74ebc8504e19214227239d6b"
+    },
+    {
+      "file": "0018g_funding_record_kind.sql",
+      "sha256": "faeb20f11bb75a07be705601fdb9c2d6c6b2117dc98bc5798d45ab5f56fc40c1"
+    },
+    {
+      "file": "0018h_json_publication.sql",
+      "sha256": "cbd940c351c6418671eef4c78faa08e3ec4cc4cb6a2868b4e882eb96e431054c"
+    },
+    {
+      "file": "0019_grants.sql",
+      "sha256": "2f083b21b7cf32e653b92c504196c749e6790fb4f42aa7ff70d7f9f3eeb55f69"
+    },
+    {
+      "file": "0019a_wave1_grants.sql",
+      "sha256": "a911a45cdc2e198dd41a07c13635ad756ddee0418e53443ac95176fd135a7601"
+    },
+    {
+      "file": "0019b_document_grants.sql",
+      "sha256": "a1d681932ec0774a9b0bc6269bfd0a45fdbca4604f7bb1c17150f593587b2bd2"
+    },
+    {
+      "file": "0019c_acquisition_grants.sql",
+      "sha256": "e9129be93b75e665bb40de62073b99b4e35720a639945e505f666dff5c109254"
+    },
+    {
+      "file": "0019d_json_publication_grants.sql",
+      "sha256": "5f7495bcaefec5c0f1212242ecfe9d6a9167d9bc2112416710c70a8560968659"
+    },
+    {
+      "file": "0019e_search_type_grants.sql",
+      "sha256": "2fc6cd6ac8c318fac8643af7e0c418b8c66398ea5b8a206c8d94fa60fff38843"
+    },
+    {
+      "file": "0019f_statistics_read_grants.sql",
+      "sha256": "a41b00b595e48d696ea2b86b88e5a5c3444fd17b1d74cd1c66671664f3806ca9"
+    },
+    {
+      "file": "0021a_catalogue_reference.sql",
+      "sha256": "75d50775699894addcdf03740d7055c1665cb1ac5a8e1ed6a65408d7aa7516a5"
+    },
+    {
+      "file": "0021b_review_reference.sql",
+      "sha256": "9697b6e304172414d97fd0e7866705a12a42cba2d9175c57fea1472063f8225f"
+    },
+    {
+      "file": "0021c_model_reference.sql",
+      "sha256": "db585feb5a43fccaa09f36d17387fa7cb57bd0622b60badedc56d32004d3e5e8"
+    },
+    {
+      "file": "0021d_job_reference.sql",
+      "sha256": "ce4bc04acd6f241d308ce8fa15c43e4e0e119abec000fc149357145bf7ac00d6"
+    },
+    {
+      "file": "0022_seed_import.sql",
+      "sha256": "481a269bffb926318ded766897274fdf230b3d1c755ca6590db4b6f03e279cbf"
+    },
+    {
+      "file": "0023a_live_turn.sql",
+      "sha256": "87a03bdfc7086b5c4c5b45f9d7a5df78a20a992d080cf975ec78ad92d1bca2a0"
+    },
+    {
+      "file": "0023b_live_model_budget.sql",
+      "sha256": "d031a58d38ec61004f939ecb12125e33d29c4fdead09fd767f10dbc07ab66a95"
+    },
+    {
+      "file": "0024a_stream_control.sql",
+      "sha256": "15eed5c9e096c1274bf7037cb153c9ab1e9dd6be438003e3dad0fbcdad34d152"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "sha256": "d5ca9bab00ca740dc6a38244909cba4e462e396cad98e8b53153c4dc949e72f6"
+    },
+    {
+      "file": "0026a_capture_occurrences.sql",
+      "sha256": "ed7d6d01bb99b12249d39c322fe6bf8a07056a896206d21175cd3a9c4b7e87e2"
+    },
+    {
+      "file": "0026b_occurrence_reads.sql",
+      "sha256": "424f65ade15d602dbf44f5647d0cea77f5bd2497892be2ee2b1d2417f0528b45"
+    },
+    {
+      "file": "0026c_contribution_kind.sql",
+      "sha256": "7ac09d349599f57618a5cb88f6df715ff92cc919bb903373b591c660763d0d1b"
+    },
+    {
+      "file": "0026d_evidence_manifest.sql",
+      "sha256": "2193d2abc501a90145922a8235fe799e0d6f043d959e3911b76d6ed59a7fd513"
+    },
+    {
+      "file": "0026e_manifest_guards.sql",
+      "sha256": "712085ee67bef805a5881b917c08916ac74ac3976a605f9413ff799e05d82e48"
+    },
+    {
+      "file": "0026f_bounded_provenance.sql",
+      "sha256": "acec768d0559e923be76c99c1cbd002879587eaea173f821cf865949c5ceddcc"
+    },
+    {
+      "file": "0027a_widget_actions.sql",
+      "sha256": "7539b9da12ccbaf5156c63ca4eca6375459eedc8e016a78c3828cc6cd4df531e"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "sha256": "b540e8bb70ade7f4e964bdbf2fee1dcf66eb7cd113a7787edb31ec52647eb8f4"
+    },
+    {
+      "file": "0027c_current_run_manifest.sql",
+      "sha256": "8fc3ba191203afe2fc75d0d962fac48b9c799aaf8fd326be9340c16e5f28ebb2"
+    },
+    {
+      "file": "0031a_document_numeric_quality.sql",
+      "sha256": "ce4217d78000a2a288720507a6cf39c22e5e92c33669ee105bff84d5bf89c80d"
+    },
+    {
+      "file": "0031b_reader_comparison_rows.sql",
+      "sha256": "6134ce0f73b329f6e525678743444a90371bd750b4c20e67fc0afbcc506203a4"
+    },
+    {
+      "file": "0033a_eval_trials.sql",
+      "sha256": "5cd64bfee844d24fa98cb6fab9c6c6296e1781d76796f3425f321f7bee3cdd2c"
+    },
+    {
+      "file": "0034a_source_target.sql",
+      "sha256": "bf9e921cdf0d364450281a6e9022f9489e45dcfc983fe8012e624bc0ebc27d1c"
+    },
+    {
+      "file": "0038a_report_workspace.sql",
+      "sha256": "559b0b9adf219e3defb40e9ff3adcecc6852da2de7645aecaac9ebecd7e2d1bf"
+    },
+    {
+      "file": "0039a_run_reconciliation.sql",
+      "sha256": "98f4979358284808b40399625d00b9c134973fb3d318ef5bb13bc141a3323103"
+    },
+    {
+      "file": "0035a_worker_capabilities.sql",
+      "sha256": "d3077437f79987b68abc78057aca43f2869a7a80f513d878fbe822b8afd0e454"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "sha256": "6fa96527484fe579e595f0ee89b4feb5357cd96af8e689dffaf0fc7d635d9d9c"
+    },
+    {
+      "file": "0037a_producer_registry_v2.sql",
+      "sha256": "5788996b609d5b6e869122aea01276f2662f0ff798974d82c0848f8f268135f4"
+    },
+    {
+      "file": "0036a_project_review.sql",
+      "sha256": "42ab3d5e5467b22e01c5c43853675fd2114cdc095310538641c78529817e3520"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "sha256": "3a53f9ab670b33cf92614fac60cbf6dfef237f8dd8729a6453ddca8881dd4287"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "sha256": "e4d7576dafe7371c29bf6e1ef4057432eaf2cdfcff2d5aab610ad4e4462c64b2"
+    },
+    {
+      "file": "0042a_eval_final.sql",
+      "sha256": "61d65cdfdeefd4e02066ad90348ec8868b71849e4351d2cf39f84534e6a58e93"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "sha256": "34896a7ea22d18c18cc108c114f11e0fcb3a1a501c807f1612ea9d7b29a15361"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "sha256": "1310485803601e437d053573e3a8ff86078c12353dc998006683ef0bba211156"
+    },
+    {
+      "file": "0029a_manifest_registry.sql",
+      "sha256": "1b6399f128cd57dadb56ea0463a4e1c4e9a01d6e84cecbfd22e76cbaa7f181a0"
+    },
+    {
+      "file": "0029b_reading_inputs.sql",
+      "sha256": "53fffb147c99dfaeba7b77282fec0d228c948e0eff47b58a121b4d8874fabbb4"
+    },
+    {
+      "file": "0029c_document_families.sql",
+      "sha256": "a684d3f903dccd63c902d52ab9f808674a40ce193d24370cf3f3a1f51e9371c1"
+    },
+    {
+      "file": "0029d_family_reads.sql",
+      "sha256": "88c3caba0cd5105e585ca14a7ef5ef740158eb3ab6a81e3f39dec4d63717f2d0"
+    },
+    {
+      "file": "0029e_input_cleanup.sql",
+      "sha256": "86820b7bcd66927131232b643c563a7ac65bcf4d3e903d84d61daad44268d420"
+    },
+    {
+      "file": "0029f_publication_grants.sql",
+      "sha256": "038d1659841752c50e544babaeb28557889f6d93ffd0837dfba8881aeb161c21"
+    },
+    {
+      "file": "0029g_frozen_numeric_strength.sql",
+      "sha256": "baad24fba70eb4f6e3ac4a40a4bc308fcc6a67a9ecbf69d5cac18298affc501a"
+    },
+    {
+      "file": "0029h_project_inputs.sql",
+      "sha256": "c67165abc13a1f06a4833fe1df111da77e5b7d3b37827c83ab3c73594a4ac058"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "sha256": "da78ed7080e30e4eec38d702eb841a6a0d2ab8a56608150359ddb63ac9324aee"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "sha256": "f3ad2f18882b9f14caacd9fd8e337a9d6fae90bc164e8d721dddcf2b72e85ee2"
+    },
+    {
+      "file": "0045a_eval_superseded.sql",
+      "sha256": "2d99eb23a6b162aa5c118ce87161550be120494aa78afea0b519df222052b80b"
+    }
+  ]
+}
