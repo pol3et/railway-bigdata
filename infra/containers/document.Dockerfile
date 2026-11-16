@@ -7,6 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1=1.6.0-1 libglib2.0-0=2.74.6-2+deb12u9 && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir uv==0.13.8
 COPY pyproject.toml uv.lock README.md ./
+# Keep the heavy CPU dependency layer reusable across source-only integrations.
+RUN uv sync --frozen --no-dev --no-editable --extra documents --no-install-project
 COPY src ./src
 COPY labelling ./labelling
 COPY infra/containers ./infra/containers

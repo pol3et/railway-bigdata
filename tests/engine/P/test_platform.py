@@ -187,7 +187,8 @@ def configure_dev(tmp_path, monkeypatch):
     monkeypatch.setenv("RAIL_OUTPUT_ROOT", str(tmp_path / "output"))
     for key in ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
                 "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
-                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND"):
+                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND", "RAIL_ACQ_WORKER_DATABASE_URL",
+                "RAIL_DOC_WORKER_DATABASE_URL", "RAIL_REVIEW_WORKER_DATABASE_URL"):
         monkeypatch.setenv(key, "synthetic-stand-in")
     (tmp_path / "contracts").mkdir()
     (tmp_path / "contracts/migrations.json").write_text('{"migrations":[{"file":"0001.sql"}]}')
@@ -242,7 +243,8 @@ def test_dev_records_probe_before_starting_application_services(tmp_path, monkey
     assert calls[0][-1] == "database"
     assert calls[1][-1] == "extension-probe"
     assert calls[2][-1] == "migrate"
-    assert "api" in calls[3] and "--wait" in calls[3]
+    assert calls[3][-1] == "jobs-setup" and "--wait" not in calls[3]
+    assert "api" in calls[4] and "--wait" in calls[4]
     saved = tmp_path / "output/checkpoint/platform/extensions.json"
     assert json.loads(saved.read_text()) == record
 
@@ -359,7 +361,8 @@ def test_documented_statistics_loader_command():
 
 def test_document_worker_has_separate_writer_and_queue_connections():
     env = compose()['services']['worker-doc']['environment']
-    assert env.get('RAIL_DATABASE_URL') == '${RAIL_DATABASE_URL:-}'
+    assert env['RAIL_DOC_WORKER_DATABASE_URL'] == '${RAIL_DOC_WORKER_DATABASE_URL:-}'
+    assert 'RAIL_DATABASE_URL' not in env  # The trusted child factory supplies it per handler.
     assert env['RAIL_JOB_DATABASE_URL'] == '${RAIL_JOB_DATABASE_URL:-}'
 
 
@@ -417,3 +420,14 @@ def test_local_values_are_stable_private_and_explicit_values_win(tmp_path):
     assert state.stat().st_mode & 0o777 == 0o600
     assert local_environment({'RAIL_API_DATABASE_URL':'explicit'},state)['RAIL_API_DATABASE_URL']=='explicit'
     assert first['RAIL_AGENT_DATABASE_URL']!=first['RAIL_API_DATABASE_URL']
+
+
+@pytest.mark.parametrize('port', ['RAIL_ACQ_WORKER_DATABASE_URL', 'RAIL_DOC_WORKER_DATABASE_URL', 'RAIL_REVIEW_WORKER_DATABASE_URL'])
+def test_dev_requires_scoped_child_ports_before_docker(tmp_path, monkeypatch, port):
+    ops = configure_dev(tmp_path, monkeypatch)
+    monkeypatch.delenv(port, raising=False)
+    def unexpected(*args, **kwargs):
+        pytest.fail('missing scoped port must fail before Docker')
+    monkeypatch.setattr(ops, 'run', unexpected)
+    with pytest.raises(ValueError, match=port):
+        ops.full_dev()
