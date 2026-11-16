@@ -3,6 +3,7 @@ import type { View } from 'vega';
 import type { ExecutionRow, SelectionMarkKey, ViewIR, ViewPixelSize, ViewRenderTables, ViewThemeTokens } from '../../generated/contracts';
 import { defaultTokens } from '../theme';
 import { markers } from '../markers';
+import { sentenceCase, unitLabel, unitTitle } from '../format';
 
 type Layer = ViewIR['layers'][number];
 type Channel = Layer['encoding']['x'];
@@ -62,7 +63,10 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
     }
     for (const axis of ['x', 'y'] as const) {
       if (!encoding[axis]) continue;
-      encoding[axis].axis = {title: ir.axes[axis]?.title ?? null, labelOverlap: true, labelLimit: 80, labelAngle: 0, tickCount: 6};
+      const title = ir.axes[axis]?.title ?? null; // display wording only: unit codes in words, field names in sentence case
+      encoding[axis].axis = {title: title === null ? null : unitTitle(title) === title ? sentenceCase(title) : unitTitle(title),
+        // The y title reads horizontally above the axis, so a long unit stays legible in a short chart.
+        ...(axis === 'y' ? {titleAngle: 0, titleAlign: 'left', titleBaseline: 'bottom', titleAnchor: 'end', titleX: 0, titleY: -8} : {}), labelOverlap: true, labelLimit: 80, labelAngle: 0, tickCount: 6};
       if (ir.scales[axis]) encoding[axis].scale = {type: ir.scales[axis]!.type === 'ordinal' ? 'point' : ir.scales[axis]!.type,
         ...(ir.scales[axis]!.domain ? {domain: ir.scales[axis]!.domain} : {}),
         ...(ir.scales[axis]!.zero !== null ? {zero: ir.scales[axis]!.zero} : {})};
@@ -150,7 +154,7 @@ function enhance(handle: ChartHandle) {
     if (term === 'source_failed') {element.setAttribute('stroke', tokens.critical); element.setAttribute('stroke-width', '1.5');}
     if (isLine || !datum._vw_row_id) continue;
     element.setAttribute('tabindex', '0'); element.setAttribute('role', 'button');
-    element.setAttribute('aria-label', `${datum._vw_label}: ${datum._vw_display} ${datum._vw_unit ?? ''}; ${datum._vw_description ?? ''}. Open source`);
+    element.setAttribute('aria-label', `${datum._vw_label}: ${datum._vw_display} ${unitLabel(datum._vw_unit)}; ${datum._vw_description ?? ''}. Open source`);
     element.setAttribute('data-row-id', datum._vw_row_id);
     element.setAttribute('data-widget-id', datum._vw_widget_id);
     element.setAttribute('data-version', String(datum._vw_version));

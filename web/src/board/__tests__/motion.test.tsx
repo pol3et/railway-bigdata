@@ -49,7 +49,9 @@ test('tile_edges_are_resize_grips_and_the_footer_is_plain_text', async () => {
   const footer = document.querySelector('.tile-footer')!;
   assert.equal(footer.querySelector('button, a, [role=button]'), null);
   assert.match(footer.textContent!, /^Built from \d+ stored quer(y|ies)$/);
-  assert.equal(document.querySelector('.tile-subtitle')!.textContent, 'line');
+  const subtitle = document.querySelector('.tile-subtitle')!;
+  assert.equal(subtitle.getAttribute('data-preset'), 'line', 'the preset stays machine-readable');
+  assert.equal(subtitle.textContent, 'Line chart', 'and reads as words');
   await act(async () => root.unmount());
   dom.window.close();
 });

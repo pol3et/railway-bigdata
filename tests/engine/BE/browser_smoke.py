@@ -24,7 +24,7 @@ async def main():
             if 'views' in a.cases:
                 assert await page.locator('.tile').count()==5
                 assert await page.locator('.vw-key-value').evaluate("el=>{const a=el.getBoundingClientRect(),b=el.closest('.tile-body').getBoundingClientRect();return a.top>=b.top&&a.bottom<=b.bottom;}"), 'Key number is clipped by tile controls'
-                for preset in seed['widgets']:assert await page.locator('[data-widget-id="'+seed['widgets'][preset]['widget_id']+'"] .tile-subtitle').inner_text()==preset
+                for preset in seed['widgets']:assert await page.locator('[data-widget-id="'+seed['widgets'][preset]['widget_id']+'"] .tile-subtitle').get_attribute('data-preset')==preset
                 await page.screenshot(path=str(a.output_dir/'five-views.png'),full_page=True);results.append('five existing renderers visible')
             await tile.get_by_label('View',exact=True).select_option('table')
             assert await tile.locator('.version').inner_text()=='v1'
@@ -36,7 +36,7 @@ async def main():
             if 'undo' in a.cases:
                 await tile.get_by_role('button',name='Undo last call',exact=True).click()
                 await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v3'",arg=wid)
-                assert await tile.locator('.tile-subtitle').inner_text()=='line';results.append('call undo restores line as v3')
+                assert await tile.locator('.tile-subtitle').get_attribute('data-preset')=='line';results.append('call undo restores line as v3')
             if 'reload' in a.cases:
                 await page.reload();await page.wait_for_function("id=>document.querySelector('[data-widget-id=\"'+id+'\"] .version')?.textContent==='v3'",arg=wid);results.append('reload keeps v3')
             if 'restart' in a.cases:

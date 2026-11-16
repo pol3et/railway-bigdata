@@ -61,7 +61,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
         {layoutError && <span role="alert">Layout reload failed; draft retained.</span>}
         {storageFailed && <span role="alert">Browser draft storage unavailable; remote saving continues.</span>}</header>
       <Board store={store} rendererHost={rendererHost} readOnly={readOnly} />
-      {edited && onUndo && <div className="undo-toast" role="status">Updated · v{edited.version}
+      {edited && onUndo && <div className="undo-toast toast" role="status">Updated · v{edited.version}
         <button disabled={undoing} onClick={() => void undo()}>Undo assistant edit</button>
         {undoError && <span role="alert">Undo failed. Try again.</span>}</div>}
     </div>

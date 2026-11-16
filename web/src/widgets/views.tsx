@@ -5,6 +5,7 @@ import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
+import { roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
@@ -26,9 +27,15 @@ function SourceButton({props, row, field, layerId = 'main', kind = field === nul
   return <button type="button" className="vw-source" aria-label={`Source for ${row.values._vw_label || row.values._vw_subject || row.row_id}${field ? ', ' + field : ''}`}
     onClick={() => open(props, row, layerId, field, kind)}>Source <span aria-hidden="true">↗</span></button>;
 }
+// A unit in words, keeping the publisher code available on hover.
+export function Unit({code}: {code: string | null | undefined}) {
+  const words = unitLabel(code);
+  return words && words !== code ? <span title={`Unit code: ${code}`}>{words}</span> : <>{code ?? ""}</>;
+}
 function Notes({props}: {props: ViewRendererProps}) {
   return <>{props.tables.annotations.filter(r => r.values._vw_kind !== 'reference_line').map(row =>
-    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{String(row.values._vw_text ?? '')}</p>)}</>;
+    <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{roundPercents(String(row.values._vw_text ?? '')).map((piece, i) =>
+      piece.exact ? <span key={i} title={`Exact: ${piece.exact}`}>{piece.text}</span> : <React.Fragment key={i}>{piece.text}</React.Fragment>)}</p>)}</>;
 }
 
 export function TableView(props: ViewRendererProps) {
@@ -40,7 +47,7 @@ export function TableView(props: ViewRendererProps) {
   if (!props.tables.main.length) return <Empty/>;
   return <div className="vw-view"><div className="vw-table-scroll" tabIndex={0} role="region" aria-label="Data table">
     <table className="vw-table"><thead><tr>{fields.map(({field}) => <th key={field} scope="col">{field.replaceAll('_', ' ')}
-      {cellOf(props, props.tables.main[0], field)?.unit_label && <small className="vw-unit-heading">{cellOf(props, props.tables.main[0], field)!.unit_label}</small>}
+      {cellOf(props, props.tables.main[0], field)?.unit_label && <small className="vw-unit-heading"><Unit code={cellOf(props, props.tables.main[0], field)!.unit_label}/></small>}
     </th>)}<th scope="col">Evidence</th></tr></thead>
       <tbody>{props.tables.main.map(row => <tr key={row.row_id} data-row-id={row.row_id}>
         {fields.map(({field, layer}) => {
@@ -64,7 +71,7 @@ export function KeyNumberView(props: ViewRendererProps) {
   return <div className="vw-key vw-view">
     <p className="vw-eyebrow">{String(row.values._vw_label ?? '')}</p>
     <div className={`vw-key-value ${cell.value === null ? 'vw-key-missing' : ''}`}><Value cell={cell}/></div>
-    <p className="vw-unit">{cell.unit_label}</p>
+    <p className="vw-unit"><Unit code={cell.unit_label}/></p>
     <SourceButton props={props} row={row} field={field} kind="point"/><Notes props={props}/>
   </div>;
 }
@@ -84,7 +91,7 @@ export function ComparisonView(props: ViewRendererProps) {
           const row = props.tables.main.find(r => r.values._vw_subject === subject && r.values.statement_role === role);
           const cell = row && textField ? cellOf(props, row, textField) : undefined;
           return <article className="vw-role" key={role}><h4>{roleLabels[role]}</h4>
-            {row ? <><div className="vw-statement">{cell ? <><Value cell={cell}/><p className="vw-unit">{cell.unit_label}</p></> : <blockquote>{String(row.values[textField ?? 'statement'] ?? 'Statement unavailable')}</blockquote>}</div>
+            {row ? <><div className="vw-statement">{cell ? <><Value cell={cell}/><p className="vw-unit"><Unit code={cell.unit_label}/></p></> : <blockquote>{String(row.values[textField ?? 'statement'] ?? 'Statement unavailable')}</blockquote>}</div>
               <p className="vw-provenance">{String(row.values.publisher ?? '')}{row.values.date ? <> · <time>{String(row.values.date)}</time></> : ''}</p>
               {row.values.verdict && <p className="vw-badge">{String(row.values.verdict).replaceAll('_', ' ')}</p>}
               <SourceButton props={props} row={row} field={textField}/></> : <p className="vw-note">No statement held</p>}

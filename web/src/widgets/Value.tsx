@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CellView } from '../generated/contracts';
 import { markers, statusText } from './markers';
+import { unitLabel } from './format';
 
 export function Value({cell}: {cell: CellView}) {
   const term = cell.status ?? cell.missing_reason!;
@@ -19,6 +20,6 @@ export function Value({cell}: {cell: CellView}) {
     {cell.value === null && marker.symbol && !['not_applicable', 'outside_span'].includes(term) &&
       <span className="vw-symbol" aria-hidden="true"> {marker.symbol}</span>}
     {cell.coverage && <small className="vw-coverage">{cell.coverage.observed} of {cell.coverage.expected} reported</small>}
-    {cell.uncertainty && <small className="vw-coverage">±{cell.uncertainty.abs} {cell.unit_label}</small>}
+    {cell.uncertainty && <small className="vw-coverage">±{cell.uncertainty.abs} {unitLabel(cell.unit_label)}</small>}
   </span>;
 }

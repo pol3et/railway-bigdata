@@ -11,7 +11,8 @@
 .vw-partial {background:color-mix(in srgb,var(--missing,#c3c2b7) 20%,transparent);padding:2px 4px;border-radius:3px}
 .vw-coverage {display:block;font-size:11px;color:var(--ink-2,#52514e);font-weight:400;letter-spacing:0;line-height:1.5}
 .vw-badge {display:inline-block;border:1px solid var(--hairline,rgba(11,11,11,.1));padding:1px 5px;border-radius:4px;margin-left:5px;font-size:10px;letter-spacing:0;font-weight:400}
-.vw-source {border:0;background:transparent;color:var(--accent,#2a5bd7);padding:4px 0;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.vw-source {border:0;background:transparent;color:var(--accent,#2a5bd7);padding:2px 0;min-height:0;min-width:0;border-radius:var(--radius-sm,6px);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.vw-source:hover {background:transparent}
 .vw-numeric .vw-source {display:block}
 .vw-source span {font-size:13px}
 .vw-source:hover {text-decoration:underline}
@@ -49,9 +50,10 @@
 .vw-state strong {font-size:14px;font-weight:500}
 .vw-state p {margin:0;font-size:12px;color:var(--ink-2,#52514e);max-width:40ch}
 .vw-error>span {color:var(--critical,#d03b3b)}
-.vw-controls {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0;font-size:11px}
+.vw-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;font-size:var(--text-2xs,11px)}
+.vw-controls > span {display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
 .vw-controls label {display:flex;align-items:center;gap:6px;color:var(--ink-2,#52514e)}
-.vw-controls select,.vw-controls button {font:inherit;border:1px solid var(--hairline,rgba(11,11,11,.1));border-radius:5px;padding:5px 7px;background:var(--surface,#fcfcfb);color:var(--ink,#0b0b0b);max-width:180px}
+.vw-controls select,.vw-controls button {font:inherit;min-height:28px;border:1px solid var(--hairline-strong,rgba(11,11,11,.18));border-radius:var(--radius-sm,6px);padding:4px 8px;background:var(--surface-raised,#fff);color:var(--ink,#0b0b0b);max-width:180px}
 .vw-controls [role=alert] {color:var(--critical,#d03b3b);flex-basis:100%}
 .vw-controls [disabled] {opacity:.6}
 
@@ -98,13 +100,13 @@
   .vw-chart {height:auto;flex:1 1 0;min-height:96px}
   .vw-chart-notes {flex:none;max-height:4.5em;overflow:auto}
   .vw-chart-notes .vw-note {padding:4px 0}
-  .vw-data {flex:0 1 auto;display:flex;flex-direction:column;min-height:0;max-height:48%}
-  .vw-data[data-open] {min-height:min(9.5rem,60%)}
+  .vw-data {flex:0 1 auto;display:flex;flex-direction:column;min-height:0;max-height:44%}
+  .vw-data[data-open] {min-height:min(7.5rem,55%)}
   .vw-data-body {flex:1 1 auto;display:flex;flex-direction:column}
   .vw-data .vw-table-scroll {flex:1 1 auto;min-height:0;max-height:none}
 }
 @container tile (max-height:420px) {
-  .vw-data {max-height:56%}
+  .vw-data {max-height:48%}
   .vw-chart {min-height:80px}
 }
 @media (prefers-reduced-motion:reduce) {.vw-root *,.vw-controls *,.vw-data-body::before,.vw-data-body::after {animation:none!important;transition:none!important}}
