@@ -236,3 +236,21 @@ def test_docker_wrapper_survives_component_environment_filtering(driver,tmp_path
     completed=subprocess.run(['docker','compose','config'],env=clean,text=True,capture_output=True)
     assert completed.returncode==0,completed.stderr
     assert completed.stdout=='read-only docker config works'
+
+
+def test_checks_runner_executes_tmp_path_tests_from_a_fresh_home(driver,tmp_path,monkeypatch):
+    from contextlib import nullcontext
+    root=tmp_path/'checkout';home=tmp_path/'fresh-home';root.mkdir();home.mkdir()
+    for directory in ('scripts','contracts','tests/engine/Z'):(root/directory).mkdir(parents=True)
+    (root/'tests/engine/Z/test_good.py').write_text('def test_scratch(tmp_path):\n    (tmp_path/"proof").write_text("safe")\n')
+    check=root/'scripts/check'
+    check.write_text('#!'+sys.executable+'\nimport subprocess,sys\nsys.exit(subprocess.call([sys.executable,"-m","pytest","tests/engine/"+sys.argv[1]]))\n');check.chmod(0o700)
+    contracts=root/'scripts/check-contracts';contracts.write_text('#!'+sys.executable+'\n');contracts.chmod(0o700)
+    (root/'contracts/generate.py').write_text('')
+    monkeypatch.setattr(Path,'home',classmethod(lambda cls:home))
+    monkeypatch.setattr(driver,'verify_checkout',lambda *args:'b'*40)
+    monkeypatch.setattr(driver,'shared_database',lambda:None)
+    monkeypatch.setattr(driver,'check_services',lambda out:nullcontext())
+    checks=driver.run_checks(root,'a'*40,tmp_path/'evidence')
+    assert all(c['status']=='pass' for c in checks),[(c['scope'],Path(c['log_path']).read_text()) for c in checks]
+    assert checks[0]['collected']==checks[0]['passed']==1

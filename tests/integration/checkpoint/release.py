@@ -248,6 +248,7 @@ def run_checks(root, head, out):
             env=test_environment()
             if junit:
                 temporary=Path.home()/'.cache/agents/release/pytest'/scope
+                temporary.parent.mkdir(parents=True,exist_ok=True)
                 env['PYTEST_ADDOPTS']='-p no:cacheprovider --basetemp='+shlex.quote(str(temporary))+' --junitxml='+shlex.quote(str(junit.resolve()))
             record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
             record.update(scope=scope,head=head,harness_head=harness)
