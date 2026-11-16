@@ -46,6 +46,9 @@ def test_preparation_never_calls_global_collectors(db, ctx):
     db.execute("""CREATE OR REPLACE FUNCTION agent_v.observation_occurrences(source_asof timestamptz,system_asof timestamptz)
       RETURNS TABLE(record_id uuid,reading_id uuid,fetch_id uuid) LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'GLOBAL OCCURRENCES'; END $$""")
+    db.execute("""CREATE OR REPLACE FUNCTION core.readings_at(system_asof timestamptz DEFAULT statement_timestamp())
+      RETURNS SETOF core.reading LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'GLOBAL READINGS'; END $$""")
     slots = resolve_request(QUESTION, candidates=routing_candidates(db, ctx))
     prepared = read_statistics(db, ctx, slots)
     assert prepared['observations'] and prepared['catalogue']['projects'] == []

@@ -94,7 +94,9 @@ class Ports:
             self.manifest = await asyncio.to_thread(load, self.evidence, ctx, handle)
             return self.manifest, scope
         except CalculationError as exc:
-            raise TurnFailure(exc.code, str(exc)) from None
+            message = ('The requested evidence exceeds its bounds; narrow the request.'
+                       if exc.code == 'ROW_LIMIT_EXCEEDED' else str(exc))
+            raise TurnFailure(exc.code, message) from None
         except psycopg.Error as exc:
             if exc.sqlstate == '54000':
                 raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None

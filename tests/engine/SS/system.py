@@ -22,7 +22,7 @@ from railway_engine.tools.evidence.snapshot import load
 from railway_engine.tools.evidence.scoped import read_statistics, routing_candidates
 from railway_engine.runtime.routing.statistics import resolve_request
 from .fixtures import QUESTION
-from .smoke import add_growth, write
+from .smoke import add_growth, write, query_plans
 
 
 def run(out):
@@ -78,8 +78,7 @@ def run(out):
             write(out/'results.json',dict(first=first[-1],second=second[-1]))
             write(out/'source-locators.json',[e['data'] for e in first if e['type']=='data-source'])
             write(out/'reopen.json',dict(unchanged=checks['old_reopen_unchanged'],widget_refs=[dict(widget_id=w['widget_id'],version=w['version']) for w in widgets]))
-            write(out/'query-plans.json',db.execute('EXPLAIN (ANALYZE,FORMAT JSON) SELECT * FROM serve._statistics_memberships(%s::uuid[],%s,%s)',
-                (prepared['manifest']['catalogue']['series'],fresh['source_asof'],fresh['system_asof'])).fetchone()[0])
+            write(out/'query-plans.json',query_plans(db,prepared['manifest']['catalogue']['series'],fresh))
             write(out/'checks.json',checks)
             print(json.dumps(checks))
             assert all(checks.values()), 'Stage-2 registration/closure gate remains: '+second[-1]['data']['finish_reason']

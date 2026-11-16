@@ -35,6 +35,16 @@ def add_growth(db, root):
     return document
 
 
+def query_plans(db, ids, context):
+    # Explain the function body as well as its boundary: SET search_path makes
+    # the public EXPLAIN a Function Scan and otherwise conceals CTE expansion.
+    body = db.execute("SELECT prosrc FROM pg_proc WHERE oid='serve._statistics_memberships(uuid[],timestamptz,timestamptz)'::regprocedure").fetchone()[0]
+    body = body.replace('unnest(series_ids)', 'unnest(%(series_ids)s::uuid[])')
+    body = body.replace('system_asof', '%(system_asof)s::timestamptz').replace('source_asof', '%(source_asof)s::timestamptz')
+    return db.execute('EXPLAIN (ANALYZE,FORMAT JSON) '+body,
+        dict(series_ids=ids,source_asof=context['source_asof'],system_asof=context['system_asof'])).fetchone()[0]
+
+
 def growth(out):
     data = Path('/data') if Path('/data').is_dir() else Path.home()/'t9/<user>/data/RAILWAY/b-scoped-snapshot'
     data.mkdir(parents=True, exist_ok=True)
@@ -64,8 +74,7 @@ def growth(out):
             write(out/'fixture-counts.json',dict(synthetic_passages=100002,statistics_rows=len(after['observations'])))
             write(out/'manifests.json',dict(before=before['manifest'],after=after['manifest']))
             ids=after['manifest']['catalogue']['series']
-            plan=db.execute('EXPLAIN (ANALYZE,FORMAT JSON) SELECT * FROM serve._statistics_memberships(%s::uuid[],%s,%s)',
-                            (ids,now,now)).fetchone()[0]
+            plan=query_plans(db,ids,grown_ctx)
             write(out/'query-plans.json',plan)
             assert overflow and all(stable.values()) and checks['values_unchanged'] and checks['no_project_discovery'], checks
             print(json.dumps(checks))

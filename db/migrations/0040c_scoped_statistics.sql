@@ -100,7 +100,11 @@ LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $$
  SELECT s.id,s.dataset_id FROM unnest(series_ids) x(id) JOIN stats.series s ON s.id=x.id
  ), eligible AS (
  SELECT rd.id,rd.published_at,e.dataset_id,e.scope,e.completeness,oc.*
- FROM core.edition e JOIN core.readings_at(system_asof) rd ON rd.edition_id=e.id
+ FROM core.edition e JOIN core.reading rd ON rd.edition_id=e.id
+ AND rd.role='primary' AND rd.status='published' AND rd.published_at<=system_asof
+ AND NOT EXISTS(SELECT FROM core.reading newer WHERE newer.edition_id=rd.edition_id
+  AND newer.processor_key=rd.processor_key AND newer.role='primary' AND newer.status='published'
+  AND newer.published_at<=system_asof AND (newer.published_at,newer.id)>(rd.published_at,rd.id))
  CROSS JOIN LATERAL (
  SELECT f.id fetch_id,core.source_time(CASE WHEN f.id=e.first_fetch_id AND e.captured_basis<>'captured'
   THEN e.captured_at ELSE f.captured_at END,e.publisher_released_at,'captured') source_time,f.captured_at
@@ -192,7 +196,7 @@ BEGIN
  o.value_status,o.cell_flags,o.missing_reason,o.flags,e.captured_at known_from,e.captured_basis known_from_basis,
  m.evidence_id,m.reading_id,m.fetch_id FROM selected m JOIN stats.observation o ON o.id=m.observation_id
  JOIN core.reading rd ON rd.id=m.reading_id JOIN core.edition e ON e.id=rd.edition_id
- ) SELECT serve._statistics_bound(coalesce(jsonb_agg(to_jsonb(r)),'[]'),50000) INTO observations FROM rows r;
+ ) SELECT serve._statistics_bound(coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.series_id,r.period_key),'[]'),50000) INTO observations FROM rows r;
  SELECT coalesce(jsonb_agg(jsonb_build_object('record_id',o->'record_id','reading_id',o->'reading_id','fetch_id',o->'fetch_id')),'[]')
  INTO caps FROM jsonb_array_elements(observations) o;
  details:=agent_v.record_captures(caps);

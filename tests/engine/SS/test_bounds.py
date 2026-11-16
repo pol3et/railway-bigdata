@@ -85,3 +85,17 @@ def test_new_binding_version_cannot_resurrect_old_metric(db, ctx):
     slots = resolve_request(QUESTION, candidates=routing_candidates(db, fresh))
     result = read_statistics(db, fresh, slots)
     assert str(binding) not in result['manifest']['catalogue']['bindings']
+
+
+def test_host_bound_refusal_explains_narrowing_without_database(monkeypatch):
+    from railway_engine.calculations import CalculationError
+    from railway_engine.runtime.loop import statistics_snapshot
+    from railway_engine.runtime.loop.ports import Ports, TurnFailure
+    def overflow(*args, **kwargs):
+        raise CalculationError('ROW_LIMIT_EXCEEDED','Frozen evidence exceeds the metadata bound.')
+    monkeypatch.setattr(statistics_snapshot,'freeze_statistics',overflow)
+    ports=Ports(None,None,None,None,evidence_url='',workspace_url='',cancel=Event(),deadline=time.monotonic()+30)
+    with pytest.raises(TurnFailure) as caught:
+        asyncio.run(ports.freeze_statistics({},QUESTION))
+    assert caught.value.code=='ROW_LIMIT_EXCEEDED'
+    assert 'narrow' in str(caught.value).lower()
