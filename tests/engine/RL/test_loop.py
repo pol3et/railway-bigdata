@@ -26,8 +26,11 @@ def test_missing_endpoint_refuses_and_poison_never_streams(db,ctx):
     assert importlib.util.find_spec("railway_engine.runtime.loop.service"), "Turn loop missing"
     from .support import exercise
     events=asyncio.run(exercise(db,ctx,missing=True))
-    assert events[-1]["data"]["finish_reason"]=="ENDPOINT_MISSING"
-    assert not any(e["type"]=="data-widget" for e in events)
+    assert events[-1]["data"]["finish_reason"]=="PARTIAL_COVERAGE"
+    assert any(e["type"]=="data-widget" for e in events)
+    answer=next(e["data"] for e in events if e["type"]=="data-answer")
+    assert answer["status"]=="partial" and not answer["claims"]
+    assert any("ENDPOINT_MISSING" in row["detail"] for row in answer["coverage"])
 
 
 def test_cancel_before_admission_makes_no_model_call(db,ctx):
