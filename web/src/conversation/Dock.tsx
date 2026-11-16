@@ -16,7 +16,7 @@ export type DockActions = FeedbackActions & { onSend?: (request: SendRequest) =>
   onAnswer?: (request: AnswerTo) => void | Promise<void>;
   onEvidence?: (id: string, run?: string) => void; onFetch?: (linkId: string) => void };
 
-export function Dock({ store, ...actions }: { store: BoardStore } & DockActions) {
+export function Dock({ store, onClose, ...actions }: { store: BoardStore; onClose?: () => void } & DockActions) {
   const activeRuns = useStore(store, state => state.activeRuns);
   const parts = useStore(store, state => state.parts);
   const userMessages = useStore(store, state => state.userMessages);
@@ -29,7 +29,8 @@ export function Dock({ store, ...actions }: { store: BoardStore } & DockActions)
     requestAnimationFrame(() => tile?.classList.add('tile-highlight'));
   }
   return <aside className="conversation-dock" aria-label="Conversation">
-    <header className="dock-header"><h2>Conversation</h2><span className="badge">Evidence led</span></header>
+    <header className="dock-header"><h2>Conversation</h2><span className="badge">Evidence led</span>
+      {onClose && <button type="button" className="dock-close" aria-label="Close conversation" onClick={onClose}>×</button>}</header>
     <div className="conversation-history" role="log" aria-label="Conversation messages">
       {!runIds.length && <p className="dock-empty">Ask “What can I research?” to see loaded measures, countries, periods and example questions.</p>}
       {runIds.map(runId => <section key={runId} className="conversation-turn" aria-label="Conversation turn">

@@ -28,4 +28,21 @@
   --evidence: rgba(250, 178, 25, .35);
   --evidence-edge: #c98500;
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-tile: 10px;
+  --elevation-lift: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
+  /* Motion. Springs are sampled damped-spring curves expressed with linear(). */
+  --motion-quick: 160ms;
+  --motion-layout: 280ms;
+  --motion-settle: 220ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-glide: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* zeta 0.95: settles without overshoot */
+    --ease-glide: linear(0, .111, .318, .518, .678, .794, .873, .924, .956, .975, .987, .993, .997, .998, .999, 1, 1);
+    /* zeta 0.82: about 1% overshoot, a physical but calm settle */
+    --ease-spring: linear(0, .095, .288, .492, .667, .799, .891, .95, .984, 1.002, 1.009, 1.011, 1.01, 1.008, 1.006, 1.004, 1.002, 1.001, 1);
+  }
 }

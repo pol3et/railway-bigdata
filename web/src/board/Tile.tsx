@@ -11,14 +11,18 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
   useEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
+    let frame = 0;
     const measure = () => {
-      const { width, height } = body.getBoundingClientRect();
+      frame = 0;
+      const width = Math.round(body.clientWidth), height = Math.round(body.clientHeight);
       setSize(current => current.width === width && current.height === height ? current : { width, height });
     };
+    // Coalesce observer bursts during a drag or resize to one React update per frame.
+    const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(queue);
     observer.observe(body);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, []);
   const preset = widget.spec?.view.preset ?? 'unknown';
   const updating = widget.state === 'previous_version' || (widget.state === 'loading' && !!entry.lastGood);
@@ -35,9 +39,8 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
     <header className="tile-header">
       <span className="tile-drag" aria-label="Drag tile">⠿</span>
       <button className="tile-title" onClick={() => onSelect?.(shown)}>{widget.spec?.title ?? 'Result'}</button>
-      <span className="version">v{shown.version}</span>
+      <span className="tile-meta"><span className="tile-subtitle">{preset}</span> · <span className="version">v{shown.version}</span></span>
     </header>
-    <div className="tile-subtitle">{preset}</div>
     <div className="tile-badges">
       {!!missing && <span className="badge">▧ gap {missing}</span>}
       {partial && <span className="badge">◐ Partial coverage</span>}
@@ -55,6 +58,7 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
         : render()}
     </div>
     {rendererHost?.controls && <div className="tile-controls">{rendererHost.controls(widget)}</div>}
-    <footer className="tile-footer">{widget.spec?.sources.length ?? 0} source{widget.spec?.sources.length === 1 ? '' : 's'}</footer>
+    {/* Plain status text, not a control: how many stored queries this tile was built from. */}
+    <footer className="tile-footer">Built from {widget.spec?.sources.length ?? 0} stored quer{widget.spec?.sources.length === 1 ? 'y' : 'ies'}</footer>
   </article>;
 }

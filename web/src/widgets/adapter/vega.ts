@@ -7,7 +7,9 @@ import { markers } from '../markers';
 type Layer = ViewIR['layers'][number];
 type Channel = Layer['encoding']['x'];
 type Draft = {row: ExecutionRow; layerId: string; column: string | null};
-export type ChartHandle = {view: View; container: HTMLElement; listeners: Set<(draft: Draft) => void>; dispose: () => void};
+export type ChartHandle = {view: View; container: HTMLElement; listeners: Set<(draft: Draft) => void>; dispose: () => void;
+  tokens: ViewThemeTokens; prefix: string; bound: WeakSet<Element>; size: ViewPixelSize;
+  resizing?: Promise<void>; next?: ViewPixelSize; disposed?: boolean};
 // Library-specific options and SVG scene-item access are confined to this adapter.
 type Options = Record<string, any>;
 
@@ -113,12 +115,17 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
 
 let sequence = 0;
 const svgNS = 'http://www.w3.org/2000/svg';
-function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
+// Decorations are marked so a live resize can hand Vega back its own DOM, let it
+// re-render in place, and then decorate again without duplicating anything.
+const decor = (element: Element) => {element.setAttribute('data-vw-decor', ''); return element;};
+function strip(handle: ChartHandle) {for (const element of handle.container.querySelectorAll('[data-vw-decor]')) element.remove();}
+function datumOf(element: Element) {return (element as unknown as {__data__?: {datum?: Options}}).__data__?.datum;}
+function enhance(handle: ChartHandle) {
   const svg = handle.container.querySelector('svg');
   if (!svg) return;
-  const prefix = `vw-${++sequence}`;
+  const {prefix, tokens} = handle;
   const breakTicks = new Set<string>();
-  const defs = document.createElementNS(svgNS, 'defs'); svg.prepend(defs);
+  const defs = decor(document.createElementNS(svgNS, 'defs')); svg.prepend(defs);
   for (const pattern of ['hatch', 'dots', 'segmented']) {
     const p = document.createElementNS(svgNS, 'pattern');
     p.id = `${prefix}-${pattern}`; p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '7'); p.setAttribute('height', '7');
@@ -129,8 +136,7 @@ function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
     p.append(shape); defs.append(p);
   }
   for (const element of handle.container.querySelectorAll<SVGGraphicsElement>('path,rect,circle')) {
-    const item = (element as unknown as {__data__?: {datum?: Options}}).__data__;
-    const datum = item?.datum;
+    const datum = datumOf(element);
     const row = datum?._vw_source_row as ExecutionRow | undefined;
     if (!row || !datum) continue;
     const term = (datum._vw_missing ?? datum._vw_status) as keyof typeof markers;
@@ -150,11 +156,16 @@ function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
     element.setAttribute('data-version', String(datum._vw_version));
     element.setAttribute('data-layer-id', datum._vw_layer);
     element.setAttribute('data-column', datum._vw_column ?? '');
-    const open = () => {for (const listener of handle.listeners) listener({row, layerId: datum._vw_layer, column: datum._vw_column ?? null});};
-    element.addEventListener('click', open);
-    element.addEventListener('keydown', event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); open();}});
+    if (!handle.bound.has(element)) {
+      handle.bound.add(element);
+      // Read the element's current datum at event time: Vega may reuse the node after a resize.
+      const open = () => {const d = datumOf(element), r = d?._vw_source_row as ExecutionRow | undefined;
+        if (d && r) for (const listener of handle.listeners) listener({row: r, layerId: d._vw_layer, column: d._vw_column ?? null});};
+      element.addEventListener('click', open);
+      element.addEventListener('keydown', event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); open();}});
+    }
     // A native SVG title provides exact values without a second tooltip package.
-    const title = document.createElementNS(svgNS, 'title'); title.textContent = element.getAttribute('aria-label'); element.append(title);
+    const title = decor(document.createElementNS(svgNS, 'title')); title.textContent = element.getAttribute('aria-label'); element.append(title);
     if (datum._vw_break && !breakTicks.has(String(datum._vw_x))) {
       breakTicks.add(String(datum._vw_x));
       // Position a flag on the existing axis; this is pixel layout, not a data transform.
@@ -164,24 +175,24 @@ function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
       const here = xScale(datum._vw_x) + halfBand;
       const x = index > 0 ? (here + xScale(domain[index - 1]) + halfBand) / 2 : here;
       const y = handle.view.height();
-      const tick = document.createElementNS(svgNS, 'line');
+      const tick = decor(document.createElementNS(svgNS, 'line'));
       tick.setAttribute('x1', String(x)); tick.setAttribute('x2', String(x));
       tick.setAttribute('y1', String(y + 1)); tick.setAttribute('y2', String(y + 8));
       tick.setAttribute('stroke', tokens.ink_2); tick.setAttribute('data-break-tick', String(datum._vw_x));
-      const label = document.createElementNS(svgNS, 'text');
+      const label = decor(document.createElementNS(svgNS, 'text'));
       label.setAttribute('x', String(x + 4)); label.setAttribute('y', String(y + 8));
       label.setAttribute('font-size', '10'); label.setAttribute('fill', tokens.ink_2);
       label.textContent = 'b';
       element.parentNode?.append(tick, label);
     }
     if (datum._vw_status === 'provisional') {
-      const text = document.createElementNS(svgNS, 'text');
+      const text = decor(document.createElementNS(svgNS, 'text'));
       const box = element.getBBox();
       text.setAttribute('x', String(box.x + box.width + 3)); text.setAttribute('y', String(box.y - 3));
       if (element.getAttribute('transform')) text.setAttribute('transform', element.getAttribute('transform')!);
       text.setAttribute('font-size', '10'); text.setAttribute('fill', tokens.ink_2); text.setAttribute('pointer-events', 'none');
       text.textContent = 'p';
-      const tick = document.createElementNS(svgNS, 'line');
+      const tick = decor(document.createElementNS(svgNS, 'line'));
       tick.setAttribute('x1', String(box.x + box.width / 2)); tick.setAttribute('x2', String(box.x + box.width / 2));
       tick.setAttribute('y1', String(box.y - 4)); tick.setAttribute('y2', String(box.y));
       tick.setAttribute('stroke', tokens.ink_2); tick.setAttribute('data-provisional-tick', 'true');
@@ -189,7 +200,7 @@ function enhance(handle: ChartHandle, tokens: ViewThemeTokens) {
       element.parentNode?.append(tick, text);
     }
     if (datum._vw_partial && datum._vw_coverage) {
-      const label = document.createElementNS(svgNS, 'text'), box = element.getBBox();
+      const label = decor(document.createElementNS(svgNS, 'text')), box = element.getBBox();
       label.setAttribute('x', String(box.x + box.width / 2)); label.setAttribute('y', String(box.y - 7));
       label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '10');
       label.setAttribute('fill', tokens.ink_2); label.setAttribute('pointer-events', 'none');
@@ -211,9 +222,28 @@ export async function render(ir: ViewIR, tables: ViewRenderTables, supplied: Vie
   // clear a newer view that was mounted into the same React container.
   const mount = document.createElement('div'); container.append(mount);
   const view = new View(parse(compiled), {renderer: 'svg', container: mount, hover: true});
-  const handle: ChartHandle = {view, container: mount, listeners: new Set(), dispose() {view.finalize(); mount.remove(); this.listeners.clear();}};
-  try {await view.runAsync(); enhance(handle, tokens); return handle;}
+  const handle: ChartHandle = {view, container: mount, listeners: new Set(), tokens, prefix: `vw-${++sequence}`, bound: new WeakSet(), size,
+    dispose() {this.disposed = true; view.finalize(); mount.remove(); this.listeners.clear();}};
+  try {await view.runAsync(); enhance(handle); return handle;}
   catch (error) {handle.dispose(); throw error;}
+}
+// Resize the live view in place (Vega View API: width/height, then resize() for autosize "fit").
+// Calls are serialized and coalesced: only the latest requested size is laid out.
+export function resize(handle: ChartHandle, size: ViewPixelSize): Promise<void> {
+  handle.next = size;
+  if (handle.resizing) return handle.resizing;
+  const step = async () => {
+    while (handle.next && !handle.disposed) {
+      const next: ViewPixelSize = handle.next; handle.next = undefined;
+      if (next.width === handle.size.width && next.height === handle.size.height) continue;
+      handle.size = next;
+      strip(handle);
+      await handle.view.width(next.width).height(next.height).resize().runAsync();
+      if (!handle.disposed) enhance(handle);
+    }
+  };
+  handle.resizing = step().finally(() => {handle.resizing = undefined;});
+  return handle.resizing;
 }
 export function highlight(handle: ChartHandle, selection: SelectionMarkKey[]) {
   for (const mark of handle.container.querySelectorAll<SVGElement>('[data-row-id]')) {

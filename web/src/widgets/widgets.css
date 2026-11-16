@@ -34,11 +34,7 @@
 .vw-role blockquote {margin:0;font-size:13px;line-height:1.55}
 .vw-role .vw-provenance {font-size:10px;margin-top:12px;overflow-wrap:anywhere}
 .vw-role time {white-space:nowrap}
-.vw-chart {max-width:100%;overflow:hidden}
-.vw-chart svg {display:block;max-width:100%}
 .vw-selected-mark {filter:drop-shadow(0 0 2px var(--accent,#2a5bd7))}
-.vw-data {border-top:1px solid var(--hairline,rgba(11,11,11,.1));margin-top:8px}
-.vw-data summary {font-size:11px;color:var(--ink-2,#52514e);cursor:pointer;padding:8px 0}
 .vw-gap-notes {margin:6px 0;padding:0;list-style:none;max-height:100px;overflow:auto;font-size:11px;line-height:1.5}
 .vw-gap-note {display:flex;gap:8px;align-items:baseline;margin:5px 0}
 .vw-gap-note strong {font-weight:500}
@@ -58,4 +54,57 @@
 .vw-controls select,.vw-controls button {font:inherit;border:1px solid var(--hairline,rgba(11,11,11,.1));border-radius:5px;padding:5px 7px;background:var(--surface,#fcfcfb);color:var(--ink,#0b0b0b);max-width:180px}
 .vw-controls [role=alert] {color:var(--critical,#d03b3b);flex-basis:100%}
 .vw-controls [disabled] {opacity:.6}
-@media (prefers-reduced-motion:reduce) {.vw-root *,.vw-controls * {animation:none!important;transition:none!important}}
+
+/* Chart view. The chart box is sized by CSS; the SVG is laid out absolutely inside it so it
+   can never push the box larger (which would fight the live resize). */
+.vw-chart {position:relative;max-width:100%;height:220px;overflow:hidden}
+.vw-chart>div {position:absolute;inset:0}
+.vw-chart svg {display:block;max-width:100%}
+.vw-chart-notes:empty {display:none}
+.vw-selected-mark {filter:drop-shadow(0 0 2px var(--accent,#2a5bd7))}
+.vw-data {border-top:1px solid var(--hairline,rgba(11,11,11,.1));margin-top:6px;min-width:0}
+.vw-data-toggle {display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:6px 0;border:0;border-radius:0;background:transparent;font:inherit;font-size:11px;color:var(--ink-2,#52514e);text-align:left;cursor:pointer}
+.vw-data-toggle:hover {background:transparent;color:var(--ink,#0b0b0b)}
+.vw-data-title {font-weight:500;color:var(--ink,#0b0b0b)}
+.vw-data-count {margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vw-scroll-hint {color:var(--accent,#2a5bd7)}
+.vw-data-chevron {flex:none;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--motion-quick,160ms) var(--ease-out,ease)}
+.vw-data-toggle[aria-expanded=true] .vw-data-chevron {transform:rotate(45deg) translate(-2px,-2px)}
+.vw-data-body {position:relative;min-height:0}
+.vw-data-body[hidden] {display:none}
+.vw-data .vw-table td,.vw-data .vw-table th {padding:6px 8px}
+.vw-data .vw-source {padding:0}
+
+/* Scroll affordance: edge fades driven by the list's own scroll position where scroll-driven
+   animations exist; elsewhere the data-scroll state (set from scroll events) drives them. */
+.vw-data-body::before,.vw-data-body::after {content:'';position:absolute;left:0;right:0;height:22px;pointer-events:none;z-index:2;opacity:0;transition:opacity var(--motion-quick,160ms) var(--ease-out,ease)}
+.vw-data-body::before {top:29px;background:linear-gradient(var(--surface,#fcfcfb),transparent)}
+.vw-data-body::after {bottom:0;background:linear-gradient(transparent,var(--surface,#fcfcfb))}
+.vw-data[data-scroll=start] .vw-data-body::after,.vw-data[data-scroll=middle] .vw-data-body::after {opacity:1}
+.vw-data[data-scroll=middle] .vw-data-body::before,.vw-data[data-scroll=end] .vw-data-body::before {opacity:1}
+@supports (animation-timeline: scroll()) {
+  .vw-data-body {timeline-scope:--vw-rows}
+  .vw-data .vw-table-scroll {scroll-timeline:--vw-rows block}
+  .vw-data[data-scroll]:not([data-scroll=none]) .vw-data-body::before {animation:vw-fade-in linear both;animation-timeline:--vw-rows;animation-range:0 48px;transition:none}
+  .vw-data[data-scroll]:not([data-scroll=none]) .vw-data-body::after {animation:vw-fade-out linear both;animation-timeline:--vw-rows;animation-range:calc(100% - 48px) 100%;transition:none}
+}
+@keyframes vw-fade-in {from {opacity:0} to {opacity:1}}
+@keyframes vw-fade-out {from {opacity:1} to {opacity:0}}
+
+/* Inside a board tile (a size container) the chart flexes and the values list keeps a
+   visible share: at least the header and its first rows, scrolling inside. */
+@container tile (min-width:0px) {
+  .vw-chart-view {display:flex;flex-direction:column;min-height:0;height:100%}
+  .vw-chart {height:auto;flex:1 1 0;min-height:96px}
+  .vw-chart-notes {flex:none;max-height:4.5em;overflow:auto}
+  .vw-chart-notes .vw-note {padding:4px 0}
+  .vw-data {flex:0 1 auto;display:flex;flex-direction:column;min-height:0;max-height:48%}
+  .vw-data[data-open] {min-height:min(9.5rem,60%)}
+  .vw-data-body {flex:1 1 auto;display:flex;flex-direction:column}
+  .vw-data .vw-table-scroll {flex:1 1 auto;min-height:0;max-height:none}
+}
+@container tile (max-height:420px) {
+  .vw-data {max-height:56%}
+  .vw-chart {min-height:80px}
+}
+@media (prefers-reduced-motion:reduce) {.vw-root *,.vw-controls *,.vw-data-body::before,.vw-data-body::after {animation:none!important;transition:none!important}}

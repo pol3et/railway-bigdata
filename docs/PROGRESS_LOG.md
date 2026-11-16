@@ -2352,3 +2352,24 @@ Evidence:
 Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
+
+## 2026-11-17 - Web board tile motion, responsive sources and resizable conversation
+
+Status: done (phase 1 of the b-tile-motion lane)
+
+Changed:
+- `web/src/widgets/views.tsx`, `web/src/widgets/adapter/vega.ts`: charts resize the live Vega view in place (at most one resize per animation frame); a new view is built only when the IR, data or tokens change. "Values and sources" is an open, counted section with a sticky header, edge fades and a "scroll for more" hint only when rows overflow.
+- `web/src/design/board.css` (new) replaces the grid library stylesheets; transform-only spring glides, no transition under the pointer, one short settle after resize stop; resize grips replace the chevron-like handles. Motion tokens in `web/src/design/tokens.css`.
+- `web/src/board/PanelResizer.tsx` (new), `Workspace.tsx`: the board/conversation boundary is draggable and keyboard operable, remembered per browser; narrow screens get a conversation drawer.
+- Tests: `web/src/widgets/__tests__/motion.test.tsx`, `web/src/board/__tests__/motion.test.tsx`; harness `web/src/board/__tests__/motion-harness.tsx`.
+
+Findings:
+- Before: every tile size tick disposed and rebuilt the chart (12 rebuilds in one scripted resize, 84 builds while three charts loaded). After: 0 rebuilds during drag, resize and panel resize; 6 builds at load (two per chart: static-to-grid mount).
+- Headless Chromium on the lane machine showed no dropped frames in either version at 1x and 4x CPU throttle, so the gain is measured as removed rebuilds and removed width/height transitions, not as a frame-rate change.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 21 passed; `npm run typecheck` clean; `next build` succeeded; `./scripts/check-contracts` 62 passed; `pytest tests/engine/VW` 50 passed (with `RAIL_TEST_DATABASE_URL`).
+- Screenshots, measurement JSON and scripts are outside the repo on the lane evidence drive (b-tile-motion/phase1).
+
+Next:
+- Phase 2: whole-frontend audit and design system.
