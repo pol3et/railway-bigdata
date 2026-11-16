@@ -1,0 +1,70 @@
+"""Trusted deployment composition. Component adapters retain manifest ownership."""
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def config(name):
+    path = Path(os.environ.get('RAIL_' + name.upper() + '_CONFIG', ROOT / 'config/jobs' / (name + '.json')))
+    return json.loads(path.read_text())
+
+
+def manifests():
+    from railway_engine.acquisition.stats.service import processor_manifest
+    from railway_engine.acquisition.projects.registry import manifests as projects
+    from railway_engine.documents.images.jobs import register_processor
+    from railway_engine.documents.parse.jobs import processor_manifests as parse
+    from railway_engine.documents.tables.jobs import processor_manifests as tables
+    from railway_engine.documents.search.jobs import processor_manifests as search
+    from railway_engine.documents.news.jobs import processor_manifests as news
+    from railway_engine.review.handlers import processor_manifests as review
+
+    items = json.loads((ROOT / 'src/railway_engine/acquisition/gateway/processors.json').read_text())
+    class Collector:
+        def register(self, manifest):
+            items.append(manifest)
+    register_processor(Collector(), contracts_root=ROOT / 'contracts')
+    return items + [processor_manifest()] + projects() + parse(config('parse')) + tables(config('tables')) + search() + news() + review()
+
+
+def setup(jobs):
+    from railway_engine.documents.news.jobs import register_processors as register_news
+    items = manifests()
+    jobs.install_transport()
+    for manifest in items:
+        if manifest['cost_class'] != 'model':
+            jobs.register(manifest)
+    # N owns the adapter for C's role/model identity names.
+    register_news(jobs)
+    seed_sources(jobs)
+    return sorted(item['processor_key'] for item in items)
+
+
+def verify_fetch(jobs):
+    expected = {m['processor_key']: m for m in manifests()}
+    with jobs.connection() as db:
+        for key in ('acq.fetch@1', 'doc.parse_on_request@1'):
+            row = db.execute('SELECT * FROM ops.processor WHERE processor_key=%s', (key,)).fetchone()
+            if not row or row['idempotency_template'] != expected[key]['idempotency_template']:
+                return False
+    return True
+
+
+def seed_sources(jobs):
+    """Register reviewed source metadata without collecting any network bytes."""
+    from urllib.parse import urlsplit
+    from uuid import NAMESPACE_URL, uuid5
+    import yaml
+    from psycopg.types.json import Jsonb
+    from railway_engine.acquisition.stats.service import prepare_sources
+    with jobs.connection() as db, db.transaction():
+        prepare_sources(db)
+        portfolio = yaml.safe_load((ROOT/'config/sources/projects.yaml').read_text())
+        db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,%s,'registry') ON CONFLICT DO NOTHING", (portfolio['source_key'],portfolio['publisher']))
+        for item in yaml.safe_load((ROOT/'config/sources/documents.yaml').read_text())['documents']:
+            sid = uuid5(NAMESPACE_URL, 'railway:document-source:'+item['id'])
+            lid = uuid5(NAMESPACE_URL, 'railway:document-link:'+item['id'])
+            db.execute("INSERT INTO raw.source(id,source_key,publisher_label,kind,home_url,reuse_class) VALUES (%s,%s,%s,'document',%s,'public_document') ON CONFLICT DO NOTHING", (sid,'document:'+item['id'],item['publisher'],item['url']))
+            db.execute("INSERT INTO acq.link_ref(link_id,url,host,origin,locator) VALUES (%s,%s,%s,'registry_candidate',%s) ON CONFLICT DO NOTHING", (lid,item['url'],urlsplit(item['url']).hostname,Jsonb({'source_id':str(sid),'seed_id':item['id']})))

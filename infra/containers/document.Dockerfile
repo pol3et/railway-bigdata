@@ -7,10 +7,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1=1.6.0-1 libglib2.0-0=2.74.6-2+deb12u9 && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir uv==0.13.8
 COPY pyproject.toml uv.lock README.md ./
+# Keep the heavy CPU dependency layer reusable across source-only integrations.
+RUN uv sync --frozen --no-dev --no-editable --extra documents --no-install-project
 COPY src ./src
 COPY labelling ./labelling
 COPY infra/containers ./infra/containers
 RUN uv sync --frozen --no-dev --no-editable --extra documents
+# Fail the build if a dependency ever reintroduces GPU runtime packages.
+RUN .venv/bin/python -c "import importlib.metadata as m, torch; assert torch.version.cuda is None; assert not [d.metadata['Name'] for d in m.distributions() if d.metadata['Name'].lower().startswith(('nvidia-', 'cuda-', 'triton'))]"
 ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app/src:/app"
 # Named context is the pre-provisioned external cache; never download model weights.
 COPY --from=model_assets . /opt/rail-models/
