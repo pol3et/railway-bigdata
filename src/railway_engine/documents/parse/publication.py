@@ -126,9 +126,15 @@ class DocumentPublisher:
                 ),
             )
             if existing and existing["status"] in ("published", "failed") and "parse_result" in existing["counters"]:
-                return validate(
-                    "doc-model", existing["counters"]["parse_result"], "ParseResult"
-                )
+                cached = deepcopy(existing["counters"]["parse_result"])
+                if existing["status"] == "published" and not self._read(
+                    "SELECT EXISTS(SELECT FROM doc.passage WHERE reading_id=%s AND text ~ '[^[:space:]]') AS readable",
+                    (existing["id"],),
+                )["readable"]:
+                    # Correct the response, preserving terminal historical rows.
+                    cached["status"] = "failed"
+                    cached["flags"] = sorted(set(cached["flags"]) | {"NO_READABLE_TEXT"})
+                return validate("doc-model", cached, "ParseResult")
             if existing and existing["status"] != "running":
                 raise ValueError("terminal reading cannot be reopened")
             writer = CanonicalWriter(self.connection)
