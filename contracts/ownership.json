@@ -1356,6 +1356,21 @@
       "path": "db/migrations/0039a_run_reconciliation.sql",
       "owner": "BR",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0037a_producer_registry_v2.sql",
+      "owner": "PV",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/PV",
+      "owner": "PV",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/PV",
+      "owner": "PV",
+      "kind": "tree"
     }
   ],
   "exclusions": [
