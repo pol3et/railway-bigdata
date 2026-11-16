@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from psycopg.rows import tuple_row
 
-from .adapter import StatisticsAdapter
+from .adapter import StatisticsAdapter, continuations_for
 from .fetch import fetch_complete
 from .parser import (
     VERSION,
@@ -17,7 +17,7 @@ from .parser import (
 from .service import pause_source, publish_batch, source_specs
 
 
-def collect_slice(db, store, gateway, *, actor_context):
+def collect_slice(db, store, gateway, *, actor_context, enqueue=None):
     manifest = {
         "slice": "checkpoint-statistics",
         "captured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
@@ -27,6 +27,7 @@ def collect_slice(db, store, gateway, *, actor_context):
         "reconciliation": {},
         "drift": [],
         "failures": [],
+        "continuations": [],
     }
     for spec in source_specs():
         with db.cursor(row_factory=tuple_row) as cur:
@@ -38,6 +39,7 @@ def collect_slice(db, store, gateway, *, actor_context):
         structures = {}
         batches = {}
         captures = {}
+        data_urls = {}
         retained = {}
         try:
             # Finish and validate the metadata/data of one source before any of
@@ -94,6 +96,7 @@ def collect_slice(db, store, gateway, *, actor_context):
                     batch = parse_bytes(data, dataset)
                     batches[dataset] = batch
                     captures[dataset] = fetch_id
+                    data_urls[dataset] = ref["url"]
             for dataset, batch in batches.items():
                 if dataset != "sza0016":
                     if dataset not in toc or dataset not in structures:
@@ -107,6 +110,7 @@ def collect_slice(db, store, gateway, *, actor_context):
                         batch, batch.counters["source_values"]
                     )
             published = {}
+            source_continuations = []
             source_drift = []
             with db.transaction():
                 for dataset, batch in batches.items():
@@ -139,6 +143,25 @@ def collect_slice(db, store, gateway, *, actor_context):
                         code_path=__file__,
                         extras=extras,
                     )
+                    # This exact group is retained once and passed unchanged to queued replay.
+                    with db.cursor(row_factory=tuple_row) as cur:
+                        time, url = cur.execute(
+                            "SELECT captured_at,requested_uri FROM raw.fetch WHERE id=%s",
+                            (captures[dataset],),
+                        ).fetchone()
+                    handoff = dict(
+                        source_url=data_urls[dataset],
+                        artifact_sha256=batch.artifact_sha,
+                        captured_at=time.isoformat(),
+                        fetch_id=str(captures[dataset]),
+                        input_manifest_sha=input_sha,
+                    )
+                    continuation = continuations_for(spec, source_id)(handoff)
+                    if len(continuation) != 1:
+                        raise ValueError("Grouped data capture has no continuation")
+                    source_continuations.extend(continuation)
+                    if enqueue is not None:
+                        enqueue(continuation[0], connection=db)
                     result = publish_batch(
                         db,
                         batch,
@@ -170,6 +193,7 @@ def collect_slice(db, store, gateway, *, actor_context):
                                     "actual": actual,
                                 }
                             )
+            manifest["continuations"].extend(source_continuations)
             manifest["datasets"].update(published)
             manifest["drift"].extend(source_drift)
         except SchemaDrift as exc:

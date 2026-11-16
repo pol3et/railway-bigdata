@@ -36,10 +36,35 @@ def _resolve_capture(db, payload):
     return rows[0]
 
 
+def require_grouped_inputs(connection, storage, payload):
+    """Validate only the supplied group; absent auxiliary inputs are never inferred."""
+    from railway_engine.storage.manifests import ManifestStore
+
+    if not payload.get("input_manifest_sha"):
+        raise JobError("GROUPED_INPUT_MANIFEST_REQUIRED")
+    ManifestStore(connection, storage).verify(payload["input_manifest_sha"])
+    with connection.cursor(row_factory=tuple_row) as cur:
+        row = cur.execute(
+            "SELECT body FROM raw.manifest WHERE sha256=%s AND kind='input_manifest'",
+            (payload["input_manifest_sha"],),
+        ).fetchone()
+    if row is None:
+        raise JobError("GROUPED_INPUT_MANIFEST_REQUIRED")
+    used = {(v["sha256"], v["role"]) for v in row[0]["inputs"]}
+    if (payload["artifact_sha"], "data") not in used:
+        raise JobError("GROUPED_DATA_MISMATCH")
+    if payload["parser_id"] != "sza0016" and not {"structure", "codes"} <= {
+        role for _, role in used
+    }:
+        raise JobError("GROUPED_METADATA_REQUIRED")
+    return row[0]
+
+
 def stats_parse(ctx, payload):
     if payload["parser_id"] not in DATASETS or payload["parser_version"] != VERSION:
         raise JobError("UNSUPPORTED_STATISTICS_PARSER")
     with ctx.jobs.connection() as db:
+        require_grouped_inputs(db, open_store(db), payload)
         row = _resolve_capture(db, payload)
         actor = {
             "workspace_id": str(ctx.request.workspace_id),

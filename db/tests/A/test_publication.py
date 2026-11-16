@@ -382,6 +382,37 @@ def test_collection_captures_metadata_and_reconciles_real_gateway(
     assert first["ok"] is True
     assert len(first["captures"]) == (8 if async_mode else 6)
     assert len(first["datasets"]) == 3
+    assert len(first["continuations"]) == 3
+    for continuation in first["continuations"]:
+        payload = continuation["payload"]
+        body = db.execute(
+            "SELECT body FROM raw.manifest WHERE sha256=%s",
+            (payload["input_manifest_sha"],),
+        ).fetchone()[0]
+        used = {(i["sha256"], i["role"]) for i in body["inputs"]}
+        assert (payload["artifact_sha"], "data") in used
+        if payload["parser_id"] != "sza0016":
+            structure = next(
+                c["sha256"]
+                for c in first["captures"]
+                if c["item_key"] == payload["parser_id"] + ":structure"
+            )
+            toc = next(
+                c["sha256"]
+                for c in first["captures"]
+                if c["item_key"] == "eurostat:toc"
+            )
+            assert {
+                (structure, "structure"),
+                (structure, "codes"),
+                (toc, "structure"),
+            } <= used
+        assert payload["fetch_id"] == str(
+            db.execute(
+                "SELECT id FROM raw.fetch WHERE id=%s AND artifact_sha=%s",
+                (payload["fetch_id"], payload["artifact_sha"]),
+            ).fetchone()[0]
+        )
     assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 3
     assert all(x["matches"] for x in first["reconciliation"].values())
     counts = db.execute("SELECT count(*) FROM stats.observation").fetchone()[0]

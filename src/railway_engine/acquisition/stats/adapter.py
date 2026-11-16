@@ -180,6 +180,8 @@ def continuations_for(spec, source_id):
         dataset = data_urls.get(handoff["source_url"])
         if dataset is None:
             return []
+        if not handoff.get("input_manifest_sha"):
+            raise ValueError("GROUPED_INPUT_MANIFEST_REQUIRED")
         captured = datetime.fromisoformat(handoff["captured_at"])
         if captured.tzinfo is None:
             raise ValueError("Capture time must include a timezone")
@@ -206,6 +208,8 @@ def continuations_for(spec, source_id):
             payload["config_digest"] = config_digest(
                 payload["config_digest"], payload["input_manifest_sha"]
             )
+        if handoff.get("fetch_id"):
+            children[0]["payload"]["fetch_id"] = handoff["fetch_id"]
         return children
 
     return continue_capture
