@@ -316,13 +316,16 @@ def inside(case,out):
         result=source(jobs,ctx,False)
     else:
         result=globals()[case](jobs,ctx)
-    record={'case':case,'elapsed_s':round(time.monotonic()-started,3),'result':result,'spend_micro_usd':0,'provider_calls':0}
+    record={'case':case,'elapsed_s':round(time.monotonic()-started,3),'result':result,'spend_micro_usd':0,'provider_calls':0,
+        'execution':{'image_revision':os.environ.get('JS_IMAGE_REVISION'),
+            'code_revision':os.environ.get('JS_CODE_REVISION'),
+            'readonly_source_overlay':os.environ.get('JS_SOURCE_OVERLAY')=='1'}}
     (out/(case+'.json')).write_text(json.dumps(record,default=str,indent=2)+'\n')
     print(json.dumps(record,default=str))
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe','capture','diagnose','zero-text'],required=True);p.add_argument('--inside',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--project',default='b-jobs-start');p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=['health','intake','recovery','source','unsafe','capture','diagnose','zero-text'],required=True);p.add_argument('--inside',action='store_true');p.add_argument('--overlay-source',action='store_true');a=p.parse_args()
     if a.inside:
         inside(a.case,a.out);return
     from infra.containers.test_support import migrated_test_database
@@ -336,13 +339,16 @@ def main():
         with scoped_environment(jobs,host='host.docker.internal') as scoped:
             env=os.environ|scoped|{'JS_DATABASE_URL':make_conninfo(url,host='host.docker.internal'),
                 'RAIL_RAW_ROOT':'/rail/raw','RAIL_EXTERNAL_DRIVE_MARKER':'/rail/README.md','JS_OUT':'/rail/output',
-                'RAIL_JOB_BACKEND':'thin-ledger','RAIL_PARSE_CONFIG':'/app/config/jobs/parse.json','RAIL_TABLES_CONFIG':'/app/config/jobs/tables.json','OMP_NUM_THREADS':'2','TOKENIZERS_PARALLELISM':'false'}
+                'RAIL_JOB_BACKEND':'thin-ledger','RAIL_PARSE_CONFIG':'/app/config/jobs/parse.json','RAIL_TABLES_CONFIG':'/app/config/jobs/tables.json','OMP_NUM_THREADS':'2','TOKENIZERS_PARALLELISM':'false',
+                'JS_IMAGE_REVISION':manifest['revision'],
+                'JS_CODE_REVISION':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                'JS_SOURCE_OVERLAY':'1' if a.overlay_source else '0'}
             args=['docker','run','--rm','--name',a.project+'-'+a.case,'--label','io.railway.repo=railway-bigdata','--label','io.railway.lifecycle=lane','--label','io.railway.lane='+a.project]
-            for key in scoped.keys()|{'JS_DATABASE_URL','RAIL_RAW_ROOT','RAIL_EXTERNAL_DRIVE_MARKER','JS_OUT','RAIL_JOB_BACKEND','RAIL_PARSE_CONFIG','RAIL_TABLES_CONFIG','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM'}:
+            for key in scoped.keys()|{'JS_DATABASE_URL','RAIL_RAW_ROOT','RAIL_EXTERNAL_DRIVE_MARKER','JS_OUT','RAIL_JOB_BACKEND','RAIL_PARSE_CONFIG','RAIL_TABLES_CONFIG','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','JS_IMAGE_REVISION','JS_CODE_REVISION','JS_SOURCE_OVERLAY'}:
                 args+=['-e',key]
             for local,remote in [(ROOT/'config','/app/config'),(ROOT/'contracts','/app/contracts'),(ROOT/'tests/engine/JS','/app/tests/engine/JS'),(Path.home()/'t9/README.md','/rail/README.md')]:
                 args+=['-v',str(local)+':'+remote+':ro']
-            if a.case=='diagnose':
+            if a.case=='diagnose' or a.overlay_source:
                 args+=['-v',str(ROOT/'src')+':/app/src:ro']
             args+=['-v',str(raw)+':/rail/raw','-v',str(a.out.resolve())+':/rail/output',image,'python','tests/engine/JS/smoke.py','--inside','--case',a.case,'--out','/rail/output']
             subprocess.run(args,env=env,check=True,timeout=1200)
