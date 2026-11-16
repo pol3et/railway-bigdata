@@ -147,7 +147,7 @@ def parse_notice(data, sha, source_id):
             yield rec("fact.money_flow", f"{kind}:{index}", body, xpath(node))
 
 
-def search_page(response, *, page, limit=250):
+def search_page(response, *, page, limit=250, coverage=None):
     """A successful empty result is distinct from an endpoint/schema failure."""
     from .seeds import item_ref
 
@@ -160,6 +160,10 @@ def search_page(response, *, page, limit=250):
     total = response.get("totalNoticeCount")
     if not isinstance(total, int) or isinstance(total, bool) or total < 0:
         raise ValueError("TED total missing")
+    if coverage is None:
+        coverage = {}
+    coverage.setdefault('periods', {})
+    seen = coverage.setdefault('publications', {})
     result = []
     for notice in response["notices"]:
         number = notice.get("publication-number")
@@ -167,13 +171,25 @@ def search_page(response, *, page, limit=250):
             r"[0-9]{1,8}-[0-9]{4}", number
         ):
             raise ValueError("Invalid publication number")
+        if number in seen:
+            continue
+        period = number.rsplit('-', 1)[1]
+        counts = coverage['periods'].setdefault(period, dict(eligible=0, current_format=0, parsed=0, unsupported_format=0, failed=0, pending=0))
+        counts['eligible'] += 1
         subtype = notice.get("notice-subtype")
         if subtype is None:
-            continue  # legacy format, never fetch it
+            counts['unsupported_format'] += 1
+            seen[number] = 'unsupported_format'
+            continue  # Retain its coverage identity; the legacy parser is deferred.
         if not isinstance(subtype, str) or not re.fullmatch(
             r"[A-Z]?[0-9]{1,2}", subtype
         ):
+            counts['failed'] += 1
+            seen[number] = 'failed'
             raise ValueError("Unknown notice subtype")
+        counts['current_format'] += 1
+        counts['pending'] += 1
+        seen[number] = 'pending'
         result.append(
             item_ref(
                 {
@@ -186,3 +202,22 @@ def search_page(response, *, page, limit=250):
     if not response["notices"] and (page - 1) * limit < total:
         raise ValueError("Incomplete TED page")
     return result, page * limit < total
+
+
+def notice_finished(coverage, publication_number, state):
+    """Settle a discovered publication exactly once, never a notice-level total."""
+    if state not in ('parsed', 'failed', 'unsupported_format'):
+        raise ValueError('Invalid notice outcome')
+    before = coverage['publications'][publication_number]
+    if before != 'pending':
+        if before == state:
+            return
+        raise ValueError('Notice outcome already settled')
+    counts = coverage['periods'][publication_number.rsplit('-', 1)[1]]
+    counts['pending'] -= 1
+    counts[state] += 1
+    coverage['publications'][publication_number] = state
+
+
+def coverage_counters(coverage):
+    return {f'ted_{year}_{state}': value for year, counts in coverage['periods'].items() for state, value in counts.items()}
