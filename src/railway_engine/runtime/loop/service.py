@@ -88,7 +88,7 @@ def planning_definitions(scope, source, analysis, widgets, *, final_draft=None):
         if final_draft is not None:
             tools[0].update(parameters=strict_parameters(literal_schema(final_draft)),strict=True)
         return tools
-    if source is None and scope.recipe!='lookup':
+    if source is None and scope.recipe!='lookup' and not getattr(scope, 'full_published_range', False):
         return definitions()
     if source is None:
         tools=definitions(('stats_query',))

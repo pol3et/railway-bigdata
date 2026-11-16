@@ -147,6 +147,8 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError(ambiguous)
     grammar = set("compare comparison show please rail railway in for and of the from to between both series visual gap each country s change changes transport versus vs with by over during years year chart draw plot a an as per according published total all native data vergleich vergleiche zeige für und von bis zwischen beide reihen im den die der das änderung entwicklung difference differenz absolute percent percentage prozentuale prozent".split()) | {"%"}
     grammar.update(("how", "did", "compared"))
+    if not dates:
+        grammar.update(("has", "changed", "time", "history", "trend"))
     if lookup:
         grammar.update("what is was value wie hoch war ist wert".split())
     unknown = [raw[i] for i, word in enumerate(words) if i not in used and word not in grammar]

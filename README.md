@@ -36,7 +36,7 @@ RAIL_MODEL_PROFILE=scripted ./scripts/dev
 ```
 
 Open http://localhost:3000. Startup uses tracked bootstrap code and the packaged
-six-capture manifest. It verifies the retained originals on the external raw store,
+eight-capture manifest. It verifies the retained originals on the external raw store,
 publishes through `acq_writer`, and audits catalogue acceptance. Repeating startup
 reuses the captures and readings. No network collection or extra raw copy is made.
 The default path starts the database, evidence/workspace services, API and web;
@@ -46,6 +46,10 @@ Ask: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 201
 show both series and each country's change.” The smoke mode runs the real
 statistics/tool path with a synthetic provider and displays “Scripted model · no
 real model call”. It is not live model qualification.
+
+Questions without dates, such as “Freight in Austria over years”, use the full
+published range for the selected country and native frequency. The answer states
+that range explicitly; missing periods remain gaps rather than being interpolated.
 
 For a live profile, explicitly select `RAIL_MODEL_PROFILE=hosted` or `course`.
 Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
