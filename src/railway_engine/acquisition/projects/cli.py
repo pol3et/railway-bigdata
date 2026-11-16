@@ -241,64 +241,106 @@ def main(argv=None):
                     }
                 )
                 for ref in refs:
-                    outcome = gateway.fetch(
-                        ref, source_id=ted, trigger="manual", artifact_class="notice"
-                    )
-                    entry = {
-                        "id": "ted:" + ref["item_key"],
-                        "outcome": outcome,
-                        "status": "unavailable",
-                    }
-                    if outcome.get("artifact_sha"):
-                        with gateway.store.open(
-                            outcome["artifact_sha"],
-                            {"purpose": "notice_parse", "actor_context": actor},
-                        ) as f:
-                            data = f.read()
-                        records = list(
-                            notices.parse_notice(data, outcome["artifact_sha"], ted)
+                    try:
+                        outcome = gateway.fetch(
+                            ref,
+                            source_id=ted,
+                            trigger="manual",
+                            artifact_class="notice",
                         )
-                        entry.update(
-                            status="validated_capture" if records else "outside_scope",
-                            record_count=len(records),
-                            sha256=outcome["artifact_sha"],
-                        )
-                        if records and not args.capture_only:
-                            details = capture._capture_details(
-                                gateway,
-                                ted,
+                        entry = {
+                            "id": "ted:" + ref["item_key"],
+                            "outcome": outcome,
+                            "status": "unavailable",
+                        }
+                        if outcome.get("artifact_sha"):
+                            with gateway.store.open(
                                 outcome["artifact_sha"],
-                                outcome.get("fetch_id"),
+                                {"purpose": "notice_parse", "actor_context": actor},
+                            ) as f:
+                                data = f.read()
+                            records = list(
+                                notices.parse_notice(data, outcome["artifact_sha"], ted)
                             )
-                            entry["publication"] = publication.publish_records(
-                                db,
-                                records,
-                                source_id=ted,
-                                sha=outcome["artifact_sha"],
-                                fetch_id=str(details["id"]),
-                                dataset_key="ted:koralm",
-                                semantic=hashlib.sha256(data).hexdigest(),
-                                source_rows=1,
-                                processor="acq.notice_parse@1",
-                                config_digest=hashlib.sha256(b"eforms@1").hexdigest(),
-                                input_manifest_sha=_inputs(
-                                    db,
-                                    gateway.store,
+                            entry.update(
+                                status="validated_capture"
+                                if records
+                                else "outside_scope",
+                                record_count=len(records),
+                                sha256=outcome["artifact_sha"],
+                            )
+                            if records and not args.capture_only:
+                                details = capture._capture_details(
+                                    gateway,
                                     ted,
                                     outcome["artifact_sha"],
-                                    "acq.notice_parse@1",
-                                    "1",
-                                    {"parser": "eforms@1"},
+                                    outcome.get("fetch_id"),
+                                )
+                                entry["publication"] = publication.publish_records(
+                                    db,
+                                    records,
+                                    source_id=ted,
+                                    sha=outcome["artifact_sha"],
+                                    fetch_id=str(details["id"]),
+                                    dataset_key="ted:koralm",
+                                    semantic=hashlib.sha256(data).hexdigest(),
+                                    source_rows=1,
+                                    processor="acq.notice_parse@1",
+                                    config_digest=hashlib.sha256(
+                                        b"eforms@1"
+                                    ).hexdigest(),
+                                    input_manifest_sha=_inputs(
+                                        db,
+                                        gateway.store,
+                                        ted,
+                                        outcome["artifact_sha"],
+                                        "acq.notice_parse@1",
+                                        "1",
+                                        {"parser": "eforms@1"},
+                                    ),
+                                )
+                                entry["status"] = "published"
+                        notices.notice_finished(
+                            adapter.coverage,
+                            ref["item_key"],
+                            "parsed" if outcome.get("artifact_sha") else "failed",
+                        )
+                        entry["coverage_counters"] = notices.coverage_counters(
+                            adapter.coverage
+                        )
+                        observe(entry)
+                    except Exception as exc:
+                        notices.notice_finished(
+                            adapter.coverage,
+                            ref["item_key"],
+                            "unsupported_format"
+                            if isinstance(exc, notices.UnsupportedNotice)
+                            else "failed",
+                        )
+                        observe(
+                            {
+                                "id": "ted:" + ref["item_key"],
+                                "status": "unavailable",
+                                "reason": getattr(exc, "code", type(exc).__name__),
+                                "coverage_counters": notices.coverage_counters(
+                                    adapter.coverage
                                 ),
-                            )
-                            entry["status"] = "published"
-                    observe(entry)
+                            }
+                        )
+                observe(
+                    {
+                        "id": "ted-coverage",
+                        "coverage": adapter.coverage,
+                        "counters": notices.coverage_counters(adapter.coverage),
+                    }
+                )
             except Exception as exc:  # noqa: BLE001 - per-source boundary records sanitized failure metadata
                 observe(
                     {
                         "id": "ted-search",
                         "status": "unavailable",
                         "reason": getattr(exc, "code", type(exc).__name__),
+                        "coverage": adapter.coverage,
                     }
                 )
             feed_spec = yaml.safe_load((ROOT / "config/sources/feeds.yaml").read_text())

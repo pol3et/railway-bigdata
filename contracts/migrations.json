@@ -244,6 +244,26 @@
       "owner": "J"
     },
     {
+      "file": "0037a_producer_registry_v2.sql",
+      "owner": "PV"
+    },
+    {
+      "file": "0036a_project_review.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0042a_eval_final.sql",
+      "owner": "EH"
+    },
+    {
       "file": "0029a_manifest_registry.sql",
       "owner": "EI"
     },

@@ -14,7 +14,9 @@ def result(sha, size, reading=None, counters=None):
         "artifact_sha": sha,
         "byte_count": size,
         "record_count": sum(
-            v for k, v in (counters or {}).items() if k != "source_rows"
+            v
+            for k, v in (counters or {}).items()
+            if k != "source_rows" and not k.startswith("ted_")
         ),
         "upstream_version": None,
         "reading_id": reading,
@@ -133,6 +135,22 @@ def _parse(ctx, payload, notice=False):
                         parser_version=payload["parser_version"],
                     )
 
+            if notice:
+                import re
+
+                match = re.search(r"[0-9]{1,8}-([0-9]{4})$", capture["request_key"])
+                if match:
+                    year = match[1]
+                    published["counters"].update(
+                        {
+                            f"ted_{year}_eligible": 1,
+                            f"ted_{year}_current_format": 1,
+                            f"ted_{year}_parsed": 1,
+                            f"ted_{year}_unsupported_format": 0,
+                            f"ted_{year}_failed": 0,
+                            f"ted_{year}_pending": 0,
+                        }
+                    )
             output = result(
                 payload["artifact_sha"],
                 len(data),

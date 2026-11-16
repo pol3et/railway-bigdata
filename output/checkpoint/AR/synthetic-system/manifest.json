@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "captures": [],
+  "readings": [
+    "01a1e216-5a72-7e47-a306-5df1c99126cc",
+    "01a1e216-5a7d-7b3f-b44b-550853f762ef",
+    "01a1e216-5a81-7703-ace2-612c6a92940b",
+    "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+    "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+    "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+  ],
+  "catalogue": {},
+  "decisions": [
+    "01a1e216-5af0-77b9-b174-2f1bfa3395fd",
+    "01a1e216-5af1-73df-a0ed-fe19bd688fcb"
+  ],
+  "source_asof": "2026-11-16T02:01:18.322448Z",
+  "system_asof": "2026-11-16T02:01:18.322448Z",
+  "representations": {
+    "cells": [],
+    "pages": [],
+    "chunks": [],
+    "tables": [],
+    "records": [
+      "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+      "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+      "798b411c-ca05-4b10-8967-dd31df598c92",
+      "a800e465-6e46-455c-9474-bd0a2fa53a44",
+      "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+      "ed0f8195-15f6-5360-a996-288aa2c7148b",
+      "fc57fdd4-caa3-4842-84ad-37938e19db5a"
+    ],
+    "evidence": [
+      "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+      "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+    ],
+    "passages": [
+      "7aab89fc-ae5a-42f8-82b9-68ae96af56e7"
+    ],
+    "documents": [
+      "dc9c0c35-82c8-4954-b915-4bd9b083f2b9"
+    ],
+    "embeddings": [],
+    "project_links": [
+      "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+      "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+      "ed0f8195-15f6-5360-a996-288aa2c7148b"
+    ],
+    "project_roots": [
+      "798b411c-ca05-4b10-8967-dd31df598c92"
+    ],
+    "chunk_passages": []
+  },
+  "selected_results": [],
+  "observations": [],
+  "evidence_manifest_sha": "9a68be9fa6269bc756e6fc20a81614aa6c829d5bc18c1b8720c3ed939ef4cd38",
+  "identity_manifest": {
+    "version": 2,
+    "captures": [
+      {
+        "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "record_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+        "reading_id": "01a1e216-5a72-7e47-a306-5df1c99126cc"
+      },
+      {
+        "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "record_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+        "reading_id": "01a1e216-5a72-7e47-a306-5df1c99126cc"
+      },
+      {
+        "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "record_id": "a800e465-6e46-455c-9474-bd0a2fa53a44",
+        "reading_id": "01a1e216-5a84-7110-88fe-d349ec43d2f1"
+      },
+      {
+        "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "record_id": "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+        "reading_id": "01a1e216-5a84-7110-88fe-d349ec43d2f1"
+      },
+      {
+        "fetch_id": "01a1e216-5a7b-7b1d-ab13-cc9630ab5329",
+        "record_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+        "reading_id": "01a1e216-5a81-7703-ace2-612c6a92940b"
+      }
+    ],
+    "readings": [
+      "01a1e216-5a72-7e47-a306-5df1c99126cc",
+      "01a1e216-5a7d-7b3f-b44b-550853f762ef",
+      "01a1e216-5a81-7703-ace2-612c6a92940b",
+      "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+      "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+      "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+    ],
+    "catalogue": {},
+    "decisions": [
+      "01a1e216-5af0-77b9-b174-2f1bfa3395fd",
+      "01a1e216-5af1-73df-a0ed-fe19bd688fcb"
+    ],
+    "source_asof": "2026-11-16T02:01:18.322448Z",
+    "system_asof": "2026-11-16T02:01:18.322448Z",
+    "representations": {
+      "cells": [],
+      "pages": [],
+      "chunks": [],
+      "tables": [],
+      "records": [
+        "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+        "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+        "798b411c-ca05-4b10-8967-dd31df598c92",
+        "a800e465-6e46-455c-9474-bd0a2fa53a44",
+        "cc2d8e21-9cbd-45e1-a0d6-b67c4cdd8193",
+        "ed0f8195-15f6-5360-a996-288aa2c7148b",
+        "fc57fdd4-caa3-4842-84ad-37938e19db5a"
+      ],
+      "evidence": [
+        "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+        "76fe4bfd-1c82-48d1-88d2-62b6df44e3ec"
+      ],
+      "passages": [
+        "7aab89fc-ae5a-42f8-82b9-68ae96af56e7"
+      ],
+      "documents": [
+        "dc9c0c35-82c8-4954-b915-4bd9b083f2b9"
+      ],
+      "embeddings": [],
+      "project_links": [
+        "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+        "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+        "ed0f8195-15f6-5360-a996-288aa2c7148b"
+      ],
+      "project_roots": [
+        "798b411c-ca05-4b10-8967-dd31df598c92"
+      ],
+      "chunk_passages": []
+    },
+    "selected_results": []
+  },
+  "manifest_handle": "h_f244853c3bf04fa0b4ad92138f1a8ab2",
+  "widget_ref": null,
+  "widget_sources": []
+}

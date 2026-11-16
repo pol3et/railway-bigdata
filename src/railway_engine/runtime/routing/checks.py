@@ -6,6 +6,18 @@ from railway_engine.calculations.contracts import validator
 
 
 def claim_template(result, row, field, ref="v1"):
+    if result["kind"] == "stats_query" and field == "value":
+        cell = row["cells"][field]
+        if cell["value"] is None or "partial" in cell["cell_flags"]:
+            raise ValueError("Missing or partial values cannot support a native numeric claim.")
+        unit = next(c["unit_code"] for c in result["columns"] if c["name"] == field)
+        note = {"observed": "", "provisional": " Publisher status: provisional.",
+                "estimated_publisher": " Publisher status: estimated by publisher."}.get(cell["value_status"])
+        if note is None or "derived" in cell["cell_flags"]:
+            raise ValueError("Only native publisher values support observed claims.")
+        if "break" in cell["cell_flags"]:
+            note += " Publisher marks a break in series."
+        return f"{row['values']['geo']}: {result['render_tables']['label']} in {row['values']['period']} was {{{ref}}} {unit}." + note
     calc = result["render_tables"].get("calculation")
     if result["kind"] != "analysis" or not calc or field != calc["arguments"]["recipe"]:
         raise ValueError("Only recorded period comparisons can support this answer.")
@@ -31,14 +43,18 @@ def validate_answer(draft, resolve, *, manifest_handle, widgets, scope, source, 
         raise ValueError("Answer manifest differs from the trusted request.")
     validator("schema/answer.schema.json").validate(draft)
     result = deepcopy(draft)
-    if (draft["status"] not in ("completed", "partial") or draft["answer_type"] != "comparison"
+    native = scope.recipe == "lookup"
+    target = source if native else analysis
+    if native and (checked.status != "completed" or len(widgets) != 1):
+        raise ValueError("Only a complete native cell supports a key-number answer.")
+    if (draft["status"] not in ("completed", "partial") or draft["answer_type"] != ("key_number" if native else "comparison")
         or draft["verdicts"] or draft["question"] or draft["next_actions"] or draft["coverage"] or draft["limitations"]
         or draft["reason"] or not widgets or draft["widget_refs"] != widgets):
         raise ValueError("Answer is outside the implemented statistics checks.")
     seen = set(); claim_ids = set()
-    expected_refs = {(analysis["handle"], row["row_id"], scope.recipe) for row in analysis["data"]}
+    expected_refs = {(target["handle"], row["row_id"], "value" if native else scope.recipe) for row in target["data"]}
     for claim in result["claims"]:
-        if (claim["relation"] != "derived" or claim["quote_refs"] or claim["corroborated_by"]
+        if (claim["relation"] != ("observed" if native else "derived") or claim["quote_refs"] or claim["corroborated_by"]
             or claim["independence"] is not None or len(claim["value_refs"]) != 1):
             raise ValueError("Only checked period-change claims are available.")
         ref = claim["value_refs"][0]
@@ -46,7 +62,7 @@ def validate_answer(draft, resolve, *, manifest_handle, widgets, scope, source, 
             raise ValueError("Claims must uniquely cover the checked requested calculations.")
         claim_ids.add(claim["id"])
         stored = resolve(ref["handle"])
-        if stored != analysis:
+        if stored != target:
             raise ValueError("Claim handle differs from the checked analysis.")
         if stored["render_tables"].get("manifest_handle") != manifest_handle:
             raise ValueError("Reference belongs to another task.")
@@ -76,7 +92,8 @@ def derived_title(result):
     periods = sorted({r["values"]["period"] for r in rows})
     if not periods:
         raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
-    return f"{result['render_tables'].get('label', 'Rail statistics')}: {', '.join(geos)} ({periods[0]}–{periods[-1]})"[:120]
+    span = periods[0] if len(periods) == 1 else f"{periods[0]}–{periods[-1]}"
+    return f"{result['render_tables'].get('label', 'Rail statistics')}: {', '.join(geos)} ({span})"[:120]
 
 
 def check_widget(full, source_result, versions, context):

@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/evaluation-freeze.schema.json",
+  "title": "EvaluationFreeze",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "railway-evaluation-freeze-v1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "lock_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "contract_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "scorer_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "adapter_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "lexical",
+              "bounded",
+              "engine"
+            ]
+          },
+          "code_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "prompt_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "config_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "definition_json": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "id",
+          "code_sha256",
+          "prompt_sha256",
+          "config_sha256",
+          "definition_json"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "model_identity": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "const": "course"
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "profile",
+        "model_id"
+      ],
+      "additionalProperties": false
+    },
+    "qualification_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "corpus_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "retrieval_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "case_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "case_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "group_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "set_role": {
+            "type": "string",
+            "enum": [
+              "development",
+              "promotion_check",
+              "sealed_final"
+            ]
+          },
+          "start_state_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "case_id",
+          "case_version",
+          "case_sha256",
+          "group_id",
+          "set_role",
+          "start_state_sha256"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "start_states": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "railway-eval-state-v1"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "alias": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "state_json": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "alias",
+                "version",
+                "state_json"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 1000
+          },
+          "reset_recipe": {
+            "type": "string",
+            "const": "fresh-conversation"
+          }
+        },
+        "required": [
+          "schema_version",
+          "history",
+          "widgets",
+          "reset_recipe"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "type": "object",
+        "x-map": true,
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      }
+    },
+    "schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "experiment_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "case_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "case_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "arm": {
+            "type": "string",
+            "enum": [
+              "lexical",
+              "bounded",
+              "engine"
+            ]
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "experiment_id",
+          "case_id",
+          "case_version",
+          "arm",
+          "repeat"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30000
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "deadline_s": {
+          "type": "integer",
+          "const": 45
+        },
+        "finish_reserve_s": {
+          "type": "integer",
+          "const": 6
+        },
+        "model_calls": {
+          "type": "integer",
+          "const": 20
+        },
+        "tool_calls": {
+          "type": "integer",
+          "const": 16
+        },
+        "output_tokens": {
+          "type": "integer",
+          "const": 2048
+        },
+        "lexical_calls": {
+          "type": "integer",
+          "const": 1
+        }
+      },
+      "required": [
+        "deadline_s",
+        "finish_reserve_s",
+        "model_calls",
+        "tool_calls",
+        "output_tokens",
+        "lexical_calls"
+      ],
+      "additionalProperties": false
+    },
+    "rubric_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "overlay_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "commit",
+    "lock_sha256",
+    "contract_sha256",
+    "scorer_sha256",
+    "adapter_sha256",
+    "arms",
+    "model_identity",
+    "qualification_sha256",
+    "corpus_sha256",
+    "retrieval_sha256",
+    "cases",
+    "start_states",
+    "capabilities",
+    "schedule",
+    "seed",
+    "repeats",
+    "limits",
+    "rubric_sha256",
+    "overlay_sha256"
+  ],
+  "additionalProperties": false
+}

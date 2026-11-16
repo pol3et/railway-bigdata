@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "receipt": {
+    "noop": 0,
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": [],
+    "duplicate": false,
+    "conflicting": 0,
+    "rejected_rows": [],
+    "counts_by_kind": {
+      "match.funding_funds_project": 1,
+      "match.passage_about_project": 1
+    },
+    "audit_required_item_ids": []
+  }
+}

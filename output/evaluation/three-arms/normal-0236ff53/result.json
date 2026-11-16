@@ -1,0 +1,9 @@
+{
+  "scenario": "normal",
+  "scheduled": 27,
+  "scripted_calls": 42,
+  "network_denied_replay": true,
+  "restarted_replay": true,
+  "ranking": null,
+  "directory": "<home>/work/wt/railway-bigdata/eng-eval-three-arms/output/evaluation/three-arms/normal-0236ff53/runs/20261116T022108.041579Z-2116ed16"
+}

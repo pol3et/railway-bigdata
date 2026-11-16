@@ -68,8 +68,9 @@ No acquisition services should target this database. Restored roles must be
 provisioned by the normal migration deployment; database dumps contain no roles.
 
 A suite contains `experiment_id`, confirmed v2 `cases`, the pinned `corpus`,
-`start_state`, `arms` (`id`, `config`, `model`) and `repeats`. Sealed-final suites
-are rejected by every run and score path, even with three frozen manifests.
+`start_state` (or hash-keyed `start_states`), `arms` (`id`, `config`, `model`) and
+`repeats`. Sealed-final suites require the authenticated activation described below;
+ordinary runs and jobs continue to deny them by default.
 Every case/arm/repeat is scheduled before execution. An unavailable binding or
 reset remains in the denominator. Empty state and one version-1 statistics seed
 are supported; arbitrary history is RESET_UNSUPPORTED. Seed state_json contains
@@ -127,7 +128,8 @@ the generic worker does not discover this host. The same live-call gate applies
 to job handlers. Duplicate receipts and loss of the publication lease are tested.
 
 Exit codes: 0 completed command/measurement (not necessarily a good answer),
-2 invalid input/database rejection, 78 unavailable configuration.
+2 invalid input/database rejection, 3 incomplete measurement or pending judgments,
+78 unavailable configuration.
 
 ## Verification
 
@@ -168,3 +170,72 @@ Nonempty widget state is explicitly unsupported by the passage-only comparator.
 Explicit evaluation profiles use the shared model resolver and its v2 qualification
 identity checks. Public records cannot supply or override configured endpoint,
 model, revision or input capacity.
+
+## Frozen three-arm defense comparison
+
+`config/evaluation/defense.json` records the three-repeat, seed-20261216 policy.
+Seeded schedules interleave the arms within each case/repeat. The seed controls
+order, not model determinism. Bounded and guarded agents share the runtime, tools,
+SQL permissions, mutations, deadline and budget. Only explicit source-isolation
+prompting and factual final-answer checks are ablated. Unsafe bounded drafts are
+evaluation artifacts. No browser request can select this policy.
+
+The closed `EvaluationFreeze` contract pins source/config/prompt hashes, commit,
+lockfile, contracts, scorer, common adapter, qualified model, retrieval, corpus,
+case versions/groups, per-case starting states, capability eligibility and schedule.
+Use `build_manifest` only in the protected evaluation host. Runtime factories
+receive public trial identity, context and question; no targets or rubrics.
+Keep the issued bundles immutable. No real final case should be used for debugging.
+
+Before a real freeze, independently confirm cases, qualify the exact course Qwen
+profile and freeze implementation. Prepare `manifest.json` matching the freeze
+schema, with `corpus.json` and public `qualification.json` beside it. Capabilities
+are booleans for every arm/case, chosen before outcomes. Arms' definition_json
+contains the existing arm definition, including `live`, explicit total/run budget
+values and the model ID. Keep the total within 200000 micro-USD. Fifty manually
+labelled core cases remain a human deliverable, not something this tool invents.
+
+`RAIL_EVAL_ADMIN_DATABASE_URL` uses `admin_ops` only for freeze/activation, with an
+active admin actor. Runtime/scoring uses the separate `rail_eval_runner` connection.
+The SQL gate appends immutable audit receipts, checks versions/groups/exposure,
+serializes activation/claim, and admits each frozen identity once. A changed
+configuration, guessed flag, unactivated experiment or prior tuning is rejected.
+
+```sh
+python -m railway_engine evaluation.checkpoint freeze --manifest manifest.json --out output/evaluation/three-arms/frozen
+python -m railway_engine evaluation.checkpoint activate-final --freeze output/evaluation/three-arms/frozen/freeze.json
+python -m railway_engine evaluation.checkpoint compare --freeze output/evaluation/three-arms/frozen/freeze.json --out output/evaluation/three-arms/final --live --model-profile course --qualification output/evaluation/three-arms/frozen/qualification.json --budget-micro-usd 200000 --run-budget-micro-usd 20000
+python -m railway_engine evaluation.checkpoint score --run DATED_RUN_DIRECTORY --judgments judgments.json
+```
+
+The CLI authenticates the receipt before final replay and commits disclosure
+receipts before publishing scores. Pure Python replay accepts an already verified
+`FinalGate` and has no network path. Artifact hashes are checked; a different scorer
+requires the frozen checkout. Old journals retain a named legacy adapter.
+Cancelled/unresolved/omitted trials remain in the denominator and make measurement
+incomplete; admitted identities are never redispatched by crash recovery.
+
+Reports separate capability eligibility from the common reasoning cohort, retain
+failed eligible trials, pair case versions and repeats, show all eight category
+counts, pools/origins/languages/families/groups, three completion counts and nullable
+cost. Empty common cohorts have no ranking. Unknown attack predicates and missing
+human judgments remain pending. Quotations preserve exact Unicode code-point text;
+the current passage format has no authoritative typed numeric bindings, so it
+never supplies numeric answers from prose or gold.
+
+Rehearsal commands (synthetic conformance only, zero hosted model calls):
+
+```sh
+RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres ./scripts/check EA
+./scripts/check-contracts
+python tests/engine/EA/smoke.py --case admission
+python tests/engine/EA/system.py --project b-eval-three-arms --port 55484 --transport scripted --case normal
+python tests/engine/EA/system.py --project b-eval-three-arms --port 55484 --transport scripted --case interrupted
+```
+
+The system harness owns and cleans its project, database volume and MCP containers;
+it reuses runtime/database images and runs the host runner in the worktree venv.
+It uses port 55484 and private loopback MCP ports 58084/58085. Bulk/raw artifacts
+stay under the lane's T9 directory. Unit/database checks use the shared server.
+BL regression fixtures additionally need the declared pdfplumber and lingua
+document extras; no model weights or document inference stack is required.

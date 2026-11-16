@@ -259,6 +259,7 @@ def test_structured_fetch_continuation_keeps_native_parser_and_skips_metadata():
         "artifact_sha256": "a" * 64,
         "captured_at": "2026-11-15T10:00:00+00:00",
         "input_manifest_sha": "b" * 64,
+        "fetch_id": "10000000-0000-4000-8000-000000000001",
     }
     continuation = continuations_for(spec, spec["source_id"])
     children = list(continuation(handoff))
