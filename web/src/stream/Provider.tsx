@@ -1,5 +1,4 @@
 'use client';
-import '../widgets/widgets.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { WorkspaceProvider } from '../board/WorkspaceProvider';
 import { createServices } from './services';
