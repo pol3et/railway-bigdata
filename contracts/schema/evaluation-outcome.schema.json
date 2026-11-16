@@ -1,0 +1,552 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/evaluation-outcome.schema.json",
+  "title": "EvaluationOutcome",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "railway-evaluation-outcome-v1"
+    },
+    "trial": {
+      "$ref": "https://railway.invalid/contracts/schema/evaluation-run.schema.json"
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/answer.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "answer_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decimal",
+              "date",
+              "entity"
+            ]
+          },
+          "subject_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "measure_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "period": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "record_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "passage_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "record_id",
+                "passage_id",
+                "evidence_id",
+                "locator"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10000
+          },
+          "claim_index": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kind",
+          "subject_id",
+          "measure_id",
+          "period",
+          "unit",
+          "value",
+          "provenance",
+          "claim_index"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "resolved_evidence": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "decimal",
+                    "date",
+                    "entity"
+                  ]
+                },
+                "subject_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "measure_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "period": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provenance": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "record_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passage_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "evidence_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "locator": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "record_id",
+                      "passage_id",
+                      "evidence_id",
+                      "locator"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10000
+                },
+                "claim_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "kind",
+                "subject_id",
+                "measure_id",
+                "period",
+                "unit",
+                "value",
+                "provenance",
+                "claim_index"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "record_id",
+          "passage_id",
+          "evidence_id",
+          "locator",
+          "facts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "resolved_quotes": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passage_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offset_unit": {
+            "type": "string",
+            "const": "unicode_code_point"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "decimal",
+                    "date",
+                    "entity"
+                  ]
+                },
+                "subject_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "measure_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "period": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provenance": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "record_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passage_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "evidence_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "locator": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "record_id",
+                      "passage_id",
+                      "evidence_id",
+                      "locator"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10000
+                },
+                "claim_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "kind",
+                "subject_id",
+                "measure_id",
+                "period",
+                "unit",
+                "value",
+                "provenance",
+                "claim_index"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "text",
+          "passage_id",
+          "start",
+          "end",
+          "offset_unit",
+          "facts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effects": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "widget_alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "rescale",
+                  "append",
+                  "annotate",
+                  "undo"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "before": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "widget_alias",
+              "operation",
+              "path",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "route": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "retrieved_passage_ids": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 10000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "capability": {
+      "type": "boolean"
+    },
+    "failure_stage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "adapter_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "trial",
+    "answer",
+    "answer_sha256",
+    "facts",
+    "resolved_evidence",
+    "resolved_quotes",
+    "effects",
+    "route",
+    "retrieved_passage_ids",
+    "capability",
+    "failure_stage",
+    "adapter_sha256"
+  ],
+  "additionalProperties": false
+}

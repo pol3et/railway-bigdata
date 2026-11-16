@@ -96,6 +96,7 @@ class ClaimExtractor:
                             ),
                             "batch",
                             prompt_version=self.prompt_version,
+                            reuse=True,
                         )
                         attempts.append(str(response["attempt_id"]))
                         raw = response.get("output")

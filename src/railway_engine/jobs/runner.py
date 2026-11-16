@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from uuid import UUID
 
 import psycopg
-from jsonschema import validate
+from jsonschema import validate, Draft202012Validator
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -57,6 +57,27 @@ def retry_delay(attempt, backoff, retry_after=None):
             return max(0.0, (parsed - datetime.now(UTC)).total_seconds())
     base = min(backoff["cap_s"], backoff["base_s"] * 2 ** (attempt - 1))
     return min(backoff["cap_s"], base * random.uniform(0.8, 1.2))
+
+
+def payload_identity(processor, payload):
+    """Opted-in payload alternatives use content identity; legacy templates stay exact."""
+    schema = processor["payload_schema"]
+    alternatives = schema.get("oneOf", [schema])
+    canonical = any(
+        v.get("x-idempotency") == "canonical/1"
+        and Draft202012Validator(v).is_valid(payload)
+        for v in alternatives
+    )
+    if not canonical:
+        return processor["idempotency_template"].format_map(payload)
+    raw = json.dumps(
+        ["job-payload/1", processor["processor_key"], payload],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode()
+    return "payload/1:" + hashlib.sha256(raw).hexdigest()
 
 
 class Jobs:
@@ -207,7 +228,7 @@ class Jobs:
                 for k in ("conversation_id", "agent_run_id", "turn_id")
             ):
                 raise ScopeError("children must preserve attribution")
-        identity = processor["idempotency_template"].format_map(payload)
+        identity = payload_identity(processor, payload)
         # Workspace and conversation are part of the uniqueness domain; never
         # disclose a run belonging to another workspace as a duplicate.
         key = hashlib.sha256(
@@ -351,8 +372,10 @@ class Jobs:
                     not room
                     or room["state"] == "off"
                     or room["calls_left_today"] <= 0
-                    or (room["money_left"] is not None
-                        and room["money_left"] < run["cost_estimate_micro_usd"])
+                    or (
+                        room["money_left"] is not None
+                        and room["money_left"] < run["cost_estimate_micro_usd"]
+                    )
                 ):
                     self._hold(db, run, "budget", job)
                     return None
@@ -618,14 +641,17 @@ class Jobs:
             final=False,
             trigger="retry",
             status="queued",
-            run_after=db.execute("SELECT clock_timestamp() AS now").fetchone()["now"] + timedelta(seconds=delay),
+            run_after=db.execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+            + timedelta(seconds=delay),
         )
         is_flow = row["queue_key"] == "flow"
         if is_flow:
             values.update(
                 root_run_id=values["id"],
                 status="running",
-                started_at=db.execute("SELECT clock_timestamp() AS now").fetchone()["now"],
+                started_at=db.execute("SELECT clock_timestamp() AS now").fetchone()[
+                    "now"
+                ],
                 checkpoint=row["checkpoint"],
             )
         elif root_override is not None:
@@ -1021,7 +1047,9 @@ class Jobs:
                     "status": "running",
                     "max_attempts": 1,
                     "cost_estimate_micro_usd": 0,
-                    "started_at": db.execute("SELECT clock_timestamp() AS now").fetchone()["now"],
+                    "started_at": db.execute(
+                        "SELECT clock_timestamp() AS now"
+                    ).fetchone()["now"],
                 },
             )
             for job in jobs:
@@ -1093,8 +1121,10 @@ class Jobs:
                         room
                         and room["state"] != "off"
                         and room["calls_left_today"] > 0
-                        and (room["money_left"] is None
-                             or room["money_left"] >= row["cost_estimate_micro_usd"])
+                        and (
+                            room["money_left"] is None
+                            or room["money_left"] >= row["cost_estimate_micro_usd"]
+                        )
                     )
                 elif row["hold_reason"] in ("host_paused", "circuit_open"):
                     host = db.execute(

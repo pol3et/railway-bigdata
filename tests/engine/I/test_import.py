@@ -13,7 +13,10 @@ from railway_engine.seed_import import FROZEN_SHA256, prepare, verify_manifest
 
 @pytest.fixture(scope="session")
 def manifest():
-    path = Path(os.environ.get("RAIL_LEGACY_MANIFEST", "prototype/datasets/seed.json"))
+    supplied = os.environ.get("RAIL_LEGACY_MANIFEST")
+    if not supplied:
+        pytest.skip("Supply RAIL_LEGACY_MANIFEST pointing to the frozen seed and originals")
+    path = Path(supplied)
     assert path.is_file(), (
         "Supply RAIL_LEGACY_MANIFEST pointing to the frozen seed and originals"
     )

@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "7212b0a182bda13cabafb37781ea975491e40585",
+  "datasets": [
+    {
+      "byte_count": 99627,
+      "fetch_id": "01a1e079-702a-7dd2-9569-7bc5c25530dc",
+      "item_key": "rail_pa_total:data",
+      "outcome": "new_bytes",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_total",
+      "file": "rail_pa_total.csv.gz",
+      "dataset": "rail_pa_total",
+      "oracle": "rail_pa_total.json.gz",
+      "oracle_sha256": "72cc59ddcc8bfc8714a283a98d774030435d744192c471b69589d3a587d1c6a3",
+      "cells": 1606,
+      "series": 73,
+      "diagnostics": 0,
+      "unit_multipliers": {
+        "MIO_PKM": "1000000",
+        "THS_PAS": "1000"
+      }
+    },
+    {
+      "byte_count": 425366,
+      "fetch_id": "01a1e079-839a-7ed4-a59d-6ac1207452a5",
+      "item_key": "rail_pa_quartal:data",
+      "outcome": "new_bytes",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "7c5e6eb84dfb2ee5f65c2e54b813fa48b0fe03237ab2eca7917c1f966c23a731",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_quartal",
+      "file": "rail_pa_quartal.csv.gz",
+      "dataset": "rail_pa_quartal",
+      "oracle": "rail_pa_quartal.json.gz",
+      "oracle_sha256": "750febc300626d77b47c4d92eb1c3763c5c2af8b207956c1229f133cc859a5ac",
+      "cells": 6750,
+      "series": 75,
+      "diagnostics": 0,
+      "unit_multipliers": {
+        "MIO_PKM": "1000000",
+        "THS_PAS": "1000"
+      }
+    },
+    {
+      "byte_count": 2102,
+      "fetch_id": "01a1e079-9631-7a0b-95e9-bd97f77c2027",
+      "item_key": "sza0016:data",
+      "outcome": "new_bytes",
+      "params": {},
+      "sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
+      "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "url": "https://www.ksh.hu/stadat_files/sza/en/sza0016.csv",
+      "file": "sza0016.csv.gz",
+      "dataset": "sza0016",
+      "oracle": "sza0016.json.gz",
+      "oracle_sha256": "a7c8e7ecd62f17b9b0b8441dea3c86dcaefd6ec962eedc1d688b53cdf4e0ba1c",
+      "cells": 50,
+      "series": 2,
+      "diagnostics": 8,
+      "unit_multipliers": {
+        "MIO_PAS": "1000000",
+        "MIO_PKM": "1000000"
+      }
+    }
+  ],
+  "metadata": [
+    {
+      "item_key": "eurostat:toc",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/xml",
+      "params": {},
+      "sha256": "9616b8b4d1b5e0de002fcb6929c4c53525b11ff709896e6504b9d4b1c1a81b35",
+      "byte_count": 23601527,
+      "role": "catalogue",
+      "file": "eurostat-toc.xml.gz",
+      "fixture_sha256": "6099e0ea4d2b659147dbbd8946e098cbf36c7ab60fae3c198a92bf0ac703961d",
+      "projection": true
+    },
+    {
+      "item_key": "rail_pa_total:structure",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_pa_total/1.0",
+      "params": {
+        "references": "descendants"
+      },
+      "sha256": "86e3a7ae3e091a5fee0dd0e921520ec3db6f2a05c99aac25551adf6c9f7a34d3",
+      "byte_count": 3367807,
+      "role": "structure",
+      "file": "rail_pa_total-structure.xml.gz",
+      "fixture_sha256": "86e3a7ae3e091a5fee0dd0e921520ec3db6f2a05c99aac25551adf6c9f7a34d3",
+      "projection": false
+    },
+    {
+      "item_key": "rail_pa_quartal:structure",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_pa_quartal/1.0",
+      "params": {
+        "references": "descendants"
+      },
+      "sha256": "c35ce410e50dd95b0f2ce500ca81935931e1d7d849bed2abd04e340703444d80",
+      "byte_count": 3368043,
+      "role": "structure",
+      "file": "rail_pa_quartal-structure.xml.gz",
+      "fixture_sha256": "c35ce410e50dd95b0f2ce500ca81935931e1d7d849bed2abd04e340703444d80",
+      "projection": false
+    }
+  ],
+  "verified_originals": [
+    {
+      "item_key": "eurostat:toc",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/xml",
+      "params": {},
+      "sha256": "9616b8b4d1b5e0de002fcb6929c4c53525b11ff709896e6504b9d4b1c1a81b35",
+      "byte_count": 23601527,
+      "role": "catalogue"
+    },
+    {
+      "item_key": "rail_pa_total:structure",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_pa_total/1.0",
+      "params": {
+        "references": "descendants"
+      },
+      "sha256": "86e3a7ae3e091a5fee0dd0e921520ec3db6f2a05c99aac25551adf6c9f7a34d3",
+      "byte_count": 3367807,
+      "role": "structure"
+    },
+    {
+      "item_key": "rail_pa_total:data",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_total",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+      "byte_count": 99627,
+      "role": "data"
+    },
+    {
+      "item_key": "rail_pa_quartal:structure",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_pa_quartal/1.0",
+      "params": {
+        "references": "descendants"
+      },
+      "sha256": "c35ce410e50dd95b0f2ce500ca81935931e1d7d849bed2abd04e340703444d80",
+      "byte_count": 3368043,
+      "role": "structure"
+    },
+    {
+      "item_key": "rail_pa_quartal:data",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_pa_quartal",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "7c5e6eb84dfb2ee5f65c2e54b813fa48b0fe03237ab2eca7917c1f966c23a731",
+      "byte_count": 425366,
+      "role": "data"
+    },
+    {
+      "item_key": "sza0016:data",
+      "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "url": "https://www.ksh.hu/stadat_files/sza/en/sza0016.csv",
+      "params": {},
+      "sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
+      "byte_count": 2102,
+      "role": "data"
+    }
+  ]
+}

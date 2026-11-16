@@ -101,13 +101,15 @@ def test_hosted_admission_uses_manifest_without_rate_override():
     assert rate['input_micro_usd_per_million']==100000
 
 
-def test_course_default_refuses_with_typed_rate_basis_reason():
+@pytest.mark.parametrize('model', ['Qwen-test', 'another-course-model'])
+def test_course_default_admits_reviewed_zero_basis(model):
     from railway_engine.models.cli import require_live_configuration
-    with pytest.raises(ModelUnavailable) as error:
-        require_live_configuration(composition().resolve_profile(course_env()),rate_scope())
-    assert type(error.value).__name__=='RateBasisNotConfigured'
-    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
-    assert str(error.value)=='course rate basis not configured'
+    profile = composition().resolve_profile(course_env() | {'RAIL_COURSE_MODEL': model})
+    rate = require_live_configuration(profile, rate_scope())
+    assert rate['model_id'] == model and rate['provider_profile'] == 'course'
+    assert all(rate[key] == 0 for key in rate if key.endswith('_micro_usd_per_million'))
+    assert 'no-charge basis:' in rate['source_note']
+    assert not profile.allow_http
 
 
 def test_reviewed_course_override_allows_explicit_free_basis(tmp_path):
@@ -134,7 +136,7 @@ def test_explicit_rate_override_never_falls_back_for_wrong_profile_or_model(tmp_
         require_live_configuration(composition().resolve_profile(course_env()),rate_scope() | {'RAIL_MODEL_RATE_CARD':str(tmp_path/'absent')})
 
 
-def test_course_task_refuses_before_database_or_provider_access(monkeypatch):
+def test_course_task_passes_rates_and_requires_qualification(monkeypatch):
     import asyncio
     from railway_engine.runtime.loop.ports import open_ports, TurnFailure
     for key in tuple(__import__('os').environ):
@@ -144,22 +146,11 @@ def test_course_task_refuses_before_database_or_provider_access(monkeypatch):
         monkeypatch.setenv(key,'unreachable-test-only')
     async def task():
         async with open_ports({},asyncio.Event(),float('inf')):
-            pytest.fail('Unpriced course task admitted')
+            pytest.fail('Unqualified course task admitted')
     with pytest.raises(TurnFailure) as error: asyncio.run(task())
-    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
-    assert 'rate basis not configured' in str(error.value)
+    assert error.value.code=='MODEL_UNQUALIFIED'
+    assert 'rate basis not configured' not in str(error.value)
 
-
-def test_course_live_qualification_refuses_unpriced_before_database_access(tmp_path,monkeypatch):
-    from railway_engine.models.cli import main
-    for key in tuple(__import__('os').environ):
-        if key.startswith('RAIL_'): monkeypatch.delenv(key)
-    for key,value in (course_env() | rate_scope()).items(): monkeypatch.setenv(key,value)
-    # No database URL or provider transport exists: rate refusal must precede both.
-    with pytest.raises(ModelUnavailable,match='course rate basis not configured') as error:
-        main(['qualify','--live','--profiles','course','--workspace-id','not-accessed',
-              '--agent-run-id','not-accessed','--out',str(tmp_path)])
-    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
 
 
 def test_task_options_select_rates_independently_of_ambient_profile(tmp_path,monkeypatch):
@@ -187,4 +178,18 @@ def test_task_options_select_rates_independently_of_ambient_profile(tmp_path,mon
     assert error.value.code=='MODEL_UNQUALIFIED'
     monkeypatch.delenv('RAIL_MODEL_RATE_CARD')
     with pytest.raises(TurnFailure) as error: asyncio.run(task())
-    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
+    assert error.value.code=='MODEL_UNQUALIFIED'
+
+
+@pytest.mark.parametrize('changes', [
+    {'provider_profile': 'hosted'},
+    {'input_micro_usd_per_million': 1},
+    {'no_charge_basis': ''},
+])
+def test_course_template_rejects_paid_hosted_or_unreviewed_basis(tmp_path, changes):
+    from railway_engine.models.settings import rate_card_from_config
+    source = Path(__file__).resolve().parents[3] / 'config/models/course.rate.json'
+    card = tmp_path / 'invalid.json'
+    card.write_text(json.dumps(json.loads(source.read_text()) | changes))
+    with pytest.raises(ModelUnavailable, match='matching reviewed'):
+        rate_card_from_config(card, profile=composition().resolve_profile(course_env()))

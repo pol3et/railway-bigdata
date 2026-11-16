@@ -1,0 +1,28 @@
+x-check: &check
+  image: b-page-qual-runner:local
+  working_dir: /workspace
+  entrypoint: []
+  environment:
+    PATH: /opt/pr-tools/bin:/app/.venv/bin:/usr/local/bin:/usr/bin:/bin
+    PYTHONPATH: /workspace/src:/workspace
+    PYTHONDONTWRITEBYTECODE: "1"
+    PYTEST_ADDOPTS: "-p no:cacheprovider --basetemp=/scratch/pytest"
+    RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+    RAIL_TEST_POSTGRES_PORT: "55430"
+    RAIL_TEST_LANE: PR
+    PR_DATA: /scratch/home/t9
+    RAIL_EXTERNAL_DRIVE_MARKER: /scratch/home/t9/README.md
+    HOME: /scratch/home
+  volumes:
+    - ../../..:/workspace:ro
+    - ${PR_EVIDENCE:?set PR_EVIDENCE}:/evidence
+    - ${PR_DATA:?set PR_DATA}:/data
+    - ${PR_DATA:?set PR_DATA}/tools:/opt/pr-tools:ro
+    - ${PR_DATA:?set PR_DATA}:/scratch/home/t9
+    - ${HOME}/t9:${HOME}/t9:ro
+    - ${HOME}/.cache/agents/project-real:/scratch
+services:
+  tests:
+    <<: *check
+  document:
+    <<: *check

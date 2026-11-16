@@ -28,15 +28,16 @@ def test_json_transport_keeps_publication_atomic_and_exact(f, db):
     e, ev, _ = f.edition()
     reading = f.reading(e)
     rows = [statement(ev, '12345678901234567890.01'), statement(ev, key='bad', value_text='invalid')]
+    payload = f.publication_rows(reading, records=rows)
     db.execute('SET LOCAL ROLE acq_writer')
     with pytest.raises(psycopg.errors.CheckViolation), db.transaction():
-        db.execute('SELECT core.publish_reading_json(%s,%s)', (reading, Json({'records': rows})))
+        db.execute('SELECT core.publish_reading_json(%s,%s)', (reading, Json(payload)))
     db.execute('RESET ROLE')
     assert f.scalar('SELECT count(*) FROM core.record') == 0
     assert f.scalar('SELECT status FROM core.reading WHERE id=%s', (reading,)) == 'running'
     db.execute('SET LOCAL ROLE acq_writer')
     result = db.execute('SELECT (core.publish_reading_json(%s,%s)).published_at',
-                        (reading, Json({'records': rows[:1]}))).fetchone()[0]
+                        (reading, Json(dict(payload, records=rows[:1])))).fetchone()[0]
     db.execute('RESET ROLE')
     assert f.scalar('SELECT value_num FROM fact.statement') == Decimal('12345678901234567890.01')
     assert f.scalar('SELECT recorded_at FROM core.record') == result
@@ -44,8 +45,11 @@ def test_json_transport_keeps_publication_atomic_and_exact(f, db):
 
 @pytest.mark.parametrize('payload', ['[]', '{"unknown": []}', '{"records": {}}'])
 def test_json_transport_rejects_invalid_envelopes(f, db, payload):
+    import json
     e, _ev, _ = f.edition()
     reading = f.reading(e)
+    if payload.startswith('{'):
+        payload = json.dumps(f.publication_rows(reading, **json.loads(payload)))
     with pytest.raises(psycopg.errors.InvalidParameterValue), db.transaction():
         db.execute('SELECT core.publish_reading_json(%s,%s::json)', (reading, payload))
     assert f.scalar('SELECT status FROM core.reading WHERE id=%s', (reading,)) == 'running'
@@ -59,8 +63,9 @@ def test_funding_record_business_kind_is_distinct_from_envelope(f, db):
             dict(kind='funding_record', lineage_key='grant-detail', evidence_id=str(ev),
                  data=dict(entity_id=identity, record_kind='grant', native_number='fixture-1'))]
     reading = f.reading(e)
+    payload = f.publication_rows(reading, records=rows)
     db.execute('SET LOCAL ROLE acq_writer')
-    f.publish(reading, records=rows)
+    db.execute('SELECT core.publish_reading(%s,%s)', (reading, Jsonb(payload)))
     db.execute('RESET ROLE')
     assert f.scalar('SELECT record_kind FROM entity.funding_record') == 'grant'
     assert f.scalar('SELECT kind FROM entity.funding_record') == 'funding_record'
@@ -243,8 +248,9 @@ def test_private_helpers_not_public_and_read_functions_stable(f):
 def test_acquisition_role_can_publish_only_via_public_function(f,db):
     e,ev,_ = f.edition()
     r = f.reading(e)
+    payload = f.publication_rows(r,observations=[f.obs(ev)])
     db.execute('SET LOCAL ROLE acq_writer')
-    f.publish(r,observations=[f.obs(ev)])
+    db.execute('SELECT core.publish_reading(%s,%s)', (r,Jsonb(payload)))
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
         db.execute("INSERT INTO core.record(kind,lineage_key,reading_id,state) VALUES ('statement','x',%s,'present')",(r,))
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
@@ -256,23 +262,88 @@ def test_acquisition_role_can_publish_only_via_public_function(f,db):
 def test_acquisition_cannot_publish_document_group(f,db):
     e,ev,sha = f.edition()
     r = f.reading(e)
+    payload = f.publication_rows(r,**document_rows(e,ev,sha))
     db.execute('SET LOCAL ROLE acq_writer')
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
-        f.publish(r,**document_rows(e,ev,sha))
+        db.execute('SELECT core.publish_reading(%s,%s)', (r,Jsonb(payload)))
     db.execute('RESET ROLE')
     assert f.scalar('SELECT count(*) FROM doc.document') == 0
 
 
-def test_python_client_publishes_without_committing_callers_transaction(f,db):
+def test_python_client_publishes_without_committing_callers_transaction():
+    """Current Python publication uses explicit synthetic inputs on the current schema."""
+    import runpy
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from infra.containers.test_support import migrated_test_database
     from railway_engine.db.time import CanonicalWriter
-    client=CanonicalWriter(db)
-    e,ev,_ = f.edition()
-    r=client.start_reading(e,f.processor,'client','0'*64)
-    with db.transaction(force_rollback=True):
-        published=client.publish_reading(r,{'observations':[f.obs(ev,'12.34')]})
-        assert published['status']=='published'
-        assert client.observations_at([f.series],source_asof='infinity',system_asof='infinity')[0]['value_num']==Decimal('12.34')
-    assert f.scalar('SELECT status FROM core.reading WHERE id=%s',(r,))=='running'
+    from railway_engine.storage import Storage
+
+    root = Path(__file__).resolve().parents[3]
+    Inputs = runpy.run_path(str(root / "tests/engine/EI/conftest.py"))["Inputs"]
+    parent = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/tests"
+    assert (Path.home() / "t9/README.md").is_file()
+    parent.mkdir(parents=True, exist_ok=True)
+    with (
+        migrated_test_database(
+            None, "postgresql://postgres@127.0.0.1:55430/postgres"
+        ) as url,
+        TemporaryDirectory(dir=parent) as raw,
+        psycopg.connect(url) as db,
+    ):
+        inputs = Inputs(db, Storage(raw, db))
+        client = CanonicalWriter(db)
+        dataset = db.execute(
+            "SELECT dataset_id FROM core.edition WHERE id=%s", (inputs.edition,)
+        ).fetchone()[0]
+        series = client.create_series(
+            dict(
+                dataset_id=str(dataset),
+                series_key="synthetic-T",
+                dimensions={"freq":"A"},
+                unit_code="TEST",
+            )
+        )
+        ev = str(uuid4())
+        pin = inputs.register()
+        r = inputs.reading(pin)
+        rows = dict(
+            input_manifest_sha=pin,
+            evidence=[
+                dict(
+                    id=ev,
+                    artifact_sha=inputs.data,
+                    selector_type="json_pointer",
+                    selector={"pointer": "/"},
+                    selector_digest="1" * 64,
+                    retention="original_bytes",
+                    display="full",
+                    strength="native_verified",
+                )
+            ],
+            observations=[
+                dict(
+                    series_id=str(series),
+                    period_key="2023",
+                    evidence_id=ev,
+                    value_num="12.34",
+                    value_raw="12.34",
+                    value_status="observed",
+                )
+            ],
+        )
+        with db.transaction(force_rollback=True):
+            published = client.publish_reading(r, rows)
+            assert published["status"] == "published"
+            assert client.observations_at(
+                [series], source_asof="infinity", system_asof="infinity"
+            )[0]["value_num"] == Decimal("12.34")
+        assert (
+            db.execute("SELECT status FROM core.reading WHERE id=%s", (r,)).fetchone()[
+                0
+            ]
+            == "running"
+        )
 
 
 def test_search_can_append_to_published_reading_without_changing_facts(f,db):
@@ -305,10 +376,12 @@ def test_document_role_cannot_publish_statistics(f,db):
         FROM ops.processor WHERE processor_key=%s''',(processor,f.processor))
     e,ev,sha=f.edition()
     r=f.scalar('SELECT core.start_reading(%s,%s,%s,%s)',(e,processor,'1','0'*64))
+    statistics=f.publication_rows(r,observations=[f.obs(ev)])
+    documents=f.publication_rows(r,**document_rows(e,ev,sha))
     db.execute('SET LOCAL ROLE doc_writer')
     with pytest.raises(psycopg.errors.InsufficientPrivilege,match='cannot write statistics'),db.transaction():
-        f.publish(r,observations=[f.obs(ev)])
-    f.publish(r,**document_rows(e,ev,sha))
+        db.execute('SELECT core.publish_reading(%s,%s)', (r,Jsonb(statistics)))
+    db.execute('SELECT core.publish_reading(%s,%s)', (r,Jsonb(documents)))
     db.execute('RESET ROLE')
     assert f.scalar('SELECT count(*) FROM doc.passage')==1
 

@@ -15,6 +15,7 @@ class RequestScope(RequestSlots):
     unit_code: str
     comparability_class: str
     manifest_handle: str
+    full_published_range: bool = False
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,12 @@ def mismatch(message="Executed scope differs from the trusted request scope."):
 def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> RequestScope:
     cat = Catalogue(manifest["catalogue"])
     assumptions = list(slots.assumptions)
+    # Complete publisher snapshots synthesize missing positions on the global
+    # dataset axis. The frozen selector identifies those positions without
+    # confusing them with real publisher rows whose values are suppressed.
+    absent_rows = {c["record_id"] for c in manifest.get("captures", ())
+                   if c.get("selector", {}).get("selector_type") == "csv_cell"
+                   and c["selector"].get("row_ordinal") == 0}
     try:
         metric = cat._metric(slots.metric_id)
         bindings = [b for b in cat.bindings.values() if b["metric_id"] == metric["id"]
@@ -59,25 +66,48 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
             if len(bindings) != 1:
                 raise ScopeError("REQUEST_SCOPE_AMBIGUOUS", "Publisher has multiple native definitions; choose one.")
             named = bindings[0]["binding_key"]
-        entries = [cat._entry(b) for b in bindings]
-        held = [e for e in entries if e["period_min"] and e["period_max"]]
-        if not held:
+        available_geos = {geo for binding in bindings for geo in cat._geos(binding)}
+        missing_geos = sorted(set(slots.geos) - available_geos)
+        if missing_geos:
+            raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "No published country series for " + ", ".join(missing_geos) + ". Available countries: " + ", ".join(sorted(available_geos)) + ".")
+        def held_periods(binding, geos):
+            ids = {s["id"] for s in cat._series(binding)
+                   if s["dimensions"][binding["dimension_map"]["geo"]] in geos}
+            # Include published missing cells: defaulting to observed endpoints
+            # would silently hide suppression and incomplete historical coverage.
+            return sorted({o["period_key"] for o in cat.snapshot["observations"]
+                           if o["series_id"] in ids and o.get("record_id") not in absent_rows})
+
+        held = [held_periods(b, slots.geos) for b in bindings]
+        held = [axis for axis in held if axis]
+        if not held and (slots.period_from is None or slots.period_to is None):
             raise ScopeError("NO_EVIDENCE", "No observations are held for the selected binding.")
-        first = slots.period_from or min(e["period_min"] for e in held)
-        last = slots.period_to or max(e["period_max"] for e in held)
+        first = slots.period_from or min(axis[0] for axis in held)
+        last = slots.period_to or max(axis[-1] for axis in held)
         chosen = cat.select_binding(slots.metric_id, list(slots.geos), frequency, first, last, binding_id=named)
-        if slots.period_from is None:
-            first, last = chosen["period_min"], chosen["period_max"]
-            assumptions.append(f"Using the selected binding's full held range {first}–{last}.")
+        full_range = slots.period_from is None and slots.period_to is None
+        if full_range:
+            binding = cat._binding(chosen["binding_id"])
+            axis = held_periods(binding, slots.geos)
+            if not axis:
+                raise ScopeError("NO_EVIDENCE", "No published periods are held for the requested countries.")
+            first, last = axis[0], axis[-1]
+            for geo in slots.geos:
+                native = held_periods(binding, (geo,))
+                names = [t["term"] for t in cat.terms if t["target_kind"] == "code" and t["target_key"] == geo
+                         and t.get("language") == "en" and t["term"].casefold() != geo.casefold()]
+                country = min(names, key=lambda name: (len(name), name)) if names else geo
+                if native:
+                    assumptions.append(f"{metric['label']}: covering {native[0]}–{native[-1]}, the full published range for {country} ({frequency}).")
         periods(frequency, first, last)
-        if first >= last:
+        if first > last or (first == last and slots.recipe != "lookup"):
             raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "A change needs two distinct ordered native periods.")
         if chosen["conversion_scale"] != "1" or chosen["conversion_offset"] != "0":
             raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "The requested binding requires an unavailable conversion.")
         return RequestScope(**(asdict(slots) | dict(period_from=first, period_to=last, frequency=frequency,
             publisher_id=chosen["publisher_id"], assumptions=tuple(assumptions))), metric_version_id=metric["id"],
             binding_id=chosen["binding_id"], binding_version_id=chosen["binding_version_id"], unit_code=chosen["unit"],
-            comparability_class=chosen["comparability_class"], manifest_handle=manifest_handle)
+            comparability_class=chosen["comparability_class"], manifest_handle=manifest_handle, full_published_range=full_range)
     except CatalogueError as exc:
         code = "REQUEST_SCOPE_AMBIGUOUS" if exc.code.startswith("AMBIGUOUS") else "REQUEST_SCOPE_UNRESOLVED"
         raise ScopeError(code, "No single accepted native scope matches; rephrase with a supported measure, countries and periods.") from exc
@@ -95,12 +125,12 @@ def admit_call(scope: RequestScope, name: str, arguments: dict, *, source_handle
             or a["group_by"] not in ([], ["geo"])):
             mismatch()
     elif name == "analyze":
-        if (not source_handle or a["handle"] != source_handle or a["recipe"] != scope.recipe
+        if (scope.recipe == "lookup" or not source_handle or a["handle"] != source_handle or a["recipe"] != scope.recipe
             or a["from_period"] != scope.period_from or a["to_period"] != scope.period_to or a["per"] != ["geo"]
             or a["left_row_id"] is not None or a["right_row_id"] is not None or a["base_period"] is not None):
             mismatch()
     elif name == "render_widget":
-        if not source_handle or a["handle"] != source_handle or a["preset"] != "line" or a["title"] is not None:
+        if not source_handle or a["handle"] != source_handle or a["preset"] != ("key_number" if scope.recipe == "lookup" else "line") or a["title"] is not None:
             mismatch()
 
 
@@ -138,6 +168,29 @@ def check_source(scope, source):
 
 def check_results(scope: RequestScope, source: dict, analysis: dict | None) -> ScopeCheck:
     rows, axis = check_source(scope, source)
+    if scope.recipe == "lookup":
+        from railway_engine.calculations.core import Source, lookup
+        from railway_engine.calculations import CalculationError
+        if analysis is not None or len(scope.geos) != 1 or scope.period_from != scope.period_to:
+            mismatch("Native lookup cannot carry a comparison or multiple cells.")
+        extra = source["render_tables"]
+        metadata = dict(extra["source_metadata"])
+        metadata.update(series_key=tuple(metadata["series_key"]), row_key=tuple(metadata["row_key"]))
+        try:
+            row = lookup(Source(source["data"], source["columns"], extra["row_lineage"], **metadata),
+                         geo=scope.geos[0], period=scope.period_from)
+        except CalculationError as exc:
+            mismatch(str(exc))
+        cell = row["cells"]["value"]
+        reason = cell["missing_reason"] if cell["value"] is None else "partial_value" if "partial" in cell["cell_flags"] else None
+        state = reason if reason in ("not_observed", "not_covered", "source_failed", "not_known_at_date") else "refused" if reason else "covered"
+        detail = f"{scope.period_from}: {reason or cell['value_status']}"
+        if cell.get("missing_detail"):
+            detail += "; " + cell["missing_detail"]
+        coverage = (dict(scope=scope.geos[0], state=state, detail=detail[:2000], fetch_candidates=[]),)
+        return ScopeCheck("refused" if reason else "completed", "LOOKUP_" + reason.upper() if reason else "answered",
+            coverage, ((scope.geos[0], scope.period_from, reason),) if reason else (),
+            () if reason else scope.geos, scope.geos if reason else ())
     missing, partial, useful, na = [], [], 0, 0
     for (geo, period), row in sorted(rows.items()):
         cell = row["cells"]["value"]
@@ -218,10 +271,15 @@ def check_results(scope: RequestScope, source: dict, analysis: dict | None) -> S
 def coverage_gaps(check):
     # The stream's 100-item bound matches the already checked grouped answer rows.
     return [dict(subject=row["scope"], needed=row["detail"], candidates=[], action="fetch")
-            for row in check.coverage if row["state"] != "covered"]
+            for row in check.coverage if row["state"] != "covered"
+            and check.finish_reason not in ("LOOKUP_SUPPRESSED", "LOOKUP_NOT_APPLICABLE")]
 
 
 def limitations(scope):
+    if scope.recipe == "lookup":
+        return list(scope.assumptions) + [
+            f"Requested {scope.metric_id}, {scope.geos[0]}, {scope.frequency}, {scope.period_from}; unit {scope.unit_code}; binding {scope.binding_id}.",
+            "Native publisher value; no conversion, interpolation or publisher substitution."]
     return list(scope.assumptions) + [
         f"Requested {scope.metric_id}, {', '.join(scope.geos)}, {scope.frequency}, {scope.period_from}–{scope.period_to}; unit {scope.unit_code}; binding {scope.binding_id}.",
         "Other publishers not checked; native definitions are not combined or interpolated.",
@@ -236,6 +294,8 @@ def check_chart(scope, full, source, ref):
         mismatch("Chart version differs from the admitted scope.")
     if full["spec"]["title"] != derived_title(source):
         mismatch("Chart title differs from the admitted scope.")
+    if scope.recipe == "lookup" and full["spec"]["view"]["preset"] != "key_number":
+        mismatch("Native lookup requires a key-number view.")
     sources = full["spec"]["sources"]
     if len(sources) != 1 or sources[0]["handle"] != source["handle"] or sources[0]["query_ref"] != source["render_tables"]["query_ref"]:
         mismatch("Chart source differs from the admitted scope.")

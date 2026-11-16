@@ -1,9 +1,12 @@
 """Source adapter consumes R's gateway; it never enqueues work."""
 
+from datetime import UTC, datetime
+from uuid import UUID
+
 import yaml
 
 from .contracts import ROOT
-from .portfolio import digest, parse_csv
+from .portfolio import PARSER_VERSION, digest, parse_csv
 from .seeds import item_ref
 
 
@@ -47,15 +50,24 @@ def register(source_id):
         )
         if kind is None:
             raise ValueError("Unknown portfolio capture URL")
+        fetch_id = str(UUID(handoff["fetch_id"]))
+        captured = datetime.fromisoformat(handoff["captured_at"])
+        if captured.tzinfo is None:
+            raise ValueError("Capture time must include a timezone")
         yield {
             "processor_key": "acq.projects_parse@1",
             "payload": {
                 "artifact_sha": handoff["artifact_sha256"],
                 "parser_id": "cinea_csv:" + kind,
-                "parser_version": "1",
-                "config_digest": digest({"parser": "cinea_csv@1", "kind": kind}),
+                "parser_version": PARSER_VERSION,
+                "config_digest": digest(
+                    {"parser": "cinea_csv@" + PARSER_VERSION, "kind": kind}
+                ),
                 "source_id": str(source_id),
-                "captured_at": handoff["captured_at"].replace("+00:00", "Z"),
+                "captured_at": captured.astimezone(UTC)
+                .isoformat()
+                .replace("+00:00", "Z"),
+                "fetch_id": fetch_id,
             },
         }
 
@@ -72,7 +84,7 @@ class NoticeAdapter:
     def discover(self, ctx, spec, watermark):
         import json
 
-        from .notices import search_page
+        from .notices import search_page, reconcile_coverage
 
         spec = (
             spec
@@ -81,6 +93,12 @@ class NoticeAdapter:
             ]
         )
         count = 0
+        self.coverage = {
+            "status": "pending",
+            "periods": {},
+            "publications": {},
+            "search_artifact_shas": [],
+        }
         for page in range(1, spec["max_pages"] + 1):
             ref = {
                 "item_key": f"koralm-eforms-search:{page}",
@@ -97,29 +115,45 @@ class NoticeAdapter:
                 "size_hint": None,
                 "member_of": None,
             }
-            fetched = ctx.http.fetch(ref, source_id=self.source_id)
-            if not fetched.get("artifact_sha"):
-                raise ValueError("TED search unavailable")
-            with ctx.store.open(
-                fetched["artifact_sha"],
-                {"purpose": "notice_discovery", "actor_context": actor_context(ctx)},
-            ) as f:
-                response = json.load(f)
-            refs, more = search_page(response, page=page, limit=spec["page_size"])
+            try:
+                fetched = ctx.http.fetch(ref, source_id=self.source_id)
+                if not fetched.get("artifact_sha"):
+                    raise ValueError("TED search unavailable")
+                self.coverage["search_artifact_shas"].append(fetched["artifact_sha"])
+                with ctx.store.open(
+                    fetched["artifact_sha"],
+                    {
+                        "purpose": "notice_discovery",
+                        "actor_context": actor_context(ctx),
+                    },
+                ) as f:
+                    response = json.load(f)
+                refs, more = search_page(
+                    response, page=page, limit=spec["page_size"], coverage=self.coverage
+                )
+            except Exception:
+                self.coverage["status"] = "failed"
+                self.coverage["source_failed"] = True
+                raise
             count += len(refs)
             yield from refs
             if not more:
-                self.coverage = {
-                    "status": "empty" if count == 0 else "complete",
-                    "matched_count": count,
-                    "search_artifact_sha": fetched["artifact_sha"],
-                }
+                self.coverage.update(
+                    {
+                        "discovery_complete": True,
+                        "matched_count": count,
+                        "search_artifact_sha": fetched["artifact_sha"],
+                    }
+                )
+                reconcile_coverage(self.coverage)
                 return
-        self.coverage = {
-            "status": "capped",
-            "matched_count": count,
-            "limit": spec["max_pages"] * spec["page_size"],
-        }
+        self.coverage.update(
+            {
+                "status": "capped",
+                "matched_count": count,
+                "limit": spec["max_pages"] * spec["page_size"],
+            }
+        )
 
 
 def actor_context(ctx):

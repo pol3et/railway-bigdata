@@ -416,6 +416,38 @@
           },
           "maxItems": 100000,
           "uniqueItems": true
+        },
+        "document_manifests": {
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "document_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "document_id",
+              "sha"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "input_manifests": {
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       },
       "required": [
@@ -428,7 +460,9 @@
         "cells",
         "chunks",
         "chunk_passages",
-        "embeddings"
+        "embeddings",
+        "document_manifests",
+        "input_manifests"
       ],
       "additionalProperties": false
     },

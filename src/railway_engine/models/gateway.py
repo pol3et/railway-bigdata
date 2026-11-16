@@ -91,6 +91,7 @@ class Gateway:
                            'settings':self.settings.version,'revision':self.profile.revision,
                            'workspace':self.workspace_id,'family':self.evaluated_family,
                            'provider':self.profile.provider,'endpoint':self.profile.base_url,
+                           'run_ref':run_ref if reuse else None,
                            'fresh_request':None if reuse else str(uuid4())})
         # Reserve the qualified context bound, never a guessed tokenizer ratio.
         input_bound = self.profile.capabilities.get('input_token_upper_bound')

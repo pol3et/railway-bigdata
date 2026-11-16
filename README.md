@@ -36,7 +36,7 @@ RAIL_MODEL_PROFILE=scripted ./scripts/dev
 ```
 
 Open http://localhost:3000. Startup uses tracked bootstrap code and the packaged
-six-capture manifest. It verifies the retained originals on the external raw store,
+eight-capture manifest. It verifies the retained originals on the external raw store,
 publishes through `acq_writer`, and audits catalogue acceptance. Repeating startup
 reuses the captures and readings. No network collection or extra raw copy is made.
 The default path starts the database, evidence/workspace services, API and web;
@@ -47,6 +47,10 @@ show both series and each country's change.” The smoke mode runs the real
 statistics/tool path with a synthetic provider and displays “Scripted model · no
 real model call”. It is not live model qualification.
 
+Questions without dates, such as “Freight in Austria over years”, use the full
+published range for the selected country and native frequency. The answer states
+that range explicitly; missing periods remain gaps rather than being interpolated.
+
 For a live profile, explicitly select `RAIL_MODEL_PROFILE=hosted` or `course`.
 Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
 `RAIL_COURSE_ENV_FILE`) and all three budget variables:
@@ -55,10 +59,10 @@ Supply the corresponding owner-managed file path (`RAIL_HOSTED_ENV_FILE` or
 `gpt-6-luna` with low reasoning effort. The course file must supply its endpoint,
 model, key and configured input bound. Public `config/models/rates.json` routes
 the selected profile to its reviewed rate card; hosted uses the existing Luna card.
-The course entry refuses with `RATE_BASIS_NOT_CONFIGURED` (“course rate basis not
-configured”) until the lead supplies a reviewed basis. Zero rates require an explicit
-no-charge basis. Once configured, change only `RAIL_MODEL_PROFILE` and run startup
-for qualification. `RAIL_MODEL_RATE_CARD` is an optional explicit override and must
+The course entry uses the lead-reviewed zero-charge basis, bound to the configured
+course model. Calls remain recorded; count and time limits still apply. Plain HTTP
+requires explicit course opt-in and is off by default. Change `RAIL_MODEL_PROFILE`
+and run startup for qualification. `RAIL_MODEL_RATE_CARD` is an optional explicit override and must
 match the selected profile and model. Startup qualifies inside the API container.
 There is no automatic fallback or retry after an unresolved provider attempt.
 
@@ -70,3 +74,21 @@ Runtime logins are non-superuser. Only database and web ports bind loopback.
 
 See [the configuration runbook](infra/config/README.md#portable-browser-bootstrap)
 for owner setup, qualification limits, data overrides and lane cleanup.
+
+## Try the demo
+
+On the prepared laptop with T9 mounted and verified images built for this checkout:
+
+```sh
+RAIL_HOSTED_ENV_FILE=/absolute/path/to/your/key-file ./scripts/demo
+```
+
+Open http://localhost:3000 and try the Hungary/Austria question above. The key-file
+path is required; the wrapper never opens it. This starts hosted `gpt-6-luna` with
+low effort, budget scope `demo-2026-11-16`, a $0.50 scope cap and $0.04 run cap.
+Stop with `./scripts/demo stop`; saved reports remain available after restarting.
+It owns only the `b-demo` stack, using ports 3000 and 55411.
+
+Preparation uses `scripts/images build --lane b-demo --output output/demo-images.json`
+with `RAIL_RAW_ROOT` and `RAIL_MODEL_CACHE_ROOT` configured on T9. Rebuild after
+changing image inputs. `RAIL_IMAGES_MANIFEST` can select another verified manifest.

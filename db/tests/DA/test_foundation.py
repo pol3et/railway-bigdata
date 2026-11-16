@@ -9,7 +9,7 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
 
-from infra.containers.platform_ops import migrate
+from infra.containers.test_support import migrate_test_prefix
 from infra.containers.environment import shared_container
 
 HERE = Path(__file__).resolve().parent
@@ -43,8 +43,8 @@ def sql(database, statement):
         return "\n".join("|".join(str(value) for value in row) for row in cur.fetchall()) if cur.description else ""
 
 
-def apply_prefix(database, owners=frozenset({"DA"})):
-    migrate(ROOT, make_conninfo(BASE_URL, dbname=database), owners=owners)
+def apply_prefix(database, through="0007_core_tables.sql"):
+    migrate_test_prefix(make_conninfo(BASE_URL, dbname=database), through)
 
 
 @pytest.fixture
@@ -93,7 +93,7 @@ def test_empty_database_migrates(empty_database):
 
 
 def test_foundation_keys_and_checks(database):
-    apply_prefix(database, owners={"DA", "DB"})
+    apply_prefix(database, through="0013_evaluation.sql")
     contract(database, "test_foundation_keys_and_checks")
 
 

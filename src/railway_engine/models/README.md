@@ -2,9 +2,9 @@
 
 `Gateway.complete(role, messages, tools, output_schema, images, run_ref, priority)`
 is the remote-call entry point. Construct one gateway with a pinned `Profile` per
-task. `select_profile` runs at task boundaries and returns an explicit fallback
-announcement. The host owns rerunning a task before workspace changes or offering
-“Retry on fallback” afterwards; this library never switches a running task.
+task. Automatic fallback between profiles is not implemented: the uncalled
+`select_profile` helper was removed (PR #75). Task-level switching, if added, belongs
+to the host; this library never switches a running task.
 
 `ModelRunRef` uses the frozen tagged agent/job shape. The host supplies workspace,
 registered system source, role settings, profile identity/family and R's `Storage`.
@@ -53,6 +53,11 @@ the liability. Completion replay must carry the same payload; conflicting
 completion is rejected. No automatic time-based release exists. Successful
 responses reuse their registered artifact within the same workspace, role,
 profile, model, settings and input digest; reuse returns zero new cost.
+Callers opt in with `reuse=True`: the request identity includes the full
+`run_ref`, so the same job/step and input can replay a successful paid response
+after publication rollback. A different job, step, input or prompt is a new
+request. Bounded repair attempts use distinct stable steps. The default
+`reuse=False` always creates a fresh request (including probes and evaluation).
 
 Per-provider session locks enforce the qualified concurrency limit across
 processes. Queue locks apply each role's concurrency setting. Batch queues leave

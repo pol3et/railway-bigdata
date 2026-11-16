@@ -135,3 +135,30 @@ def test_cli_longer_allowance_keeps_standard_persisted_deadline(db,ctx):
     expires=db.execute('SELECT deadline_at FROM conv.run_control WHERE run_id=%s',(result['run_id'],)).fetchone()[0]
     assert (expires-started).total_seconds()<=45.1
     assert result['events'][-1]['data']['status']=='completed'
+
+
+@pytest.mark.parametrize('result', [0, 2], ids=['passed', 'failed'])
+def test_bootstrap_qualification_closes_its_stream_lease(db, ctx, monkeypatch, tmp_path, result):
+    from railway_engine.api.stream.bootstrap import qualify_model
+    from railway_engine.models import cli, composition
+    profile = composition.scripted_profile()
+    monkeypatch.setattr(composition, 'resolve_profile', lambda: profile)
+    monkeypatch.setattr(cli, 'require_live_configuration', lambda _: None)
+    monkeypatch.setattr(cli, 'main', lambda _: result)
+    monkeypatch.setenv('RAIL_API_DATABASE_URL', db.info.dsn)
+    monkeypatch.setenv('RAIL_DEMO_WORKSPACE_ID', ctx['workspace_id'])
+    monkeypatch.setenv('RAIL_DEMO_USER_ID', ctx['user_id'])
+    monkeypatch.setenv('RAIL_MODEL_QUALIFICATION', str(tmp_path / 'qualification.json'))
+    monkeypatch.setenv('RAIL_QUALIFICATION_PREFLIGHT', composition.identity_sha256(profile))
+    if result:
+        with pytest.raises(ValueError, match='qualification failed'):
+            qualify_model()
+    else:
+        qualify_model()
+    run = db.execute("SELECT r.id,r.status,c.active FROM conv.agent_run r JOIN conv.run_control c ON c.run_id=r.id "
+                     "JOIN conv.conversation v ON v.id=r.conversation_id WHERE v.title='Selected model text/tool qualification' "
+                     "ORDER BY r.started_at DESC LIMIT 1").fetchone()
+    assert run[1] == ('completed' if result == 0 else 'failed')
+    assert run[2] is False
+    events = db.execute('SELECT event FROM conv.stream_event WHERE run_id=%s', (run[0],)).fetchall()
+    assert events[-1][0]['data']['finish_reason'] == 'model_qualification'

@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "bundle_sha256": "55cd16ea6a95818e8d355230ae69965131cd921a58bd6e9c2d724cce00ad8306",
+  "links": [
+    {
+      "basis": "human",
+      "object_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+      "predicate": "funds",
+      "subject_id": "4f0ce334-53a9-4ee7-90b2-c40e4059c7ed",
+      "decision_id": "01a1e216-5af0-77b9-b174-2f1bfa3395fd",
+      "assertion_id": "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe"
+    },
+    {
+      "basis": "human",
+      "object_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+      "predicate": "about",
+      "subject_id": "fc57fdd4-caa3-4842-84ad-37938e19db5a",
+      "decision_id": "01a1e216-5af1-73df-a0ed-fe19bd688fcb",
+      "assertion_id": "ed0f8195-15f6-5360-a996-288aa2c7148b"
+    }
+  ]
+}

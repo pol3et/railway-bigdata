@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[3]
 from infra.containers.test_support import migrated_test_database
 from psycopg.conninfo import conninfo_to_dict
 
-OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J'}
+OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J', 'TC', 'PV'}
 
 @pytest.fixture
 def database():
-    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55422/postgres') as url:
+    with migrated_test_database(OWNERS | {"TC","EI","EP"}, 'postgresql://postgres@127.0.0.1:55422/postgres') as url:
         options = dict(conninfo_to_dict(url), autocommit=True)
         yield options
 

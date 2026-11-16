@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ ! -x "$root/.venv/bin/python" ]; then
+  echo 'Install the locked environment first: uv sync --python 3.12.15 --frozen' >&2
+  exit 1
+fi
+exec "$root/.venv/bin/python" "$root/infra/containers/demo.py" "$@"

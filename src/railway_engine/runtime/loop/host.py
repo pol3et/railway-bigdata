@@ -5,11 +5,6 @@ from datetime import UTC, datetime
 import time
 from uuid import UUID, uuid5
 
-from psycopg.types.json import Jsonb
-from railway_engine.db.serving import ServingStore
-from railway_engine.calculations.contracts import validator
-
-
 class ModelStorage(Storage):
     """R's byte store with a narrow metadata reader for system model artifacts."""
     def _row(self, sha):
@@ -21,6 +16,7 @@ class ModelStorage(Storage):
 
 
 def request(context, question, client_request_id):
+    from railway_engine.calculations.contracts import validator
     if not isinstance(question,str) or not question.strip() or len(question)>20000:
         raise ValueError('INVALID_REQUEST')
     message=dict(conversation_id=context['conversation_id'],client_request_id=client_request_id,

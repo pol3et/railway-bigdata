@@ -112,10 +112,61 @@ def publish(ctx, manifest, report, *, raw_root, reader, deadline, cancel):
                 role="shadow",
                 context=actor,
             )
+            from railway_engine.documents.publication.lineage import (
+                parse_inputs,
+                input_entry,
+            )
+
+            parent = reader.execute(
+                "SELECT input_manifest_sha FROM core.reading WHERE id=%s AND edition_id=%s AND role='primary' AND status='published'",
+                (entry["primary_reading_id"], source[0]["edition_id"]),
+            ).fetchone()
+            if not parent or not parent["input_manifest_sha"]:
+                raise ValueError(
+                    "comparison primary reading requires registered inputs"
+                )
             with publication_role(db, "doc_writer"):
+                db.execute("SELECT raw.manifest_write_lock()")
+                gold_sha = store.put(
+                    io.BytesIO(canonical_json(manifest)),
+                    dict(
+                        source_id=str(source[0]["source_id"]),
+                        run_id=str(ctx.claim.run["id"]),
+                        artifact_class="upload",
+                        durability="original",
+                        retention_class="original",
+                        media_type="application/json",
+                    ),
+                )["sha256"]
+                inputs = parse_inputs(
+                    draft,
+                    image_result,
+                    context,
+                    settings=dict(
+                        comparison_manifest_sha=gold_sha,
+                        reader=row["reader"],
+                        page_id=row["page_id"],
+                    ),
+                    code_path=__file__,
+                )
+                inputs["inputs"].append(
+                    input_entry(gold_sha, "attachment", "sha256:" + gold_sha)
+                )
+                inputs["parent_manifests"] = [parent["input_manifest_sha"]]
                 published = DocumentPublisher(
                     db, store, read_connection=reader
-                ).publish_document(draft, image_result, normalized, context)
+                ).publish_document(
+                    draft,
+                    image_result,
+                    normalized,
+                    context,
+                    input_manifest=inputs,
+                    family_update=dict(
+                        families=["passages", "tables"],
+                        pages=None,
+                        expected_manifest_sha=None,
+                    ),
+                )
                 rid = published["parse_run_id"]
                 values = []
                 for table in normalized["tables"]:

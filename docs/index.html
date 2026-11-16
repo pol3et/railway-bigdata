@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Railway Lakehouse — State &amp; Roadmap</title>
+<title>Railway Engine — Main Runtime</title>
 <style>
   :root {
     --ground:#0D1B2A; --ground-2:#0A1521; --surface:#15273B; --surface-2:#1B3047;
@@ -191,15 +191,44 @@
   <div class="wrap">
     <div class="board-row">
       <div>
-        <p class="eyebrow">Railway Big-Data Course Project · src/railway_lakehouse</p>
-        <h1>Lakehouse <span>Line Status</span></h1>
+        <p class="eyebrow">Railway Big-Data Course Project · railway_engine</p>
+        <h1>Engine <span>Main Runtime</span></h1>
       </div>
-      <div class="status-pill">WAVES 1–6 DONE · <b>EDA NEXT</b> · 2026-06-25</div>
+      <div class="status-pill">MAIN-TARGET SNAPSHOT · <b>QUALITY GATES OPEN</b> · 2026-11-16</div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
+  <section aria-labelledby="engine-current">
+    <div class="sec-head"><h2 id="engine-current">What you can do today</h2></div>
+    <p>The main runtime is <code>railway_engine</code>. This main-target change includes the integrated engine and main’s documentation-path corrections. Publication of the branch is a separate step.</p>
+    <div class="scroll"><table><thead><tr><th>Capability</th><th>Available behavior</th><th>Evidence</th></tr></thead><tbody>
+      <tr><td>Statistics answer</td><td>Supported railway questions return checked numbers, a stored chart and linked evidence.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/output/evaluation/compare-scope/README.md">Committed synthetic conformance runs</a></td></tr>
+      <tr><td>Source viewer</td><td>Open retained statistics rows with the cited cell highlighted; missing copies remain explicit.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/web/src/evidence/SourceWindow.tsx">Viewer implementation</a></td></tr>
+      <tr><td>Single-period lookup</td><td>One country and one native period, without a comparison.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/src/railway_engine/runtime/routing/statistics.py">Scope resolver</a></td></tr>
+      <tr><td>Asked edits and undo</td><td>Edit supported saved results; undo checks versions and dependent changes.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/BE/test_actions.py">Action checks</a></td></tr>
+      <tr><td>Saved boards</td><td>Reopen report boards with saved results and layouts.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/web/src/board/store.ts">Board state</a></td></tr>
+      <tr><td>Refusals and partial coverage</td><td>Missing endpoints and unsupported scopes remain visible; absent evidence is not invented.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/BT/test_scope.py">Coverage checks</a></td></tr>
+      <tr><td>Document readiness</td><td>Operators can inspect parse/publication and preparation readiness; retained bytes alone do not prove answer quality.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/ED/test_preparation.py">Preparation checks</a></td></tr>
+    </tbody></table></div>
+  </section>
+  <section aria-labelledby="engine-gates">
+    <div class="sec-head"><h2 id="engine-gates">Gated or pending</h2></div>
+    <ul>
+      <li><strong>Document question:</strong> general document answering still needs a verified end-to-end journey; parsing and retrieval preparation are not that proof.</li>
+      <li><strong>Project finding:</strong> authentic published evidence and human review remain gates. <a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/output/checkpoint/AR/README.md">Synthetic receipts are not real completed tasks</a>; <a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/PR/test_journey.py">real-project stage checks</a> preserve the block.</li>
+      <li><strong>Refresh:</strong> the user-facing end-to-end refresh journey is pending. Default startup reuses retained captures; workers are a separate operation.</li>
+      <li><strong>Course-model quality baseline:</strong> pending endpoint setup, qualification and measured evidence. The course rate basis is zero; calls are recorded and count/time bounds remain. Hosted Luna rates are unchanged. Plain HTTP is off unless explicitly opted in. Synthetic conformance runs are not course-model quality measurements.</li>
+    </ul>
+  </section>
+  <section aria-labelledby="engine-start">
+    <div class="sec-head"><h2 id="engine-start">Start the engine</h2></div>
+    <p>Mount the T9 drive, install dependencies and select verified runtime/web images, then run <code>./scripts/dev</code>. The explicit synthetic smoke mode is <code>RAIL_MODEL_PROFILE=scripted ./scripts/dev</code>; open <code>http://localhost:3000</code>.</p>
+    <p>For the course profile, select <code>RAIL_MODEL_PROFILE=course</code> and supply the owner-managed endpoint, model, key, input bound and budget scope/caps. Startup qualification still applies. See the <a href="https://github.com/pol3et/railway-bigdata/blob/0aca681/infra/config/README.md#portable-browser-bootstrap">configuration runbook</a> and <a href="https://github.com/pol3et/railway-bigdata/blob/0aca681/.planning/coursework/research/bigdata/b-to-main.md">executed verification record</a>.</p>
+  </section>
+  <details style="margin-top:42px"><summary>Historical lakehouse snapshot — 2026-06-25 (not current engine status)</summary>
+
 
   <section style="margin-top:26px;">
     <div class="track" role="img" aria-label="Pipeline as a railway line: Bronze operational, Silver and Gold partial, Spark evidence written, Report draft built.">
@@ -625,6 +654,7 @@
 
   <p class="note">Grounded in docs/GAP_REGISTER.md (GAP-001…050), the source adapters &amp; Silver parsers, and committed output/evidence/ artifacts — including the canonical World Bank macro Gold (<span class="mono">macro-indicators-gap045/</span>, 14,903×12), Spark evidence under <span class="mono">output/evidence/spark/</span>, the Spark correlation/regional analysis snapshot under <span class="mono">output/evidence/analysis-artifacts/</span> (PR #27), the live MinIO smoke, the GAP-033 live qwen3:4b NewsFeature evidence (40 rows), the GAP-044 parser field matrix under <span class="mono">docs/PARSER_FIELD_COVERAGE.md</span>, and the GAP-011 report/presentation drafts. WAVES 1–6 are closed (GAP-031…045/050 implemented; GAP-037/038 owner-deferred); GAP-043's eval harness reports TEST-fixture metrics, while real labeled quality numbers remain an owner follow-up. WAVE 7 (Spark EDA → hypotheses → report, GAP-046…049) is the open finale. See <span class="mono">docs/ROADMAP_NEWS_TO_REPORT.md</span> + <span class="mono">docs/SPEC_NEWS_PREPROCESSING.md</span> + <span class="mono">docs/LLM_EXTRACTION_DESIGN.md</span> + <span class="mono">docs/GAP_TASKS.md</span>. Per-parser samples are real rows from committed runs / fixtures. Task slugs &amp; wave contracts match docs/TASKS.md. Snapshot 2026-06-25.</p>
 
+  </details>
 </main>
 </body>
 </html>

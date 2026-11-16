@@ -60,11 +60,32 @@ def publish_pair(db, right_identifier=None):
         "INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic H','statistical') RETURNING id",
         (uuid4().hex,),
     ).fetchone()[0]
-    sha = hashlib.sha256(uuid4().bytes).hexdigest()
-    db.execute(
-        "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",
-        (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}", source),
-    )
+    storage = None
+    if db.execute("SELECT to_regclass('raw.manifest')").fetchone()[0] is not None:
+        from io import BytesIO
+        from railway_engine.storage import Storage
+
+        root = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/H" / db.info.dbname
+        assert (Path.home() / "t9/README.md").is_file()
+        root.mkdir(parents=True, exist_ok=True)
+        storage = Storage(root, db)
+        sha = storage.put(
+            BytesIO(b"Synthetic H/EH pair " + str(source).encode()),
+            dict(
+                source_id=str(source),
+                artifact_class="publisher_response",
+                durability="original",
+                retention_class="original",
+                run_id=None,
+                media_type="text/plain",
+            ),
+        )["sha256"]
+    else:
+        sha = hashlib.sha256(uuid4().bytes).hexdigest()
+        db.execute(
+            "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",
+            (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}", source),
+        )
     fetch = db.execute(
         """INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,captured_at)
         VALUES (%s,'synthetic','https://example.org/synthetic','{}','manual','http','new_bytes',%s,'2026-01-01') RETURNING id""",
@@ -141,10 +162,30 @@ def publish_pair(db, right_identifier=None):
         if n == 1 and right_identifier:
             identifier.update(right_identifier)
         rows.append(record(str(uuid4()), "entity_identifier", identifier))
+    payload = {"records": rows}
+    config = "a" * 64
+    if storage is not None:
+        from railway_engine.documents.publication.lineage import (
+            register_capture_inputs,
+            config_digest,
+        )
+
+        pin = register_capture_inputs(
+            db,
+            storage,
+            source_id=source,
+            sha=sha,
+            processor_key=key,
+            processor_version="1",
+            settings={"fixture": "H/EH-pair", "right_identifier": right_identifier},
+            code_path=__file__,
+        )
+        payload["input_manifest_sha"] = pin
+        config = config_digest(config, pin)
     rid = db.execute(
-        "SELECT core.start_reading(%s,%s,'1',%s,'primary')", (edition, key, "a" * 64)
+        "SELECT core.start_reading(%s,%s,'1',%s,'primary')", (edition, key, config)
     ).fetchone()[0]
-    db.execute("SELECT core.publish_reading(%s,%s)", (rid, Jsonb({"records": rows})))
+    db.execute("SELECT core.publish_reading(%s,%s)", (rid, Jsonb(payload)))
     return {
         "subject": ids[2],
         "payload": {

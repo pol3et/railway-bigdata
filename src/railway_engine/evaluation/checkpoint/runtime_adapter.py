@@ -43,6 +43,7 @@ class EngineStore(Journal):
             receipt=self.eval.execute('SELECT eval.log_exposure(%s,%s,%s,%s,%s)',(case['case_id'],case['case_version'],kind,ref,Jsonb(details))).fetchone()[0]
             if kind=='evaluation_run':self.exposure_receipts[ref]=str(receipt)
     async def begin(self,row,question,state):
+        self.current_state=state
         with self.evidence.transaction():
             current=self.evidence.execute('SELECT eval.snapshot(%s::uuid[])',(list(self.entries),)).fetchone()[0]
         if current['entries']!=self.suite['corpus']['entries'] or current['catalogue_ids']!=self.suite['corpus']['catalogue_ids']:
@@ -50,6 +51,11 @@ class EngineStore(Journal):
         case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
         trial={k:row[k] for k in ('experiment_id','case_id','case_version','arm','repeat','run_id','config_sha256','corpus_sha256','start_state_sha256')}
         trial['case_sha256']=digest(case)
+        if getattr(self,'final_gate',None) is not None:
+            from .freeze import final_gate
+            self.final_gate=final_gate(self.eval,self.final_gate.manifest,context=dict(workspace_id=self.workspace_id,user_id=self.actor_id))
+            self.final_gate.check_case(case,row)
+            trial['freeze_sha256']=self.final_gate.receipt['freeze_sha256']
         with self.eval.transaction():
             receipt=self.eval.execute('SELECT eval.claim_trial(%s,%s)',(Jsonb(dict(workspace_id=self.workspace_id,user_id=self.actor_id)),Jsonb(trial))).fetchone()[0]
         if not receipt['admitted']:raise ValueError('trial already admitted; never dispatch twice')
@@ -140,7 +146,9 @@ class EngineStore(Journal):
     async def finish(self,context,row,events):
         with self.eval.transaction():
             audit=self.eval.execute('SELECT eval.run_audit(%s)',(Jsonb(context),)).fetchone()[0]
-        resolved_values={};resolved_evidence={};pin_error=False
+        from .outcome import FrozenResolver
+        resolver=FrozenResolver(self.entries.values(),value_resolver=lambda ref:self.value(context,ref))
+        resolved_values={};resolved_evidence={};resolved_quotes={};quote_texts={};pin_error=False
         for claim in (row.get('answer') or {}).get('claims',[]):
             for ref in claim['value_refs']:
                 try:resolved_values[canonical(ref)]=self.value(context,ref)
@@ -149,6 +157,11 @@ class EngineStore(Journal):
                 matches=[e for e in self.entries.values() if e['evidence_id']==ident]
                 if len(matches)==1:resolved_evidence[ident]=matches[0]
                 else:pin_error=True
+            for ref in claim['quote_refs']:
+                try:
+                    quote_texts[canonical(ref)]=resolver.quote_text(ref)
+                    resolved_quotes[canonical(ref)]=resolver.quote(ref)
+                except (LookupError,ValueError):pin_error=True
         literal_effects=[dict(widget_alias='widget-'+str(i+1),operation='create' if w['version']==1 else 'annotate',path='/',before=None,after=canonical(w['spec'])) for i,w in enumerate(audit['widgets'])]
         self._effect_context=context
         symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
@@ -161,6 +174,7 @@ class EngineStore(Journal):
             self.serving.finish_run(context,row['run_id'],dict(status=status,terminal_reason=row['reason'],task_state_after=dict(events=events)))
         attempts=audit['attempts']
         result=dict(effects=effects,symbolic_effects=symbolic,effect_revision=REVISION,raw_effects=audit['widgets'],initial_widgets=self.start_snapshots,audit=audit,resolved_values=resolved_values,resolved_evidence=resolved_evidence,
+            resolved_quotes=resolved_quotes,quote_texts=quote_texts,route=audit.get('route'),
             attempt_ids=[a['id'] for a in attempts],fresh=bool(attempts),reused=False,
             critical_flags=sorted({flag for e in resolved_evidence.values() for flag in e['critical_flags']}),
             strengths=sorted({e['strength'] for e in resolved_evidence.values()}))
@@ -209,11 +223,12 @@ def make_live_factory(configuration,store):
     from contextlib import asynccontextmanager
     @asynccontextmanager
     async def factory(arm,identity,context):
-        if arm=='engine':
+        if arm in ('engine','bounded'):
             async with configuration.arm_factory(arm,identity,context) as runtime:yield runtime
             return
         if arm!='lexical':raise ValueError('unknown arm')
-        if store.suite['start_state']['widgets'] or store.suite['start_state']['history']:
+        state=getattr(store,'current_state',store.suite.get('start_state'))
+        if state['widgets'] or state['history']:
             from .reset import ResetUnsupported
             raise ResetUnsupported('RESET_UNSUPPORTED: lexical supports an empty conversation only')
         from railway_engine.evaluation.arms.lexical import make_arm
@@ -225,7 +240,7 @@ def make_live_factory(configuration,store):
             async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:
                 ports.gateway.interactive_window=False
                 binding=TrialBinding(TrialIdentity(**{k:v for k,v in identity.items() if k!='arm'}),pins,
-                    digest(store.suite['start_state']),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']])
+                    digest(state),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']])
                 def record(value):
                     store.append('lexical.jsonl',dict(run_id=context['agent_run_id'],record=value))
                     if value.get('kind')=='retrieval':store.retrieved_passage_ids=value['passage_ids']

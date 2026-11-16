@@ -3,8 +3,8 @@ import pytest
 
 
 def test_reference_migrates_without_captures(db):
-    assert db.execute("SELECT count(*) FROM catalog.metric").fetchone()[0] == 2
-    assert db.execute("SELECT count(*) FROM catalog.metric_binding").fetchone()[0] == 6
+    assert db.execute("SELECT count(*) FROM catalog.metric").fetchone()[0] == 4
+    assert db.execute("SELECT count(*) FROM catalog.metric_binding").fetchone()[0] == 8
     assert db.execute("SELECT count(*) FROM core.edition").fetchone()[0] == 0
     assert (
         db.execute(
@@ -51,7 +51,7 @@ def test_unaccepted_reference_is_not_readable(db):
 def test_seed_rules_prevent_automatic_population_splice(db):
     rows = db.execute("""SELECT b.binding_key,r.use_when FROM catalog.preference_rule r
         JOIN catalog.metric_binding b ON b.id=r.binding_id ORDER BY b.binding_key""").fetchall()
-    assert len(rows) == 6
+    assert len(rows) == 8
     assert all(
         use == ("named_only" if name.startswith("ksh.") else "always")
         for name, use in rows
@@ -59,7 +59,7 @@ def test_seed_rules_prevent_automatic_population_splice(db):
     classes = db.execute(
         "SELECT count(DISTINCT comparability_class) FROM catalog.metric_binding"
     ).fetchone()[0]
-    assert classes == 6
+    assert classes == 8
 
 
 def test_seed_has_multilingual_metrics_geographies_and_project(db):
@@ -69,15 +69,18 @@ def test_seed_has_multilingual_metrics_geographies_and_project(db):
         ).fetchone()[0]
         >= 3
     )
-    assert db.execute(
+    languages = {row[0] for row in db.execute(
         "SELECT DISTINCT language FROM catalog.term ORDER BY language"
-    ).fetchall() == [("de",), ("en",), ("hu",)]
-    assert (
-        db.execute(
-            "SELECT count(DISTINCT target_key) FROM catalog.term WHERE target_kind='code'"
-        ).fetchone()[0]
-        == 3
-    )
+    ).fetchall()}
+    assert {"de", "en", "hu"} <= languages
+    # Retained geographies also carry their standard native language names.
+    assert {"fr", "el", "nl"} <= languages
+    import json
+    from infra.containers.platform_ops import ROOT
+    reviewed = json.loads((ROOT / 'config/catalogue/geographies.json').read_text())
+    assert {row[0] for row in db.execute(
+        "SELECT DISTINCT target_key FROM catalog.term WHERE target_kind='code'"
+    ).fetchall()} == {geo['code'] for geo in reviewed['geographies']}
 
 
 def test_manifest_replay_preserves_reference_and_history(database):
@@ -91,7 +94,7 @@ def test_manifest_replay_preserves_reference_and_history(database):
             "SELECT id FROM catalog.metric_binding ORDER BY binding_key"
         ).fetchall()
     migrate(
-        ROOT, database, owners={"DA", "DB", "DC", "T", "S", "G", "R", "J", "H", "K"}
+        ROOT, database
     )
     with psycopg.connect(database) as conn:
         assert (

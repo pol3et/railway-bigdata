@@ -10,6 +10,9 @@ def resolve_quote(passage, ref):
 
 
 def resolve_display(answer, resolve):
+    if answer.get('answer_type')=='verdict':
+        from .project_display import resolve_project_display
+        return resolve_project_display(answer,resolve)
     claims=[]
     for claim in answer['claims']:
         if len(claim['value_refs'])!=1 or claim['quote_refs']:
@@ -26,5 +29,5 @@ def resolve_display(answer, resolve):
         before,after=template.split('{'+ref['ref']+'}')
         claims.append(dict(claim_id=claim['id'],segments=[dict(kind='text',text=before),
             dict(kind='value',text=value,ref=ref,cell=row['cells'][ref['column']],evidence_ids=row['evidence_ids'],
-                 calculation=result['render_tables']['calculation']),dict(kind='text',text=after)]))
+                 **({'calculation':result['render_tables']['calculation']} if 'calculation' in result['render_tables'] else {})),dict(kind='text',text=after)]))
     return dict(claims=claims)

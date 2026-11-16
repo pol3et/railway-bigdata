@@ -1,0 +1,211 @@
+{
+  "context": {
+    "workspace_id": "01a1e216-599d-74d4-9b08-9db970c359f3",
+    "user_id": "01a1e216-599d-7548-8d4e-d2dabbb1f71e",
+    "source_asof": "2026-11-16T02:01:18.246462Z",
+    "system_asof": "2026-11-16T02:01:18.246462Z",
+    "idempotency_key": "3cb6f418-a558-40e6-9279-cc1c34648a58",
+    "origin": "chat",
+    "conversation_id": "01a1e216-5aa7-7dca-9700-afeb97f5090c",
+    "task_id": "df199c65-162e-45fd-adbd-04730c6a459c",
+    "agent_run_id": "99563faa-d406-4b02-a787-51f52d22f62b",
+    "turn_id": "df199c65-162e-45fd-adbd-04730c6a459c",
+    "tool_call_id": null,
+    "base_version": null,
+    "task": null
+  },
+  "events": [
+    {
+      "seq": 1,
+      "part_id": "op:99563faa-d406-4b02-a787-51f52d22f62b",
+      "type": "data-progress",
+      "data": {
+        "operation_id": "99563faa-d406-4b02-a787-51f52d22f62b",
+        "tool_call_id": null,
+        "slot_id": null,
+        "stage": "evidence",
+        "status": "running",
+        "label": "Reading accepted project sources",
+        "elapsed_ms": 0,
+        "completed": null,
+        "total": null,
+        "placement": null
+      }
+    },
+    {
+      "seq": 2,
+      "part_id": "ev:01a1e216-5a6f-769a-bc92-a0066620cdb7",
+      "type": "data-source",
+      "data": {
+        "kind": "record_field",
+        "role": "context",
+        "flags": [],
+        "title": "Synthetic H",
+        "display": "full",
+        "locator": {
+          "page": null,
+          "boxes_pt": [],
+          "selector": {
+            "pointer": "/synthetic",
+            "selector_type": "json_pointer"
+          },
+          "boxes_norm": [],
+          "char_offsets": {
+            "end": 0,
+            "start": 0
+          },
+          "page_size_pt": null
+        },
+        "strength": "native_verified",
+        "publisher": "Synthetic H",
+        "retention": "original_bytes",
+        "source_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+        "known_from": "2026-01-01T00:00:00.000000Z",
+        "edition_ref": "01a1e216-5a71-7a18-aab0-4e3edb6d16ad",
+        "evidence_id": "01a1e216-5a6f-769a-bc92-a0066620cdb7",
+        "publisher_url": "https://example.org/synthetic"
+      }
+    },
+    {
+      "seq": 3,
+      "part_id": "cov:99563faa-d406-4b02-a787-51f52d22f62b",
+      "type": "data-coverage",
+      "data": {
+        "scope_key": "project-cost",
+        "gaps": []
+      }
+    },
+    {
+      "seq": 4,
+      "part_id": "a:99563faa-d406-4b02-a787-51f52d22f62b",
+      "type": "data-answer",
+      "data": {
+        "status": "partial",
+        "reason": null,
+        "answer_type": "verdict",
+        "claims": [],
+        "verdicts": [],
+        "coverage": [],
+        "widget_refs": [],
+        "limitations": [
+          "No accepted documentary cost finding is held. Review links and ask again; reported grants alone cannot answer this question."
+        ],
+        "question": null,
+        "next_actions": []
+      }
+    },
+    {
+      "seq": 5,
+      "part_id": "r:99563faa-d406-4b02-a787-51f52d22f62b",
+      "type": "data-run",
+      "data": {
+        "status": "partial",
+        "finish_reason": "NO_EVIDENCE",
+        "widget_ids": [],
+        "latency_ms": 57,
+        "first_widget_ms": null,
+        "spend_micros": 0,
+        "budget": "settled"
+      }
+    }
+  ],
+  "display": null,
+  "model_calls": 1,
+  "manifest_handle": "h_b79f1d8165014df48dec868b1c9f0634",
+  "manifest": {
+    "version": 2,
+    "captures": [],
+    "readings": [
+      "01a1e216-5a72-7e47-a306-5df1c99126cc",
+      "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+      "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+      "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+    ],
+    "catalogue": {},
+    "decisions": [],
+    "source_asof": "2026-11-16T02:01:18.246462Z",
+    "system_asof": "2026-11-16T02:01:18.246462Z",
+    "representations": {
+      "cells": [],
+      "pages": [],
+      "chunks": [],
+      "tables": [],
+      "records": [
+        "798b411c-ca05-4b10-8967-dd31df598c92",
+        "a800e465-6e46-455c-9474-bd0a2fa53a44"
+      ],
+      "evidence": [
+        "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+      ],
+      "passages": [],
+      "documents": [],
+      "embeddings": [],
+      "project_links": [
+        "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+        "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+        "ed0f8195-15f6-5360-a996-288aa2c7148b"
+      ],
+      "project_roots": [
+        "798b411c-ca05-4b10-8967-dd31df598c92"
+      ],
+      "chunk_passages": []
+    },
+    "selected_results": [],
+    "observations": [],
+    "evidence_manifest_sha": "d30e47b4a3c1b0fb4f665610b769269fd27b763d9b24cfa8f4991f7368edb11c",
+    "identity_manifest": {
+      "version": 2,
+      "captures": [
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "798b411c-ca05-4b10-8967-dd31df598c92",
+          "reading_id": "01a1e216-5a72-7e47-a306-5df1c99126cc"
+        },
+        {
+          "fetch_id": "01a1e216-5a6d-7f0e-9225-e1327e72525f",
+          "record_id": "a800e465-6e46-455c-9474-bd0a2fa53a44",
+          "reading_id": "01a1e216-5a84-7110-88fe-d349ec43d2f1"
+        }
+      ],
+      "readings": [
+        "01a1e216-5a72-7e47-a306-5df1c99126cc",
+        "01a1e216-5a84-7110-88fe-d349ec43d2f1",
+        "01a1e216-5a91-7ab6-a34e-c63d8820362e",
+        "01a1e216-5a95-746f-a31b-45a2f5ccf687"
+      ],
+      "catalogue": {},
+      "decisions": [],
+      "source_asof": "2026-11-16T02:01:18.246462Z",
+      "system_asof": "2026-11-16T02:01:18.246462Z",
+      "representations": {
+        "cells": [],
+        "pages": [],
+        "chunks": [],
+        "tables": [],
+        "records": [
+          "798b411c-ca05-4b10-8967-dd31df598c92",
+          "a800e465-6e46-455c-9474-bd0a2fa53a44"
+        ],
+        "evidence": [
+          "01a1e216-5a6f-769a-bc92-a0066620cdb7"
+        ],
+        "passages": [],
+        "documents": [],
+        "embeddings": [],
+        "project_links": [
+          "5eb2ede3-1b62-423a-878f-37208a2f4c7f",
+          "6a731fe6-8753-5e59-9762-7f1e5f8dbbfe",
+          "ed0f8195-15f6-5360-a996-288aa2c7148b"
+        ],
+        "project_roots": [
+          "798b411c-ca05-4b10-8967-dd31df598c92"
+        ],
+        "chunk_passages": []
+      },
+      "selected_results": []
+    },
+    "manifest_handle": "h_b79f1d8165014df48dec868b1c9f0634",
+    "widget_ref": null,
+    "widget_sources": []
+  }
+}

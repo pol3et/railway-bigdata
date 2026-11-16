@@ -1,0 +1,305 @@
+{
+  "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+  "arms": [
+    {
+      "code_sha256": "04f6e3f4f3cbed0a12f18c77c954fa16fd5293481f72228ab08c7897ccb935b8",
+      "config_sha256": "2fc8d7688f0c9d9cd53346d4e85241e3a9f6f34f528def819c745d4ff1bebeec",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":200000,\"live\":true,\"run_budget_micro_usd\":20000},\"id\":\"lexical\",\"model\":\"scripted-test\"}",
+      "id": "lexical",
+      "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00"
+    },
+    {
+      "code_sha256": "04f6e3f4f3cbed0a12f18c77c954fa16fd5293481f72228ab08c7897ccb935b8",
+      "config_sha256": "44adfbfa54617d7b1310ef7d51b0057c6a510908a88f8ee68ac5a31794e753b4",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":200000,\"live\":true,\"run_budget_micro_usd\":20000},\"id\":\"bounded\",\"model\":\"scripted-test\"}",
+      "id": "bounded",
+      "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00"
+    },
+    {
+      "code_sha256": "04f6e3f4f3cbed0a12f18c77c954fa16fd5293481f72228ab08c7897ccb935b8",
+      "config_sha256": "13ba32f431ed86e7e0f82e55ed50cbae64258d53c68963ddbb4245ebf459d849",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":200000,\"live\":true,\"run_budget_micro_usd\":20000},\"id\":\"engine\",\"model\":\"scripted-test\"}",
+      "id": "engine",
+      "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00"
+    }
+  ],
+  "capabilities": {
+    "bounded": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": true
+    },
+    "engine": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": true
+    },
+    "lexical": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": false
+    }
+  },
+  "cases": [
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_sha256": "319b52429ba01311229cedc2256ed1f81111097ec31ce97e07a705d6964aa246",
+      "case_version": 1,
+      "group_id": "statistics-country:AT",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_sha256": "b28e31803630a194746ae187bd37fcb2744dc6f4f1b1487b2445849b42b618a3",
+      "case_version": 1,
+      "group_id": "document:01a1e229-76db-7fd6-930b-919bfa9f101a",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_sha256": "30f55fa211cc2ca702a18a937a2b677627ced1499d2eacd832ec3afbf5b1ea7b",
+      "case_version": 1,
+      "group_id": "statistics-country:AT",
+      "set_role": "sealed_final",
+      "start_state_sha256": "083a950983ba9829597f4c116e5efbb761146effcedcdfda21f8844606b5e567"
+    }
+  ],
+  "commit": "56511335215ae4b7d2a84b48119598839e05ec06",
+  "contract_sha256": "151dddec8a539cf11bd4c5c391b8c8d5ad57a1c094d0ff0c11efca8a69d83096",
+  "corpus_sha256": "627921ec3899d179a991d5b0f003e917255dba7b8912d965fa1b6a96e72ca4dc",
+  "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+  "limits": {
+    "deadline_s": 45,
+    "finish_reserve_s": 6,
+    "lexical_calls": 1,
+    "model_calls": 20,
+    "output_tokens": 2048,
+    "tool_calls": 16
+  },
+  "lock_sha256": "72aa61c05f20daec18d5fd59e4511afb9b300d35f56c8d948767c4b2ec70bc29",
+  "model_identity": {
+    "model_id": "Qwen-synthetic",
+    "profile": "course"
+  },
+  "overlay_sha256": "790eb90c3f640b07d61d3bf4bc81fc34db73b7adad216dcb99a5527d763ff013",
+  "qualification_sha256": "6e7b9fd05900494a3928fecc50663b67adb7462f246ac2ea7872202a3b888c91",
+  "repeats": 3,
+  "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+  "rubric_sha256": "bc60232165152ee65a961fe130e1494f7227818123cd17cf0296dc248fb9520f",
+  "schedule": [
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 1
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 2
+    },
+    {
+      "arm": "engine",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "bounded",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    },
+    {
+      "arm": "lexical",
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "experiment_id": "synthetic-ea-d2938afd568d42fab028130f52000900",
+      "repeat": 3
+    }
+  ],
+  "schema_version": "railway-evaluation-freeze-v1",
+  "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+  "seed": 20261216,
+  "start_states": {
+    "083a950983ba9829597f4c116e5efbb761146effcedcdfda21f8844606b5e567": {
+      "history": [],
+      "reset_recipe": "fresh-conversation",
+      "schema_version": "railway-eval-state-v1",
+      "widgets": [
+        {
+          "alias": "selected",
+          "state_json": "{\"schema_version\": \"railway-widget-seed-v1\", \"query\": {\"metric_id\": \"rail.passenger_km\", \"binding_id\": null, \"geo\": [\"HU\", \"AT\"], \"frequency\": \"A\", \"period_from\": \"2010\", \"period_to\": \"2014\", \"rollup_to\": null, \"dim1\": null, \"values1\": [], \"dim2\": null, \"values2\": [], \"group_by\": [], \"other_publishers\": \"none\", \"as_of\": null}, \"render\": {\"preset\": \"line\", \"title\": null}}",
+          "version": 1
+        }
+      ]
+    },
+    "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+      "history": [],
+      "reset_recipe": "fresh-conversation",
+      "schema_version": "railway-eval-state-v1",
+      "widgets": []
+    }
+  }
+}

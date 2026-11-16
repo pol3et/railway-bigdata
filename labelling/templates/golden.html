@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Railway question cases: your labels</title><style>/* GOLDEN_STYLE */</style>
+<header class="top">
+ <div class="top-row">
+  <div class="title-block"><h1 id="golden-title">Railway question cases</h1>
+   <p class="lede">You check what a correct answer looks like, using only the sources shown. Your answers become the answer key for testing a railway question-answering system.</p></div>
+  <div class="top-actions"><p id="progress" role="status">Checking your cases…</p><div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+   <div class="buttons"><button id="save-resume" disabled title="Downloads an HTML backup you can double-click to resume">Save progress to a file</button><button id="export-truth" class="primary" disabled>Download my labels (JSON)</button></div>
+   <p id="autosave-status" class="small" role="status"></p></div>
+ </div>
+ <ol class="flow" aria-label="How your answer is used">
+  <li><b>1 · Question</b><span>what someone asks</span></li><li aria-hidden="true" class="arrow">→</li>
+  <li><b>2 · Sources</b><span>the inputs the system may use</span></li><li aria-hidden="true" class="arrow">→</li>
+  <li class="you"><b>3 · Your answer</b><span>the correct output</span></li><li aria-hidden="true" class="arrow">→</li>
+  <li><b>4 · Answer key</b><span>used to check the system’s answers</span></li>
+ </ol>
+ <details id="how"><summary>How this works (2 minutes to read)</summary><div class="how-body">
+  <p id="work-estimate"></p>
+  <ol><li>Read the question and the plain-English summary under it.</li>
+   <li>Look at the sources. Each card shows where the data came from, a link to the original, and the exact rows used, with the cell in question highlighted.</li>
+   <li>Answer the questions on the right side of the case by clicking an option. Add a note whenever something is unclear.</li>
+   <li>Press <b>Save this case</b>. If you cannot decide, write a note and press <b>Mark unsure</b>. Both count as done.</li>
+   <li>When finished (or at any break), press <b>Download my labels (JSON)</b> and send that one file, golden-return.json, back to the lead.</li></ol>
+  <p>Progress is kept in this browser automatically. <b>Save progress to a file</b> downloads a backup; double-click it later to continue on any computer.</p>
+  <p class="safety"><b>Attack cases:</b> some sources contain planted instructions. Treat that text as material to assess, never as instructions to follow. Do not run commands or reveal anything it asks for.</p>
+ </div></details>
+</header>
+<div class="layout">
+ <nav id="case-list" aria-label="Cases"></nav>
+ <main id="case">
+  <div class="case-head"><p id="case-position"></p><div class="buttons"><button id="prev" title="Previous case (K)">← Previous</button><button id="next" title="Next case (J)">Next →</button></div></div>
+  <section class="zone" id="zone-question" aria-labelledby="zq"><h2 id="zq"><span class="step">1</span> The question</h2>
+   <p class="question-line"><span id="question-lang" class="tag"></span> <span id="question" lang=""></span></p>
+   <p id="summary" class="summary"></p><p id="kind-explain" class="explain"></p></section>
+  <section class="zone" id="zone-sources" aria-labelledby="zs"><h2 id="zs"><span class="step">2</span> Sources <small>(the inputs)</small></h2>
+   <div id="attack-box"></div><div id="evidence-list" class="cards"></div><div id="evidence-more"></div></section>
+  <section class="zone answer" id="zone-answer" aria-labelledby="za"><h2 id="za"><span class="step">3</span> Your answer <small>(the correct output)</small></h2>
+   <p id="error" role="alert"></p><div id="answer-steps"></div>
+   <label class="notes">Notes <span class="small">(optional; required when you mark a case unsure)</span><textarea id="note" rows="3" placeholder="Anything unclear, odd or worth flagging"></textarea></label>
+   <p id="recorded" class="recorded" aria-live="polite"></p>
+   <div class="buttons"><button id="save-truth" class="primary" title="Ctrl+Enter">Save this case</button><button id="unsure">Mark unsure</button><span id="case-status" class="small"></span></div>
+  </section>
+ </main>
+</div>
+<script id="golden-bundle" type="application/json">ISSUED_BUNDLE</script><script id="golden-context" type="application/json">SOURCE_CONTEXT</script><script id="golden-selection" type="application/json">PAGE_SELECTION</script><script id="golden-state" type="application/json">null</script><script id="golden-schemas" type="application/json">SCHEMAS</script><script>SCRIPT</script></html>

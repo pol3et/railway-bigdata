@@ -117,21 +117,21 @@ def test_acceptance_appends_and_audits_once(loaded):
     from railway_engine.catalogue import accept_reference, validate_reference
 
     ctx = actor(loaded)
-    assert validate_reference(loaded)["validated_bindings"] == 6
+    assert validate_reference(loaded)["validated_bindings"] == 8
     result = accept_reference(loaded, **ctx)
-    assert result["accepted_bindings"] == 6
+    assert result["accepted_bindings"] == 8
     assert accept_reference(loaded, **ctx) == result
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='proposed'"
         ).fetchone()[0]
-        == 6
+        == 8
     )
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='accepted'"
         ).fetchone()[0]
-        == 6
+        == 8
     )
     assert (
         loaded.execute(
@@ -151,7 +151,7 @@ def test_acceptance_uses_actual_acceptance_time(loaded):
     before = loaded.execute("SELECT clock_timestamp()").fetchone()[0]
     accept_reference(loaded, **actor(loaded))
     assert Catalogue.from_connection(loaded, system_asof=before).bindings == {}
-    assert len(Catalogue.from_connection(loaded).bindings) == 6
+    assert len(Catalogue.from_connection(loaded).bindings) == 8
 
 
 def test_acceptance_rejects_missing_source_and_non_admin(db, loaded):
@@ -176,7 +176,7 @@ def test_validation_requires_published_native_sources(db):
 
     report = validate_reference(db)
     assert report["ok"] is False
-    assert len(report["errors"]) == 6
+    assert len(report["errors"]) == 8
     with pytest.raises(ValueError, match="validation"):
         accept_reference(db, **actor(db))
 

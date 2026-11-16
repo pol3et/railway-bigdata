@@ -133,20 +133,73 @@ def test_database_lock_deadline_rolls_back(corpus, reader, db):
 def test_duplicate_links_and_mixed_unpinned_chunk(corpus, reader, db):
     from uuid import uuid4
 
-    pins, rows, _, _ = corpus
+    pins, rows, indexer, _ = corpus
     p, q = rows[:2]
     mixed = str(uuid4())
     text = p["text"] + " " + q["text"]
+    # The manually constructed chunk must belong to an explicitly selected
+    # generation; merely inserting an unselected row no longer publishes it.
+    from io import BytesIO
+    from copy import deepcopy
+    from railway_engine.documents.publication.families import FamilyPublisher
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+    from railway_engine.storage.manifests import canonical_bytes
+
+    publisher = FamilyPublisher(db, indexer.storage)
+    head, source = db.execute(
+        "SELECT d.generation_manifest_sha,ds.source_id FROM doc.document d JOIN core.edition e ON e.id=d.edition_id JOIN core.dataset ds ON ds.id=e.dataset_id WHERE d.id=%s",
+        (p["document_id"],),
+    ).fetchone()
+    prior = publisher.load(publisher.load(head)["families"]["chunks_embeddings"])
+    blob = indexer.storage.put(
+        BytesIO(
+            canonical_bytes(
+                dict(chunk_id=mixed, text=text, passages=[str(p["id"]), str(q["id"])])
+            )
+        ),
+        dict(
+            source_id=str(source),
+            run_id=None,
+            artifact_class="upload",
+            durability="original",
+            retention_class="original",
+            media_type="application/json",
+        ),
+    )["sha256"]
+    pin = publisher.manifests.put(
+        "input_manifest",
+        input_manifest(
+            [input_entry(blob, "attachment", "sha256:" + blob)],
+            processor_key="doc.embed@1",
+            processor_version="1",
+            code_path=__file__,
+            settings={"fixture": "BL mixed chunk"},
+            pages=[],
+            models=[],
+            parents=[prior["input_manifest_sha"]],
+        ),
+        source_id=source,
+        run_id=None,
+    )
+    generation = deepcopy(prior)
+    generation["input_manifest_sha"] = pin
+    generation["members"].append(dict(kind="chunk", id=mixed))
+    own = publisher.manifests.put(
+        "document_generation", generation, source_id=source, run_id=None
+    )
     db.execute(
-        """INSERT INTO doc.chunk(id,reading_id,ordinal,document_id,search_text,language,search_cfg,token_count)
-        VALUES(%s,%s,900,%s,%s,'en','english',100)""",
-        (mixed, p["reading_id"], p["document_id"], text),
+        """INSERT INTO doc.chunk(id,reading_id,ordinal,document_id,search_text,language,search_cfg,token_count,generation_sha)
+        VALUES(%s,%s,900,%s,%s,'en','english',100,%s)""",
+        (mixed, p["reading_id"], p["document_id"], text, own),
     )
     for ordinal, item in enumerate((p, q)):
         db.execute(
             "INSERT INTO doc.chunk_passage(chunk_id,passage_id,ordinal,char_start,char_end) VALUES(%s,%s,%s,0,%s)",
             (mixed, item["id"], ordinal, len(item["text"])),
         )
+    publisher.publish(
+        p["document_id"], {"chunks_embeddings": generation}, expected_manifest_sha=head
+    )
     db.commit()
     got = search(reader, pins)
     assert len(got.passages) == 5 and len({x["passage_id"] for x in got.passages}) == 5

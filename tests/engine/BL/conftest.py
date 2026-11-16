@@ -306,7 +306,7 @@ def corpus(publication, db, request):
         b["heading_path"] = ["Section " + str(i)]
     result = publisher.publish_document(draft, images, tables, ctx)
     reading = result["parse_run_id"]
-    search = SearchService(db, embedder=FixedEmbedder())
+    search = SearchService(db, embedder=FixedEmbedder(), storage=publisher.storage)
     search.index_reading(
         reading,
         {
