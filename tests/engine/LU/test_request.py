@@ -34,3 +34,12 @@ def test_request_refuses(question):
         return
     with pytest.raises(ScopeError):
         resolve_request(question, candidates=candidates())
+
+
+@pytest.mark.parametrize('question', [
+    'AT passenger km 2014 Q5', 'AT passenger km 2014 Q0',
+    'AT passenger km 2014 Q2', 'AT passenger km 2014-Q1-Q2',
+])
+def test_request_rejects_quarter_tokens_outside_native_period(question):
+    with pytest.raises(ScopeError):
+        resolve_request(question,candidates=candidates())

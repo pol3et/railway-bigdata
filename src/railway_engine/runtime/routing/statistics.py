@@ -50,7 +50,8 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
     candidates = candidate_projection(candidates)
     normalized = unicodedata.normalize("NFKC", question)
     # Preserve original case for ISO tokens; lowercase 'at' is never Austria.
-    raw = re.findall(r"\w+|%", normalized)
+    raw_tokens = list(re.finditer(r"\w+|%", normalized))
+    raw = [token[0] for token in raw_tokens]
     words = _tokens(normalized)
     if len(words) > 500:
         raise ScopeError("REQUEST_SCOPE_TOO_LARGE")
@@ -119,8 +120,9 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError(unresolved, "A native lookup needs one country and one period without a comparison.")
     if lookup:
         dates.append(dates[0])
-    for i, word in enumerate(words):
-        if re.fullmatch(r"\d{4}|q\d+", word):
+    for i, token in enumerate(raw_tokens):
+        if any(match.start() <= token.start() and token.end() <= match.end()
+               for match in date_matches):
             used.add(i)
     if dates and any("Q" in d for d in dates):
         frequencies.add("Q")
