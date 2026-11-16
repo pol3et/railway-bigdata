@@ -2,6 +2,7 @@
 import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
+import { unitLabel } from '../../widgets/format';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
   partly_met: '◐ Partly met', too_early: '◷ Too early',
@@ -10,10 +11,21 @@ const coverageLabels: Record<string, string> = { not_covered: 'Not in the data h
   not_observed: 'Searched; nothing matched', source_failed: 'The source could not be read',
   not_known_at_date: 'Nothing captured before that date', pending_fetch: 'Fetch pending',
   partial: 'Partial coverage', insufficient_evidence: 'Insufficient evidence', refused: 'Operation refused' };
+// Tone for each coverage state: what the data does hold reads as good news, not as a warning.
+const coverageTone: Record<string, string> = { covered: 'good', partial: 'warning', pending_fetch: 'info',
+  source_failed: 'critical', refused: 'warning' };
+const pendingReasons: Record<string, string> = { budget_reached: 'The answer stopped at its spending limit.',
+  no_progress: 'The answer stopped because it was not making progress.',
+  pending_fetch: 'Part of the answer waits for a source to be fetched.', awaiting_choice: 'The answer waits for your choice below.' };
 
 export function summaryVerdict(verdicts: AnswerPart['verdicts']) {
   if (verdicts.some(v => v.label === 'not_met')) return 'Not met';
   return verdicts.length && verdicts.every(v => v.label === 'met') ? 'Met' : 'Open';
+}
+
+function Note({ tone, icon, title, children, role }: { tone: string; icon: string; title: React.ReactNode; children?: React.ReactNode; role?: string }) {
+  return <div className="status-note" data-tone={tone} role={role}><span className="status-icon" aria-hidden="true">{icon}</span>
+    <strong>{title}</strong>{children}</div>;
 }
 
 function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][number]; bindings?: AnswerBindings;
@@ -22,7 +34,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
   const template = claim.text;
   const pieces = template.split(/(\{[vq][A-Za-z0-9_-]+\})/g);
   const unsafe = pieces.some(piece => !/^\{[vq][A-Za-z0-9_-]+\}$/.test(piece) && /\p{N}/u.test(piece));
-  if (unsafe) return <p role="status">Claim unavailable: a number has no value reference.</p>;
+  if (unsafe) return <p className="claim-hidden" role="status">Claim unavailable: one of its numbers is not linked to a stored value, so the sentence is not shown.</p>;
   return <div className="claim-row">
     <p>{pieces.map((piece, i) => {
       const key = piece.match(/^\{([vq][A-Za-z0-9_-]+)\}$/)?.[1];
@@ -30,23 +42,24 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
       if (key.startsWith('v')) {
         const ref = claim.valueRefs.find(value => value.ref === key);
         const cell = ref && bindings?.value(ref);
-        return cell ? <span className="value-chip" data-value-ref={key} key={i}>
-          {cell.display}{cell.unit_label ? ` ${cell.unit_label}` : ''}</span>
+        return cell ? <span className="value-chip" data-value-ref={key} key={i} title={cell.unit_label && unitLabel(cell.unit_label) !== cell.unit_label ? `Unit code: ${cell.unit_label}` : undefined}>
+          {cell.display}{cell.unit_label ? ` ${unitLabel(cell.unit_label)}` : ''}</span>
           : <span className="notice" key={i}>Value unavailable</span>;
       }
       return <span className="notice" key={i}>Quote unavailable: server display is required</span>;
     })}</p>
-    <div className="citation-row">{claim.evidenceIds.map(id => onEvidence
-      ? <button className="citation" key={id} onClick={() => onEvidence(id)} aria-label={`Open evidence ${id}`}>¶ Source</button>
-      : <span className="citation" key={id}>¶ Source</span>)}</div>
+    {!!claim.evidenceIds.length && <div className="citation-row">{claim.evidenceIds.map((id, n) => onEvidence
+      ? <button className="citation chip" key={id} onClick={() => onEvidence(id)} aria-label={`Open evidence ${id}`}>¶ Source{claim.evidenceIds.length > 1 ? ` ${n + 1}` : ''}</button>
+      : <span className="citation chip" key={id}>¶ Source</span>)}</div>}
   </div>;
 }
 
-export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
-  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void }) {
+export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
+  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined }) {
+  const coverage = answer.coverage.filter(c => answer.answerType === 'coverage' || c.state !== 'covered');
   return <article className="answer-card" aria-label="Assistant answer">
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">
-      <span className="summary-chip">{summaryVerdict(answer.verdicts)}</span>
+      <span className="summary-chip" data-verdict={summaryVerdict(answer.verdicts)}>{summaryVerdict(answer.verdicts)}</span>
       {answer.verdicts.map(verdict => <span key={verdict.aspect} data-aspect={verdict.aspect}
         className={`verdict verdict-${verdict.label}`}>
         <strong>{verdict.aspect}</strong> {verdictLabels[verdict.label]}
@@ -55,10 +68,13 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         {verdict.note && <small>{verdict.note}</small>}
       </span>)}
     </div>}
-    {answer.status === 'refused' && <div className="notice" role="status">⊘ Request refused. See the available coverage below.</div>}
-    {answer.coverage.filter(c => answer.answerType === 'coverage' || c.state !== 'covered').map((coverage, i) => <div className="coverage-card" key={i}>
-      <strong>ⓘ {answer.answerType === 'coverage' ? coverage.scope : coverageLabels[coverage.state] ?? 'Coverage limit'}</strong><p>{coverage.detail}</p>
-    </div>)}
+    {answer.status === 'refused' && <Note tone="warning" icon="⊘" title="Request refused" role="status">
+      <p>{coverage.length ? 'See the available coverage below.' : 'This question is outside what the workspace can answer from the data it holds.'}</p></Note>}
+    {answer.status !== 'refused' && answer.reason && pendingReasons[answer.reason] && <Note tone="info" icon="i" title="Answer not finished" role="status">
+      <p>{pendingReasons[answer.reason]}</p></Note>}
+    {!!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
+      <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
+        title={answer.answerType === 'coverage' ? item.scope : coverageLabels[item.state] ?? 'Coverage limit'}><p>{item.detail}</p></Note>)}</div>}
     {answer.claims.map(claim => {
       const resolved = display?.claims.find(c => c.claim_id === claim.id);
       if (!resolved) return <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />;
@@ -67,11 +83,15 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         : <button key={i} className="value-chip" onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>)}</p></div>;
     })}
     {!!answer.limitations.length && <ul className="limitations" aria-label="Limitations">
-      {answer.limitations.map((limit, i) => <li key={i}>ⓘ {limit}</li>)}
+      {answer.limitations.map((limit, i) => <li key={i}><span aria-hidden="true">ⓘ</span> {limit}</li>)}
     </ul>}
-    <div className="widget-links">{answer.widgetRefs.map(ref => <button key={ref.widgetId}
-      disabled={!onWidget} onClick={() => onWidget?.(ref.widgetId)}>↗ {ref.widgetId} · v{ref.version}</button>)}</div>
-    <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
-      <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>
+    {!!answer.widgetRefs.length && <div className="widget-links">{answer.widgetRefs.map(ref => {
+      const title = widgetTitle?.(ref.widgetId);
+      return <button key={ref.widgetId} className="chip" disabled={!onWidget} onClick={() => onWidget?.(ref.widgetId)}
+        aria-label={`Show ${title ?? 'result'} on the board, version ${ref.version}`}>
+        <span aria-hidden="true">↗</span> {title ?? 'Result on the board'} · v{ref.version}</button>;
+    })}</div>}
+    {answer.nextActions.some(a => a.kind === 'fetch_source') && <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
+      <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>}
   </article>;
 }
