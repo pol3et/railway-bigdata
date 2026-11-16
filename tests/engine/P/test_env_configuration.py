@@ -110,7 +110,9 @@ def test_dev_selects_images_once_and_never_implicitly_builds(tmp_path, monkeypat
     monkeypatch.setattr(ops, 'run', execute, raising=False)
     ops.full_dev(lane='b-env')
     assert len(resolutions) == 1 and resolutions[0][2] == 'b-env'
-    assert len(calls) == 4
+    assert len(calls) == 5
+    assert calls[3][0][-1] == "jobs-setup"
+    assert "--wait" not in calls[3][0]
     for command, kwargs in calls:
         assert '--build' not in command
         assert command[command.index('-p')+1] == 'b-env'
