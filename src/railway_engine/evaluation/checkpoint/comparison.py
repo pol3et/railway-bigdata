@@ -6,6 +6,7 @@ from railway_engine.review import digest, canonical
 from .freeze import validate_manifest
 from .scorer import score_case, aggregate
 from .types import TrialIdentity
+from .comparison_scope import validate_scope, cohort
 
 def labels_for(rows,cases,judgments):
     indexed={r['run_id']:r for r in rows};labels={}
@@ -28,6 +29,8 @@ def compare(outcomes, cases, *, policy, judgments, final_gate=None):
     case_map={c['case_id']:c for c in cases}
     if [(c['case_id'],digest(c)) for c in cases]!=[(c['case_id'],c['case_sha256']) for c in policy['cases']]:
         raise ValueError('changed frozen comparison cases')
+    scope=validate_scope(policy['arms'],allow_legacy=True)
+    membership=cohort(cases,policy) if scope else None
     indexed={}
     for outcome in outcomes:
         row=deepcopy(outcome)
@@ -87,4 +90,16 @@ def compare(outcomes, cases, *, policy, judgments, final_gate=None):
                 pairs.append(dict(case_id=c['case_id'],case_version=c['case_version'],repeat=repeat,
                     common=c['case_id'] in common,left=left['completion']['answerable_tasks_completed'],right=right['completion']['answerable_tasks_completed']))
         report['pairwise'][a+':'+b]=pairs
+    report['ablation']=dict(revision=None,pair=[],route_checks={},eligible_case_ids=[],excluded=[],
+        aggregate=None,route_deviations=[],status='legacy_unqualified')
+    if scope is not None:
+        eligible=set(membership['eligible_case_ids'])
+        def selected(row):return row['case_id'] in eligible and row['arm'] in scope['pair']
+        # Do not drop a failed trial or change its score when the observed route
+        # differs. Such a trial prevents attribution to the declared treatment.
+        deviations=[dict(case_id=r['case_id'],arm=r['arm'],repeat=r['repeat'],route=r.get('route') or 'unobserved')
+                    for r in rows if selected(r) and r.get('route')!=scope['intent']]
+        report['ablation']=dict(revision=scope['revision'],pair=scope['pair'],route_checks=scope['route_checks'],
+            **membership,aggregate=aggregate(s for s in scores if selected(s)),route_deviations=deviations,
+            status='empty' if not eligible else 'route_deviation' if deviations else 'declared')
     return report
