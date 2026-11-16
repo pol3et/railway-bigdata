@@ -63,9 +63,12 @@ def accepted_media(source_key, url):
     extra = set()
     if target.scheme == "https" and target.port in (None, 443):
         if source_key == "eurostat-statistics" and target.hostname == "ec.europa.eu":
-            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/data/rail_pa_(?:total|quartal)/?", target.path):
+            from railway_engine.acquisition.stats.service import source_specs
+            datasets = next(spec["datasets"] for spec in source_specs() if spec["source_key"] == source_key)
+            registered = "(?:" + "|".join(re.escape(code) for code in datasets) + ")"
+            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/data/" + registered + r"/?", target.path):
                 extra.add("application/vnd.sdmx.data+csv")
-            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/dataflow/ESTAT/rail_pa_(?:total|quartal)/1\.0/?", target.path):
+            if re.fullmatch(r"/eurostat/api/dissemination/sdmx/2\.1/dataflow/ESTAT/" + registered + r"/1\.0/?", target.path):
                 extra.add("application/vnd.sdmx.structure+xml")
         elif (source_key == "ksh-statistics" and target.hostname == "www.ksh.hu"
               and target.path == "/stadat_files/sza/en/sza0016.csv"):

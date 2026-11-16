@@ -100,8 +100,10 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         found["metric"] = explicit_metrics
     if len(found["metric"]) > 1 or len(found["publisher"]) > 1:
         raise ScopeError(ambiguous)
-    if len(found["metric"]) != 1 or not found["code"]:
-        raise ScopeError(unresolved)
+    if len(found["metric"]) != 1:
+        raise ScopeError(unresolved, "The requested measure is not loaded or recognized: " + question[:200])
+    if not found["code"]:
+        raise ScopeError(unresolved, "The requested country is not loaded or recognized; name a country from the available coverage.")
     if "all" in words or ("total" in words and len(found["code"]) > 1):
         raise ScopeError(unresolved, "A computed group total or membership expansion is unavailable; request explicit native series.")
     frequencies = set()
@@ -147,8 +149,9 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
     grammar.update(("how", "did", "compared"))
     if lookup:
         grammar.update("what is was value wie hoch war ist wert".split())
-    if any(i not in used and word not in grammar for i, word in enumerate(words)):
-        raise ScopeError(unresolved)
+    unknown = [raw[i] for i, word in enumerate(words) if i not in used and word not in grammar]
+    if unknown:
+        raise ScopeError(unresolved, "Unsupported measure, country or qualifier: " + ", ".join(unknown)[:200] + ".")
     metric = next(iter(found["metric"]))
     assumptions = ("Passenger transport uses the accepted passenger-kilometre reading.",) if metric in defaults and metric == "rail.passenger_km" else ()
     return RequestSlots(metric, tuple(sorted(found["code"])), dates[0] if dates else None,

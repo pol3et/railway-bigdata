@@ -59,6 +59,10 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
             if len(bindings) != 1:
                 raise ScopeError("REQUEST_SCOPE_AMBIGUOUS", "Publisher has multiple native definitions; choose one.")
             named = bindings[0]["binding_key"]
+        available_geos = {geo for binding in bindings for geo in cat._geos(binding)}
+        missing_geos = sorted(set(slots.geos) - available_geos)
+        if missing_geos:
+            raise ScopeError("REQUEST_SCOPE_UNRESOLVED", "No published country series for " + ", ".join(missing_geos) + ". Available countries: " + ", ".join(sorted(available_geos)) + ".")
         entries = [cat._entry(b) for b in bindings]
         held = [e for e in entries if e["period_min"] and e["period_max"]]
         if not held:

@@ -1471,6 +1471,11 @@
       "path": "tests/fixtures/PR",
       "owner": "PR",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0044a_freight_reference.sql",
+      "kind": "file",
+      "owner": "K"
     }
   ],
   "exclusions": [

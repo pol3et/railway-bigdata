@@ -274,6 +274,7 @@ def test_collection_captures_metadata_and_reconciles_real_gateway(
                 for name, dataset in [
                     ("annual", "rail_pa_total"),
                     ("quarterly", "rail_pa_quartal"),
+                    ("../K/rail_go_total", "rail_go_total"),
                 ]:
                     rows = list(csv.DictReader((FIXTURES / (name + ".csv")).open()))
                     count = sum(bool(x["OBS_VALUE"]) for x in rows) + int(bad_toc)
@@ -297,6 +298,9 @@ def test_collection_captures_metadata_and_reconciles_real_gateway(
                 media = "text/csv"
             elif path.endswith("rail_pa_quartal"):
                 data = (FIXTURES / "quarterly.csv").read_bytes()
+                media = "text/csv"
+            elif path.endswith("rail_go_total"):
+                data = (FIXTURES / "../K/rail_go_total.csv").read_bytes()
                 media = "text/csv"
             else:
                 raise AssertionError(url)
@@ -338,14 +342,14 @@ def test_collection_captures_metadata_and_reconciles_real_gateway(
         ).fetchone()[0]
         return
     assert first["ok"] is True
-    assert len(first["captures"]) == (8 if async_mode else 6)
-    assert len(first["datasets"]) == 3
-    assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 3
+    assert len(first["captures"]) == (10 if async_mode else 8)
+    assert len(first["datasets"]) == 4
+    assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 4
     assert all(x["matches"] for x in first["reconciliation"].values())
     counts = db.execute("SELECT count(*) FROM stats.observation").fetchone()[0]
     again = collect_slice(db, store, gateway, actor_context=actor)
     assert again["ok"] is True
-    assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 3
+    assert db.execute("SELECT count(*) FROM core.reading").fetchone()[0] == 4
     assert db.execute("SELECT count(*) FROM stats.observation").fetchone()[0] == counts
 
 

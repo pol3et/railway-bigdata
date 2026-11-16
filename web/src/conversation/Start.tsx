@@ -1,16 +1,18 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useWorkspaceServices } from '../board/WorkspaceProvider';
-
-export const exampleQuestions = [
-  'Did Koralm deliver on time and budget?',
-  'Rail passengers in Hungary vs Austria, 2010–2023',
-  'Brenner contract change B0106-01',
-  'Which openings were late?',
-];
 
 export function Start() {
   const services = useWorkspaceServices();
+  const [exampleQuestions, setExamples] = useState<string[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/capabilities', { signal: controller.signal }).then(response => {
+      if (!response.ok) throw new Error('Coverage unavailable');
+      return response.json();
+    }).then(data => setExamples(data.examples ?? [])).catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [question, setQuestion] = useState('');
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -25,7 +27,7 @@ export function Start() {
     <a href="/" className="start-brand">R <span>RAILWAY</span></a>
     <div className="start-content"><span className="eyebrow">A QUESTION. A SOURCE. A CLEARER PICTURE.</span>
       <h1>Ask about Europe’s<br />railways</h1>
-      <p className="start-description">Compare the numbers. Follow a project. Read the evidence.</p>
+      <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>
       <form className="start-composer" onSubmit={event => void submit(event)}>
         <label className="sr-only" htmlFor="question">Ask a railway question</label>
         <textarea id="question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask a question…" rows={3} />

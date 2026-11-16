@@ -1,3 +1,4 @@
+from tests.engine.K.test_catalogue_service import catalogue
 import asyncio
 import pytest
 from tests.engine.BT.test_turn import turn
@@ -20,6 +21,7 @@ def test_turn_native(db,ctx,runtime_db,geo,period,status):
         assert answer['claims']==[] and answer['answer_type']=='refusal'
         assert model.calls==1
         assert events[-1]['data']['finish_reason'].startswith('LOOKUP_')
+        assert any('Try:' in item['detail'] for item in answer['coverage'])
     assert 'analyze' not in [r[0] for r in db.execute('SELECT tool_name FROM conv.tool_call').fetchall()]
 
 
@@ -59,7 +61,7 @@ def test_turn_provider_and_attacks(db,ctx,runtime_db,failure,reason):
     if failure in ('usage','provider'): assert events[-1]['data']['spend_micros'] is None
 
 
-def test_turn_partial_stops_before_second_model_call(monkeypatch):
+def test_turn_partial_stops_before_second_model_call(monkeypatch, catalogue):
     """Host-only test; SQL-backed turn tests above remain mandatory."""
     import time
     from uuid import uuid4
@@ -74,7 +76,8 @@ def test_turn_partial_stops_before_second_model_call(monkeypatch):
         calls=0
         def check(self,*a):pass
         async def record(self,ctx,*a):return ctx
-        async def freeze(self,ctx):return dict(catalogue=dict(bindings=[{}]),observations=[{}])
+        async def catalogue(self,ctx):return catalogue.snapshot
+        async def freeze(self,ctx):return dict(catalogue=catalogue.snapshot,observations=[{}])
         async def complete(self,*a):
             self.calls+=1
             assert self.calls==1, 'Partial native value must finish locally'

@@ -55,8 +55,14 @@ class Loop:
     async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline):
         start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
         scope=source=analysis=scope_check=None
+        available=None
         def event(kind,data,part):
             nonlocal seq
+            if kind == "data-answer" and data.get("status") == "refused" and available is not None:
+                from railway_engine.runtime.routing.capabilities import refusal
+                if not any("Try:" in c["detail"] for c in data["coverage"]):
+                    data=dict(data, coverage=[*data["coverage"], dict(scope="Available alternatives",state="not_covered",
+                        detail=refusal("The requested scope cannot be answered from the held cells.", available, question),fetch_candidates=[])])
             e=dict(seq=seq+1,part_id=part,type=kind,data=data)
             validator("schema/stream.schema.json").validate(e)
             seq+=1
@@ -69,6 +75,14 @@ class Loop:
             if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
+            question=user_message["message"]["text"]
+            from railway_engine.runtime.routing.capabilities import describe, is_capability_question, answer as capability_answer
+            if is_capability_question(question):
+                available=describe(await self.ports.catalogue(context))
+                yield event("data-answer",capability_answer(available),"a:"+run_id)
+                yield event("data-run",dict(status="completed",finish_reason="answered",widget_ids=[],
+                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget="settled"),"r:"+run_id)
+                return
             from railway_engine.runtime.routing.widget_edit import classify
             if user_message['selection'] or user_message['answer_to'] or classify(user_message['message']['text'],False):
                 from .edit import run as run_edit
@@ -81,6 +95,11 @@ class Loop:
                 async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
                     yield update
                 return
+            # Reject unsupported scopes from published metadata before retaining
+            # the larger numeric evidence snapshot or making any model call.
+            held_catalogue=await self.ports.catalogue(context)
+            available=describe(held_catalogue)
+            resolve_request(question,candidates=candidate_projection(held_catalogue))
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]
@@ -88,6 +107,7 @@ class Loop:
                 raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
             ctx=await self.ports.record(context,1,"snapshot",{})
             manifest=await self.ports.freeze(ctx)
+            available=describe(manifest["catalogue"])
             if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
                 raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
             slots=resolve_request(question,candidates=candidate_projection(manifest["catalogue"]))
@@ -234,6 +254,12 @@ class Loop:
             if status in ("partial","refused"):
                 answer=local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if reason=="NO_PROGRESS" else None,
                     widgets,"Checked work is retained. "+(str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else "The proposed answer failed the implemented checks."))
+                if status == "refused" and isinstance(exc, ScopeError) and available is not None:
+                    from railway_engine.runtime.routing.capabilities import refusal
+                    # Metadata guidance is host-owned; it contains no numeric result claims.
+                    detail=refusal(str(exc), available, question)
+                    answer["limitations"]=[]
+                    answer["coverage"]=[dict(scope="Requested scope",state="not_covered",detail=detail[:2000],fetch_candidates=[])]
                 if widgets and scope_check:
                     answer["coverage"]=list(scope_check.coverage)
                 yield event("data-answer",answer,"a:"+run_id)

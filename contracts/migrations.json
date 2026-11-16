@@ -262,6 +262,10 @@
     {
       "file": "0042a_eval_final.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
     }
   ],
   "business_table_count": 87,

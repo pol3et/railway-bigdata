@@ -4,6 +4,8 @@ import gzip
 import hashlib
 from io import BytesIO
 import json
+import os
+import pytest
 from pathlib import Path
 import time
 from uuid import uuid4
@@ -16,7 +18,8 @@ from railway_engine.acquisition.stats import parse_bytes, prepare_sources, publi
 from railway_engine.catalogue import Catalogue
 from railway_engine.catalogue.reference import accept_reference
 from railway_engine.storage import Storage
-from railway_engine.tools.evidence.snapshot import freeze, load, MAX_METADATA_BYTES
+from railway_engine.tools.evidence.snapshot import freeze, load, json_value, MAX_METADATA_BYTES
+from railway_engine.tools.evidence.capture_refs import pack
 from railway_engine.widgets.versions.storage import read_complete
 from railway_engine.db.serving import ServingStore
 from tests.engine.TF.fixtures import context
@@ -55,9 +58,24 @@ class TimedConnection:
         return TimedCursor(self.connection.cursor(), self.times).execute(query, params)
 
 
-def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp_path):
+@pytest.mark.parametrize("freight", ["fixture", pytest.param("retained", marks=pytest.mark.skipif(
+    os.environ.get("RAIL_TF_FULL_FREIGHT") != "1", reason="Explicit retained T9 freight replay only"))])
+def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp_path, freight):
     fixture = ROOT / "tests/fixtures/TF/statistics"
     manifest = json.loads((fixture / "manifest.json").read_text())
+    if freight == "retained":
+        from railway_engine.bootstrap.retained import default_manifest
+        item = next(x for x in default_manifest()['captures'] if x['item_key'] == 'rail_go_total:data')
+        root = Path(os.environ.get('RAIL_BS_RAW_ROOT', str(Path.home()/'t9/<user>/data/RAILWAY/raw')))
+        freight_data = (root/Storage.key(item['sha256'])).read_bytes()
+        assert hashlib.sha256(freight_data).hexdigest() == item['sha256']
+        expected_rows = 9968
+    else:
+        freight_data = (ROOT/'tests/fixtures/K/rail_go_total.csv').read_bytes()
+        item = dict(item_key='rail_go_total:data', url='https://example.invalid/synthetic-freight',
+                    byte_count=len(freight_data), sha256=hashlib.sha256(freight_data).hexdigest())
+        expected_rows = 8490
+    manifest['captures'].append(item)
     with migrated_test_database(None, "postgresql://postgres@127.0.0.1:55430/postgres") as url:
         with psycopg.connect(url, autocommit=True) as db:
             prepare_sources(db)
@@ -68,7 +86,7 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
             raw.mkdir()
             store = Storage(raw, db, mount_marker=marker)
             for item in manifest["captures"]:
-                data = gzip.decompress((fixture / item["file"]).read_bytes())
+                data = freight_data if item["item_key"] == "rail_go_total:data" else gzip.decompress((fixture / item["file"]).read_bytes())
                 assert len(data) == item["byte_count"]
                 assert hashlib.sha256(data).hexdigest() == item["sha256"]
                 code = item["item_key"].split(":")[0]
@@ -78,7 +96,7 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
                     durability="original", retention_class="original", run_id=None, media_type="text/csv"))
                 fetch = db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
                     VALUES(%s,%s,%s,%s,'manual','local_import','new_bytes',%s) RETURNING id""",
-                    (source, item["item_key"], item["url"], Jsonb({"retained_fetch_id": item["fetch_id"]}), item["sha256"])).fetchone()[0]
+                    (source, item["item_key"], item["url"], Jsonb({"retained_fetch_id": item.get("fetch_id")}), item["sha256"])).fetchone()[0]
                 publish_batch(db, parse_bytes(data, code), source_id=source, fetch_id=fetch)
             actor = dict(actor_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]),
                 workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
@@ -87,7 +105,7 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
             ctx = context(db)
             selection = db.execute("SELECT jsonb_agg(to_jsonb(x)) FROM agent_v.observation_occurrences(%s,%s) x",
                 (ctx["source_asof"], ctx["system_asof"])).fetchone()[0]
-            assert len(selection) == 8406
+            assert len(selection) == expected_rows
             # Canonical provider output is the lossless comparison oracle.
             expected = db.execute("SELECT agent_v.record_captures(%s)", (Jsonb(selection),)).fetchone()[0]
             expected_catalogue = Catalogue.from_connection(db, source_asof=ctx["source_asof"],
@@ -97,7 +115,7 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
             handle = freeze(timed, ctx, expires_at=(datetime.now(UTC) + timedelta(seconds=60)).isoformat())
             wall = time.monotonic() - start
             result = load(db, ctx, handle)
-            assert len(result["observations"]) == 8406
+            assert len(result["observations"]) == expected_rows
             assert result["captures"] == expected
             assert result["catalogue"] == expected_catalogue
             assert {(c["record_id"], c["reading_id"], c["fetch_id"]) for c in result["captures"]} == {
@@ -107,5 +125,9 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
             assert MAX_METADATA_BYTES == 8 * 1024 * 1024
             assert size <= MAX_METADATA_BYTES
             assert max(seconds for _, seconds in timed.times) < 3
-            print(json.dumps(dict(rows=8406, metadata_bytes=size, limit_bytes=MAX_METADATA_BYTES,
+            uncompressed = dict(saved['render_tables'], snapshot_data=pack(json_value([expected_catalogue, expected])))
+            uncompressed_size = len(json.dumps(uncompressed, ensure_ascii=False).encode())
+            assert size < uncompressed_size
+            print(json.dumps(dict(rows=expected_rows, freight=freight, metadata_bytes=size,
+                uncompressed_metadata_bytes=uncompressed_size, limit_bytes=MAX_METADATA_BYTES,
                 freeze_wall_seconds=round(wall, 3), statements=[(q, round(s, 3)) for q, s in timed.times])))
