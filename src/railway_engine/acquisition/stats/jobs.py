@@ -64,7 +64,10 @@ def stats_parse(ctx, payload):
     if payload["parser_id"] not in DATASETS or payload["parser_version"] != VERSION:
         raise JobError("UNSUPPORTED_STATISTICS_PARSER")
     with ctx.jobs.connection() as db:
-        require_grouped_inputs(db, open_store(db), payload)
+        # Verification takes cleanup's graph locks and requires the canonical
+        # writer role. Release both before parsing; publication verifies again.
+        with db.transaction(), ctx.writer(db):
+            require_grouped_inputs(db, open_store(db), payload)
         row = _resolve_capture(db, payload)
         actor = {
             "workspace_id": str(ctx.request.workspace_id),

@@ -225,6 +225,7 @@ def register_sources(db, windows=None):
     from railway_engine.acquisition.gateway.handlers import register_source
 
     from .parser import decode_window
+    from .grouping import StatisticsGrouping
 
     for spec in source_specs():
         from psycopg.rows import tuple_row
@@ -241,6 +242,7 @@ def register_sources(db, windows=None):
             StatisticsAdapter(source_id),
             spec,
             continuations=continuations_for(spec, source_id),
+            grouping=StatisticsGrouping(spec, source_id),
         )
         if windows is not None:
             windows.register(source_id, decode_window)
