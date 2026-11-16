@@ -149,6 +149,7 @@ class Ports:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
+                **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc

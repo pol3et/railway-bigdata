@@ -50,6 +50,63 @@ def local_answer(status, reason, widgets, message):
         claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[message],question=None,next_actions=[])
 
 
+def model_result(name, payload, metadata):
+    """Planning needs identities and checked templates; cells stay in storage/UI."""
+    result = {k: payload[k] for k in ('ok', 'kind', 'handle', 'row_count') if k in payload}
+    if name == 'catalog_search':
+        result = payload
+    elif name == 'render_widget':
+        result['data'] = {k: payload['data'][k] for k in ('widget_id', 'version')}
+    return dict(result=result, metadata={k: metadata[k] for k in ('railway/claims',) if k in metadata})
+
+
+def strict_parameters(schema):
+    """Provider subset only; canonical schemas/host guards retain all checks."""
+    result={k:deepcopy(schema[k]) for k in ('type','enum','required','additionalProperties') if k in schema}
+    if 'const' in schema:result['enum']=[schema['const']]
+    if 'properties' in schema:result['properties']={k:strict_parameters(v) for k,v in schema['properties'].items()}
+    if 'items' in schema:result['items']=strict_parameters(schema['items'])
+    if 'anyOf' in schema:result['anyOf']=[strict_parameters(v) for v in schema['anyOf']]
+    return result
+
+
+def literal_schema(value):
+    """The final tool may copy checked facts, never introduce new prose/refs."""
+    if isinstance(value,dict):
+        return dict(type='object',properties={k:literal_schema(v) for k,v in value.items()},
+            required=list(value),additionalProperties=False)
+    if isinstance(value,list):
+        items={'anyOf':[literal_schema(v) for v in value]} if value else {'type':'string'}
+        return dict(type='array',items=items,minItems=len(value),maxItems=len(value))
+    if value is None:return {'type':'null'}
+    return dict(type='boolean' if type(value) is bool else 'integer' if type(value) is int else 'string',enum=[value])
+
+
+def planning_definitions(scope, source, analysis, widgets, *, final_draft=None):
+    if widgets:
+        tools=definitions(('final_answer',))
+        if final_draft is not None:
+            tools[0].update(parameters=strict_parameters(literal_schema(final_draft)),strict=True)
+        return tools
+    if source is None and scope.recipe!='lookup':
+        return definitions()
+    if source is None:
+        tools=definitions(('stats_query',))
+        args=dict(metric_id=scope.metric_id,binding_id=scope.binding_id,geo=list(scope.geos),frequency=scope.frequency,
+            period_from=scope.period_from,period_to=scope.period_to,rollup_to=None,dim1=None,values1=[],dim2=None,
+            values2=[],group_by=[],other_publishers='none',as_of=None)
+    elif scope.recipe!='lookup' and analysis is None:
+        tools=definitions(('analyze',))
+        args=dict(handle=source['handle'],recipe=scope.recipe,from_period=scope.period_from,to_period=scope.period_to,
+            base_period=None,left_row_id=None,right_row_id=None,per=['geo'])
+    else:
+        tools=definitions(('render_widget',))
+        args=dict(handle=source['handle'],preset='key_number' if scope.recipe=='lookup' else 'line',title=None)
+    tools[0]['strict']=True
+    tools[0]['parameters']=strict_parameters(literal_schema(args))
+    return tools
+
+
 class Loop:
     def __init__(self, ports): self.ports=ports
 
@@ -70,6 +127,19 @@ class Loop:
             if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
+            from .sources import is_source_question, selected_sources, source_data
+            if is_source_question(user_message['message']['text']):
+                yield event('data-progress',dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage='evidence',status='running',
+                    label='Reading the selected saved sources',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+run_id)
+                captures, lines, ref = await selected_sources(self.ports,user_message,context)
+                for capture in captures:
+                    yield event('data-source',source_data(capture),'ev:'+capture['evidence_id'])
+                answer=local_answer('completed',None,[ref],'')
+                answer.update(answer_type='coverage',limitations=lines)
+                yield event('data-answer',answer,'a:'+run_id)
+                yield event('data-run',dict(status='completed',finish_reason='sources',widget_ids=[ref['widget_id']],
+                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget='settled'),'r:'+run_id)
+                return
             from railway_engine.runtime.routing.widget_edit import classify
             if user_message['selection'] or user_message['answer_to'] or classify(user_message['message']['text'],False):
                 from .edit import run as run_edit
@@ -104,7 +174,9 @@ class Loop:
                         reply=dict(tool_call=forced_call,cost={"settled":0})
                         forced_call=None
                     else:
-                        reply=await self.ports.complete(messages,tools,ctx,step)
+                        draft=dict(status='completed',reason=None,answer_type='key_number' if scope.recipe=='lookup' else 'comparison',
+                            claims=claims,verdicts=[],coverage=[],widget_refs=widgets,limitations=[],question=None,next_actions=[])
+                        reply=await self.ports.complete(messages,planning_definitions(scope,source,analysis,widgets,final_draft=draft),ctx,step)
                 except TurnFailure:
                     # Admission or provider completion may have left a reservation.
                     # Only G's ledger can reconcile it; never label it zero spend.
@@ -182,6 +254,7 @@ class Loop:
                             relation="observed",evidence_ids=row["evidence_ids"],
                             value_refs=[dict(ref="v1",handle=source["handle"],row_id=row["row_id"],column="value")],
                             quote_refs=[],corroborated_by=[],independence=None)]
+                        claims=meta['railway/claims']
                     gaps=coverage_gaps(scope_check)
                     yield event("data-coverage",dict(scope_key="statistics",gaps=gaps),"cov:"+run_id+":statistics")
                     if scope.recipe == "lookup" and scope_check.status == "refused":
@@ -225,7 +298,7 @@ class Loop:
                 if reply.get('provider_items'):
                     assistant['provider_items']=reply['provider_items']
                 messages.append(assistant)
-                messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps({"result":payload,"metadata":meta})))
+                messages.append(dict(role="tool",tool_call_id=call["call_id"],content=json.dumps(model_result(name,payload,meta))))
             else:
                 raise TurnFailure("BUDGET_REACHED","The model-call limit was reached.")
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:

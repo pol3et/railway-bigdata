@@ -26,7 +26,7 @@ def validate_request(body):
     return body
 
 
-from railway_engine.runtime.lifecycle import terminal, produce, maintenance
+from railway_engine.runtime.lifecycle import terminal, produce, maintenance, reconcile_loop
 
 class Supervisor:
     def __init__(self,store,runtime): self.store,self.runtime=store,runtime; self.tasks={}; self.signals={}; self.faulted=False
@@ -56,15 +56,10 @@ class Supervisor:
 def create_app(store, runtime=None, origin=None):
     origin=origin or os.environ.get('RAIL_PUBLIC_ORIGIN','http://localhost:3457')
     supervisor=Supervisor(store,runtime)
-    async def reconcile():
-        while True:
-            try: await maintenance(store,'reconcile')
-            except (psycopg.Error,RuntimeError,TimeoutError): logging.getLogger(__name__).error('Lease reconciliation unavailable')
-            await asyncio.sleep(1)
     @asynccontextmanager
     async def lifespan(app):
         await maintenance(store,'reconcile')
-        task=asyncio.create_task(reconcile())
+        task=asyncio.create_task(reconcile_loop(store))
         yield
         task.cancel(); await asyncio.gather(task,return_exceptions=True); await supervisor.shutdown()
     app=FastAPI(lifespan=lifespan); app.state.supervisor=supervisor
