@@ -7,7 +7,8 @@ resolution-markers = [
     "sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy'",
     "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
 ]
 conflicts = [[
@@ -26,7 +27,8 @@ dependencies = [
     { name = "psutil" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "torch" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f5/b5/1d3ed029ac71d3f2961346829a268da923698e9fd63f218f78841f216bfd/accelerate-1.15.0.tar.gz", hash = "sha256:5654f8c5eaa0d4fa68b33e287a97765da6849bf6d51dcac874e73fbbddfb6134", size = 422615, upload-time = "2026-09-09T13:04:49.078Z" }
 wheels = [
@@ -362,7 +364,7 @@ name = "cuda-bindings"
 version = "13.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "cuda-pathfinder", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b9/a6/13d14600381bdbfe55dfc35564e4bf4a208f169ee9f6cbeb356564268aff/cuda_bindings-13.5.0-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:40eadfad6ae1554f8c1aa456620a85a49a275fc902f2c6dd93ee8c488b2c5e9f", size = 7354398, upload-time = "2026-11-05T12:06:03.542Z" },
@@ -389,40 +391,40 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'aarch64' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (platform_machine == 'x86_64' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 
 [[package]]
@@ -526,8 +528,10 @@ dependencies = [
     { name = "numpy" },
     { name = "pillow" },
     { name = "safetensors", extra = ["torch"], marker = "extra == 'extra-14-railway-engine-documents'" },
-    { name = "torch" },
-    { name = "torchvision" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
     { name = "transformers", version = "5.23.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d6/12/e4bc8e9c5304187b7adfca37deabda3f1a27f3a7834dd7d4d15f5c00de97/docling_ibm_models-4.0.4.tar.gz", hash = "sha256:f10cbcd2986ab3f55ac87890bda04353c10d312074433f1c8885cc33b33c3c13", size = 77657, upload-time = "2026-10-21T11:34:14.258Z" }
@@ -600,8 +604,10 @@ standard = [
     { name = "rich" },
     { name = "rtree" },
     { name = "scipy" },
-    { name = "torch" },
-    { name = "torchvision" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
     { name = "typer" },
     { name = "websockets" },
 ]
@@ -878,7 +884,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
 ]
 dependencies = [
@@ -1276,7 +1283,7 @@ name = "nvidia-cublas"
 version = "13.4.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d0/a0/5cd9d4b08a8320f7ca150ee0d66c97e98092922e338336cb4b62da7500c3/nvidia_cublas-13.4.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:4eb1472bf92b741e7cf24da7978dde251b58ddec2092d9f6a04f3623eb4e9a15", size = 513048232, upload-time = "2026-07-16T09:45:07.751Z" },
@@ -1330,7 +1337,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.26.0.51"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c5/1c/01e1dd3dec6ffe0baaff7e722b8946d867353d05a01301f128f1730fde0b/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8e5b4f5eccff721416f70ecf4353172fc4d5cdd8ca869fe6f983a4a5b0147b20", size = 595329497, upload-time = "2026-09-10T16:45:39.945Z" },
@@ -1343,7 +1350,7 @@ name = "nvidia-cufft"
 version = "12.2.0.57"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/8d/f650e6d527f9d22b5ded906c000eaebb037721c06d4ecd906df62f300979/nvidia_cufft-12.2.0.57-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1ed438568ae1088ba2c25789d10205d4104b8b140b7bd942e39a787947a0fb74", size = 218244742, upload-time = "2026-07-16T09:47:08.76Z" },
@@ -1365,9 +1372,9 @@ name = "nvidia-cusolver"
 version = "12.2.0.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-cusparse", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cusparse", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/df/9e6b603f1d64040ce3e076e9bce1b78e2d588d0aabc9783f351cecd861ab/nvidia_cusolver-12.2.0.11-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8be097fca28de6be0990ab216ee9b804dd51077e1d1d83acf6c9850650bdc64d", size = 250383075, upload-time = "2026-07-16T09:50:16.355Z" },
@@ -1380,7 +1387,7 @@ name = "nvidia-cusparse"
 version = "12.7.10.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/35/abbd278fb6d039fcfb5175efa10a21007a11878bec59920d84854b47d766/nvidia_cusparse-12.7.10.12-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:597eff2cd83e3ab1d1e3a0dce9c9c879d77cf64ec2659bfdb5af6a5d02e7aaa9", size = 169043093, upload-time = "2026-07-16T09:51:37.058Z" },
@@ -1423,7 +1430,7 @@ name = "nvidia-nvshmem-cu13"
 version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-cccl", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cuda-cccl", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents') or (sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/11/1767ef120299972822a43aceffbc81ac813aad2089d817e36e4e12aa4c9c/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:0e748308b9e0a8a8d81859353f3e6c98fbe85a85f652a915a2ba60149a0bd124", size = 135174619, upload-time = "2026-07-17T19:24:15.404Z" },
@@ -2099,6 +2106,10 @@ documents = [
     { name = "pdfplumber" },
     { name = "pypdfium2" },
     { name = "sentence-transformers", version = "6.3.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 legacy = [
     { name = "aiobotocore" },
@@ -2171,6 +2182,10 @@ requires-dist = [
     { name = "sentence-transformers", marker = "extra == 'documents'", specifier = "==6.3.0" },
     { name = "sentence-transformers", marker = "extra == 'news'", specifier = ">=3.0" },
     { name = "sqlparse", specifier = "==0.6.0" },
+    { name = "torch", marker = "sys_platform == 'linux' and extra == 'documents'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "railway-engine", extra = "documents" } },
+    { name = "torch", marker = "sys_platform != 'linux' and extra == 'documents'", specifier = "==2.15.0" },
+    { name = "torchvision", marker = "sys_platform == 'linux' and extra == 'documents'", specifier = "==0.29.1", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "railway-engine", extra = "documents" } },
+    { name = "torchvision", marker = "sys_platform != 'linux' and extra == 'documents'", specifier = "==0.29.1" },
     { name = "transformers", marker = "extra == 'legacy'", specifier = ">=4.40,<5" },
     { name = "uvicorn", specifier = "==0.54.0" },
     { name = "warcio", specifier = "==1.8.1" },
@@ -2363,7 +2378,8 @@ wheels = [
 [package.optional-dependencies]
 torch = [
     { name = "numpy" },
-    { name = "torch" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 
 [[package]]
@@ -2445,7 +2461,7 @@ dependencies = [
     { name = "scikit-learn", marker = "extra == 'extra-14-railway-engine-legacy'" },
     { name = "scipy", marker = "extra == 'extra-14-railway-engine-legacy'" },
     { name = "tokenizers", version = "0.22.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-14-railway-engine-legacy'" },
-    { name = "torch", marker = "extra == 'extra-14-railway-engine-legacy'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-14-railway-engine-legacy'" },
     { name = "tqdm", marker = "extra == 'extra-14-railway-engine-legacy'" },
     { name = "transformers", version = "4.57.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-14-railway-engine-legacy'" },
     { name = "typing-extensions", marker = "extra == 'extra-14-railway-engine-legacy'" },
@@ -2462,7 +2478,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
 ]
 dependencies = [
@@ -2471,7 +2488,8 @@ dependencies = [
     { name = "scikit-learn", marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
     { name = "scipy", marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
     { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
-    { name = "torch", marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy') or (extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
     { name = "tqdm", marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
     { name = "transformers", version = "5.23.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
     { name = "typing-extensions", marker = "extra == 'extra-14-railway-engine-documents' or extra != 'extra-14-railway-engine-legacy'" },
@@ -2655,7 +2673,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
 ]
 dependencies = [
@@ -2685,21 +2704,30 @@ wheels = [
 name = "torch"
 version = "2.15.0"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform == 'win32' and extra != 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'emscripten' and extra != 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+]
 dependencies = [
-    { name = "cuda-bindings", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "filelock" },
-    { name = "fsspec" },
-    { name = "jinja2" },
-    { name = "networkx" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nccl-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "nvidia-nvshmem-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "setuptools" },
-    { name = "sympy" },
-    { name = "triton", marker = "sys_platform == 'linux' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
-    { name = "typing-extensions" },
+    { name = "cuda-bindings", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "filelock", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "fsspec", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "jinja2", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "networkx", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "setuptools", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "sympy", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "triton", marker = "(sys_platform == 'linux' and extra != 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "typing-extensions", marker = "sys_platform != 'linux' or extra != 'extra-14-railway-engine-documents' or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/17/24/7b9b755e8c4dd2395c6a94bab6a4ed8aded1735ff2538bc63cbba8abeddd/torch-2.15.0-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:593e5fd0c204284890d1c3dff643be34e549e1d24523e13402510f960d4da438", size = 138558517, upload-time = "2026-10-28T15:16:35.918Z" },
@@ -2709,19 +2737,66 @@ wheels = [
 ]
 
 [[package]]
-name = "torchvision"
-version = "0.29.2"
-source = { registry = "https://pypi.org/simple" }
+name = "torch"
+version = "2.15.0+cpu"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "sys_platform == 'linux'",
+]
 dependencies = [
-    { name = "numpy" },
-    { name = "pillow" },
-    { name = "torch" },
+    { name = "filelock", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "fsspec", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "jinja2", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "networkx", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "setuptools", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "sympy", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
+    { name = "typing-extensions", marker = "(sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents') or (extra == 'extra-14-railway-engine-documents' and extra == 'extra-14-railway-engine-legacy')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/ec/ce97c46e5322b588b95be388f2c21878d014ca20838478e7aab59edd128a/torchvision-0.29.2-py3-none-macosx_14_0_arm64.whl", hash = "sha256:d412494ff011f24c884a3cffd33eba1cb45a0299d4e26c1e175113f9d3b3ebc7", size = 1823414, upload-time = "2026-10-28T15:21:31.892Z" },
-    { url = "https://files.pythonhosted.org/packages/30/7a/414f8188d01925491f74d8d125fe00e9c2354b6f0ede21c07737c2619ea4/torchvision-0.29.2-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:a47f8f586df22d9e8e436854f9f613448e36788af8fb2e0eba91516034df2189", size = 7739265, upload-time = "2026-10-28T15:21:33.018Z" },
-    { url = "https://files.pythonhosted.org/packages/92/74/699d28bed7453dbe40b09d37aab8f6cd75f19a77a77d5ab4588a4f3239e7/torchvision-0.29.2-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:0875f7a23bd298813240f716c56df44ce72ddb45146589442a38edd0e1f59637", size = 7585493, upload-time = "2026-10-28T15:21:34.372Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/9a/a728c3af061bff5e0c8a8389b6dfe99646f8290a2f6a5f8fb624a0c15b92/torchvision-0.29.2-py3-none-win_amd64.whl", hash = "sha256:5812c312d4401c3587a045fa4c6228d982ebc4faa9b472275d11afe5852e24f9", size = 1379121, upload-time = "2026-10-28T15:21:30.558Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-linux_s390x.whl", hash = "sha256:29c74659a82483d9a9c5d7f9e1112973dfa2dce5b3956dba5d1b97381b94cfae", upload-time = "2026-10-28T13:18:25Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:75941d429aaf4450bcd364345d7677e2d54aad45b38fbfcb1c0552450a6e9c40", upload-time = "2026-10-28T13:18:32Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3", upload-time = "2026-10-28T13:18:39Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-win_amd64.whl", hash = "sha256:5af9fb357790db09e62484b12032304f046c22c4b1895ca88c4cf5987ea369ca", upload-time = "2026-10-28T13:18:45Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-win_arm64.whl", hash = "sha256:fe17318e964a6eb4b1380fd6dcd5405264af3e54b10bce7abcce5fa701a3f049", upload-time = "2026-10-28T13:18:48Z" },
+]
+
+[[package]]
+name = "torchvision"
+version = "0.29.1"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "numpy", marker = "sys_platform != 'linux'" },
+    { name = "pillow", marker = "sys_platform != 'linux'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f3/f8/855c7b326ed17a8dac4a03e8e6fec33ef6728e4baa00d816cf1227bb6681/torchvision-0.29.1-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:3b6eb9d2f8fe9b93d9d37637749df361efeed133d96ddd503184a1b5b12bb27f", size = 1813847, upload-time = "2026-09-30T17:57:01.009Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/bf/d1e40adbd5e54c2ca24d22f0e76f7bc23e8e76b7e3c694d5153a14aa83b8/torchvision-0.29.1-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:6e111c6ead37ba63347548c5bd84e1b6a60b187854a19bc2c87c9a48396888d9", size = 7586198, upload-time = "2026-09-30T17:57:07.559Z" },
+    { url = "https://files.pythonhosted.org/packages/22/6f/78267c9791b5b883421fe4dbba6041f06b59c01d43dbe0f57b4497a74f59/torchvision-0.29.1-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:6c717bd68dddaebbd9525377a17a84e38a291a33a218f59fdb76e8bb41e61c99", size = 7430669, upload-time = "2026-09-30T17:57:11.471Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/67/c8cbf53a525ac2fba5d68e36c61636fa08297001a008b151f06c2c0c564a/torchvision-0.29.1-cp312-cp312-win_amd64.whl", hash = "sha256:551c567fd39581570bf553c8df58895d567258b9997760179719f205ec5cd859", size = 1376794, upload-time = "2026-09-30T17:57:09.109Z" },
+]
+
+[[package]]
+name = "torchvision"
+version = "0.29.1+cpu"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "numpy", marker = "sys_platform == 'linux'" },
+    { name = "pillow", marker = "sys_platform == 'linux'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:3058f855e65089330ec987b8cac1ccf5e7a26cd475f8cab20597b5577ddc8767", upload-time = "2026-09-30T15:46:11Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:ef220d4b21878c58947851beb7337382897159105f012f0c9c07bf7e84174d7e", upload-time = "2026-09-30T15:46:11Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-win_amd64.whl", hash = "sha256:361f943872f7763807912cc51d621f0172e8d481792f8c6f3fe1f63838a29e0c", upload-time = "2026-09-30T15:46:11Z" },
 ]
 
 [[package]]
@@ -2769,7 +2844,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "sys_platform == 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "sys_platform == 'emscripten' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform == 'linux' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
+    "sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
     "extra != 'extra-14-railway-engine-documents' and extra != 'extra-14-railway-engine-legacy'",
 ]
 dependencies = [
