@@ -131,6 +131,21 @@ judgments stay pending. Missing runs fail applicable checks and remain in every
 scheduled denominator. Reports separate arms, task coverage, eight categories, three sets, and
 behaviour/integration/answerable-task completion. Counts are not percentages.
 
+Chart-effect scoring follows M17: when an expected change has `after: null`,
+match its `widget_alias`, `operation` and `path`. The null means the labeller did
+not specify an exact resulting state; neither `before` nor `after` is compared
+for that change. Selected rows, units and preserved gaps are checked against
+`semantic_rubric` by the existing human semantic judgment in the correctness
+metric. A matching operation alone cannot complete a case with a missing or
+failed semantic judgment. When `after` is present (including an empty string),
+the entire change must match exactly, including `before` and `after`.
+
+Changes remain ordered and must have the same count: the v2 truth contract
+requires `allow_extra: false`, so extra or duplicate edits fail. An empty
+`changes` list, including “Makes no chart change” truth, rejects every recorded
+change. Unavailable effects (`null`) remain pending for usable outcomes; an
+observed empty list is a known absence of changes.
+
 `handlers.processor_manifests()` supplies `eval.run@1` and `eval.case@1` for
 explicit `Jobs.register` calls by deployment. No automatic retries are allowed.
 The host must attach the protected suite, runtime and store to the job context;
