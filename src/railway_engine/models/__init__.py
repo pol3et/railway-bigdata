@@ -2,7 +2,7 @@
 from importlib import import_module
 
 _EXPORTS = dict(Gateway='gateway', Health='health', PostgresLedger='ledger', qualify='qualification',
-    ModelUnavailable='settings', Profile='settings', Settings='settings', load_settings='settings', select_profile='settings')
+    ModelUnavailable='settings', Profile='settings', Settings='settings', load_settings='settings')
 
 
 def __getattr__(name):
@@ -12,4 +12,4 @@ def __getattr__(name):
     globals()[name] = value
     return value
 
-__all__ = ['Gateway','Health','PostgresLedger','qualify','ModelUnavailable','Profile','Settings','load_settings','select_profile']
+__all__ = ['Gateway','Health','PostgresLedger','qualify','ModelUnavailable','Profile','Settings','load_settings']
