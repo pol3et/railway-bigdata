@@ -17,6 +17,7 @@ from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
 
 from .markers import MARKERS
+from .summary import single_period_summary, summary_fields
 
 CHANNELS = (
     "x",
@@ -735,59 +736,12 @@ def compile_view(
         )
     if summary is not None:
         # Keep the shared calculation output exact, as server-owned string fields.
+        unit = next(c["unit_code"] or "" for c in execution["columns"] if c["name"] == measure)
         for i, item in enumerate(summary["series"]):
-            first, last = item["first"], item["last"]
-            label = " / ".join(map(str, item["series"].values()))
-
-            def endpoint(ep):
-                c = ep["cell"]
-                return (
-                    c["value"]
-                    if c["value"] is not None
-                    else MARKERS[c["missing_reason"]]["label"]
-                )
-
-            text = f"{label}: {first['period']} {endpoint(first)}; {last['period']} {endpoint(last)}. {item['observed']} of {item['expected']} observed."
-            difference = next(
-                (
-                    r
-                    for r in summary["difference"]["rows"]
-                    if r["row_id"] == last["row_id"]
-                ),
-                None,
-            )
-            percent = next(
-                (
-                    r
-                    for r in summary["percent_change"]["rows"]
-                    if r["row_id"] == last["row_id"]
-                ),
-                None,
-            )
-            if difference:
-                text += f" Change: {difference['cells']['difference']['value']}"
-                if percent:
-                    text += f" ({percent['cells']['percent_change']['value']}%)."
-                else:
-                    text += "; percentage unavailable."
-            else:
-                refusal = next(
-                    (
-                        r
-                        for r in summary["difference"]["refused"]
-                        if r["series"] == item["series"]
-                    ),
-                    None,
-                )
-                text += (
-                    " Change unavailable: "
-                    + (refusal["detail"] if refusal else "endpoints unavailable")
-                    + "."
-                )
             tables["annotations"].append(
                 {
                     "row_id": f"summary-{i}",
-                    "values": {"_vw_kind": "summary", "_vw_text": text},
+                    "values": summary_fields(item, summary, source, unit),
                     "cells": {},
                     "evidence_ids": [],
                 }
@@ -872,9 +826,11 @@ def materialize_snapshot(
     )
     summary = (
         executor.summary(source, from_period=periods[0], to_period=periods[-1])
-        if executor and periods and source.value_field
+        if executor and len(periods) >= 2 and source.value_field
         else None
     )
+    if len(periods) == 1 and source.value_field:
+        summary = single_period_summary(source)
     return compile_view(
         spec["view"]["preset"],
         execution,

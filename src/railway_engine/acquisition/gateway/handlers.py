@@ -21,14 +21,15 @@ class Source:
     adapter: object
     spec: dict
     continuations: object = None
+    grouping: object = None
 
 
 _sources = {}
 
 
-def register_source(source_id, adapter, spec, *, continuations=None):
+def register_source(source_id, adapter, spec, *, continuations=None, grouping=None):
     """Called by trusted component composition; never from a model payload."""
-    _sources[str(source_id)] = Source(adapter, spec, continuations)
+    _sources[str(source_id)] = Source(adapter, spec, continuations, grouping)
 
 
 def source_for(source_id):
@@ -75,7 +76,16 @@ def discover(ctx, payload):
                     },
                 }
             )
-        return ctx.publish({"discovered": len(items)}, continuations=items)
+
+        def prepare(connection):
+            if source.grouping:
+                source.grouping.prepare(
+                    connection, claim=ctx.claim, payload=payload, items=items
+                )
+
+        return ctx.publish(
+            {"discovered": len(items)}, write=prepare, continuations=items
+        )
     finally:
         adapter_context.close()
 
@@ -99,6 +109,7 @@ def fetch(ctx, payload):
                 fetch_id = result.get("fetch_id")
                 handoff = None
                 continuations = []
+                source = source_for(payload["source_id"])
                 if result.get("artifact_sha"):
                     try:
                         fetch_id = str(UUID(result.get("fetch_id")))
@@ -144,8 +155,7 @@ def fetch(ctx, payload):
                     }
                     if "pages" in payload:
                         handoff["pages"] = payload["pages"]
-                    source = source_for(payload["source_id"])
-                    if source and source.continuations:
+                    if source and source.continuations and not source.grouping:
                         native_handoff = dict(handoff, fetch_id=fetch_id)
                         continuations = list(source.continuations(native_handoff))
                         for continuation in continuations:
@@ -159,10 +169,12 @@ def fetch(ctx, payload):
                                     raise ValueError("CAPTURE_REFERENCE_MISMATCH")
                                 body["fetch_id"] = fetch_id
                     elif (
-                        result["kind"] == "new_bytes" or trigger == "on_request"
-                    ) and (
-                        row["media_type"] == "application/pdf"
-                        or row["media_type"] == "application/warc"
+                        not (source and source.grouping)
+                        and (result["kind"] == "new_bytes" or trigger == "on_request")
+                        and (
+                            row["media_type"] == "application/pdf"
+                            or row["media_type"] == "application/warc"
+                        )
                     ):
                         keys = [
                             "doc.parse_on_request@1"
@@ -191,6 +203,29 @@ def fetch(ctx, payload):
                                         "payload": continuation_payload(key, canonical),
                                     }
                                 )
+                if source and source.grouping:
+                    with ctx.writer(connection):
+                        grouped = source.grouping.accept(
+                            connection,
+                            Storage(
+                                gateway.store.root,
+                                connection,
+                                mount_marker=gateway.store.marker,
+                            ),
+                            claim=ctx.claim,
+                            payload=payload,
+                            handoff=dict(handoff, fetch_id=fetch_id)
+                            if handoff
+                            else None,
+                        )
+                        for data_handoff in grouped:
+                            for child in source.continuations(data_handoff):
+                                if (
+                                    child["payload"].get("fetch_id")
+                                    != data_handoff["fetch_id"]
+                                ):
+                                    raise ValueError("CAPTURE_REFERENCE_MISMATCH")
+                                continuations.append(child)
                 result["handoff"] = handoff
                 ctx.jobs.complete(
                     ctx.claim,

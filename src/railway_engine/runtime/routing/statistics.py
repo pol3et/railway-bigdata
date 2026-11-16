@@ -14,6 +14,14 @@ class ScopeError(ValueError):
         super().__init__(message)
 
 
+class MissingScope(ScopeError):
+    """Missing request slots are questions, not statements about coverage."""
+
+    def __init__(self, field):
+        self.field = field
+        super().__init__('REQUEST_SCOPE_UNRESOLVED', f'Which {field} should I use?')
+
+
 @dataclass(frozen=True)
 class RequestSlots:
     metric_id: str
@@ -30,7 +38,7 @@ class RequestSlots:
 def candidate_projection(catalogue):
     fields = {
         "metrics": ("id", "metric_key", "label", "status"),
-        "terms": ("term", "target_kind", "target_key", "is_default", "status"),
+        "terms": ("term", "language", "target_kind", "target_key", "is_default", "status"),
         "bindings": ("id", "binding_key", "metric_id", "publisher_id", "publisher_label", "frequency", "status"),
     }
     return {kind: [{key: row[key] for key in keys if key in row}
@@ -42,11 +50,8 @@ def _tokens(text):
     return re.findall(r"\w+|%", unicodedata.normalize("NFKC", text).casefold().replace("kilometres", "kilometers"))
 
 
-def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
-    unresolved = "REQUEST_SCOPE_UNRESOLVED"
-    ambiguous = "REQUEST_SCOPE_AMBIGUOUS"
-    if not isinstance(question, str) or not question.strip():
-        raise ScopeError(unresolved)
+def subject_terms(question: str, candidates: dict):
+    """Accepted aliases in user words only; no date/intent interpretation."""
     candidates = candidate_projection(candidates)
     normalized = unicodedata.normalize("NFKC", question)
     # Preserve original case for ISO tokens; lowercase 'at' is never Austria.
@@ -56,7 +61,7 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
     if len(words) > 500:
         raise ScopeError("REQUEST_SCOPE_TOO_LARGE")
     if set(words) & {"not", "except", "excluding", "without", "nicht", "ohne", "außer", "instead", "rather"}:
-        raise ScopeError(ambiguous, "Negated or alternative scope needs an explicit positive rephrasing.")
+        raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', "Negated or alternative scope needs an explicit positive rephrasing.")
     aliases = []
     metrics = {m["metric_key"] for m in candidates["metrics"]}
     for t in candidates["terms"]:
@@ -98,12 +103,29 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError("REQUEST_SCOPE_TOO_LARGE")
     if explicit_metrics == {"rail.passengers"}:
         found["metric"] = explicit_metrics
+    return found, defaults, used, raw_tokens, words
+
+
+def resolve_request(question: str, *, candidates: dict, fallback=None) -> RequestSlots:
+    unresolved = "REQUEST_SCOPE_UNRESOLVED"
+    ambiguous = "REQUEST_SCOPE_AMBIGUOUS"
+    if not isinstance(question, str) or not question.strip():
+        raise ScopeError(unresolved)
+    normalized = unicodedata.normalize("NFKC", question)
+    found, defaults, used, raw_tokens, words = subject_terms(question, candidates)
+    raw = [token[0] for token in raw_tokens]
+    inherited = False
+    if fallback:
+        for kind, key in (('metric', 'metric_id'), ('code', 'geo'), ('publisher', 'publisher_id')):
+            if not found[kind] and fallback.get(key):
+                found[kind].add(fallback[key])
+                inherited = True
     if len(found["metric"]) > 1 or len(found["publisher"]) > 1:
         raise ScopeError(ambiguous)
     if len(found["metric"]) != 1:
-        raise ScopeError(unresolved, "The requested measure is not loaded or recognized: " + question[:200])
+        raise MissingScope('measure')
     if not found["code"]:
-        raise ScopeError(unresolved, "The requested country is not loaded or recognized; name a country from the available coverage.")
+        raise MissingScope('country')
     if "all" in words or ("total" in words and len(found["code"]) > 1):
         raise ScopeError(unresolved, "A computed group total or membership expansion is unavailable; request explicit native series.")
     frequencies = set()
@@ -114,6 +136,10 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
             frequencies.add("Q"); used.add(i)
     date_matches = list(re.finditer(r"(?<!\w)(\d{4}(?:[-–—]Q\d+)?)(?!\w)", normalized, re.I))
     dates = [re.sub("[–—]", "-", m[1].upper()) for m in date_matches]
+    if not dates and inherited and fallback.get('period_from') and fallback.get('period_to'):
+        dates = [fallback['period_from'], fallback['period_to']]
+        if dates[0] == dates[1]:
+            dates.pop()
     if len(dates) not in (0, 1, 2):
         raise ScopeError(ambiguous)
     lookup = len(dates) == 1
@@ -130,7 +156,7 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         frequencies.add("Q")
     if len(frequencies) > 1:
         raise ScopeError(ambiguous)
-    frequency = next(iter(frequencies), None)
+    frequency = next(iter(frequencies), fallback.get('frequency') if fallback else None)
     if dates:
         from railway_engine.catalogue.service import periods, CatalogueError
         if int(dates[1][:4]) - int(dates[0][:4]) >= 100:
@@ -147,7 +173,9 @@ def resolve_request(question: str, *, candidates: dict) -> RequestSlots:
         raise ScopeError(ambiguous)
     grammar = set("compare comparison show please rail railway in for and of the from to between both series visual gap each country s change changes transport versus vs with by over during years year chart draw plot a an as per according published total all native data vergleich vergleiche zeige für und von bis zwischen beide reihen im den die der das änderung entwicklung difference differenz absolute percent percentage prozentuale prozent".split()) | {"%"}
     grammar.update(("how", "did", "compared"))
-    if not dates:
+    if fallback:
+        grammar.update(('it', 'this', 'that'))
+    if not date_matches:
         grammar.update(("has", "changed", "time", "history", "trend"))
     if lookup:
         grammar.update("what is was value wie hoch war ist wert".split())

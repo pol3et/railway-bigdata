@@ -1,0 +1,32 @@
+services:
+  runner:
+    build:
+      context: .
+      args:
+        RAIL_SS_IMAGE: ${RAIL_SS_IMAGE:-eng-int-runtime:local}
+    image: b-scoped-snapshot-runner:local
+    working_dir: /app
+    environment:
+      PYTHONPATH: /app/src:/app
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTEST_ADDOPTS: '-p no:cacheprovider --import-mode=importlib --basetemp=/data/pytest-${RAIL_SS_TEST_KEY:-default}'
+      RAIL_TEST_LANE: SS
+      RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+      RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/raw
+      RAIL_MOUNT_MARKER: /root/t9/README.md
+    volumes:
+      - ${RAIL_SS_ROOT}/src:/app/src:ro
+      - ${RAIL_SS_ROOT}/tests:/app/tests:ro
+      - ${RAIL_SS_ROOT}/db:/app/db:ro
+      - ${RAIL_SS_ROOT}/contracts:/app/contracts:ro
+      - ${RAIL_SS_ROOT}/config:/app/config:ro
+      - ${RAIL_SS_ROOT}/infra:/app/infra:ro
+      - ${RAIL_SS_ROOT}/scripts:/app/scripts:ro
+      - ${RAIL_SS_ROOT}/web:/app/web:ro
+      - ${RAIL_SS_ROOT}/pyproject.toml:/app/pyproject.toml:ro
+      - ${RAIL_SS_EVIDENCE}:/evidence
+      - ${RAIL_SS_DATA}:/data
+      # Owner fixtures use this container path; storage belongs to this lane.
+      - ${RAIL_SS_DATA}/owner-fixtures:/root/<data-drive>/data/RAILWAY
+      - <data-drive>/README.md:/root/t9/README.md:ro
+    command: ['./scripts/check', SS]

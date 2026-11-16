@@ -1,0 +1,55 @@
+/* Board grid: base rules and motion. Replaces the grid library stylesheets, which
+   transition width and height on every item and force layout on every frame.
+   Motion principles:
+   - the item under the pointer follows it with no transition;
+   - other items and the placeholder glide with a transform-only spring;
+   - on drop or resize stop the item settles; width and height animate only for that
+     short settle of a single item, never during a live resize. */
+
+.react-grid-layout { position: relative; }
+.react-grid-item { box-sizing: border-box; }
+.react-grid-item.cssTransforms { transition: transform var(--motion-layout) var(--ease-spring); }
+
+/* Lift: a pre-rendered shadow layer that only fades, so no shadow is repainted per frame. */
+.react-grid-item::before { content: ''; position: absolute; inset: 0; border-radius: var(--radius-tile); pointer-events: none;
+  box-shadow: var(--elevation-lift); opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.react-grid-item.react-draggable-dragging, .react-grid-item.resizing { transition: none; z-index: 3; }
+.react-grid-item.react-draggable-dragging { will-change: transform; }
+.react-grid-item.react-draggable-dragging::before, .react-grid-item.resizing::before { opacity: 1; }
+.react-grid-item.react-draggable-dragging .tile-header { cursor: grabbing; }
+/* One item, one short settle after resize stop (class set by Board between start and settle). */
+.react-grid-item.cssTransforms.tile-settling { transition: transform var(--motion-layout) var(--ease-spring),
+  width var(--motion-settle) var(--ease-glide), height var(--motion-settle) var(--ease-glide); }
+.react-grid-item.cssTransforms.tile-settling.resizing { transition: none; }
+.react-grid-item.dropping { visibility: hidden; }
+.react-grid-item img { pointer-events: none; user-select: none; }
+
+.react-grid-item.react-grid-placeholder { z-index: 2; user-select: none; border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--accent) 7%, transparent); border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: transform var(--motion-quick) var(--ease-glide); }
+.react-grid-item.react-grid-placeholder::before { content: none; }
+.react-grid-item.react-grid-placeholder.placeholder-resizing { transition: none; }
+
+/* Resize grips: edges you pull, drawn as short bars and a corner, never as chevrons. */
+.tile-resize { position: absolute; z-index: 4; display: flex; align-items: center; justify-content: center;
+  touch-action: none; opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.react-grid-item:hover > .tile-resize, .react-grid-item:focus-within > .tile-resize, .react-grid-item.resizing > .tile-resize { opacity: 1; }
+.tile-resize i { display: block; border-radius: 2px; background: var(--ink-3); transition: background-color var(--motion-quick) var(--ease-out); }
+.tile-resize-e { top: 24px; bottom: 24px; right: -6px; width: 12px; cursor: ew-resize; }
+.tile-resize-e i { width: 4px; height: 32px; }
+.tile-resize-s { left: 24px; right: 24px; bottom: -6px; height: 12px; cursor: ns-resize; }
+.tile-resize-s i { width: 32px; height: 4px; }
+.tile-resize-se { right: -4px; bottom: -4px; width: 22px; height: 22px; cursor: nwse-resize; }
+.tile-resize-se i { width: 10px; height: 10px; background: none; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); border-radius: 0 0 4px 0; }
+.tile-resize:hover i, .react-grid-item.resizing > .tile-resize i { background-color: var(--accent); }
+.tile-resize-se:hover i, .react-grid-item.resizing > .tile-resize-se i { background: none; border-color: var(--accent); }
+@media (pointer: coarse) { .tile-resize { opacity: 1; } }
+
+/* While the conversation panel is being resized the board reflows every frame: follow it
+   exactly instead of gliding behind it. */
+.workspace-shell[data-panel-resizing] .react-grid-item { transition: none; }
+.workspace-shell[data-panel-resizing] { cursor: col-resize; user-select: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .react-grid-item, .react-grid-item::before, .react-grid-placeholder, .tile-resize { transition: none !important; }
+}

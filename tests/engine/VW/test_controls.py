@@ -207,7 +207,7 @@ def test_base_control_one_commit_no_model(connection):
     summary = " ".join(
         r["values"].get("_vw_text", "") for r in packet["render_tables"]["annotations"]
     )
-    assert "Change: 8" in summary and "10%" in summary
+    assert ": +8 (+10.0%)." in summary
     switched = service.control(
         context
         | {"origin": "control", "base_version": 3, "idempotency_key": str(uuid4())},

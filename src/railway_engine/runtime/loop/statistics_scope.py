@@ -32,7 +32,7 @@ def mismatch(message="Executed scope differs from the trusted request scope."):
     raise ScopeError("REQUEST_SCOPE_MISMATCH", message)
 
 
-def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> RequestScope:
+def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str, binding_id=None) -> RequestScope:
     cat = Catalogue(manifest["catalogue"])
     assumptions = list(slots.assumptions)
     # Complete publisher snapshots synthesize missing positions on the global
@@ -44,6 +44,7 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
     try:
         metric = cat._metric(slots.metric_id)
         bindings = [b for b in cat.bindings.values() if b["metric_id"] == metric["id"]
+                    and (binding_id is None or b['binding_key'] == binding_id)
                     and (slots.publisher_id is None or b["publisher_id"] == slots.publisher_id)
                     and (slots.frequency is None or b["frequency"] == slots.frequency)]
         if not bindings:
@@ -61,7 +62,7 @@ def bind_scope(slots: RequestSlots, *, manifest: dict, manifest_handle: str) -> 
             frequency = frequencies.pop()
             assumptions.append(f"Using preferred native frequency {frequency}.")
         bindings = [b for b in bindings if b["frequency"] == frequency]
-        named = None
+        named = binding_id
         if slots.publisher_id:
             if len(bindings) != 1:
                 raise ScopeError("REQUEST_SCOPE_AMBIGUOUS", "Publisher has multiple native definitions; choose one.")
@@ -288,11 +289,11 @@ def limitations(scope):
 
 
 def check_chart(scope, full, source, ref):
-    from railway_engine.runtime.routing.checks import derived_title
+    from railway_engine.runtime.routing.checks import is_derived_title
     check_source(scope, source)
     if not full.get("ok") or full.get("spec", {}).get("id") != ref["widget_id"] or full.get("version", {}).get("version") != ref["version"]:
         mismatch("Chart version differs from the admitted scope.")
-    if full["spec"]["title"] != derived_title(source):
+    if not is_derived_title(full["spec"]["title"], source):
         mismatch("Chart title differs from the admitted scope.")
     if scope.recipe == "lookup" and full["spec"]["view"]["preset"] != "key_number":
         mismatch("Native lookup requires a key-number view.")

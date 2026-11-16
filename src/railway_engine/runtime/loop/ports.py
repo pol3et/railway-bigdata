@@ -93,6 +93,47 @@ class Ports:
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
 
+    async def freeze_statistics(self, ctx, question, *, request=None):
+        from railway_engine.calculations import CalculationError
+        from .statistics_snapshot import freeze_statistics
+        self.check()
+        try:
+            fallback = None
+            binding_id = None
+            if request is not None:
+                from railway_engine.tools.evidence.scoped import routing_candidates
+                from .subject import statistics_request
+                def read_routing():
+                    with self.evidence.transaction():
+                        guard(self.evidence, ctx, self.expires_at)
+                        return routing_candidates(self.evidence, ctx, expires_at=self.expires_at, cancel=self.cancel)
+                candidates = await asyncio.to_thread(read_routing)
+                slots, binding_id = await statistics_request(self, request, ctx, question, candidates)
+                # Only checked saved-query metadata supplies missing slots. The
+                # final question is resolved again inside the atomic snapshot.
+                fallback = dict(metric_id=slots.metric_id, geo=slots.geos[0], frequency=slots.frequency,
+                    publisher_id=slots.publisher_id, period_from=slots.period_from, period_to=slots.period_to)
+            handle, scope = await asyncio.to_thread(freeze_statistics, self.evidence, ctx, question,
+                expires_at=self.expires_at, cancel=self.cancel, fallback=fallback, binding_id=binding_id)
+            self.manifest_handle = handle
+            self.check()
+            self.manifest = await asyncio.to_thread(load, self.evidence, ctx, handle)
+            return self.manifest, scope
+        except CalculationError as exc:
+            message = ('The requested evidence exceeds its bounds; narrow the request.'
+                       if exc.code == 'ROW_LIMIT_EXCEEDED' else str(exc))
+            raise TurnFailure(exc.code, message) from None
+        except psycopg.Error as exc:
+            if exc.sqlstate == '54000':
+                raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None
+            if exc.sqlstate in ('57014', '55P03'):
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'Snapshot preparation stopped.') from None
+            if exc.sqlstate == '42501':
+                raise TurnFailure('SCOPE_MISMATCH', 'Task evidence scope refused.') from None
+            if isinstance(exc, psycopg.OperationalError):
+                raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
+            raise
+
     async def project_candidates(self,ctx,name):
         self.check()
         def query():
@@ -213,6 +254,34 @@ class Ports:
 
     async def widget(self,ctx,widget_id,version):
         return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+
+    async def report_widgets(self, ctx, report_id):
+        """Project saved widget identities; never expose titles/history to routing."""
+        if report_id is None:
+            return []
+        self.check()
+        def read():
+            # The API role includes app_rw; the existing report accessor checks
+            # actor/workspace membership. Compare conversation separately.
+            state = ServingStore(self.api)._call('serve.report_workspace', ctx, report_id)
+            if state['conversation_id'] != ctx['conversation_id']:
+                raise TurnFailure('SCOPE_MISMATCH', 'This report belongs to another conversation.')
+            return sorted(state['widget_ids'])
+        try:
+            return await asyncio.to_thread(read)
+        except psycopg.errors.InsufficientPrivilege as exc:
+            raise TurnFailure('SCOPE_MISMATCH', 'This report is unavailable in the current conversation.') from exc
+
+    async def saved_query(self, ctx, source):
+        """Read metadata under the saved handle, without a new catalogue choice."""
+        self.check()
+        def read():
+            result = ServingStore(self.api).read_result(ctx, source['handle'], 0, 1)
+            extra = result['render_tables']
+            if extra.get('query_ref') != source['query_ref'] or result['kind'] != 'stats_query':
+                raise TurnFailure('SCOPE_MISMATCH', 'The saved series no longer matches its source reference.')
+            return dict(binding=extra['binding'], manifest=result.get('input_manifest_digest'))
+        return await asyncio.to_thread(read)
 
 
 @asynccontextmanager

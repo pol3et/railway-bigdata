@@ -2352,3 +2352,145 @@ Evidence:
 Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
+
+## 2026-11-17 - Explain-change E0 report context and honest refusal
+
+Status: done locally; the orchestrator owns publication.
+
+Changed:
+- Added deterministic EN/DE/HU explanation routing before selection-driven editing.
+- Bound subjects from explicit words, validated current selections, and unambiguous saved report series. Saved query handles supply the native binding; titles/history never supply scope.
+- Added missing-slot inheritance for ordinary statistics follow-ups and clarification instead of a country-coverage claim. Explicit measure, publisher and frequency overrides take precedence.
+- Added persisted-report/runtime-role tests and 10 positive plus 10 negative EN/DE trigger fixtures.
+
+Findings:
+- The exact AT freight follow-up now returns `UNSUPPORTED_FEATURE` with understood scope, zero model/tool calls, and no new widget version in the executed persisted-report tests.
+- Ambiguous scope asks for a series; stale and cross-report selections are rejected. Direct actions, pending continuations, edits and statistics queries retain their routes.
+- Exact change arithmetic/cell citations and document explanations remain E2 work; no causal claims, skill framework or web search were added.
+
+Evidence:
+- `./scripts/check RL`: 69 passed; `RR`: 55 passed; `BT`: 87 passed; `BE`: 35 passed; `./scripts/check-contracts`: 62 passed (308 total).
+- Checks used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres` and the provided venv. Contract compilation reused the existing TypeScript compiler via PATH. A BT bootstrap-lock timeout passed on a serial rerun.
+- Independent review findings were covered by failing regressions and fixed. `git diff --check` and runtime compileall passed.
+- Logs and handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. No hosted calls, demo service/database access, fetch, push or GitHub calls.
+
+Next:
+- Orchestrator review/publication; E1 skills infrastructure and E2 evidence-backed explanations.
+## 2026-11-17 - Golden project names and v3 redo
+
+Status: done locally; retained review issuance belongs to the orchestrator.
+
+Changed:
+- Added capture-verified title aliases and a six-project v3 redo retaining seven original items and six unchanged v2 attacks.
+- Added a SQL intake guard against superseded issued versions; old bundles remain intact and rejected batches roll back atomically.
+- Added title uniqueness, alias display and stale-return tests; updated migration ownership and generated contract digests.
+
+Evidence:
+- EH: 199 passed, 2 explicit opt-in skips; LA: 50 passed; labelling: 80 passed; contracts: 62 passed. Test URL was `postgresql://postgres@127.0.0.1:55430/postgres`.
+- A disposable template copy imported all 19 browser labels; replay inserted zero. All 25 prior truth rows were byte-identical. Stale project v2 and mixed returns were rejected before persistence.
+- Each name resolves uniquely among 8,082 captured rows. Twelve desktop/phone screenshots were inspected; no overflow, HTTP requests or browser errors.
+- Attempt evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Bulk artifacts are on T9. Copies were dropped; retained review DB and demo stack were not modified.
+
+Next:
+- Use `a2/operator-commands.md` to install the narrow guard on the historical review schema, issue v3 and distribute the operator-built page. The full migration runner refuses that older ledger; the copy-tested targeted installer preserves it.
+- Import only Andrey's eventual human return, never the automated proof return.
+## 2026-11-17 - Web board tile motion, responsive sources and resizable conversation
+
+Status: done (phase 1 of the b-tile-motion lane)
+
+Changed:
+- `web/src/widgets/views.tsx`, `web/src/widgets/adapter/vega.ts`: charts resize the live Vega view in place (at most one resize per animation frame); a new view is built only when the IR, data or tokens change. "Values and sources" is an open, counted section with a sticky header, edge fades and a "scroll for more" hint only when rows overflow.
+- `web/src/design/board.css` (new) replaces the grid library stylesheets; transform-only spring glides, no transition under the pointer, one short settle after resize stop; resize grips replace the chevron-like handles. Motion tokens in `web/src/design/tokens.css`.
+- `web/src/board/PanelResizer.tsx` (new), `Workspace.tsx`: the board/conversation boundary is draggable and keyboard operable, remembered per browser; narrow screens get a conversation drawer.
+- Tests: `web/src/widgets/__tests__/motion.test.tsx`, `web/src/board/__tests__/motion.test.tsx`; harness `web/src/board/__tests__/motion-harness.tsx`.
+
+Findings:
+- Before: every tile size tick disposed and rebuilt the chart (12 rebuilds in one scripted resize, 84 builds while three charts loaded). After: 0 rebuilds during drag, resize and panel resize; 6 builds at load (two per chart: static-to-grid mount).
+- Headless Chromium on the lane machine showed no dropped frames in either version at 1x and 4x CPU throttle, so the gain is measured as removed rebuilds and removed width/height transitions, not as a frame-rate change.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 21 passed; `npm run typecheck` clean; `next build` succeeded; `./scripts/check-contracts` 62 passed; `pytest tests/engine/VW` 50 passed (with `RAIL_TEST_DATABASE_URL`).
+- Screenshots, measurement JSON and scripts are outside the repo on the lane evidence drive (b-tile-motion/phase1).
+
+Next:
+- Phase 2: whole-frontend audit and design system.
+
+## 2026-11-17 - Web design system and screen-by-screen UI pass
+
+Status: done (phase 2 of the b-tile-motion lane)
+
+Changed:
+- `web/src/design/` tokens (type, spacing, radii, elevation, colour with dark mode, focus, motion) and `components.css`; applied to the start page, board and tiles, conversation panel and evidence inspector, one commit per area.
+- `web/src/widgets/format.ts`: one display-only map for unit, place and period words, string-based percentage rounding and digit grouping; codes stay available as titles.
+- Key number tile: figure fills and scales with the tile; header hides the preset name and a first version; plain undo wording; hover/focus edit controls; calm control errors. `web/src/widgets/Controls.tsx` untouched (the engine/view-fix lane edits it).
+- `tests/engine/BE/browser_smoke.py`: selectors follow the new undo names and "Version N" text (not run here; needs a live stack).
+
+Findings:
+- The lead's key-number issues reproduced in the synthetic harness before the change (raw preset name, v1, 2686 over MIO_PKM, figure in the top quarter of the body); after: "2,686 / million passenger-km / Austria · Q4 2009", centred at 45% of the body height.
+
+Evidence:
+- `npm test` 43 passed; widget and evidence tests 28 passed; `tsc --noEmit` clean; `./scripts/check-contracts` 62 passed.
+- Before/after screenshots and frame measurements are on the lane evidence drive (b-tile-motion/phase2).
+
+Next:
+- Lead review of the screenshots; merge after the engine/view-fix lane lands or alongside it.
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Widget patch diff preserves container type changes, empty containers, numeric
+  leaves and array positions; closed patch schema and generated bindings agree.
+- Validation preserves error codes and known fields with readable control text.
+- Controls clears stale errors/drafts; tests verify allowed views and failed-edit
+  atomicity through both the public action API and the browser board service.
+
+Findings:
+- Original integration diff fails key_number ↔ bar/table in four matrix cases,
+  and both public single-number switch cases, by emitting untyped encoding objects.
+- Fixed matrix passes 30 cases: 28 directed pairs, 56 forward/back edits and 56
+  persisted undo probes restoring the prior spec hash. All five presets covered.
+- Patch values allow only the existing typed items/scalars/string arrays plus
+  numbers and empty objects. Arbitrary nonempty objects remain forbidden.
+
+Evidence:
+- `./scripts/check W -q`: 381 passed; TW: 43; VW: 50; C: 64; BE: 37.
+- `./scripts/check U`: 38 passed and web typecheck passed; `./scripts/check-contracts -q`: 62 passed.
+- Tests used only isolated PostgreSQL databases on 55430. No demo writes or hosted calls.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.
+
+## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
+
+Status: done locally; publication belongs to the orchestrator.
+
+Changed:
+- VW summaries expose exact endpoint/change strings, counts, frequency, unit
+  code/words and series label. Backend fallback and web notes/descriptions use
+  grouped numbers and signed one-decimal percentages, retaining gaps/refusals.
+- Single-period summaries show the value and explicitly unavailable change.
+- New titles use reviewed country names; both checks accept exact legacy titles.
+- Unit words are contract-owned and generated for Python/TypeScript. Geography
+  labels are generated from the existing reviewed catalogue table.
+
+Findings:
+- Example: `Austria: From 92,930 thousand tonnes in 2004 to 96,162 in 2025:
+  +3,232 (+3.5%). All 22 years observed.` New title:
+  `Rail freight tonnes: Austria, 2004–2025`.
+- Stored titles/spec hashes survive rendering, forward/inverse replay and undo.
+  Original source codes/values remain unchanged. Presentation hashes include the
+  new text/fields; no saved-spec migration occurs.
+
+Evidence:
+- VW 57, W 383, N 52, RR 23, TW 43, RL 35, C 64; check-contracts 62 passed.
+- U 45 plus web typecheck; additional widget/evidence web tests 37 passed.
+- Disposable test databases used 55430. N required cached locked lxml on the
+  import path; the shared venv was not modified. No hosted calls/demo changes.
+- Research: `.planning/coursework/research/bigdata/b-human-text.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+
+Next:
+- Orchestrator reviews the local commit and publishes it.

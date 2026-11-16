@@ -16,8 +16,9 @@ from railway_engine.runtime.routing.service import ROOT, route
 from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
-from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection, ScopeError
-from .statistics_scope import bind_scope, admit_call, check_results, coverage_gaps, check_chart, limitations
+from railway_engine.runtime.routing.statistics import MissingScope, ScopeError
+from .subject import SubjectChoice, explanation_subject, understood
+from .statistics_scope import admit_call, check_results, coverage_gaps, check_chart, limitations
 
 TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
 TOOL_DESCRIPTIONS={
@@ -134,6 +135,14 @@ class Loop:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
             question=user_message["message"]["text"]
+            from railway_engine.runtime.routing.widget_edit import classify
+            direct = classify(question, bool(user_message['selection'])) == 'undo'
+            from railway_engine.runtime.routing.document_checks import is_document_choice
+            if (user_message['answer_to'] and not is_document_choice(question)) or direct:
+                from .edit import run as run_edit
+                async for update in run_edit(self.ports,user_message,context,cancel,deadline):
+                    yield update
+                return
             from railway_engine.runtime.routing.capabilities import describe, is_capability_question, answer as capability_answer
             if is_capability_question(question):
                 available=describe(await self.ports.catalogue(context))
@@ -154,9 +163,13 @@ class Loop:
                 yield event('data-run',dict(status='completed',finish_reason='sources',widget_ids=[ref['widget_id']],
                     latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget='settled'),'r:'+run_id)
                 return
-            from railway_engine.runtime.routing.widget_edit import classify
-            from railway_engine.runtime.routing.document_checks import is_document_choice
-            if user_message['selection'] or (user_message['answer_to'] and not is_document_choice(question)) or classify(user_message['message']['text'],False):
+            from railway_engine.runtime.routing.explain import is_explanation
+            explanation = is_explanation(question)
+            if explanation:
+                catalogue = await self.ports.catalogue(context)
+                subject = await explanation_subject(self.ports, user_message, context, question, catalogue)
+                raise TurnFailure('UNSUPPORTED_FEATURE', understood(subject, catalogue))
+            if user_message['selection'] or classify(question,False):
                 from .edit import run as run_edit
                 async for update in run_edit(self.ports,user_message,context,cancel,deadline):
                     yield update
@@ -173,23 +186,19 @@ class Loop:
                 async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
                     yield update
                 return
-            # Reject unsupported scopes from published metadata before retaining
-            # the larger numeric evidence snapshot or making any model call.
-            held_catalogue=await self.ports.catalogue(context)
-            available=describe(held_catalogue)
-            resolve_request(question,candidates=candidate_projection(held_catalogue))
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]
             if user_message["selection"] or user_message["answer_to"]:
                 raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
             ctx=await self.ports.record(context,1,"snapshot",{})
-            manifest=await self.ports.freeze(ctx)
+            try:
+                manifest,scope=await self.ports.freeze_statistics(ctx,question)
+            except MissingScope:
+                # The first attempt stopped before numeric collection and
+                # rolled back. Resolve missing slots from checked report data.
+                manifest,scope=await self.ports.freeze_statistics(ctx,question,request=user_message)
             available=describe(manifest["catalogue"])
-            if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
-                raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
-            slots=resolve_request(question,candidates=candidate_projection(manifest["catalogue"]))
-            scope=bind_scope(slots,manifest=manifest,manifest_handle=self.ports.manifest_handle)
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
             messages=[dict(role="system",content=load_prompt(ROOT/"config/prompts/analyst.md")),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, native observed claim for lookup (no analyze) or per-country calculation for comparison, checked widget. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))
@@ -334,13 +343,23 @@ class Loop:
             status="cancelled" if reason=="CANCELLED" else "partial" if widgets or reason in ("TIMEOUT","BUDGET_REACHED","NO_PROGRESS") else "failed" if reason in ("MODEL_UNAVAILABLE","TOOL_UNAVAILABLE","CONFIGURATION_MISSING","MODEL_UNQUALIFIED","USAGE_UNKNOWN") else "refused"
             if status in ("partial","refused"):
                 answer=local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if reason=="NO_PROGRESS" else None,
-                    widgets,"Checked work is retained. "+(str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else "The proposed answer failed the implemented checks."))
-                if status == "refused" and isinstance(exc, ScopeError) and available is not None:
+                    widgets,("Checked work is retained. " if widgets else "")+(str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else "The proposed answer failed the implemented checks."))
+                if isinstance(exc, (MissingScope, SubjectChoice)):
+                    answer.update(answer_type='clarification', limitations=[str(exc)])
+                    available = None
+                elif status == "refused" and isinstance(exc, ScopeError) and available is not None:
                     from railway_engine.runtime.routing.capabilities import refusal
                     # Metadata guidance is host-owned; it contains no numeric result claims.
                     detail=refusal(str(exc), available, question)
                     answer["limitations"]=[]
                     answer["coverage"]=[dict(scope="Requested scope",state="not_covered",detail=detail[:2000],fetch_candidates=[])]
+                elif status == "refused" and isinstance(exc, ScopeError):
+                    # Resolution failed before numeric collection. Offer the
+                    # existing capability question without reopening the corpus.
+                    answer["limitations"]=[]
+                    answer["coverage"]=[dict(scope="Requested scope",state="not_covered",
+                        detail=(str(exc)+' Try: “What can I research?” for published measures, countries and periods.')[:2000],
+                        fetch_candidates=[])]
                 if widgets and scope_check:
                     answer["coverage"]=list(scope_check.coverage)
                 yield event("data-answer",answer,"a:"+run_id)
