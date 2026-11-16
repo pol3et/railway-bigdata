@@ -1,0 +1,74 @@
+name: b-page-qual
+
+x-runner: &runner
+  image: b-page-qual-runner:local
+  build:
+    context: ../../..
+    dockerfile: tests/engine/ED/qualification.Dockerfile
+  working_dir: /workspace
+  environment: &environment
+    PYTHONPATH: /workspace/src:/workspace
+    PYTHONDONTWRITEBYTECODE: "1"
+    RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+    RAIL_TEST_POSTGRES_PORT: "55430"
+    RAIL_TEST_LANE: b-page-qual
+    RAIL_MODEL_CACHE_ROOT: /models
+    RAIL_RAW_ROOT: /root/t9/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+    RAIL_JOB_BACKEND: thin-ledger
+  volumes:
+    - ../../..:/workspace:ro
+    - <data-drive>/README.md:/root/t9/README.md:ro
+    - <data-drive>/models/hf/railway-17nov:/models:ro
+    - <data-root>/raw:/root/t9/raw
+    - <data-root>/b-page-qual:/data
+    - <data-root>/b-page-qual/tests:/root/<data-drive>/data/RAILWAY/eng-q/tests
+
+services:
+  runner:
+    <<: *runner
+  postgres:
+    image: pgvector/pgvector:pg18-trixie
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: railway
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ["127.0.0.1:55486:5432"]
+    volumes: ["qualification-db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d railway"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+  migrate:
+    <<: *runner
+    environment:
+      <<: *environment
+      RAIL_MIGRATOR_DATABASE_URL: postgresql://postgres@postgres:5432/railway
+    command: ["python", "infra/containers/platform_ops.py", "migrate"]
+  jobs-setup:
+    <<: *runner
+    environment:
+      <<: *environment
+      RAIL_MIGRATOR_DATABASE_URL: postgresql://postgres@postgres:5432/railway
+    command: ["python", "-m", "railway_engine", "component", "jobs", "setup"]
+  worker-doc:
+    <<: *runner
+    environment:
+      <<: *environment
+      RAIL_JOB_DATABASE_URL: postgresql://postgres@postgres:5432/railway
+      RAIL_ADMIN_RO_DATABASE_URL: postgresql://postgres@postgres:5432/railway?options=-c%20role%3Dadmin_ro
+      RAIL_PARSE_CONFIG: /workspace/config/jobs/parse.json
+      RAIL_TABLES_CONFIG: /workspace/config/jobs/tables.json
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "doc"]
+  worker-embed:
+    <<: *runner
+    environment:
+      <<: *environment
+      RAIL_JOB_DATABASE_URL: postgresql://postgres@postgres:5432/railway
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lane", "embed"]
+
+volumes:
+  qualification-db:
