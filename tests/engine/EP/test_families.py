@@ -168,3 +168,117 @@ def test_index_composed_readings_and_retry(document, db, broken):
     ).fetchall()
     assert rows and all(a == b for a, b in rows)
     assert len({a for a, b in rows}) == 2
+
+
+def test_table_only_index_includes_anchors_without_advancing_prose(document, db):
+    from railway_engine.documents.publication.indexing import GenerationIndexer
+    from railway_engine.tools.evidence.snapshot import freeze, load
+    from tests.engine.EP.test_snapshot import context
+
+    first = document.publish("original")
+    head = document.advance({"passages": first["passages"], "tables": first["tables"]})
+    correction = document.publish("table-only", pages=(2,), table_pages=(2,))
+    head = document.advance({"tables": correction["tables"]}, head)
+    chosen = document.manifest(head)["families"]
+    result = GenerationIndexer(
+        db, document.inputs.store, embedder=FixedEmbedder()
+    ).index_generation(
+        document.id,
+        chosen["passages"],
+        chosen["tables"],
+        dict(
+            embedding_model=FixedEmbedder.model,
+            model_revision=FixedEmbedder.revision,
+            keyword_engine="builtin",
+        ),
+    )
+    assert result["chunks"]
+    selected = document.manifest(
+        db.execute(
+            "SELECT generation_manifest_sha FROM doc.document WHERE id=%s",
+            (document.id,),
+        ).fetchone()[0]
+    )["families"]
+    assert selected["passages"] == chosen["passages"]
+    db.commit()
+    from tests.engine.EP.test_snapshot import frozen
+
+    c, m = frozen(db)
+    assert set(first["ids"]) | set(correction["ids"]) <= set(
+        m["representations"]["passages"]
+    )
+
+
+def test_real_queue_accepts_legacy_and_generation_shapes(
+    document, db, database, monkeypatch
+):
+    import hashlib, json
+    from uuid import uuid4
+    from railway_engine.jobs import Jobs, JobContext
+    from railway_engine.documents.search.jobs import register_processors, IndexJob
+    from railway_engine.documents.search import SearchService
+    from railway_engine.jobs.worker import HandlerContext
+
+    first = document.publish("queue")
+    head = document.advance({"passages": first["passages"], "tables": first["tables"]})
+    chosen = document.manifest(head)["families"]
+    workspace = db.execute("SELECT id FROM app.workspace LIMIT 1").fetchone()[0]
+    db.commit()
+    jobs = Jobs(database)
+    register_processors(jobs)
+    ctx = JobContext(workspace, uuid4())
+    config = dict(
+        embedding_model=FixedEmbedder.model,
+        model_revision=FixedEmbedder.revision,
+        keyword_engine="builtin",
+    )
+    legacy = dict(reading_id=first["reading_id"], **config)
+    old = jobs.submit("doc.embed@1", legacy, "scheduled", context=ctx)
+    expected = hashlib.sha256(
+        json.dumps(
+            [
+                str(workspace),
+                str(None),
+                "doc.embed@1",
+                f"docemb:{first['reading_id']}:{FixedEmbedder.model}@{FixedEmbedder.revision}",
+            ],
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
+    assert (
+        db.execute(
+            "SELECT idempotency_key FROM ops.run WHERE id=%s", (old["run_id"],)
+        ).fetchone()[0]
+        == expected
+    )
+    assert (
+        jobs.submit("doc.embed@1", legacy, "scheduled", context=ctx)["run_id"]
+        == old["run_id"]
+    )
+    payload = dict(
+        document_id=document.id,
+        passages_sha=chosen["passages"],
+        tables_sha=chosen["tables"],
+        **config,
+    )
+    new = jobs.submit("doc.embed@1", payload, "scheduled", context=ctx)
+    assert new["run_id"] != old["run_id"]
+    assert (
+        jobs.submit(
+            "doc.embed@1",
+            dict(reversed(list(payload.items()))),
+            "scheduled",
+            context=ctx,
+        )["run_id"]
+        == new["run_id"]
+    )
+    monkeypatch.setenv("RAIL_RAW_ROOT", str(document.inputs.store.root))
+    for _ in range(2):
+        claim = jobs.claim("EP-queue", lanes=["embed"], queue_keys=["embeddings"])
+        assert claim
+        result = IndexJob(
+            SearchService(db, embedder=FixedEmbedder(), storage=document.inputs.store),
+            writer_role=None,
+        ).run(HandlerContext(jobs, claim), claim.run["payload"])
+        assert result["counters"]["chunks"]
+        db.commit()

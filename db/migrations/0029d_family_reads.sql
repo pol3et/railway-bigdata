@@ -26,10 +26,10 @@ CREATE FUNCTION doc.manifest_candidates(source_asof timestamptz,system_asof time
 LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $$
  WITH gen AS MATERIALIZED (SELECT * FROM doc.selected_generations(source_asof,system_asof)),
  members AS MATERIALIZED (SELECT * FROM doc.selected_members(source_asof,system_asof)),
- passages AS MATERIALIZED (SELECT p.* FROM doc.passage p JOIN members m ON m.id=p.id AND m.family='passages'),
  tables AS MATERIALIZED (SELECT t.* FROM doc.doc_table t JOIN members m ON m.id=t.id AND m.family='tables'),
+ passages AS MATERIALIZED (SELECT p.* FROM doc.passage p WHERE EXISTS(SELECT FROM members m WHERE m.id=p.id AND m.family='passages') OR EXISTS(SELECT FROM tables t WHERE t.passage_id=p.id)),
  chunks AS MATERIALIZED (SELECT c.* FROM doc.chunk c JOIN members m ON m.id=c.id AND m.family='chunks_embeddings'),
- pages AS MATERIALIZED (SELECT DISTINCT x FROM gen g,LATERAL jsonb_array_elements(g.body->'pages') x),
+ pages AS MATERIALIZED (SELECT DISTINCT x FROM gen g,LATERAL jsonb_array_elements(g.body->'pages') x UNION SELECT jsonb_build_object('page_no',p.page_no,'reading_id',p.reading_id) FROM passages p WHERE p.page_no IS NOT NULL),
  readings AS (SELECT reading_id id FROM passages UNION SELECT reading_id FROM tables UNION SELECT reading_id FROM chunks
   UNION SELECT (x->>'reading_id')::uuid FROM pages
   UNION SELECT r.reading_id FROM core.record r JOIN members m ON m.id=r.id AND m.family='claims'),

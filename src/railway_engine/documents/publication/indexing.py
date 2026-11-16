@@ -24,6 +24,11 @@ class GenerationIndexer:
             return cur.execute(query, params).fetchall()
 
     def index_generation(self, document_id, passages_sha, tables_sha, config):
+        return self.publish_generation(
+            self.prepare_generation(document_id, passages_sha, tables_sha, config)
+        )
+
+    def prepare_generation(self, document_id, passages_sha, tables_sha, config):
         if config.get("keyword_engine") not in ("builtin", "bm25"):
             raise ValueError("Unsupported keyword engine")
         if (
@@ -61,10 +66,15 @@ class GenerationIndexer:
                     (table["id"],),
                 )
                 table_rows[str(table["passage_id"])] = table
-        if set(table_rows) - set(pids):
-            raise ValueError(
-                "TABLE_ANCHOR_DECISION_REQUIRED: selected table anchor is outside the passage generation"
+        anchors = set(table_rows) - set(pids)
+        if anchors:
+            selected.extend(
+                self._rows(
+                    "SELECT * FROM doc.passage WHERE id=ANY(%s::uuid[]) ORDER BY reading_id,ordinal",
+                    (sorted(anchors),),
+                )
             )
+            pids.extend(sorted(anchors))
         groups = defaultdict(list)
         for p in selected:
             groups[str(p["reading_id"])].append(p)
@@ -120,6 +130,43 @@ class GenerationIndexer:
                     state="ready",
                 )
             )
+        return dict(
+            document_id=str(document_id),
+            passages=passages,
+            tables=tables,
+            deps=deps,
+            config=config,
+            chunks=chunks,
+            embeddings=embeddings,
+            failures=failures,
+            groups=list(groups),
+        )
+
+    def publish_generation(self, prepared):
+        (
+            document_id,
+            passages,
+            tables,
+            deps,
+            config,
+            chunks,
+            embeddings,
+            failures,
+            groups,
+        ) = (
+            prepared[k]
+            for k in (
+                "document_id",
+                "passages",
+                "tables",
+                "deps",
+                "config",
+                "chunks",
+                "embeddings",
+                "failures",
+                "groups",
+            )
+        )
         with self.connection.transaction():
             source = self.publisher._one(
                 "SELECT doc.lock_publication(%s)", (document_id,)

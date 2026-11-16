@@ -165,6 +165,16 @@ def reparse(output):
                 table_manifest["families"]["passages"] == before["families"]["passages"]
             )
             assert table_manifest["families"]["chunks_embeddings"] is None
+            table_index=GenerationIndexer(db,storage,embedder=FixedEmbedder()).index_generation(document,
+                table_manifest["families"]["passages"],table_manifest["families"]["tables"],config)
+            table_head=db.execute("SELECT generation_manifest_sha FROM doc.document WHERE id=%s",(document,)).fetchone()[0]
+            table_manifest=families.load(table_head)
+            db.commit()
+            table_context=context(db);db.commit()
+            table_task=load(db,table_context,freeze(db,table_context,expires_at=(datetime.now(UTC)+timedelta(minutes=2)).isoformat()))
+            anchors={str(r[0]) for r in db.execute("SELECT passage_id FROM doc.doc_table WHERE id=ANY(%s::uuid[])",(table_task["representations"]["tables"],))}
+            assert anchors <= set(table_task["representations"]["passages"])
+            assert table_manifest["families"]["passages"]==before["families"]["passages"]
             db.commit()
             # Explicit OCR update includes passages and tables; old rows remain immutable.
             ocr = deepcopy(corrected)
@@ -228,6 +238,8 @@ def reparse(output):
                 original_quote_unchanged=quote_before == quote_after,
                 table_only_preserved_passages=True,
                 new_task_excludes_replaced_passage=True,
+                table_only_index=bool(table_index["chunks"]),
+                table_anchor_closure=anchors <= set(table_task["representations"]["passages"]),
                 composed_index=bool(indexed_after["chunks"]),
                 cleanup_no_failures=not any(r["failures"] for r in cleanup.values()),
             )
@@ -250,7 +262,7 @@ def reparse(output):
         )
         dump(output / "generations-before.json", before)
         dump(output / "generations-after.json", dict(table=table_manifest, ocr=after))
-        dump(output / "task-manifests.json", dict(old=old, new=new))
+        dump(output / "task-manifests.json", dict(old=old, table=table_task, new=new))
         dump(output / "quote-before.json", quote_before)
         dump(output / "quote-after.json", reopened_quote)
         dump(output / "cleanup.json", cleanup)

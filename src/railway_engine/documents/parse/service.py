@@ -100,21 +100,26 @@ class ParseService:
                 result["status"] == "text_ready"
                 and self.reading_context["role"] == "primary"
             ):
-                continuations.append(
-                    {
-                        "processor_key": "doc.embed@1",
-                        "payload": dict(
-                            reading_id=result["parse_run_id"], **self.embedding
-                        ),
-                        "priority_class": payload["priority_class"],
-                    }
-                )
                 with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
                     selected = cur.execute(
                         "SELECT m.body->'families' FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
                         (result["parse_run_id"],),
                     ).fetchone()[0]
                 source_generations = {k: selected[k] for k in ("passages", "tables")}
+                continuations.append(
+                    dict(
+                        processor_key="doc.embed@1",
+                        payload=dict(
+                            document_id=str(
+                                cur_document_id(connection, result["parse_run_id"])
+                            ),
+                            passages_sha=selected["passages"],
+                            tables_sha=selected["tables"],
+                            **self.embedding,
+                        ),
+                        priority_class=payload["priority_class"],
+                    )
+                )
                 eligible = [
                     b
                     for b in draft["blocks"]
@@ -341,3 +346,11 @@ def configured_service(ctx, payload):
             output_dir=config["output_dir"],
             writer_role="doc_writer",
         )
+
+
+def cur_document_id(connection, reading_id):
+    with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+        return cur.execute(
+            "SELECT d.id FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id WHERE r.id=%s",
+            (reading_id,),
+        ).fetchone()[0]

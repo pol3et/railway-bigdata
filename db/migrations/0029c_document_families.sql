@@ -85,7 +85,8 @@ BEGIN
       AND e.model_revision=x->>'model_revision' AND e.state='ready')) THEN RAISE EXCEPTION 'Invalid generation embedding'; END IF;
   IF EXISTS(SELECT FROM doc.chunk_passage cp JOIN jsonb_array_elements(b->'members') x ON cp.chunk_id=(x->>'id')::uuid
    WHERE NOT EXISTS(SELECT FROM raw.manifest m WHERE m.sha256=b#>>'{depends_on,passages}'
-    AND m.body->'members' @> jsonb_build_array(jsonb_build_object('kind','passage','id',cp.passage_id)))) THEN
+    AND m.body->'members' @> jsonb_build_array(jsonb_build_object('kind','passage','id',cp.passage_id)))
+   AND NOT EXISTS(SELECT FROM raw.manifest tm JOIN jsonb_array_elements(tm.body->'members') x ON true JOIN doc.doc_table t ON t.id=(x->>'id')::uuid WHERE tm.sha256=b#>>'{depends_on,tables}' AND t.passage_id=cp.passage_id)) THEN
    RAISE EXCEPTION 'Chunk has incompatible passage dependency'; END IF;
  ELSIF family='claims' THEN
   IF EXISTS(SELECT FROM fact.claim c JOIN jsonb_array_elements(b->'members') x ON c.id=(x->>'id')::uuid

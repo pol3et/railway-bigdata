@@ -224,6 +224,18 @@ def reading_generations(connection, reading_id):
             )
         }
         readings.update(p["reading_id"] for p in gen["pages"])
+        if selected["tables"]:
+            tables = cur.execute(
+                "SELECT body FROM raw.manifest WHERE sha256=%s", (selected["tables"],)
+            ).fetchone()[0]
+            tids = [m["id"] for m in tables["members"]]
+            readings.update(
+                str(r[0])
+                for r in cur.execute(
+                    "SELECT DISTINCT reading_id FROM doc.doc_table WHERE id=ANY(%s::uuid[])",
+                    (tids,),
+                )
+            )
         if readings != {str(reading_id)}:
             raise ValueError("Legacy reading generation is ambiguous or obsolete")
         return str(document), selected["passages"], selected["tables"]

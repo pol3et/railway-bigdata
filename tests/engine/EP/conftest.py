@@ -1,5 +1,10 @@
 """Three-page immutable representations, registered synthetic inputs, real SQL."""
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
 import hashlib
 from uuid import uuid4
 import pytest

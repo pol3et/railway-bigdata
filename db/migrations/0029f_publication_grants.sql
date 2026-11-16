@@ -15,7 +15,8 @@ CREATE FUNCTION agent_v.family_members() RETURNS TABLE(document_id uuid,family t
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 BEGIN
  IF core._actor()<>'admin_ro' THEN PERFORM serve._capability('rail_document_reader'); END IF;
- RETURN QUERY SELECT * FROM doc.selected_members(statement_timestamp(),statement_timestamp());
+ RETURN QUERY SELECT * FROM doc.selected_members(statement_timestamp(),statement_timestamp())
+ UNION SELECT t.document_id,'passages',t.passage_id FROM doc.doc_table t JOIN doc.selected_members(statement_timestamp(),statement_timestamp()) m ON m.id=t.id AND m.family='tables';
 END $$;
 CREATE FUNCTION agent_v.family_generations() RETURNS TABLE(document_id uuid,family text,sha text,body jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$

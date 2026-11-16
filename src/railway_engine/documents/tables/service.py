@@ -111,12 +111,14 @@ class TablesService:
         writer_role="doc_writer",
         publisher_factory=None,
         scan_reader=None,
+        embedding=None,
     ):
         self.storage, self.reader, self.config = (
             storage,
             reader,
             validate_config(deepcopy(config)),
         )
+        self.embedding = embedding
         self.writer_role, self.publisher_factory, self.scan_reader = (
             writer_role,
             publisher_factory,
@@ -294,7 +296,13 @@ class TablesService:
             ],
         }
         identity = hashlib.sha256(
-            canonical_json({"payload": payload, "config": self.config, "numeric_policy": quality.policy_digest()})
+            canonical_json(
+                {
+                    "payload": payload,
+                    "config": self.config,
+                    "numeric_policy": quality.policy_digest(),
+                }
+            )
         ).hexdigest()
         context = {
             "edition_id": str(source["edition_id"]),
@@ -378,7 +386,29 @@ class TablesService:
                     },
                     "failures": failures,
                 }
-            ctx.jobs.complete(ctx.claim, result, connection=connection)
+            with connection.cursor(row_factory=tuple_row) as cur:
+                chosen = cur.execute(
+                    "SELECT d.id,m.body->'families' FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+                    (published["parse_run_id"],),
+                ).fetchone()
+            continuations = []
+            # The indexing recipe is an explicit service configuration, never guessed from stored vectors.
+            if self.embedding:
+                continuations = [
+                    dict(
+                        processor_key="doc.embed@1",
+                        payload=dict(
+                            document_id=str(chosen[0]),
+                            passages_sha=chosen[1]["passages"],
+                            tables_sha=chosen[1]["tables"],
+                            **self.embedding,
+                        ),
+                        priority_class="scheduled",
+                    )
+                ]
+            ctx.jobs.complete(
+                ctx.claim, result, connection=connection, continuations=continuations
+            )
         return result
 
 
@@ -394,5 +424,12 @@ def configured_service(ctx):
         psycopg.connect(os.environ["RAIL_DATABASE_URL"], autocommit=True) as storage_db,
     ):
         yield TablesService(
-            Storage(os.environ["RAIL_RAW_ROOT"], storage_db), reader, config
+            Storage(os.environ["RAIL_RAW_ROOT"], storage_db),
+            reader,
+            config,
+            embedding=json.loads(Path(os.environ["RAIL_PARSE_CONFIG"]).read_text())[
+                "embedding"
+            ]
+            if os.environ.get("RAIL_PARSE_CONFIG")
+            else None,
         )
