@@ -81,3 +81,9 @@ def test_saved_capture_survives_publication_return_and_corrected_reading(retaine
         assert resolve(f.db,f.context,t)==before
         with pytest.raises(psycopg.errors.InsufficientPrivilege), f.db.transaction():
             resolve(f.db,f.context,t|{'reading_id':publication['reading_id']})
+
+
+def test_source_resolver_installed_by_registered_migration(retained):
+    applied = {row[0] for row in retained.db.execute('SELECT file FROM rail_migrations.applied')}
+    assert '0034a_source_target.sql' in applied
+    assert retained.db.execute("SELECT to_regprocedure('conv.stream_source_target(jsonb,uuid,uuid,uuid,uuid,uuid)') IS NOT NULL").fetchone()[0]

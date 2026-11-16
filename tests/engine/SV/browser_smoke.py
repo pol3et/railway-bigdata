@@ -12,7 +12,7 @@ from railway_engine.acquisition.stats.parser import decode_window
 from railway_engine.storage import Storage
 
 QUESTION='Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country\'s change.'
-ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-source-viewer/a2-impl')
+ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-source-viewer/a3-fix')
 
 
 def ledger(project):

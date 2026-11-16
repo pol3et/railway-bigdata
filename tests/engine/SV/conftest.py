@@ -27,10 +27,6 @@ def retained(tmp_path_factory):
     root = tmp_path_factory.mktemp('sv')
     with migrated_test_database(None, 'postgresql://postgres@127.0.0.1:55430/postgres') as url:
         with psycopg.connect(url, autocommit=True) as db:
-            # C owns the registry. Until registration lands, apply only this owned migration.
-            migration = ROOT / 'db/migrations/0034a_source_target.sql'
-            if migration.exists() and not db.execute("SELECT to_regprocedure('conv.stream_source_target(jsonb,uuid,uuid,uuid,uuid,uuid)')").fetchone()[0]:
-                with db.transaction(): db.execute(migration.read_text())
             spec = importlib.util.spec_from_file_location('sv_k_helpers', ROOT / 'db/tests/K/helpers.py')
             helpers = importlib.util.module_from_spec(spec); spec.loader.exec_module(helpers)
             helpers.publish_sources(db, root)

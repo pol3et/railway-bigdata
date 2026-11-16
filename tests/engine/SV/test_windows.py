@@ -234,3 +234,15 @@ def test_ksh_accents_are_preserved(configured):
     r['artifact']=artifact;r['capture']['artifact_sha']=artifact['sha256'];r['capture']['selector']=dict(selector_type='csv_cell',key={'Year':'2014'},column=NATIONAL_HEADER[1],row_ordinal=1,header_digest=digest(NATIONAL_HEADER),encoding='iso-8859-2')
     result=decode_resolved(r,dict(rows_before=2,rows_after=2,columns=[]),configured.db,str(configured.root/'raw'),str(configured.root/'README.md'),configured.context)
     assert result['window']['rows'][0][1]=='Árvíztűrő tükörfúrógép'
+
+
+def test_source_response_contract_and_generated_types(configured):
+    from railway_engine.calculations.contracts import validator
+    import railway_engine.contracts.generated as generated
+    response = view(configured)
+    check = validator('schema/source-viewer.schema.json')
+    check.validate(response)
+    assert hasattr(generated, 'SourceWindowResponse')
+    assert not check.is_valid(response | {'window':None, 'unavailable':None})
+    assert not check.is_valid(response | {'unavailable':{'code':'NOT_STORED','retryable':True}})
+    assert not check.is_valid(response | {'target':response['target'] | {'path':'/raw'}})

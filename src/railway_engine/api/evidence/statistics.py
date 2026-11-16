@@ -181,6 +181,7 @@ class SourceViewer:
                 actor=self.store.scope), deadline=deadline, cancel=cancel)
             response = dict(schema_version=1, target=target | {'artifact_sha':resolved['capture']['artifact_sha']}, **result)
             if len(json.dumps(response,ensure_ascii=False).encode()) > MAX_OUTPUT: raise SourceError('TOO_LARGE',413)
+            validator('schema/source-viewer.schema.json').validate(response)
             return response
         task = asyncio.create_task(work()); stopped = asyncio.create_task(cancel.wait())
         try:

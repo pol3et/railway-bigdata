@@ -1,10 +1,8 @@
 'use client';
 import React, {useEffect, useRef, useState} from 'react';
-import type {InternalPortsCellWindowResult} from '../generated/contracts';
+import type {SourceViewerSourceTarget as SourceTarget, SourceWindowResponse} from '../generated/contracts';
+export type {SourceViewerSourceTarget as SourceTarget, SourceWindowResponse} from '../generated/contracts';
 
-// C owns generation of the new envelope; the existing window type stays canonical.
-export type SourceTarget={run_id:string;evidence_id:string;edition_id:string;reading_id:string;fetch_id:string;artifact_sha:string};
-export type SourceWindowResponse={schema_version:1;target:SourceTarget;window:InternalPortsCellWindowResult|null;unavailable:{code:string;retryable:boolean}|null};
 type Loader=(target:SourceTarget,signal:AbortSignal)=>Promise<SourceWindowResponse>;
 const messages:Record<string,string>={
  NOT_STORED:'Stored bytes are unavailable. The capture details and publisher link remain below.',

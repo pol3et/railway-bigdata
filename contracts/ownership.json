@@ -1256,6 +1256,21 @@
       "path": "db/migrations/0033a_eval_trials.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0034a_source_target.sql",
+      "owner": "SV",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/SV",
+      "owner": "SV",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/SV",
+      "owner": "SV",
+      "kind": "tree"
     }
   ],
   "exclusions": [
