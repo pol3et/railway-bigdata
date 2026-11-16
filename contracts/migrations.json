@@ -266,6 +266,10 @@
     {
       "file": "0029f_publication_grants.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0029g_frozen_numeric_strength.sql",
+      "owner": "EP"
     }
   ],
   "business_table_count": 88,

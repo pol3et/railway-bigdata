@@ -28,7 +28,15 @@ class Document:
         self.id = str(uuid4())
         self.exists = False
 
-    def publish(self, version, *, pages=(1, 2, 3), role="primary", table_pages=None):
+    def publish(
+        self,
+        version,
+        *,
+        pages=(1, 2, 3),
+        role="primary",
+        table_pages=None,
+        numeric_strength=None,
+    ):
         value = self.inputs.body(version=version)
         value["recipe"]["pages"] = list(pages)
         sha = self.inputs.register(value)
@@ -97,7 +105,43 @@ class Document:
                     pages=list(table_pages),
                 )
             ]
+        cells = []
+        if numeric_strength:
+            tables[0]["checks"] = {
+                "items": [{"code": "numeric_quality_v1", "status": "pass"}]
+            }
+            for col, (number, flags) in enumerate(
+                (("12.5", ["unit_unknown"]), ("22.5", []))
+            ):
+                eid = str(uuid4())
+                evidence.append(
+                    dict(
+                        id=eid,
+                        artifact_sha=self.inputs.data,
+                        selector_type="table_cell",
+                        selector={"table_id": tables[0]["id"], "r": 0, "c": col},
+                        selector_digest=hashlib.sha256(eid.encode()).hexdigest(),
+                        retention="original_bytes",
+                        display="full",
+                        strength=numeric_strength,
+                    )
+                )
+                cells.append(
+                    dict(
+                        table_id=tables[0]["id"],
+                        r=0,
+                        c=col,
+                        text_raw=number,
+                        value_num=number,
+                        value_status="observed",
+                        page_no=pages[0],
+                        strength=numeric_strength,
+                        flags=flags,
+                        evidence_id=eid,
+                    )
+                )
         rows = dict(
+            table_cells=cells,
             input_manifest_sha=sha,
             documents=[]
             if self.exists
@@ -146,6 +190,8 @@ class Document:
                 "passages", [dict(kind="passage", id=p["id"]) for p in passages]
             ),
             tables=gen("tables", [dict(kind="table", id=t["id"]) for t in tables]),
+            numeric_cells=cells,
+            table_id=tables[0]["id"] if tables else None,
             text=[p["text"] for p in passages],
             ids=[p["id"] for p in passages],
         )

@@ -1431,6 +1431,11 @@
       "path": "db/migrations/0029f_publication_grants.sql",
       "owner": "EP",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029g_frozen_numeric_strength.sql",
+      "owner": "EP",
+      "kind": "file"
     }
   ],
   "exclusions": [

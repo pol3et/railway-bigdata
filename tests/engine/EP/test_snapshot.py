@@ -103,3 +103,70 @@ def test_unselected_representation_not_visible(document, db):
     assert set(str(x[0]) for x in db.execute("SELECT id FROM agent_v.passages")) == set(
         first["ids"]
     )
+
+
+@pytest.mark.parametrize("stored_strength", ["native_verified", "text_layer_verified"])
+def test_frozen_numeric_eligibility_matches_views_after_family_replacement(
+    document, db, stored_strength
+):
+    original = document.publish(
+        "verified historical cells", table_pages=[1], numeric_strength=stored_strength
+    )
+    head = document.advance(
+        {"passages": original["passages"], "tables": original["tables"]}
+    )
+    ctx, saved = frozen(db)
+    table = original["table_id"]
+    evidence = [cell["evidence_id"] for cell in original["numeric_cells"]]
+    expected = ["text_layer_unchecked", stored_strength]
+    with db.transaction():
+        db.execute("SET LOCAL ROLE rail_document_reader")
+        assert [
+            row[0]
+            for row in db.execute(
+                "SELECT strength FROM agent_v.table_cells WHERE table_id=%s ORDER BY c",
+                (table,),
+            )
+        ] == expected
+        assert [
+            db.execute(
+                "SELECT strength FROM agent_v.evidence WHERE id=%s", (eid,)
+            ).fetchone()[0]
+            for eid in evidence
+        ] == expected
+        db.execute("RESET ROLE")
+    for superseded in (False, True):
+        if superseded:
+            replacement = document.publish("replacement", table_pages=[1])
+            document.advance(
+                {"passages": replacement["passages"], "tables": replacement["tables"]},
+                head,
+            )
+            db.commit()
+            assert (
+                db.execute(
+                    "SELECT count(*) FROM agent_v.table_cells WHERE table_id=%s",
+                    (table,),
+                ).fetchone()[0]
+                == 0
+            )
+        with db.transaction():
+            db.execute("SET LOCAL ROLE rail_document_reader")
+            rows = db.execute(
+                "SELECT agent_v.manifest_rows(%s,%s,'evidence',%s::uuid[])",
+                (Jsonb(ctx), saved["evidence_manifest_sha"], evidence),
+            ).fetchone()[0]
+            by_id = {row["id"]: row for row in rows}
+            assert [by_id[eid]["strength"] for eid in evidence] == expected
+            cells = db.execute(
+                "SELECT agent_v.manifest_rows(%s,%s,'cells',%s::uuid[])",
+                (Jsonb(ctx), saved["evidence_manifest_sha"], [table]),
+            ).fetchone()[0]
+            assert [cell["strength"] for cell in cells] == expected
+            assert [cell["flags"] for cell in cells] == [["unit_unknown"], []]
+            assert [cell["value_num"] for cell in cells] == ["12.5", "22.5"]
+            db.execute("RESET ROLE")
+        assert db.execute(
+            "SELECT strength,flags FROM doc.table_cell WHERE table_id=%s ORDER BY c",
+            (table,),
+        ).fetchall() == [(stored_strength, ["unit_unknown"]), (stored_strength, [])]
