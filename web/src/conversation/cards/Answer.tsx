@@ -55,9 +55,9 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         {verdict.note && <small>{verdict.note}</small>}
       </span>)}
     </div>}
-    {answer.status === 'refused' && <div className="notice" role="status">⊘ That operation is not available here.</div>}
-    {answer.coverage.filter(c => c.state !== 'covered').map((coverage, i) => <div className="coverage-card" key={i}>
-      <strong>ⓘ {coverageLabels[coverage.state] ?? 'Coverage limit'}</strong><p>{coverage.detail}</p>
+    {answer.status === 'refused' && <div className="notice" role="status">⊘ Request refused. See the available coverage below.</div>}
+    {answer.coverage.filter(c => answer.answerType === 'coverage' || c.state !== 'covered').map((coverage, i) => <div className="coverage-card" key={i}>
+      <strong>ⓘ {answer.answerType === 'coverage' ? coverage.scope : coverageLabels[coverage.state] ?? 'Coverage limit'}</strong><p>{coverage.detail}</p>
     </div>)}
     {answer.claims.map(claim => {
       const resolved = display?.claims.find(c => c.claim_id === claim.id);

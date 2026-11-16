@@ -184,8 +184,8 @@ def test_migration_manifest_order_and_counts():
     files = [m["file"] for m in manifest["migrations"]]
     assert len(files) == len(set(files))
     assert files.index("0018e_storage_register.sql") < files.index("0019_grants.sql") < files.index("0021a_catalogue_reference.sql")
-    assert manifest["business_table_count"] == 87
-    assert sum(manifest["schema_table_counts"].values()) == 87
+    assert manifest["business_table_count"] == len(read(CONTRACTS/"table-keys.json")["tables"])
+    assert sum(manifest["schema_table_counts"].values()) == manifest["business_table_count"]
     assert len(manifest["schema_table_counts"]) == 14
     assert "0020_tests.sql" not in files
 
@@ -299,7 +299,7 @@ def definition_validator(file, definition, registry):
 
 def test_stored_result_can_hold_a_passage(registry):
     row = read(ROOT / "tests/fixtures/C/serve.derived_result.json")
-    row.update(kind="passage_window", output=valid_example("document_read"))
+    row.update(kind="passage_window", output=valid_example("document_read"),evidence_manifest_sha=None)
     definition_validator("writers", "serve.derived_result", registry).validate(row)
 
 
@@ -419,3 +419,44 @@ def test_stream_control_writer_rows_are_scoped_and_typed(table, registry):
     assert not check.is_valid({**row, "unexpected": 1})
     keys = {t["table"]: t["key"] for t in read(CONTRACTS / "table-keys.json")["tables"]}
     assert keys[table] == (["workspace_id", "run_id"] if "active" in row else ["workspace_id", "run_id", "seq"])
+
+
+@pytest.fixture
+def migration_order_checker():
+    spec = importlib.util.spec_from_file_location("order_checker", CONTRACTS / "check.py")
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    return checker.check_migration_order
+
+
+@pytest.fixture
+def published_migrations():
+    return [{"file": "0001_base.sql", "owner": "C"},
+            {"file": "0039_released.sql", "owner": "C"}]
+
+
+def test_migration_order_rejects_mid_manifest_insertion(migration_order_checker, published_migrations):
+    candidate = [published_migrations[0], {"file": "0035_late.sql", "owner": "C"},
+                 published_migrations[1]]
+    with pytest.raises(ValueError, match="prefix|reorder"):
+        migration_order_checker(candidate, published_migrations)
+
+
+def test_migration_order_accepts_tail_append_without_filename_sorting(migration_order_checker, published_migrations):
+    migration_order_checker(published_migrations + [{"file": "0035_late.sql", "owner": "C"}],
+                            published_migrations)
+
+
+@pytest.mark.parametrize("change", ["duplicate", "swap", "delete", "renumber"])
+def test_migration_order_preserves_unique_published_positions(change, migration_order_checker, published_migrations):
+    candidate = copy.deepcopy(published_migrations)
+    if change == "duplicate":
+        candidate.append(candidate[0])
+    elif change == "swap":
+        candidate.reverse()
+    elif change == "delete":
+        candidate.pop()
+    else:
+        candidate[1]["file"] = "0040_released.sql"
+    with pytest.raises(ValueError):
+        migration_order_checker(candidate, published_migrations)

@@ -1,0 +1,109 @@
+{
+  "schema_version": "statistics-profile/1",
+  "dataset": "sza0016",
+  "decoder": {
+    "family": "tabular",
+    "wire_version": "csv",
+    "version": "1"
+  },
+  "libraries": {
+    "csv": "stdlib-python3.12",
+    "decimal": "stdlib-python3.12"
+  },
+  "table": {
+    "encoding": "iso-8859-2",
+    "delimiter": ";",
+    "quotechar": "\"",
+    "title_rows": [
+      [
+        "24.1.1.16. Interurban passenger transport by mode of transport",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    "header": [
+      "Year",
+      "Number of passengers carried, million train",
+      "Number of passengers carried, million bus",
+      "Number of passengers carried, ship, thousand passengers",
+      "Number of passengers carried, airplane, thousand passengers",
+      "Number of passengers carried, million altogether",
+      "Passenger kilometres, million train",
+      "Passenger kilometres, million bus",
+      "Passenger kilometres, million ship",
+      "Passenger kilometres, million airplane",
+      "Passenger kilometres, million altogether"
+    ]
+  },
+  "dimensions": [
+    {
+      "name": "freq",
+      "constant": "A"
+    },
+    {
+      "name": "unit",
+      "constant": "MIO_PAS"
+    },
+    {
+      "name": "geo",
+      "constant": "HU"
+    }
+  ],
+  "period": {
+    "column": "Year",
+    "frequency": "A"
+  },
+  "values": [
+    {
+      "column": "Number of passengers carried, million train",
+      "dimensions": {
+        "unit": "MIO_PAS"
+      }
+    },
+    {
+      "column": "Passenger kilometres, million train",
+      "dimensions": {
+        "unit": "MIO_PKM"
+      }
+    }
+  ],
+  "expected_columns": {},
+  "flag_columns": [],
+  "attribute_columns": [],
+  "numeric_locale": "decimal-comma",
+  "missing_policy": "M-3.18-F5/1",
+  "flag_policy": "legacy-flags/1",
+  "completeness": "present-only",
+  "key_encoding": "legacy-dot/1",
+  "locator": {
+    "version": "csv_cell/1",
+    "key_columns": [
+      "Year"
+    ]
+  },
+  "unit_multipliers": {
+    "MIO_PKM": "1000000",
+    "MIO_PAS": "1000000"
+  },
+  "population_note": "Interurban passenger transport",
+  "source_rows": "emitted-cells",
+  "diagnostics": [
+    {
+      "type": "consecutive-year-change",
+      "threshold": "0.25",
+      "unit_order": [
+        "MIO_PKM",
+        "MIO_PAS"
+      ]
+    }
+  ],
+  "metadata_hashes": []
+}

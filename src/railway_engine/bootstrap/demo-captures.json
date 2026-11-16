@@ -4,7 +4,29 @@
   "original_batch": {
     "captured_at": "2026-11-15T18:29:49.706990Z",
     "slice": "checkpoint-statistics",
-    "capture_time_basis": "Batch only; original per-response times unavailable"
+    "capture_time_basis": "Batch only; original per-response times unavailable",
+    "additional_captures": {
+      "rail_go_total:structure": {
+        "captured_at": "2026-11-16 12:57:11.443505+00:00",
+        "rights_check": {
+          "host": "ec.europa.eu",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_go_total/1.0?references=descendants",
+          "retention": "original_bytes",
+          "display": "full",
+          "rights_case": "R3"
+        }
+      },
+      "rail_go_total:data": {
+        "captured_at": "2026-11-16 12:57:12.187416+00:00",
+        "rights_check": {
+          "host": "ec.europa.eu",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_go_total?format=SDMX-CSV",
+          "retention": "original_bytes",
+          "display": "full",
+          "rights_case": "R3"
+        }
+      }
+    }
   },
   "captures": [
     {
@@ -68,6 +90,28 @@
       "sha256": "d9fc1a8b9b5f709ac7fc5ac62af8d58e93abf7426bd8ae334a0b01bbaa28d90e",
       "byte_count": 2102,
       "role": "data"
+    },
+    {
+      "item_key": "rail_go_total:structure",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_go_total/1.0",
+      "params": {
+        "references": "descendants"
+      },
+      "sha256": "9e0d18c562c6fd5852b2f8f04d6dcd8e936a9139bcc486a48e87ea545f93a11b",
+      "byte_count": 3369054,
+      "role": "structure"
+    },
+    {
+      "item_key": "rail_go_total:data",
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_go_total",
+      "params": {
+        "format": "SDMX-CSV"
+      },
+      "sha256": "6d6190f4a49e70adcd4b37d0c2d053a6d9045f831800293fa41bdb3bf59759a8",
+      "byte_count": 98203,
+      "role": "data"
     }
   ],
   "datasets": {
@@ -85,6 +129,11 @@
       "data": "sza0016:data",
       "structure": null,
       "catalogue": null
+    },
+    "rail_go_total": {
+      "data": "rail_go_total:data",
+      "structure": "rail_go_total:structure",
+      "catalogue": "eurostat:toc"
     }
   }
 }

@@ -1,5 +1,8 @@
 """Real merged migrations and small, explicitly synthetic admin-browser records."""
 import hashlib
+import os
+import subprocess
+from unittest.mock import patch
 from pathlib import Path
 
 import psycopg
@@ -16,7 +19,23 @@ OWNERS = {'DA', 'DB', 'DC', 'T', 'S', 'G', 'R', 'J', 'H'}
 
 
 @pytest.fixture(scope='session')
-def database():
+def private_database_server():
+    port = int(os.environ.get('RAIL_AD_TEST_POSTGRES_PORT', '55448'))
+    if port == 55430:
+        raise ValueError('AD requires a private port, not the shared database port 55430')
+    env = dict(os.environ, RAIL_AD_TEST_DATABASE='postgres')
+    command = ['docker', 'compose', '--env-file', os.devnull, '-p', 'eng-ad-scope-test',
+               '-f', str(ROOT / 'db/tests/AD/compose.yaml')]
+    try:
+        subprocess.run(command + ['up', '-d', '--wait', 'db'], env=env, check=True, capture_output=True)
+        with patch.dict(os.environ, {'RAIL_TEST_DATABASE_URL': f'postgresql://postgres@127.0.0.1:{port}/postgres'}):
+            yield
+    finally:
+        subprocess.run(command + ['down', '-v'], env=env, check=True, capture_output=True)
+
+
+@pytest.fixture(scope='session')
+def database(private_database_server):
     with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55448/postgres') as url:
         with psycopg.connect(url, autocommit=True, row_factory=dict_row) as conn:
             workspace = conn.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()['id']

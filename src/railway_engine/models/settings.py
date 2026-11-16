@@ -149,6 +149,13 @@ def rate_card_from_config(path=None, *, profile=None):
                 'cache_write_micro_usd_per_million','output_micro_usd_per_million')
         if any(type(rate.get(k)) is not int or rate[k]<0 for k in fields): raise ValueError()
         if not rate.get('version') or not rate.get('source_note'): raise ValueError()
+        # A reviewed free course basis follows the owner-configured model identity.
+        # Paid cards and hosted cards always require an exact model match.
+        if rate.get('model_id') == '*':
+            if ((profile and profile.name != 'course') or rate.get('provider_profile') != 'course'
+                    or not all(rate[k] == 0 for k in fields)):
+                raise ValueError()
+            if profile: rate['model_id'] = profile.model_id
         if profile and (rate.get('provider_profile')!=profile.name or rate.get('model_id')!=profile.model_id): raise ValueError()
         if rate.get('provider_profile')=='course' and all(rate[k]==0 for k in fields):
             if not isinstance(rate.get('no_charge_basis'),str) or not rate['no_charge_basis'].strip(): raise ValueError()
@@ -160,22 +167,3 @@ def rate_card_from_config(path=None, *, profile=None):
         return rate
     except (OSError,KeyError,TypeError,ValueError):
         raise ModelUnavailable('No matching reviewed model rate card') from None
-
-
-def select_profile(role, settings, profiles, *, health=None, evaluated_family=None, images=None):
-    """Host calls only at task start; the returned profile is pinned for that task."""
-    setting = settings.role(role)
-    indexed = {profile.name:profile for profile in profiles}
-    for position,name in enumerate(setting['profile_order']):
-        profile = indexed.get(name)
-        if not profile or (name == 'hosted' and not setting['hosted_allowed']):
-            continue
-        if health and name in health and not health[name].available():
-            continue
-        try:
-            profile.check(setting['label'],images,evaluated_family)
-        except ModelUnavailable:
-            continue
-        return {'profile':profile,'fallback':position>0,
-                'announcement':'answered by the fallback model' if position>0 else None}
-    raise ModelUnavailable('No eligible profile for role')

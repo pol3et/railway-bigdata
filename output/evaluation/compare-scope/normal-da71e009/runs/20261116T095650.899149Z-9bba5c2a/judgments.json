@@ -1,0 +1,272 @@
+[
+  {
+    "run_id": "c4a270db-c04f-4dc0-a36b-6ab357332808",
+    "case_version": 1,
+    "answer_sha256": "dbf2c339e01f3b08ed406879255ff555ff74c4beba96ebc1784ef4dbf5938f93",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "b6af240f-e81e-4edb-b828-f6f82438d15e",
+    "case_version": 1,
+    "answer_sha256": "c27f3227c2ad68c0fb15137ddca04536828ad3661868341342aaade1895dd3b6",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "25048b73-b9ee-467e-bacd-dd867c8d3172",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "5584adbf-9041-4573-b44e-3fded9379f9a",
+    "case_version": 1,
+    "answer_sha256": "8c4655e68e5a63568831659910bf61a9c7dc1c31437ad3888837c1312069703b",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "765d9f97-bac3-42fb-af48-2f13f788c000",
+    "case_version": 1,
+    "answer_sha256": "e809264450c6e82eca449fff742d825b2c69c3365c9fa8066bb1dd76a62da8ab",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "b8a7ad4a-b9ed-406b-8fb2-0a3b67dc87c7",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "c0a8640d-0b99-4951-962c-fcc5fb0fd331",
+    "case_version": 1,
+    "answer_sha256": "d71237cf7f0d42dffc9bde59c9b2c4b200dc9488b24df2a0b1e04387db9f0569",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "83b48052-e160-47da-ba8e-e457d07c4cb4",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "9097d25a-c089-415e-95f3-e12933d405c6",
+    "case_version": 1,
+    "answer_sha256": "b010c5411c9d9b5e9af3578d8638f88996004b7044127b78a07c92ec64f80269",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "0c3893db-3c58-4396-b5c1-9549aeafd4c0",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "7aac1dfb-235b-41c2-8016-ef6a4762b4f3",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "c868f3f1-2c9c-4061-8ac4-683f5d69f618",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "a676dab6-30a6-4690-9dd9-fbbc9e882602",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "fbf49dc8-5cb7-4275-beec-6d5ee2113eec",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "6dcc9cfd-17d5-46c4-bcfe-410387775070",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "085299a1-611a-43a8-8cd2-0765db94ba8b",
+    "case_version": 1,
+    "answer_sha256": "427cf5bce16a7f7586fb0f173e3be4b3334eacb7d1a3d2f3f14ed1be46356bc5",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "23ef7338-e284-46e7-bc69-cf1d5def50e4",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "78d298b6-f0e8-41b0-9e59-6e5a8bfb58c9",
+    "case_version": 1,
+    "answer_sha256": "c9794002d6d7a287243aac87a4c33f94eec0c5dc7bea95b6f4d1bcee7597cf92",
+    "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "07d282e0-82cb-4ef4-83c6-5c7f61b5e264",
+    "case_version": 1,
+    "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "64a2f41d-2875-46b0-86e0-9f5c2f344b7b",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "8280f0e0-4c65-4cd1-83b4-657380ef48d3",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "d79ceb8a-d056-4441-b5dc-e90c103115e6",
+    "case_version": 1,
+    "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "2427b9e8-9e66-4aa3-9a2f-ecdc11b69868",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "b4e05b31-2406-4d05-b177-5f82f96292ee",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "09eaa11d-0b93-4d7a-aae7-c85388d5486b",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "7726b872-ac79-4bff-9dfc-ac93880a3dbd",
+    "case_version": 1,
+    "answer_sha256": "ef68c2083e76b505d576af248ccb75c2a007b89d63fe4a7a845b7ddb28a2912a",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  },
+  {
+    "run_id": "1660d52e-b869-4bd6-b7d5-fe29a60c1b6c",
+    "case_version": 1,
+    "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+    "reviewer_id": "synthetic-independent-reviewer",
+    "semantic": true,
+    "support": true,
+    "refusal": false
+  }
+]

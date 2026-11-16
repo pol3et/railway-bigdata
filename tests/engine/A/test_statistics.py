@@ -258,6 +258,8 @@ def test_structured_fetch_continuation_keeps_native_parser_and_skips_metadata():
         "source_url": spec["base_url"] + "/sdmx/2.1/data/rail_pa_total",
         "artifact_sha256": "a" * 64,
         "captured_at": "2026-11-15T10:00:00+00:00",
+        "input_manifest_sha": "b" * 64,
+        "fetch_id": "10000000-0000-4000-8000-000000000001",
     }
     continuation = continuations_for(spec, spec["source_id"])
     children = list(continuation(handoff))
@@ -267,7 +269,11 @@ def test_structured_fetch_continuation_keeps_native_parser_and_skips_metadata():
     assert payload["parser_id"] == "rail_pa_total"
     assert payload["source_id"] == spec["source_id"]
     assert payload["captured_at"] == "2026-11-15T10:00:00Z"
-    assert payload["config_digest"] == parsed("annual").config_digest
+    from railway_engine.documents.publication.lineage import config_digest
+
+    assert payload["config_digest"] == config_digest(
+        parsed("annual").config_digest, "b" * 64
+    )
     schema = json.loads(
         (FIXTURES.parents[1] / "../contracts/jobs/acq.stats_parse.payload.schema.json")
         .resolve()

@@ -1873,6 +1873,27 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "raw.manifest",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/raw.manifest"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -1983,7 +2004,10 @@
             "trace_log",
             "legacy_export",
             "geometry",
-            "upload"
+            "upload",
+            "input_manifest",
+            "document_generation",
+            "document_manifest"
           ]
         },
         "source_id": {
@@ -3102,6 +3126,17 @@
               "type": "null"
             }
           ]
+        },
+        "input_manifest_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -3118,7 +3153,8 @@
         "counters",
         "started_at",
         "finished_at",
-        "published_at"
+        "published_at",
+        "input_manifest_sha"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -5004,6 +5040,17 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "generation_manifest_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -5021,7 +5068,8 @@
         "retention",
         "display",
         "rights_case",
-        "reuse_class"
+        "reuse_class",
+        "generation_manifest_sha"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -5978,6 +6026,17 @@
         "token_count": {
           "type": "integer",
           "minimum": 0
+        },
+        "generation_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -5989,7 +6048,8 @@
         "heading_path",
         "language",
         "search_cfg",
-        "token_count"
+        "token_count",
+        "generation_sha"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -14913,7 +14973,35 @@
         "conversation_id",
         "question_id"
       ]
+    },
+    "raw.manifest": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "kind": {
+          "enum": [
+            "input_manifest",
+            "document_generation",
+            "document_manifest"
+          ]
+        },
+        "body": {
+          "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/JsonObject"
+        }
+      },
+      "required": [
+        "sha256",
+        "kind",
+        "body"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "sha256"
+      ]
     }
   },
-  "description": "M 3.1\u20133.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
+  "description": "M 3.1–3.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
 }

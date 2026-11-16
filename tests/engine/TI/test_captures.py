@@ -75,10 +75,10 @@ def test_changed_bytes_never_reuse_old_locators(captured, db):
     store, source = captured
     data = csv_bytes("projects")
     sha, fetch = add_capture(db, store, source, data)
-    first = publication.publish_csv(db, data, "projects", sha, source, fetch, parser_version="1")
+    first = publish_csv_fixture(store, db, data, "projects", sha, source, fetch, parser_version="1")
     changed = csv_bytes("projects", LOAD_DATE="2026-11-16")
     sha2, fetch2 = add_capture(db, store, source, changed, at="2026-01-02T00:00:00Z")
-    second = publication.publish_csv(db, changed, "projects", sha2, source, fetch2, parser_version="1")
+    second = publish_csv_fixture(store, db, changed, "projects", sha2, source, fetch2, parser_version="1")
     assert first["edition_id"] != second["edition_id"]
     assert first["reading_id"] != second["reading_id"]
     evidence = db.execute("""SELECT DISTINCT e.artifact_sha FROM core.record r JOIN raw.evidence e
@@ -91,8 +91,8 @@ def test_u18_v2_correction_keeps_v1_reading(captured, db):
     store, source = captured
     data = csv_bytes("projects")
     sha, fetch = add_capture(db, store, source, data)
-    first = publication.publish_csv(db, data, "projects", sha, source, fetch, parser_version="1")
-    second = publication.publish_csv(db, data, "projects", sha, source, fetch, parser_version="2")
+    first = publish_csv_fixture(store, db, data, "projects", sha, source, fetch, parser_version="1")
+    second = publish_csv_fixture(store, db, data, "projects", sha, source, fetch, parser_version="2")
     assert first["edition_id"] == second["edition_id"]
     assert first["reading_id"] != second["reading_id"]
     for result, expected in [(first, "commitment"), (second, "contribution_reported")]:
@@ -108,7 +108,7 @@ def test_reprocess_held_is_offline_and_idempotent(captured, db, tmp_path, monkey
     store, source = captured
     data = csv_bytes("projects")
     sha, fetch = add_capture(db, store, source, data)
-    old = publication.publish_csv(db, data, "projects", sha, source, fetch, parser_version="1")
+    old = publish_csv_fixture(store, db, data, "projects", sha, source, fetch, parser_version="1")
     monkeypatch.setenv("RAIL_DATABASE_URL", db.info.dsn)
     monkeypatch.setattr(cli, "Storage", lambda root, conn: Storage(root, conn, mount_marker=store.marker))
     def no_network(*args, **kwargs):
@@ -151,7 +151,7 @@ def test_a_b_a_reuses_content_but_binds_all_occurrences(captured, db):
     for n, data in enumerate((a, b, a), 1):
         sha, fetch = add_capture(db, store, source, data, at=f"2026-01-0{n}T00:00:00Z")
         fetches.append(fetch)
-        published.append(publication.publish_csv(db, data, "projects", sha, source, fetch, parser_version="1"))
+        published.append(publish_csv_fixture(store, db, data, "projects", sha, source, fetch, parser_version="1"))
     assert published[0]["reading_id"] == published[2]["reading_id"]
     assert published[1]["reading_id"] != published[2]["reading_id"]
     associations = db.execute("""SELECT fetch_id FROM core.edition_capture
@@ -185,3 +185,28 @@ def test_statistics_collect_passes_actual_fetch(captured, db, monkeypatch):
     edition = db.execute("SELECT first_fetch_id FROM core.edition WHERE id=(SELECT edition_id FROM core.reading WHERE id=%s)",
                          (manifest["datasets"]["sza0016"]["reading_id"],)).fetchone()
     assert str(edition["first_fetch_id"]) == latest
+
+def publish_csv_fixture(store, db, data, kind, sha, source, fetch, *, parser_version):
+    from railway_engine.documents.publication.lineage import register_capture_inputs
+
+    with db.transaction():
+        pin = register_capture_inputs(
+            db,
+            store,
+            source_id=source,
+            sha=sha,
+            processor_key="acq.projects_parse@1",
+            processor_version=parser_version,
+            settings={"fixture": "TI", "kind": kind, "parser_version": parser_version},
+            code_path=__file__,
+        )
+        return publication.publish_csv(
+            db,
+            data,
+            kind,
+            sha,
+            source,
+            fetch,
+            parser_version=parser_version,
+            input_manifest_sha=pin,
+        )

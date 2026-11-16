@@ -19,45 +19,197 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://railway.invalid/contracts/jobs/acq.stats_parse.payload.schema.json",
     "title": "JobAcqStatsParsePayload",
-    "type": "object",
-    "properties": {
-      "artifact_sha": {
-        "type": "string",
-        "pattern": "^[0-9a-f]{64}$"
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at"
+        ],
+        "additionalProperties": false
       },
-      "parser_id": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 120
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "input_manifest_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at",
+          "input_manifest_sha"
+        ],
+        "additionalProperties": false
       },
-      "parser_version": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 120
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "fetch_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at",
+          "fetch_id"
+        ],
+        "additionalProperties": false
       },
-      "config_digest": {
-        "type": "string",
-        "pattern": "^[0-9a-f]{64}$"
-      },
-      "source_id": {
-        "type": "string",
-        "format": "uuid"
-      },
-      "captured_at": {
-        "type": "string",
-        "format": "date-time",
-        "pattern": "Z$"
+      {
+        "type": "object",
+        "properties": {
+          "artifact_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parser_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "parser_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "fetch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "input_manifest_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "artifact_sha",
+          "parser_id",
+          "parser_version",
+          "config_digest",
+          "source_id",
+          "captured_at",
+          "fetch_id",
+          "input_manifest_sha"
+        ],
+        "additionalProperties": false
       }
-    },
-    "required": [
-      "artifact_sha",
-      "parser_id",
-      "parser_version",
-      "config_digest",
-      "source_id",
-      "captured_at"
     ],
-    "additionalProperties": false
+    "type": "object",
+    "additionalProperties": false,
+    "patternProperties": {
+      "^(artifact_sha|parser_id|parser_version|config_digest|source_id|captured_at|fetch_id|input_manifest_sha)$": {}
+    }
   },
   "result_schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

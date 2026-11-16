@@ -191,10 +191,32 @@ def test_imported_series_supports_revision_and_reparse_asof(db, store, manifest)
                 JOIN core.edition e ON e.first_fetch_id=f.id WHERE e.id=%s""",
                 (edition,),
             ).fetchone()[0]
-        reading = writer.start_reading(edition, "seed.import@1", version, "a" * 64)
+        from railway_engine.documents.publication.lineage import (
+            register_capture_inputs,
+            config_digest,
+        )
+
+        sha = db.execute(
+            "SELECT f.artifact_sha FROM core.edition e JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE e.id=%s",
+            (edition,),
+        ).fetchone()[0]
+        pin = register_capture_inputs(
+            db,
+            store,
+            source_id=source,
+            sha=sha,
+            processor_key="seed.import@1",
+            processor_version=version,
+            settings={"fixture": "I-reparse", "synthetic_value": value},
+            code_path=__file__,
+        )
+        reading = writer.start_reading(
+            edition, "seed.import@1", version, config_digest("a" * 64, pin)
+        )
         result = writer.publish_reading(
             reading,
             {
+                "input_manifest_sha": pin,
                 "observations": [
                     {
                         "series_id": str(series),
@@ -204,7 +226,7 @@ def test_imported_series_supports_revision_and_reparse_asof(db, store, manifest)
                         "value_status": "observed",
                         "evidence_id": str(evidence),
                     }
-                ]
+                ],
             },
         )
         return edition, result["published_at"]
@@ -242,7 +264,7 @@ def test_concurrent_import_reuses_committed_receipt(store, manifest):
     prepared = prepare(manifest)
     with (
         migrated_test_database(
-            {"DA", "DB", "DC", "T", "S", "R", "G", "J", "H", "I"},
+            None,
             "postgresql://postgres@127.0.0.1:55449/postgres",
         ) as url,
         psycopg.connect(url) as first,
@@ -313,3 +335,13 @@ def test_pending_relations_use_h_contract_and_label_space(db, store, manifest):
     assert db.execute(
         "SELECT DISTINCT status FROM fact.link_status_at('infinity')"
     ).fetchall() == [("undecided",)]
+
+
+@pytest.fixture
+def database():
+    from infra.containers.test_support import migrated_test_database
+
+    with migrated_test_database(
+        None, "postgresql://postgres@127.0.0.1:55430/postgres"
+    ) as url:
+        yield url

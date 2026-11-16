@@ -3,6 +3,9 @@ from contextlib import contextmanager
 from datetime import timezone
 import json
 import os
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import psycopg
@@ -14,9 +17,32 @@ from infra.containers.test_databases import (LIFECYCLE, advisory, database_recor
                                              maintenance_url, safe_drop)
 
 
+def migrate_test_prefix(url, through):
+    """Apply a contiguous manifest prefix for tests of a historical schema boundary."""
+    manifest = json.loads((ROOT / "contracts/migrations.json").read_text())
+    entries = manifest["migrations"]
+    end = next(i for i, entry in enumerate(entries) if entry["file"] == through)
+    manifest["migrations"] = entries[:end + 1]
+    scratch = Path.home() / ".cache/agents/pytest"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="migration-prefix-", dir=scratch) as directory:
+        root = Path(directory)
+        (root / "contracts").mkdir()
+        (root / "db/migrations").mkdir(parents=True)
+        (root / "contracts/migrations.json").write_text(json.dumps(manifest))
+        for entry in manifest["migrations"]:
+            shutil.copyfile(ROOT / "db/migrations" / entry["file"],
+                            root / "db/migrations" / entry["file"])
+        migrate(root, url)
+
+
 @contextmanager
-def migrated_test_database(owners, default_url):
-    """Same signature/DSN contract, with durable age metadata and a maintenance lease."""
+def migrated_test_database(owners, default_url, *, through=None):
+    """Apply the full manifest (or an explicit prefix) under a maintenance lease.
+
+    ``owners`` remains a compatibility argument for older fixtures; filtering by
+    owner is unsafe now that migrations append across component boundaries.
+    """
     base = os.environ.get('RAIL_TEST_DATABASE_URL', default_url)
     run_id = uuid4()
     name = 'rail_test_' + run_id.hex
@@ -39,7 +65,10 @@ def migrated_test_database(owners, default_url):
                     # Keep the previous lock key as well: older lane helpers still use it.
                     admin.execute('SELECT pg_advisory_lock(727018002)')
                     try:
-                        migrate(ROOT, url, owners=owners)
+                        if through is None:
+                            migrate(ROOT, url)
+                        else:
+                            migrate_test_prefix(url, through)
                     finally:
                         admin.execute('SELECT pg_advisory_unlock(727018002)')
                 yield url

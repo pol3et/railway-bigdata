@@ -21,6 +21,7 @@ from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
+from .policy import isolate_sources
 from railway_engine.models.settings import budget_limits_from_environment
 from railway_engine.models.composition import resolve_profile, selected_profile_name, scripted_profile
 
@@ -76,6 +77,16 @@ class Ports:
         row=await asyncio.to_thread(write)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
+    async def catalogue(self, ctx):
+        """Read published capability metadata at the admitted clocks, without values."""
+        from railway_engine.catalogue import Catalogue
+        def read():
+            with self.evidence.transaction():
+                guard(self.evidence, ctx, self.expires_at)
+                return Catalogue.from_connection(self.evidence, source_asof=ctx["source_asof"],
+                                                 system_asof=ctx["system_asof"]).snapshot
+        return await asyncio.to_thread(read)
+
     async def freeze(self, ctx, *, widget_ref=None):
         self.check()
         self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
@@ -108,6 +119,39 @@ class Ports:
                 raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
             raise
 
+    async def project_candidates(self,ctx,name):
+        self.check()
+        def query():
+            with self.evidence.transaction():
+                guard(self.evidence,ctx,self.expires_at)
+                return self.evidence.execute('SELECT agent_v.project_candidates(%s,%s,%s,4)',(ctx['source_asof'],ctx['system_asof'],name)).fetchone()[0]
+        return await asyncio.to_thread(query)
+
+    async def freeze_project(self,ctx,project_id):
+        from railway_engine.tools.evidence.project_snapshot import freeze_project
+        self.check()
+        self.manifest_handle=await asyncio.to_thread(freeze_project,self.evidence,ctx,project_id=project_id,expires_at=self.expires_at,cancel=self.cancel)
+        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
+        return self.manifest
+
+    async def project_quote(self,ctx,ref,read_handles):
+        from railway_engine.tools.evidence.quotes import resolve_quote
+        # Only passage reads enter the quote resolver, never the project table handle.
+        windows=[h for h in read_handles if self.result(ctx,h)['kind']=='passage_window']
+        self.check()
+        return await asyncio.to_thread(resolve_quote,self.evidence,ctx,self.manifest_handle,ref['passage_id'],ref['start'],ref['end'],read_handles=windows)
+
+    async def request_project_reviews(self,ctx,ids):
+        from railway_engine.review import Review
+        def request():
+            with self.api.transaction():
+                guard(self.api,ctx,self.expires_at)
+                api=Review(self.api,actor_id=ctx['user_id'],workspace_id=ctx['workspace_id'])
+                for rid in sorted(ids): api.request_review(rid)
+                ServingStore(self.api).record_signal(ctx,dict(name='data.link_unreviewed',details=dict(assertion_ids=sorted(ids))))
+                self.check()
+        await asyncio.to_thread(request)
+
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
@@ -135,10 +179,13 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        policy=getattr(self,'evaluation_policy',None)
+        messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
         try:
             return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
+                **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc

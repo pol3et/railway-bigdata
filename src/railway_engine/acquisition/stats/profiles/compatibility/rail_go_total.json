@@ -1,0 +1,91 @@
+{
+  "schema_version": "statistics-profile/1",
+  "dataset": "rail_go_total",
+  "decoder": {
+    "family": "sdmx",
+    "wire_version": "csv-1.0",
+    "version": "1"
+  },
+  "libraries": {
+    "csv": "stdlib-python3.12",
+    "decimal": "stdlib-python3.12"
+  },
+  "table": {
+    "encoding": "utf-8-sig",
+    "delimiter": ",",
+    "quotechar": "\"",
+    "title_rows": [],
+    "header": [
+      "DATAFLOW",
+      "LAST UPDATE",
+      "freq",
+      "unit",
+      "geo",
+      "TIME_PERIOD",
+      "OBS_VALUE",
+      "OBS_FLAG",
+      "CONF_STATUS"
+    ]
+  },
+  "dimensions": [
+    {
+      "name": "freq",
+      "column": "freq"
+    },
+    {
+      "name": "unit",
+      "column": "unit"
+    },
+    {
+      "name": "geo",
+      "column": "geo",
+      "syntax": "geo-code"
+    }
+  ],
+  "period": {
+    "column": "TIME_PERIOD",
+    "frequency": "A"
+  },
+  "values": [
+    {
+      "column": "OBS_VALUE",
+      "dimensions": {}
+    }
+  ],
+  "expected_columns": {
+    "DATAFLOW": "ESTAT:RAIL_GO_TOTAL(1.0)"
+  },
+  "flag_columns": [
+    "OBS_FLAG",
+    "CONF_STATUS"
+  ],
+  "attribute_columns": [
+    "LAST UPDATE",
+    "OBS_FLAG",
+    "CONF_STATUS"
+  ],
+  "numeric_locale": "decimal-point",
+  "missing_policy": "M-3.18-F5/1",
+  "flag_policy": "legacy-flags/1",
+  "completeness": "global-period-axis",
+  "key_encoding": "legacy-dot/1",
+  "locator": {
+    "version": "csv_cell/1",
+    "key_columns": [
+      "freq",
+      "unit",
+      "geo",
+      "TIME_PERIOD"
+    ]
+  },
+  "unit_multipliers": {
+    "MIO_PKM": "1000000",
+    "THS_PAS": "1000",
+    "THS_T": "1000",
+    "MIO_TKM": "1000000"
+  },
+  "population_note": null,
+  "source_rows": "publisher-rows",
+  "diagnostics": [],
+  "metadata_hashes": []
+}

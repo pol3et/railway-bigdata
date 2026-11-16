@@ -66,19 +66,59 @@ class ParseService:
         # Canonical rows, succeeded result and children commit together, or none do.
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
+                from railway_engine.documents.publication.lineage import parse_inputs
+
+                body = parse_inputs(
+                    draft,
+                    images,
+                    self.reading_context,
+                    settings={"policy": self.policy, "hints": hints},
+                    code_path=__file__,
+                )
+                with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+                    parent = cur.execute(
+                        "SELECT generation_manifest_sha FROM doc.document WHERE edition_id=%s AND artifact_sha=%s",
+                        (
+                            self.reading_context["edition_id"],
+                            payload["artifact_sha256"],
+                        ),
+                    ).fetchone()
                 result = self.publisher(connection).publish_document(
-                    draft, images, normalized, self.reading_context
+                    draft,
+                    images,
+                    normalized,
+                    self.reading_context,
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["passages", "tables"],
+                        pages=payload["pages"],
+                        expected_manifest_sha=parent[0] if parent else None,
+                    ),
                 )
             continuations = []
-            if result["status"] == "text_ready":
+            if (
+                result["status"] == "text_ready"
+                and self.reading_context["role"] == "primary"
+            ):
+                with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+                    selected = cur.execute(
+                        "SELECT m.body->'families' FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+                        (result["parse_run_id"],),
+                    ).fetchone()[0]
+                source_generations = {k: selected[k] for k in ("passages", "tables")}
                 continuations.append(
-                    {
-                        "processor_key": "doc.embed@1",
-                        "payload": dict(
-                            reading_id=result["parse_run_id"], **self.embedding
+                    dict(
+                        processor_key="doc.embed@1",
+                        payload=dict(
+                            document_id=str(
+                                cur_document_id(connection, result["parse_run_id"])
+                            ),
+                            passages_sha=selected["passages"],
+                            tables_sha=selected["tables"],
+                            **self.embedding,
                         ),
-                        "priority_class": payload["priority_class"],
-                    }
+                        priority_class=payload["priority_class"],
+                    )
                 )
                 eligible = [
                     b
@@ -97,8 +137,14 @@ class ParseService:
                                     for b in batch
                                 ],
                                 role="doc.claim_extract",
+                                source_generations=source_generations,
                                 input_digest=hashlib.sha256(
-                                    canonical_json(batch)
+                                    canonical_json(
+                                        dict(
+                                            blocks=batch,
+                                            source_generations=source_generations,
+                                        )
+                                    )
                                 ).hexdigest(),
                                 **self.claims,
                             ),
@@ -285,7 +331,8 @@ def configured_service(ctx, payload):
             parser,
             lambda sha: image_service.render_pages(sha, renderer_config()),
             lambda draft: normalizer.normalize_tables(
-                draft, {
+                draft,
+                {
                     "publisher_family": config["publisher_family"],
                     "locale": payload["language_hint"] or "und",
                     "symbol_policy_version": "1",
@@ -299,3 +346,11 @@ def configured_service(ctx, payload):
             output_dir=config["output_dir"],
             writer_role="doc_writer",
         )
+
+
+def cur_document_id(connection, reading_id):
+    with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+        return cur.execute(
+            "SELECT d.id FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id WHERE r.id=%s",
+            (reading_id,),
+        ).fetchone()[0]

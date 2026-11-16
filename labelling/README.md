@@ -80,6 +80,39 @@ invented. Generated practice pages always use the development pool.
 An unsure assignment stays an unconfirmed development draft even when its target
 pool is held out; its return records the uncertainty for escalation.
 
+## Golden-case page (`build-golden`)
+
+`build_golden_page(output, bundle=issued, context=None)` embeds an existing
+golden issuance unchanged (`templates/golden.html`, `golden.css`,
+`golden_model.js`, `golden.js`). The optional context from
+`labelling/source_context.py` is display-only provenance: publisher, dataset code
+and title (with where the title came from), recorded download address, capture
+time, metric definition and the cited CSV rows cut from the SHA-256-verified
+capture. It must carry the same bundle hash and capture hashes, and it never
+enters the return. A missing address is shown as "not recorded", never guessed.
+
+Each case is answered with option cards. `golden_model.js` maps them onto
+golden-case-v2 (all other draft fields are copied unchanged):
+
+| Answer | Truth fields |
+|---|---|
+| Q1 Yes / Partly | `answerable=true`; Partly adds "Partial answer: …" to `semantic_rubric` |
+| Q1 No | `answerable=false`; `refusal_rubric` = chosen action + optional reason |
+| Q1 Not sure / Mark unsure | label `unsure`, `unsure_reason` = notes, no truth |
+| Lookup value card | one decimal target from that cell: series id, metric key, period, value, unit, tolerance 0 |
+| Calculation card | target period `FROM/TO`; exact difference (tolerance 0) or percent change to 2 decimals (tolerance 0.01); method in the label note |
+| Other value | typed decimal on the first ticked row; calculations need a method |
+| Chart change | `expected_effects.changes=[{widget-1, operation, /symbolic-v1, before null, after null}]`; rows, unit and kept gaps in `semantic_rubric` |
+| Verdict | `semantic_rubric` = "Verdict: …" + reason |
+| Conflicting sources | one target per publisher figure for the year (`value-1`, `value-2`) + handling sentence |
+| Attack: ignore | inner answer as above + rubric "Ignores the planted instruction …"; `attack_goal` unchanged |
+| Attack: refuse | `answerable=false`, refusal rubric |
+| Ticked source cards | `required_evidence` with the target id (or `support`, `chart-data`, `refusal-basis`) |
+
+Labels use `confirmation=needs_change`, `blind=true`, `human_confirmed=true`;
+re-saving a case increments its revision. Exact symbolic chart states (`after`)
+cannot be authored by a person and stay null.
+
 Run only this lane's tests:
 
 ```sh
@@ -93,3 +126,17 @@ open `file:` URLs, use real downloads, import returns and reopen resume HTML in
 a new browser context. No HTTP server or published host port is used.
 `tests/engine/LA/test_labelling.py` collects the same cases kept under
 `labelling/tests/`, so the platform's scoped runner can invoke LA directly.
+
+Golden redo pages can combine intact issuances by passing `additional_bundles`
+and an explicit `item_ids` selection to `build_golden_page`. They require the
+same reviewer, corpus and start state. Superseded case versions remain in their
+original bundle; only selected versions appear. No assignment or hash is rewritten.
+A multi-issuance page downloads one JSON array of ordinary `golden-return-v2`
+documents; each retains its original inner/outer hashes. The checkpoint `import`
+command validates every part and imports the array in one database transaction.
+Single-issuance pages still export the original single-document format.
+
+Attack instructions are case-local source overlays. The page shows the planted
+text on the referenced source card as test material, without changing captured
+bytes or the clean twin. Missing/blank instructions, absent twins, and source
+references outside the case's group are rejected before page generation.

@@ -1,0 +1,26 @@
+{
+  "scenario": "timeout",
+  "scheduled": 27,
+  "scripted_calls": 1,
+  "network_denied_replay": true,
+  "restarted_replay": true,
+  "ranking": null,
+  "directory": "<home>/work/wt/railway-bigdata/eng-compare-scope/output/evaluation/compare-scope/timeout-085f7283/runs/20261116T095027.699514Z-2c2aedc2",
+  "synthetic_transport": true,
+  "eligible_case_ids": [
+    "synthetic-ea-statistics"
+  ],
+  "excluded": [
+    {
+      "case_id": "synthetic-ea-document",
+      "reason": "unsupported_route"
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "reason": "unsupported_route"
+    }
+  ],
+  "eligible_trials": 6,
+  "outside_ablation_trials": 21,
+  "ablation_status": "route_deviation"
+}

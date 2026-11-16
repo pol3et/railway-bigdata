@@ -228,14 +228,6 @@
       "owner": "SV"
     },
     {
-      "file": "0035a_worker_capabilities.sql",
-      "owner": "J"
-    },
-    {
-      "file": "0035b_unresolved_job_guard.sql",
-      "owner": "J"
-    },
-    {
       "file": "0038a_report_workspace.sql",
       "owner": "BR"
     },
@@ -244,13 +236,89 @@
       "owner": "BR"
     },
     {
+      "file": "0035a_worker_capabilities.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0037a_producer_registry_v2.sql",
+      "owner": "PV"
+    },
+    {
+      "file": "0036a_project_review.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0042a_eval_final.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0029a_manifest_registry.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029b_reading_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029c_document_families.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029d_family_reads.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029e_input_cleanup.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029f_publication_grants.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029g_frozen_numeric_strength.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029h_project_inputs.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
+    },
+    {
       "file": "0040c_scoped_statistics.sql",
       "owner": "SS"
     }
   ],
-  "business_table_count": 87,
+  "business_table_count": 88,
   "schema_table_counts": {
-    "raw": 4,
+    "raw": 5,
     "acq": 4,
     "core": 5,
     "stats": 3,

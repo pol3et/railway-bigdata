@@ -51,6 +51,13 @@ class Store:
                 return db.execute('SELECT conv.'+name+'('+','.join(['%s']*len(args))+')',
                     tuple(Jsonb(a) if isinstance(a,(dict,list)) else a for a in args)).fetchone()[0]
 
+    def capabilities(self):
+        from railway_engine.catalogue import Catalogue
+        from railway_engine.runtime.routing.capabilities import describe
+        from railway_engine.models.bounded_io import connect
+        with connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'], time.monotonic()+3) as db:
+            return describe(Catalogue.from_connection(db).snapshot)
+
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
     def admit(self,request,seconds=45,*,deadline=None,cancel=None):
         from railway_engine.models.ledger import remaining
@@ -103,7 +110,14 @@ class Store:
         with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,connect_timeout=3,
                 options='-c statement_timeout=3000 -c lock_timeout=3000') as db:
             return WidgetActions(db).read(self.action_context(conversation_id),widget_id,report_id,version)
-    def heartbeat(self,c,token,*,deadline=None,cancel=None): return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
+    def heartbeat(self,c,token,*,deadline=None,cancel=None):
+        try:
+            return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
+        except (psycopg.errors.QueryCanceled,psycopg.errors.LockNotAvailable):
+            # Evidence mutations briefly lock the same run row. Report this
+            # bounded check as inconclusive without killing the producer's I/O
+            # session. The host still honors the original lease and deadline.
+            return None
     def append(self,c,event,*,deadline=None,cancel=None):
         client_part(event)  # Reject invalid canonical/client envelopes before persistence.
         display=None
@@ -141,7 +155,7 @@ class Store:
             widgets=[p['event']['data']['widget_id'] for p in journal['events'] if p['event']['type']=='data-widget']
             event=deepcopy(event) if event is not None else terminal(run,'failed','HOST_INTERRUPTED')
             if widgets:
-                event['data']['widget_ids']=widgets
+                event['data']['widget_ids']=list(dict.fromkeys(widgets))
                 if event['data']['status']=='failed': event['data']['status']='partial'
             return sql('stream_finish',c,event)
     def cancel(self,run): return self.finalize(run,cancel=True)

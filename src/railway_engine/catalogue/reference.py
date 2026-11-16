@@ -185,12 +185,16 @@ def validate_reference(db):
                     "MIO_PKM": Decimal(1000000),
                     "THS_PAS": Decimal(1000),
                     "MIO_PAS": Decimal(1000000),
+                    "THS_T": Decimal(1000),
+                    "MIO_TKM": Decimal(1000000),
                 }.get(native_unit)
-                target_dimension = (
-                    "passenger_distance"
-                    if native_unit == "MIO_PKM"
-                    else "passenger_count"
-                )
+                target_dimension, target_unit = {
+                    "MIO_PKM": ("passenger_distance", "MIO_PKM"),
+                    "THS_PAS": ("passenger_count", "THS_PAS"),
+                    "MIO_PAS": ("passenger_count", "THS_PAS"),
+                    "THS_T": ("mass", "THS_T"),
+                    "MIO_TKM": ("mass_distance", "MIO_TKM"),
+                }.get(native_unit, (None, None))
                 if (
                     series["unit_code"] != native_unit
                     or series["unit_multiplier"] != native_scale
@@ -199,11 +203,7 @@ def validate_reference(db):
                     != sem["scale_to_base"] * binding["conversion_scale"]
                     or sem["unit_dimension"] != target_dimension
                     or sem["unit_code"]
-                    != (
-                        "MIO_PKM"
-                        if target_dimension == "passenger_distance"
-                        else "THS_PAS"
-                    )
+                    != target_unit
                 ):
                     problems.append(
                         "Source unit/scale does not match the reviewed conversion"

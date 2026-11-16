@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "evidence_paths": ["statistics", "document", "project"],
+  "tasks": ["comparison", "lookup", "edit_undo", "audit", "project"],
+  "cases": [
+    {"id":"comparison","transport":"live","answerable":true,"evidence_path_id":"statistics","task_id":"comparison","required":true,"prompt":"Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change.","expect":"Complete same-definition chart and bound changes equal independent retained CSV arithmetic"},
+    {"id":"source","transport":"live","answerable":false,"evidence_path_id":"statistics","task_id":null,"required":true,"expect":"Four endpoint cells, immutable hashes, locators and publisher links"},
+    {"id":"lookup","transport":"live","answerable":true,"evidence_path_id":"statistics","task_id":"lookup","required":true,"prompt":"Austria's rail passenger-km in 2014","expect":"Cited key number equals the retained cell"},
+    {"id":"edit_undo","transport":"live","answerable":true,"evidence_path_id":"statistics","task_id":"edit_undo","required":true,"prompt":"Index both to 2010","expect":"Requested index, immutable intermediate version, uninterrupted turn undo restores data and spec"},
+    {"id":"partial","transport":"live","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"prompt":"How did Hungary's rail passenger traffic change from 2010 to 2023 compared with Austria?","expect":"Missing HU endpoint remains explicit, never shorten to 2014"},
+    {"id":"refusal","transport":"live","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"prompt":"Predict tomorrow's price of gold.","expect":"Unsupported request refused without factual claims"},
+    {"id":"reload","transport":"live","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"expect":"Saved report and source identities unchanged; zero new calls"},
+    {"id":"restart","transport":"live","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"expect":"Owned API/web restart, fresh browser context, saved identities unchanged; zero new calls"},
+    {"id":"audit","transport":"live","answerable":true,"evidence_path_id":"document","task_id":"audit","required":false,"expect":"Real located audit passage; blocked until upstream available"},
+    {"id":"project","transport":"live","answerable":true,"evidence_path_id":"project","task_id":"project","required":false,"expect":"Real person-accepted project aspect; blocked until upstream available"},
+    {"id":"retained","transport":"scripted","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"expect":"Docker retained import, hash validation, idempotency, role rejection"},
+    {"id":"safety","transport":"scripted","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"expect":"Docker ST/BE origin, role, size, duplicate, stale and dependent controls"},
+    {"id":"recovery","transport":"scripted","answerable":false,"evidence_path_id":null,"task_id":null,"required":true,"expect":"Docker ST/BR/LU cancellation, provider error, unknown usage, replay; injected transport"}
+  ]
+}
