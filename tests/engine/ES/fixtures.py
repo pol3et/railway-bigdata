@@ -25,10 +25,11 @@ class Script:
         if arguments.get('handle')=='$append': arguments['handle']=self.handle
         return dict(cost={'settled':0},tool_call=dict(call_id=str(self.count),name=name,arguments=arguments))
 
-def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, finalize=True):
+def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, finalize=True, journal=True):
     store=Store(db.info.dsn,db.info.dsn,seed['workspace_id'],seed['user_id'])
     message=request(seed,text,selection=selection,answer_to=answer_to)
-    ctx=store.admit(message)['context']
+    admission=store.admit(message)
+    ctx=admission['context']
     async def go():
         model=Script(calls); signal=asyncio.Event()
         ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
@@ -44,9 +45,10 @@ def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, fin
             return result,{}
         ports.tool=direct
         events=[e async for e in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=signal,deadline=ports.deadline)]
-        for event in events[:-1]: store.append(ctx,event)
+        if journal:
+            for event in events[:-1]: store.append(ctx,event)
         if finalize: store.finish(ctx,events[-1])
-        return dict(events=events,ctx=ctx,ports=ports,dispatched=dispatched,model=model,store=store)
+        return dict(events=events,ctx=ctx,ports=ports,dispatched=dispatched,model=model,store=store,admission=admission)
     return asyncio.run(go())
 
 def head(db,ctx,wid):

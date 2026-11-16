@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[3]
-ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-edit-scope/a2-impl')
+ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-edit-scope/a3-dedup')
 CASES={
  'normal':['tests/engine/ES/test_request.py','tests/engine/ES/test_turn.py','-k','full_task or exact_base or design_sentence'],
  'mismatch':['tests/engine/ES/test_scope.py','tests/engine/ES/test_turn.py','-k','substitution or early_final or append or status_scope or receipt'],
