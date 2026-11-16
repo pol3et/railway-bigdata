@@ -191,10 +191,48 @@ def blocked(path):
     assert main(command)==0 and main(command)==0
     with admin() as db:
         assert db.execute("SELECT count(*) FROM ops.spend_entry WHERE model_call_id=%s AND kind='release'",(attempt,)).fetchone()==(1,)
+    # This second attempt returns provider evidence only after the runtime fence.
+    from datetime import timedelta
+    from psycopg.types.json import Jsonb
+    expires=datetime.now(UTC)+timedelta(seconds=.4)
+    late_request=dict(workspace_id=s.scope['workspace_id'],role='analyst',profile='hosted',provider='scripted-test',
+        model_id='scripted-test',prompt_version='test',input_digest=uuid4().hex*2,prefix_hash=None,
+        role_setting_version='2026-11-15.1',capability_record_sha=None,
+        run_ref=dict(kind='agent',agent_run_id=admission['run_id'],step='late-receipt'),priority='interactive',
+        input_bound=1,max_output_tokens=1,deadline_at=expires.isoformat())
+    ledger=PostgresLedger(os.environ['RAIL_API_DATABASE_URL'])
+    late=ledger.reserve(late_request)['attempt_id']
+    time.sleep(max(0,(expires-datetime.now(UTC)).total_seconds())+.05)
+    late_result=dict(status='ok',usage=dict(input=1,cached=0,cache_write=0,output=1,reasoning=0),
+        latency_ms=500,ttft_ms=None,provider_request_id='br-late-receipt-'+str(uuid4()),response_artifact_sha=None)
+    with psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True) as db:
+        try:db.execute('SELECT ops.stage_model_completion(%s,%s,%s)',(late,Jsonb(late_result),expires))
+        except psycopg.errors.ObjectNotInPrerequisiteState:pass
+        else:raise AssertionError('Runtime staged receipt after deadline')
+    import hashlib
+    evidence=json.dumps(late_result,sort_keys=True).encode()
+    (path/'late-provider-evidence.json').write_bytes(evidence)
+    receipt_file=path/'late-receipt.json'
+    receipt_file.write_text(json.dumps(dict(provider='scripted-test',evidence_sha=hashlib.sha256(evidence).hexdigest(),
+        reason='Verified synthetic provider receipt received after expiry',result=late_result)))
+    command=['receipt','--workspace-id',s.scope['workspace_id'],'--attempt-id',late,'--operator-id',s.scope['user_id'],
+        '--request-id',str(uuid4()),'--receipt',str(receipt_file)]
+    assert main(command)==0 and main(command)==0
+    with admin() as db:
+        receipt_sha,state=db.execute('SELECT receipt_sha,state FROM admin.v_model_reconciliation WHERE attempt_id=%s',(late,)).fetchone()
+        assert state=='unresolved' and receipt_sha
+        assert db.execute("SELECT count(*) FROM ops.spend_entry WHERE model_call_id=%s AND kind='release'",(late,)).fetchone()==(0,)
+    late_decision=path/'late-decision.json'
+    late_decision.write_text(json.dumps(dict(action='settle',reason='Matched verified late evidence',receipt_sha=receipt_sha,result=late_result)))
+    command=['reconcile','--workspace-id',s.scope['workspace_id'],'--attempt-id',late,'--operator-id',s.scope['user_id'],
+        '--request-id',str(uuid4()),'--decision',str(late_decision)]
+    assert main(command)==0 and main(command)==0
+    with admin() as db:
+        assert db.execute("SELECT count(*) FROM ops.spend_entry WHERE model_call_id=%s AND kind='release'",(late,)).fetchone()==(1,)
     s.finish(admission['context'],terminal(admission['run_id'],'failed','TIMEOUT'))
     next_run=ask(boot['conversation_id'],str(uuid4()),path/'after-timeout.json')
     assert next_run['events'][-1]['data']['status']=='completed'
-    return dict(settlement_bounded=True,elapsed_seconds=elapsed,attempt_id=attempt,one_release=True,subsequent_question=True)
+    return dict(settlement_bounded=True,elapsed_seconds=elapsed,attempt_id=attempt,one_release=True,subsequent_question=True,late_receipt_intake=True,late_runtime_stage_denied=True)
 
 
 def signals(path):

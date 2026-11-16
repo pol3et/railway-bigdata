@@ -11,7 +11,7 @@ from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parents[3]
 PACKET=Path.home()/'work/railway-bigdata/.ship/orchestration/railway-design'
-ATTEMPT=PACKET/'lanes/b-run-residual/a2-impl'
+ATTEMPT=PACKET/'lanes/b-run-residual/a3-fix'
 DATA=Path.home()/'t9/<user>/data/RAILWAY/b-run-residual'
 
 
