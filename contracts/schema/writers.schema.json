@@ -1894,6 +1894,27 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "acq.stats_input_group",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.stats_input_group"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -15001,7 +15022,122 @@
       "x-key": [
         "sha256"
       ]
+    },
+    "acq.stats_input_group": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "root_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "data_fetch_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toc_fetch_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "structure_fetch_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dataset": {
+          "enum": [
+            "rail_pa_total",
+            "rail_pa_quartal",
+            "sza0016"
+          ]
+        },
+        "spec_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "input_manifest_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sealed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "source_id",
+        "root_run_id",
+        "data_fetch_id",
+        "toc_fetch_id",
+        "structure_fetch_id",
+        "window",
+        "dataset",
+        "spec_digest",
+        "input_manifest_sha",
+        "created_at",
+        "sealed_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "id"
+      ]
     }
   },
-  "description": "M 3.1–3.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
+  "description": "M 3.1\u20133.13 normalized typed rows. record accompanies typed facts; its kind/id must match the table/row in the canonical writer. JSON Schema validates shape; T/S/G/H/R validate FKs, clocks, membership, privileges and state. All conv/serve x-key identities include workspace_id. Deferred references are nullable and have no FK until the target table exists."
 }

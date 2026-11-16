@@ -38,12 +38,13 @@ def register_sources(db):
     from railway_engine.acquisition.stats.service import source_specs
     from railway_engine.acquisition.stats.adapter import StatisticsAdapter, continuations_for
     from railway_engine.acquisition.gateway.handlers import register_source
+    from railway_engine.acquisition.stats.grouping import StatisticsGrouping
     from railway_engine.acquisition.projects.adapter import register
     for spec in source_specs():
         row = db.execute('SELECT id FROM raw.source WHERE source_key=%s', (spec['source_key'],)).fetchone()
         if row:
             source = str(row[0])
-            register_source(source, StatisticsAdapter(source), spec, continuations=continuations_for(spec, source))
+            register_source(source, StatisticsAdapter(source), spec, continuations=continuations_for(spec, source), grouping=StatisticsGrouping(spec, source))
     for (source,) in db.execute("SELECT id FROM raw.source WHERE source_key='cinea_portfolio'"):
         register(str(source))
 

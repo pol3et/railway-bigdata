@@ -1511,6 +1511,26 @@
       "path": "db/migrations/0029g_frozen_numeric_strength.sql",
       "owner": "EP",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0043a_stats_input_groups.sql",
+      "owner": "BG",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0043b_stats_group_visibility.sql",
+      "owner": "BG",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/BG",
+      "owner": "BG",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/fixtures/BG",
+      "owner": "BG",
+      "kind": "tree"
     }
   ],
   "exclusions": [

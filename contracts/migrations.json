@@ -290,12 +290,16 @@
     {
       "file": "0029g_frozen_numeric_strength.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0043a_stats_input_groups.sql",
+      "owner": "BG"
     }
   ],
-  "business_table_count": 88,
+  "business_table_count": 89,
   "schema_table_counts": {
     "raw": 5,
-    "acq": 4,
+    "acq": 5,
     "core": 5,
     "stats": 3,
     "entity": 8,
