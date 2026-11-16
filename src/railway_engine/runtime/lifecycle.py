@@ -81,7 +81,7 @@ async def produce(store, runtime, admission, cancel, *, _io=None, _deadline=None
     end=end or terminal(run, 'cancelled' if cancel.is_set() else 'failed',
                         'CANCELLED' if cancel.is_set() else 'RUNTIME_ENDED')
     if widgets:
-        end['data']['widget_ids']=widgets
+        end['data']['widget_ids']=list(dict.fromkeys(widgets))
     try:
         if cancel.is_set() or io.process is None:
             io.close()
