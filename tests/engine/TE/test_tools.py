@@ -47,7 +47,8 @@ def test_query_all_ids_exact_change_and_missing_endpoint(db, ctx):
 
 def test_unknown_tools_and_forged_context_are_refused(db, ctx):
     te = service(db, ctx)
-    assert te.call("docs_search", {}, ctx)["code"] == "UNSUPPORTED_FEATURE"
+    assert te.call("unknown_tool", {}, ctx)["code"] == "UNSUPPORTED_FEATURE"
+    assert te.call("docs_search", {}, ctx)["code"] == "INVALID_ARGUMENT"
     forged = arguments() | {"workspace_id": str(uuid4())}
     assert te.call("stats_query", forged, ctx)["code"] == "INVALID_ARGUMENT"
 

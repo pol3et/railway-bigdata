@@ -54,6 +54,9 @@ def read_complete(store, context, handle):
 
 def load_source(store, context, handle, source_id):
     result = read_complete(store, context, handle)
+    if result['kind'] == 'passage_window':
+        from railway_engine.tools.workspace.document_checks import passage_source
+        return passage_source(result,source_id)
     extra = result["render_tables"]
     metadata = extra.get("source_metadata")
     if not metadata:

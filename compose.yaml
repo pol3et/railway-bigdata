@@ -104,7 +104,7 @@ services:
     ports: ["127.0.0.1:${RAIL_POSTGRES_PORT:-55411}:5432"]
     volumes: ["database-data:/var/lib/postgresql"]
     command: ["postgres", "-c", "shared_buffers=256MB", "-c", "work_mem=8MB", "-c", "max_connections=60"]
-    mem_limit: 1g # starting estimate, not measured
+    mem_limit: ${RAIL_POSTGRES_MEMORY_LIMIT:-1g} # Retained 124-page publication requires 4g; see documents/load/README.md.
     cpus: 2
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -203,6 +203,7 @@ services:
       RAIL_MODEL_RUN_CAP_MICRO_USD: ${RAIL_MODEL_RUN_CAP_MICRO_USD:-}
       RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL:-}
       RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
+      RAIL_FETCH_DATABASE_URL: ${RAIL_FETCH_DATABASE_URL:-}
       RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
       RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
@@ -222,10 +223,20 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
   rail-evidence:
     <<: *runtime
+    image: ${RAIL_DOCUMENT_IMAGE:-railway-engine-document:local}
+    build:
+      context: .
+      dockerfile: infra/containers/document.Dockerfile
+      additional_contexts:
+        model_assets: ${RAIL_MODEL_CACHE_ROOT:-/nonexistent/railway-models}
     command: ["python", "-m", "railway_engine", "component", "tools.evidence", "serve", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       <<: *runtime-env
       RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
+      RAIL_MODEL_CACHE_ROOT: /opt/rail-models
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    mem_limit: 4g
     healthcheck:
       <<: *job-health
       test: ["CMD", "python", "-m", "railway_engine", "component", "tools.evidence", "health"]

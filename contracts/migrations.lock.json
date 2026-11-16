@@ -323,6 +323,18 @@
       "sha256": "5ac71db15876b53359e7877c37902818e377cbb54cee5834b61018dd84bd4a87"
     },
     {
+      "file": "0040c_scoped_statistics.sql",
+      "sha256": "c5811c2d4233fc06b2a2696a1cdd08ea5e77faa57c26421a1547be90111ce973"
+    },
+    {
+      "file": "0040b_scoped_manifest.sql",
+      "sha256": "edd0b880e1c422a338fb20b4caf4a730789e3de18a3c594eed0b0eaf015c5a62"
+    },
+    {
+      "file": "0028a_document_inspection.sql",
+      "sha256": "6dee2724ad97394ee5bce72173bca7c34386db08094e41b7b8a603e2ea69d15e"
+    },
+    {
       "file": "0041a_refresh_schedule.sql",
       "sha256": "bcf71858237a9302eaba1adb95351f284f7f7307ca2bafb8e503b96c0e00154b"
     }

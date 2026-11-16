@@ -97,7 +97,10 @@ def test_u25_manifest_prefix_and_repeat_migration(database_url, db):
     ]
     current = json.loads((ROOT / "contracts/migrations.json").read_text())["migrations"]
     assert current[: len(old)] == old
-    assert [r["file"] for r in current[-2:]] == [
+    files = [r["file"] for r in current]
+    start = files.index("0043a_stats_input_groups.sql")
+    assert start >= len(old)
+    assert files[start : start + 2] == [
         "0043a_stats_input_groups.sql",
         "0043b_stats_group_visibility.sql",
     ]

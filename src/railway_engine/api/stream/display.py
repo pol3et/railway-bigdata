@@ -2,6 +2,15 @@
 from railway_engine.runtime.routing.checks import claim_template
 
 
+def resolve_document_display(answer,quote,reads):
+    """Recheck exact frozen text before persisting any display segments."""
+    import asyncio
+    from railway_engine.runtime.routing.document_checks import document_display
+    ids={w['document_id'] for w in reads.values()}
+    if len(ids)!=1: raise ValueError('Document reads must identify one selected report')
+    return asyncio.run(document_display(answer,quote,read_handles=reads,widgets=answer['widget_refs'],document_id=next(iter(ids))))
+
+
 def resolve_quote(passage, ref):
     if (passage['passage_id']!=ref['passage_id'] or passage['display']=='link_only'
         or not passage['start']<=ref['start']<ref['end']<=passage['end']):

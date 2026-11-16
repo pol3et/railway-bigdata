@@ -1,0 +1,61 @@
+# Test transport overlay; production code still serves every tool and saved page.
+services:
+  database:
+    mem_limit: 4g # Measured 1 GiB limit killed full 124-page generation validation.
+  api:
+    command: [python, tests/engine/DV/scripted_provider.py]
+    volumes:
+      - ${RAIL_DOCS_WORKTREE}/tests:/app/tests:ro
+      - ${RAIL_DOCS_DATA}:/data
+      - ${RAIL_DOCS_DATA}:/root/t9/b-docs
+    environment:
+      RAIL_MODEL_PROFILE: scripted
+      RAIL_MODEL_QUALIFICATION: /data/scripted-qualification.json
+      RAIL_DOCS_SCRIPT_DELAY: ${RAIL_DOCS_SCRIPT_DELAY:-0}
+      RAIL_RAW_ROOT: ${RAIL_DOCS_API_RAW_ROOT:-/root/t9/raw}
+  rail-evidence:
+    environment:
+      RAIL_MODEL_CACHE_ROOT: "" # Exercise the disclosed lexical fallback in transport acceptance.
+  web:
+    command: [npm, run, dev, --, --hostname, 0.0.0.0]
+    mem_limit: 2g
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ${RAIL_DOCS_WORKTREE}/web/src:/app/src:ro
+      - ${RAIL_DOCS_WORKTREE}/web/package.json:/app/package.json:ro
+      - ${RAIL_DOCS_WORKTREE}/tests/engine/DV/next.config.ts:/app/next.config.ts:ro
+      - ${RAIL_DOCS_WORKTREE}/web/public:/app/public:ro
+    tmpfs: [/app/.next]
+  loader:
+    image: b-page-qual-runner:local
+    pull_policy: never
+    working_dir: /workspace
+    environment:
+      PYTHONPATH: /workspace/src:/workspace
+      PYTHONDONTWRITEBYTECODE: "1"
+      RAIL_MIGRATOR_DATABASE_URL: postgresql://rail_migrator@database:5432/railway
+      RAIL_EXTERNAL_DRIVE_MARKER: /drive/README.md
+      RAIL_RAW_ROOT: /drive/<user>/data/RAILWAY/raw
+      RAIL_MODEL_PROFILE: scripted
+    volumes:
+      - ${RAIL_DOCS_WORKTREE}:/workspace:ro
+      - <data-drive>:/drive
+      - ${RAIL_DOCS_DATA}:/data
+      - ${RAIL_DOCS_EVIDENCE}:/evidence
+      - ${RAIL_DOCS_CAPTURE_MANIFEST}:/captures.json:ro
+    command: [python, tests/engine/DV/prepare.py]
+    tmpfs: [/workspace/.venv]
+  browser:
+    image: b-page-qual-runner:local
+    pull_policy: never
+    working_dir: /workspace
+    environment:
+      PYTHONPATH: /workspace/src:/workspace
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ${RAIL_DOCS_WORKTREE}:/workspace:ro
+      - ${RAIL_DOCS_DATA}:/data
+      - ${RAIL_DOCS_EVIDENCE}:/evidence
+    tmpfs: [/workspace/.venv]
+    command: [python, tests/engine/DV/browser_smoke.py, --base-url, "http://host.docker.internal:3464", --output, /evidence, --media, /data/screenshots]

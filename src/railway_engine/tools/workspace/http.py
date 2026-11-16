@@ -149,6 +149,7 @@ def create_app(provider, *, server_name="rail-workspace", service_type=Workspace
                             service.manifest_handle = turn.get("manifest_handle")
                     if state["cancel"].is_set():
                         raise psycopg.errors.QueryCanceled("Request cancelled")
+                    if hasattr(service,'cancel'):service.cancel=state['cancel']
                     payload = service.call(params["name"], params["arguments"], context)
                     result = {
                         "content": [
@@ -165,6 +166,8 @@ def create_app(provider, *, server_name="rail-workspace", service_type=Workspace
                     if payload["ok"] and hasattr(service, "facts"):
                         facts = service.facts(context, payload["handle"])
                         result["_meta"] = {"railway/facts": facts}
+                        if hasattr(service, 'metadata'):
+                            result['_meta'].update(service.metadata(context,payload))
                         if params["name"] == "analyze":
                             from railway_engine.runtime.routing.checks import claim_template
                             stored = service.result(context, payload["handle"])

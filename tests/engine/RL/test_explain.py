@@ -76,6 +76,18 @@ class MetadataPorts:
         self.freezes += 1
         raise AssertionError('E0 needs no value snapshot')
 
+    async def record(self, context, *args):
+        return context
+
+    async def freeze_statistics(self, context, question, *, request=None):
+        from railway_engine.runtime.loop.subject import statistics_request
+        from railway_engine.runtime.routing.statistics import resolve_request
+        if request is not None:
+            await statistics_request(self, request, context, question, catalogue_metadata())
+        else:
+            resolve_request(question, candidates=catalogue_metadata())
+        raise AssertionError('Metadata fixture cannot freeze numeric values')
+
 
 def turn(text=INCIDENT, *, widgets=None, selection=None, answer_to=None, monkeypatch=None):
     ports = MetadataPorts(widgets or [])

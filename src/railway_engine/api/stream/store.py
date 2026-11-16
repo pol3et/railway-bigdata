@@ -127,7 +127,17 @@ class Store:
                     result=read_complete(ServingStore(db),c,handle)
                     if result['agent_run_id']!=c['agent_run_id']: raise ValueError('Wrong run')
                     return result
-                display=resolve_display(event['data'],resolve)
+                if event['data'].get('answer_type')=='passage' and event['data']['claims']:
+                    from .display import resolve_document_display
+                    from railway_engine.tools.evidence.quotes import resolve_quote
+                    reads=self.call('stream_document_reads',self.scope,c['agent_run_id'],deadline=deadline)
+                    async def quote(pid,lo,hi,*,read_handles):
+                        first=resolve(read_handles[0])
+                        with psycopg.connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'],autocommit=True,connect_timeout=3) as evidence:
+                            return resolve_quote(evidence,c,first['render_tables']['manifest_handle'],pid,lo,hi,read_handles=read_handles)
+                    display=resolve_document_display(event['data'],quote,reads)
+                else:
+                    display=resolve_display(event['data'],resolve)
         return self.call('stream_append',c,event,display,producer=True,deadline=deadline)
     def finish(self,c,event,*,deadline=None,cancel=None):
         client_part(event)
@@ -166,7 +176,10 @@ class Store:
     def inspect(self,run,evidence):
         from pathlib import Path
         from railway_engine.storage import Storage
-        result=self.call('stream_inspect',self.scope,run,evidence)
+        try:
+            result=self.call('stream_inspect',self.scope,run,evidence)
+        except psycopg.errors.InsufficientPrivilege:
+            return self.call('stream_document_inspect',self.scope,run,evidence)
         journal=self.read(run)['events']
         from railway_engine.api.evidence.statistics import source_target
         for capture in result['captures']:
@@ -184,6 +197,34 @@ class Store:
                         query=source.get('query_ref',{})
                         if query.get('tool')=='stats_query': capture['observation']['metric']=query['arguments']['metric_id']
         return result
+    def document_lineage(self,target):
+        from railway_engine.api.evidence.documents import validate_target
+        validate_target(target)
+        result=self.call('stream_document_target',self.scope,target)
+        return dict(target=target,manifest_handle=result['manifest_handle'],window=result['window'],
+            evidence_id=target['evidence_id'],original_sha=result['resolution']['artifact_sha'],
+            page_images=[a['sha256'] for a in result['artifacts'] if a['media_type']=='image/png'])
     def display(self,run):
         events=self.read(run)['events']
         return next((e['display'] for e in reversed(events) if e['display'] is not None),{'claims':[]})
+
+    def _fetch_service(self,conversation_id,request_id):
+        from uuid import UUID
+        from railway_engine.jobs import Jobs,JobContext
+        from railway_engine.jobs.bootstrap import verify_fetch
+        from railway_engine.acquisition.requests import FetchService
+        self.call('stream_fetch_scope',self.scope,conversation_id)
+        url=os.environ.get('RAIL_FETCH_DATABASE_URL')
+        jobs=Jobs(url) if url else None
+        service=FetchService(jobs,runner_verified=bool(jobs and verify_fetch(jobs)))
+        ctx=JobContext(UUID(self.scope['workspace_id']),UUID(request_id),UUID(self.scope['user_id']),UUID(conversation_id))
+        return service,ctx
+
+    def fetch_request(self,payload):
+        service,ctx=self._fetch_service(payload['conversation_id'],payload['request_id'])
+        return service.request_fetch(payload['link_id'],payload['purpose'],context=ctx,page_hint=payload['page_hint'],reason=payload['reason'])
+
+    def fetch_status(self,request_id,conversation_id):
+        service,ctx=self._fetch_service(conversation_id,request_id)
+        if service.jobs is None:return dict(status='refused',error_code='RUNNER_NOT_VERIFIED')
+        return service.fetch_status(request_id,context=ctx)

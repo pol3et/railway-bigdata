@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { Inspection } from './types';
 import { SourceWindow } from '../evidence/SourceWindow';
+import { PassageView } from '../evidence/PassageView';
 import { unitTitle } from '../widgets/format';
 export function safeLink(value:string):string|undefined {
   try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;}catch{return undefined;}
@@ -21,6 +22,7 @@ export function Inspector({data,onClose}:{data:Inspection;onClose:()=>void}){
     {calculation && <section className="inspector-card"><h3>Recorded calculation</h3><p>{calculation.arguments?.to_period} minus {calculation.arguments?.from_period} <code>{calculation.formula}</code></p><p className="inspector-muted">Both endpoint observations support this change.</p></section>}
     {!!data.unavailableSources && <div className="status-note" data-tone="warning" role="status"><span className="status-icon" aria-hidden="true">!</span>
       <strong>Some source details are unavailable.</strong><p>Other sources remain usable.</p></div>}
+    {data.documents?.map(entry=><PassageView key={JSON.stringify(entry.target)} entry={entry}/>)}
     {data.captures.map((capture,i)=>{const o=capture.observation;return <section key={i} className="inspector-capture">
       <h3>{capture.publisher} · {capture.title}</h3><p className="inspector-muted">Retained capture · local import</p>
       {capture.artifact_available === false && <div className="status-note" data-tone="neutral" role="status"><span className="status-icon" aria-hidden="true">i</span>
