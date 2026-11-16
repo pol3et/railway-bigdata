@@ -64,6 +64,11 @@ def build_golden_page(output: str | Path, *, bundle: dict, context: dict | None 
         for evidence_id, entry in context.get('entries', {}).items():
             if captures.get(evidence_id) != entry.get('artifact_sha256'):
                 raise ValueError(f'Source context does not match evidence {evidence_id}')
+        from railway_engine.evaluation.checkpoint.project_names import project_name
+        context = copy.deepcopy(context)
+        for entry in context.get('entries', {}).values():
+            entry['project_aliases'] = [project_name(value) for name, value, _ in
+                (entry.get('excerpt') or {}).get('fields', []) if name == 'PROJECT_TITLE' and value]
     schemas = {s['$id']: s for s in _schemas().values()}
     templates = ROOT / 'templates'
     script = '\n'.join((templates / name).read_text() for name in ('portable.js', 'validate.js', 'golden_model.js', 'golden.js'))

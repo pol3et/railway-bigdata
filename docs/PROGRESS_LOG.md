@@ -2353,6 +2353,47 @@ Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
 
+## 2026-11-17 - Explain-change E0 report context and honest refusal
+
+Status: done locally; the orchestrator owns publication.
+
+Changed:
+- Added deterministic EN/DE/HU explanation routing before selection-driven editing.
+- Bound subjects from explicit words, validated current selections, and unambiguous saved report series. Saved query handles supply the native binding; titles/history never supply scope.
+- Added missing-slot inheritance for ordinary statistics follow-ups and clarification instead of a country-coverage claim. Explicit measure, publisher and frequency overrides take precedence.
+- Added persisted-report/runtime-role tests and 10 positive plus 10 negative EN/DE trigger fixtures.
+
+Findings:
+- The exact AT freight follow-up now returns `UNSUPPORTED_FEATURE` with understood scope, zero model/tool calls, and no new widget version in the executed persisted-report tests.
+- Ambiguous scope asks for a series; stale and cross-report selections are rejected. Direct actions, pending continuations, edits and statistics queries retain their routes.
+- Exact change arithmetic/cell citations and document explanations remain E2 work; no causal claims, skill framework or web search were added.
+
+Evidence:
+- `./scripts/check RL`: 69 passed; `RR`: 55 passed; `BT`: 87 passed; `BE`: 35 passed; `./scripts/check-contracts`: 62 passed (308 total).
+- Checks used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres` and the provided venv. Contract compilation reused the existing TypeScript compiler via PATH. A BT bootstrap-lock timeout passed on a serial rerun.
+- Independent review findings were covered by failing regressions and fixed. `git diff --check` and runtime compileall passed.
+- Logs and handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. No hosted calls, demo service/database access, fetch, push or GitHub calls.
+
+Next:
+- Orchestrator review/publication; E1 skills infrastructure and E2 evidence-backed explanations.
+## 2026-11-17 - Golden project names and v3 redo
+
+Status: done locally; retained review issuance belongs to the orchestrator.
+
+Changed:
+- Added capture-verified title aliases and a six-project v3 redo retaining seven original items and six unchanged v2 attacks.
+- Added a SQL intake guard against superseded issued versions; old bundles remain intact and rejected batches roll back atomically.
+- Added title uniqueness, alias display and stale-return tests; updated migration ownership and generated contract digests.
+
+Evidence:
+- EH: 199 passed, 2 explicit opt-in skips; LA: 50 passed; labelling: 80 passed; contracts: 62 passed. Test URL was `postgresql://postgres@127.0.0.1:55430/postgres`.
+- A disposable template copy imported all 19 browser labels; replay inserted zero. All 25 prior truth rows were byte-identical. Stale project v2 and mixed returns were rejected before persistence.
+- Each name resolves uniquely among 8,082 captured rows. Twelve desktop/phone screenshots were inspected; no overflow, HTTP requests or browser errors.
+- Attempt evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Bulk artifacts are on T9. Copies were dropped; retained review DB and demo stack were not modified.
+
+Next:
+- Use `a2/operator-commands.md` to install the narrow guard on the historical review schema, issue v3 and distribute the operator-built page. The full migration runner refuses that older ledger; the copy-tested targeted installer preserves it.
+- Import only Andrey's eventual human return, never the automated proof return.
 ## 2026-11-17 - Web board tile motion, responsive sources and resizable conversation
 
 Status: done (phase 1 of the b-tile-motion lane)
