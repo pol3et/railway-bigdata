@@ -224,3 +224,15 @@ def test_rendered_widget_checked_against_oracle_not_only_saved_sql(browser):
     browser.verify_widget(snapshot,oracle)
     widget['cells'][0]['unit_label']='EUR'
     with pytest.raises(AssertionError):browser.verify_widget(snapshot,oracle)
+
+
+def test_docker_wrapper_survives_component_environment_filtering(driver,tmp_path,monkeypatch):
+    import os,subprocess
+    binary=tmp_path/'actual-docker';binary.write_text('#!/bin/sh\nprintf "read-only docker config works"\n');binary.chmod(0o700)
+    monkeypatch.setattr(driver.shutil,'which',lambda name:str(binary))
+    monkeypatch.setattr(Path,'home',classmethod(lambda cls:tmp_path))
+    env=driver.test_environment()
+    clean={k:v for k,v in env.items() if not k.startswith(('RAIL_','COMPOSE_'))}
+    completed=subprocess.run(['docker','compose','config'],env=clean,text=True,capture_output=True)
+    assert completed.returncode==0,completed.stderr
+    assert completed.stdout=='read-only docker config works'

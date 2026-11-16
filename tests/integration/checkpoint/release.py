@@ -179,17 +179,20 @@ def guarded_docker(argv):
 
 
 def test_environment():
-    env=dict(os.environ,RAIL_TEST_POSTGRES_PORT='55430',
+    env=dict({k:v for k,v in os.environ.items() if not any(word in k for word in ('API_KEY','TOKEN','SECRET','PASSWORD','ENV_FILE'))},RAIL_TEST_POSTGRES_PORT='55430',
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
              COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
              RAIL_RELEASE_COMPONENT_CHECK='1',RAIL_EVAL_SYSTEM='0',RAIL_EVAL_LIVE='0',RAIL_LEXICAL_LIVE='0',
              PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
     folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
     wrapper=folder/'docker'
-    atomic_text(wrapper,'#!'+sys.executable+'\nimport sys\nsys.path.insert(0,'+
+    binary=shutil.which('docker')
+    atomic_text(wrapper,'#!'+sys.executable+'\nimport os,sys\nos.environ[\"RAIL_RELEASE_DOCKER_BINARY\"]='+repr(binary)+'\nos.environ[\"RAIL_RELEASE_COMPONENT_CHECK\"]=\"1\"\nsys.path.insert(0,'+
                 repr(str(Path(__file__).resolve().parent))+')\nfrom release import guarded_docker\nraise SystemExit(guarded_docker(sys.argv[1:]))\n')
     wrapper.chmod(0o700)
-    env['RAIL_RELEASE_DOCKER_BINARY']=shutil.which('docker')
+    env['RAIL_RELEASE_DOCKER_BINARY']=binary
+    temporary=Path.home()/'.cache/agents/release/tmp';temporary.mkdir(parents=True,exist_ok=True)
+    env['TMPDIR']=str(temporary)
     env['PATH']=str(folder)+os.pathsep+str(ROOT/'.venv/bin')+os.pathsep+env.get('PATH','')
     env['RAIL_TEST_OCR_CONTAINER']=PROJECT+'-ocr'
     return env
@@ -243,7 +246,9 @@ def run_checks(root, head, out):
             print('CHECK '+scope,flush=True)
             junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
             env=test_environment()
-            if junit: env['PYTEST_ADDOPTS']='-p no:cacheprovider --junitxml='+shlex.quote(str(junit.resolve()))
+            if junit:
+                temporary=Path.home()/'.cache/agents/release/pytest'/scope
+                env['PYTEST_ADDOPTS']='-p no:cacheprovider --basetemp='+shlex.quote(str(temporary))+' --junitxml='+shlex.quote(str(junit.resolve()))
             record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
             record.update(scope=scope,head=head,harness_head=harness)
             records.append(record);atomic_json(out/'checks.json',records)
@@ -322,6 +327,11 @@ def manifest_for(head, out, media):
                reproduction=shlex.join([sys.executable,str(Path(__file__).resolve()),'all','--head',head,'--out','<new-attempt>','--media',str(media or '<T9-directory>')]))
     value['environment']={key:os.environ.get(key) for key in (
         'RAIL_IMAGES_MANIFEST','RAIL_RELEASE_TEST_IMAGE','RAIL_RELEASE_OCR_IMAGE','RAIL_RAW_ROOT','RAIL_MODEL_CACHE_ROOT')}
+    from importlib.metadata import version, PackageNotFoundError
+    value['test_packages']={}
+    for package in ('pytest','psycopg','playwright','pdfplumber','docling'):
+        try: value['test_packages'][package]=version(package)
+        except PackageNotFoundError: value['test_packages'][package]=None
     value['environment'].update(COMPOSE_PROJECT_NAME=PROJECT,RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
         RAIL_MODEL_PROFILE='hosted',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low',
         RAIL_MODEL_BUDGET_SCOPE='b-release-live',RAIL_MODEL_SCOPE_CAP_MICRO_USD='200000')
