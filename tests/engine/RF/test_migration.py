@@ -16,5 +16,6 @@ def test_refresh_appends_to_grouping_and_repeat_application_preserves_it():
             migrate(root, url)
             migrate(root, url)
             assert db.execute("SELECT to_regclass('ops.refresh_schedule')").fetchone()[0] is not None
-            after = db.execute("SELECT * FROM rail_migrations.applied WHERE file<>'0041a_refresh_schedule.sql' ORDER BY position").fetchall()
-            assert after == before
+            after = db.execute("SELECT * FROM rail_migrations.applied ORDER BY position").fetchall()
+            assert after[:len(before)] == before
+            assert "0041a_refresh_schedule.sql" in [row[0] for row in after[len(before):]]
