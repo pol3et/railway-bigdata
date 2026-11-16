@@ -228,6 +228,18 @@
       "owner": "SV"
     },
     {
+      "file": "0036a_project_review.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "owner": "AR"
+    },
+    {
       "file": "0038a_report_workspace.sql",
       "owner": "BR"
     },
