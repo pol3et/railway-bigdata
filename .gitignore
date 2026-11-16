@@ -47,3 +47,6 @@ data/raw/
 .ipynb_checkpoints/
 .vscode/
 .idea/
+
+# Machine-local verified demo image selection
+/output/demo-images.json

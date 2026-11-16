@@ -1,0 +1,61 @@
+"""Demo entry point's public configuration and ownership boundary."""
+import importlib
+import pytest
+
+
+def demo():
+    return importlib.import_module('infra.containers.demo')
+
+
+def test_missing_key_path_refuses_before_start():
+    with pytest.raises(ValueError, match='RAIL_HOSTED_ENV_FILE'):
+        demo().configuration({})
+
+
+def test_demo_preserves_key_path_without_opening_and_sets_hosted_defaults():
+    env = demo().configuration({'RAIL_HOSTED_ENV_FILE': '/not-readable/owner.env'})
+    assert env['RAIL_HOSTED_ENV_FILE'] == '/not-readable/owner.env'
+    assert env['RAIL_MODEL_PROFILE'] == 'hosted'
+    assert env['RAIL_HOSTED_MODEL'] == 'gpt-6-luna'
+    assert env['RAIL_HOSTED_REASONING_EFFORT'] == 'low'
+    assert env['RAIL_MODEL_BUDGET_SCOPE'] == 'demo-2026-11-16'
+    assert env['RAIL_MODEL_SCOPE_CAP_MICRO_USD'] == '500000'
+    assert env['RAIL_MODEL_RUN_CAP_MICRO_USD'] == '40000'
+    assert env['RAIL_WEB_PORT'] == '3000'
+
+
+def test_stop_refuses_foreign_container_before_mutation(monkeypatch):
+    mod = demo()
+    monkeypatch.setattr(mod, 'project_containers', lambda _: [
+        {'id': 'foreign', 'labels': {'com.docker.compose.project': 'b-demo'}}])
+    with pytest.raises(ValueError, match='ownership'):
+        mod.stop()
+
+
+def test_stop_targets_owned_ids_and_preserves_volume(monkeypatch):
+    mod = demo()
+    labels = {'com.docker.compose.project': 'b-demo', 'io.railway.repo': 'railway-bigdata',
+              'io.railway.lifecycle': 'lane', 'io.railway.lane': 'b-demo'}
+    monkeypatch.setattr(mod, 'project_containers', lambda _: [{'id': 'owned', 'labels': labels}])
+    calls = []
+    monkeypatch.setattr(mod, 'docker', lambda *args: calls.append(args))
+    mod.stop()
+    assert calls == [('stop', 'owned')]
+
+
+def test_missing_manifest_refuses_with_preparation_command(tmp_path):
+    with pytest.raises(ValueError, match='scripts/images build'):
+        demo().verified_images({'RAIL_IMAGES_MANIFEST': str(tmp_path / 'missing.json')})
+
+
+def test_stale_manifest_is_not_used(tmp_path, monkeypatch):
+    import json
+    from infra.containers import image_sets
+    path = tmp_path / 'images.json'
+    path.write_text('{}')
+    monkeypatch.setattr(image_sets, '_load_manifest', lambda _: {
+        'platform': 'linux/arm64', 'images': {'runtime': {'input_sha256': 'old'}}})
+    monkeypatch.setattr(image_sets, 'host_platform', lambda: 'linux/arm64')
+    monkeypatch.setattr(image_sets, 'fingerprints', lambda *args, **kwargs: {'runtime': 'current'})
+    with pytest.raises(ValueError, match='stale'):
+        demo().verified_images({'RAIL_IMAGES_MANIFEST': str(path), 'RAIL_MODEL_CACHE_ROOT': str(tmp_path)})
