@@ -1,6 +1,8 @@
 """Prepare immutable proposals and verify recorded human decisions."""
 
 import json
+import os
+from io import BytesIO
 from uuid import UUID, NAMESPACE_URL, uuid5
 from psycopg.types.json import Jsonb
 from railway_engine.db.time import CanonicalWriter
@@ -78,26 +80,72 @@ def load_spec(data):
     return s
 
 
-def publish_candidates(writer, spec):
+def publish_candidates(writer, spec, *, storage=None):
     spec = load_spec(canonical(spec).encode())
     relations = sorted(
         (r | {"evidence_ids": sorted(r["evidence_ids"])} for r in spec["relations"]),
         key=canonical,
     )
+    from railway_engine.storage import Storage
+    from railway_engine.storage.manifests import ManifestStore, canonical_bytes
+    from railway_engine.documents.publication.lineage import (
+        input_manifest,
+        input_entry,
+        config_digest,
+    )
+
     db = writer.connection
+    storage = storage or Storage(os.environ["RAIL_RAW_ROOT"], db)
+    manifests = ManifestStore(db, storage)
+    db.execute("SELECT raw.manifest_write_lock()")
     ids = []
     # Stable relation order serializes overlapping batches; each relation has one
     # publication identity even when it appears in different proposal specs.
     for relation in relations:
         single = spec | {"relations": [relation]}
-        config = digest({"project_id": spec["project_id"], "relations": [relation]})
+        factual = {"project_id": spec["project_id"], "relations": [relation]}
+        logical = digest(factual)
+        config = logical
+        state = db.execute(
+            "SELECT review.project_proposal_inputs(%s,%s)", (Jsonb(single), config)
+        ).fetchone()[0]
+        source = state["source_id"]
+        proposal = storage.put(
+            BytesIO(canonical_bytes(factual)),
+            dict(
+                source_id=source,
+                run_id=None,
+                artifact_class="upload",
+                durability="original",
+                retention_class="original",
+                media_type="application/json",
+            ),
+        )["sha256"]
+        body = input_manifest(
+            [input_entry(proposal, "data", "sha256:" + proposal)]
+            + [
+                input_entry(sha, "attachment", "sha256:" + sha)
+                for sha in sorted(state["evidence_artifacts"])
+            ],
+            processor_key="review.project_links@1",
+            processor_version="1",
+            code_path=__file__,
+            settings=factual,
+            pages=[],
+            models=[],
+            parents=state["parent_manifests"],
+        )
+        pin = manifests.put("input_manifest", body, source_id=source, run_id=None)
+        config = config_digest(logical, pin)
         state = db.execute(
             "SELECT review.project_proposal_inputs(%s,%s)", (Jsonb(single), config)
         ).fetchone()[0]
         if state["published"]:
             ids.extend(state["assertion_ids"])
             continue
-        rid = str(uuid5(NAMESPACE_URL, "railway:project-link:" + digest(relation)))
+        rid = str(
+            uuid5(NAMESPACE_URL, "railway:project-link:" + digest(relation) + ":" + pin)
+        )
         reading = writer.start_reading(
             None, "review.project_links@1", "1", config, role="inference"
         )
@@ -118,6 +166,7 @@ def publish_candidates(writer, spec):
         writer.publish_reading(
             reading,
             dict(
+                input_manifest_sha=pin,
                 records=[row],
                 assertion_evidence=[
                     dict(assertion_id=rid, evidence_id=e, role="supports")

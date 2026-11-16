@@ -24,7 +24,9 @@
     "cells": [],
     "chunks": [],
     "chunk_passages": [],
-    "embeddings": []
+    "embeddings": [],
+    "document_manifests": [],
+    "input_manifests": []
   },
   "selected_results": []
 }

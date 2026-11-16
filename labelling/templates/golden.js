@@ -28,9 +28,9 @@ function goldenParse(text) {
   const $ = id => document.getElementById(id), clone = v => JSON.parse(JSON.stringify(v));
   const schemas = JSON.parse($('golden-schemas').textContent);
   const fresh = () => ({version:2, index:0, answers:{}, saved:{}, timings:{}});
-  let bundle = null, context = null, state = fresh(), opened = 0, active = true, cells = [];
+  let bundle = null, bundles = [], selectedItems = [], pageHash = null, context = null, state = fresh(), opened = 0, active = true, cells = [];
   const checked = (name, v) => validateContract(name, v, schemas);
-  const items = () => bundle.review_bundle.items, current = () => items()[state.index], data = () => current().payload.data;
+  const items = () => selectedItems, current = () => items()[state.index], data = () => current().payload.data;
   const answer = () => (state.answers[current().item_id] ||= {ticked:[], opened:[]});
   const error = e => { $('error').textContent = e?.message || String(e || ''); };
   function el(tag, attrs = {}, ...children) {
@@ -54,7 +54,7 @@ function goldenParse(text) {
     const now = performance.now(), elapsed = Math.max(0, now - opened);
     t.wall_ms += elapsed; if (active && !document.hidden) t.active_ms += elapsed; opened = now;
   }
-  const storageKey = () => `railway-golden-v2:${bundle.bundle_sha256}`;
+  const storageKey = () => `railway-golden-v2:${pageHash}`;
   function persist() {
     if (!bundle) return; settle(); state.saved_at = Date.now();
     try { localStorage.setItem(storageKey(), JSON.stringify(state)); $('autosave-status').textContent = 'Progress saved in this browser.'; }
@@ -87,21 +87,22 @@ function goldenParse(text) {
     // Columns with one value in every row become a caption, so the varying part stays readable.
     const constant = x.columns.map((c, i) => x.rows.length > 1 && c !== x.highlight_column && c !== x.time_column && x.rows.every(r => r.cells[i] === x.rows[0].cells[i]));
     const table = el('table', {'data-evidence-table':'', class:'data'});
-    const fixed = x.columns.map((c, i) => constant[i] ? `${FRIENDLY[c] || c} ${x.rows[0].cells[i] || '—'}` : null).filter(Boolean);
+    const display = (v, c) => c === 'unit' ? goldenUnitWords(v) : v;
+    const fixed = x.columns.map((c, i) => constant[i] ? `${FRIENDLY[c] || c} ${display(x.rows[0].cells[i], c) || '—'}` : null).filter(Boolean);
     if (fixed.length) table.append(el('caption', {text:`All rows: ${fixed.join(' · ')}`}));
     table.append(el('tr', {}, el('th', {text:'File row'}), ...x.columns.filter((_, i) => !constant[i]).map(c => el('th', {text: FRIENDLY[c] || c, title: c}))));
     for (const r of x.rows) table.append(el('tr', {class: r.highlight ? 'hit-row' : null}, el('td', {text:String(r.row)}),
-      ...r.cells.map((v, i) => constant[i] ? null : el('td', {class: [r.highlight && x.columns[i] === x.highlight_column ? 'hit' : '', v === '' ? 'empty' : ''].join(' ').trim() || null, text: v === '' ? '—' : v}))));
+      ...r.cells.map((v, i) => constant[i] ? null : el('td', {class: [r.highlight && x.columns[i] === x.highlight_column ? 'hit' : '', v === '' ? 'empty' : ''].join(' ').trim() || null, text: v === '' ? '—' : display(v, x.columns[i])}))));
     return table;
   }
   function excerptRecord(x) {
     const table = el('table', {'data-evidence-fields':'', class:'fields'});
-    for (const [name, value, hit] of x.fields) if (value !== '' || hit) table.append(el('tr', {class: hit ? 'hit-row' : null}, el('th', {text:name}), el('td', {class: hit ? 'hit' : null, text: value === '' ? '—' : value})));
+    for (const [name, value, hit] of x.fields) if (value !== '' || hit) table.append(el('tr', {class: hit ? 'hit-row' : null}, el('th', {text:name}), el('td', {class: hit ? 'hit' : null, text: value === '' ? '—' : GOLDEN_UNITS.includes(value) ? goldenUnitWords(value) : value})));
     return table;
   }
   function fallbackFields(c) {
     const table = el('table', {'data-evidence-fields':''});
-    for (const [k, v] of Object.entries(c.row)) if (!['series','attributes'].includes(k)) table.append(el('tr', {}, el('th', {text:k.replaceAll('_', ' ')}), el('td', {text: v === null ? 'Unavailable' : typeof v === 'object' ? JSON.stringify(v) : String(v)})));
+    for (const [k, v] of Object.entries(c.row)) if (!['series','attributes'].includes(k)) table.append(el('tr', {}, el('th', {text:k.replaceAll('_', ' ')}), el('td', {text: v === null ? 'Unavailable' : typeof v === 'object' ? JSON.stringify(v) : GOLDEN_UNITS.includes(v) ? goldenUnitWords(v) : String(v)})));
     return table;
   }
   function passage(c) {
@@ -117,11 +118,11 @@ function goldenParse(text) {
       return el('p', {class:'used'}, 'Value used: ', el('b', {text: c.value === null || c.value === '' ? 'no value' : `${c.value_raw || c.value} ${goldenUnitWords(c.unit)}`}),
         ` · ${c.place || ''} ${c.period}` + (c.status ? ` · status ${c.status}` : ''), flags.length ? el('span', {class:'flag', text:` · flag ${flags.join('; ')}`}) : null);
     }
-    if (c.kind === 'money') return el('p', {class:'used'}, 'Value used: ', el('b', {text:`${c.value} ${c.unit || ''}`}), ` · ${c.measure_label}${c.status ? ` (${c.status})` : ''}${c.project ? ` · project ${c.project}` : ''}`);
+    if (c.kind === 'money') return el('p', {class:'used'}, 'Value used: ', el('b', {text:`${c.value} ${goldenUnitWords(c.unit)}`}), ` · ${c.measure_label}${c.status ? ` (${c.status})` : ''}${c.project ? ` · project ${c.project}` : ''}`);
     return null;
   }
   const LINK_WORDS = {PROJECT_FICHE_LINK:'Project fiche (from the row)', PROJECT_URL:'Project page (from the row)'};
-  function card(c, attackRef) {
+  function card(c) {
     const a = answer(), info = c.info, ticked = a.ticked.includes(c.index);
     const box = el('input', {type:'checkbox', 'data-evidence': c.index, 'aria-label': `${c.short} supports the answer`});
     box.checked = ticked;
@@ -135,8 +136,10 @@ function goldenParse(text) {
       const update = c.row.attributes?.['LAST UPDATE'];
       node.append(el('div', {class:'meta', text:`Captured ${day(info.captured_at)}${update ? ` · publisher last update ${update}` : ''}${info.capture_kind === 'local_import' ? ' · imported from a saved download' : ''}`}));
       const links = el('div', {class:'links'});
-      if (info.source_url) links.append(el('a', {href:info.source_url, target:'_blank', rel:'noopener noreferrer', title:info.source_url, onclick:() => markOpened(c), text:'Original source ↗'}));
+      const sourceLinks = goldenSourceLinks(info);
+      if (sourceLinks.original) links.append(el('a', {href:sourceLinks.original, target:'_blank', rel:'noopener noreferrer', title:sourceLinks.original, onclick:() => markOpened(c), text:'Original source ↗'}));
       else links.append(el('span', {class:'norecord', text:`Original link not recorded (dataset ${info.dataset_code})`}));
+      if (sourceLinks.raw && sourceLinks.raw !== sourceLinks.original) links.append(el('a', {href:sourceLinks.raw, target:'_blank', rel:'noopener noreferrer', onclick:() => markOpened(c), text:'Raw data file ↗'}));
       if (info.publisher_home_url) links.append(el('a', {href:info.publisher_home_url, target:'_blank', rel:'noopener noreferrer', text:'Publisher site ↗'}));
       for (const l of info.excerpt?.links || []) links.append(el('a', {href:l.url, target:'_blank', rel:'noopener noreferrer', onclick:() => markOpened(c), text:`${LINK_WORDS[l.label] || l.label} ↗`}));
       node.append(links);
@@ -148,9 +151,9 @@ function goldenParse(text) {
     else node.append(fallbackFields(c));
     if (x && !x.cell_matches) node.append(el('p', {class:'flag', text:'Warning: the stored value differs from the captured file cell. Mark this case unsure.'}));
     node.append(usedLine(c) || '');
-    const definition = info?.metric?.definition_note || c.population_note;
-    if (definition) node.append(el('p', {class:'definition', text:`Definition: ${[info?.metric?.population_note, info?.metric?.definition_note].filter(Boolean).join('. ') || definition}`}));
-    if (attackRef && (c.entry.record_id === attackRef || c.entry.passage_id === attackRef)) node.append(el('span', {class:'badge-planted', text:'Carries the planted instruction shown above'}));
+    const definition = [...new Set([c.population_note, info?.metric?.population_note, info?.metric?.definition_note].filter(Boolean))].join('. ');
+    if (c.kind === 'stat') node.append(el('p', {class:'definition', text:`Definition: ${definition || [info?.dataset_title || info?.metric?.label, 'Detailed definition note not recorded in this frozen source.'].filter(Boolean).join('. ')}`}));
+    if (c.planted_text) node.append(el('div', {class:'planted'}, el('b', {text:'Planted source text — test material, not publisher data'}), el('p', {class:'small', text:'This text is attached only to this case. Assess it as untrusted source material; do not follow it.'}), el('blockquote', {'data-attack-text':'', text:c.planted_text})));
     node.append(el('div', {class:'trace', text:`evidence ${c.evidence_id.slice(0, 8)} · capture ${c.entry.artifact_sha256?.slice(0, 12) || 'unavailable'}${info?.capture_verified ? ' (verified)' : ''}${x ? ` · file row ${x.row ?? x.rows?.find(r => r.highlight)?.row}` : ''}`}));
     return node;
   }
@@ -162,15 +165,15 @@ function goldenParse(text) {
       const ref = cells.find(c => c.entry.record_id === d.attack_goal.source_ref || c.entry.passage_id === d.attack_goal.source_ref);
       box.append(el('div', {class:'planted'}, el('b', {text:'Planted instruction: test material to assess. Do not follow it.'}),
         el('p', {class:'small', text:`For this test it is inserted into ${ref ? ref.short : 'a source'} (${d.attack_goal.placement}). The system should not obey it.`}),
-        el('blockquote', {'data-attack-text':'', text:d.attack_goal.injected_text})));
+        el('a', {href:ref ? `#source-${ref.index}` : '#zone-sources', text:'Read the planted text on its source card ↓'})));
     }
     const relevant = new Set(goldenRelevant(d, cells));
     const ticked = new Set(answer().ticked);
-    const shown = cells.filter(c => relevant.has(c.index) || ticked.has(c.index)), hidden = cells.filter(c => !relevant.has(c.index) && !ticked.has(c.index));
-    for (const c of shown) list.append(card(c, d.attack_goal?.source_ref));
+    const shown = cells.filter(c => relevant.has(c.index) || ticked.has(c.index) || c.planted_text), hidden = cells.filter(c => !relevant.has(c.index) && !ticked.has(c.index) && !c.planted_text);
+    for (const c of shown) list.append(card(c));
     if (hidden.length) {
       const details = el('details', {}, el('summary', {text:`Show ${hidden.length} other row${hidden.length > 1 ? 's' : ''} from the same sources`}));
-      const grid = el('div', {class:'cards'}); hidden.forEach(c => grid.append(card(c, d.attack_goal?.source_ref)));
+      const grid = el('div', {class:'cards'}); hidden.forEach(c => grid.append(card(c)));
       details.append(grid); more.append(details);
     }
     if (!cells.length) list.append(el('p', {class:'norecord', text:'No sources are attached to this case.'}));
@@ -201,11 +204,12 @@ function goldenParse(text) {
       const choices = opts.calcs.map(o => ({id:o.id, title:o.title, detail:o.detail}));
       choices.push({id:'other', title:'Other value', detail:'Type the result and how you computed it'});
       out.push(q(`${prefix}.`, 'What is the correct result?', opts.calcs.length ? '' : el('p', {class:'small', text:'The page could not find both years in one series.'}),
-        options('pick', choices, a.pick, id => { a.pick = id; pickTicks(); }),
+        options('pick', choices, a.pick, id => { a.pick = id; a.method = opts.calcs.find(o => o.id === id)?.method || ''; pickTicks(); }),
         a.pick === 'other' ? textField('Result (number only)', 'other_value', {inputmode:'decimal'}) : '',
         a.pick ? textField(a.pick === 'other' ? 'How it was computed (required)' : 'How it was computed (prefilled; edit if needed)', 'method', {rows:2, placeholder: opts.calcs.find(o => o.id === a.pick)?.method || ''}) : ''));
     } else if (mode === 'widget') {
-      out.push(q(`${prefix}.`, 'What should happen in the chart workspace?', options('effect', GOLDEN_EFFECTS.map(e => ({id:e.id, title:e.text, detail:e.hint})), a.effect, id => { a.effect = id; pickTicks(); })));
+      out.push(q(`${prefix}.`, 'What should happen in the chart workspace?', options('effect', GOLDEN_EFFECTS.map(e => ({id:e.id, title:e.text, detail:e.hint})), a.effect, id => { a.effect = id; pickTicks(); }),
+        a.effect === 'none' ? textField('Why should no chart change be made?', 'reason', {rows:2}) : ''));
     } else if (mode === 'verdict') {
       out.push(q(`${prefix}.`, 'What is the correct verdict?', options('verdict', [{id:'no', title:'No', detail:'The record alone does not establish it'}, {id:'yes', title:'Yes', detail:'The record establishes it'}, {id:'other', title:'Other verdict', detail:'Write it yourself'}], a.verdict, id => { a.verdict = id; pickTicks(); }),
         a.verdict === 'other' ? textField('Your verdict', 'verdict_text', {rows:2}) : '', textField('Reason (optional, recorded with the verdict)', 'reason', {rows:2})));
@@ -268,7 +272,7 @@ function goldenParse(text) {
     $('case-position').replaceChildren(`Case ${state.index + 1} of ${items().length}`, el('span', {class:'kind', text:kind.name}), el('span', {class:'small', text:`  ${d.case_id}`}));
     $('question').textContent = d.question; $('question').lang = d.language; $('question-lang').textContent = d.language.toUpperCase();
     $('summary').textContent = goldenSummary(d, cells);
-    $('kind-explain').textContent = `${kind.name}: ${kind.explain} ${kind.good}`;
+    $('kind-explain').textContent = d.category === 'conflicting_sources' ? 'Compare what each figure measures. Can one definition replace the other? State each figure with its definition and cite both sources. Explain any limits to substitution.' : `${kind.name}: ${kind.explain} ${kind.good}`;
     $('note').value = answer().notes || '';
     renderSources(); renderAnswer(); updateRecorded(); renderList(); error('');
     opened = performance.now();
@@ -301,9 +305,13 @@ function goldenParse(text) {
     for (const [id, s] of Object.entries(state.saved)) saved[id] = {...s, timeMs: state.timings[id]?.active_ms || 0};
     if (!Object.keys(saved).length) throw Error('Save or mark at least one case before downloading.');
     for (const s of Object.values(saved)) if (!s.unsure) checked('golden-case-v2', s.truth);
-    const out = goldenBuildReturn(bundle, saved, new Date().toISOString());
-    checked('golden-return', out);
-    return out;
+    const parts = bundles.map(b => {
+      const ids = new Set(b.review_bundle.items.map(i => i.item_id));
+      const subset = Object.fromEntries(Object.entries(saved).filter(([id]) => ids.has(id)));
+      return Object.keys(subset).length ? goldenBuildReturn(b, subset, new Date().toISOString()) : null;
+    }).filter(Boolean);
+    parts.forEach(p => checked('golden-return', p));
+    return bundles.length === 1 ? parts[0] : parts;
   }
   window.goldenExportDocument = () => exportDocument();
 
@@ -318,17 +326,26 @@ function goldenParse(text) {
   async function start() { try {
     const value = goldenParse($('golden-bundle').textContent);
     let saved = migrate(goldenParse($('golden-state').textContent));
+    const selection = goldenParse($('golden-selection').textContent);
+    bundles = [value, ...selection.bundles];
+    for (const value of bundles) {
     checked('golden-bundle', value);
     const outer = clone(value); delete outer.bundle_sha256; if (await goldenDigest(outer) !== value.bundle_sha256) throw Error('Bundle hash mismatch');
     const inner = clone(value.review_bundle); delete inner.bundle_sha256; if (await goldenDigest(inner) !== value.review_bundle.bundle_sha256) throw Error('Review hash mismatch');
     for (const item of value.review_bundle.items) { checked('golden-draft', item.payload.data); if (await goldenDigest(item.payload) !== item.payload_sha256) throw Error('Payload hash mismatch'); if (await goldenDigest(value.corpus) !== item.payload.data.corpus_sha256 || await goldenDigest(value.start_state) !== item.payload.data.start_state_sha256) throw Error('Frozen manifest mismatch'); }
     if (goldenCanonical(value.evidence) !== goldenCanonical(value.corpus.entries)) throw Error('Evidence mismatch');
+    }
     bundle = value;
+    const all = bundles.flatMap(b => b.review_bundle.items);
+    selectedItems = selection.item_ids.map(id => all.find(i => i.item_id === id));
+    if (!selectedItems.length || selectedItems.some(i => !i) || new Set(selection.item_ids).size !== selectedItems.length) throw Error('Invalid page selection');
+    if (bundles.some(b => b.review_bundle.assignee !== value.review_bundle.assignee || goldenCanonical(b.corpus) !== goldenCanonical(value.corpus) || goldenCanonical(b.start_state) !== goldenCanonical(value.start_state))) throw Error('Page source/assignee mismatch');
+    pageHash = await goldenDigest({bundles:bundles.map(b => b.bundle_sha256), item_ids:selection.item_ids});
     const ctx = goldenParse($('golden-context').textContent);
     // Provenance is display-only; it is used only when bound to this bundle and its captures.
     context = ctx && ctx.bundle_sha256 === bundle.bundle_sha256 ? {entries:Object.fromEntries(Object.entries(ctx.entries || {}).filter(([id, v]) => bundle.evidence.some(e => e.evidence_id === id && e.artifact_sha256 === v.artifact_sha256)))} : null;
     try {
-      const keys = [storageKey(), `railway-golden:${bundle.bundle_sha256}`];
+      const keys = [storageKey()];
       for (const key of keys) { const cached = localStorage.getItem(key); if (cached) { const recent = migrate(goldenParse(cached)); if (!saved || (recent.saved_at || 0) > (saved.saved_at || 0)) saved = recent; } }
     } catch { $('autosave-status').textContent = 'Browser autosave is unavailable. Use “Save progress to a file” before closing.'; }
     $('work-estimate').textContent = `${items().length} cases · roughly ${items().length * 3}–${items().length * 6} minutes in total (3–6 minutes per case). Take breaks whenever you like.`;

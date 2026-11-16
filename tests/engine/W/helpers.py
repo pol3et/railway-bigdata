@@ -138,7 +138,7 @@ class Harness:
             ctx["tool_call_id"] = call["id"]
         return ctx
 
-    def source(self, points, *, estimated=False, definition="synthetic-v1"):
+    def source(self, points, *, estimated=False, definition="synthetic-v1", frequency="A"):
         conn = self.conn
         source = insert(
             conn,
@@ -147,11 +147,38 @@ class Harness:
             publisher_label="Synthetic W",
             kind="statistical",
         )
-        digest = sha256(uuid4().bytes).hexdigest()
-        conn.execute(
-            "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'application/json',%s,'publisher_response','original',%s,'original')",
-            (digest, f"sha256/{digest[:2]}/{digest[2:4]}/{digest}", source),
+        from io import BytesIO
+        from pathlib import Path
+        from railway_engine.storage import Storage
+        from railway_engine.storage.manifests import canonical_bytes
+        from railway_engine.documents.publication.lineage import (
+            register_capture_inputs,
+            config_digest,
         )
+
+        assert (Path.home() / "t9/README.md").is_file()
+        raw = (
+            Path.home() / "t9/<user>/data/RAILWAY/b-evpub/W" / conn.info.dbname / "raw"
+        )
+        raw.mkdir(parents=True, exist_ok=True)
+        storage = Storage(raw, conn)
+        payload = dict(
+            source_id=source,
+            points=[dict(geo=g, period=p, value=v) for g, p, v in points],
+            estimated=estimated,
+            definition=definition,
+        )
+        digest = storage.put(
+            BytesIO(canonical_bytes(payload)),
+            dict(
+                source_id=source,
+                run_id=None,
+                artifact_class="publisher_response",
+                durability="original",
+                retention_class="original",
+                media_type="application/json",
+            ),
+        )["sha256"]
         fetch = insert(
             conn,
             "raw.fetch",
@@ -193,7 +220,7 @@ class Harness:
             (processor,),
         )
         observations, evidence, series = [], [], {}
-        for geo, period, value in points:
+        for i, (geo, period, value) in enumerate(points):
             if geo not in series:
                 series[geo] = str(
                     self.store._call(
@@ -201,7 +228,7 @@ class Harness:
                         {
                             "dataset_id": str(dataset),
                             "series_key": geo,
-                            "dimensions": {"geo": geo, "freq": "A"},
+                            "dimensions": {"geo": geo, "freq": frequency},
                             "unit_code": "UNIT",
                         },
                     )
@@ -211,7 +238,7 @@ class Harness:
                 "raw.evidence",
                 artifact_sha=digest,
                 selector_type="json_pointer",
-                selector=Jsonb({"pointer": "/" + period}),
+                selector=Jsonb({"pointer": f"/points/{i}/value"}),
                 selector_digest=sha256((geo + period).encode()).hexdigest(),
                 retention="original_bytes",
                 display="full",
@@ -232,13 +259,28 @@ class Harness:
                     "flags": ["e"] if estimated else [],
                 }
             )
+        pin = register_capture_inputs(
+            conn,
+            storage,
+            source_id=source,
+            sha=digest,
+            processor_key=processor,
+            processor_version="1",
+            settings=dict(estimated=estimated, definition=definition),
+            code_path=__file__,
+        )
         reading = self.store._call(
-            "core.start_reading", edition, processor, "1", "a" * 64, "primary"
+            "core.start_reading",
+            edition,
+            processor,
+            "1",
+            config_digest("a" * 64, pin),
+            "primary",
         )
         self.store._call(
             "core.publish_reading",
             reading,
-            {"observations": observations, "records": []},
+            {"input_manifest_sha": pin, "observations": observations, "records": []},
         )
         rows, lineage, citations = [], {}, []
         for (geo, period, value), eid in zip(points, evidence):
@@ -308,7 +350,7 @@ class Harness:
             "value",
             "synthetic",
             definition,
-            "A",
+            frequency,
         )
         metadata = {
             k: v

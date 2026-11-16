@@ -53,6 +53,11 @@ the liability. Completion replay must carry the same payload; conflicting
 completion is rejected. No automatic time-based release exists. Successful
 responses reuse their registered artifact within the same workspace, role,
 profile, model, settings and input digest; reuse returns zero new cost.
+Callers opt in with `reuse=True`: the request identity includes the full
+`run_ref`, so the same job/step and input can replay a successful paid response
+after publication rollback. A different job, step, input or prompt is a new
+request. Bounded repair attempts use distinct stable steps. The default
+`reuse=False` always creates a fresh request (including probes and evaluation).
 
 Per-provider session locks enforce the qualified concurrency limit across
 processes. Queue locks apply each role's concurrency setting. Batch queues leave

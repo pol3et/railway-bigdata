@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "G", "R", "J", "H", "K"},
+        None,  # Real CLI uses the deployed manifest, including publication inputs.
         "postgresql://postgres@127.0.0.1:55454/postgres",
     ) as url:
         with psycopg.connect(url) as db:

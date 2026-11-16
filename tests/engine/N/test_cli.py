@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .test_publication import publish_html
+from .test_publication import publish_html, database  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -51,6 +51,7 @@ def test_component_cli_queues_canonical_claims(harness, tmp_path, capsys, monkey
         "model",
         "prompt_version",
         "input_digest",
+        "source_generations",
     }
     assert harness["calls"] == []
 

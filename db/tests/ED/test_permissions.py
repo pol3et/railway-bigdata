@@ -44,8 +44,10 @@ def test_python_sql_policy_parity(database):
                 ):
                     py = numeric_quality(
                         dict(
-                            value_num=value, strength="text_layer_verified", flags=flags,
-                            year_provenance="human"
+                            value_num=value,
+                            strength="text_layer_verified",
+                            flags=flags,
+                            year_provenance="human",
                         ),
                         status,
                         "original_bytes",
@@ -115,12 +117,59 @@ def clone_reading(seed, run, *, role="shadow", flag=None, checked=True):
     db = seed["db"]
     original = seed["original"]["parse_run_id"]
     reading = str(uuid4())
+    table, passage, evidence = map(str, (uuid4(), uuid4(), uuid4()))
+    from railway_engine.storage.manifests import ManifestStore, canonical_bytes
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+    from io import BytesIO
+
+    key, version, parent, source = db.execute(
+        "SELECT r.processor_key,r.processor_version,r.input_manifest_sha,d.source_id FROM core.reading r JOIN core.edition e ON e.id=r.edition_id JOIN core.dataset d ON d.id=e.dataset_id WHERE r.id=%s",
+        (original,),
+    ).fetchone()
+    annotation = dict(
+        reading_id=reading,
+        table_id=table,
+        passage_id=passage,
+        evidence_id=evidence,
+        checked=checked,
+        flags=[flag] if flag else [],
+        value_num="12.5",
+        strength="text_layer_verified",
+        role=role,
+    )
+    attachment = seed["store"].put(
+        BytesIO(canonical_bytes(annotation)),
+        dict(
+            source_id=str(source),
+            run_id=str(run),
+            artifact_class="upload",
+            durability="original",
+            retention_class="original",
+            media_type="application/json",
+        ),
+    )["sha256"]
+    pin = ManifestStore(db, seed["store"]).put(
+        "input_manifest",
+        input_manifest(
+            [input_entry(attachment, "attachment", "sha256:" + attachment)],
+            processor_key=key,
+            processor_version=version,
+            code_path=__file__,
+            settings={"fixture": "ED historical numeric projection"},
+            pages=[1],
+            models=[],
+            parents=[parent],
+        ),
+        source_id=source,
+        run_id=str(run),
+    )
     db.execute(
         "INSERT INTO core.reading SELECT (jsonb_populate_record(NULL::core.reading,to_jsonb(r.*)||%s)).* FROM core.reading r WHERE id=%s",
         (
             Jsonb(
                 dict(
                     id=reading,
+                    input_manifest_sha=pin,
                     run_id=str(run),
                     role=role,
                     config_digest=uuid4().hex * 2,
@@ -143,7 +192,6 @@ def clone_reading(seed, run, *, role="shadow", flag=None, checked=True):
     old = db.execute(
         "SELECT id,passage_id FROM doc.doc_table WHERE reading_id=%s", (original,)
     ).fetchone()
-    table, passage, evidence = map(str, (uuid4(), uuid4(), uuid4()))
     db.execute(
         "INSERT INTO doc.passage SELECT (jsonb_populate_record(NULL::doc.passage,to_jsonb(r.*)||%s)).* FROM doc.passage r WHERE id=%s",
         (Jsonb(dict(id=passage, reading_id=reading)), old[1]),
@@ -191,6 +239,29 @@ def clone_reading(seed, run, *, role="shadow", flag=None, checked=True):
             old[0],
         ),
     )
+    if role == "primary":
+        from railway_engine.documents.publication.families import publish_rows
+
+        document, head = db.execute(
+            "SELECT d.id,d.generation_manifest_sha FROM doc.doc_table t JOIN doc.document d ON d.id=t.document_id WHERE t.id=%s",
+            (table,),
+        ).fetchone()
+        pages = [
+            dict(reading_id=reading, page_no=p[0])
+            for p in db.execute(
+                "SELECT page_no FROM doc.page WHERE reading_id=%s ORDER BY page_no",
+                (reading,),
+            )
+        ]
+        publish_rows(
+            db,
+            seed["store"],
+            document,
+            reading,
+            pin,
+            dict(tables=[dict(id=table)], passages=[dict(id=passage)], pages=pages),
+            dict(families=["tables"], pages=None, expected_manifest_sha=head),
+        )
     return reading, table, evidence
 
 
@@ -430,6 +501,19 @@ def test_comparison_publishes_real_shadow_rows_and_registered_trace(seeded):
         ).fetchone()[0]
         == 1
     )
+    pin = db.execute(
+        "SELECT input_manifest_sha FROM core.reading WHERE id=%s",
+        (result["output_ids"][0],),
+    ).fetchone()[0]
+    from railway_engine.storage.manifests import ManifestStore
+
+    body = db.execute(
+        "SELECT body FROM raw.manifest WHERE sha256=%s", (pin,)
+    ).fetchone()[0]
+    assert body["recipe"]["processor_key"] == "doc.compare@1"
+    assert body["parent_manifests"]
+    assert any(i["role"] == "attachment" for i in body["inputs"])
+    ManifestStore(db, seeded["store"]).verify(pin)
     assert not db.execute(
         "SELECT id FROM agent_v.document_readings() WHERE id=%s",
         (result["output_ids"][0],),

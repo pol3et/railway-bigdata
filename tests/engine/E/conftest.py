@@ -171,7 +171,7 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "J", "R", "G"},
+        None,
         "postgresql://postgres@127.0.0.1:55445/postgres",
     ) as dsn:
         yield dsn
@@ -186,7 +186,7 @@ def db(database):
 
 
 @pytest.fixture
-def raw_root():
+def raw_root(monkeypatch):
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
@@ -195,6 +195,7 @@ def raw_root():
     parent = Path.home() / "t9/<user>/data/RAILWAY/eng-e/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="synthetic-", dir=parent) as path:
+        monkeypatch.setenv("RAIL_RAW_ROOT", path)
         yield Path(path)
 
 
@@ -272,5 +273,36 @@ def publication(db, database, parser, handoff, hints, policy, pdf_bytes, raw_roo
         "checks": [],
         "counts": {"tables": 0, "cells": 0, "flags": 0},
     }
-    publisher = DocumentPublisher(db, storage)
+
+    class FixturePublisher(DocumentPublisher):
+        def publish_document(self, draft, images, tables, context, **kwargs):
+            from railway_engine.documents.publication.lineage import parse_inputs
+            from psycopg.rows import tuple_row
+
+            with self.connection.cursor(row_factory=tuple_row) as cur:
+                parent = cur.execute(
+                    "SELECT generation_manifest_sha FROM doc.document WHERE edition_id=%s AND artifact_sha=%s",
+                    (context["edition_id"], draft["document_key"]),
+                ).fetchone()
+            kwargs.setdefault(
+                "input_manifest",
+                parse_inputs(
+                    draft,
+                    images,
+                    context,
+                    settings={"fixture": "E"},
+                    code_path=__file__,
+                ),
+            )
+            kwargs.setdefault(
+                "family_update",
+                dict(
+                    families=["passages", "tables"],
+                    pages=None,
+                    expected_manifest_sha=parent[0] if parent else None,
+                ),
+            )
+            return super().publish_document(draft, images, tables, context, **kwargs)
+
+    publisher = FixturePublisher(db, storage)
     return publisher, draft, images, tables, context, storage

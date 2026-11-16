@@ -2393,3 +2393,31 @@ Evidence:
 
 Next:
 - Lead review of the screenshots; merge after the engine/view-fix lane lands or alongside it.
+## 2026-11-17 - Widget view transition repair (b-view-fix)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Widget patch diff preserves container type changes, empty containers, numeric
+  leaves and array positions; closed patch schema and generated bindings agree.
+- Validation preserves error codes and known fields with readable control text.
+- Controls clears stale errors/drafts; tests verify allowed views and failed-edit
+  atomicity through both the public action API and the browser board service.
+
+Findings:
+- Original integration diff fails key_number ↔ bar/table in four matrix cases,
+  and both public single-number switch cases, by emitting untyped encoding objects.
+- Fixed matrix passes 30 cases: 28 directed pairs, 56 forward/back edits and 56
+  persisted undo probes restoring the prior spec hash. All five presets covered.
+- Patch values allow only the existing typed items/scalars/string arrays plus
+  numbers and empty objects. Arbitrary nonempty objects remain forbidden.
+
+Evidence:
+- `./scripts/check W -q`: 381 passed; TW: 43; VW: 50; C: 64; BE: 37.
+- `./scripts/check U`: 38 passed and web typecheck passed; `./scripts/check-contracts -q`: 62 passed.
+- Tests used only isolated PostgreSQL databases on 55430. No demo writes or hosted calls.
+- Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.

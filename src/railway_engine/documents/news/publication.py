@@ -9,6 +9,12 @@ from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 
 from railway_engine.db.time import CanonicalWriter
+from railway_engine.storage.manifests import ManifestStore
+from railway_engine.documents.publication.lineage import (
+    require_inputs,
+    config_digest as lineage_digest,
+)
+from railway_engine.documents.publication.families import publish_rows, FamilyPublisher
 from railway_engine.documents.parse.contracts import validate
 from railway_engine.documents.parse.publication import canonical_json, stable_id
 
@@ -157,8 +163,19 @@ class NewsPublisher:
         self.db, self.storage = connection, storage
         self.reader = read_connection or connection
 
-    def publish(self, handoff, edition_id, run_id, *, reading_context=None):
+    def publish(
+        self,
+        handoff,
+        edition_id,
+        run_id,
+        *,
+        input_manifest,
+        family_update,
+        reading_context=None,
+    ):
         validate("handoff", handoff)
+        require_inputs(input_manifest, [(handoff["artifact_sha256"], "data")])
+        validate("publication", family_update, "FamilyUpdate")
         if handoff["media_type"] != "application/warc":
             raise ValueError("news_requires_warc")
         if handoff["retention"] != "original_bytes" or handoff["display"] != "excerpt":
@@ -194,6 +211,7 @@ class NewsPublisher:
                 raise ValueError("html_reading_context")
         _begin(self.db)
         with self.db.transaction():
+            self.db.execute("SELECT raw.manifest_write_lock()")
             self.db.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
                 ("news:" + edition_id,),
@@ -210,6 +228,13 @@ class NewsPublisher:
                 != datetime.fromisoformat(handoff["captured_at"])
             ):
                 raise ValueError("edition_capture_mismatch")
+            input_sha = ManifestStore(self.db, self.storage).put(
+                "input_manifest",
+                input_manifest,
+                source_id=edition["source_id"],
+                run_id=run_id,
+            )
+            config = lineage_digest(config, input_sha)
             previous = _one(
                 self.reader,
                 "SELECT counters FROM core.reading WHERE edition_id=%s AND processor_key=%s AND config_digest=%s AND role=%s AND status='published'",
@@ -376,7 +401,18 @@ class NewsPublisher:
                 "status": "text_ready" if passage_ids else "complete_with_flags",
             }
             rows["counters"] = {"news_result": result}
+            rows["input_manifest_sha"] = input_sha
             writer.publish_reading(reading, rows)
+            if role == "primary":
+                publish_rows(
+                    self.db,
+                    self.storage,
+                    document,
+                    reading,
+                    input_sha,
+                    rows,
+                    family_update,
+                )
             return result
 
 
@@ -385,21 +421,46 @@ class ClaimPublisher:
         self.db, self.storage = connection, storage
         self.reader = read_connection or connection
 
-    def publish(self, inputs, payload, report, run_id):
+    def publish(
+        self, inputs, payload, report, run_id, *, input_manifest, family_update
+    ):
+        require_inputs(input_manifest, [(inputs["artifact_sha"], "data")])
+        validate("publication", family_update, "FamilyUpdate")
         ensure_current_primary(self.reader, payload["reading_id"])
         edition = inputs["edition_id"]
         batch = digest(payload)
         _begin(self.db)
         with self.db.transaction():
+            self.db.execute("SELECT raw.manifest_write_lock()")
+            input_sha = ManifestStore(self.db, self.storage).put(
+                "input_manifest",
+                input_manifest,
+                source_id=inputs["source_id"],
+                run_id=run_id,
+            )
             self.db.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
                 ("news-claims:" + edition,),
             )
             prior = _one(
                 self.reader,
-                "SELECT counters FROM core.reading WHERE edition_id=%s AND processor_key='doc.claim_extract@1' AND role='primary' AND status='published' ORDER BY published_at DESC,id DESC LIMIT 1",
+                "SELECT counters,input_manifest_sha FROM core.reading WHERE edition_id=%s AND processor_key='doc.claim_extract@1' AND role='primary' AND status='published' ORDER BY published_at DESC,id DESC LIMIT 1",
                 (edition,),
             )
+            if prior and prior["input_manifest_sha"]:
+                input_manifest = deepcopy(input_manifest)
+                input_manifest["parent_manifests"] = sorted(
+                    set(
+                        input_manifest["parent_manifests"]
+                        + [prior["input_manifest_sha"]]
+                    )
+                )
+                input_sha = ManifestStore(self.db, self.storage).put(
+                    "input_manifest",
+                    input_manifest,
+                    source_id=inputs["source_id"],
+                    run_id=run_id,
+                )
             counters = prior["counters"] if prior else {}
             if (
                 counters.get("source_reading") != payload["reading_id"]
@@ -417,12 +478,15 @@ class ClaimPublisher:
                     edition,
                     "doc.claim_extract@1",
                     "1",
-                    digest(
-                        {
-                            "batches": sorted(batches),
-                            "source": payload["reading_id"],
-                            "version": "claims/1",
-                        }
+                    lineage_digest(
+                        digest(
+                            {
+                                "batches": sorted(batches),
+                                "source": payload["reading_id"],
+                                "version": "claims/1",
+                            }
+                        ),
+                        input_sha,
                     ),
                     run_id=run_id,
                 )
@@ -589,6 +653,7 @@ class ClaimPublisher:
                 reading,
                 {
                     "records": records,
+                    "input_manifest_sha": input_sha,
                     "counters": {
                         "source_reading": payload["reading_id"],
                         "model": payload["model"],
@@ -601,4 +666,20 @@ class ClaimPublisher:
             # T now holds the dataset lock through commit. A concurrent parse
             # cannot publish between this freshness check and the atomic result.
             ensure_current_primary(self.reader, payload["reading_id"])
+            document = _one(
+                self.reader,
+                "SELECT document_id FROM doc.passage WHERE reading_id=%s LIMIT 1",
+                (payload["reading_id"],),
+            )
+            if not document:
+                raise ValueError("Claim source document unavailable")
+            publish_rows(
+                self.db,
+                self.storage,
+                document["document_id"],
+                reading,
+                input_sha,
+                {"records": records},
+                family_update,
+            )
             return result

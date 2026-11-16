@@ -4,6 +4,7 @@ Metadata is read with an explicitly supplied read-only service connection, as in
 E. Publication uses T's doc_writer capability; no table grants are installed here.
 """
 
+import os
 import hashlib
 import json
 import re
@@ -36,8 +37,17 @@ def literal_query(text):
 
 
 class SearchService:
-    def __init__(self, connection, *, embedder, guard=None, evidence_connection=None):
+    def __init__(
+        self,
+        connection,
+        *,
+        embedder,
+        guard=None,
+        evidence_connection=None,
+        storage=None,
+    ):
         self.connection, self.embedder = connection, embedder
+        self.storage = storage
         self.evidence_connection = evidence_connection or connection
         self.guard = guard or FusionGuard()
         self.context = None
@@ -50,8 +60,11 @@ class SearchService:
         The ordinary constructor remains the offline indexing/evaluation adapter.
         There is deliberately no fallback to its live queries in this mode.
         """
-        if (not isinstance(manifest_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_sha)
-                or not context.get("task_id")):
+        if (
+            not isinstance(manifest_sha, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", manifest_sha)
+            or not context.get("task_id")
+        ):
             raise ValueError("A task evidence manifest is required")
         service = cls(connection, embedder=embedder)
         service.context, service.manifest_sha = dict(context), manifest_sha
@@ -185,7 +198,7 @@ class SearchService:
             "failures": failures,
         }
 
-    def publish_index(self, prepared, *, connection=None, writer_role=None):
+    def _publish_shadow_index(self, prepared, *, connection=None, writer_role=None):
         writer = connection or self.connection
         if (
             writer.autocommit
@@ -247,11 +260,89 @@ class SearchService:
         }
         return validate("internal-ports", result, "IndexReadingResult")
 
-    def index_reading(self, reading_id, config, *, connection=None, writer_role=None):
-        prepared = self.prepare_index(reading_id, config)
-        return self.publish_index(
-            prepared, connection=connection, writer_role=writer_role
+    def publish_index(self, prepared, *, connection=None, writer_role=None):
+        writer = connection or self.connection
+        self._require_transaction(writer)
+        if (
+            self._rows(
+                "SELECT role FROM core.reading WHERE id=%s", (prepared["reading_id"],)
+            )[0]["role"]
+            == "shadow"
+        ):
+            return self._publish_shadow_index(
+                prepared, connection=writer, writer_role=writer_role
+            )
+        from railway_engine.documents.publication.families import reading_generations
+        from railway_engine.documents.publication.indexing import GenerationIndexer
+        from railway_engine.storage import Storage
+
+        document, passages, tables = reading_generations(
+            self.connection, prepared["reading_id"]
         )
+        vectors = {
+            c["search_text"]: json.loads(e["vec"])
+            for c in prepared["chunks"]
+            for e in prepared["embeddings"]
+            if e["chunk_id"] == c["id"]
+        }
+        original = self.embedder
+
+        class PreparedEmbedder:
+            model, revision, dimension = (
+                original.model,
+                original.revision,
+                original.dimension,
+            )
+
+            def encode(self, texts):
+                return [vectors[text] for text in texts]
+
+        root = self.storage.root if self.storage else os.environ["RAIL_RAW_ROOT"]
+        with publication_role(writer, writer_role):
+            result = GenerationIndexer(
+                writer, Storage(root, writer), embedder=PreparedEmbedder()
+            ).index_generation(document, passages, tables, prepared["config"])
+        with writer.cursor(row_factory=dict_row) as cur:
+            generation = cur.execute(
+                "SELECT body FROM raw.manifest WHERE sha256=%s",
+                (result["generation_sha"],),
+            ).fetchone()["body"]
+        prepared["published_chunk_ids"] = [m["id"] for m in generation["members"]]
+        return {k: v for k, v in result.items() if k != "generation_sha"}
+
+    @staticmethod
+    def _require_transaction(writer):
+        if (
+            writer.autocommit
+            and writer.info.transaction_status == TransactionStatus.IDLE
+        ):
+            raise ValueError("search publication requires an explicit transaction")
+
+    def index_reading(self, reading_id, config, *, connection=None, writer_role=None):
+        self._require_transaction(connection or self.connection)
+        if (
+            self._rows("SELECT role FROM core.reading WHERE id=%s", (reading_id,))[0][
+                "role"
+            ]
+            == "shadow"
+        ):
+            return self._publish_shadow_index(
+                self.prepare_index(reading_id, config),
+                connection=connection,
+                writer_role=writer_role,
+            )
+        from railway_engine.documents.publication.families import reading_generations
+        from railway_engine.documents.publication.indexing import GenerationIndexer
+        from railway_engine.storage import Storage
+
+        document, passages, tables = reading_generations(self.connection, reading_id)
+        writer = connection or self.connection
+        root = self.storage.root if self.storage else os.environ["RAIL_RAW_ROOT"]
+        with publication_role(writer, writer_role):
+            result = GenerationIndexer(
+                writer, Storage(root, writer), embedder=self.embedder
+            ).index_generation(document, passages, tables, config)
+        return {k: v for k, v in result.items() if k != "generation_sha"}
 
     def _scope(
         self,
@@ -267,6 +358,7 @@ class SearchService:
             "d.display <> 'link_only'",
             "d.retention <> 'metadata_only'",
             "c.reading_id=ANY(%s::uuid[])",
+            "c.id IN (SELECT id FROM agent_v.chunks)",
             "EXISTS (SELECT FROM admin.v_storage s WHERE s.sha256=d.artifact_sha AND s.state='present')",
         ]
         params = [self._active_readings()]
@@ -332,11 +424,26 @@ class SearchService:
             if self.embedder is not None:
                 try:
                     values = checked_vector(self.embedder.encode([query])[0])
-                    vector = Jsonb(dict(model=self.embedder.model, revision=self.embedder.revision, values=values))
-                except Exception:  # offline embedding failure retains frozen lexical search
+                    vector = Jsonb(
+                        dict(
+                            model=self.embedder.model,
+                            revision=self.embedder.revision,
+                            values=values,
+                        )
+                    )
+                except (
+                    Exception
+                ):  # offline embedding failure retains frozen lexical search
                     pass
-            return self.connection.execute("SELECT agent_v.manifest_search(%s,%s,%s,%s)",
-                (Jsonb(self.context), self.manifest_sha, Jsonb(dict(query=query, limit=50, **filters)), vector)).fetchone()[0]
+            return self.connection.execute(
+                "SELECT agent_v.manifest_search(%s,%s,%s,%s)",
+                (
+                    Jsonb(self.context),
+                    self.manifest_sha,
+                    Jsonb(dict(query=query, limit=50, **filters)),
+                    vector,
+                ),
+            ).fetchone()[0]
         scope, params = self._scope(**filters)
         engine = self.keyword_engine()
         base = " FROM doc.chunk c JOIN doc.document d ON d.id=c.document_id "
@@ -425,10 +532,15 @@ class SearchService:
             rows = self._manifest_rows("chunks", chunks)
             order = {key: n for n, key in enumerate(chunks)}
             rows.sort(key=lambda row: order[str(row["id"])])
-            return list(dict.fromkeys(str(p["passage_id"]) for row in rows
-                                     for p in sorted(row["passages"], key=lambda p: p["ordinal"])))
+            return list(
+                dict.fromkeys(
+                    str(p["passage_id"])
+                    for row in rows
+                    for p in sorted(row["passages"], key=lambda p: p["ordinal"])
+                )
+            )
         rows = self._rows(
-            "SELECT cp.chunk_id,cp.passage_id,cp.ordinal FROM doc.chunk_passage cp JOIN doc.chunk c ON c.id=cp.chunk_id WHERE cp.chunk_id=ANY(%s::uuid[]) AND c.reading_id=ANY(%s::uuid[])",
+            "SELECT cp.chunk_id,cp.passage_id,cp.ordinal FROM doc.chunk_passage cp JOIN doc.chunk c ON c.id=cp.chunk_id WHERE cp.chunk_id=ANY(%s::uuid[]) AND c.reading_id=ANY(%s::uuid[]) AND c.id IN (SELECT id FROM agent_v.chunks)",
             (chunks, self._active_readings()),
         )
         order = {key: i for i, key in enumerate(chunks)}
@@ -453,7 +565,7 @@ class SearchService:
             JOIN raw.evidence e ON e.id=p.evidence_id
             JOIN admin.v_storage s ON s.sha256=d.artifact_sha
             LEFT JOIN doc.page pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)
-            WHERE p.id=ANY(%s::uuid[]) AND p.reading_id=ANY(%s::uuid[])""",
+            WHERE p.id=ANY(%s::uuid[]) AND p.reading_id=ANY(%s::uuid[]) AND p.id IN (SELECT id FROM agent_v.passages)""",
             (ids, self._active_readings()),
         )
 
@@ -486,8 +598,11 @@ class SearchService:
             date_to=date_to,
         )
         ids = self.passage_ids(lists["merged"])
-        passages = {str(p["id"]): p for start in range(0, len(ids), 256)
-                    for p in self._passages(ids[start:start+256])}
+        passages = {
+            str(p["id"]): p
+            for start in range(0, len(ids), 256)
+            for p in self._passages(ids[start : start + 256])
+        }
         hits = [
             project_hit(passages[key], lists["keyword_engine"])
             for key in ids

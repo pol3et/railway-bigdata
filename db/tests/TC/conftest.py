@@ -11,7 +11,22 @@ ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('tc_time_fixture', ROOT / 'db/tests/T/conftest.py')
 fixtures = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixtures)
-Factory = fixtures.Factory
+class Factory(fixtures.Factory):
+    def bind_inputs(self):
+        if self.input_store is not None and self.input_store.db is not self.db:
+            from railway_engine.storage import Storage
+
+            self.input_store = Storage(
+                self.input_store.root, self.db, mount_marker=self.input_store.marker
+            )
+
+    def capture(self, *args, **kwargs):
+        self.bind_inputs()
+        return super().capture(*args, **kwargs)
+
+    def publish(self, *args, **kwargs):
+        self.bind_inputs()
+        return super().publish(*args, **kwargs)
 
 @pytest.fixture(scope='session')
 def database():
