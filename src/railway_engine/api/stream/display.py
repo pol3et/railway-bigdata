@@ -26,5 +26,5 @@ def resolve_display(answer, resolve):
         before,after=template.split('{'+ref['ref']+'}')
         claims.append(dict(claim_id=claim['id'],segments=[dict(kind='text',text=before),
             dict(kind='value',text=value,ref=ref,cell=row['cells'][ref['column']],evidence_ids=row['evidence_ids'],
-                 calculation=result['render_tables']['calculation']),dict(kind='text',text=after)]))
+                 **({'calculation':result['render_tables']['calculation']} if 'calculation' in result['render_tables'] else {})),dict(kind='text',text=after)]))
     return dict(claims=claims)

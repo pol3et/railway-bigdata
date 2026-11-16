@@ -1376,6 +1376,11 @@
       "path": "config/jobs",
       "owner": "J",
       "kind": "tree"
+    },
+    {
+      "path": "tests/engine/LU",
+      "owner": "LU",
+      "kind": "tree"
     }
   ],
   "exclusions": [
