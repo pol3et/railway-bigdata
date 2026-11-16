@@ -2352,3 +2352,27 @@ Evidence:
 Next:
 - Review the prepared PR body and merge this branch into main through the lead's workflow. No push or PR was performed here.
 - Configure/qualify the course endpoint and obtain authentic document/project evidence before claiming those gates closed.
+
+## 2026-11-17 - Explain-change E0 report context and honest refusal
+
+Status: done locally; the orchestrator owns publication.
+
+Changed:
+- Added deterministic EN/DE/HU explanation routing before selection-driven editing.
+- Bound subjects from explicit words, validated current selections, and unambiguous saved report series. Saved query handles supply the native binding; titles/history never supply scope.
+- Added missing-slot inheritance for ordinary statistics follow-ups and clarification instead of a country-coverage claim. Explicit measure, publisher and frequency overrides take precedence.
+- Added persisted-report/runtime-role tests and 10 positive plus 10 negative EN/DE trigger fixtures.
+
+Findings:
+- The exact AT freight follow-up now returns `UNSUPPORTED_FEATURE` with understood scope, zero model/tool calls, and no new widget version in the executed persisted-report tests.
+- Ambiguous scope asks for a series; stale and cross-report selections are rejected. Direct actions, pending continuations, edits and statistics queries retain their routes.
+- Exact change arithmetic/cell citations and document explanations remain E2 work; no causal claims, skill framework or web search were added.
+
+Evidence:
+- `./scripts/check RL`: 69 passed; `RR`: 55 passed; `BT`: 87 passed; `BE`: 35 passed; `./scripts/check-contracts`: 62 passed (308 total).
+- Checks used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres` and the provided venv. Contract compilation reused the existing TypeScript compiler via PATH. A BT bootstrap-lock timeout passed on a serial rerun.
+- Independent review findings were covered by failing regressions and fixed. `git diff --check` and runtime compileall passed.
+- Logs and handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. No hosted calls, demo service/database access, fetch, push or GitHub calls.
+
+Next:
+- Orchestrator review/publication; E1 skills infrastructure and E2 evidence-backed explanations.
