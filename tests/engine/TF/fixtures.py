@@ -1,6 +1,5 @@
 """Small synthetic revisions and Unicode documents; retained K statistics stay labelled."""
 
-from datetime import UTC, datetime
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -14,7 +13,12 @@ TEXT = "🚆 Railway audit: Cafe\u0301 costs are preserved exactly. No normaliza
 
 
 def context(db, conversation_id=None):
-    now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    now = (
+        db.execute("SELECT clock_timestamp()")
+        .fetchone()[0]
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
     c = dict(
         workspace_id=str(
             db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]
@@ -67,7 +71,10 @@ def next_call(db, c, name, seq):
         dict(
             seq=seq,
             attempt_no=1,
-            mcp_server="rail-workspace" if name == "render_widget" else "rail-evidence",
+            mcp_server="rail-workspace"
+            if name
+            in ("render_widget", "step_rescale", "step_append", "widget_annotate")
+            else "rail-evidence",
             tool_name=name,
             contract_version="1",
             args={},
@@ -79,9 +86,8 @@ def next_call(db, c, name, seq):
 
 
 def publish_document(db, root, text=TEXT):
-    # Runtime bytes stay on the mounted drive even when the caller supplies tmp_path.
-    assert (Path.home()/"t9/README.md").is_file()
-    root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/TF"/db.info.dbname
+    assert (Path.home() / "t9/README.md").is_file()
+    root = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/TF" / db.info.dbname
     root.mkdir(parents=True, exist_ok=True)
     marker = root / "README.md"
     marker.write_text("Explicitly synthetic TF document fixture.\n")
@@ -143,7 +149,7 @@ def publish_document(db, root, text=TEXT):
         sha=artifact["sha256"],
         processor_key=processor,
         processor_version="1",
-        settings={"fixture": "TF-unicode", "source_id":str(source)},
+        settings={"fixture": "TF-unicode", "source_id": str(source)},
         code_path=__file__,
     )
     reading = writer.start_reading(

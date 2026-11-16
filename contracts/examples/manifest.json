@@ -3093,6 +3093,81 @@
       }
     },
     {
+      "name": "truth-empty-manifest",
+      "schema": "schema/truth.schema.json",
+      "valid": true,
+      "instance": {
+        "version": 2,
+        "source_asof": "2026-01-01T00:00:00Z",
+        "system_asof": "2026-01-01T00:00:00Z",
+        "catalogue": {
+          "metrics": [],
+          "bindings": [],
+          "semantics": [],
+          "policies": [],
+          "rules": [],
+          "terms": [],
+          "series": []
+        },
+        "readings": [],
+        "captures": [],
+        "decisions": [],
+        "representations": {
+          "records": [],
+          "evidence": [],
+          "documents": [],
+          "passages": [],
+          "pages": [],
+          "tables": [],
+          "cells": [],
+          "chunks": [],
+          "chunk_passages": [],
+          "embeddings": [],
+          "document_manifests": [],
+          "input_manifests": []
+        },
+        "selected_results": []
+      }
+    },
+    {
+      "name": "truth-reject-live-fallback",
+      "schema": "schema/truth.schema.json",
+      "valid": false,
+      "instance": {
+        "version": 2,
+        "source_asof": "2026-01-01T00:00:00Z",
+        "system_asof": "2026-01-01T00:00:00Z",
+        "catalogue": {
+          "metrics": [],
+          "bindings": [],
+          "semantics": [],
+          "policies": [],
+          "rules": [],
+          "terms": [],
+          "series": []
+        },
+        "readings": [],
+        "captures": [],
+        "decisions": [],
+        "representations": {
+          "records": [],
+          "evidence": [],
+          "documents": [],
+          "passages": [],
+          "pages": [],
+          "tables": [],
+          "cells": [],
+          "chunks": [],
+          "chunk_passages": [],
+          "embeddings": [],
+          "document_manifests": [],
+          "input_manifests": []
+        },
+        "selected_results": [],
+        "fallback": "live"
+      }
+    },
+    {
       "name": "golden_case_v2",
       "schema": "schema/golden-case-v2.schema.json",
       "valid": true,
@@ -3702,81 +3777,6 @@
         }
       },
       "schema": "schema/source-viewer.schema.json"
-    },
-    {
-      "name": "truth-empty-manifest",
-      "schema": "schema/truth.schema.json",
-      "valid": true,
-      "instance": {
-        "version": 2,
-        "source_asof": "2026-01-01T00:00:00Z",
-        "system_asof": "2026-01-01T00:00:00Z",
-        "catalogue": {
-          "metrics": [],
-          "bindings": [],
-          "semantics": [],
-          "policies": [],
-          "rules": [],
-          "terms": [],
-          "series": []
-        },
-        "readings": [],
-        "captures": [],
-        "decisions": [],
-        "representations": {
-          "records": [],
-          "evidence": [],
-          "documents": [],
-          "passages": [],
-          "pages": [],
-          "tables": [],
-          "cells": [],
-          "chunks": [],
-          "chunk_passages": [],
-          "embeddings": [],
-          "document_manifests": [],
-          "input_manifests": []
-        },
-        "selected_results": []
-      }
-    },
-    {
-      "name": "truth-reject-live-fallback",
-      "schema": "schema/truth.schema.json",
-      "valid": false,
-      "instance": {
-        "version": 2,
-        "source_asof": "2026-01-01T00:00:00Z",
-        "system_asof": "2026-01-01T00:00:00Z",
-        "catalogue": {
-          "metrics": [],
-          "bindings": [],
-          "semantics": [],
-          "policies": [],
-          "rules": [],
-          "terms": [],
-          "series": []
-        },
-        "readings": [],
-        "captures": [],
-        "decisions": [],
-        "representations": {
-          "records": [],
-          "evidence": [],
-          "documents": [],
-          "passages": [],
-          "pages": [],
-          "tables": [],
-          "cells": [],
-          "chunks": [],
-          "chunk_passages": [],
-          "embeddings": [],
-          "document_manifests": [],
-          "input_manifests": []
-        },
-        "selected_results": [],
-        "fallback": "live"
-      }
     },
     {
       "name": "publication-input-manifest",

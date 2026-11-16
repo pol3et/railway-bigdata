@@ -6,16 +6,21 @@ from pathlib import Path
 import subprocess
 import os
 import sys
+from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
 
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
 QUESTION="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change."
 REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023, without substituting a national series."
+PARTIAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023."
 
 async def main():
     p=argparse.ArgumentParser();p.add_argument('--live',action='store_true');p.add_argument('--base-url',default='http://localhost:3457');p.add_argument('--cases',default='happy,refusal');p.add_argument('--compose-project',default='b-xweb');p.add_argument('--output-dir',type=Path,default=Path.home()/'.cache/agents/pytest/eng-xweb');a=p.parse_args()
-    if a.compose_project!='b-xweb':raise ValueError('Only b-xweb is owned by this harness')
+    ports={'b-xweb':('55457','3457'),'rail-b-truth-tf':('55467','3467')}
+    if a.compose_project not in ports:raise ValueError('Only assigned browser-test projects are owned by this harness')
+    postgres_port,web_port=ports[a.compose_project]
+    if urlsplit(a.base_url).port!=int(web_port):raise ValueError('Browser URL must use the assigned project port')
     a.output_dir.mkdir(parents=True,exist_ok=True)
     cases=a.cases.split(',');results=[];console=[];snapshots=[];lineage=[];streams=[];pending=set()
     if a.live and 'error-retry' in cases:raise ValueError('Injected provider failure is a scripted-only case')
@@ -86,13 +91,23 @@ async def main():
             if 'refusal' in cases:
                 await start(REFUSAL);data=await completed('refused')
                 assert not any(p['part']['type']=='data-widget' for p in data['parts'])
-                assert data['parts'][-1]['part']['data']['finishReason']=='ENDPOINT_MISSING'
+                assert data['parts'][-1]['part']['data']['finishReason']=='REQUEST_SCOPE_AMBIGUOUS'
                 await save('refusal',1440)
                 results.append({'case':'refusal','ok':True})
+            if 'partial' in cases:
+                await start(PARTIAL);data=await completed('partial')
+                assert data['parts'][-1]['part']['data']['finishReason']=='PARTIAL_COVERAGE'
+                answer=next(p['part']['data'] for p in reversed(data['parts']) if p['part']['type']=='data-answer')
+                assert answer['claims']==[]
+                assert any('ENDPOINT_MISSING' in c['detail'] for c in answer['coverage'])
+                assert any(p['part']['type']=='data-widget' for p in data['parts'])
+                assert await page.locator('.tile').count()==1
+                await save('partial',1440)
+                results.append({'case':'partial','ok':True,'numeric_claims':0,'calculation_refusal':'ENDPOINT_MISSING'})
             # A delay creates a deterministic reload/stop window without delaying SQL locks.
             for case in ('reload','cancel','restart','error-retry'):
                 if case not in cases:continue
-                env={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':'55457','RAIL_WEB_PORT':'3457',
+                env={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':postgres_port,'RAIL_WEB_PORT':web_port,
                      'RAIL_SCRIPTED_DELAY_MS':'500' if case!='error-retry' else '0','RAIL_SCRIPTED_FAULT':'once-after-widget' if case=='error-retry' else ''}
                 await asyncio.to_thread(subprocess.run,[sys.executable,str(ROOT/'tests/engine/ST/test_reconfigure.py')],env=env,check=True)
                 await start(QUESTION)
@@ -132,7 +147,7 @@ async def main():
             await asyncio.gather(*list(pending),return_exceptions=True)
             (a.output_dir/'browser-events.jsonl').write_text(''.join(json.dumps(s)+'\n' for s in streams))
             if any(case in cases for case in ('reload','cancel','restart','error-retry')):
-                reset={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':'55457','RAIL_WEB_PORT':'3457',
+                reset={**os.environ,'COMPOSE_PROJECT_NAME':a.compose_project,'RAIL_POSTGRES_PORT':postgres_port,'RAIL_WEB_PORT':web_port,
                     'RAIL_SCRIPTED_DELAY_MS':'0','RAIL_SCRIPTED_FAULT':''}
                 await asyncio.to_thread(subprocess.run,[sys.executable,str(ROOT/'tests/engine/ST/test_reconfigure.py')],env=reset,check=True)
         assert not console,console

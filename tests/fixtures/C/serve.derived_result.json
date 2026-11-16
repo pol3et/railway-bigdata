@@ -48,5 +48,6 @@
   "output_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "refreshed_from_id": null,
   "revoked_at": null,
-  "executed_at": "2026-11-15T00:00:00Z"
+  "executed_at": "2026-11-15T00:00:00Z",
+  "evidence_manifest_sha": null
 }

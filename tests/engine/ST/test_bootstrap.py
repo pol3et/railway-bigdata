@@ -62,3 +62,18 @@ def test_live_scope_can_reserve_the_qualified_context_within_attempt_cap():
     from railway_engine.models.settings import budget_limits_from_environment
     limits=budget_limits_from_environment({'RAIL_MODEL_BUDGET_SCOPE':'b-xweb-live','RAIL_MODEL_SCOPE_CAP_MICRO_USD':'300000'})
     assert limits==dict(budget_scope='b-xweb-live',scope_cap_micro_usd=300000,run_cap_micro_usd=100000)
+
+
+def test_evidence_runtime_receives_all_frozen_manifest_reader_capabilities(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    statements=[]
+    class Database:
+        def execute(self,query,params=None):
+            statements.append(query.as_string() if hasattr(query,'as_string') else query)
+            return SimpleNamespace(fetchone=lambda: (True,))
+    monkeypatch.setattr(bootstrap.psycopg,'connect',lambda *args,**kwargs:nullcontext(Database()))
+    bootstrap.provision(dict(RAIL_MIGRATOR_DATABASE_URL='postgresql://fixture',
+        RAIL_POSTGRES_PASSWORD='synthetic-only',RAIL_DEMO_SCRIPTED_PROVIDER='1'))
+    for capability in ('rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_document_reader'):
+        assert f'GRANT "{capability}" TO "lane_evidence" WITH INHERIT TRUE' in statements

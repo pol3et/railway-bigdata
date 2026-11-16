@@ -1213,6 +1213,41 @@
       "owner": "G"
     },
     {
+      "path": "db/migrations/0026a_capture_occurrences.sql",
+      "owner": "TC",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0026b_occurrence_reads.sql",
+      "owner": "TC",
+      "kind": "file"
+    },
+    {
+      "path": "db/tests/TC",
+      "owner": "TC",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/engine/TC",
+      "owner": "TC",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0026d_evidence_manifest.sql",
+      "owner": "TC",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0026e_manifest_guards.sql",
+      "owner": "TC",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0026c_contribution_kind.sql",
+      "owner": "TC",
+      "kind": "file"
+    },
+    {
       "path": "db/migrations/0024a_stream_control.sql",
       "owner": "ST",
       "kind": "file"
@@ -1258,13 +1293,8 @@
       "owner": "EH"
     },
     {
-      "path": "db/migrations/0027a_widget_actions.sql",
-      "owner": "ST",
-      "kind": "file"
-    },
-    {
-      "path": "db/migrations/0027b_edit_tasks.sql",
-      "owner": "ST",
+      "path": "db/migrations/0026f_bounded_provenance.sql",
+      "owner": "TC",
       "kind": "file"
     },
     {
@@ -1303,38 +1333,28 @@
       "kind": "tree"
     },
     {
-      "path": "db/migrations/0026a_capture_occurrences.sql",
-      "owner": "TC",
+      "path": "db/migrations/0027a_widget_actions.sql",
+      "owner": "ST",
       "kind": "file"
     },
     {
-      "path": "db/migrations/0026b_occurrence_reads.sql",
-      "owner": "TC",
+      "path": "db/migrations/0027b_edit_tasks.sql",
+      "owner": "ST",
       "kind": "file"
     },
     {
-      "path": "db/tests/TC",
-      "owner": "TC",
-      "kind": "tree"
-    },
-    {
-      "path": "tests/engine/TC",
-      "owner": "TC",
-      "kind": "tree"
-    },
-    {
-      "path": "db/migrations/0026d_evidence_manifest.sql",
-      "owner": "TC",
+      "path": "db/migrations/0027c_current_run_manifest.sql",
+      "owner": "ST",
       "kind": "file"
     },
     {
-      "path": "db/migrations/0026e_manifest_guards.sql",
-      "owner": "TC",
+      "path": "src/railway_engine/runtime/lifecycle.py",
+      "owner": "BR",
       "kind": "file"
     },
     {
-      "path": "db/migrations/0026c_contribution_kind.sql",
-      "owner": "TC",
+      "path": "db/migrations/0039a_run_reconciliation.sql",
+      "owner": "BR",
       "kind": "file"
     },
     {

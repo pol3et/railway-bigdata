@@ -1,0 +1,46 @@
+# Disposable test runner, attached only to this lane's stack.
+services:
+  br-runner:
+    image: ${RAIL_RUNTIME_IMAGE:-eng-int-runtime:local}
+    profiles: [br]
+    init: true
+    read_only: true
+    tmpfs: [/tmp:size=128m]
+    mem_limit: 768m
+    volumes:
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+      - ./db:/app/db:ro
+      - ./infra:/app/infra:ro
+      - ./contracts:/app/contracts:ro
+      - ./config:/app/config:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./uv.lock:/app/uv.lock:ro
+      - ${RAIL_RAW_ROOT}:/root/t9/raw
+      - ${HOME}/t9/README.md:/root/t9/README.md:ro
+      - ${RAIL_OUTPUT_ROOT}:/rail/output
+      - ${RAIL_BR_DATA}:/rail/data
+    environment:
+      PYTHONPATH: /rail/data/test-deps:/app/src:/app
+      PYTHONDONTWRITEBYTECODE: '1'
+      RAIL_API_DATABASE_URL: ${RAIL_API_DATABASE_URL:-}
+      RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL:-}
+      RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
+      RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
+      RAIL_MIGRATOR_DATABASE_URL: ${RAIL_MIGRATOR_DATABASE_URL:-}
+      RAIL_ADMIN_RO_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:-}
+      RAIL_ADMIN_OPS_DATABASE_URL: ${RAIL_ADMIN_OPS_DATABASE_URL:-}
+      RAIL_EVIDENCE_URL: http://rail-evidence:8001
+      RAIL_WORKSPACE_URL: http://rail-workspace:8002
+      RAIL_RAW_ROOT: /root/t9/raw
+      RAIL_MODEL_QUALIFICATION: /rail/output/checkpoint/stream/scripted-qualification.json
+      RAIL_MODEL_SOURCE_ID: ${RAIL_MODEL_SOURCE_ID:-}
+      RAIL_MODEL_PROFILE: scripted
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+      RAIL_HOSTED_MODEL: scripted-test
+      RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
+      RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
+      RAIL_TEST_DATABASE_URL: ${RAIL_TEST_DATABASE_URL:-}
+      RAIL_TEST_LANE: BR
+      RAIL_SMOKE_CASE: scripted
+    command: [python, tests/engine/BR/system.py, --inside, normal-replay]

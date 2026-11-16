@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.calculations.contracts import validator
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
-from railway_engine.tools.evidence.snapshot import freeze, load, guard, require_result
+from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
@@ -41,8 +41,9 @@ class ModelOptions:
 
 
 class TurnFailure(RuntimeError):
-    def __init__(self, code, message, retryable=False):
+    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None):
         self.code,self.retryable=code,retryable
+        self.unresolved_attempt_id=unresolved_attempt_id
         super().__init__(message)
 
 
@@ -84,7 +85,7 @@ class Ports:
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
-            self.manifest_handle=task['payload']['manifest_handle']
+            self.manifest_handle=resume(self.evidence,ctx,task,expires_at=self.expires_at,cancel=self.cancel)
             self.manifest=load(self.evidence,ctx,self.manifest_handle)
             return task
         return await asyncio.to_thread(read)
@@ -114,10 +115,10 @@ class Ports:
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
-            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.") from exc
+            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
         except Exception as exc:
             # Never expose provider bodies/URLs or driver text to a client.
-            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.") from exc
+            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
@@ -201,6 +202,6 @@ async def open_ports(context, cancel, deadline, model_options=None):
         gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api,mount_marker=os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER")),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
             budget_limits=dict(model_options.budget_limits) if model_options else budget_limits_from_environment())
-        gateway.install_qualification(record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"})
+        await asyncio.to_thread(gateway.install_qualification,record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"},deadline=deadline-6,cancel=cancel)
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
             workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline,model_options=model_options)

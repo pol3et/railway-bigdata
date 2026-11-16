@@ -1752,6 +1752,48 @@
       "type": "object",
       "properties": {
         "table": {
+          "const": "core.edition_capture",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.edition_capture"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "const": "serve.evidence_manifest",
+          "type": "string"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.evidence_manifest"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
           "const": "conv.run_control",
           "type": "string"
         },
@@ -1823,48 +1865,6 @@
         },
         "row": {
           "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.widget_edit_task"
-        }
-      },
-      "required": [
-        "table",
-        "record",
-        "row"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "table": {
-          "const": "core.edition_capture",
-          "type": "string"
-        },
-        "record": {
-          "type": "null"
-        },
-        "row": {
-          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/core.edition_capture"
-        }
-      },
-      "required": [
-        "table",
-        "record",
-        "row"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "table": {
-          "const": "serve.evidence_manifest",
-          "type": "string"
-        },
-        "record": {
-          "type": "null"
-        },
-        "row": {
-          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.evidence_manifest"
         }
       },
       "required": [
@@ -14283,6 +14283,76 @@
         "id"
       ]
     },
+    "core.edition_capture": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fetch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "registered_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "edition_id",
+        "fetch_id",
+        "registered_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "edition_id",
+        "fetch_id"
+      ]
+    },
+    "serve.evidence_manifest": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agent_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "body": {
+          "$ref": "https://railway.invalid/contracts/schema/truth.schema.json"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "task_id",
+        "agent_run_id",
+        "sha",
+        "body"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "task_id",
+        "agent_run_id"
+      ]
+    },
     "conv.run_control": {
       "type": "object",
       "properties": {
@@ -14902,75 +14972,6 @@
         "workspace_id",
         "conversation_id",
         "question_id"
-      ]
-    },
-    "core.edition_capture": {
-      "type": "object",
-      "properties": {
-        "edition_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "fetch_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "registered_at": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "edition_id",
-        "fetch_id",
-        "registered_at"
-      ],
-      "additionalProperties": false,
-      "x-key": [
-        "edition_id",
-        "fetch_id"
-      ]
-    },
-    "serve.evidence_manifest": {
-      "type": "object",
-      "properties": {
-        "workspace_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "conversation_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "task_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "agent_run_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "body": {
-          "$ref": "https://railway.invalid/contracts/schema/truth.schema.json"
-        }
-      },
-      "required": [
-        "workspace_id",
-        "conversation_id",
-        "task_id",
-        "agent_run_id",
-        "sha",
-        "body"
-      ],
-      "additionalProperties": false,
-      "x-key": [
-        "workspace_id",
-        "conversation_id",
-        "task_id"
       ]
     },
     "raw.manifest": {

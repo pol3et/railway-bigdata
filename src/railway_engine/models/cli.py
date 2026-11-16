@@ -32,7 +32,11 @@ def main(argv=None, *, profiles=None, probes=None):
     qualification.add_argument('--live',action='store_true')
     qualification.add_argument('--workspace-id')
     qualification.add_argument('--agent-run-id')
+    from .completion import add_commands, maintenance
+    add_commands(sub)
     args = parser.parse_args(argv)
+    if args.command in ('pending','reconcile','receipt'):
+        return maintenance(args)
     names = args.profiles.split(',')
     if any(name not in ('course','hosted') for name in names):
         parser.error('Only course and hosted are enabled')

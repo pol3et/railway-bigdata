@@ -41,7 +41,7 @@ class PublicHTTP:
 
 
 def setup_job(db, monkeypatch, key):
-    source, sha, _fetch, root = captured(
+    source, sha, fetch, root = captured(
         db, csv_bytes("beneficiaries"), "beneficiaries"
     )
 
@@ -54,26 +54,13 @@ def setup_job(db, monkeypatch, key):
         )
 
     monkeypatch.setattr(handlers, "make_gateway", make)
-    # This fixture imports the shared capture helper but historically migrated only
-    # pre-publication owners. Use the deployed manifest before the real handler.
-    from infra.containers.platform_ops import migrate, ROOT
-    import json
-
-    applied = {
-        r["file"] for r in db.execute("SELECT file FROM rail_migrations.applied")
-    }
-    entries = json.loads((ROOT / "contracts/migrations.json").read_text())["migrations"]
-    owners = {v["owner"] for v in entries if v["file"] in applied} | {"TC", "EI", "EP"}
-    migrate(ROOT, db.info.dsn, owners=owners)
     jobs = Jobs(db.info.dsn)
     workspace = db.execute(
         "SELECT id FROM app.workspace WHERE slug='system'"
     ).fetchone()["id"]
     context = JobContext(workspace_id=workspace, request_id=str(uuid4()))
     if key == "feed_poll":
-        source = publication.register_source(
-            db, "orf-steiermark", "Synthetic ORF feed", "news"
-        )
+        source = publication.register_source(db, "orf-steiermark", "Synthetic ORF feed", "news")
         payload = {
             "source_id": source,
             "feed_url": "https://rss.orf.at/steiermark.xml",
@@ -95,10 +82,11 @@ def setup_job(db, monkeypatch, key):
                 },
             )
             sha = art["sha256"]
-            db.execute(
-                "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'notice','https://example.org/notice','{}','manual','http','new_bytes',%s)",
+            fetch = str(db.execute(
+                "INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha) VALUES (%s,'notice','https://example.org/notice','{}','manual','http','new_bytes',%s) RETURNING id",
                 (source, sha),
-            )
+            ).fetchone()["id"])
+        capture_time = db.execute("SELECT captured_at FROM raw.fetch WHERE id=%s", (fetch,)).fetchone()["captured_at"]
         payload = {
             "source_id": source,
             "artifact_sha": sha,
@@ -107,13 +95,8 @@ def setup_job(db, monkeypatch, key):
             else "cinea_csv:beneficiaries",
             "parser_version": "1",
             "config_digest": digest(key),
-            "captured_at": db.execute(
-                "SELECT captured_at FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s ORDER BY captured_at DESC LIMIT 1",
-                (source, sha),
-            )
-            .fetchone()["captured_at"]
-            .isoformat()
-            .replace("+00:00", "Z"),
+            "captured_at": capture_time.isoformat().replace("+00:00", "Z"),
+            "fetch_id": fetch,
         }
     submission = jobs.submit(
         "acq." + key + "@1", payload, "admin", context=context, trigger="manual"

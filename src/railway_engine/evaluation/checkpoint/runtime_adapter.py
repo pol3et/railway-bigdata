@@ -93,7 +93,7 @@ class EngineStore(Journal):
                     raise ValueError('reset connection database mismatch')
                 manifest=freeze(evidence,context,expires_at=expires)
                 ev=EvidenceTools(evidence,manifest_handle=manifest,expires_at=expires)
-                ws=WorkspaceTools(WidgetVersions(workspace),expires_at=expires)
+                ws=WorkspaceTools(WidgetVersions(workspace),expires_at=expires,manifest_handle=manifest)
                 result=None
                 for seq,name,args,service in ((1,'stats_query',seed['query'],ev),(2,'render_widget',seed['render'],ws)):
                     if seq==2:args=args | {'handle':result['handle']}

@@ -173,25 +173,26 @@ class WorkspaceTools:
                     if not self.manifest_handle:
                         raise CalculationError("SCOPE_MISMATCH", "Trusted task manifest metadata is required.")
                     guard(self.versions.connection, ctx, self.expires_at)
-                    manifest=load(self.versions.connection,ctx,self.manifest_handle)
-                    self.versions.manifest=manifest
-                    if name == 'render_widget':
-                        if arguments['preset'] != 'line':
-                            raise CalculationError('UNSUPPORTED_FEATURE','New live statistics use line charts.')
-                        source_result=read_complete(self.versions.store,ctx,arguments['handle'])
-                        require_result(manifest,source_result,ctx,arguments['handle'])
-                        title=derived_title(source_result)
-                        if arguments['title'] not in (None,title):
-                            raise CalculationError('INVALID_ARGUMENT','Model-written titles are unavailable; use null.')
-                        arguments=arguments|{'title':title}
+                    manifest = load(self.versions.connection, ctx, self.manifest_handle)
+                    self.versions.manifest = manifest
+                    if name == "render_widget":
+                        if arguments["preset"] != "line":
+                            raise CalculationError("UNSUPPORTED_FEATURE", "New live statistics use line charts.")
+                        source_result = read_complete(self.versions.store, ctx, arguments["handle"])
+                        require_result(manifest, source_result, ctx, arguments["handle"])
+                        title = derived_title(source_result)
+                        if arguments["title"] not in (None, title):
+                            raise CalculationError("INVALID_ARGUMENT", "Model-written titles are unavailable; use null.")
+                        arguments = arguments | {"title": title}
                     else:
-                        pinned=manifest.get('widget_ref')
-                        if not pinned or arguments['widget_id']!=pinned['widget_id']:
-                            raise CalculationError('SCOPE_MISMATCH','Edits must target the selected widget.')
-                        if name=='step_append':
-                            source=read_complete(self.versions.store,ctx,arguments['handle'])
-                            require_result(manifest,source,ctx,arguments['handle'])
-
+                        pinned = manifest.get("widget_ref")
+                        if not pinned or arguments["widget_id"] != pinned["widget_id"]:
+                            raise CalculationError("SCOPE_MISMATCH", "Edits must target the selected widget.")
+                        if name == "step_append":
+                            source = read_complete(self.versions.store, ctx, arguments["handle"])
+                            require_result(manifest, source, ctx, arguments["handle"])
+                            if source["render_tables"].get("manifest_handle") != self.manifest_handle:
+                                raise CalculationError("SCOPE_MISMATCH", "Append requires evidence from this task.")
                 args = (
                     resolve_auto(self.versions, arguments, ctx)
                     if name == "render_widget"

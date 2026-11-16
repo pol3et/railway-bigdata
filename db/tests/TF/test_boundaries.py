@@ -106,6 +106,9 @@ def test_U11_U28_selected_version_and_direct_controls_keep_source_manifest(db, c
     other = context(db, ctx["conversation_id"])
     chosen = snapshot.load(db, other, snapshot.freeze(db, other, expires_at=expiry(), widget_ref=selected))
     assert any(s.get("widget_ref") == selected for s in chosen["selected_results"])
+    assert chosen["widget_ref"] == selected
+    assert chosen["widget_sources"] == widget["spec"]["sources"]
+    assert "widget_ref" not in chosen["identity_manifest"]
     before = read_complete(ServingStore(db), ctx, widget["handle"])
     direct = ctx | dict(origin="control", task_id=None, turn_id=None, tool_call_id=None, agent_run_id=None,
                         base_version=1, idempotency_key="direct-control-TF",
@@ -131,3 +134,22 @@ def test_U11_U28_selected_version_and_direct_controls_keep_source_manifest(db, c
     assert restored["source_asof"] == before["source_asof"]
     assert restored["system_asof"] == before["system_asof"]
     assert undone["execution"]["table"] == widget["execution"]["table"]
+
+
+def test_selected_current_task_edit_keeps_closed_manifest_and_provenance(db, ctx):
+    _, _, widget = query_widget(db, ctx)
+    shown = WorkspaceTools(WidgetVersions(db)).read(ctx, widget['spec']['id'], 1)
+    selected = dict(widget_id=widget['spec']['id'], version=1, render_hash=shown['presentation']['render_hash'])
+    edit_ctx = context(db, ctx['conversation_id'])
+    handle = snapshot.freeze(db, edit_ctx, expires_at=expiry(), widget_ref=selected)
+    manifest = snapshot.load(db, edit_ctx, handle)
+    edit_ctx = next_call(db, edit_ctx, 'step_rescale', 2) | dict(base_version=1)
+    reply = WorkspaceTools(WidgetVersions(db), expires_at=expiry(), manifest_handle=handle).call('step_rescale',
+        dict(widget_id=selected['widget_id'], position='auto', show=True, field=None, method='index_base',
+             base_period='2010', base_item=None, per=None, scale=None), edit_ctx)
+    assert reply['ok'], reply
+    saved = read_complete(ServingStore(db), edit_ctx, reply['handle'])
+    assert saved['evidence_manifest_sha'] == manifest['evidence_manifest_sha']
+    assert saved['render_tables']['manifest_handle'] == handle
+    assert saved['row_count'] == 10
+    assert snapshot.load(db, edit_ctx, handle)['widget_ref'] == selected

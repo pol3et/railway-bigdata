@@ -224,6 +224,18 @@
       "owner": "TC"
     },
     {
+      "file": "0026f_bounded_provenance.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0027c_current_run_manifest.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0039a_run_reconciliation.sql",
+      "owner": "BR"
+    },
+    {
       "file": "0029a_manifest_registry.sql",
       "owner": "EI"
     },
@@ -475,6 +487,38 @@
     {
       "file": "0034a_source_target.sql",
       "sha256": "bf9e921cdf0d364450281a6e9022f9489e45dcfc983fe8012e624bc0ebc27d1c"
+    },
+    {
+      "file": "0026a_capture_occurrences.sql",
+      "sha256": "ed7d6d01bb99b12249d39c322fe6bf8a07056a896206d21175cd3a9c4b7e87e2"
+    },
+    {
+      "file": "0026b_occurrence_reads.sql",
+      "sha256": "424f65ade15d602dbf44f5647d0cea77f5bd2497892be2ee2b1d2417f0528b45"
+    },
+    {
+      "file": "0026c_contribution_kind.sql",
+      "sha256": "7ac09d349599f57618a5cb88f6df715ff92cc919bb903373b591c660763d0d1b"
+    },
+    {
+      "file": "0026d_evidence_manifest.sql",
+      "sha256": "2193d2abc501a90145922a8235fe799e0d6f043d959e3911b76d6ed59a7fd513"
+    },
+    {
+      "file": "0026e_manifest_guards.sql",
+      "sha256": "712085ee67bef805a5881b917c08916ac74ac3976a605f9413ff799e05d82e48"
+    },
+    {
+      "file": "0026f_bounded_provenance.sql",
+      "sha256": "acec768d0559e923be76c99c1cbd002879587eaea173f821cf865949c5ceddcc"
+    },
+    {
+      "file": "0027c_current_run_manifest.sql",
+      "sha256": "8fc3ba191203afe2fc75d0d962fac48b9c799aaf8fd326be9340c16e5f28ebb2"
+    },
+    {
+      "file": "0039a_run_reconciliation.sql",
+      "sha256": "98f4979358284808b40399625d00b9c134973fb3d318ef5bb13bc141a3323103"
     }
   ]
 }
