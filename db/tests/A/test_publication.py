@@ -209,6 +209,7 @@ def test_real_job_publication_and_retry(database, db, tmp_path, monkeypatch):
             "source_url": spec["url"],
             "artifact_sha256": artifact["sha256"],
             "captured_at": capture.isoformat(),
+            "fetch_id": str(fetch),
         }
     )[0]["payload"]
     run = jobs.submit("acq.stats_parse@1", payload, "scheduled", context=request)

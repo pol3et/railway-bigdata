@@ -282,6 +282,13 @@
               "type": "null"
             }
           ]
+        },
+        "fetch_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
         }
       },
       "required": [

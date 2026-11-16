@@ -3,6 +3,7 @@
 import os
 from dataclasses import dataclass
 from importlib.metadata import entry_points
+from uuid import UUID
 
 import psycopg
 
@@ -88,17 +89,27 @@ def fetch(ctx, payload):
                 handoff = None
                 continuations = []
                 if result.get("artifact_sha"):
+                    try:
+                        fetch_id = str(UUID(result.get("fetch_id")))
+                    except (ValueError, TypeError, AttributeError) as exc:
+                        raise JobError("CAPTURE_NOT_REGISTERED") from exc
                     row = connection.execute(
                         """SELECT f.captured_at,a.media_type,r.retention,r.display,r.rights_case
                         FROM raw.fetch f JOIN raw.artifact a ON a.sha256=f.artifact_sha
                         LEFT JOIN acq.rights_check r ON r.id=f.rights_check_id
-                        WHERE f.source_id=%s AND f.request_key=%s AND f.artifact_sha=%s ORDER BY f.captured_at,f.id LIMIT 1""",
+                        WHERE f.id=%s::uuid AND f.source_id=%s::uuid AND f.request_key=%s
+                        AND f.artifact_sha=%s AND f.run_id=%s::uuid AND f.outcome<>'failed'""",
                         (
+                            fetch_id,
                             payload["source_id"],
                             payload["item"]["item_key"],
                             result["artifact_sha"],
+                            ctx.claim.run["id"],
                         ),
                     ).fetchone()
+                    if row is None:
+                        raise JobError("CAPTURE_NOT_REGISTERED")
+                    result["fetch_id"] = fetch_id
                     handoff = {
                         "artifact_sha256": result["artifact_sha"],
                         "media_type": row["media_type"],
@@ -124,7 +135,9 @@ def fetch(ctx, payload):
                         handoff["pages"] = payload["pages"]
                     source = source_for(payload["source_id"])
                     if source and source.continuations:
-                        continuations = list(source.continuations(handoff))
+                        continuations = list(
+                            source.continuations(dict(handoff, fetch_id=fetch_id))
+                        )
                     elif (
                         result["kind"] == "new_bytes" or trigger == "on_request"
                     ) and (

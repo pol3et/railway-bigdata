@@ -173,7 +173,7 @@ def test_discovery_adapter_context_has_checkpoint_and_storage(
     ).fetchone()[0] == {"cursor": "next-page"}
 
 
-def test_unchanged_handler_preserves_capture_time(
+def test_unchanged_handler_records_new_capture_time(
     db, jobs, context, source, store, monkeypatch
 ):
     from railway_engine.acquisition.gateway import FetchGateway, handlers
@@ -215,4 +215,5 @@ def test_unchanged_handler_preserves_capture_time(
         claim = jobs.claim("r-test", lanes=["net"], queue_keys=["net"])
         results.append(handlers.fetch(HandlerContext(jobs, claim), data))
     assert results[1]["kind"] == "unchanged_hash"
-    assert results[1]["handoff"]["captured_at"] == results[0]["handoff"]["captured_at"]
+    assert results[1]["fetch_id"] != results[0]["fetch_id"]
+    assert results[1]["handoff"]["captured_at"] > results[0]["handoff"]["captured_at"]
