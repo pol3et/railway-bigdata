@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "profile",
+    "adapter",
+    "outcomes",
+    "configured_limits",
+    "qualified_at",
+    "measurements",
+    "provider",
+    "model_id",
+    "model_revision",
+    "family",
+    "reasoning_effort",
+    "server_revision",
+    "template_revision",
+    "role_setting_version",
+    "prompt_manifest_sha256",
+    "limitation",
+    "endpoint_sha256",
+    "identity_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "profile": {
+      "enum": [
+        "hosted",
+        "course"
+      ]
+    },
+    "adapter": {
+      "enum": [
+        "responses",
+        "chat"
+      ]
+    },
+    "outcomes": {
+      "type": "object"
+    },
+    "configured_limits": {
+      "type": "object"
+    },
+    "qualified_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case",
+          "attempt_id",
+          "usage",
+          "cost"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "attempt_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "usage": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cost": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "family": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reasoning_effort": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "server_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "template_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role_setting_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "prompt_manifest_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limitation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "endpoint_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "identity_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

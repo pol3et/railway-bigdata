@@ -182,9 +182,17 @@
     {
       "file": "0031b_reader_comparison_rows.sql",
       "owner": "ED"
+    },
+    {
+      "file": "0033a_eval_trials.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0038a_report_workspace.sql",
+      "owner": "BR"
     }
   ],
-  "business_table_count": 82,
+  "business_table_count": 83,
   "schema_table_counts": {
     "raw": 4,
     "acq": 4,
@@ -198,7 +206,7 @@
     "eval": 2,
     "app": 2,
     "conv": 9,
-    "serve": 7,
+    "serve": 8,
     "ops": 10
   },
   "view_schemas": [

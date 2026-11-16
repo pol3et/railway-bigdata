@@ -1,7 +1,10 @@
 import type { WorkspaceServices } from '../board/WorkspaceProvider';
-import type { ShellPart, UserMessage, WidgetPart, LayoutItem } from '../board/types';
+import type { ShellPart, UserMessage, WidgetPart } from '../board/types';
 import type { Selection, SelectionMarkKey } from '../generated/contracts';
-import { appendItem } from '../board/layout';
+import { request } from '../reports/repository';
+import type { FeedbackEvent } from '../generated/contracts';
+import { newer } from '../reports/feedback';
+import { layoutRepository } from '../reports/repository';
 import { createRendererHost } from '../widgets/host';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
@@ -53,15 +56,22 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   }
   const renderer=createRendererHost({onSelect:selection=>selections.set(selection.widget_id,selection),onOpenMark:mark});
   return {
-    readOnly:true,
+    readOnly:false,
+    feedbackFor:run=>[...reports.values()].flatMap(r=>r.feedback??[]).find(f=>f.run_id===run),
+    async onFeedback(body){
+      const reply=await request<FeedbackEvent>('/api/feedback','POST',body);
+      const fresh=await request<Snapshot>(`/api/reports/${body.report_id}`);
+      const report=reports.get(body.report_id);if(report)report.feedback=fresh.feedback;
+      return newer(reply,fresh.feedback?.find(f=>f.run_id===body.run_id)??reply);
+    },
     rendererHost:{...renderer,render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
-    layoutRepository:{async load(reportId){let layout:LayoutItem[]=[];for(const p of reports.get(reportId)?.parts??[]){if(p.part.type==='data-widget'){const widget=p.part.data;if(!layout.some(i=>i.item_id===widget.widgetId))layout.push(appendItem(layout,widget));}}return layout;},async save(){throw new Error('Layout editing is not in this version');}},
+    layoutRepository:layoutRepository(),
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
     async startReport(question){const start=starts.get(question)??{requestId:crypto.randomUUID()};starts.set(question,start);
       const boot=start.boot??await json('/api/conversations',{client_request_id:start.requestId,title:question.slice(0,120)});start.boot=boot;
-      reports.set(boot.report_id,{title:question,conversation_id:boot.conversation_id,user_messages:[],parts:[],cursors:{},active_run_ids:[]});
+      reports.set(boot.report_id,{report_version:0,layout:[],feedback:[],title:question,conversation_id:boot.conversation_id,user_messages:[],parts:[],cursors:{},active_run_ids:[]});
       await submit(boot.report_id,question);starts.delete(question);return boot.report_id;},
     subscribe(reportId,receive,receiveUserMessage){
       const report=reports.get(reportId)!;const controller=new AbortController();const following=new Set<string>();
