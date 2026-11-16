@@ -89,6 +89,7 @@ BEGIN
  OR NOT acq._stats_group_root(r.root_run_id,g.root_run_id,r.workspace_id)
  OR f.run_id IS DISTINCT FROM r.id OR f.source_id<>g.source_id OR f.artifact_sha IS NULL OR f.outcome='failed'
  OR f.request_key IS DISTINCT FROM r.payload#>>'{item,item_key}'
+ OR split_part(f.requested_uri,'?',1) IS DISTINCT FROM split_part(r.payload#>>'{item,url}','?',1)
  OR f.request IS DISTINCT FROM jsonb_build_object('method',r.payload#>>'{item,method}','params',r.payload#>'{item,params}') THEN
   RAISE EXCEPTION 'GROUP_IDENTITY_MISMATCH' USING ERRCODE='23514'; END IF;
  slot:=CASE WHEN f.request_key=g.dataset||':data' THEN 'data'

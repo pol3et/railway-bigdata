@@ -734,3 +734,27 @@ def test_u16_spawned_worker_registration(db):
         isinstance(source_for(s["source_id"]).grouping, StatisticsGrouping)
         for s in source_specs()
     )
+
+
+def test_u09_capture_url_must_match_registered_request(chain, monkeypatch):
+    inputs = fixture_inputs()
+    chain.start("foreign-url")
+    original = chain.grouping.accept
+
+    def foreign_url(connection, storage, **kwargs):
+        other = connection.execute(
+            """INSERT INTO raw.fetch(source_id,run_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
+            SELECT source_id,run_id,request_key,'https://example.org/foreign',request,trigger,capture_kind,outcome,artifact_sha
+            FROM raw.fetch WHERE id=%s RETURNING id""",
+            (kwargs["handoff"]["fetch_id"],),
+        ).fetchone()["id"]
+        return original(
+            connection,
+            storage,
+            **(kwargs | {"handoff": kwargs["handoff"] | {"fetch_id": str(other)}}),
+        )
+
+    monkeypatch.setattr(chain.grouping, "accept", foreign_url)
+    with pytest.raises(JobError, match="GROUP_IDENTITY_MISMATCH"):
+        chain.fetch("rail_pa_total:data", inputs["data"])
+    assert chain.group()["data_fetch_id"] is None

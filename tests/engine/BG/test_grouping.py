@@ -72,8 +72,23 @@ def test_u04_u05_u18_invalid_inputs_refused(mode):
 
 def test_u18_suppression_is_retained():
     inputs = fixture_inputs()
-    assert b",:,," in inputs["data"] or b",,," in inputs["data"]
-    group().validate_inputs("rail_pa_total", inputs)
+    import xml.etree.ElementTree as ET
+
+    assert b",10263,," in inputs["data"]
+    inputs["data"] = inputs["data"].replace(b",10263,,", b",:,,C", 1)
+    toc = ET.fromstring(inputs["toc"])
+    count = toc.find("values")
+    count.text = str(int(count.text) - 1)
+    inputs["toc"] = ET.tostring(toc)
+    batch = group().validate_inputs("rail_pa_total", inputs)
+    cell = next(
+        c
+        for c in batch.cells
+        if c.dimensions["geo"] == "AT"
+        and c.dimensions["unit"] == "MIO_PKM"
+        and c.period == "2010"
+    )
+    assert cell.value_num is None and cell.missing_reason == "suppressed"
 
 
 def test_u10_policy_digest_ignores_schedule_but_not_requests():
