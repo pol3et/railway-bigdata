@@ -37,11 +37,13 @@
     },
     "start": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
     },
     "end": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
     },
     "next_offset": {
       "anyOf": [
@@ -177,18 +179,21 @@
           "properties": {
             "start": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
             },
             "end": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
             }
           },
           "required": [
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-offset-unit": "unicode_code_point"
         },
         "selector": {
           "$ref": "https://railway.invalid/contracts/schema/locator.schema.json"
@@ -296,18 +301,21 @@
           "properties": {
             "start": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
             },
             "end": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Offset in Unicode code points in the unchanged server-resolved passage; start inclusive, end exclusive."
             }
           },
           "required": [
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-offset-unit": "unicode_code_point"
         },
         "selector": {
           "$ref": "https://railway.invalid/contracts/schema/locator.schema.json"
@@ -541,5 +549,6 @@
       ],
       "additionalProperties": false
     }
-  }
+  },
+  "x-offset-unit": "unicode_code_point"
 }

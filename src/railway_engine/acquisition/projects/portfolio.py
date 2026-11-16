@@ -61,7 +61,7 @@ HEADERS = {
         "LOAD_DATE",
     ],
 }
-PARSER_VERSION = "1"
+PARSER_VERSION = "2"
 
 
 class SchemaDrift(ValueError):
@@ -121,6 +121,7 @@ class Record:
     locator: dict
     artifact_sha: str
     parser_id: str = "cinea_csv"
+    parser_version: str = "1"
 
     def wire(self, context):
         return {
@@ -141,7 +142,7 @@ class Record:
             "locator": self.locator,
             "artifact_sha": self.artifact_sha,
             "parser_id": self.parser_id,
-            "parser_version": PARSER_VERSION,
+            "parser_version": self.parser_version,
         }
 
 
@@ -154,7 +155,7 @@ def money(
     currency="EUR",
     currency_source="programme_rule",
     payee=None,
-    kind="commitment",
+    kind="contribution_reported",
 ):
     return {
         "context_id": context,
@@ -197,7 +198,10 @@ def statement(subject, field, value, qualifiers=None):
     }
 
 
-def parse_csv(data, kind, sha, source_id):
+def parse_csv(data, kind, sha, source_id, *, parser_version=PARSER_VERSION):
+    if parser_version not in ("1", "2"):
+        raise ValueError("Unsupported CINEA parser version")
+    money_kind = "commitment" if parser_version == "1" else "contribution_reported"
     seen = {}
     for ordinal, row in rows(data, kind):
         project = row["PROJECT_NUMBER"]
@@ -241,6 +245,7 @@ def parse_csv(data, kind, sha, source_id):
                 dict(id=fixed_id or identity(source_id, sha, nk), **body),
                 locator,
                 sha,
+                parser_version=parser_version,
             )
 
         yield rec(
@@ -310,6 +315,7 @@ def parse_csv(data, kind, sha, source_id):
                         context=grant,
                         grain="project",
                         field="PROJECT_EU_FUNDING",
+                        kind=money_kind,
                     ),
                     "PROJECT_EU_FUNDING",
                 )
@@ -392,6 +398,7 @@ def parse_csv(data, kind, sha, source_id):
                         grain="participant",
                         field="EU_CONTRIBUTION",
                         payee=party,
+                        kind=money_kind,
                     ),
                     "EU_CONTRIBUTION",
                 )
@@ -452,9 +459,31 @@ def fiche_links(data, sha):
 def money_total(flows, *, grain):
     if grain not in ("project", "participant"):
         raise ValueError("Explicit money grain required")
-    selected = [x for x in flows if x["qualifiers"]["grain"] == grain]
-    if len({(x["currency"], x["kind"]) for x in selected}) > 1:
-        raise ValueError("Mixed money kinds/currencies")
+    selected = list(flows)
+    if any(x.get("qualifiers", {}).get("grain") != grain for x in selected):
+        raise ValueError("Mixed money grains; select one grain explicitly")
+    if len(selected) > 1:
+        fields = ("kind", "currency", "currency_source", "price_basis", "price_base_year",
+                  "vat_basis", "valid_period", "determination", "balance_role")
+        signature = lambda x: digest({k: x.get(k) for k in fields} | {"qualifiers": x["qualifiers"]})
+        if len({signature(x) for x in selected}) != 1:
+            raise ValueError("Mixed money kinds/currencies/bases/periods/scopes")
+        if any(x.get(k) in (None, "", "unknown") for x in selected
+               for k in ("kind", "currency", "price_basis", "vat_basis", "valid_period")):
+            raise ValueError("Unknown money basis or period prevents a total")
+        if any(x["price_basis"] == "constant" and x.get("price_base_year") is None for x in selected):
+            raise ValueError("Unknown constant-price base year")
+        ids, events = set(), set()
+        for flow in selected:
+            # Revisions of one grant/participant event cannot be added together,
+            # even when they carry different record IDs or evidence locators.
+            event = (flow.get("context_id"), flow.get("payee_id") if grain == "participant" else None)
+            if not flow.get("id") or not event[0] or (grain == "participant" and not event[1]):
+                raise ValueError("Disjoint money event identities required")
+            if flow["id"] in ids or event in events:
+                raise ValueError("Duplicate or overlapping money events")
+            ids.add(flow["id"])
+            events.add(event)
     with localcontext() as ctx:
         ctx.prec = 1024
-        return format(sum((Decimal(x["amount"]) for x in selected), Decimal(0)), "f")
+        return format(sum((Decimal(amount(x["amount"])) for x in selected), Decimal(0)), "f")

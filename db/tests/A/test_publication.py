@@ -357,6 +357,7 @@ def test_fetch_outcome_matches_frozen_contract():
     from railway_engine.acquisition.stats import StatisticsAdapter
 
     # Public network is the only double; its outcome matches R's actual subset.
+    fetch_id = str(uuid4())
     class Gateway:
         def fetch(self, ref, *, source_id):
             return {
@@ -365,6 +366,7 @@ def test_fetch_outcome_matches_frozen_contract():
                 "byte_count": 1,
                 "http_status": 200,
                 "headers_subset": {},
+                "fetch_id": fetch_id,
             }
 
     outcome = StatisticsAdapter(uuid4()).fetch(
@@ -375,3 +377,4 @@ def test_fetch_outcome_matches_frozen_contract():
         (root / "contracts/schema/acquisition.schema.json").read_text()
     )["$defs"]["FetchOutcome"]
     Draft202012Validator(schema).validate(outcome)
+    assert outcome["fetch_id"] == fetch_id

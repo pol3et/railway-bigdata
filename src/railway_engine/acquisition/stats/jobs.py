@@ -15,24 +15,26 @@ def open_store(connection):
     return Storage(os.environ["RAIL_RAW_ROOT"], connection)
 
 
+def _resolve_capture(db, payload):
+    """Legacy jobs need a unique supplied time, never the first matching hash."""
+    with db.cursor(row_factory=tuple_row) as cur:
+        rows = cur.execute(
+            """SELECT id,captured_at FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s
+            AND request_key=%s AND outcome<>'failed' AND captured_at=%s::timestamptz
+            AND (%s::uuid IS NULL OR id=%s::uuid) LIMIT 2""",
+            (payload["source_id"], payload["artifact_sha"], payload["parser_id"] + ":data",
+             payload["captured_at"], payload.get("fetch_id"), payload.get("fetch_id")),
+        ).fetchall()
+    if len(rows) != 1:
+        raise JobError("CAPTURE_AMBIGUOUS" if rows else "CAPTURE_NOT_REGISTERED")
+    return rows[0]
+
+
 def stats_parse(ctx, payload):
     if payload["parser_id"] not in DATASETS or payload["parser_version"] != VERSION:
         raise JobError("UNSUPPORTED_STATISTICS_PARSER")
     with ctx.jobs.connection() as db:
-        with db.cursor(row_factory=tuple_row) as cur:
-            row = cur.execute(
-                """SELECT id,captured_at FROM raw.fetch WHERE source_id=%s AND artifact_sha=%s
-                AND request_key=%s AND outcome<>'failed' ORDER BY captured_at,id LIMIT 1""",
-                (
-                    payload["source_id"],
-                    payload["artifact_sha"],
-                    payload["parser_id"] + ":data",
-                ),
-            ).fetchone()
-        if not row:
-            raise JobError("CAPTURE_NOT_REGISTERED")
-        if row[1].isoformat().replace("+00:00", "Z") != payload["captured_at"]:
-            raise JobError("CAPTURE_TIME_MISMATCH")
+        row = _resolve_capture(db, payload)
         actor = {
             "workspace_id": str(ctx.request.workspace_id),
             "user_id": str(ctx.request.user_id) if ctx.request.user_id else None,

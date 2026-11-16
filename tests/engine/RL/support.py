@@ -49,7 +49,7 @@ class LocalPorts(Ports):
     async def tool(self,name,args,ctx):
         self.check()
         if name=="render_widget":
-            service=WorkspaceTools(WidgetVersions(self.workspace),expires_at=self.expires_at)
+            service=WorkspaceTools(WidgetVersions(self.workspace),expires_at=self.expires_at,manifest_handle=self.manifest_handle)
         else:
             service=EvidenceTools(self.evidence,manifest_handle=self.manifest_handle,expires_at=self.expires_at)
         result=service.call(name,args,ctx)

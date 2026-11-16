@@ -12,6 +12,7 @@ from jsonschema import ValidationError
 
 from .contracts import validator
 from .errors import CalculationError
+from .group_scope import GroupProof, classify_group
 from .templates import PostgresTemplates
 
 VERSION = "calculations/1"
@@ -126,6 +127,9 @@ class Source:
     metric_id: str
     definition_id: str
     frequency: str
+    # Trusted producers verify catalogue membership and member lineage against
+    # the task manifest. No proof is inferred from flags or coverage weights.
+    group_proofs: dict[str, GroupProof] | None = None
 
     def with_result(self, result, *, value_field=None):
         return replace(
@@ -179,6 +183,8 @@ def _check_source_header(source):
             "INVALID_ARGUMENT",
             "Source table, columns and lineage have invalid container types.",
         )
+    if source.group_proofs is not None and not isinstance(source.group_proofs, dict):
+        raise CalculationError("INVALID_ARGUMENT", "Group proofs must be a series-key map.")
     if len(source.table) > 50000:
         raise CalculationError(
             "ROW_LIMIT_EXCEEDED", "Stored inputs are bounded to 50,000 rows."
@@ -329,6 +335,65 @@ def _groups(source, fields):
     return result
 
 
+def _group_scope(source, key, rows, periods, field):
+    proof = (source.group_proofs or {}).get(key)
+    partial = any("partial" in r["cells"][field]["cell_flags"] for r in rows)
+    if proof is None and not partial:
+        return None
+    result = classify_group(proof, periods)
+    if proof is not None and (not isinstance(proof, dict) or proof.get("definition_id") != source.definition_id):
+        return dict(result, scope="unsupported", label="Group definition differs from source.")
+    if partial and result["scope"] == "whole":
+        return dict(result, scope="unsupported", label="Partial flags contradict whole-group proof.")
+    return result
+
+
+def _merge_group_proofs(left, right):
+    merged = deepcopy(left or {})
+    for key, proof in (right or {}).items():
+        if key not in merged:
+            merged[key] = deepcopy(proof)
+            continue
+        prior = merged[key]
+        if (not isinstance(prior, dict) or not isinstance(proof, dict)
+                or any(prior.get(k) != proof.get(k) for k in ("origin", "definition_id", "published_series_id"))):
+            raise CalculationError("DEFINITION_DIFFERS", "Appended group proofs differ.")
+        for field in ("expected_member_ids", "observed_member_ids"):
+            if not isinstance(prior.get(field), dict) or not isinstance(proof.get(field), dict):
+                raise CalculationError("PARTIAL_ENDPOINT", "Invalid group membership proof.")
+            for period, members in proof[field].items():
+                if period in prior[field] and prior[field][period] != members:
+                    raise CalculationError("DEFINITION_DIFFERS", "Appended membership proofs conflict.")
+                prior[field][period] = deepcopy(members)
+    return merged or None
+
+
+def _display_groups(source):
+    """Enforce the display floor even on an empty chain or an append-only view."""
+    result, diagnostics = deepcopy(source), []
+    for key, rows in _groups(result, result.series_key).items():
+        scope = _group_scope(result, key, rows,
+                             [r["values"][result.period_field] for r in rows], result.value_field)
+        if scope is None:
+            continue
+        below_floor = any(c["observed"] * 3 < c["expected"] * 2 for c in scope["coverage"].values())
+        if scope["scope"] == "unsupported" and not below_floor:
+            raise CalculationError("PARTIAL_ENDPOINT", scope["label"])
+        for row in rows:
+            cell = row["cells"][result.value_field]
+            if cell["value"] is None:
+                continue
+            if below_floor:
+                row["values"][result.value_field] = None
+                cell.update(value=None, value_status=None, cell_flags=[], missing_reason="below_coverage_floor",
+                            missing_detail=scope["label"])
+            elif scope["scope"] == "matched":
+                cell["cell_flags"] = sorted(set(cell["cell_flags"]) | {"partial"})
+        code = "BELOW_COVERAGE_FLOOR" if below_floor else "MATCHED_GROUP" if scope["scope"] == "matched" else "WHOLE_GROUP"
+        diagnostics.append(_diagnostic(code, scope["label"], None, [r["row_id"] for r in rows]))
+    return result, diagnostics
+
+
 def _inputs(source, fields, field, *, slot=0, eligible=None):
     for ordinal, row in enumerate(source.table):
         key = _json({f: row["values"][f] for f in fields})
@@ -412,6 +477,9 @@ class Executor:
         if not isinstance(params.get("id"), str) or not 1 <= len(params["id"]) <= 120:
             raise CalculationError("INVALID_ARGUMENT", "A bounded step ID is required.")
         source, diagnostics, refused, _ = self._run(op, inputs, params)
+        source, display_diagnostics = _display_groups(source)
+        diagnostics.extend(d for d in display_diagnostics
+                           if not any(old["code"] == d["code"] and old["message"] == d["message"] for old in diagnostics))
         diagnostics += [
             _diagnostic(r["reason"], r["detail"], params["id"], []) for r in refused
         ]
@@ -507,6 +575,9 @@ class Executor:
                 )
             current = next(iter(sources.values()))
             _check_source(current)
+        current, display_diagnostics = _display_groups(current)
+        diagnostics.extend(d for d in display_diagnostics
+                           if not any(old["code"] == d["code"] and old["message"] == d["message"] for old in diagnostics))
         result = _result(
             current, diagnostics, coverage=self._coverage(current), durations=durations
         )
@@ -569,6 +640,7 @@ class Executor:
             left,
             table=deepcopy(left.table + right.table),
             row_lineage={**deepcopy(left.row_lineage), **deepcopy(right.row_lineage)},
+            group_proofs=_merge_group_proofs(left.group_proofs, right.group_proofs),
         )
         _check_source(combined)
         rows = [
@@ -627,12 +699,12 @@ class Executor:
             )
         _decimal(params["scale"])
         groups = _groups(source, fields)
-        if any("partial" in row["cells"][field]["cell_flags"] for row in source.table):
-            raise CalculationError(
-                "PARTIAL_ENDPOINT",
-                "Index over partial totals requires matched-member evidence; it is deferred.",
-            )
+        scopes = {}
         for key, rows in groups.items():
+            scopes[key] = _group_scope(source, key, rows,
+                                      [r["values"][source.period_field] for r in rows], field)
+            if scopes[key] and scopes[key]["scope"] == "unsupported":
+                raise CalculationError("PARTIAL_ENDPOINT", scopes[key]["label"])
             bases = [r for r in rows if r["values"][source.period_field] == base]
             if not bases or bases[0]["cells"][field]["value"] is None:
                 raise CalculationError(
@@ -689,6 +761,9 @@ class Executor:
                 derived = _derived_cell(
                     value, [own_cell, base_cell], across_break=bool(interval)
                 )
+                scope = scopes[_json({f: own["values"][f] for f in fields})]
+                if scope and scope["scope"] == "matched":
+                    derived["cell_flags"] = sorted(set(derived["cell_flags"]) | {"partial"})
                 if own_cell["value_status"] != base_cell["value_status"]:
                     mixed.append(rid)
                 base_line = source.row_lineage[base_row["row_id"]]
@@ -722,6 +797,9 @@ class Executor:
             if mixed
             else []
         )
+        diag.extend(_diagnostic("MATCHED_GROUP" if scope["scope"] == "matched" else "WHOLE_GROUP",
+                                scope["label"], params["id"], [r["row_id"] for r in groups[key]])
+                    for key, scope in scopes.items() if scope)
         return result, diag
 
     @staticmethod
@@ -750,15 +828,17 @@ class Executor:
                 "Span must have ordered, distinct periods of the native frequency.",
             )
         groups = _groups(source, fields)
-        eligible, refused = {}, []
+        eligible, refused, scopes = {}, [], {}
         field = source.value_field
         for key, rows in sorted(groups.items()):
             by_period = {r["values"][source.period_field]: r for r in rows}
             pair = [by_period.get(start), by_period.get(end)]
+            scope = _group_scope(source, key, [r for r in pair if r], (start, end), field)
+            scopes[key] = scope
             reason = None
             if any(r is None or r["cells"][field]["value"] is None for r in pair):
                 reason = "ENDPOINT_MISSING"
-            elif any("partial" in r["cells"][field]["cell_flags"] for r in pair):
+            elif scope and scope["scope"] == "unsupported":
                 reason = "PARTIAL_ENDPOINT"
             elif (
                 op == "change.pct"
@@ -822,6 +902,8 @@ class Executor:
                 [first["cells"][field], last["cells"][field]],
                 across_break=bool(breaks),
             )
+            if scopes[key] and scopes[key]["scope"] == "matched":
+                cell["cell_flags"] = sorted(set(cell["cell_flags"]) | {"partial"})
             row["values"][out] = value
             row["cells"][out] = cell
             lineage = []
@@ -860,6 +942,9 @@ class Executor:
             if mixed
             else []
         )
+        diagnostics.extend(_diagnostic("MATCHED_GROUP" if scopes[key]["scope"] == "matched" else "WHOLE_GROUP",
+                                        scopes[key]["label"], params["id"], [r["row_id"] for r in pair])
+                           for key, pair in eligible.items() if scopes[key])
         return result, diagnostics, refused, eligible
 
     def analyze(self, source, arguments):
@@ -944,6 +1029,19 @@ class Executor:
                     "floor": "2/3",
                 }
             )
+            scope = _group_scope(source, key, rows, cells, source.value_field)
+            if scope and scope["coverage"]:
+                members = scope["coverage"][first]
+                result.append({
+                    "scope": "group:" + _digest(json.loads(key))[:32],
+                    "observed": members["observed"], "expected": members["expected"],
+                    "fraction": members["fraction"], "weight_fraction": None,
+                    "missing_members": members["missing_members"], "not_applicable_members": [],
+                    "observed_periods": observed, "expected_periods": expected,
+                    "method": "count", "floor": "2/3",
+                })
+        if len(result) > 1000:
+            raise CalculationError("ROW_LIMIT_EXCEEDED", "Coverage exceeds 1,000 entries.")
         fractions = (
             self._engine.fractions([(c["observed"], c["expected"]) for c in result])
             if result
@@ -954,6 +1052,8 @@ class Executor:
         return result
 
     def summary(self, source, *, from_period, to_period):
+        _check_source(source)
+        source, _ = _display_groups(source)
         arguments = {
             "handle": "summary",
             "left_row_id": None,

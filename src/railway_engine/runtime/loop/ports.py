@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.calculations.contracts import validator
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
-from railway_engine.tools.evidence.snapshot import freeze, load, guard
+from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
@@ -76,7 +76,7 @@ class Ports:
         row=await asyncio.to_thread(write)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
-    async def freeze(self, ctx, widget_ref=None):
+    async def freeze(self, ctx, *, widget_ref=None):
         self.check()
         self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
@@ -85,7 +85,7 @@ class Ports:
     async def resume(self,ctx,question_id):
         def read():
             task=self.api.execute('SELECT conv.edit_task_get(%s,%s)',(Jsonb(ctx),question_id)).fetchone()[0]
-            self.manifest_handle=task['payload']['manifest_handle']
+            self.manifest_handle=resume(self.evidence,ctx,task,expires_at=self.expires_at,cancel=self.cancel)
             self.manifest=load(self.evidence,ctx,self.manifest_handle)
             return task
         return await asyncio.to_thread(read)
@@ -155,8 +155,7 @@ class Ports:
 
     def result(self,ctx,handle):
         result=read_complete(ServingStore(self.api),ctx,handle)
-        if result["render_tables"].get("manifest_handle")!=self.manifest_handle:
-            raise TurnFailure("SCOPE_MISMATCH","Handle is outside this task.")
+        require_result(self.manifest, result, ctx, handle)
         return result
 
     async def widget(self,ctx,widget_id,version):
