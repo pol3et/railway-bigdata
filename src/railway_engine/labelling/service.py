@@ -193,10 +193,10 @@ class Prelabeller:
             None,
             schema,
             images,
-            run_ref,
+            dict(run_ref, step=f"{run_ref['step']}:{int(retry)}"),
             "batch",
             prompt_version=self.prompt.sha256,
-            reuse=not retry,
+            reuse=True,
         )
         output = result["output"]
         output = json.loads(output) if isinstance(output, str) else output

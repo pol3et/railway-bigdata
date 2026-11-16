@@ -26,7 +26,10 @@
         "trace_log",
         "legacy_export",
         "geometry",
-        "upload"
+        "upload",
+        "input_manifest",
+        "document_generation",
+        "document_manifest"
       ]
     },
     "durability": {
@@ -102,7 +105,10 @@
             "trace_log",
             "legacy_export",
             "geometry",
-            "upload"
+            "upload",
+            "input_manifest",
+            "document_generation",
+            "document_manifest"
           ]
         },
         "durability": {
@@ -1209,13 +1215,21 @@
             "context"
           ],
           "additionalProperties": false
+        },
+        "input_manifest": {
+          "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/InputManifest"
+        },
+        "family_update": {
+          "$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/FamilyUpdate"
         }
       },
       "required": [
         "draft",
         "images",
         "normalized_tables",
-        "reading_context"
+        "reading_context",
+        "input_manifest",
+        "family_update"
       ],
       "additionalProperties": false
     },

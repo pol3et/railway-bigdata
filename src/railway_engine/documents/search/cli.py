@@ -55,7 +55,12 @@ def main(argv=None):
     results = []
     for payload in payloads:
         queued = jobs.submit("doc.embed@1", payload, "scheduled", context=context)
-        item = {"reading_id": payload["reading_id"], "queued": queued}
+        item = {
+            ("reading_id" if "reading_id" in payload else "document_id"): payload.get(
+                "reading_id", payload.get("document_id")
+            ),
+            "queued": queued,
+        }
         if args.wait:
             item["outcome"] = jobs.wait(queued["run_id"], args.wait, context=context)
         results.append(item)

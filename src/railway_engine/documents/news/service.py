@@ -31,7 +31,7 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
     ensure_current_primary(db, payload["reading_id"])
     with db.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            """SELECT r.id,r.edition_id,r.status,r.role,pr.parse_output_sha,d.artifact_sha,d.title,
+            """SELECT r.id,r.edition_id,r.status,r.role,r.input_manifest_sha,pr.parse_output_sha,d.id AS document_id,d.generation_manifest_sha,d.artifact_sha,d.title,
             d.issuer_label,d.issued_period,f.source_id,pr.reader_plan
             FROM core.reading r JOIN doc.parse_run pr ON pr.reading_id=r.id
             JOIN core.edition e ON e.id=r.edition_id JOIN raw.fetch f ON f.id=e.first_fetch_id
@@ -46,6 +46,32 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
             (payload["reading_id"], payload["passage_ids"]),
         )
         passages = {str(p["id"]): p for p in cur.fetchall()}
+    from railway_engine.documents.publication.families import (
+        reading_generations,
+    )
+
+    def manifest_body(sha):
+        with db.cursor(row_factory=dict_row) as cur:
+            row = cur.execute(
+                "SELECT body FROM raw.manifest WHERE sha256=%s", (sha,)
+            ).fetchone()
+        if row is None:
+            raise ValueError("source_generation_mismatch")
+        return row["body"]
+
+    selected = manifest_body(source["generation_manifest_sha"])["families"]
+    deps = {k: selected[k] for k in ("passages", "tables")}
+    if "source_generations" in payload:
+        if payload["source_generations"] != deps:
+            raise ValueError("source_generation_mismatch")
+    else:
+        # Legacy jobs have no dependency identity: only a single selected reading is safe.
+        reading_generations(db, payload["reading_id"])
+    if not deps["passages"]:
+        raise ValueError("source_generation_mismatch")
+    generation = manifest_body(deps["passages"])
+    if not set(payload["passage_ids"]) <= {m["id"] for m in generation["members"]}:
+        raise ValueError("source_generation_mismatch")
     if set(passages) != set(payload["passage_ids"]):
         raise ValueError("passage_reading_mismatch")
     with storage.open(
@@ -82,7 +108,11 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
                 page_status=p["page_status"] or "accepted",
             )
         )
-    actual = digest(original)
+    actual = (
+        digest(dict(blocks=original, source_generations=payload["source_generations"]))
+        if "source_generations" in payload
+        else digest(original)
+    )
     if verify_digest and payload["input_digest"] != actual:
         raise ValueError("input_digest_mismatch")
     return {
@@ -91,6 +121,10 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
         "edition_id": str(source["edition_id"]),
         "source_id": str(source["source_id"]),
         "artifact_sha": source["artifact_sha"],
+        "parse_output_sha": source["parse_output_sha"],
+        "input_manifest_sha": source["input_manifest_sha"],
+        "document_id": str(source["document_id"]),
+        "generation_manifest_sha": source["generation_manifest_sha"],
         "metadata": (
             {
                 "title": source["title"],
@@ -114,6 +148,16 @@ def claim_payload(
         "model": model,
         "prompt_version": prompt_version,
         "input_digest": "0" * 64,
+    }
+    with db.cursor(row_factory=dict_row) as cur:
+        row = cur.execute(
+            "SELECT m.body FROM doc.document d JOIN core.reading r ON r.edition_id=d.edition_id JOIN raw.manifest m ON m.sha256=d.generation_manifest_sha WHERE r.id=%s",
+            (reading_id,),
+        ).fetchone()
+    if row is None:
+        raise ValueError("source_generation_mismatch")
+    payload["source_generations"] = {
+        k: row["body"]["families"][k] for k in ("passages", "tables")
     }
     payload["input_digest"] = load_inputs(
         db, storage, payload, actor_context=actor_context, verify_digest=False
@@ -168,8 +212,18 @@ class ClaimService:
         )
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
+                body = claim_inputs(self.db, inputs, payload, report)
                 result = self.publisher(connection).publish(
-                    inputs, payload, report, str(ctx.claim.run["id"])
+                    inputs,
+                    payload,
+                    report,
+                    str(ctx.claim.run["id"]),
+                    input_manifest=body,
+                    family_update=dict(
+                        families=["claims"],
+                        pages=None,
+                        expected_manifest_sha=inputs["generation_manifest_sha"],
+                    ),
                 )
             ctx.jobs.complete(ctx.claim, result, connection=connection)
         if self.output_dir:
@@ -260,3 +314,51 @@ def configured_service(ctx, payload):
             ),
             output_dir=config["output_dir"],
         )
+
+
+def claim_inputs(connection, inputs, payload, report):
+    from railway_engine.documents.publication.lineage import input_manifest, input_entry
+
+    if not inputs.get("input_manifest_sha") or not inputs.get(
+        "generation_manifest_sha"
+    ):
+        raise ValueError("Unproven claim source; replay required")
+    entries = [
+        input_entry(inputs["artifact_sha"], "data", "sha256:" + inputs["artifact_sha"]),
+        input_entry(inputs["parse_output_sha"], "attachment", "parse-output/1"),
+    ]
+    with connection.cursor(row_factory=dict_row) as cur:
+        calls = cur.execute(
+            "SELECT id,response_artifact_sha,model_id,model_revision FROM ops.model_call WHERE id=ANY(%s::uuid[])",
+            (report["attempt_ids"],),
+        ).fetchall()
+    if {str(c["id"]) for c in calls} != set(report["attempt_ids"]) or any(
+        not c["response_artifact_sha"] for c in calls
+    ):
+        raise ValueError("Model response input unavailable")
+    for call in calls:
+        entry = input_entry(
+            call["response_artifact_sha"], "attachment", "model-response/1"
+        )
+        if entry not in entries:
+            entries.append(entry)
+    return input_manifest(
+        entries,
+        processor_key="doc.claim_extract@1",
+        processor_version="1",
+        code_path=__file__,
+        settings={
+            "payload": payload,
+            "profile": report["profile"],
+            "prompt_version": payload["prompt_version"],
+        },
+        pages=[],
+        models=[
+            dict(
+                name=c["model_id"],
+                revision=c["model_revision"] or "provider-unversioned",
+            )
+            for c in calls
+        ],
+        parents=[inputs["input_manifest_sha"]],
+    )

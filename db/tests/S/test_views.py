@@ -20,8 +20,15 @@ class Publication:
         self.processor='test.s_'+uuid4().hex+'@1'
         processor(db,self.processor)
         source=insert(db,'raw.source',source_key=uuid4().hex,publisher_label='Synthetic S',kind='statistical')
-        sha=hashlib.sha256(uuid4().bytes).hexdigest()
-        db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",(sha,f'sha256/{sha[:2]}/{sha[2:4]}/{sha}',source))
+        from pathlib import Path
+        from io import BytesIO
+        from railway_engine.storage import Storage
+        self.source=source
+        root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/S"/uuid4().hex
+        assert (Path.home()/"t9/README.md").is_file()
+        root.mkdir(parents=True)
+        self.storage=Storage(root,db)
+        self.sha=sha=self.storage.put(BytesIO(b"Synthetic S input "+uuid4().bytes),dict(source_id=str(source),artifact_class="publisher_response",durability="original",retention_class="original",run_id=None,media_type="text/plain"))["sha256"]
         fetch=insert(db,'raw.fetch',source_id=source,request_key='synthetic',requested_uri='https://example.org/synthetic',request=Jsonb({}),trigger='manual',capture_kind='http',outcome='new_bytes',artifact_sha=sha,captured_at='2026-01-01')
         self.evidence=insert(db,'raw.evidence',artifact_sha=sha,selector_type='json_pointer',selector=Jsonb({'pointer':'/synthetic'}),selector_digest='e'*64,retention='original_bytes',display='full',strength='native_verified')
         with role(db,'acq_writer'):
@@ -33,8 +40,10 @@ class Publication:
 
     def publish(self,records=None,observations=None,version='1',reading_role='primary'):
         with role(self.db,'acq_writer'):
-            rid=call(self.db,'core.start_reading',self.edition,self.processor,version,'a'*64,reading_role)
-            return self.db.execute('SELECT (core.publish_reading(%s,%s)).published_at',(rid,Jsonb({'records':records or [],'observations':observations or []}))).fetchone()[0]
+            from railway_engine.documents.publication.lineage import register_capture_inputs,config_digest
+            pin=register_capture_inputs(self.db,self.storage,source_id=self.source,sha=self.sha,processor_key=self.processor,processor_version=version,settings={"fixture":"S"},code_path=__file__)
+            rid=call(self.db,'core.start_reading',self.edition,self.processor,version,config_digest('a'*64,pin),reading_role)
+            return self.db.execute('SELECT (core.publish_reading(%s,%s)).published_at',(rid,Jsonb({'input_manifest_sha':pin,'records':records or [],'observations':observations or []}))).fetchone()[0]
 
 
 def test_link_status_controls_number_eligibility(db):
@@ -44,16 +53,16 @@ def test_link_status_controls_number_eligibility(db):
     money=f.record('money_flow',dict(context_id=grant['id'],kind='commitment',amount='100.01',amount_raw='100.01',currency='EUR',currency_source='publisher',price_basis='current',vat_basis='unknown',determination='reported',balance_role='total'))
     link=f.record('assertion',dict(subject_id=grant['id'],predicate='funds',object_id=project['id'],basis='inferred',method='synthetic'))
     before=f.publish([project,grant,money,link])
-    db.execute("INSERT INTO review.item_kind(key,label_space,payload_schema,apply_action) VALUES ('match.funding_funds_project',ARRAY['accept','reject'],'{}','link')")
+    # Use the manifest-seeded item kind and its yes/no label space.
     item=insert(db,'review.item',kind='match.funding_funds_project',subject_record_id=link['id'],payload=Jsonb({}),payload_sha256='a'*64,origin='owner')
     user=insert(db,'app.user_account',display_name='Synthetic reviewer',platform_role='editor')
     def amounts(at):
         with role(db,'rail_record_reader'):
             return db.execute("SELECT amount FROM agent_v.project_money_at(%s,'infinity',%s)",(project['id'],at)).fetchall()
     assert amounts(before)==[]
-    accepted,accepted_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,decided_at) VALUES (%s,'human','accept',%s,clock_timestamp()) RETURNING id,decided_at",(item,user)).fetchone()
+    accepted,accepted_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,decided_at) VALUES (%s,'human','yes',%s,clock_timestamp()) RETURNING id,decided_at",(item,user)).fetchone()
     assert [str(x[0]) for x in amounts(accepted_at)]==['100.01']
-    rejected_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,reverses_decision_id,decided_at) VALUES (%s,'reversal','reject',%s,%s,clock_timestamp()) RETURNING decided_at",(item,user,accepted)).fetchone()[0]
+    rejected_at=db.execute("INSERT INTO review.decision(item_id,basis,label,decided_by_user_id,reverses_decision_id,decided_at) VALUES (%s,'reversal','no',%s,%s,clock_timestamp()) RETURNING decided_at",(item,user,accepted)).fetchone()[0]
     assert amounts(rejected_at)==[]
     assert [str(x[0]) for x in amounts(accepted_at)]==['100.01']
 

@@ -97,7 +97,18 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
                 fetch = db.execute("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
                     VALUES(%s,%s,%s,%s,'manual','local_import','new_bytes',%s) RETURNING id""",
                     (source, item["item_key"], item["url"], Jsonb({"retained_fetch_id": item.get("fetch_id")}), item["sha256"])).fetchone()[0]
-                publish_batch(db, parse_bytes(data, code), source_id=source, fetch_id=fetch)
+                from railway_engine.acquisition.stats import parser
+                from railway_engine.documents.publication.lineage import register_capture_inputs
+                # This replay uses only retained CSV bytes and the named parser,
+                # without any collector TOC, structure or codelist lookups.
+                with db.transaction():
+                    pin = register_capture_inputs(db, store, source_id=source,
+                        sha=item["sha256"], processor_key="acq.stats_parse@1",
+                        processor_version=parser.VERSION, code_path=parser.__file__,
+                        settings={"fixture": "TF-retained-CSV", "dataset": code,
+                            "capture_manifest": manifest["batch_started_at"], "parser": "parse_bytes"})
+                    publish_batch(db, parse_bytes(data, code), source_id=source, fetch_id=fetch,
+                        input_manifest_sha=pin)
             actor = dict(actor_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]),
                 workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
                 request_id=str(uuid4()), reason="Offline full real statistics regression")

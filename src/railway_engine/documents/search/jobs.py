@@ -41,6 +41,8 @@ class IndexJob:
     def run(self, ctx, payload):
         manifest = processor_manifests()[0]
         validate(payload, manifest["payload_schema"])
+        if "document_id" in payload:
+            return self.run_generation(ctx, payload)
         config = {k: v for k, v in payload.items() if k != "reading_id"}
         prepared = self.service.prepare_index(payload["reading_id"], config)
         # One bounded local retry. A persistent failure publishes keyword-only
@@ -64,7 +66,7 @@ class IndexJob:
                 "record_count": 0,
                 "upstream_version": config["model_revision"],
                 "reading_id": payload["reading_id"],
-                "output_ids": [x["id"] for x in prepared["chunks"]],
+                "output_ids": prepared["published_chunk_ids"],
                 "counters": {
                     "chunks": indexed["chunks"],
                     "embeddings": indexed["embeddings"],
@@ -75,6 +77,66 @@ class IndexJob:
                     for x in indexed["failures"]
                 ],
             }
+            ctx.jobs.complete(ctx.claim, result, connection=connection)
+        return result
+
+    def run_generation(self, ctx, payload):
+        from railway_engine.documents.publication.indexing import GenerationIndexer
+        from railway_engine.documents.parse.service import publication_role
+        from railway_engine.storage import Storage
+
+        root = (
+            self.service.storage.root
+            if self.service.storage
+            else os.environ["RAIL_RAW_ROOT"]
+        )
+        config = {
+            k: payload[k]
+            for k in ("embedding_model", "model_revision", "keyword_engine")
+        }
+        indexer = GenerationIndexer(
+            self.service.connection,
+            Storage(root, self.service.connection),
+            embedder=self.service.embedder,
+        )
+        prepared = indexer.prepare_generation(
+            payload["document_id"],
+            payload["passages_sha"],
+            payload["tables_sha"],
+            config,
+        )
+        if prepared["failures"]:
+            prepared = indexer.prepare_generation(
+                payload["document_id"],
+                payload["passages_sha"],
+                payload["tables_sha"],
+                config,
+            )
+        with ctx.jobs.publication(ctx.claim) as connection:
+            with publication_role(connection, self.writer_role):
+                publisher = GenerationIndexer(
+                    connection,
+                    Storage(root, connection),
+                    embedder=self.service.embedder,
+                )
+                indexed = publisher.publish_generation(prepared)
+                generation = publisher.publisher.load(indexed["generation_sha"])
+                result = dict(
+                    artifact_sha=None,
+                    byte_count=0,
+                    record_count=0,
+                    upstream_version=config["model_revision"],
+                    reading_id=None,
+                    output_ids=[m["id"] for m in generation["members"]],
+                    counters={
+                        k: len(indexed[k]) if k == "failures" else indexed[k]
+                        for k in ("chunks", "embeddings", "failures")
+                    },
+                    failures=[
+                        dict(code=x["code"], subject=x["id"], detail=x["detail"])
+                        for x in indexed["failures"]
+                    ],
+                )
             ctx.jobs.complete(ctx.claim, result, connection=connection)
         return result
 

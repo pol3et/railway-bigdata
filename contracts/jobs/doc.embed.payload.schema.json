@@ -3,34 +3,94 @@
   "$id": "https://railway.invalid/contracts/jobs/doc.embed.payload.schema.json",
   "title": "JobDocEmbedPayload",
   "type": "object",
-  "properties": {
-    "reading_id": {
-      "type": "string",
-      "format": "uuid"
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "reading_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "embedding_model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "keyword_engine": {
+          "type": "string",
+          "enum": [
+            "bm25",
+            "builtin"
+          ]
+        }
+      },
+      "required": [
+        "reading_id",
+        "embedding_model",
+        "model_revision",
+        "keyword_engine"
+      ],
+      "additionalProperties": false
     },
-    "embedding_model": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
-    "model_revision": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
-    "keyword_engine": {
-      "type": "string",
-      "enum": [
-        "bm25",
-        "builtin"
-      ]
+    {
+      "type": "object",
+      "properties": {
+        "embedding_model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "keyword_engine": {
+          "type": "string",
+          "enum": [
+            "bm25",
+            "builtin"
+          ]
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "passages_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "tables_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "embedding_model",
+        "model_revision",
+        "keyword_engine",
+        "document_id",
+        "passages_sha",
+        "tables_sha"
+      ],
+      "additionalProperties": false,
+      "x-idempotency": "canonical/1"
     }
-  },
-  "required": [
-    "reading_id",
-    "embedding_model",
-    "model_revision",
-    "keyword_engine"
   ],
-  "additionalProperties": false
+  "patternProperties": {
+    "^(reading_id|embedding_model|model_revision|keyword_engine|document_id|passages_sha|tables_sha)$": {}
+  }
 }

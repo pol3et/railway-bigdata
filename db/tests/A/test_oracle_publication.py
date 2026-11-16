@@ -9,7 +9,9 @@ import pytest
 from psycopg import sql
 
 from railway_engine.acquisition.stats import prepare_sources, register_processor, parse_bytes, publish_batch
+from railway_engine.acquisition.stats.parser import VERSION
 from railway_engine.db.time import CanonicalWriter
+from railway_engine.documents.publication.lineage import register_capture_inputs
 from railway_engine.storage import Storage
 from tests.engine.A.oracle import MANIFEST, baseline, batch_bytes, canonical, capture, expected_bytes
 from tests.engine.A.drift import CASES, changed_inputs
@@ -48,9 +50,16 @@ def register_capture(db, store, entry, data):
 
 def fixed_series(db, entry, batch):
     writer = CanonicalWriter(db)
-    dataset_id = str(uuid5(NAMESPACE_URL, 'sg-oracle:dataset:' + entry['dataset']))
-    writer.create_dataset(dict(id=dataset_id, source_id=entry['source_id'],
-        publisher_code=entry['dataset'], release_lineage='1', title=entry['dataset'], domain='stats'))
+    existing = db.execute(
+        "SELECT id FROM core.dataset WHERE source_id=%s AND publisher_code=%s AND release_lineage='1'",
+        (entry['source_id'], entry['dataset']),
+    ).fetchone()
+    if existing:
+        dataset_id = str(existing[0])
+    else:
+        dataset_id = str(uuid5(NAMESPACE_URL, 'sg-oracle:dataset:' + entry['dataset']))
+        writer.create_dataset(dict(id=dataset_id, source_id=entry['source_id'],
+            publisher_code=entry['dataset'], release_lineage='1', title=entry['dataset'], domain='stats'))
     for cell in {c.series_key: c for c in batch.cells}.values():
         writer.create_series(dict(id=str(uuid5(NAMESPACE_URL, dataset_id + ':' + cell.series_key)),
             dataset_id=dataset_id, series_key=cell.series_key, dimensions=cell.dimensions,
@@ -60,16 +69,22 @@ def fixed_series(db, entry, batch):
 
 def test_published_equality_retry_and_concurrent_replay(database, tmp_path):
     entries = MANIFEST['datasets']
-    fetches, first = {}, {}
+    fetches, pins, first = {}, {}, {}
     with psycopg.connect(database, autocommit=True) as db:
         store = store_for(db, tmp_path)
         for entry in entries:
             dataset = entry['dataset']
             frozen = baseline(entry)
-            fetches[dataset], _ = register_capture(db, store, entry, capture(entry))
+            fetches[dataset], artifact = register_capture(db, store, entry, capture(entry))
+            pins[dataset] = register_capture_inputs(
+                db, store, source_id=entry['source_id'], sha=artifact['sha256'],
+                processor_key='acq.stats_parse@1', processor_version=VERSION,
+                settings={'dataset': dataset, 'fixture': 'A-oracle'}, code_path=__file__,
+            )
             db.execute('SET ROLE acq_writer')
             fixed_series(db, entry, frozen)
-            first[dataset] = publish_batch(db, frozen, source_id=entry['source_id'], fetch_id=fetches[dataset])
+            first[dataset] = publish_batch(db, frozen, source_id=entry['source_id'],
+                                          fetch_id=fetches[dataset], input_manifest_sha=pins[dataset])
             db.execute('RESET ROLE')
         before = snapshot(db)
         count = db.execute('SELECT count(*) FROM stats.observation').fetchone()[0]
@@ -84,7 +99,8 @@ def test_published_equality_retry_and_concurrent_replay(database, tmp_path):
                 # Essential: a published reading short-circuits, so compare BEFORE calling writer.
                 assert batch_bytes(candidate) == expected_bytes(entry)
                 result[entry['dataset']] = publish_batch(db, candidate, source_id=entry['source_id'],
-                                                         fetch_id=fetches[entry['dataset']])
+                                                         fetch_id=fetches[entry['dataset']],
+                                                         input_manifest_sha=pins[entry['dataset']])
         return result
 
     assert replay() == first

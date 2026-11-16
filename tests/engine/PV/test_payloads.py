@@ -57,9 +57,11 @@ def test_payload_stats_keeps_fetch_id(dataset):
         if r["item_key"] == dataset + ":data"
     )
     data = handoff(ref["url"])
+    data["input_manifest_sha"] = "c" * 64
     payload = continuations_for(spec, source)(data)[0]["payload"]
     assert payload["fetch_id"] == data["fetch_id"]
-    assert len(payload) == 7 and payload["parser_version"] == "1"
+    assert len(payload) == 8 and payload["parser_version"] == "1"
+    assert payload["input_manifest_sha"] == data["input_manifest_sha"]
     assert payload["captured_at"] == "2026-11-16T00:00:00Z"
     validate("stats", payload)
 
