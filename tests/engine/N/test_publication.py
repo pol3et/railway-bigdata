@@ -34,7 +34,6 @@ def publish_html(harness, html=None):
             "TC",
             "EI",
             "EP",
-            "JS",
         }
         from contextlib import redirect_stdout
         from io import StringIO
