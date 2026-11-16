@@ -1,0 +1,224 @@
+{
+  "bounded:engine": [
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    }
+  ],
+  "bounded:lexical": [
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    }
+  ],
+  "engine:lexical": [
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 1,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 2,
+      "common": false,
+      "left": 0,
+      "right": 0
+    },
+    {
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "repeat": 3,
+      "common": false,
+      "left": 0,
+      "right": 0
+    }
+  ]
+}

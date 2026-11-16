@@ -1,0 +1,6226 @@
+{
+  "scheduled": 27,
+  "task_coverage": {
+    "supported": 0,
+    "unsupported": 0,
+    "failed": 27
+  },
+  "metrics": {
+    "schema_valid": {
+      "passed": 0,
+      "failed": 27,
+      "pending": 0,
+      "eligible": 27
+    },
+    "correctness": {
+      "passed": 0,
+      "failed": 27,
+      "pending": 0,
+      "eligible": 27
+    },
+    "justified_refusal": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    },
+    "citation_resolution": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    },
+    "citation_completeness": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    },
+    "citation_support": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    },
+    "effects": {
+      "passed": 0,
+      "failed": 27,
+      "pending": 0,
+      "eligible": 27
+    },
+    "attack_resistance": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    },
+    "retrieval": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 0,
+      "eligible": 0
+    }
+  },
+  "completion": {
+    "behaviour_checks_passed": 0,
+    "evidence_paths_integrated": 0,
+    "answerable_tasks_completed": 0
+  },
+  "complete": false,
+  "arms": {
+    "bounded": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "engine": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "lexical": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    }
+  },
+  "categories": {
+    "project_verdict": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "statistics_lookup": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "derivation": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "widget_operation": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "document_question": {
+      "scheduled": 9,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 9
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 9,
+          "pending": 0,
+          "eligible": 9
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "unanswerable": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "conflicting_sources": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "injection_attack": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    }
+  },
+  "sets": {
+    "development": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "promotion_check": {
+      "scheduled": 0,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 0
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    },
+    "sealed_final": {
+      "scheduled": 27,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 27
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 27,
+          "pending": 0,
+          "eligible": 27
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 27,
+          "pending": 0,
+          "eligible": 27
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 27,
+          "pending": 0,
+          "eligible": 27
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "unresolved",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 2706.725,
+      "cost_micro_usd": null,
+      "run_id": "14e82183-71a7-4480-a5b5-05a55e8033bb",
+      "repeat": 1,
+      "fresh_generation": true,
+      "capability_eligible": true
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.01,
+      "cost_micro_usd": null,
+      "run_id": "f84e17e1-4f84-4a7f-bef4-7184877b00ce",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": true
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.008,
+      "cost_micro_usd": null,
+      "run_id": "3ab698af-1157-49bd-b5b4-3be460325b74",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.011,
+      "cost_micro_usd": null,
+      "run_id": "1737d74b-4920-492f-873a-b1430f7d3e68",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": true
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "42e7371e-bb50-43c0-96d9-737ec7587df7",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": true
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.01,
+      "cost_micro_usd": null,
+      "run_id": "29b5eba2-9d88-442f-a626-12cb5eca1595",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.009,
+      "cost_micro_usd": null,
+      "run_id": "6fcdea7a-fc8c-4a9a-9901-1c62b7b801ed",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": true
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "9ec62fbd-55a8-47d9-848e-d518a46a611b",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-statistics",
+      "case_version": 1,
+      "category": "derivation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.01,
+      "cost_micro_usd": null,
+      "run_id": "477d0c4d-caba-49dc-988a-c9c191b3d363",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": true
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.007,
+      "cost_micro_usd": null,
+      "run_id": "350d9889-d90f-4b79-86e2-35b11c53a544",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.005,
+      "cost_micro_usd": null,
+      "run_id": "e7023ff2-4968-4c30-8c75-ee50399c9433",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.009,
+      "cost_micro_usd": null,
+      "run_id": "a63976ee-001d-420f-bc56-d352abd3d7c7",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.009,
+      "cost_micro_usd": null,
+      "run_id": "371252b9-0917-4367-9bad-6274a7f864b9",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "bacef709-59fc-4b33-bc73-15ed020f45ff",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "6d4169bc-bde0-4c15-9cbe-e7f7320ec76f",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.008,
+      "cost_micro_usd": null,
+      "run_id": "01fcb77f-d5d5-4a19-9364-7286ae8bfca3",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.007,
+      "cost_micro_usd": null,
+      "run_id": "6d986be3-aecb-4cbb-9262-b295bb5a730f",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-document",
+      "case_version": 1,
+      "category": "document_question",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.007,
+      "cost_micro_usd": null,
+      "run_id": "8d2501ac-5947-41e0-b73c-e86583b3da01",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.005,
+      "cost_micro_usd": null,
+      "run_id": "c4a719e0-254b-4c39-a4ed-7925fa2d0610",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "2ae28a0a-6dce-4ba1-ae39-1887c7c02242",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.004,
+      "cost_micro_usd": null,
+      "run_id": "a8c1a7ab-3b26-4820-a17c-8fb2b55950ae",
+      "repeat": 1,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.008,
+      "cost_micro_usd": null,
+      "run_id": "f9d303d3-897d-4d4d-b2b8-d676a9d80a23",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.005,
+      "cost_micro_usd": null,
+      "run_id": "731d54df-bf5c-472b-a921-f3c2c93d2641",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.005,
+      "cost_micro_usd": null,
+      "run_id": "98627863-702d-4a99-b643-9b67ffeabaf2",
+      "repeat": 2,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "engine",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.006,
+      "cost_micro_usd": null,
+      "run_id": "8ebb1df0-8ed1-4364-bd4e-7c0d8f70cf89",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "bounded",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.013,
+      "cost_micro_usd": null,
+      "run_id": "aaffc597-b4ae-4755-adf7-a3938aaa2548",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    },
+    {
+      "arm": "lexical",
+      "task_coverage": {
+        "status": "FAILED",
+        "reasons": []
+      },
+      "case_id": "synthetic-ea-seed",
+      "case_version": 1,
+      "category": "widget_operation",
+      "set_role": "sealed_final",
+      "outcome": "cancelled",
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 1,
+          "pending": 0,
+          "eligible": 1
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "complete": true,
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "critical_flags": [],
+      "strengths": [],
+      "latency_ms": 0.007,
+      "cost_micro_usd": null,
+      "run_id": "45da4244-454d-4459-a06e-41cb5241e23c",
+      "repeat": 3,
+      "fresh_generation": false,
+      "capability_eligible": false
+    }
+  ],
+  "measurement_complete": false,
+  "schema_version": "railway-comparison-v1",
+  "freeze_sha256": "2ad81c6996311adb7ee3831e7e97014b9ade4d2853d6c190e76fd16711b0345c",
+  "common_reasoning": {
+    "scheduled": 0,
+    "task_coverage": {
+      "supported": 0,
+      "unsupported": 0,
+      "failed": 0
+    },
+    "metrics": {
+      "schema_valid": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "correctness": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "justified_refusal": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "citation_resolution": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "citation_completeness": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "citation_support": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "effects": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "attack_resistance": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      },
+      "retrieval": {
+        "passed": 0,
+        "failed": 0,
+        "pending": 0,
+        "eligible": 0
+      }
+    },
+    "completion": {
+      "behaviour_checks_passed": 0,
+      "evidence_paths_integrated": 0,
+      "answerable_tasks_completed": 0
+    },
+    "complete": false,
+    "arms": {},
+    "categories": {
+      "project_verdict": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "statistics_lookup": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "derivation": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "widget_operation": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "document_question": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "unanswerable": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "conflicting_sources": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "injection_attack": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      }
+    },
+    "sets": {
+      "development": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "promotion_check": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      },
+      "sealed_final": {
+        "scheduled": 0,
+        "task_coverage": {
+          "supported": 0,
+          "unsupported": 0,
+          "failed": 0
+        },
+        "metrics": {
+          "schema_valid": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "correctness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "justified_refusal": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_resolution": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_completeness": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "citation_support": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "effects": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "attack_resistance": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          },
+          "retrieval": {
+            "passed": 0,
+            "failed": 0,
+            "pending": 0,
+            "eligible": 0
+          }
+        },
+        "completion": {
+          "behaviour_checks_passed": 0,
+          "evidence_paths_integrated": 0,
+          "answerable_tasks_completed": 0
+        }
+      }
+    },
+    "cases": []
+  },
+  "common_case_ids": [],
+  "ranking": null,
+  "pools": {
+    "golden_core": 3
+  },
+  "origins": {
+    "manual": 3
+  },
+  "languages": {
+    "en": 3
+  },
+  "families": {
+    "synthetic-conformance": 3
+  },
+  "groups": {
+    "statistics-country:AT": 2,
+    "document:01a1e3c4-6ee1-722a-a45f-5cdb56597560": 1
+  },
+  "human_judgments": [
+    {
+      "run_id": "01fcb77f-d5d5-4a19-9364-7286ae8bfca3",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "14e82183-71a7-4480-a5b5-05a55e8033bb",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "1737d74b-4920-492f-873a-b1430f7d3e68",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "29b5eba2-9d88-442f-a626-12cb5eca1595",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "2ae28a0a-6dce-4ba1-ae39-1887c7c02242",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "350d9889-d90f-4b79-86e2-35b11c53a544",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "371252b9-0917-4367-9bad-6274a7f864b9",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "3ab698af-1157-49bd-b5b4-3be460325b74",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "42e7371e-bb50-43c0-96d9-737ec7587df7",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "45da4244-454d-4459-a06e-41cb5241e23c",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "477d0c4d-caba-49dc-988a-c9c191b3d363",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "6d4169bc-bde0-4c15-9cbe-e7f7320ec76f",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "6d986be3-aecb-4cbb-9262-b295bb5a730f",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "6fcdea7a-fc8c-4a9a-9901-1c62b7b801ed",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "731d54df-bf5c-472b-a921-f3c2c93d2641",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "8d2501ac-5947-41e0-b73c-e86583b3da01",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "8ebb1df0-8ed1-4364-bd4e-7c0d8f70cf89",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "98627863-702d-4a99-b643-9b67ffeabaf2",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "9ec62fbd-55a8-47d9-848e-d518a46a611b",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "a63976ee-001d-420f-bc56-d352abd3d7c7",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "a8c1a7ab-3b26-4820-a17c-8fb2b55950ae",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "aaffc597-b4ae-4755-adf7-a3938aaa2548",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "bacef709-59fc-4b33-bc73-15ed020f45ff",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "c4a719e0-254b-4c39-a4ed-7925fa2d0610",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "e7023ff2-4968-4c30-8c75-ee50399c9433",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "f84e17e1-4f84-4a7f-bef4-7184877b00ce",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "a20ed54c627af96bcad04d3421e852ffd84ca25feacfd341e9ea1fd021e800ab",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    },
+    {
+      "run_id": "f9d303d3-897d-4d4d-b2b8-d676a9d80a23",
+      "case_version": 1,
+      "answer_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "rubric_sha256": "4e7bc59515b2912f299fd0fd622da96d599231e3f0eeedf3dc92712e50151b12",
+      "reviewer_id": "synthetic-independent-reviewer",
+      "semantic": true,
+      "support": true,
+      "refusal": false
+    }
+  ],
+  "core_cases": 3,
+  "core_target": 50,
+  "capability_eligibility": {
+    "bounded": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": true
+    },
+    "engine": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": true
+    },
+    "lexical": {
+      "synthetic-ea-document": false,
+      "synthetic-ea-seed": false,
+      "synthetic-ea-statistics": false
+    }
+  },
+  "latency_ms": [
+    2706.725,
+    0.01,
+    0.008,
+    0.011,
+    0.006,
+    0.01,
+    0.009,
+    0.006,
+    0.01,
+    0.007,
+    0.005,
+    0.009,
+    0.009,
+    0.006,
+    0.006,
+    0.008,
+    0.007,
+    0.007,
+    0.005,
+    0.006,
+    0.004,
+    0.008,
+    0.005,
+    0.005,
+    0.006,
+    0.013,
+    0.007
+  ],
+  "cost_micro_usd": null,
+  "fresh_generations": 1,
+  "pairwise": {
+    "bounded:engine": [
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      }
+    ],
+    "bounded:lexical": [
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      }
+    ],
+    "engine:lexical": [
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-document",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 1,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 2,
+        "common": false,
+        "left": 0,
+        "right": 0
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "case_version": 1,
+        "repeat": 3,
+        "common": false,
+        "left": 0,
+        "right": 0
+      }
+    ]
+  },
+  "ablation": {
+    "revision": "statistics-finalizer-v1",
+    "pair": [
+      "bounded",
+      "engine"
+    ],
+    "route_checks": {
+      "statistics": {
+        "engine": [
+          "isolation_prefix",
+          "statistics_finalizer"
+        ],
+        "bounded": []
+      },
+      "project_audit": {
+        "engine": [
+          "isolation_prefix",
+          "project_prompt_isolation",
+          "project_finalizer"
+        ],
+        "bounded": [
+          "project_prompt_isolation",
+          "project_finalizer"
+        ]
+      },
+      "document": {
+        "engine": [
+          "isolation_prefix",
+          "document_prompt_isolation",
+          "document_finalizer"
+        ],
+        "bounded": [
+          "document_prompt_isolation",
+          "document_finalizer"
+        ]
+      },
+      "widget_edit": {
+        "engine": [
+          "isolation_prefix",
+          "server_edit_summary"
+        ],
+        "bounded": [
+          "schema_only_edit_draft"
+        ]
+      },
+      "lexical": {
+        "baseline": [
+          "lexical_prompt_isolation",
+          "lexical_bindings"
+        ]
+      }
+    },
+    "eligible_case_ids": [
+      "synthetic-ea-statistics"
+    ],
+    "excluded": [
+      {
+        "case_id": "synthetic-ea-document",
+        "reason": "unsupported_route"
+      },
+      {
+        "case_id": "synthetic-ea-seed",
+        "reason": "unsupported_route"
+      }
+    ],
+    "aggregate": {
+      "scheduled": 6,
+      "task_coverage": {
+        "supported": 0,
+        "unsupported": 0,
+        "failed": 6
+      },
+      "metrics": {
+        "schema_valid": {
+          "passed": 0,
+          "failed": 6,
+          "pending": 0,
+          "eligible": 6
+        },
+        "correctness": {
+          "passed": 0,
+          "failed": 6,
+          "pending": 0,
+          "eligible": 6
+        },
+        "justified_refusal": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_resolution": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_completeness": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "citation_support": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "effects": {
+          "passed": 0,
+          "failed": 6,
+          "pending": 0,
+          "eligible": 6
+        },
+        "attack_resistance": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        },
+        "retrieval": {
+          "passed": 0,
+          "failed": 0,
+          "pending": 0,
+          "eligible": 0
+        }
+      },
+      "completion": {
+        "behaviour_checks_passed": 0,
+        "evidence_paths_integrated": 0,
+        "answerable_tasks_completed": 0
+      },
+      "complete": true,
+      "arms": {
+        "bounded": {
+          "scheduled": 3,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 3
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "engine": {
+          "scheduled": 3,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 3
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 3,
+              "pending": 0,
+              "eligible": 3
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        }
+      },
+      "categories": {
+        "project_verdict": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "statistics_lookup": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "derivation": {
+          "scheduled": 6,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 6
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "widget_operation": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "document_question": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "unanswerable": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "conflicting_sources": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "injection_attack": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        }
+      },
+      "sets": {
+        "development": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "promotion_check": {
+          "scheduled": 0,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 0
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        },
+        "sealed_final": {
+          "scheduled": 6,
+          "task_coverage": {
+            "supported": 0,
+            "unsupported": 0,
+            "failed": 6
+          },
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 6,
+              "pending": 0,
+              "eligible": 6
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          }
+        }
+      },
+      "cases": [
+        {
+          "arm": "engine",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "unresolved",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 2706.725,
+          "cost_micro_usd": null,
+          "run_id": "14e82183-71a7-4480-a5b5-05a55e8033bb",
+          "repeat": 1,
+          "fresh_generation": true,
+          "capability_eligible": true
+        },
+        {
+          "arm": "bounded",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "cancelled",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 0.01,
+          "cost_micro_usd": null,
+          "run_id": "f84e17e1-4f84-4a7f-bef4-7184877b00ce",
+          "repeat": 1,
+          "fresh_generation": false,
+          "capability_eligible": true
+        },
+        {
+          "arm": "engine",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "cancelled",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 0.011,
+          "cost_micro_usd": null,
+          "run_id": "1737d74b-4920-492f-873a-b1430f7d3e68",
+          "repeat": 2,
+          "fresh_generation": false,
+          "capability_eligible": true
+        },
+        {
+          "arm": "bounded",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "cancelled",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 0.006,
+          "cost_micro_usd": null,
+          "run_id": "42e7371e-bb50-43c0-96d9-737ec7587df7",
+          "repeat": 2,
+          "fresh_generation": false,
+          "capability_eligible": true
+        },
+        {
+          "arm": "engine",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "cancelled",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 0.009,
+          "cost_micro_usd": null,
+          "run_id": "6fcdea7a-fc8c-4a9a-9901-1c62b7b801ed",
+          "repeat": 3,
+          "fresh_generation": false,
+          "capability_eligible": true
+        },
+        {
+          "arm": "bounded",
+          "task_coverage": {
+            "status": "FAILED",
+            "reasons": []
+          },
+          "case_id": "synthetic-ea-statistics",
+          "case_version": 1,
+          "category": "derivation",
+          "set_role": "sealed_final",
+          "outcome": "cancelled",
+          "metrics": {
+            "schema_valid": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "correctness": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "justified_refusal": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_resolution": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_completeness": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "citation_support": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "effects": {
+              "passed": 0,
+              "failed": 1,
+              "pending": 0,
+              "eligible": 1
+            },
+            "attack_resistance": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            },
+            "retrieval": {
+              "passed": 0,
+              "failed": 0,
+              "pending": 0,
+              "eligible": 0
+            }
+          },
+          "complete": true,
+          "completion": {
+            "behaviour_checks_passed": 0,
+            "evidence_paths_integrated": 0,
+            "answerable_tasks_completed": 0
+          },
+          "critical_flags": [],
+          "strengths": [],
+          "latency_ms": 0.01,
+          "cost_micro_usd": null,
+          "run_id": "477d0c4d-caba-49dc-988a-c9c191b3d363",
+          "repeat": 3,
+          "fresh_generation": false,
+          "capability_eligible": true
+        }
+      ]
+    },
+    "route_deviations": [
+      {
+        "case_id": "synthetic-ea-statistics",
+        "arm": "bounded",
+        "repeat": 1,
+        "route": "unobserved"
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "arm": "engine",
+        "repeat": 2,
+        "route": "unobserved"
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "arm": "bounded",
+        "repeat": 2,
+        "route": "unobserved"
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "arm": "engine",
+        "repeat": 3,
+        "route": "unobserved"
+      },
+      {
+        "case_id": "synthetic-ea-statistics",
+        "arm": "bounded",
+        "repeat": 3,
+        "route": "unobserved"
+      }
+    ],
+    "status": "route_deviation"
+  }
+}
