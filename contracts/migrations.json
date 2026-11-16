@@ -228,6 +228,14 @@
       "owner": "SV"
     },
     {
+      "file": "0035a_worker_capabilities.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "owner": "J"
+    },
+    {
       "file": "0036a_project_review.sql",
       "owner": "AR"
     },
