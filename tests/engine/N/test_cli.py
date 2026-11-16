@@ -51,6 +51,7 @@ def test_component_cli_queues_canonical_claims(harness, tmp_path, capsys, monkey
         "model",
         "prompt_version",
         "input_digest",
+        "source_generations",
     }
     assert harness["calls"] == []
 

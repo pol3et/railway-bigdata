@@ -30,6 +30,13 @@ def db(database):
 class Factory:
     def __init__(self, db):
         self.db = db
+        self.input_store=None
+        if db.execute("SELECT to_regclass('raw.manifest')").fetchone()[0] is not None:
+            from railway_engine.storage import Storage
+            root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/T"/db.info.dbname
+            assert (Path.home()/"t9/README.md").is_file()
+            root.mkdir(parents=True,exist_ok=True)
+            self.input_store=Storage(root,db)
         self.source = self.scalar("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic T fixture','statistical') RETURNING id", (uuid4().hex,))
         self.dataset = self.scalar("INSERT INTO core.dataset(source_id,publisher_code,release_lineage,title,domain) VALUES (%s,'fixture','1','Synthetic','stats') RETURNING id", (self.source,))
         self.series = self.scalar("INSERT INTO stats.series(dataset_id,series_key,dimensions,unit_code) VALUES (%s,'A.FIXTURE', '{\"freq\":\"A\"}', 'UNIT') RETURNING id", (self.dataset,))
@@ -41,6 +48,9 @@ class Factory:
         return self.db.execute(query, params).fetchone()[0]
 
     def capture(self, day='2026-01-01', *, outcome='new_bytes', prior=None, sha=None):
+        if self.input_store is not None and sha is None:
+            from io import BytesIO
+            sha=self.input_store.put(BytesIO(b"Synthetic T/TC capture "+uuid4().bytes),dict(source_id=str(self.source),artifact_class="publisher_response",durability="original",retention_class="original",run_id=None,media_type="application/json"))["sha256"]
         sha = sha or hashlib.sha256(uuid4().bytes).hexdigest()
         self.db.execute("INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'application/json',%s,'publisher_response','original',%s,'original') ON CONFLICT DO NOTHING", (sha, f'sha256/{sha[:2]}/{sha[2:4]}/{sha}', self.source))
         fetch = self.scalar("""INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,prior_fetch_id,captured_at)
@@ -65,7 +75,19 @@ class Factory:
         return dict(series_id=str(self.series), period_key=period, evidence_id=str(evidence), value_num=value, value_raw=value, value_status='observed', **kw)
 
     def publish(self, reading, **rows):
-        return self.scalar('SELECT (core.publish_reading(%s,%s)).published_at', (reading,Jsonb(rows)))
+        pin=None
+        if self.input_store is not None:
+            from railway_engine.documents.publication.lineage import register_capture_inputs
+            source,sha,processor,version,role=self.db.execute("SELECT ds.source_id,f.artifact_sha,r.processor_key,r.processor_version,r.role FROM core.reading r JOIN core.edition e ON e.id=r.edition_id JOIN core.dataset ds ON ds.id=e.dataset_id JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE r.id=%s",(reading,)).fetchone()
+            pin=register_capture_inputs(self.db,self.input_store,source_id=source,sha=sha,processor_key=processor,processor_version=version,settings={"fixture":"T/TC"},code_path=__file__)
+            rows["input_manifest_sha"]=pin
+        stamp=self.scalar('SELECT (core.publish_reading(%s,%s)).published_at',(reading,Jsonb(rows)))
+        if pin and role=='primary' and rows.get('documents'):
+            from railway_engine.documents.publication.families import publish_rows
+            for d in rows['documents']:
+                parent=self.scalar('SELECT generation_manifest_sha FROM doc.document WHERE id=%s',(d['id'],))
+                publish_rows(self.db,self.input_store,d['id'],reading,pin,rows,dict(families=['passages','tables'],pages=None,expected_manifest_sha=parent))
+        return stamp
 
     def at(self, source='infinity', system='infinity', basis='captured'):
         return self.db.execute('SELECT record_id,value_num,value_raw,known_from,known_from_basis,evidence_id FROM stats.observations_at(%s,%s,%s,%s)', ([self.series],source,system,basis)).fetchall()

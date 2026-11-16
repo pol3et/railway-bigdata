@@ -106,7 +106,7 @@ class Generator:
             for name in remaining:
                 node = self.nodes[name]
                 expression = self.type_expr(node, name, language, nested=False)
-                if node.get("type") == "object" and not node.get("x-map") and "$ref" not in node:
+                if node.get("type") == "object" and "properties" in node and not node.get("x-map") and "$ref" not in node:
                     emitted[name] = expression
                 elif language == "python":
                     # Union supports forward references, including a single named alias.

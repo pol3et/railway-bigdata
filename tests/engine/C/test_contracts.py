@@ -184,8 +184,8 @@ def test_migration_manifest_order_and_counts():
     files = [m["file"] for m in manifest["migrations"]]
     assert len(files) == len(set(files))
     assert files.index("0018e_storage_register.sql") < files.index("0019_grants.sql") < files.index("0021a_catalogue_reference.sql")
-    assert manifest["business_table_count"] == 83
-    assert sum(manifest["schema_table_counts"].values()) == 83
+    assert manifest["business_table_count"] == len(read(CONTRACTS/"table-keys.json")["tables"])
+    assert sum(manifest["schema_table_counts"].values()) == manifest["business_table_count"]
     assert len(manifest["schema_table_counts"]) == 14
     assert "0020_tests.sql" not in files
 
@@ -299,7 +299,7 @@ def definition_validator(file, definition, registry):
 
 def test_stored_result_can_hold_a_passage(registry):
     row = read(ROOT / "tests/fixtures/C/serve.derived_result.json")
-    row.update(kind="passage_window", output=valid_example("document_read"))
+    row.update(kind="passage_window", output=valid_example("document_read"),evidence_manifest_sha=None)
     definition_validator("writers", "serve.derived_result", registry).validate(row)
 
 

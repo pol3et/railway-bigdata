@@ -128,11 +128,26 @@ def check_fixtures(registry):
     return len(manifest["fixtures"])
 
 
+def check_migration_order(migration):
+    files = [item["file"] for item in migration["migrations"]]
+    prefix = migration["applied_prefix"]
+    if files[: len(prefix)] != [v["file"] for v in prefix]:
+        raise ValueError("Applied migration prefix was reordered or renumbered")
+    if len(files) != len(set(files)):
+        raise ValueError("Migration uniqueness failed")
+    for entry in prefix:
+        path = ROOT / "db/migrations" / entry["file"]
+        if (
+            not path.is_file()
+            or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]
+        ):
+            raise ValueError("Applied migration prefix bytes changed: " + entry["file"])
+    return files
+
+
 def check_manifests(ownership):
     migration = read(CONTRACTS / "migrations.json")
-    files = [item["file"] for item in migration["migrations"]]
-    if len(files) != len(set(files)) or files != sorted(files):
-        raise ValueError("Migration order/uniqueness failed")
+    files = check_migration_order(migration)
     for item in migration["migrations"]:
         if owner_of("db/migrations/" + item["file"], ownership) != item["owner"]:
             raise ValueError(f"Migration owner mismatch: {item['file']}")

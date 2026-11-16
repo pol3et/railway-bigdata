@@ -13,7 +13,7 @@ OWNERS = {'G', 'R', 'DB', 'S', 'DC', 'T', 'DA', 'J'}
 
 @pytest.fixture
 def database():
-    with migrated_test_database(OWNERS, 'postgresql://postgres@127.0.0.1:55422/postgres') as url:
+    with migrated_test_database(OWNERS | {"TC","EI","EP"}, 'postgresql://postgres@127.0.0.1:55422/postgres') as url:
         options = dict(conninfo_to_dict(url), autocommit=True)
         yield options
 

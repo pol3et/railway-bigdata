@@ -1,9 +1,9 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "fe3fb8fc0e1dcb8459b9dba725c224a6fc967d011cba38924646381c72b08251",
+  "contract_digest": "9a46687c1dc8cadb5bbe82224900f7d9bbd96827c3725e4411863763276d9f29",
   "files": {
     "contracts/endpoints.json": "1a503a309068b5a1cfe1039c0e0a5c99cbad80e28f2d5cafb5c1a3c4569a8c04",
-    "contracts/examples/manifest.json": "0cb53174de9da99bf3e82265e5749efaf44241de993baa384c16d3a5171632f3",
+    "contracts/examples/manifest.json": "e87a5ea25dd8af66c69931ab1d47bdd796273775af71ecc9c0d19b0c9bf1c07a",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",
     "contracts/jobs/acq.feed_poll.payload.schema.json": "9dac34b594b4e832d678bdd28f5f22f32c1a33b6aca18eaa80337a02ee241d82",
@@ -21,7 +21,7 @@
     "contracts/jobs/doc.claim_extract.result.schema.json": "3861b4c226d768966f335e209c0852c1aecf2ee3acf55f2aa16d2e970039da0c",
     "contracts/jobs/doc.compare.payload.schema.json": "13da5b8c0792373b8f0dc8f74a3117b6849cf2f44e0e658509fa884c7e2960fb",
     "contracts/jobs/doc.compare.result.schema.json": "833b70a6b499353cc406a34ff90c741e1a7cb1dadf113740b2e96844c7ae33f4",
-    "contracts/jobs/doc.embed.payload.schema.json": "8556214061db7d46a0f9f50cf7d77da30227a9d1fd0e0adcffae7d8b14528dc0",
+    "contracts/jobs/doc.embed.payload.schema.json": "08a4106fd720ba76b8b4a3e66e69001424c3943112b0cc3359c88e8d087d1e82",
     "contracts/jobs/doc.embed.result.schema.json": "bb774effceda40916efea01c61cc4472f5f8b093a093bd7b1d869e6490cb3182",
     "contracts/jobs/doc.page_images.payload.schema.json": "4f975367aa8152ed56640cabf8ad0bfd7ca2e01b6639f91f6bc9078fff8526b6",
     "contracts/jobs/doc.page_images.result.schema.json": "860e8cdbdbd4717c54e7ad35678a12d202cbf80917e2de145836e2abb855790f",
@@ -46,7 +46,7 @@
     "contracts/jobs/review.bundle.result.schema.json": "8fa3555b80733f00210eb8d393a34f276d96976791b7ad136881d63801397da1",
     "contracts/jobs/review.intake.payload.schema.json": "377ef7475c712175325c87d7600c3541e30a4fcfcd744661abbe69f44c7b5cae",
     "contracts/jobs/review.intake.result.schema.json": "3e8caa454e47cdeb8a6688b175113c7324b03a843a27b7e580cb8e33a37c8a2c",
-    "contracts/migrations.json": "d605b6f77ff106aca5934bc4fda34dc9d3083882613c83e0015c2821f371238e",
+    "contracts/migrations.json": "9c86abab3f158e968d29885bac78d998332fd5078ba0b7763eed5934ad205b79",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
     "contracts/ownership.json": "506ae81d46d91cd6e568332473b87e1aca4db29e85b83f77067ced6553c514c0",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
@@ -129,7 +129,7 @@
     "tests/fixtures/contracts/sources/quote.html": "902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0",
     "tests/fixtures/contracts/sources/rotated-cropbox.pdf": "5bbc2648bd5836aff660058b4e2116040ac8e74cb471a6bf5ca02adb530dbc23",
     "tests/fixtures/contracts/sources/specification-excerpts.txt": "b8fe0d614e6b70e20709ed499c7ef72fb7099147a5d22d34b445d9992c79a639",
-    "tests/fixtures/contracts/truth/empty-manifest.json": "f11540cd984722ccfa899db18a48bf2c65c2674a3839ad7aef3eca4a3e36852b",
+    "tests/fixtures/contracts/truth/empty-manifest.json": "aa4cd1ef87bf66bca16a48f63fa84393872c4814a6b81dd5e410b06335d3b080",
     "tests/fixtures/contracts/truth/resolved-quote.json": "c6e1f07a2bd5f21154cbe606f254362b2e5efdfc4c3220aeb83007ab76995ac0"
   }
 }
