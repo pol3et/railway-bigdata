@@ -28,6 +28,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     p=sub.add_parser('bundle');p.add_argument('--selection',type=Path,required=True);p.add_argument('--assignee',required=True);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('redo');p.add_argument('--bundle',type=Path,required=True);p.add_argument('--context',type=Path,required=True);p.add_argument('--completed',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p=sub.add_parser('redo-projects');p.add_argument('--bundle',type=Path,required=True);p.add_argument('--previous-bundle',type=Path,required=True);p.add_argument('--context',type=Path,required=True);p.add_argument('--completed',type=Path,required=True);p.add_argument('--raw-root',type=Path,action='append',required=True);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('import');p.add_argument('--return',dest='returned',type=Path,required=True)
     p=sub.add_parser('generate');p.add_argument('--corpus',type=Path,required=True);p.add_argument('--seed',type=int,default=1);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('run');p.add_argument('--suite',type=Path,required=True);p.add_argument('--runtime',choices=['engine','lexical','suite'],default='engine');p.add_argument('--out',type=Path,required=True)
@@ -42,15 +43,22 @@ def main(argv=None):
     try:
         if args.command in ('freeze','activate-final','compare'):
             result=campaign(args)
-        elif args.command=='redo':
-            from .redo import issue_redo, write_pages
+        elif args.command in ('redo','redo-projects'):
+            from .redo import issue_redo, issue_project_redo, write_pages
             original, context, completed = load_json(args.bundle), load_json(args.context), load_json(args.completed)
+            previous = load_json(args.previous_bundle) if args.command == 'redo-projects' else None
             out=dated(args.out)
             with psycopg.connect(env('RAIL_DATABASE_URL')) as db:
                 with db.transaction():
-                    replacement,pending,full=issue_redo(db,bundle=original,context=context,completed=completed,
+                    kwargs=dict(bundle=original,context=context,completed=completed,
                         actor_id=env('RAIL_USER_ID'),workspace_id=env('RAIL_WORKSPACE_ID'))
-                    write_pages(out,original=original,replacement=replacement,context=context,pending_ids=pending,full_ids=full)
+                    resolutions = None
+                    if previous:
+                        replacement,pending,full,resolutions=issue_project_redo(db,previous=previous,raw_roots=args.raw_root,**kwargs)
+                    else:
+                        replacement,pending,full=issue_redo(db,**kwargs)
+                    write_pages(out,original=original,replacement=replacement,context=context,pending_ids=pending,full_ids=full,
+                                previous=previous,resolutions=resolutions)
             result=dict(directory=str(out),pending=len(pending),new_versions=len(replacement['review_bundle']['items']),full=len(full))
         elif args.command=='import':
             data=load_json(args.returned);validate_return(data)
