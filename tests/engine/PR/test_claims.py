@@ -11,6 +11,11 @@ def test_submission_only_selected_passage_and_resume(selection, monkeypatch):
         seen.append((reading, passages)); return dict(reading_id=reading, passage_ids=passages,
             model=kw['model'], prompt_version=kw['prompt_version'], input_digest='d'*64, role='doc.claim_extract')
     monkeypatch.setattr(claims, 'claim_payload', payload)
+    monkeypatch.setattr(claims, 'load_inputs', lambda *a, **kw: dict(
+        artifact_sha=selection['source_sha256'], source_id=selection['source_id'],
+        edition_id=selection['edition_id'], blocks=[dict(text='🚆 '+selection['quote']['text'])]))
+    monkeypatch.setattr(claims, 'submit_once', lambda jobs, payload, **kw:
+        jobs.submit('doc.claim_extract@1', payload, 'scheduled', context=kw['context']))
     class Jobs:
         def submit(self, processor, body, priority, **kwargs):
             assert processor == 'doc.claim_extract@1'
@@ -52,7 +57,7 @@ def test_real_gateway_scripted_claim_and_durable_resume(harness, selection):
     published, handoff, edition = publish_html(h)
     payload = request(h, published)
     text = h['db'].execute('SELECT text FROM doc.passage WHERE id=%s', (payload['passage_ids'][0],)).fetchone()[0]
-    selected = selection | dict(reading_id=published['parse_run_id'], passage_id=payload['passage_ids'][0],
+    selected = selection | dict(source_id=h['source'], edition_id=edition, reading_id=published['parse_run_id'], passage_id=payload['passage_ids'][0],
         source_sha256=handoff['artifact_sha256'], quote=dict(text=text,start=0,end=len(text)))
     kwargs = dict(jobs=h['jobs'], reader=h['db'], storage=h['storage'], context=h['context'],
                   model='synthetic', prompt_version='N-test/1', cancel=None, deadline=time.monotonic()+30)
@@ -73,4 +78,42 @@ def test_real_job_without_budget_is_held(harness):
     harness['jobs'].submit('doc.claim_extract@1', payload, 'scheduled', context=harness['context'])
     harness['jobs'].budget = None
     assert harness['jobs'].claim('PR-no-budget', lanes=['model'], queue_keys=['batch.doc.claim_extract']) is None
+    assert not harness['calls']
+
+
+def source_selection(harness, selection):
+    from tests.engine.N.test_publication import publish_html, request
+    published, handoff, edition = publish_html(harness)
+    payload = request(harness, published)
+    doc, text = harness['db'].execute('SELECT document_id,text FROM doc.passage WHERE id=%s', (payload['passage_ids'][0],)).fetchone()
+    return selection | dict(document_id=str(doc), edition_id=edition, source_id=harness['source'],
+        reading_id=published['parse_run_id'], passage_id=payload['passage_ids'][0],
+        source_sha256=handoff['artifact_sha256'], quote=dict(text=text,start=0,end=len(text)))
+
+
+@pytest.mark.parametrize('field', ['source_sha256', 'quote'])
+def test_stale_source_or_quote_cannot_enqueue(harness, selection, field):
+    from railway_engine.project_real.claims import extract
+    selected = source_selection(harness, selection)
+    if field == 'source_sha256': selected[field] = 'f'*64
+    else: selected['quote'] = dict(text='Changed text',start=0,end=12)
+    before = harness['db'].execute('SELECT count(*) FROM ops.run').fetchone()[0]
+    with pytest.raises(ValueError):
+        extract(selected, jobs=harness['jobs'], reader=harness['db'], storage=harness['storage'],
+                context=harness['context'], model='synthetic', prompt_version='N-test/1',
+                cancel=None, deadline=time.monotonic()+30)
+    assert harness['db'].execute('SELECT count(*) FROM ops.run').fetchone()[0] == before
+    assert not harness['calls']
+
+
+def test_cancelled_preparation_never_requeues(harness, selection):
+    from railway_engine.project_real.claims import extract
+    selected = source_selection(harness, selection)
+    kw = dict(jobs=harness['jobs'], reader=harness['db'], storage=harness['storage'],
+              context=harness['context'], model='synthetic', prompt_version='N-test/1',
+              cancel=None, deadline=time.monotonic()+30)
+    first = extract(selected, **kw)
+    harness['jobs'].cancel(UUID(first['run_id']), context=harness['context'])
+    second = extract(selected, **kw)
+    assert second['run_id'] == first['run_id'] and second['status'] == 'cancelled'
     assert not harness['calls']
