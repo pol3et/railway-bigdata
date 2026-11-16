@@ -217,7 +217,8 @@ def _full_dev(project, lane):
         raise ValueError('system startup refuses trust authentication')
     required = ("RAIL_POSTGRES_PASSWORD", "RAIL_MIGRATOR_DATABASE_URL", "RAIL_JOB_DATABASE_URL",
                 "RAIL_EVIDENCE_DATABASE_URL", "RAIL_WORKSPACE_DATABASE_URL", "RAIL_API_DATABASE_URL",
-                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND")
+                "RAIL_ADMIN_RO_DATABASE_URL", "RAIL_JOB_BACKEND", "RAIL_ACQ_WORKER_DATABASE_URL",
+                "RAIL_DOC_WORKER_DATABASE_URL", "RAIL_REVIEW_WORKER_DATABASE_URL")
     for name in required:
         if not os.environ.get(name):
             raise ValueError(f"{name} must be supplied through the environment")
@@ -243,7 +244,8 @@ def _full_dev(project, lane):
     if not isinstance(record, dict) or record.get("vector") != "pass":
         raise ValueError("required extension probe failed; see platform extension evidence")
     run([*command, "run", "--rm", "--no-deps", "--pull", "never", "migrate"], env=env, timeout=180)
-    services = ["rail-evidence", "rail-workspace", "worker-net", "worker-cpu", "worker-doc", "worker-embed",
+    run([*command, "run", "--rm", "--no-deps", "--pull", "never", "jobs-setup"], env=env, timeout=60)
+    services = ["worker-net-express", "worker-review", "worker-doc-express", "worker-claims", "rail-evidence", "rail-workspace", "worker-net", "worker-cpu", "worker-doc", "worker-embed",
                 "worker-model", "worker-matcher", "worker-judge", "worker-triage", "worker-prelabel", "reaper",
                 "api", "web", "admin"]
     run([*command, "up", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *services], env=env, timeout=210)

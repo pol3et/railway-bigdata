@@ -1358,6 +1358,26 @@
       "kind": "file"
     },
     {
+      "path": "db/migrations/0035a_worker_capabilities.sql",
+      "owner": "J",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0035b_unresolved_job_guard.sql",
+      "owner": "J",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/JS",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
+      "path": "config/jobs",
+      "owner": "J",
+      "kind": "tree"
+    },
+    {
       "path": "db/migrations/0040c_scoped_statistics.sql",
       "owner": "SS",
       "kind": "file"
