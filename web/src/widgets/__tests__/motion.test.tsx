@@ -100,3 +100,18 @@ test('values_and_sources_is_open_with_a_count_and_shows_the_scroll_hint_only_on_
   await act(async () => root.unmount());
   dom.window.close();
 });
+
+test('axis_unit_title_reads_in_words_with_the_code_as_a_tooltip', async () => {
+  const { frame } = browser();
+  const { ChartView } = await import('../views');
+  const root = createRoot(document.getElementById('root')!);
+  const props: ViewRendererProps = { ir: packet.view.ir, tables: packet.render_tables, cells: packet.cells,
+    size: { width: 360, height: 220 }, tokens: {}, highlight: [], onSelect() {}, onOpenMark() {} };
+  await act(async () => root.render(<ChartView {...props} />));
+  await settle(frame);
+  const titles = [...document.querySelectorAll('.role-axis-title text')].map(t => t.textContent);
+  assert.ok(titles.includes('million passenger-km'), 'the unit title is words only');
+  const tips = [...document.querySelectorAll('.role-axis-title title[data-vw-decor]')].map(t => t.textContent);
+  assert.deepEqual(tips, ['Unit code: MIO_PKM'], 'one tooltip, on the unit title only');
+  await act(async () => root.unmount());
+});

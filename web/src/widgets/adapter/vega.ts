@@ -3,7 +3,7 @@ import type { View } from 'vega';
 import type { ExecutionRow, SelectionMarkKey, ViewIR, ViewPixelSize, ViewRenderTables, ViewThemeTokens } from '../../generated/contracts';
 import { defaultTokens } from '../theme';
 import { markers } from '../markers';
-import { sentenceCase, unitLabel, unitTitle } from '../format';
+import { sentenceCase, unitCodeFor, unitLabel } from '../format';
 
 type Layer = ViewIR['layers'][number];
 type Channel = Layer['encoding']['x'];
@@ -64,7 +64,7 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
     for (const axis of ['x', 'y'] as const) {
       if (!encoding[axis]) continue;
       const title = ir.axes[axis]?.title ?? null; // display wording only: unit codes in words, field names in sentence case
-      encoding[axis].axis = {title: title === null ? null : unitTitle(title) === title ? sentenceCase(title) : unitTitle(title),
+      encoding[axis].axis = {title: title === null ? null : unitLabel(title) === title && !unitCodeFor(title) ? sentenceCase(title) : unitLabel(title),
         // The y title reads horizontally above the axis, so a long unit stays legible in a short chart.
         ...(axis === 'y' ? {titleAngle: 0, titleAlign: 'left', titleBaseline: 'bottom', titleAnchor: 'end', titleX: 0, titleY: -8} : {}), labelOverlap: true, labelLimit: 80, labelAngle: 0, tickCount: 6};
       if (ir.scales[axis]) encoding[axis].scale = {type: ir.scales[axis]!.type === 'ordinal' ? 'point' : ir.scales[axis]!.type,
@@ -130,6 +130,12 @@ function enhance(handle: ChartHandle) {
   const {prefix, tokens} = handle;
   const breakTicks = new Set<string>();
   const defs = decor(document.createElementNS(svgNS, 'defs')); svg.prepend(defs);
+  // A unit axis title reads in words; its publisher code is a tooltip on the title's group.
+  for (const text of svg.querySelectorAll('.role-axis-title text')) {
+    const code = unitCodeFor(text.textContent);
+    if (!code || !text.parentNode) continue;
+    const tip = decor(document.createElementNS(svgNS, 'title')); tip.textContent = `Unit code: ${code}`; text.parentNode.append(tip);
+  }
   for (const pattern of ['hatch', 'dots', 'segmented']) {
     const p = document.createElementNS(svgNS, 'pattern');
     p.id = `${prefix}-${pattern}`; p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '7'); p.setAttribute('height', '7');

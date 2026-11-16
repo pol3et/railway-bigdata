@@ -63,3 +63,13 @@ test('undo reads in plain words, keeps both scopes, and marks ineligible scopes 
   assert.match(markup, /data-eligible="false"[^>]*>Undo answer</, "visible text is the accessible name");
   assert.match(markup, /title="[^"]+"/);
 });
+
+test('values show grouped digits and keep the exact stored text in the DOM', async () => {
+  const { Value } = await import('../Value');
+  const markup = renderToStaticMarkup(<Value cell={{ ...data.cells[0], value: '101829', display: '101829', unit_label: 'THS_T' } as CellView}/>);
+  assert.match(markup, /data-exact="101829"/);
+  assert.match(markup, />101,829</);
+  const missing = renderToStaticMarkup(<Value cell={{ ...data.cells[0], value: null, display: 'not covered', status: null, missing_reason: 'not_covered' } as unknown as CellView}/>);
+  assert.doesNotMatch(missing, /data-exact/, 'gaps have no exact value to keep');
+});
+

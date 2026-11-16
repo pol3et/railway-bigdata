@@ -1,7 +1,7 @@
 // Display-only wording helpers: units in words, rounded percentages that keep the exact text.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { presetLabel, roundPercents, sentenceCase, unitLabel, unitTitle } from '../format';
+import { presetLabel, roundPercents, sentenceCase, unitCodeFor, unitLabel, unitTitle } from '../format';
 import { specification } from '../adapter/vega';
 import fixture from '../../../../tests/fixtures/VW/line.json';
 import type { ViewIR } from '../../generated/contracts';
@@ -33,6 +33,8 @@ test('chart axis titles use unit words with the code, and field names in sentenc
   ir.axes = { ...ir.axes, y: { ...ir.axes.y, title: 'THS_T' }, x: { ...ir.axes.x, title: 'period' } };
   const spec = specification(ir, (fixture as any).render_tables, {}, { width: 400, height: 200 });
   const layer = spec.layer.find((l: any) => l.encoding?.y?.axis);
-  assert.equal(layer.encoding.y.axis.title, 'thousand tonnes (THS_T)');
+  assert.equal(layer.encoding.y.axis.title, 'thousand tonnes', 'the code moves to a tooltip on the drawn title');
+  assert.equal(unitCodeFor('thousand tonnes'), 'THS_T');
+  assert.equal(unitCodeFor('Period'), undefined);
   assert.equal(layer.encoding.x.axis.title, 'Period');
 });

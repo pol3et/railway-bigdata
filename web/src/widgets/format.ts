@@ -22,6 +22,12 @@ export function unitTitle(code: string | null | undefined): string {
   if (!code) return '';
   return unitWords[code] ? `${unitWords[code]} (${code})` : code;
 }
+/** The unit code behind unit words (or a code itself), for a tooltip; undefined for other text. */
+export function unitCodeFor(text: string | null | undefined): string | undefined {
+  if (!text) return undefined;
+  if (unitWords[text]) return text;
+  return Object.keys(unitWords).find(code => unitWords[code] === text);
+}
 /** First letter upper-case, for axis titles that are field names such as "period". */
 export function sentenceCase(text: string): string {
   return text ? text[0].toUpperCase() + text.slice(1) : text;

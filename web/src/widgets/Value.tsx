@@ -1,17 +1,17 @@
 import React from 'react';
 import type { CellView } from '../generated/contracts';
 import { markers, statusText } from './markers';
-import { unitLabel } from './format';
+import { groupDigits, unitLabel } from './format';
 
 export function Value({cell}: {cell: CellView}) {
   const term = cell.status ?? cell.missing_reason!;
   const marker = markers[term];
   return <span className={`vw-value vw-${term} ${cell.cell_flags.includes('partial') ? 'vw-partial' : ''}`}
-    data-term={term} title={statusText(cell)}>
+    data-term={term} title={statusText(cell)} data-exact={cell.value === null ? undefined : cell.display}>
     {cell.value === null && marker.pattern !== 'none' && <span className="vw-gap-swatch" data-pattern={marker.pattern} aria-hidden="true"/>}
     {cell.status === 'estimated_chart_read' && <span aria-label="Chart read">≈ </span>}
     <span className="vw-value-text">{cell.value === null ?
-      (term === 'not_applicable' ? 'n/a' : term === 'outside_span' ? '—' : cell.display) : cell.display}</span>
+      (term === 'not_applicable' ? 'n/a' : term === 'outside_span' ? '—' : cell.display) : groupDigits(cell.display)}</span>
     {cell.value !== null && cell.status !== 'observed' && cell.status !== 'estimated_chart_read' &&
       <sup className="vw-symbol" aria-label={marker.label}>{marker.symbol}</sup>}
     {cell.status === 'estimated_chart_read' && <small className="vw-badge">chart</small>}
