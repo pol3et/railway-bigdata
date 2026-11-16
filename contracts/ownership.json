@@ -1346,6 +1346,16 @@
       "path": "db/migrations/0027c_current_run_manifest.sql",
       "owner": "ST",
       "kind": "file"
+    },
+    {
+      "path": "src/railway_engine/runtime/lifecycle.py",
+      "owner": "BR",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0039a_run_reconciliation.sql",
+      "owner": "BR",
+      "kind": "file"
     }
   ],
   "exclusions": [

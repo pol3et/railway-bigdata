@@ -104,3 +104,49 @@ Ref reported “Not enough credits”; official primary documentation was used:
 [function security](https://www.postgresql.org/docs/18/sql-createfunction.html),
 [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create),
 [Chat](https://developers.openai.com/api/reference/resources/chat).
+
+Model persistence uses a disposable spawned worker under the caller's single
+monotonic deadline (45 seconds when omitted). The worker owns its connections,
+roles, advisory locks and storage handles; cancellation, deadline expiry and
+parent death stop it. The final 250 milliseconds are reserved for reaping.
+The provider transport stays in the caller. No automatic paid retry occurs.
+
+Migration `0039a_run_reconciliation.sql` is required with this gateway. It stages
+an immutable, bounded completion receipt before storing response bytes. Missing
+usage or interrupted storage/settlement keeps the reservation. An unresolved
+logical run/role/step blocks a fresh digest as well as an identical request.
+
+Operators inspect with `models pending --workspace-id UUID`, using
+`RAIL_ADMIN_RO_DATABASE_URL`. To record a decision, use
+`models reconcile --workspace-id UUID --attempt-id UUID --operator-id UUID
+--request-id UUID --decision FILE`, using `RAIL_ADMIN_OPS_DATABASE_URL`.
+The decision is validated against `completion.schema.json`; use a stable request
+ID for an exact retry. `retain` needs a reason and null result. `settle` needs a
+matching registered receipt and complete usage, and refuses a live attempt.
+Neither command calls a model or publishes answer/widget effects. Earlier model
+rows, including unknown-usage rows, remain immutable. Inspect the saved audit
+receipt and ledger to resolve a lost acknowledgment; never assume it rolled back.
+
+CLI questions share the browser's durable journal and lease recovery. Scoped
+maintenance is `runtime.loop reconcile --workspace-id UUID --user-id UUID`.
+Pre-upgrade CLI rows without leases require confirmed owner maintenance; age
+alone is not evidence that those runs have stopped.
+
+For evidence first obtained after expiry, an active named administrator uses
+`models receipt --workspace-id UUID --attempt-id UUID --operator-id UUID
+--request-id UUID --receipt FILE`, with `RAIL_ADMIN_OPS_DATABASE_URL`. The closed
+JSON payload contains `provider`, `evidence_sha` (SHA-256 of the verified provider
+receipt), `reason`, and `result` (the same closed completion metadata used by
+settlement). A nonempty provider request ID must match the attempt's provider;
+no response text or credentials belong in this file. The operator verifies the
+external evidence before attesting it; this is an audited manual intake, not an
+automatic provider billing lookup.
+
+Intake is expired-attempt-only and never releases money. It records one immutable
+audit row and returns `receipt_sha` for a separate `reconcile` decision. Reuse the
+same request ID on a lost acknowledgment. Conflicting evidence hashes, attempts,
+actors or payloads refuse. One receipt accepts one decision, with exact request
+replay supported. Unknown usage stays reserved; a later, separately verified
+receipt can supply complete usage without changing the earlier receipt. Runtime
+writers and read-only administrators cannot invoke intake. Nothing is replayed
+into the ended conversation.
