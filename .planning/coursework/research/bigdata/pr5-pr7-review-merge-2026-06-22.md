@@ -11,14 +11,14 @@ Date: 2026-06-22
 - Queried live GitHub state with `gh pr list` and `gh issue list`: PR #5,
   PR #6, and PR #7 were open; no open GitHub issues were returned.
 - Created detached worktrees:
-  - `../<workspace>`
-  - `../<workspace>`
-  - `../<workspace>`
+  - `../worktree-pr-5`
+  - `../worktree-pr-6`
+  - `../worktree-pr-7`
 
 ## Review Routing
 
 - PR #5 was reviewed with `ship-it:ship-pr` in rigorous mode.
-  - Local report: `../<workspace>/.ship/pr/5/report.md`
+  - Local report: `../worktree-pr-5/.ship/pr/5/report.md`
   - Verdict before fixes: FAIL, with one Major and one Minor finding.
 - PR #6 and PR #7 initially halted under `ship-it:ship-pr` because they were
   cross-repo fork PRs, which v1 marks out of scope.

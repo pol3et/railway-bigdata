@@ -1502,7 +1502,7 @@ Status: done.
 
 Research:
 - Required note written at `.planning/coursework/research/bigdata/pr21-eurostat-pipeline-review-2026-06-24.md`.
-- Local files were researched first in the detached PR worktree `<workspace>`.
+- Local files were researched first in the detached PR worktree `worktree-pr-21`.
 - External checks were bounded to Eurostat TOC / SDMX endpoint probes needed to verify PR claims.
 
 Changed:
@@ -1571,7 +1571,7 @@ Status: done for read-only review; no PR comments posted.
 
 Research:
 - Required note written at `.planning/coursework/research/bigdata/pr26-uic-pdf-reader-review-2026-06-24.md`.
-- Local files were researched first in detached worktree `<workspace>`.
+- Local files were researched first in detached worktree `worktree-pr-26`.
 - External checks used Context7 pdfplumber/Camelot docs, Tavily PDF extraction research, and a Ref attempt that was unavailable due credits.
 
 Changed:

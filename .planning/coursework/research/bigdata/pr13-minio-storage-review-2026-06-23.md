@@ -9,7 +9,7 @@ User instruction: use `$ship-it`, no Linear, all context from docs and code. Loc
 ## Local Sources
 
 - PR body/files from `gh pr view 13`.
-- Worktree: `../<workspace>`.
+- Worktree: `../worktree-pr-13`.
 - `AGENTS.md`
 - `.github/pull_request_template.md`
 - `.github/workflows/dashboard-sync-reminder.yml`
