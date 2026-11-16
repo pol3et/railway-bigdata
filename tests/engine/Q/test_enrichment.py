@@ -338,7 +338,17 @@ def test_cli_queues_document_manifest(seeded, monkeypatch, tmp_path, capsys):
 
 @pytest.mark.parametrize("seeded", ["scan"], indirect=True)
 def test_unavailable_scan_preserves_registered_page_images(seeded):
-    _, result = run(seeded)
+    _, result = run(
+        seeded,
+        service(
+            seeded,
+            embedding=dict(
+                embedding_model="synthetic",
+                model_revision="1",
+                keyword_engine="builtin",
+            ),
+        ),
+    )
     assert result["failures"][0]["code"] == "scan_unavailable"
     models = []
     with psycopg.connect(seeded["dsn"]) as db:
@@ -358,6 +368,12 @@ def test_unavailable_scan_preserves_registered_page_images(seeded):
         assert db.execute("SELECT count(*) FROM doc.page").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM doc.passage").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM doc.parse_run").fetchone()[0] == 0
+        assert (
+            db.execute(
+                "SELECT count(*) FROM ops.run WHERE processor_key='doc.embed@1'"
+            ).fetchone()[0]
+            == 0
+        )
     assert models[0]["pages"] == models[1]["pages"]
     assert models[0]["pages"][0]["status"] == "needs_review"
     assert all(models[0]["pages"][0]["images"].values())

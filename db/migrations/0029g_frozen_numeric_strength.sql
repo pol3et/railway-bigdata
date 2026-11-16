@@ -71,13 +71,9 @@ BEGIN
    CASE WHEN e.selector_type='table_cell' AND e.strength IN ('native_verified','text_layer_verified')
     AND NOT EXISTS(
      SELECT FROM doc.table_cell ec JOIN doc.doc_table et ON et.id=ec.table_id
-      JOIN doc.document ed ON ed.id=et.document_id JOIN doc.passage anchor ON anchor.id=et.passage_id
-      JOIN admin.v_storage es ON es.sha256=ed.artifact_sha
       LEFT JOIN doc.page ep ON ep.reading_id=et.reading_id AND ep.page_no=ec.page_no
      WHERE ec.evidence_id=e.id AND reps->'tables' @> jsonb_build_array(ec.table_id)
       AND reps->'cells' @> jsonb_build_array(jsonb_build_object('table_id',ec.table_id,'r',ec.r,'c',ec.c))
-      AND anchor.display<>'link_only' AND anchor.retention<>'metadata_only' AND anchor.strength<>'generated'
-      AND ed.display<>'link_only' AND ed.retention<>'metadata_only' AND es.state='present'
       AND doc.numeric_eligible(ec.value_num,ec.strength,ep.status,ec.flags,
        et.checks @> '{"items":[{"code":"numeric_quality_v1","status":"pass"}]}'))
    THEN 'text_layer_unchecked' ELSE e.strength END) ORDER BY e.id),'[]') INTO result FROM raw.evidence e
