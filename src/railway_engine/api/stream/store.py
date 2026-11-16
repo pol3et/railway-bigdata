@@ -141,7 +141,7 @@ class Store:
             widgets=[p['event']['data']['widget_id'] for p in journal['events'] if p['event']['type']=='data-widget']
             event=deepcopy(event) if event is not None else terminal(run,'failed','HOST_INTERRUPTED')
             if widgets:
-                event['data']['widget_ids']=widgets
+                event['data']['widget_ids']=list(dict.fromkeys(widgets))
                 if event['data']['status']=='failed': event['data']['status']='partial'
             return sql('stream_finish',c,event)
     def cancel(self,run): return self.finalize(run,cancel=True)

@@ -213,7 +213,9 @@ def test_flow_invalid_capture_has_no_children(chain, db, monkeypatch, mode):
                 elif mode == "hash":
                     result["artifact_sha"] = "a" * 64
                 else:
-                    # Alter the in-flight row solely to exercise the strict lookup.
+                    # Deliberately corrupt this synthetic row as the test administrator;
+                    # production publication now correctly enters the acquisition role.
+                    connection.execute("SET LOCAL ROLE data_owner")
                     connection.execute(
                         "ALTER TABLE raw.fetch DISABLE TRIGGER reject_change"
                     )
@@ -226,6 +228,7 @@ def test_flow_invalid_capture_has_no_children(chain, db, monkeypatch, mode):
                     connection.execute(
                         "ALTER TABLE raw.fetch ENABLE TRIGGER reject_change"
                     )
+                    connection.execute("SET LOCAL ROLE acq_writer")
                 return result
 
             return publish(changed)

@@ -99,6 +99,13 @@ def test_fetch_ready_after_text_ready(db, jobs, context, source, store, metadata
         "INSERT INTO doc.parse_run(reading_id,pipeline_version,status,instruction_like_text) VALUES (%s,'test','text_ready',true)",
         (reading,),
     )
+    # Legacy publication metadata from zero-text-ready.json cannot prove text.
+    empty = s.fetch_status(accepted['request_id'], context=context)
+    assert empty['status'] != 'ready'
+    assert empty['error_code'] == 'NO_READABLE_TEXT'
+    _passage(db, reading, doc, artifact['sha256'], text=' \t\n')
+    assert s.fetch_status(accepted['request_id'], context=context)['status'] != 'ready'
+    _passage(db, reading, doc, artifact['sha256'])
     ready = s.fetch_status(accepted["request_id"], context=context)
     assert ready["status"] == "ready" and ready["document_id"] == str(doc)
     assert ready["injection_suspect"] is True
@@ -109,6 +116,12 @@ def test_fetch_ready_after_text_ready(db, jobs, context, source, store, metadata
     assert duplicate["status"] == "duplicate" and duplicate[
         "existing_document_id"
     ] == str(doc)
+
+
+    newer = db.execute("INSERT INTO core.reading(edition_id,processor_key,processor_version,config_digest,role,status,reason,published_at) VALUES (%s,'acq.fetch@1','test',%s,'primary','published','initial',clock_timestamp()) RETURNING id", (edition, 'c'*64)).fetchone()[0]
+    db.execute("INSERT INTO doc.parse_run(reading_id,pipeline_version,status) VALUES (%s,'test','text_ready')", (newer,))
+    stale = s.fetch_status(accepted['request_id'], context=context)
+    assert stale['status'] != 'ready' and stale['error_code'] == 'NO_READABLE_TEXT'
 
 
 def test_fetch_scope_quota_and_agent_gate(db, jobs, context, source):
@@ -177,3 +190,10 @@ def test_known_refusal_audited_and_page_hint_forwarded(db, jobs, context, source
         "SELECT payload FROM ops.run WHERE id=%s", (accepted["root_run_id"],)
     ).fetchone()[0]
     assert payload["pages"] == [3]
+
+
+def _passage(db, reading, document, sha, text="Readable synthetic text"):
+    evidence = db.execute("INSERT INTO raw.evidence(artifact_sha,selector_type,selector,selector_digest,strength,retention,display) VALUES (%s,'pdf_region','{}',%s,'native_verified','original_bytes','excerpt') RETURNING id", (sha, uuid4().hex*2)).fetchone()[0]
+    db.execute("INSERT INTO doc.page(reading_id,page_no,width_pt,height_pt,status) VALUES (%s,1,600,800,'accepted') ON CONFLICT DO NOTHING", (reading,))
+    ordinal = db.execute('SELECT count(*) FROM doc.passage WHERE reading_id=%s', (reading,)).fetchone()[0]
+    db.execute("INSERT INTO doc.passage(reading_id,document_id,ordinal,kind,text,page_no,strength,evidence_id) VALUES (%s,%s,%s,'paragraph',%s,1,'native_verified',%s)", (reading, document, ordinal, text, evidence))

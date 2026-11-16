@@ -39,6 +39,8 @@ def source_for(source_id):
 
 
 def make_gateway(ctx):
+    if getattr(ctx, "storage", None) is not None:
+        return FetchGateway(ctx.storage)
     connection = psycopg.connect(ctx.jobs.dsn, autocommit=True)
     try:
         store = Storage(os.environ["RAIL_RAW_ROOT"], connection)
@@ -85,7 +87,16 @@ def fetch(ctx, payload):
 
         def publish(write):
             with ctx.jobs.publication(ctx.claim) as connection:
-                result = write(connection)
+                from .handoff import (
+                    document_handoff,
+                    register_document_edition,
+                    continuation_payload,
+                )
+
+                with ctx.writer(connection):
+                    result = dict(write(connection))
+                # Retain exact capture identity in the compatible v2 result wrapper.
+                fetch_id = result.get("fetch_id")
                 handoff = None
                 continuations = []
                 if result.get("artifact_sha"):
@@ -94,7 +105,7 @@ def fetch(ctx, payload):
                     except (ValueError, TypeError, AttributeError) as exc:
                         raise JobError("CAPTURE_NOT_REGISTERED") from exc
                     row = connection.execute(
-                        """SELECT f.captured_at,a.media_type,r.retention,r.display,r.rights_case
+                        """SELECT f.id,f.captured_at,a.media_type,r.retention,r.display,r.rights_case
                         FROM raw.fetch f JOIN raw.artifact a ON a.sha256=f.artifact_sha
                         LEFT JOIN acq.rights_check r ON r.id=f.rights_check_id
                         WHERE f.id=%s::uuid AND f.source_id=%s::uuid AND f.request_key=%s
@@ -135,9 +146,18 @@ def fetch(ctx, payload):
                         handoff["pages"] = payload["pages"]
                     source = source_for(payload["source_id"])
                     if source and source.continuations:
-                        continuations = list(
-                            source.continuations(dict(handoff, fetch_id=fetch_id))
-                        )
+                        native_handoff = dict(handoff, fetch_id=fetch_id)
+                        continuations = list(source.continuations(native_handoff))
+                        for continuation in continuations:
+                            if continuation["processor_key"] in (
+                                "acq.stats_parse@1",
+                                "acq.projects_parse@1",
+                                "acq.notice_parse@1",
+                            ):
+                                body = continuation["payload"]
+                                if body.get("fetch_id") not in (None, fetch_id):
+                                    raise ValueError("CAPTURE_REFERENCE_MISMATCH")
+                                body["fetch_id"] = fetch_id
                     elif (
                         result["kind"] == "new_bytes" or trigger == "on_request"
                     ) and (
@@ -153,13 +173,23 @@ def fetch(ctx, payload):
                             keys.insert(0, "doc.page_images@1")
                         # Uninstalled downstream components are an explicit
                         # stored-only handoff. They cannot make Fetch ready.
+                        with ctx.writer(connection):
+                            row["captured_at"] = register_document_edition(
+                                connection, payload, row
+                            )
+                        canonical = document_handoff(
+                            ctx, payload, result["artifact_sha"], row, trigger
+                        )
                         for key in keys:
                             if connection.execute(
                                 "SELECT 1 FROM ops.processor WHERE processor_key=%s",
                                 (key,),
                             ).fetchone():
                                 continuations.append(
-                                    {"processor_key": key, "payload": handoff}
+                                    {
+                                        "processor_key": key,
+                                        "payload": continuation_payload(key, canonical),
+                                    }
                                 )
                 result["handoff"] = handoff
                 ctx.jobs.complete(
