@@ -1,0 +1,26 @@
+{
+  "cases": [
+    "accepted",
+    "unreviewed",
+    "reversal",
+    "roles",
+    "legacy"
+  ],
+  "command": [
+    "<home>/work/wt/railway-bigdata/eng-audit-review/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "db/tests/AR/test_links.py::test_about_and_yes_round_trip",
+    "db/tests/AR/test_manifest.py::test_evidence_tools_and_source_table",
+    "db/tests/AR/test_manifest.py::test_unreviewed_values_and_direct_reads_are_excluded",
+    "db/tests/AR/test_manifest.py::test_project_freezes_inference_and_human_reversal",
+    "db/tests/AR/test_permissions.py",
+    "tests/engine/AR/test_coverage.py",
+    "--basetemp",
+    "<home>/.cache/agents/pytest/b-audit-review/smoke"
+  ],
+  "exit_code": 0,
+  "synthetic": true,
+  "real_tasks_completed": 0
+}
