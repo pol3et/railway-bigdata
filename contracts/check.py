@@ -128,26 +128,24 @@ def check_fixtures(registry):
     return len(manifest["fixtures"])
 
 
-def check_migration_order(migration):
-    files = [item["file"] for item in migration["migrations"]]
-    prefix = migration["applied_prefix"]
-    if files[: len(prefix)] != [v["file"] for v in prefix]:
-        raise ValueError("Applied migration prefix was reordered or renumbered")
+def check_migration_order(entries, published_prefix):
+    """The manifest defines apply order; filenames do not define positions.
+
+    The portable published baseline catches insertions before a database runs.
+    The runner additionally checks every database's applied positions/checksums.
+    """
+    files = [item["file"] for item in entries]
     if len(files) != len(set(files)):
-        raise ValueError("Migration uniqueness failed")
-    for entry in prefix:
-        path = ROOT / "db/migrations" / entry["file"]
-        if (
-            not path.is_file()
-            or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]
-        ):
-            raise ValueError("Applied migration prefix bytes changed: " + entry["file"])
-    return files
+        raise ValueError("Migration names must be unique")
+    if entries[:len(published_prefix)] != published_prefix:
+        raise ValueError("Published migration prefix changed or reordered")
 
 
 def check_manifests(ownership):
     migration = read(CONTRACTS / "migrations.json")
-    files = check_migration_order(migration)
+    files = [item["file"] for item in migration["migrations"]]
+    check_migration_order(migration["migrations"],
+                          read(CONTRACTS / "migration-prefix.json")["migrations"])
     for item in migration["migrations"]:
         if owner_of("db/migrations/" + item["file"], ownership) != item["owner"]:
             raise ValueError(f"Migration owner mismatch: {item['file']}")

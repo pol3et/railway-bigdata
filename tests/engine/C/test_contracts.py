@@ -419,3 +419,44 @@ def test_stream_control_writer_rows_are_scoped_and_typed(table, registry):
     assert not check.is_valid({**row, "unexpected": 1})
     keys = {t["table"]: t["key"] for t in read(CONTRACTS / "table-keys.json")["tables"]}
     assert keys[table] == (["workspace_id", "run_id"] if "active" in row else ["workspace_id", "run_id", "seq"])
+
+
+@pytest.fixture
+def migration_order_checker():
+    spec = importlib.util.spec_from_file_location("order_checker", CONTRACTS / "check.py")
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    return checker.check_migration_order
+
+
+@pytest.fixture
+def published_migrations():
+    return [{"file": "0001_base.sql", "owner": "C"},
+            {"file": "0039_released.sql", "owner": "C"}]
+
+
+def test_migration_order_rejects_mid_manifest_insertion(migration_order_checker, published_migrations):
+    candidate = [published_migrations[0], {"file": "0035_late.sql", "owner": "C"},
+                 published_migrations[1]]
+    with pytest.raises(ValueError, match="prefix|reorder"):
+        migration_order_checker(candidate, published_migrations)
+
+
+def test_migration_order_accepts_tail_append_without_filename_sorting(migration_order_checker, published_migrations):
+    migration_order_checker(published_migrations + [{"file": "0035_late.sql", "owner": "C"}],
+                            published_migrations)
+
+
+@pytest.mark.parametrize("change", ["duplicate", "swap", "delete", "renumber"])
+def test_migration_order_preserves_unique_published_positions(change, migration_order_checker, published_migrations):
+    candidate = copy.deepcopy(published_migrations)
+    if change == "duplicate":
+        candidate.append(candidate[0])
+    elif change == "swap":
+        candidate.reverse()
+    elif change == "delete":
+        candidate.pop()
+    else:
+        candidate[1]["file"] = "0040_released.sql"
+    with pytest.raises(ValueError):
+        migration_order_checker(candidate, published_migrations)

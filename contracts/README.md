@@ -30,6 +30,14 @@ invalid examples, fixture hashes, table counts, migration order, ownership and
 regeneration. Pytest additionally exercises mutation rejection, the generated
 types, a TypeScript consumer with expected compile errors, and the synthetic PDF.
 
+`migrations.json` is append-only: its array defines application order, regardless
+of numeric filenames. Append new entries at the tail; never insert, rename or
+reorder published entries. `migration-prefix.json` records the published prefix
+for offline validation. When publishing additional migrations, extend that
+baseline only at its tail, preserving every existing entry. Do not reset the
+baseline to make a conflicting manifest pass. The runner independently refuses
+changed SQL checksums or reordered positions in each database's applied history.
+
 | Files | Consumers |
 | --- | --- |
 | `migrations.json`, `table-keys.json`, `schema/writers.schema.json` | DA/DB/DC/T/S/G/H/R database lanes |

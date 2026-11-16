@@ -1,0 +1,95 @@
+x-runtime: &runtime
+  image: railway-engine-runtime:local
+  working_dir: /app
+  environment: &environment
+    PYTHONPATH: /lane/test-deps:/app/src:/app
+    PYTHONDONTWRITEBYTECODE: "1"
+    RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
+    RAIL_TEST_LANE: b-edit-scope
+    RAIL_MIGRATOR_DATABASE_URL: ${RAIL_MIGRATOR_DATABASE_URL}
+    RAIL_API_DATABASE_URL: ${RAIL_API_DATABASE_URL}
+    RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL}
+    RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL}
+    RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL}
+    RAIL_POSTGRES_PASSWORD: ${RAIL_ES_PASSWORD}
+    RAIL_MODEL_PROFILE: scripted
+    RAIL_DEMO_SCRIPTED_PROVIDER: "1"
+    RAIL_HOSTED_MODEL: scripted-test
+    RAIL_HOSTED_REASONING_EFFORT: ""
+    RAIL_MODEL_QUALIFICATION: /lane/scripted-qualification.json
+    RAIL_MODEL_BUDGET_SCOPE: b-bootstrap-synthetic
+    RAIL_MODEL_SCOPE_CAP_MICRO_USD: "300000"
+    RAIL_MODEL_RUN_CAP_MICRO_USD: "20000"
+    RAIL_RAW_ROOT: /lane/synthetic/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /lane/synthetic/README.md
+    RAIL_EVIDENCE_URL: http://rail-evidence:8001
+    RAIL_WORKSPACE_URL: http://rail-workspace:8002
+    RAIL_PUBLIC_ORIGIN: http://localhost:3480
+    RAIL_ES_COMMIT: ${RAIL_ES_COMMIT}
+  volumes:
+    - ${RAIL_ES_ROOT}/src:/app/src:ro
+    - ${RAIL_ES_ROOT}/contracts:/app/contracts:ro
+    - ${RAIL_ES_ROOT}/config:/app/config:ro
+    - ${RAIL_ES_ROOT}/db:/app/db:ro
+    - ${RAIL_ES_ROOT}/infra:/app/infra:ro
+    - ${RAIL_ES_ROOT}/tests:/app/tests:ro
+    - ${RAIL_ES_ROOT}/scripts:/app/scripts:ro
+    - ${RAIL_ES_ROOT}/pyproject.toml:/app/pyproject.toml:ro
+    - ${RAIL_ES_EVIDENCE}:/evidence
+    - ${RAIL_ES_DATA}:/lane
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    shm_size: 256m
+    environment:
+      POSTGRES_PASSWORD: ${RAIL_ES_PASSWORD}
+    ports: ["127.0.0.1:55480:5432"]
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  rail-evidence:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.evidence, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.evidence, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  rail-workspace:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.workspace, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.workspace, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  api:
+    <<: *runtime
+    command: [python, -m, tests.engine.ES.provider]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  web:
+    image: railway-engine-web:local
+    ports: ["127.0.0.1:3480:3000"]
+    environment:
+      RAIL_API_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  runner:
+    <<: *runtime
+    environment:
+      <<: *environment
+      PGOPTIONS: -c track_counts=off
+    command: [python, -m, tests.engine.ES.system, setup]
+volumes:
+  database:
