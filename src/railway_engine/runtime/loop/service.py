@@ -17,8 +17,8 @@ from railway_engine.runtime.prompts import load_prompt
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
 from railway_engine.runtime.routing.statistics import MissingScope, ScopeError
-from .subject import SubjectChoice, explanation_subject, statistics_request, understood
-from .statistics_scope import bind_scope, admit_call, check_results, coverage_gaps, check_chart, limitations
+from .subject import SubjectChoice, explanation_subject, understood
+from .statistics_scope import admit_call, check_results, coverage_gaps, check_chart, limitations
 
 TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
 TOOL_DESCRIPTIONS={
@@ -179,22 +179,19 @@ class Loop:
                 async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
                     yield update
                 return
-            # Reject unsupported scopes from published metadata before retaining
-            # the larger numeric evidence snapshot or making any model call.
-            held_catalogue=await self.ports.catalogue(context)
-            available=describe(held_catalogue)
-            slots, saved_binding = await statistics_request(self.ports, user_message, context, question, held_catalogue)
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
                 label="Freezing published evidence",elapsed_ms=0,completed=None,total=None,placement=None),"op:"+run_id)
             question=user_message["message"]["text"]
             if user_message["selection"] or user_message["answer_to"]:
                 raise TurnFailure("UNSUPPORTED_FEATURE","This version supports new native statistics comparisons only.")
             ctx=await self.ports.record(context,1,"snapshot",{})
-            manifest=await self.ports.freeze(ctx)
+            try:
+                manifest,scope=await self.ports.freeze_statistics(ctx,question)
+            except MissingScope:
+                # The first attempt stopped before numeric collection and
+                # rolled back. Resolve missing slots from checked report data.
+                manifest,scope=await self.ports.freeze_statistics(ctx,question,request=user_message)
             available=describe(manifest["catalogue"])
-            if not manifest["catalogue"]["bindings"] or not manifest["observations"]:
-                raise TurnFailure("NO_EVIDENCE","No accepted published statistics are held.")
-            scope=bind_scope(slots,manifest=manifest,manifest_handle=self.ports.manifest_handle, binding_id=saved_binding)
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
             messages=[dict(role="system",content=load_prompt(ROOT/"config/prompts/analyst.md")),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, native observed claim for lookup (no analyze) or per-country calculation for comparison, checked widget. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))
@@ -349,6 +346,13 @@ class Loop:
                     detail=refusal(str(exc), available, question)
                     answer["limitations"]=[]
                     answer["coverage"]=[dict(scope="Requested scope",state="not_covered",detail=detail[:2000],fetch_candidates=[])]
+                elif status == "refused" and isinstance(exc, ScopeError):
+                    # Resolution failed before numeric collection. Offer the
+                    # existing capability question without reopening the corpus.
+                    answer["limitations"]=[]
+                    answer["coverage"]=[dict(scope="Requested scope",state="not_covered",
+                        detail=(str(exc)+' Try: “What can I research?” for published measures, countries and periods.')[:2000],
+                        fetch_candidates=[])]
                 if widgets and scope_check:
                     answer["coverage"]=list(scope_check.coverage)
                 yield event("data-answer",answer,"a:"+run_id)

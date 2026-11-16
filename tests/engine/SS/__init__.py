@@ -1,0 +1,1 @@
+"""Scoped statistics snapshot checks."""

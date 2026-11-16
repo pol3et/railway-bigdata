@@ -322,6 +322,14 @@
     {
       "file": "0043b_stats_group_visibility.sql",
       "owner": "BG"
+    },
+    {
+      "file": "0040c_scoped_statistics.sql",
+      "owner": "SS"
+    },
+    {
+      "file": "0040b_scoped_manifest.sql",
+      "owner": "SS"
     }
   ],
   "business_table_count": 89,

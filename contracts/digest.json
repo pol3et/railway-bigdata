@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "d00ef807daee79f5b6a1dff31c4a9e6c4c25cbd9fafe39eaed7cbc7f6c288cae",
+  "contract_digest": "f7c56aa0110a103471b243f10213a4c68c717c104942befefb8272af4e6fdb10",
   "files": {
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
@@ -49,10 +49,10 @@
     "contracts/jobs/review.intake.payload.schema.json": "377ef7475c712175325c87d7600c3541e30a4fcfcd744661abbe69f44c7b5cae",
     "contracts/jobs/review.intake.result.schema.json": "3e8caa454e47cdeb8a6688b175113c7324b03a843a27b7e580cb8e33a37c8a2c",
     "contracts/migration-prefix.json": "f627175cd14e9e7f3a8c99ef8e83f071caa45966977bfee38560380698dfd250",
-    "contracts/migrations.json": "fa9f8d13146ad51c65884f35b25fd0b291d91068cabea40b390a002b9785a034",
-    "contracts/migrations.lock.json": "750b393dcb8d03aa08765a5cd96644b498c7be33ad4a9f160d8bc002124d7069",
+    "contracts/migrations.json": "9221ffa240bead5e8d93473abf9cb52ae3365713d66fc3fae17174364090c359",
+    "contracts/migrations.lock.json": "e676cb6b3af362dd1417b05549780273c8f2c0ce54d1d6c99ae71efc0749af9e",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
-    "contracts/ownership.json": "744dcc02e313a2667c2b6cd19b697dc2a44cb5649cd936c6c68580a7dc76b6bd",
+    "contracts/ownership.json": "d29c9fbeed35282dd3ddd41e8f3c3eddd948484ad1d485b0d6d8f16432f93966",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
     "contracts/schema/acquisition.schema.json": "b705b4988be1e39c9f878bdec36c8fae5363edd495d9a6f8f6f829e58f5c1f42",
     "contracts/schema/answer.schema.json": "7c72f1c80f661ddc319767d20eecb31f92cc493dcaac32e7c2071d820a1c39cc",

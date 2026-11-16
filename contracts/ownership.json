@@ -1581,6 +1581,26 @@
       "path": "db/migrations/0045a_eval_superseded.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0040c_scoped_statistics.sql",
+      "owner": "SS",
+      "kind": "file"
+    },
+    {
+      "path": "tests/engine/SS",
+      "owner": "SS",
+      "kind": "tree"
+    },
+    {
+      "path": "db/tests/SS",
+      "owner": "SS",
+      "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0040b_scoped_manifest.sql",
+      "owner": "SS",
+      "kind": "file"
     }
   ],
   "exclusions": [
