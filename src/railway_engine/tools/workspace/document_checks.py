@@ -45,3 +45,13 @@ def check_passage_widget(full, result):
             or full['execution']['table'] != expected.table or full['execution']['columns'] != expected.columns
             or full['execution']['row_lineage'] != expected.row_lineage):
         raise CalculationError('INVALID_ARGUMENT', 'Passage table differs from the immutable read.')
+
+    if 'presentation' in full:
+        from railway_engine.widgets.presets import compile_view
+        spec=full['spec']
+        if spec.get('annotations') or spec.get('steps'):
+            raise CalculationError('INVALID_ARGUMENT', 'Passage tables do not accept annotations or transformations.')
+        checked=compile_view('table',full['execution'],expected,widget_id=spec['id'],version=spec['version'],
+                             slots=spec['view']['slots'],citations=passage_source(result).citations)
+        if checked!=full['presentation']:
+            raise CalculationError('INVALID_ARGUMENT', 'Passage presentation differs from the checked source.')

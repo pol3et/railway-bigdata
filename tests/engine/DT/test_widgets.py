@@ -27,3 +27,13 @@ def test_unsafe_table_inputs_refuse(stored,change):
     elif change=='empty': stored['data'][0].update(text='',start=0,end=0)
     else: stored['render_tables']['evidence_manifest_sha']='b'*64
     with pytest.raises(CalculationError): passage_source(stored)
+
+
+def test_rendered_packet_cannot_substitute_quote(stored,window,hit,draft,search_args):
+    import asyncio
+    from tests.engine.DT.test_runtime import Ports
+    from railway_engine.tools.workspace.document_checks import check_passage_widget
+    ports=Ports(window,stored,hit,draft,search_args,'normal')
+    full=asyncio.run(ports.widget({},ports.widget_id,1))
+    full['presentation']['render_tables']['main'][0]['values']['quote']='forged render'
+    with pytest.raises(CalculationError):check_passage_widget(full,stored)

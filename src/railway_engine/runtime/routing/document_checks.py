@@ -74,3 +74,14 @@ async def validate_document_answer(draft, resolve_quote, *, read_handles, widget
         claim['text'] = resolved['text']
     validator('schema/answer.schema.json').validate(checked)
     return checked
+
+
+async def document_display(answer, resolve_quote, *, read_handles, widgets, document_id):
+    """ST calls this before persistence; replay reads these saved checked segments."""
+    draft=deepcopy(answer)
+    for claim in draft['claims']:
+        if len(claim['quote_refs'])!=1: raise ValueError('Expected one quotation')
+        claim['text']='{'+claim['quote_refs'][0]['ref']+'}'
+    checked=await validate_document_answer(draft,resolve_quote,read_handles=read_handles,widgets=widgets,document_id=document_id)
+    if checked!=answer: raise ValueError('Display differs from the server-resolved answer')
+    return dict(claims=[dict(claim_id=c['id'],segments=[dict(kind='quote',text=c['text'],ref=c['quote_refs'][0],evidence_ids=c['evidence_ids'])]) for c in checked['claims']])

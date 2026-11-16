@@ -49,7 +49,6 @@ def test_empty_results_honest_coverage():
 
 def test_embedding_process_reused_and_closed():
     from railway_engine.tools.evidence.embedding_worker import BoundedEmbedder
-    from conftest import FixedEncoder
     with BoundedEmbedder('.',deadline=time.monotonic()+10,cancel=threading.Event(),factory=FixedEncoder) as encoder:
         assert len(encoder.encode(['cost'])[0])==1024
         process=encoder.process
@@ -60,7 +59,6 @@ def test_embedding_process_reused_and_closed():
 @pytest.mark.parametrize('cancelled',[False,True])
 def test_embedding_timeout_kills_process(cancelled):
     from railway_engine.tools.evidence.embedding_worker import BoundedEmbedder, EmbeddingUnavailable
-    from conftest import SlowEncoder
     cancel=threading.Event()
     if cancelled: cancel.set()
     start=time.monotonic()
@@ -68,3 +66,27 @@ def test_embedding_timeout_kills_process(cancelled):
         with pytest.raises(EmbeddingUnavailable): encoder.encode(['cost'])
         assert encoder.unavailable and (encoder.process is None or not encoder.process.is_alive())
     assert time.monotonic()-start<3
+
+
+class FixedEncoder:
+    def __init__(self, root): pass
+    def encode(self, texts): return [[1.] + [0.] * 1023 for _ in texts]
+
+
+class SlowEncoder:
+    def __init__(self, root): pass
+    def encode(self, texts):
+        time.sleep(30)
+        return [[1.] + [0.] * 1023 for _ in texts]
+
+
+class FailedEncoder:
+    def __init__(self, root): raise RuntimeError('private model path')
+
+
+def test_failed_embedding_stays_a_sanitized_fallback():
+    from railway_engine.tools.evidence.embedding_worker import BoundedEmbedder, EmbeddingUnavailable
+    with BoundedEmbedder('.',deadline=time.monotonic()+10,cancel=threading.Event(),factory=FailedEncoder) as encoder:
+        for _ in range(2):
+            with pytest.raises(EmbeddingUnavailable,match='keyword fallback'): encoder.encode(['cost'])
+        assert encoder.unavailable and not encoder.process.is_alive()

@@ -42,3 +42,17 @@ def test_partial_unicode_window_resolves_without_normalizing(draft,window):
     window['text']=window['text'][2:]; window['start']=2
     draft['claims'][0]['quote_refs'][0]['start']=2
     assert validate(draft,window)['claims'][0]['text']==window['text']
+
+
+def test_display_rechecks_saved_text_before_persistence(draft,window):
+    from railway_engine.runtime.routing.document_checks import document_display
+    checked=validate(draft,window)
+    async def resolve(pid,start,end,*,read_handles):
+        return dict(text=window['text'],passage_id=pid,start=start,end=end,offset_unit='unicode_code_point',evidence_ids=[window['evidence_id']])
+    def show(answer):
+        return asyncio.run(document_display(answer,resolve,read_handles={'h_read':window},widgets=[],document_id=window['document_id']))
+    display=show(checked)
+    assert display['claims'][0]['segments'][0]['kind']=='quote'
+    assert display['claims'][0]['segments'][0]['text']==window['text']
+    checked['claims'][0]['text']='forged display'
+    with pytest.raises(ValueError):show(checked)

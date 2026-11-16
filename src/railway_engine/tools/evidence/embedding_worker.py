@@ -49,6 +49,8 @@ class BoundedEmbedder:
             if self._stopped():
                 raise EmbeddingUnavailable('Query embedding budget exhausted')
         try:
+            if self.unavailable or (self.process is not None and self.pipe is None):
+                raise EmbeddingUnavailable('Local query encoder is closed')
             if self._stopped(): raise EmbeddingUnavailable('Query embedding stopped')
             if self.process is None:
                 context = multiprocessing.get_context('spawn')
