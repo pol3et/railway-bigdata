@@ -246,7 +246,16 @@ def source(jobs,ctx,parse_document=True,diagnose=False):
         assert net.run_once()
     states.append(api.fetch_status(request['request_id'],context=ctx)['status'])
     parse=Worker(runner,lanes=['doc'],queue_keys=['documents-express'],min_priority=100,context_factory=FACTORY)
-    parsed=parse.run_once() if parse_document else False
+    parsed=False
+    deadline=time.monotonic()+1000
+    while parse_document and time.monotonic()<deadline:
+        status=api.fetch_status(request['request_id'],context=ctx)['status']
+        if status in ('ready','failed','refused'):
+            break
+        worked=parse.run_once()
+        parsed=worked or parsed
+        if not worked:
+            time.sleep(.2)
     final=api.fetch_status(request['request_id'],context=ctx)
     states.append(final['status'])
     with jobs.connection() as db:
@@ -260,7 +269,7 @@ def source(jobs,ctx,parse_document=True,diagnose=False):
     if not parse_document:
         assert final['status'] in ('stored','parsing'),data
         return data
-    assert final['status']=='ready',data
+    assert final['status']=='ready' and data['counts']['passages']>0,data
     assert duplicate['status']=='duplicate' and duplicate['existing_document_id']==final['document_id']
     assert api.fetch_status(request['request_id'],context=ctx)['document_id']==final['document_id']
     return data
@@ -292,15 +301,15 @@ def main():
     kind='document' if a.case=='source' else 'runtime'
     image=manifest['images'][kind]['ref']
     a.out.mkdir(parents=True,exist_ok=True)
-    raw=Path.home()/'t9/<user>/data/RAILWAY/b-jobs-start/raw';raw.mkdir(parents=True,exist_ok=True)
+    raw=Path.home()/'t9/<user>/data/railway/b-jobs-start/raw';raw.mkdir(parents=True,exist_ok=True)
     with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
         jobs=Jobs(url)
         with scoped_environment(jobs,host='host.docker.internal') as scoped:
             env=os.environ|scoped|{'JS_DATABASE_URL':make_conninfo(url,host='host.docker.internal'),
                 'RAIL_RAW_ROOT':'/rail/raw','RAIL_EXTERNAL_DRIVE_MARKER':'/rail/README.md','JS_OUT':'/rail/output',
-                'RAIL_JOB_BACKEND':'thin-ledger'}
+                'RAIL_JOB_BACKEND':'thin-ledger','RAIL_PARSE_CONFIG':'/app/config/jobs/parse.json','RAIL_TABLES_CONFIG':'/app/config/jobs/tables.json','OMP_NUM_THREADS':'2','TOKENIZERS_PARALLELISM':'false'}
             args=['docker','run','--rm','--name',a.project+'-'+a.case,'--label','io.railway.repo=railway-bigdata','--label','io.railway.lifecycle=lane','--label','io.railway.lane='+a.project]
-            for key in scoped.keys()|{'JS_DATABASE_URL','RAIL_RAW_ROOT','RAIL_EXTERNAL_DRIVE_MARKER','JS_OUT','RAIL_JOB_BACKEND'}:
+            for key in scoped.keys()|{'JS_DATABASE_URL','RAIL_RAW_ROOT','RAIL_EXTERNAL_DRIVE_MARKER','JS_OUT','RAIL_JOB_BACKEND','RAIL_PARSE_CONFIG','RAIL_TABLES_CONFIG','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM'}:
                 args+=['-e',key]
             for local,remote in [(ROOT/'config','/app/config'),(ROOT/'contracts','/app/contracts'),(ROOT/'tests/engine/JS','/app/tests/engine/JS'),(Path.home()/'t9/README.md','/rail/README.md')]:
                 args+=['-v',str(local)+':'+remote+':ro']
