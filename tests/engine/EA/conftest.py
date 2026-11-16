@@ -21,8 +21,9 @@ def suite(truth):
     corpus = dict(schema_version='railway-eval-corpus-v1',source_asof='2026-11-16T00:00:00Z',
                   system_asof='2026-11-16T00:00:00Z',entries=[],catalogue_ids=[])
     truth.update(corpus_sha256=digest(corpus), start_state_sha256=digest(state))
-    return dict(experiment_id='synthetic-ea',cases=[truth],corpus=corpus,start_state=state,
-                arms=[dict(id=a,model='synthetic',config={'live':False}) for a in ('lexical','bounded','engine')],repeats=3)
+    from railway_engine.evaluation.checkpoint.comparison_scope import declare_scope
+    return declare_scope(dict(experiment_id='synthetic-ea',cases=[truth],corpus=corpus,start_state=state,
+                arms=[dict(id=a,model='synthetic',config={'live':False}) for a in ('lexical','bounded','engine')],repeats=3))
 
 @pytest.fixture
 def manifest(suite):

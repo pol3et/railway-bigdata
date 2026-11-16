@@ -26,6 +26,8 @@ def setup(db):
     owner=str(db.execute("SELECT id FROM app.user_account WHERE platform_role='admin' LIMIT 1").fetchone()[0])
     suite=dict(experiment_id='synthetic-'+uuid4().hex,cases=[case],corpus=bundle['corpus'],start_state=bundle['start_state'],
         arms=[dict(id=a,model='synthetic',config={'live':False}) for a in ('lexical','bounded','engine')],repeats=3)
+    from railway_engine.evaluation.checkpoint.comparison_scope import declare_scope
+    suite=declare_scope(suite)
     manifest=build_manifest(suite,model_identity={'profile':'course','model_id':'Qwen-synthetic'},qualification_sha256='a'*64,
         capabilities={a['id']:{case['case_id']:False} for a in suite['arms']})
     return dict(workspace_id=workspace,user_id=owner),manifest,suite,actor
