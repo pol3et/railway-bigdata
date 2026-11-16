@@ -78,18 +78,19 @@ def test_migration_manifest_preserves_applied_prefix():
     import json
 
     manifest = json.loads((root / "contracts/migrations.json").read_text())
-    checker(manifest)
+    prefix = json.loads((root / "contracts/migration-prefix.json").read_text())["migrations"]
+    checker(manifest["migrations"], prefix)
     changed = json.loads(json.dumps(manifest))
     changed["migrations"][1], changed["migrations"][2] = (
         changed["migrations"][2],
         changed["migrations"][1],
     )
     with pytest.raises(ValueError, match="prefix"):
-        checker(changed)
+        checker(changed["migrations"], prefix)
     changed = json.loads(json.dumps(manifest))
     changed["migrations"][1]["file"] = "0001z_renumbered.sql"
     with pytest.raises(ValueError, match="prefix"):
-        checker(changed)
+        checker(changed["migrations"], prefix)
 
 
 def test_statistics_continuation_refuses_absent_grouped_inputs():
