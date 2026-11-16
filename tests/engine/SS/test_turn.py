@@ -62,3 +62,46 @@ def test_database_disconnect_during_freeze_admits_nothing(db, ctx, monkeypatch):
     assert model.calls == 0 and not any(e['type'] == 'data-widget' for e in events)
     with psycopg.connect(dsn, autocommit=True) as check:
         assert check.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
+
+
+def test_saved_followup_freezes_without_global_catalogue(db, ctx):
+    import time
+    from railway_engine.api.stream.store import Store
+    from railway_engine.runtime.loop.service import Loop
+    from tests.engine.RL.support import LocalPorts
+    from tests.engine.RL.test_explain_saved import save_report, request
+    from db.tests.SS.test_registration import forbid_global_collectors
+
+    class Freight(Scripted):
+        def complete(self, *args, **kwargs):
+            reply = super().complete(*args, **kwargs)
+            call = reply['tool_call']
+            if call['name'] == 'catalog_search':
+                call['arguments']['query'] = 'freight tonnes'
+            if call['name'] == 'stats_query':
+                call['arguments'].update(metric_id='rail.freight_tonnes', geo=['HU'])
+            return reply
+
+    class ScopedOnly(LocalPorts):
+        async def catalogue(self, ctx):
+            raise AssertionError('Statistics follow-ups cannot load global catalogue data')
+
+    stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
+    boot, _ = asyncio.run(save_report(db, stream))
+    req = request(boot, 'and for Hungary?')
+    live = stream.admit(req)['context']
+    forbid_global_collectors(db)
+    async def run():
+        ports = ScopedOnly(db, db, db, Freight(), evidence_url='', workspace_url='',
+                           cancel=asyncio.Event(), deadline=time.monotonic()+60)
+        return [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
+                    context=live, cancel=ports.cancel, deadline=ports.deadline)]
+    events = asyncio.run(run())
+    assert events[-1]['data']['status'] == 'completed', events
+    scope = db.execute("SELECT args FROM conv.tool_call WHERE agent_run_id=%s AND tool_name='request_scope'",
+                       (live['agent_run_id'],)).fetchone()[0]
+    assert scope['geos'] == ['HU'] and scope['metric_id'] == 'rail.freight_tonnes'
+    assert scope['binding_id'] == 'eurostat.rail_go_total.ths_t'
+    assert (scope['period_from'], scope['period_to']) == ('2010', '2014')
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest WHERE agent_run_id=%s',
+                      (live['agent_run_id'],)).fetchone()[0] == 1

@@ -1,13 +1,26 @@
+/* Design tokens. One small system for the whole workspace.
+   - Colour roles keep their historic names (page, surface, ink, hairline, accent, series,
+     status) because widgets and the chart theme read them by name.
+   - Light is the default; dark follows the operating system (prefers-color-scheme).
+   - Motion tokens collapse to instant under prefers-reduced-motion (see the end of shell.css). */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+
+  /* Colour roles: light */
   --page: #f9f9f7;
   --surface: #fcfcfb;
   --surface-2: #f1f1ee;
+  --surface-raised: #ffffff;
   --ink: #0b0b0b;
   --ink-2: #52514e;
-  --ink-3: #898781;
+  --ink-3: #6f6d68;           /* 4.6:1 on --surface for small secondary text */
   --hairline: rgba(11, 11, 11, .10);
+  --hairline-strong: rgba(11, 11, 11, .18);
   --accent: #2a5bd7;
+  --accent-hover: #214bb8;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  --scrim: rgba(11, 11, 11, .28);
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
@@ -16,10 +29,14 @@
   --series-6: #008300;
   --series-7: #6250d6;
   --series-8: #e34948;
-  --good: #0ca30c;
+  --good: #0a7f0a;
   --warning: #fab219;
   --serious: #ec835a;
-  --critical: #d03b3b;
+  --critical: #c23333;
+  --info: var(--accent);
+  --good-soft: color-mix(in srgb, var(--good) 9%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+  --critical-soft: color-mix(in srgb, var(--critical) 8%, transparent);
   --missing: #c3c2b7;
   --missing-failed: var(--missing);
   --estimate: currentColor;
@@ -27,5 +44,102 @@
   --pending: var(--accent);
   --evidence: rgba(250, 178, 25, .35);
   --evidence-edge: #c98500;
+  --evidence-ink: #172528;
+
+  /* Type: system UI stack, a 1.2-ish scale in px for crisp small text. */
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: clamp(30px, 5vw, 40px);
+  --leading-tight: 1.2;
+  --leading: 1.5;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  /* Spacing: 4 px base. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Shape and elevation */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --radius-tile: 10px;
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 3px rgba(0, 0, 0, .03);
+  --elevation-2: 0 4px 16px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05);
+  --elevation-lift: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
+  --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .08);
+
+  /* Focus: a two-ring indicator that shows on any background. */
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-outline: 2px solid var(--accent);
+
+  /* Motion. Springs are sampled damped-spring curves expressed with linear(). */
+  --motion-instant: 90ms;
+  --motion-quick: 160ms;
+  --motion-enter: 220ms;
+  --motion-exit: 140ms;
+  --motion-layout: 280ms;
+  --motion-settle: 220ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-glide: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
+  --enter-distance: 6px;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* zeta 0.95: settles without overshoot */
+    --ease-glide: linear(0, .111, .318, .518, .678, .794, .873, .924, .956, .975, .987, .993, .997, .998, .999, 1, 1);
+    /* zeta 0.82: about 1% overshoot, a physical but calm settle */
+    --ease-spring: linear(0, .095, .288, .492, .667, .799, .891, .95, .984, 1.002, 1.009, 1.011, 1.01, 1.008, 1.006, 1.004, 1.002, 1.001, 1);
+  }
+}
+
+/* Colour roles: dark. Same names, so every component follows. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111214;
+    --surface: #17181b;
+    --surface-2: #202125;
+    --surface-raised: #1c1d21;
+    --ink: #ececea;
+    --ink-2: #b4b2ac;
+    --ink-3: #8e8c86;
+    --hairline: rgba(255, 255, 255, .10);
+    --hairline-strong: rgba(255, 255, 255, .18);
+    --accent: #7ea2ff;
+    --accent-hover: #9ab6ff;
+    --accent-ink: #0b0f1a;
+    --scrim: rgba(0, 0, 0, .55);
+    --series-1: #5f9ff0;
+    --series-2: #f4874f;
+    --series-3: #35c792;
+    --series-4: #f2b739;
+    --series-5: #f093b7;
+    --series-6: #3db33d;
+    --series-7: #8f80ee;
+    --series-8: #f06463;
+    --good: #4cc44c;
+    --critical: #f06a6a;
+    --missing: #5d5c57;
+    --evidence: rgba(250, 178, 25, .22);
+    --evidence-edge: #e0a53a;
+    --evidence-ink: #f6e7c8;
+    --elevation-1: 0 1px 2px rgba(0, 0, 0, .4);
+    --elevation-2: 0 4px 16px rgba(0, 0, 0, .45);
+    --elevation-lift: 0 12px 32px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
+    --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .6);
+  }
 }

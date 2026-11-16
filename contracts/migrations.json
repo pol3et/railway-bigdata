@@ -264,6 +264,14 @@
       "owner": "EH"
     },
     {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
+    },
+    {
       "file": "0029a_manifest_registry.sql",
       "owner": "EI"
     },
@@ -304,12 +312,8 @@
       "owner": "H"
     },
     {
-      "file": "0043a_geography_terms.sql",
-      "owner": "K"
-    },
-    {
-      "file": "0044a_freight_reference.sql",
-      "owner": "K"
+      "file": "0045a_eval_superseded.sql",
+      "owner": "EH"
     },
     {
       "file": "0040c_scoped_statistics.sql",

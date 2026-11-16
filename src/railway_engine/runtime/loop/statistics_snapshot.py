@@ -10,7 +10,8 @@ from railway_engine.tools.evidence.scoped import routing_candidates, read_statis
 from .statistics_scope import RequestScope, bind_scope
 
 
-def freeze_statistics(db, context, question: str, *, expires_at, cancel=None) -> tuple[str, RequestScope]:
+def freeze_statistics(db, context, question: str, *, expires_at, cancel=None,
+                      fallback=None, binding_id=None) -> tuple[str, RequestScope]:
     if db.info.transaction_status != TransactionStatus.IDLE:
         raise CalculationError('INVALID_ARGUMENT', 'Snapshot requires an idle connection.')
     if cancel is not None and cancel.is_set():
@@ -19,9 +20,9 @@ def freeze_statistics(db, context, question: str, *, expires_at, cancel=None) ->
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
         snapshot.guard(db, context, expires_at)
         candidates = routing_candidates(db, context, expires_at=expires_at, cancel=cancel)
-        slots = resolve_request(question, candidates=candidates)
+        slots = resolve_request(question, candidates=candidates, **({'fallback': fallback} if fallback else {}))
         prepared = read_statistics(db, context, slots, expires_at=expires_at, cancel=cancel)
-        scope = bind_scope(slots, manifest=prepared, manifest_handle='pending')
+        scope = bind_scope(slots, manifest=prepared, manifest_handle='pending', binding_id=binding_id)
         manifest, rows = prepared['manifest'], prepared['observations']
         extra = dict(manifest=manifest, widget_selection={},
                      snapshot_data=pack([prepared['catalogue'], prepared['captures']]),
