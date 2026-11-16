@@ -1511,6 +1511,16 @@
       "path": "db/migrations/0029g_frozen_numeric_strength.sql",
       "owner": "EP",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029h_project_inputs.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0029i_statistics_registry_inputs.sql",
+      "owner": "EI",
+      "kind": "file"
     }
   ],
   "exclusions": [

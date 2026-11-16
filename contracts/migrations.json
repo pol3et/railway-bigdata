@@ -290,6 +290,14 @@
     {
       "file": "0029g_frozen_numeric_strength.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0029h_project_inputs.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "owner": "EI"
     }
   ],
   "business_table_count": 88,

@@ -3,6 +3,7 @@
 from uuid import uuid4
 from psycopg.types.json import Jsonb
 import hashlib
+import json
 from db.tests.H.test_review import returned
 from railway_engine.review import Review
 from railway_engine.db.time import CanonicalWriter
@@ -28,7 +29,7 @@ def project_fixture(db, root):
         "SELECT edition_id,processor_key FROM core.reading WHERE id=%s",
         (doc["reading_id"],),
     ).fetchone()
-    writer = CanonicalWriter(db)
+    writer = FixtureWriter(db)
     claim = str(uuid4())
     processor = clone_processor(db, processor)
     reading = writer.start_reading(edition, processor, "2", "1" * 64)
@@ -178,11 +179,19 @@ def publish_pair(db, right_identifier=None):
         "INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic H','statistical') RETURNING id",
         (uuid4().hex,),
     ).fetchone()[0]
-    sha = hashlib.sha256(uuid4().bytes).hexdigest()
-    db.execute(
-        "INSERT INTO raw.artifact(sha256,byte_count,media_type,storage_key,artifact_class,durability,source_id,retention_class) VALUES (%s,1,'text/plain',%s,'publisher_response','original',%s,'original')",
-        (sha, f"sha256/{sha[:2]}/{sha[2:4]}/{sha}", source),
-    )
+    from io import BytesIO
+
+    sha = input_store(db).put(
+        BytesIO(json.dumps({"synthetic": "Synthetic AR pair " + str(source)}).encode()),
+        dict(
+            source_id=str(source),
+            artifact_class="publisher_response",
+            durability="original",
+            retention_class="original",
+            run_id=None,
+            media_type="text/plain",
+        ),
+    )["sha256"]
     fetch = db.execute(
         """INSERT INTO raw.fetch(source_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha,captured_at)
         VALUES (%s,'synthetic','https://example.org/synthetic','{}','manual','http','new_bytes',%s,'2026-01-01') RETURNING id""",
@@ -267,10 +276,9 @@ def publish_pair(db, right_identifier=None):
         if n == 1 and right_identifier:
             identifier.update(right_identifier)
         rows.append(record(str(uuid4()), "entity_identifier", identifier))
-    rid = db.execute(
-        "SELECT core.start_reading(%s,%s,'1',%s,'primary')", (edition, key, "a" * 64)
-    ).fetchone()[0]
-    db.execute("SELECT core.publish_reading(%s,%s)", (rid, Jsonb({"records": rows})))
+    writer = FixtureWriter(db)
+    rid = writer.start_reading(edition, key, "1", "a" * 64)
+    writer.publish_reading(rid, {"records": rows})
     return {
         "subject": ids[2],
         "payload": {
@@ -285,3 +293,104 @@ def publish_pair(db, right_identifier=None):
             },
         },
     }
+
+
+def input_store(db):
+    """One real T9 store shared with TF's document fixture for this database."""
+    from pathlib import Path
+    import os
+    from railway_engine.storage import Storage
+
+    root = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/TF" / db.info.dbname / "raw"
+    assert (Path.home() / "t9/README.md").is_file()
+    root.mkdir(parents=True, exist_ok=True)
+    os.environ["RAIL_RAW_ROOT"] = str(root)
+    return Storage(root, db)
+
+
+class FixtureWriter(CanonicalWriter):
+    """Retain exact synthetic fixture rows; production publication is not mocked."""
+
+    def publish_reading(self, reading, rows):
+        if "input_manifest_sha" not in rows:
+            from io import BytesIO
+            from railway_engine.db.time import encode_payload
+            from railway_engine.storage.manifests import ManifestStore, canonical_bytes
+            from railway_engine.documents.publication.lineage import (
+                input_manifest,
+                input_entry,
+            )
+
+            db = self.connection
+            edition, key, version, source, data = db.execute(
+                "SELECT r.edition_id,r.processor_key,r.processor_version,d.source_id,f.artifact_sha FROM core.reading r "
+                "LEFT JOIN core.edition e ON e.id=r.edition_id LEFT JOIN core.dataset d ON d.id=e.dataset_id "
+                "LEFT JOIN raw.fetch f ON f.id=e.first_fetch_id WHERE r.id=%s",
+                (reading,),
+            ).fetchone()
+            if source is None:
+                endpoint = rows["records"][0]["data"]["object_id"]
+                source = db.execute(
+                    "SELECT d.source_id FROM core.record r JOIN core.reading rd ON rd.id=r.reading_id JOIN core.edition e ON e.id=rd.edition_id JOIN core.dataset d ON d.id=e.dataset_id WHERE r.id=%s",
+                    (endpoint,),
+                ).fetchone()[0]
+            store = input_store(db)
+            sha = store.put(
+                BytesIO(canonical_bytes(encode_payload(rows))),
+                dict(
+                    source_id=str(source),
+                    artifact_class="upload",
+                    durability="original",
+                    retention_class="original",
+                    run_id=None,
+                    media_type="application/json",
+                ),
+            )["sha256"]
+            entries = [input_entry(sha, "attachment", "sha256:" + sha)]
+            if data:
+                entries.append(input_entry(data, "data", "sha256:" + data))
+            parents = sorted(
+                {
+                    str(x[0])
+                    for row in rows.get("records", [])
+                    if row["kind"] == "claim"
+                    for x in db.execute(
+                        "SELECT r.input_manifest_sha FROM doc.passage p JOIN core.reading r ON r.id=p.reading_id WHERE p.id=%s",
+                        (row["data"]["passage_id"],),
+                    )
+                    if x[0]
+                }
+            )
+            body = input_manifest(
+                entries,
+                processor_key=key,
+                processor_version=version,
+                code_path=__file__,
+                settings={"fixture": "AR-explicit-rows"},
+                pages=[],
+                models=[],
+                parents=parents,
+            )
+            pin = ManifestStore(db, store).put(
+                "input_manifest", body, source_id=source, run_id=None
+            )
+            rows = rows | {"input_manifest_sha": pin}
+        result = super().publish_reading(reading, rows)
+        claims = [row for row in rows.get("records", []) if row["kind"] == "claim"]
+        if claims:
+            from railway_engine.documents.publication.families import publish_rows
+
+            document, head = self.connection.execute(
+                "SELECT d.id,d.generation_manifest_sha FROM doc.passage p JOIN doc.document d ON d.id=p.document_id WHERE p.id=%s",
+                (claims[0]["data"]["passage_id"],),
+            ).fetchone()
+            publish_rows(
+                self.connection,
+                input_store(self.connection),
+                document,
+                reading,
+                rows["input_manifest_sha"],
+                rows,
+                dict(families=["claims"], pages=None, expected_manifest_sha=head),
+            )
+        return result
