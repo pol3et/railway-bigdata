@@ -1,0 +1,120 @@
+{
+  "schema_version": "statistics-import/1",
+  "profile": {
+    "attribute_columns": [],
+    "completeness": "present-only",
+    "dataset": "station_counts",
+    "decoder": {
+      "family": "tabular",
+      "version": "1",
+      "wire_version": "csv"
+    },
+    "diagnostics": [],
+    "dimensions": [
+      {
+        "constant": "A",
+        "name": "freq"
+      },
+      {
+        "constant": "COUNT",
+        "name": "unit"
+      },
+      {
+        "column": "Area",
+        "name": "geo"
+      },
+      {
+        "column": "Operator",
+        "name": "operator"
+      }
+    ],
+    "expected_columns": {},
+    "flag_columns": [
+      "Flag"
+    ],
+    "flag_policy": "publisher-flags/1",
+    "key_encoding": "ordered-json/1",
+    "libraries": {
+      "csv": "stdlib-python3.12",
+      "decimal": "stdlib-python3.12"
+    },
+    "locator": {
+      "key_columns": [
+        "Year",
+        "Area",
+        "Operator"
+      ],
+      "version": "csv_cell/1"
+    },
+    "metadata_hashes": [],
+    "missing_policy": "M-3.18-F5/1",
+    "numeric_locale": "decimal-comma",
+    "period": {
+      "column": "Year",
+      "frequency": "A"
+    },
+    "population_note": "Reporting stations",
+    "schema_version": "statistics-profile/1",
+    "source_rows": "emitted-cells",
+    "table": {
+      "delimiter": ";",
+      "encoding": "utf-8-sig",
+      "header": [
+        "Year",
+        "Area",
+        "Operator",
+        "Count",
+        "Flag"
+      ],
+      "quotechar": "\"",
+      "title_rows": []
+    },
+    "unit_multipliers": {
+      "COUNT": "1"
+    },
+    "values": [
+      {
+        "column": "Count",
+        "dimensions": {}
+      }
+    ]
+  },
+  "recipe": {
+    "schema_version": "statistics-recipe/1",
+    "source": {
+      "source_id": "61c3d1ac-5f0e-47cf-8851-e8d4ca32a419",
+      "source_key": "synthetic-stations",
+      "publisher": "Synthetic fixture",
+      "home_url": "https://statistics.example.invalid/"
+    },
+    "dataset": "station_counts",
+    "profile_digest": "715a81bdffbbad138c9ca00dce56060afc6fb28d45460303e105a61a45ad5dee",
+    "discovery": "explicit",
+    "refresh": {
+      "strategy": "manual",
+      "scope": "dataset"
+    },
+    "completeness": "present-only",
+    "requests": [
+      {
+        "item_key": "station_counts:data",
+        "role": "data",
+        "url": "https://statistics.example.invalid/stations.csv",
+        "params": {},
+        "media_types": [
+          "text/csv",
+          "application/octet-stream"
+        ],
+        "sha256": null
+      }
+    ]
+  },
+  "captures": [
+    {
+      "item_key": "station_counts:data",
+      "sha256": "6c901e9561da60aa3f61f1c0b9fca4b04e30561f6f93baa497600094d7db0e6b",
+      "byte_count": 70,
+      "media_type": "text/csv"
+    }
+  ]
+}

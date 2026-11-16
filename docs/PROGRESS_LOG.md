@@ -2463,11 +2463,39 @@ Evidence:
 Next:
 - Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.
 
+## 2026-11-17 - Source-generic PR 3 (b-sg-pr3)
 ## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
 
 Status: done locally; publication belongs to the orchestrator.
 
 Changed:
+- Added bounded acquisition recipes, immutable profile/recipe manifest binding,
+  generic import/acquire commands and profile-aware publication/job replay.
+- Evidence windows resolve the authorized reading's retained profile through the
+  registry. Appended 0046a_statistics_profile_dispatch.sql after the locked prefix
+  and regenerated contract bindings/digest.
+
+Findings:
+- The configuration-only synthetic station dataset passes real gateway/storage
+  capture, decode, publication, saved-run evidence authorization and queued/import
+  replay with no appended facts. Revised profiles preserve older readings.
+- The three passenger full byte oracles (8,406 cells/150 series) and published
+  replay remain unchanged. Retained freight independently matches the old decoder
+  exactly: 1,562 cells/71 series, canonical SHA d8e7517c29fa0f1eafa805d1a90a875fbb107c80de340802076fc9a9e8bfe0a1.
+- Review regressions cover request-host pauses, identical bytes across sources,
+  combined metadata bundles on locked-profile jobs, and scoped media exceptions.
+
+Evidence:
+- 691 passed, no skips: A 117, R 70, K 43, BS 75, TF 66, SV 59, T 66, BG 85,
+  J 46 and contracts 64. Tests used isolated databases on 55430 and cached tools;
+  the tested source snapshot stayed unchanged through the complete run.
+- Research: `.planning/coursework/research/bigdata/source-generic-pr3.md`.
+- Logs, verification snapshot, review and handoff:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+
+Next:
+- Orchestrator reviews/publishes the local branch. Scheduler/timers, document/news
+  routing, new formats and catalogue proposals remain outside this PR.
 - VW summaries expose exact endpoint/change strings, counts, frequency, unit
   code/words and series label. Backend fallback and web notes/descriptions use
   grouped numbers and signed one-decimal percentages, retaining gaps/refusals.

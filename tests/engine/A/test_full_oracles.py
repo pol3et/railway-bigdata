@@ -35,7 +35,15 @@ def test_every_locator_round_trip(entry):
             assert all(window['rows'][window['focus']['r']][window['header'].index(k)] == v
                        for k, v in cell.locator['key'].items())
         else:
+            from railway_engine.acquisition.stats.registry import get_profile
+            from railway_engine.documents.publication.lineage import config_digest
+            profile = get_profile(entry['dataset'])
+            manifest_sha = '0' * 64
             resolved = dict(display='full', retention='original_bytes',
+                statistics_binding=dict(source_id=entry['source_id'], dataset=entry['dataset'], processor_version='1',
+                    input_manifest_sha=manifest_sha, config_digest=config_digest(profile.config_digest, manifest_sha),
+                    manifest=dict(recipe=dict(processor_key='acq.stats_parse@1', processor_version='1',
+                        settings=dict(dataset=entry['dataset'], config_digest=profile.config_digest)))),
                 capture=dict(selector=cell.locator, selector_type='csv_cell', artifact_sha=entry['sha256']),
                 artifact=dict(source_id=entry['source_id'], byte_count=len(data),
                               sha256=entry['sha256'], storage_key=Storage.key(entry['sha256'])))

@@ -337,6 +337,10 @@
     {
       "file": "0041a_refresh_schedule.sql",
       "sha256": "bcf71858237a9302eaba1adb95351f284f7f7307ca2bafb8e503b96c0e00154b"
+    },
+    {
+      "file": "0046a_statistics_profile_dispatch.sql",
+      "sha256": "d85069f223a506cdc44c191d403625f6d6dc0587d42e0629055e1a11f55d14f6"
     }
   ]
 }

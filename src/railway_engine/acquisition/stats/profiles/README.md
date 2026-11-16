@@ -39,15 +39,12 @@ resolve revisions by digest. The bundled JSON snapshots retain the four existing
 datasets, including freight. `legacy.py` is the byte-for-byte pre-refactor decoder
 and must remain unchanged; it is used only by regression tests.
 
-The public parser, writer, jobs and evidence API retain their previous signatures
-and identities. Metadata validation at that facade remains in the existing
-collection path, so locked profiles alone may decode without a bundle. New pinned
-profiles require their bundle. Acquisition recipes, job digest binding, database
-unit registration and authorized API profile dispatch belong to PR 3. A new
-profile can be decoded and explicitly resolved here; it is not automatically
-registered for collection or publication. The v1 facade refuses a revised profile
-until that profile-aware publication/job binding exists. Legacy API window sniffing remains
-until that dispatch change. No new wire formats or document routes are enabled.
+PR 3 adds [reviewed acquisition recipes](../RECIPES.md), retained profile/job
+binding, generic import and authorized evidence dispatch. The v1 facade remains
+restricted to locked profiles. New profiles publish through the recipe path,
+using retained snapshots and explicit unit/completeness policies. Existing calls
+retain their signatures and identities. No new wire formats or document routes
+are enabled.
 
 The A tests compare complete ordered batches against both the immutable decoder
 and PR 1 byte oracles, resolve every frozen locator through both facades, and

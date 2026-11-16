@@ -61,7 +61,6 @@ def test_resolver_keeps_saved_fetch_after_repeat_capture(retained):
 
 def test_saved_capture_survives_publication_return_and_corrected_reading(retained):
     from io import BytesIO
-    from dataclasses import replace
     from railway_engine.acquisition.stats import parse_bytes, publish_batch
     from railway_engine.storage import Storage
 
@@ -144,15 +143,31 @@ def test_saved_capture_survives_publication_return_and_corrected_reading(retaine
                 f.db.transaction(),
             ):
                 resolve(f.db, f.context, t | {"fetch_id": str(fetch)})
-        corrected = replace(
-            parse_bytes(original, "rail_pa_total"), config_digest="d" * 64
-        )
+        from railway_engine.acquisition.stats.registry import get_profile, Profile, decode
+        from railway_engine.acquisition.stats.binding import input_body
+        from railway_engine.acquisition.stats.recipes import Recipe
+        from railway_engine.storage.manifests import ManifestStore
+        from tests.engine.A.test_recipes import package
+        config = get_profile('rail_pa_total').config
+        config.update(population_note='Synthetic corrected population', metadata_hashes=[])
+        config['decoder'] = dict(family='tabular', wire_version='csv', version='1')
+        profile = Profile.from_config(config)
+        corrected = decode(original, {}, profile)
+        recipe_config = package()['recipe']
+        recipe_config.update(dataset='rail_pa_total', profile_digest=profile.full_digest,
+                             completeness=config['completeness'])
+        recipe_config['source']['source_id'] = source
+        recipe_config['requests'][0].update(item_key='rail_pa_total:data', url='https://example.test/synthetic-history')
+        recipe = Recipe.from_config(recipe_config, profile)
+        body = input_body(recipe, profile, {'rail_pa_total:data': {'sha256': corrected.artifact_sha}})
+        corrected_pin = ManifestStore(f.db, store).put('input_manifest', body, source_id=source, run_id=None)
         publication = publish_batch(
             f.db,
             corrected,
             source_id=source,
-            fetch_id=fetch,
-            input_manifest_sha=pin(corrected),
+            fetch_id=t['fetch_id'],
+            input_manifest_sha=corrected_pin,
+            profile=profile,
         )
         assert publication["reading_id"] != t["reading_id"]
         assert resolve(f.db, f.context, t) == before

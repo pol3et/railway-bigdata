@@ -2070,6 +2070,23 @@ Status: done locally; publication belongs to the orchestrator.
 - Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
 - No live collection, demo modification, model call or publication was performed.
 
+## 2026-11-17 - Source-generic PR 3 (b-sg-pr3)
+
+Status: done locally; orchestrator owns publication.
+
+- Added explicit acquisition recipes, immutable manifest-bound profile/job
+  resolution, scoped media policy, registry source windows and generic import.
+- Synthetic configuration-only onboarding is proven through capture, decode,
+  publication, authorized evidence windows and zero-fact replay. Old profile
+  readings remain replayable after a reviewed revision.
+- Three passenger full byte oracles and published replay are unchanged; full
+  retained freight independently matches 1,562 cells across 71 series.
+- Final checks: 691 passed, no skips across A/R/K/BS/TF/SV/T/BG/J/contracts;
+  retained freight enabled, isolated PostgreSQL on 55430, unchanged tested source.
+- Research: `.planning/coursework/research/bigdata/source-generic-pr3.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+- No scheduler/timer or document/news routing changes, live collection, hosted
+  model call, fetch, push or external publication.
 ## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
 
 Status: done locally; publication belongs to the orchestrator.
