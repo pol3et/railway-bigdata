@@ -45,7 +45,7 @@ def test_passage_html_unicode_is_inert_and_readable(page,tmp_path):
 def test_money_meaning_and_missing_metadata_visible(page,tmp_path):
     load(page,tmp_path,dict(amount='123.45',amount_kind='contribution_as_reported',currency='EUR'))
     expect(page.locator('[data-evidence-fields]')).to_contain_text('contribution_as_reported')
-    expect(page.locator('#evidence-list')).to_contain_text('123.45 EUR')
+    expect(page.locator('#evidence-list')).to_contain_text('123.45 euro (EUR)')
     expect(page.locator('#evidence-list')).to_contain_text('not embedded')
 
 

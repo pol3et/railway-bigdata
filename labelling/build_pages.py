@@ -26,15 +26,36 @@ def canonical_hash(value: object) -> str:
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
-def build_golden_page(output: str | Path, *, bundle: dict, context: dict | None = None) -> Path:
+def build_golden_page(output: str | Path, *, bundle: dict, context: dict | None = None,
+                      additional_bundles: list[dict] | None = None, item_ids: list[str] | None = None) -> Path:
     """Embed an existing issuance unchanged; never create a new assignment.
 
     ``context`` is optional display-only provenance from ``labelling.source_context``.
     It must be bound to this bundle and to the same capture hashes; it never enters
     the returned labels.
     """
-    from railway_engine.evaluation.checkpoint.contracts import verify_bundle
-    verify_bundle(bundle)
+    from railway_engine.evaluation.checkpoint.contracts import verify_bundle, validate_attack
+    # Archived, superseded drafts stay hash-verifiable; only shown drafts must
+    # satisfy the current attack-material requirement.
+    verify_bundle(bundle, check_attacks=False)
+    bundles = [bundle, *(additional_bundles or [])]
+    for extra in bundles[1:]:
+        verify_bundle(extra, check_attacks=False)
+        if any(extra[k] != bundle[k] for k in ('corpus', 'start_state')) or extra['review_bundle']['assignee'] != bundle['review_bundle']['assignee']:
+            raise ValueError('Combined page requires the same frozen sources, state and assignee')
+    all_items = [i for b in bundles for i in b['review_bundle']['items']]
+    known = {i['item_id'] for i in all_items}
+    if len(known) != len(all_items):
+        raise ValueError('Duplicate item across page issuances')
+    selected = item_ids if item_ids is not None else [i['item_id'] for i in all_items]
+    if not selected or len(set(selected)) != len(selected) or set(selected) - known:
+        raise ValueError('Page selection must contain distinct issued items')
+    versions = [i['payload']['data']['case_id'] for i in all_items if i['item_id'] in selected]
+    if len(set(versions)) != len(versions):
+        raise ValueError('Select only one version of each case for a page')
+    for item in all_items:
+        if item['item_id'] in selected:
+            validate_attack(item['payload']['data'], bundle['evidence'])
     if context is not None:
         from .source_context import SCHEMA_VERSION
         if context.get('schema_version') != SCHEMA_VERSION or context.get('bundle_sha256') != bundle['bundle_sha256']:
@@ -49,8 +70,9 @@ def build_golden_page(output: str | Path, *, bundle: dict, context: dict | None 
     html = (templates / 'golden.html').read_text().replace('/* GOLDEN_STYLE */', (templates / 'golden.css').read_text())
     # One substitution pass: inserted JSON is never rescanned for another placeholder.
     head, _, tail = html.partition('SCRIPT</script>')
-    values = {'SCHEMAS': _script_json(schemas), 'SOURCE_CONTEXT': _script_json(context), 'ISSUED_BUNDLE': _script_json(bundle)}
-    html = re.sub('SCHEMAS|SOURCE_CONTEXT|ISSUED_BUNDLE', lambda m: values[m.group()], head) + script + '</script>' + tail
+    values = {'SCHEMAS': _script_json(schemas), 'SOURCE_CONTEXT': _script_json(context), 'ISSUED_BUNDLE': _script_json(bundle),
+              'PAGE_SELECTION': _script_json(dict(bundles=bundles[1:], item_ids=selected))}
+    html = re.sub('SCHEMAS|SOURCE_CONTEXT|ISSUED_BUNDLE|PAGE_SELECTION', lambda m: values[m.group()], head) + script + '</script>' + tail
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding='utf-8')

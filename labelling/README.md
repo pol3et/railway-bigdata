@@ -126,3 +126,17 @@ open `file:` URLs, use real downloads, import returns and reopen resume HTML in
 a new browser context. No HTTP server or published host port is used.
 `tests/engine/LA/test_labelling.py` collects the same cases kept under
 `labelling/tests/`, so the platform's scoped runner can invoke LA directly.
+
+Golden redo pages can combine intact issuances by passing `additional_bundles`
+and an explicit `item_ids` selection to `build_golden_page`. They require the
+same reviewer, corpus and start state. Superseded case versions remain in their
+original bundle; only selected versions appear. No assignment or hash is rewritten.
+A multi-issuance page downloads one JSON array of ordinary `golden-return-v2`
+documents; each retains its original inner/outer hashes. The checkpoint `import`
+command validates every part and imports the array in one database transaction.
+Single-issuance pages still export the original single-document format.
+
+Attack instructions are case-local source overlays. The page shows the planted
+text on the referenced source card as test material, without changing captured
+bytes or the clean twin. Missing/blank instructions, absent twins, and source
+references outside the case's group are rejected before page generation.
