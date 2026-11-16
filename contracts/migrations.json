@@ -262,6 +262,10 @@
     {
       "file": "0042a_eval_final.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
     }
   ],
   "business_table_count": 87,

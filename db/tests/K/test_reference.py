@@ -69,15 +69,18 @@ def test_seed_has_multilingual_metrics_geographies_and_project(db):
         ).fetchone()[0]
         >= 3
     )
-    assert db.execute(
+    languages = {row[0] for row in db.execute(
         "SELECT DISTINCT language FROM catalog.term ORDER BY language"
-    ).fetchall() == [("de",), ("en",), ("hu",)]
-    assert (
-        db.execute(
-            "SELECT count(DISTINCT target_key) FROM catalog.term WHERE target_kind='code'"
-        ).fetchone()[0]
-        == 3
-    )
+    ).fetchall()}
+    assert {"de", "en", "hu"} <= languages
+    # Retained geographies also carry their standard native language names.
+    assert {"fr", "el", "nl"} <= languages
+    import json
+    from infra.containers.platform_ops import ROOT
+    reviewed = json.loads((ROOT / 'config/catalogue/geographies.json').read_text())
+    assert {row[0] for row in db.execute(
+        "SELECT DISTINCT target_key FROM catalog.term WHERE target_kind='code'"
+    ).fetchall()} == {geo['code'] for geo in reviewed['geographies']}
 
 
 def test_manifest_replay_preserves_reference_and_history(database):

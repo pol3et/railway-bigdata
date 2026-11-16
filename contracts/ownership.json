@@ -1471,6 +1471,11 @@
       "path": "tests/fixtures/PR",
       "owner": "PR",
       "kind": "tree"
+    },
+    {
+      "path": "db/migrations/0043a_geography_terms.sql",
+      "owner": "K",
+      "kind": "file"
     }
   ],
   "exclusions": [
