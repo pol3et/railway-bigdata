@@ -324,10 +324,10 @@
       "owner": "BG"
     }
   ],
-  "business_table_count": 88,
+  "business_table_count": 89,
   "schema_table_counts": {
     "raw": 5,
-    "acq": 4,
+    "acq": 5,
     "core": 5,
     "stats": 3,
     "entity": 8,
