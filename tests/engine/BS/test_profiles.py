@@ -160,3 +160,31 @@ def test_course_live_qualification_refuses_unpriced_before_database_access(tmp_p
         main(['qualify','--live','--profiles','course','--workspace-id','not-accessed',
               '--agent-run-id','not-accessed','--out',str(tmp_path)])
     assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'
+
+
+def test_task_options_select_rates_independently_of_ambient_profile(tmp_path,monkeypatch):
+    import asyncio
+    import os
+    from railway_engine.runtime.loop.ports import open_ports, TurnFailure, ModelOptions
+    for key in tuple(os.environ):
+        if key.startswith('RAIL_'): monkeypatch.delenv(key)
+    card=tmp_path/'reviewed-course.json'
+    card.write_text(json.dumps(dict(provider_profile='course',model_id='Qwen-test',version='reviewed-test',
+        verified_on='2026-11-16',source_note='Synthetic fixture',no_charge_basis='Test-only endpoint',
+        input_micro_usd_per_million=0,cached_micro_usd_per_million=0,
+        cache_write_micro_usd_per_million=0,output_micro_usd_per_million=0)))
+    env=course_env() | rate_scope() | {'RAIL_MODEL_PROFILE':'hosted','RAIL_MODEL_RATE_CARD':str(card)}
+    for key,value in env.items(): monkeypatch.setenv(key,value)
+    for key in ('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL','RAIL_MODEL_SOURCE_ID','RAIL_RAW_ROOT'):
+        monkeypatch.setenv(key,'unreachable-test-only')
+    options=ModelOptions('course',tmp_path/'missing-qualification',
+        {'budget_scope':'trusted-task','scope_cap_micro_usd':1000,'run_cap_micro_usd':500},'trusted-trial')
+    async def task():
+        async with open_ports({},asyncio.Event(),float('inf'),model_options=options):
+            pytest.fail('Unqualified task admitted')
+    with pytest.raises(TurnFailure) as error: asyncio.run(task())
+    # Correct selected rates pass; the next gate refuses the absent qualification.
+    assert error.value.code=='MODEL_UNQUALIFIED'
+    monkeypatch.delenv('RAIL_MODEL_RATE_CARD')
+    with pytest.raises(TurnFailure) as error: asyncio.run(task())
+    assert error.value.code=='RATE_BASIS_NOT_CONFIGURED'

@@ -23,7 +23,7 @@ from railway_engine.storage import Storage
 
 OUT=Path('/evidence')
 QUESTION="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change."
-REFUSAL='Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023, without substituting a national series.'
+REFUSAL='Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023.'
 
 
 def admin():
@@ -153,9 +153,9 @@ def run_case(case):
         terminal=data['events'][-1]['data']
         export(data,'live-refusal' if case=='live-refusal' else 'refusal' if case=='refusal' else 'demo' if case=='live' else 'scripted')
         budget()
-        expected='ENDPOINT_MISSING' if case in ('refusal','live-refusal') else 'answered'
+        expected='PARTIAL_COVERAGE' if case in ('refusal','live-refusal') else 'answered'
         assert terminal['finish_reason']==expected,terminal
-        assert any(e['type']=='data-widget' for e in data['events']) == (case not in ('refusal','live-refusal'))
+        assert any(e['type']=='data-widget' for e in data['events'])
         print(json.dumps(dict(case=case,ok=True,**terminal)),flush=True)
     elif case=='poison-cancel':
         data=invoke('poison',c)
