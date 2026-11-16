@@ -32,19 +32,10 @@ def test_offline_roundtrip(tmp_path):
                 page.goto(html.as_uri())
                 assert page.locator('#bundle-file').count() == 0
                 page.get_by_role('button', name='Download my labels (JSON)').wait_for()
-                page.locator('#answerable').select_option('true')
-                page.locator('#add-target').click()
-                page.locator('[data-field=id]').fill('value')
-                entry=bundle['evidence'][0]
-                page.locator('[data-field=subject_id]').fill(entry['record_id'])
-                page.locator('[data-field=measure_id]').fill('synthetic')
-                page.locator('[data-field=period]').fill('2023')
-                page.locator('[data-field=value]').fill('12.50')
-                page.locator('[data-field=unit]').select_option('MIO_PKM')
-                page.locator('[data-field=tolerance]').fill('0')
-                page.locator('#evidence-obligation').fill('value')
+                # The fixture record is not a statistic, so the answer is the refusal path.
+                page.locator('[data-option="q1:no"]').click()
+                page.locator('[data-option="refusal:not_in_sources"]').click()
                 page.locator('[data-evidence]').first.check()
-                page.locator('#human-confirm').check()
                 page.locator('#save-truth').click()
                 assert page.locator('#error').inner_text()=='', page.locator('#error').inner_text()
                 with page.expect_download() as download:
@@ -56,7 +47,7 @@ def test_offline_roundtrip(tmp_path):
                 resume=tmp_path/'resume.html';download.value.save_as(resume)
                 page.reload()
                 page.locator('#export-truth:not([disabled])').wait_for()
-                assert page.locator('#progress').inner_text().startswith('1 / 1')
+                assert page.locator('#progress').inner_text().startswith('1 of 1 done')
                 page.locator('#note').fill('</script><script>window.injected=true</script>')
                 page.reload()
                 page.locator('#export-truth:not([disabled])').wait_for()
@@ -69,7 +60,7 @@ def test_offline_roundtrip(tmp_path):
                 isolated.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
                 reopened=isolated.new_page();reopened.goto(resume.as_uri())
                 reopened.locator('#export-truth:not([disabled])').wait_for()
-                assert reopened.locator('#progress').inner_text().startswith('1 / 1')
+                assert reopened.locator('#progress').inner_text().startswith('1 of 1 done')
                 assert reopened.evaluate('window.injected') is None
                 reopened.locator('#note').fill('Backup still works without browser storage')
                 assert 'unavailable' in reopened.locator('#autosave-status').inner_text()
@@ -83,7 +74,7 @@ def test_offline_roundtrip(tmp_path):
                 browser.close()
             value=load_json(returned)
             assert import_truth(db,value,actor_id=actor,workspace_id=workspace)['truths_inserted']==1
-            value['truths'][0]['truth']['targets'][0]['value']='NaN'
+            value['truths'][0]['truth']['refusal_rubric']=''
             with pytest.raises(ValueError): import_truth(db,value,actor_id=actor,workspace_id=workspace)
             db.rollback()
 
