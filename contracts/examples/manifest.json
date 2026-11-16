@@ -3802,6 +3802,560 @@
         "assignee": "00000000-0000-4000-8000-000000000002",
         "relations": []
       }
+    },
+    {
+      "name": "evaluation-freeze.valid",
+      "schema": "schema/evaluation-freeze.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-evaluation-freeze-v1",
+        "experiment_id": "synthetic-ea",
+        "commit": "1382767220d8698bbf1962be430d1047b72189c5",
+        "lock_sha256": "d910e85a8ee9ce6eeecdd8dbff315ab2af237865ae89161e37ba2f05c194a6d2",
+        "contract_sha256": "4193f146cc11e17bf7e70cd6d7793b4eb66a3b40494e181aaff99e7c22901683",
+        "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+        "arms": [
+          {
+            "id": "lexical",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "2f3b4f9f7713efd3c96692320b3ce6612ba478a56e41cc75c4c6c2b35481dfc3",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"lexical\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "bounded",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "fd9d627014acc03b8ac2d72de4139948e9f7f93b161ba15e078f95d2330ab0b0",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"bounded\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "engine",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "5d75106b36c5371f9093d1372f7ae26f8f1af37526cb025814350aee95a72216",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"engine\",\"model\":\"synthetic\"}"
+          }
+        ],
+        "model_identity": {
+          "profile": "course",
+          "model_id": "Qwen-synthetic"
+        },
+        "qualification_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+        "cases": [
+          {
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "case_sha256": "7a7b3a4dc535afaedc9a9b19d3adcf0bb79592101201966be14046a184a9ea06",
+            "group_id": "synthetic-table",
+            "set_role": "development",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+          }
+        ],
+        "start_states": {
+          "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+            "schema_version": "railway-eval-state-v1",
+            "history": [],
+            "widgets": [],
+            "reset_recipe": "fresh-conversation"
+          }
+        },
+        "capabilities": {
+          "lexical": {
+            "synthetic-lookup": false
+          },
+          "bounded": {
+            "synthetic-lookup": false
+          },
+          "engine": {
+            "synthetic-lookup": false
+          }
+        },
+        "schedule": [
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 3
+          }
+        ],
+        "seed": 20261216,
+        "repeats": 3,
+        "limits": {
+          "deadline_s": 45,
+          "finish_reserve_s": 6,
+          "model_calls": 20,
+          "tool_calls": 16,
+          "output_tokens": 2048,
+          "lexical_calls": 1
+        },
+        "rubric_sha256": "d1f183d0100dd6ea1722cff1775b682c548da11a4f1b4a4f25a65d5646807f99",
+        "overlay_sha256": "a70e0ccea91bda0145996c829b83c101c61fcdcc10f203661ef6e44d031aad39"
+      }
+    },
+    {
+      "name": "evaluation-freeze.closed",
+      "schema": "schema/evaluation-freeze.schema.json",
+      "valid": false,
+      "instance": {
+        "schema_version": "railway-evaluation-freeze-v1",
+        "experiment_id": "synthetic-ea",
+        "commit": "1382767220d8698bbf1962be430d1047b72189c5",
+        "lock_sha256": "d910e85a8ee9ce6eeecdd8dbff315ab2af237865ae89161e37ba2f05c194a6d2",
+        "contract_sha256": "4193f146cc11e17bf7e70cd6d7793b4eb66a3b40494e181aaff99e7c22901683",
+        "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+        "arms": [
+          {
+            "id": "lexical",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "2f3b4f9f7713efd3c96692320b3ce6612ba478a56e41cc75c4c6c2b35481dfc3",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"lexical\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "bounded",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "fd9d627014acc03b8ac2d72de4139948e9f7f93b161ba15e078f95d2330ab0b0",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"bounded\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "engine",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "5d75106b36c5371f9093d1372f7ae26f8f1af37526cb025814350aee95a72216",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"engine\",\"model\":\"synthetic\"}"
+          }
+        ],
+        "model_identity": {
+          "profile": "course",
+          "model_id": "Qwen-synthetic"
+        },
+        "qualification_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+        "cases": [
+          {
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "case_sha256": "7a7b3a4dc535afaedc9a9b19d3adcf0bb79592101201966be14046a184a9ea06",
+            "group_id": "synthetic-table",
+            "set_role": "development",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+          }
+        ],
+        "start_states": {
+          "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+            "schema_version": "railway-eval-state-v1",
+            "history": [],
+            "widgets": [],
+            "reset_recipe": "fresh-conversation"
+          }
+        },
+        "capabilities": {
+          "lexical": {
+            "synthetic-lookup": false
+          },
+          "bounded": {
+            "synthetic-lookup": false
+          },
+          "engine": {
+            "synthetic-lookup": false
+          }
+        },
+        "schedule": [
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 3
+          }
+        ],
+        "seed": 20261216,
+        "repeats": 3,
+        "limits": {
+          "deadline_s": 45,
+          "finish_reserve_s": 6,
+          "model_calls": 20,
+          "tool_calls": 16,
+          "output_tokens": 2048,
+          "lexical_calls": 1
+        },
+        "rubric_sha256": "d1f183d0100dd6ea1722cff1775b682c548da11a4f1b4a4f25a65d5646807f99",
+        "overlay_sha256": "a70e0ccea91bda0145996c829b83c101c61fcdcc10f203661ef6e44d031aad39",
+        "unexpected": true
+      }
+    },
+    {
+      "name": "evaluation-outcome.valid",
+      "schema": "schema/evaluation-outcome.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-evaluation-outcome-v1",
+        "trial": {
+          "schema_version": "railway-evaluation-run-v1",
+          "experiment_id": "synthetic-ea",
+          "case_id": "synthetic-lookup",
+          "case_version": 1,
+          "arm": "engine",
+          "repeat": 1,
+          "run_id": "312f4652-111c-4969-aecf-f77bb7031c45",
+          "request_id": "86e8448e-c45c-498a-91a1-774afab52245",
+          "started_at": "2026-11-16T00:00:00Z",
+          "finished_at": "2026-11-16T00:00:01Z",
+          "outcome": "completed",
+          "attempt_ids": [
+            "967ae6c2-d9e3-480d-bf8c-1e498d675aca"
+          ],
+          "fresh": true,
+          "reused": false,
+          "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+          "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+          "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "scorer_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "latency_ms": 1,
+          "cost_micro_usd": 0,
+          "reason": null
+        },
+        "answer": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "key_number",
+          "claims": [
+            {
+              "id": "c",
+              "text": "Value {v1}.",
+              "relation": "observed",
+              "evidence_ids": [
+                "00000000-0000-4000-8000-000000000001"
+              ],
+              "value_refs": [
+                {
+                  "ref": "v1",
+                  "handle": "h",
+                  "row_id": "r",
+                  "column": "value"
+                }
+              ],
+              "quote_refs": [],
+              "corroborated_by": [],
+              "independence": null
+            }
+          ],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [],
+          "question": null,
+          "next_actions": []
+        },
+        "answer_sha256": "353f1cdf69c6ddcbb027b2bc595ac0529f0f27fc21e0c86f9a4a721cf455b788",
+        "facts": [
+          {
+            "kind": "decimal",
+            "subject_id": "00000000-0000-4000-8000-000000000001",
+            "measure_id": "rail.passenger_km",
+            "period": "2023",
+            "unit": "MIO_PKM",
+            "value": "12.50",
+            "provenance": [
+              {
+                "record_id": "00000000-0000-4000-8000-000000000001",
+                "passage_id": null,
+                "evidence_id": "00000000-0000-4000-8000-000000000001",
+                "locator": "/value"
+              }
+            ],
+            "claim_index": 0
+          }
+        ],
+        "resolved_evidence": {
+          "00000000-0000-4000-8000-000000000001": {
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "passage_id": null,
+            "evidence_id": "00000000-0000-4000-8000-000000000001",
+            "locator": "/value",
+            "facts": []
+          },
+          "{\"column\":\"value\",\"handle\":\"h\",\"ref\":\"v1\",\"row_id\":\"r\"}": {
+            "record_id": null,
+            "passage_id": null,
+            "evidence_id": null,
+            "locator": null,
+            "facts": [
+              {
+                "kind": "decimal",
+                "subject_id": "00000000-0000-4000-8000-000000000001",
+                "measure_id": "rail.passenger_km",
+                "period": "2023",
+                "unit": "MIO_PKM",
+                "value": "12.50",
+                "provenance": [
+                  {
+                    "record_id": "00000000-0000-4000-8000-000000000001",
+                    "passage_id": null,
+                    "evidence_id": "00000000-0000-4000-8000-000000000001",
+                    "locator": "/value"
+                  }
+                ],
+                "claim_index": 0
+              }
+            ]
+          }
+        },
+        "resolved_quotes": {},
+        "effects": [],
+        "route": null,
+        "retrieved_passage_ids": null,
+        "capability": true,
+        "failure_stage": null,
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917"
+      }
+    },
+    {
+      "name": "evaluation-outcome.closed",
+      "schema": "schema/evaluation-outcome.schema.json",
+      "valid": false,
+      "instance": {
+        "schema_version": "railway-evaluation-outcome-v1",
+        "trial": {
+          "schema_version": "railway-evaluation-run-v1",
+          "experiment_id": "synthetic-ea",
+          "case_id": "synthetic-lookup",
+          "case_version": 1,
+          "arm": "engine",
+          "repeat": 1,
+          "run_id": "312f4652-111c-4969-aecf-f77bb7031c45",
+          "request_id": "86e8448e-c45c-498a-91a1-774afab52245",
+          "started_at": "2026-11-16T00:00:00Z",
+          "finished_at": "2026-11-16T00:00:01Z",
+          "outcome": "completed",
+          "attempt_ids": [
+            "967ae6c2-d9e3-480d-bf8c-1e498d675aca"
+          ],
+          "fresh": true,
+          "reused": false,
+          "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+          "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d",
+          "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "scorer_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "latency_ms": 1,
+          "cost_micro_usd": 0,
+          "reason": null
+        },
+        "answer": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "key_number",
+          "claims": [
+            {
+              "id": "c",
+              "text": "Value {v1}.",
+              "relation": "observed",
+              "evidence_ids": [
+                "00000000-0000-4000-8000-000000000001"
+              ],
+              "value_refs": [
+                {
+                  "ref": "v1",
+                  "handle": "h",
+                  "row_id": "r",
+                  "column": "value"
+                }
+              ],
+              "quote_refs": [],
+              "corroborated_by": [],
+              "independence": null
+            }
+          ],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [],
+          "question": null,
+          "next_actions": []
+        },
+        "answer_sha256": "353f1cdf69c6ddcbb027b2bc595ac0529f0f27fc21e0c86f9a4a721cf455b788",
+        "facts": [
+          {
+            "kind": "decimal",
+            "subject_id": "00000000-0000-4000-8000-000000000001",
+            "measure_id": "rail.passenger_km",
+            "period": "2023",
+            "unit": "MIO_PKM",
+            "value": "12.50",
+            "provenance": [
+              {
+                "record_id": "00000000-0000-4000-8000-000000000001",
+                "passage_id": null,
+                "evidence_id": "00000000-0000-4000-8000-000000000001",
+                "locator": "/value"
+              }
+            ],
+            "claim_index": 0
+          }
+        ],
+        "resolved_evidence": {
+          "00000000-0000-4000-8000-000000000001": {
+            "record_id": "00000000-0000-4000-8000-000000000001",
+            "passage_id": null,
+            "evidence_id": "00000000-0000-4000-8000-000000000001",
+            "locator": "/value",
+            "facts": []
+          },
+          "{\"column\":\"value\",\"handle\":\"h\",\"ref\":\"v1\",\"row_id\":\"r\"}": {
+            "record_id": null,
+            "passage_id": null,
+            "evidence_id": null,
+            "locator": null,
+            "facts": [
+              {
+                "kind": "decimal",
+                "subject_id": "00000000-0000-4000-8000-000000000001",
+                "measure_id": "rail.passenger_km",
+                "period": "2023",
+                "unit": "MIO_PKM",
+                "value": "12.50",
+                "provenance": [
+                  {
+                    "record_id": "00000000-0000-4000-8000-000000000001",
+                    "passage_id": null,
+                    "evidence_id": "00000000-0000-4000-8000-000000000001",
+                    "locator": "/value"
+                  }
+                ],
+                "claim_index": 0
+              }
+            ]
+          }
+        },
+        "resolved_quotes": {},
+        "effects": [],
+        "route": null,
+        "retrieved_passage_ids": null,
+        "capability": true,
+        "failure_stage": null,
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "unexpected": true
+      }
     }
   ]
 }

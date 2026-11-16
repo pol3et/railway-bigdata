@@ -20,6 +20,7 @@ class LiveConfiguration:
     budget: int
     run_budget: int
     experiment_id: str
+    freeze_sha256: str | None = None
 
     def options_for(self,identity):
         from railway_engine.runtime.loop.ports import ModelOptions
@@ -30,16 +31,22 @@ class LiveConfiguration:
     async def arm_factory(self,arm,identity,context):
         from railway_engine.runtime.loop.service import run_turn
         options=self.options_for(identity)
-        if arm=='engine':
+        if arm=='bounded':
+            from railway_engine.evaluation.arms.bounded import make_arm
+            if self.freeze_sha256 is None:raise ValueError('bounded arm requires frozen experiment')
+            yield make_arm(freeze_sha256=self.freeze_sha256,model_options=options)
+        elif arm=='engine':
+            from railway_engine.runtime.loop.policy import EvaluationPolicy
+            policy=EvaluationPolicy('engine',True,True,self.freeze_sha256) if self.freeze_sha256 else None
             async def runtime(*args,**kwargs):
-                async for event in run_turn(*args,**kwargs,model_options=options):yield event
+                async for event in run_turn(*args,**kwargs,model_options=options,evaluation_policy=policy):yield event
             yield runtime
         else:
             raise ValueError('unavailable evaluation arm')
 
 
-def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
-    validate_suite(suite)
+def preflight(suite,*,profile,budget,run_budget,qualification,environ=None,final_gate=None):
+    validate_suite(suite,final_gate=final_gate)
     if type(budget) is not int or type(run_budget) is not int or not 1<=run_budget<=budget<=LANE_CAP_MICRO_USD:
         raise ValueError('explicit budget requires 1 <= run budget <= total budget <= 200000')
     if profile not in ('hosted','course'):raise ValueError('explicit hosted or course profile required')
@@ -71,9 +78,22 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None):
             if declared.get('profile',profile)!=profile or declared.get('reasoning_effort',effort)!=effort:raise ValueError('suite model profile differs')
             declared=declared.get('model_id')
         if declared!=model:raise ValueError('suite model differs from qualified profile')
-    if any(a['id'] not in ('engine','lexical') for a in suite['arms']):raise ValueError('unsupported live arm')
+    if any(a['id'] not in ('engine','lexical','bounded') for a in suite['arms']):raise ValueError('unsupported live arm')
     if any(not c['human_confirmed'] for c in suite['cases']):raise ValueError('live cases require independent confirmation')
-    return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'])
+    if final_gate is not None:
+        from railway_engine.review import digest
+        final_gate.check_suite(suite)
+        m=final_gate.manifest
+        if profile!='course' or 'qwen' not in model.lower() or m['model_identity']!={'profile':profile,'model_id':model}:
+            raise ValueError('final comparison requires the frozen course Qwen identity')
+        if digest(record)!=m['qualification_sha256']:raise ValueError('qualification differs from freeze')
+        if any(record.get('outcomes',{}).get(k) is not True for k in ('tool_calling','named_tool_choice','forced_final','forced_route')):
+            raise RuntimeError('course qualification lacks required tools')
+        for arm in suite['arms']:
+            config=arm.get('config',{})
+            if config.get('budget_micro_usd')!=budget or config.get('run_budget_micro_usd')!=run_budget or not config.get('live'):
+                raise ValueError('budget differs from frozen arm configuration')
+    return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'],final_gate.receipt['freeze_sha256'] if final_gate else None)
 
 
 def require_dependencies(suite):

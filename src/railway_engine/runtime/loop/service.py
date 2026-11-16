@@ -131,7 +131,10 @@ class Loop:
                         analysis=await asyncio.to_thread(self.ports.result,ctx,analysis["handle"])
                     for ref in widgets:
                         check_chart(scope,await self.ports.widget(ctx,**ref),source,ref)
-                    checked=await asyncio.to_thread(validate_answer,args,lambda h:self.ports.result(ctx,h),manifest_handle=self.ports.manifest_handle,widgets=widgets,scope=scope,source=source,analysis=analysis)
+                    def guarded(draft):
+                        return validate_answer(draft,lambda h:self.ports.result(ctx,h),manifest_handle=self.ports.manifest_handle,widgets=widgets,scope=scope,source=source,analysis=analysis)
+                    policy=getattr(self.ports,'evaluation_policy',None)
+                    checked=await asyncio.to_thread(policy.answer,args,guarded) if policy else await asyncio.to_thread(guarded,args)
                     self.ports.check()
                     yield event("data-answer",checked,"a:"+run_id)
                     status=checked["status"]; reason="PARTIAL_COVERAGE" if status=="partial" else "answered"
@@ -239,10 +242,14 @@ class Loop:
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
-                   cancel: asyncio.Event, deadline: float, model_options=None) -> AsyncIterator[StreamEvent]:
+                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None) -> AsyncIterator[StreamEvent]:
+    if evaluation_policy is not None:
+        from .policy import EvaluationPolicy
+        if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
     started=False
     try:
         async with open_ports(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+            ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):
                 yield event

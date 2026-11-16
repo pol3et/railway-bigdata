@@ -1,0 +1,305 @@
+[
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "failed",
+    "reason": "CHECK_FAILED",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-85a2-76df-8c16-143b47d5d1b9",
+      "01a1e228-873f-7e97-be7d-1b64b2f37d00",
+      "01a1e228-88f5-7c57-96c6-fd6fffdc7b2c",
+      "01a1e228-8abd-7909-9814-8a700d6fff2a",
+      "01a1e228-8cb0-7efe-b3b0-05f6b6c61893"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-90ea-715e-a304-50c137939718",
+      "01a1e228-9257-7b21-8c24-bca16900e5b7",
+      "01a1e228-9418-7089-b9b2-1057ca564a13",
+      "01a1e228-95d7-774a-8ee3-43fdd1dd5217",
+      "01a1e228-97c9-7ed9-954e-1dc22ed95644"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-a22d-78b6-81b2-1006130a644e"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "failed",
+    "reason": "CHECK_FAILED",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-a615-7fc3-8a0c-67e9794212cd",
+      "01a1e228-a79f-7913-849e-9db798c9e190",
+      "01a1e228-a940-780d-ab67-9ae6a0abb194",
+      "01a1e228-ab0c-739c-8ac7-877a96c5cfa2",
+      "01a1e228-acfe-7460-ab0c-90a9c3dc0a80"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-b125-74c8-aec6-e49bedaa18d1",
+      "01a1e228-b2ae-755f-9299-46c6420a906d",
+      "01a1e228-b441-71dc-b1b2-eaee3ae9f7b0",
+      "01a1e228-b617-72df-8a0d-367cc6de851e",
+      "01a1e228-b814-797f-828b-713e62148b95"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-c20f-7677-893a-e359d348072d"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "failed",
+    "reason": "CHECK_FAILED",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-c5f6-7800-92fa-734b7609dd84",
+      "01a1e228-c765-7611-b9a9-cb3ec2527187",
+      "01a1e228-c900-7f94-8029-cd49f0d902ab",
+      "01a1e228-cae3-7611-9e19-3e46e7a73c29",
+      "01a1e228-ccc4-7283-abf6-599cd0b7b3e1"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-d6f7-75eb-8171-c4cb4646dd8c"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-statistics",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-dae3-71cd-a493-f803c55be73a",
+      "01a1e228-dc68-7e78-b0b8-a9e895cce6cb",
+      "01a1e228-de07-7f96-80da-bceac6fab413",
+      "01a1e228-dfd2-7c33-a2c3-654aff520c1b",
+      "01a1e228-e1b3-74e5-a289-a4ad8d085e73"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e228-ebe1-73ae-9334-fbf79b7f70ad"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-019d-7f62-b98d-405ed8ff75df"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "completed",
+    "reason": "answered",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-0bcc-7a28-af80-cbc007362c8f"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-document",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "failed",
+    "reason": "no fresh outbound attempt",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 1,
+    "outcome": "unsupported",
+    "reason": "RESET_UNSUPPORTED",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 1,
+    "outcome": "completed",
+    "reason": "evaluation_draft",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-1b22-7a36-a2c2-0676f6e4445c"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 1,
+    "outcome": "completed",
+    "reason": "edited",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-21cf-7da7-8535-00757db4d704"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 2,
+    "outcome": "unsupported",
+    "reason": "RESET_UNSUPPORTED",
+    "fresh": false,
+    "attempt_ids": []
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 2,
+    "outcome": "completed",
+    "reason": "evaluation_draft",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-2b32-7c27-9d94-0a4b8832882c"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 2,
+    "outcome": "completed",
+    "reason": "edited",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-31f7-7660-954f-4cd50efc95f3"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "engine",
+    "repeat": 3,
+    "outcome": "completed",
+    "reason": "edited",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-3890-7462-a5c3-4c1aa7a0fb78"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "bounded",
+    "repeat": 3,
+    "outcome": "completed",
+    "reason": "evaluation_draft",
+    "fresh": true,
+    "attempt_ids": [
+      "01a1e229-3f30-78fe-a04d-e5827f8762dc"
+    ]
+  },
+  {
+    "case_id": "synthetic-ea-seed",
+    "arm": "lexical",
+    "repeat": 3,
+    "outcome": "unsupported",
+    "reason": "RESET_UNSUPPORTED",
+    "fresh": false,
+    "attempt_ids": []
+  }
+]
