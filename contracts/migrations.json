@@ -176,14 +176,6 @@
       "owner": "EH"
     },
     {
-      "file": "0027a_widget_actions.sql",
-      "owner": "ST"
-    },
-    {
-      "file": "0027b_edit_tasks.sql",
-      "owner": "ST"
-    },
-    {
       "file": "0031a_document_numeric_quality.sql",
       "owner": "ED"
     },
@@ -196,12 +188,20 @@
       "owner": "EH"
     },
     {
-      "file": "0034a_source_target.sql",
-      "owner": "SV"
-    },
-    {
       "file": "0038a_report_workspace.sql",
       "owner": "BR"
+    },
+    {
+      "file": "0027a_widget_actions.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0034a_source_target.sql",
+      "owner": "SV"
     },
     {
       "file": "0026a_capture_occurrences.sql",
@@ -449,14 +449,6 @@
       "sha256": "d5ca9bab00ca740dc6a38244909cba4e462e396cad98e8b53153c4dc949e72f6"
     },
     {
-      "file": "0027a_widget_actions.sql",
-      "sha256": "7539b9da12ccbaf5156c63ca4eca6375459eedc8e016a78c3828cc6cd4df531e"
-    },
-    {
-      "file": "0027b_edit_tasks.sql",
-      "sha256": "b540e8bb70ade7f4e964bdbf2fee1dcf66eb7cd113a7787edb31ec52647eb8f4"
-    },
-    {
       "file": "0031a_document_numeric_quality.sql",
       "sha256": "ce4217d78000a2a288720507a6cf39c22e5e92c33669ee105bff84d5bf89c80d"
     },
@@ -469,12 +461,20 @@
       "sha256": "5cd64bfee844d24fa98cb6fab9c6c6296e1781d76796f3425f321f7bee3cdd2c"
     },
     {
-      "file": "0034a_source_target.sql",
-      "sha256": "bf9e921cdf0d364450281a6e9022f9489e45dcfc983fe8012e624bc0ebc27d1c"
-    },
-    {
       "file": "0038a_report_workspace.sql",
       "sha256": "559b0b9adf219e3defb40e9ff3adcecc6852da2de7645aecaac9ebecd7e2d1bf"
+    },
+    {
+      "file": "0027a_widget_actions.sql",
+      "sha256": "7539b9da12ccbaf5156c63ca4eca6375459eedc8e016a78c3828cc6cd4df531e"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "sha256": "b540e8bb70ade7f4e964bdbf2fee1dcf66eb7cd113a7787edb31ec52647eb8f4"
+    },
+    {
+      "file": "0034a_source_target.sql",
+      "sha256": "bf9e921cdf0d364450281a6e9022f9489e45dcfc983fe8012e624bc0ebc27d1c"
     }
   ]
 }

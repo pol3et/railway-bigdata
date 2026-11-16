@@ -79,7 +79,9 @@ def next_call(db, c, name, seq):
 
 
 def publish_document(db, root, text=TEXT):
-    root = Path(root)
+    # Runtime bytes stay on the mounted drive even when the caller supplies tmp_path.
+    assert (Path.home()/"t9/README.md").is_file()
+    root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/TF"/db.info.dbname
     root.mkdir(parents=True, exist_ok=True)
     marker = root / "README.md"
     marker.write_text("Explicitly synthetic TF document fixture.\n")
@@ -141,7 +143,7 @@ def publish_document(db, root, text=TEXT):
         sha=artifact["sha256"],
         processor_key=processor,
         processor_version="1",
-        settings={"fixture": "TF-unicode"},
+        settings={"fixture": "TF-unicode", "source_id":str(source)},
         code_path=__file__,
     )
     reading = writer.start_reading(
