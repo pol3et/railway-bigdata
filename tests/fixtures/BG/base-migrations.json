@@ -1,0 +1,346 @@
+{
+  "schema_version": 1,
+  "apply_order": "manifest_only",
+  "immutable_after_merge": true,
+  "migrations": [
+    {
+      "file": "0001_extensions.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0002_roles.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0003_schemas.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0004_app.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0005_ops.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0006_raw_acq.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0007_core_tables.sql",
+      "owner": "DA"
+    },
+    {
+      "file": "0008_stats.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0009_entities_facts.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0010_documents.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0011_catalogue.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0012_review.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0013_evaluation.sql",
+      "owner": "DB"
+    },
+    {
+      "file": "0014_conversation.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0015_serving.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0016_cross_keys.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0016a_scoped_keys.sql",
+      "owner": "DC"
+    },
+    {
+      "file": "0017a_time.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0017b_read_views.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0018a_canonical_writes.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0018b_app_writes.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0018c_model_ledger.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0018d_review_apply.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0018e_storage_register.sql",
+      "owner": "R"
+    },
+    {
+      "file": "0018f_storage_write_lock.sql",
+      "owner": "R"
+    },
+    {
+      "file": "0018g_funding_record_kind.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0018h_json_publication.sql",
+      "owner": "T"
+    },
+    {
+      "file": "0019_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019a_wave1_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019b_document_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019c_acquisition_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019d_json_publication_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019e_search_type_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0019f_statistics_read_grants.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0021a_catalogue_reference.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0021b_review_reference.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0021c_model_reference.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0021d_job_reference.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0022_seed_import.sql",
+      "owner": "I"
+    },
+    {
+      "file": "0023a_live_turn.sql",
+      "owner": "S"
+    },
+    {
+      "file": "0023b_live_model_budget.sql",
+      "owner": "G"
+    },
+    {
+      "file": "0024a_stream_control.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0025a_eval_truth.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0026a_capture_occurrences.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026b_occurrence_reads.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026c_contribution_kind.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026d_evidence_manifest.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026e_manifest_guards.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0026f_bounded_provenance.sql",
+      "owner": "TC"
+    },
+    {
+      "file": "0027a_widget_actions.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027b_edit_tasks.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0027c_current_run_manifest.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0031a_document_numeric_quality.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0031b_reader_comparison_rows.sql",
+      "owner": "ED"
+    },
+    {
+      "file": "0033a_eval_trials.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0034a_source_target.sql",
+      "owner": "SV"
+    },
+    {
+      "file": "0038a_report_workspace.sql",
+      "owner": "BR"
+    },
+    {
+      "file": "0039a_run_reconciliation.sql",
+      "owner": "BR"
+    },
+    {
+      "file": "0035a_worker_capabilities.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0035b_unresolved_job_guard.sql",
+      "owner": "J"
+    },
+    {
+      "file": "0037a_producer_registry_v2.sql",
+      "owner": "PV"
+    },
+    {
+      "file": "0036a_project_review.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036b_project_manifest.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0036c_link_label_guards.sql",
+      "owner": "AR"
+    },
+    {
+      "file": "0042a_eval_final.sql",
+      "owner": "EH"
+    },
+    {
+      "file": "0043a_geography_terms.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0044a_freight_reference.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0029a_manifest_registry.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029b_reading_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029c_document_families.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029d_family_reads.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029e_input_cleanup.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0029f_publication_grants.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029g_frozen_numeric_strength.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029h_project_inputs.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0029i_statistics_registry_inputs.sql",
+      "owner": "EI"
+    },
+    {
+      "file": "0042b_legacy_case_argument.sql",
+      "owner": "H"
+    },
+    {
+      "file": "0045a_eval_superseded.sql",
+      "owner": "EH"
+    }
+  ],
+  "business_table_count": 88,
+  "schema_table_counts": {
+    "raw": 5,
+    "acq": 4,
+    "core": 5,
+    "stats": 3,
+    "entity": 8,
+    "fact": 5,
+    "doc": 10,
+    "catalog": 6,
+    "review": 8,
+    "eval": 2,
+    "app": 2,
+    "conv": 10,
+    "serve": 10,
+    "ops": 10
+  },
+  "view_schemas": [
+    "agent_v",
+    "admin"
+  ],
+  "separate_metadata": [
+    "migration_version_table",
+    "fallback_queue_internal_tables"
+  ],
+  "production_test_step": null,
+  "reference_rows_after_grants": true
+}

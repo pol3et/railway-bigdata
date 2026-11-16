@@ -313,6 +313,14 @@
     {
       "file": "0045a_eval_superseded.sql",
       "sha256": "2d99eb23a6b162aa5c118ce87161550be120494aa78afea0b519df222052b80b"
+    },
+    {
+      "file": "0043a_stats_input_groups.sql",
+      "sha256": "ae13b672ef0ddff0a9c8d63fbf969181c3419b04fff94f63f169bebb2d78eba6"
+    },
+    {
+      "file": "0043b_stats_group_visibility.sql",
+      "sha256": "5ac71db15876b53359e7877c37902818e377cbb54cee5834b61018dd84bd4a87"
     }
   ]
 }
