@@ -198,3 +198,73 @@ def test_offline_regions_have_kind_and_order_controls(page, built):
 
     annotation = json.loads(page.locator("#annotation").input_value())
     assert annotation["reading_order"] == ["region-1"]
+
+
+def test_page_assignment_reuses_golden_flow_and_exports_one_bound_file(page, tmp_path):
+    from playwright.sync_api import expect
+
+    from railway_engine.evaluation.documents.preparation import (
+        build_assignment_page,
+        unpack_page_export,
+    )
+
+    issued, _, pages = returned()
+    item = issued["items"][0]
+    from labelling.tests.conftest import PNG
+
+    image = tmp_path / "source.png"
+    image.write_bytes(PNG)
+    selection = {
+        "pages": [
+            {
+                "slot": "DE1",
+                "gold": item["payload"]["data"],
+                "image_path": str(image),
+                "source_url": "https://example.invalid/report.pdf",
+                "captured_at": "2026-11-16T00:00:00Z",
+                "publisher": "Synthetic publisher",
+                "dataset_title": "Synthetic report",
+            }
+        ]
+    }
+    requests = []
+    page.on(
+        "request",
+        lambda r: (
+            requests.append(r.url) if r.url.startswith(("http:", "https:")) else None
+        ),
+    )
+    path = build_assignment_page(issued, selection, tmp_path / "pages.html")
+    page.goto(path.as_uri())
+    expect(page.locator(".flow")).to_be_visible()
+    expect(page.locator("#summary")).to_contain_text(
+        item["payload"]["data"]["language"].upper()
+    )
+    expect(page.locator("#evidence-list")).to_contain_text("Synthetic publisher")
+    expect(page.get_by_role("link", name="Original source ↗")).to_have_attribute(
+        "href", "https://example.invalid/report.pdf"
+    )
+    expect(page.get_by_role("radiogroup", name="Page decision")).to_be_visible()
+    annotation = next(iter(pages.values()))
+    annotation["regions"] = [
+        {
+            "id": "r1",
+            "kind": "text",
+            "bbox_norm": [0, 0, 1, 1],
+            "text": "Synthetic source words",
+        }
+    ]
+    annotation["reading_order"] = ["r1"]
+    page.get_by_text("Edit the full page annotation (optional)").click()
+    page.get_by_label("Page annotation JSON").fill(__import__("json").dumps(annotation))
+    page.get_by_label("Page annotation JSON").dispatch_event("input")
+    page.get_by_role("button", name="Save this page", exact=True).click()
+    expect(page.locator("#case-status")).to_have_text("Saved")
+    expect(page.locator("#recorded")).to_contain_text("What will be recorded:")
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Download my labels (JSON)").click()
+    output = tmp_path / "page-labels.json"
+    download.value.save_as(output)
+    accepted = unpack_page_export(issued, __import__("json").loads(output.read_text()))
+    assert accepted["labelled"] == 1
+    assert requests == []
