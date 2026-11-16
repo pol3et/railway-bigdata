@@ -127,3 +127,19 @@ textarea { display: block; resize: vertical; width: 100%; border: 1px solid var(
   .report-header { padding: 12px 16px; min-height: 64px; gap: 12px; flex-wrap: wrap; }
   .navigation-rail { gap: 20px; }
 }
+/* Moved from an inline style in the stream provider so all layout rules live in one place. */
+.source-list { margin: 12px 0; color: var(--ink-2); }
+.source-list summary { cursor: pointer; }
+.stream-inspector dd { margin: 0 0 10px; }
+.stream-inspector dt { color: var(--ink-2); font-size: 12px; }
+@media (max-width: 700px) {
+  .workspace-shell { height: auto; min-height: 100dvh; overflow: visible; display: flex; flex-direction: column; }
+  .navigation-rail { flex-direction: row; height: 50px; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--hairline); }
+  .workspace-main { width: 100%; }
+  .report-header h1 { font-size: 18px; }
+  .board-region { overflow: visible; padding-bottom: 12px; }
+  .board-static { grid-template-columns: minmax(0, 1fr); }
+  .tile-title { white-space: normal; }
+  .start-page { padding: 20px; }
+  .example-questions { grid-template-columns: 1fr; }
+}
