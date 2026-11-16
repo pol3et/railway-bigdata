@@ -6,6 +6,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def project_links_manifest():
+    """Preserve 0036a's immutable CLI publisher definition in the registry.
+
+    This applied row uses the legacy database manifest format and identifies
+    the direct review CLI publisher. Worker adapters use closed manifests.
+    """
+    return dict(
+        processor_key='review.project_links@1', owner_role='acq_writer',
+        lane='cpu', queue_key='review', priority_class='admin', max_attempts=1,
+        retryable_errors=[], backoff={}, timeout_s=60, heartbeat_s=10,
+        idempotency_template='project:{digest}', payload_schema={}, result_schema={},
+        cost_class='none', model_role_label=None, concurrency_cap=1, network='none',
+        event_fields={}, continuations=[],
+        handler='railway_engine.review.project.service:publish_candidates',
+        test_ref='db/tests/AR',
+    )
+
+
 def config(name):
     path = Path(os.environ.get('RAIL_' + name.upper() + '_CONFIG', ROOT / 'config/jobs' / (name + '.json')))
     return json.loads(path.read_text())
@@ -31,10 +49,19 @@ def manifests():
 
 def setup(jobs):
     from railway_engine.documents.news.jobs import register_processors as register_news
-    items = manifests()
+    # Worker manifests drive queue readiness; this CLI publisher has no consumer.
+    items = manifests() + [project_links_manifest()]
     jobs.install_transport()
     for manifest in items:
-        if manifest['cost_class'] != 'model':
+        if manifest['processor_key'] == 'review.project_links@1':
+            # The database compares every field against applied migration history.
+            # Do not translate its old schemas/test_ref into a different version.
+            from psycopg.types.json import Jsonb
+            with jobs.connection() as db, db.transaction():
+                db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                           ('registry:' + manifest['processor_key'],))
+                db.execute('SELECT ops.register_processor(%s)', (Jsonb(manifest),))
+        elif manifest['cost_class'] != 'model':
             jobs.register(manifest)
     # N owns the adapter for C's role/model identity names.
     register_news(jobs)

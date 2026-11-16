@@ -18,7 +18,7 @@ def test_setup_repeat_is_immutable(jobs):
     first = bootstrap.setup(jobs)
     assert first == bootstrap.setup(jobs)
     assert {'acq.fetch@1', 'doc.parse_on_request@1', 'review.intake@1', 'doc.embed@1',
-            'doc.claim_extract@1', 'acq.projects_parse@1'} <= set(first)
+            'doc.claim_extract@1', 'acq.projects_parse@1', 'review.project_links@1'} <= set(first)
     with jobs.connection() as db:
         assert db.execute('SELECT count(*) AS n FROM ops.processor').fetchone()['n'] == len(first)
 
