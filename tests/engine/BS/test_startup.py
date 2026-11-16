@@ -69,10 +69,16 @@ def test_health_refuses_explicit_live_without_matching_record(monkeypatch):
     from test_profiles import course_env
     for key,value in course_env().items(): monkeypatch.setenv(key,value)
     monkeypatch.setenv('RAIL_MODEL_QUALIFICATION','/missing-record')
-    # No requests need the store: health is an independent readiness gate.
-    from types import SimpleNamespace
-    with TestClient(create_app(SimpleNamespace(reconcile=lambda: None))) as client:
-        assert client.get('/health').status_code==503
+    # The host runs bounded maintenance during lifespan even for health checks.
+    from infra.containers.test_support import migrated_test_database
+    from railway_engine.api.stream.store import Store
+    import psycopg
+    with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
+        with psycopg.connect(url) as db:
+            scope=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
+                user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
+        with TestClient(create_app(Store(url,url,**scope))) as client:
+            assert client.get('/health').status_code==503
 
 
 def test_hosted_startup_routes_default_card_into_container(tmp_path):

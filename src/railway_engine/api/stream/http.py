@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import json
 import logging
 import os
-import traceback
+import time
 from uuid import UUID
 import psycopg
 from fastapi import FastAPI, Request
@@ -26,9 +26,7 @@ def validate_request(body):
     return body
 
 
-def terminal(run,status,reason):
-    return dict(seq=1,part_id='r:'+run,type='data-run',data=dict(status=status,finish_reason=reason,
-        widget_ids=[],latency_ms=0,first_widget_ms=None,spend_micros=None,budget='reserved'))
+from railway_engine.runtime.lifecycle import terminal, produce, maintenance
 
 class Supervisor:
     def __init__(self,store,runtime): self.store,self.runtime=store,runtime; self.tasks={}; self.signals={}; self.faulted=False
@@ -36,43 +34,20 @@ class Supervisor:
         run=admission['run_id']
         if admission['replayed'] or run in self.tasks: return
         cancel=asyncio.Event(); self.signals[run]=cancel
-        task=asyncio.create_task(self.produce(admission,cancel)); self.tasks[run]=task
+        from railway_engine.models.bounded_io import BoundedIO
+        deadline=time.monotonic()+max(0,(datetime.fromisoformat(admission['deadline_at'])-datetime.now(UTC)).total_seconds())
+        io=BoundedIO('lifecycle',self.store.config(),deadline=deadline,cancel=cancel)
+        task=asyncio.create_task(self.produce(admission,cancel,io,deadline)); self.tasks[run]=task
         task.add_done_callback(lambda _: (self.tasks.pop(run,None),self.signals.pop(run,None)))
-    async def produce(self,a,cancel):
-        run=a['run_id']; ctx=a['context']; widgets=[]
-        deadline=asyncio.get_running_loop().time()+max(0,(datetime.fromisoformat(a['deadline_at'])-datetime.now(UTC)).total_seconds())
-        async def heartbeat():
-            while True:
-                await asyncio.sleep(3)
-                if not await asyncio.to_thread(self.store.heartbeat,ctx,a['lease_token']): cancel.set(); return
-        beat=asyncio.create_task(heartbeat())
-        end=None
+    async def produce(self,a,cancel,io=None,deadline=None):
+        def fault():
+            if os.environ.get('RAIL_SCRIPTED_FAULT')=='once-after-widget' and not self.faulted:
+                self.faulted=True
+                raise RuntimeError('Injected failure')
         try:
-            async with asyncio.timeout_at(deadline-1):
-                async with aclosing(self.runtime(ctx['workspace_id'],ctx['conversation_id'],a['request'],context=ctx,cancel=cancel,deadline=deadline)) as stream:
-                    async for event in stream:
-                        if cancel.is_set(): break
-                        if event['type']=='data-run': end=event; break
-                        await asyncio.to_thread(self.store.append,ctx,event)
-                        if event['type']=='data-widget':
-                            widgets.append(event['data']['widget_id'])
-                            if os.environ.get('RAIL_SCRIPTED_FAULT')=='once-after-widget' and not self.faulted:
-                                self.faulted=True; raise RuntimeError('Injected failure')
-                        delay=int(os.environ.get('RAIL_SCRIPTED_DELAY_MS','0'))/1000
-                        if delay: await asyncio.sleep(delay)
-        except asyncio.CancelledError:
-            cancel.set(); raise  # Process shutdown is reconciled by the persisted lease.
-        except Exception as exc:
-            frames=traceback.extract_tb(exc.__traceback__)
-            logging.getLogger(__name__).error('Producer failed: %s at %s',type(exc).__name__,
-                [(f.name,f.lineno) for f in frames])
-            end=terminal(run,'partial' if widgets else 'failed','TIMEOUT' if asyncio.get_running_loop().time()>=deadline-1 else 'HOST_FAILED')
+            await produce(self.store,self.runtime,a,cancel,_fault=fault,_io=io,_deadline=deadline)
         finally:
-            beat.cancel(); await asyncio.gather(beat,return_exceptions=True)
-        end=end or terminal(run,'cancelled' if cancel.is_set() else 'failed','CANCELLED' if cancel.is_set() else 'RUNTIME_ENDED')
-        if widgets: end['data']['widget_ids']=widgets
-        try: await asyncio.to_thread(self.store.finish,ctx,end)
-        except psycopg.Error: logging.getLogger(__name__).error('Run finalization deferred to lease reconciliation')
+            if io is not None: io.close()
     async def shutdown(self):
         for task in list(self.tasks.values()): task.cancel()
         await asyncio.gather(*list(self.tasks.values()),return_exceptions=True)
@@ -83,12 +58,12 @@ def create_app(store, runtime=None, origin=None):
     supervisor=Supervisor(store,runtime)
     async def reconcile():
         while True:
-            try: await asyncio.to_thread(store.reconcile)
-            except psycopg.Error: logging.getLogger(__name__).error('Lease reconciliation unavailable')
+            try: await maintenance(store,'reconcile')
+            except (psycopg.Error,RuntimeError,TimeoutError): logging.getLogger(__name__).error('Lease reconciliation unavailable')
             await asyncio.sleep(1)
     @asynccontextmanager
     async def lifespan(app):
-        await asyncio.to_thread(store.reconcile)
+        await maintenance(store,'reconcile')
         task=asyncio.create_task(reconcile())
         yield
         task.cancel(); await asyncio.gather(task,return_exceptions=True); await supervisor.shutdown()
@@ -144,7 +119,7 @@ def create_app(store, runtime=None, origin=None):
     async def chat(request:Request):
         req=validate_request(await body(request))
         supervisor.runtime=runtime or select_runtime(os.environ.get('RAIL_RUNTIME','engine'))
-        a=await asyncio.to_thread(store.admit,req)
+        a=await maintenance(store,'admit',deadline=time.monotonic()+45,request=req)
         supervisor.start(a)
         return response(a['run_id'])
     def widget_response(result):

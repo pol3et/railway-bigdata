@@ -22,9 +22,9 @@ def test_admission_replay_and_changed_retry(db,ctx):
     assert old is None
     again,_,old=host.admit(db,ctx,message['message']['text'],client)
     assert again['agent_run_id']==admitted['agent_run_id'] and old['status']=='running'
-    with pytest.raises(psycopg.errors.InvalidParameterValue):
+    with pytest.raises(psycopg.errors.SerializationFailure):
         host.admit(db,ctx,'A different question',client)
-    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):
+    with pytest.raises(psycopg.errors.SerializationFailure):
         host.admit(db,ctx,'Another question',str(uuid4()))
 
 
