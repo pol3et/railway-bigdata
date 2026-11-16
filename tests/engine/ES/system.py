@@ -71,7 +71,10 @@ def run(stage):
     requests=json.loads((OUT/'requests.json').read_text()) if stage=='after-restart' else []
     last_terminal={}
     checks.setdefault('http_terminal_contract',True)
+    checks.setdefault('web_widget_reads',True)
     versions=json.loads((OUT/'versions.json').read_text()) if stage=='after-restart' else {}
+    def checkpoint():
+        write('versions.json',versions);write('checks.json',checks)
     with httpx.Client(base_url='http://web:3000',headers={'origin':'http://localhost:3480'},timeout=40,trust_env=False) as client:
         def chat(name,text,*,answer_to=None):
             (DATA/'scenario.json').write_text(json.dumps({'scenario':name}))
@@ -107,6 +110,10 @@ def run(stage):
             if version is not None: params['version']=version
             response=client.get('/api/widgets/'+case['selection']['widget_id'],params=params)
             if response.status_code != 200:
+                checks['web_widget_reads']=False
+                diagnostic=httpx.get('http://api:8000/api/widgets/'+case['selection']['widget_id'],params=params,timeout=40,trust_env=False)
+                write('read-failure.json',dict(case=name,web_status=response.status_code,
+                    web_body=response.text[:1000],api_status=diagnostic.status_code,api_body=diagnostic.text[:1000]))
                 # Diagnose the same read under the real workspace role; do not
                 # repair or substitute its result for a failed HTTP assertion.
                 from railway_engine.api.stream.store import Store
@@ -114,6 +121,9 @@ def run(stage):
                 store=Store(os.environ['RAIL_API_DATABASE_URL'],os.environ['RAIL_AGENT_DATABASE_URL'],seed['workspace_id'],seed['user_id'])
                 with psycopg.connect(os.environ['RAIL_WORKSPACE_DATABASE_URL'],autocommit=True,options='') as db:
                     WidgetActions(db).read(store.action_context(case['context']['conversation_id']),case['selection']['widget_id'],case['report_id'],version)
+                # Continue independent checks only when the actual API read
+                # succeeds. The failed web check still fails final acceptance.
+                if diagnostic.status_code==200:return diagnostic.json()
             assert response.status_code==200,response.text
             return response.json()
         def terminal(events):return last_terminal
@@ -122,15 +132,18 @@ def run(stage):
             assert terminal(events)['finishReason']=='REQUEST_SCOPE_MISMATCH',[(e['type'],e['data'].get('status')) for e in events]
             assert read('wrong')['widget']['version']==1
             checks['wrong_base_no_version']=True
+            checkpoint()
             events=chat('omit','Index to 2010 and show estimates')
             assert terminal(events)['status']=='partial' and terminal(events)['finishReason']=='EDIT_INCOMPLETE',[(e['type'],e['data'].get('status')) for e in events]
             assert read('omit')['widget']['version']==2
             checks['omission_explicit_partial']=True
+            checkpoint()
             events=chat('normal','Index to 2010; show estimates; add published EU total')
             assert next(e['data']['status'] for e in events if e['type']=='data-answer')=='completed',[(e['type'],e['data'].get('status')) for e in events]
             normal=read('normal');assert normal['widget']['version']==4
             versions['normal']=normal
             checks['all_three_saved']=True
+            checkpoint()
             with admin() as db:
                 publish_synthetic(db,DATA/'synthetic',suppressed=True)
                 cases['choice']=seed_report(db)
@@ -142,6 +155,7 @@ def run(stage):
             (DATA/'question.json').write_text(json.dumps({'question_id':qid}))
             versions['choice-v3']=read('choice')
             checks['question_keeps_two_edits']=True
+            checkpoint()
         else:
             qid=json.loads((DATA/'question.json').read_text())['question_id']
             events=chat('choice','published_eu',answer_to=qid)
@@ -149,6 +163,7 @@ def run(stage):
             current=read('choice');assert current['widget']['version']==3
             assert current['widget']['spec']==versions['choice-v3']['widget']['spec']
             checks['restart_suppressed_base_keeps_v3']=True
+            checkpoint()
             case=cases['choice'];path='/api/widgets/'+case['selection']['widget_id']
             base=dict(conversation_id=case['context']['conversation_id'],report_id=case['report_id'],client_request_id=str(uuid4()),base_version=3,render_hash=current['interaction']['render_hash'])
             changed=client.post(path+'/edits',json=base|dict(kind='base_period',preset=None,base_period='2011'))
@@ -158,6 +173,7 @@ def run(stage):
             undo=client.post(path+'/undo',json=base|dict(client_request_id=str(uuid4()),base_version=4,render_hash=current['interaction']['render_hash'],scope='turn'))
             assert undo.status_code==409 and undo.json()['error']['code']=='DEPENDENT_ITEMS',undo.text
             checks['intervening_control_blocks_turn_undo']=True
+            checkpoint()
             undo=client.post(path+'/undo',json=base|dict(client_request_id=str(uuid4()),base_version=4,render_hash=current['interaction']['render_hash'],scope='call'))
             assert undo.status_code==200,undo.text
             assert undo.json()['widget']['version']==5
@@ -167,9 +183,11 @@ def run(stage):
             assert read('choice',3)['interaction']['render_hash']==versions['choice-v3']['interaction']['render_hash']
             checks['direct_control_call_undo_and_historical_hash']=True
             versions['choice-v5']=restored
-        write('versions.json',versions);write('checks.json',checks)
+        checkpoint()
         print(json.dumps(checks,sort_keys=True))
-        if stage=='after-restart': assert checks['http_terminal_contract'], 'Owner blocker: duplicate widget IDs in lifecycle/finalizer terminal events'
+        if stage=='after-restart':
+            assert checks['web_widget_reads'], 'The web widget-read route failed; see read-failure.json'
+            assert checks['http_terminal_contract'], 'Owner blocker: duplicate widget IDs in lifecycle/finalizer terminal events'
 
 if __name__=='__main__':
     if sys.argv[1]=='setup':
