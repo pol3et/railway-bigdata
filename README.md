@@ -70,3 +70,21 @@ Runtime logins are non-superuser. Only database and web ports bind loopback.
 
 See [the configuration runbook](infra/config/README.md#portable-browser-bootstrap)
 for owner setup, qualification limits, data overrides and lane cleanup.
+
+## Try the demo
+
+On the prepared laptop with T9 mounted and verified images built for this checkout:
+
+```sh
+RAIL_HOSTED_ENV_FILE=/absolute/path/to/your/key-file ./scripts/demo
+```
+
+Open http://localhost:3000 and try the Hungary/Austria question above. The key-file
+path is required; the wrapper never opens it. This starts hosted `gpt-6-luna` with
+low effort, budget scope `demo-2026-11-16`, a $0.50 scope cap and $0.04 run cap.
+Stop with `./scripts/demo stop`; saved reports remain available after restarting.
+It owns only the `b-demo` stack, using ports 3000 and 55411.
+
+Preparation uses `scripts/images build --lane b-demo --output output/demo-images.json`
+with `RAIL_RAW_ROOT` and `RAIL_MODEL_CACHE_ROOT` configured on T9. Rebuild after
+changing image inputs. `RAIL_IMAGES_MANIFEST` can select another verified manifest.
