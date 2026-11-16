@@ -1,0 +1,71 @@
+{
+  "origin": "recorded fixture replay; synthetic metadata and freight; no live HTTP",
+  "source_revision": "c639f30",
+  "http_status": 200,
+  "robots": "User-agent: *\nAllow: /",
+  "files": [
+    {
+      "file": "rail_pa_total.data.fixture",
+      "dataset": "rail_pa_total",
+      "role": "data",
+      "sha256": "a6cc2990e3df1c94c10423ced3722e31cffd8b638d5797d5b85345e63a95ff8a",
+      "origin": "retained public passenger extract from tests/fixtures/A"
+    },
+    {
+      "file": "rail_pa_total.toc.fixture",
+      "dataset": "rail_pa_total",
+      "role": "toc",
+      "sha256": "84f1ec74f89f3568db91a7a1b5a7bcb0f39958949df5d40ad9f725b3ec16c23b",
+      "origin": "synthetic metadata"
+    },
+    {
+      "file": "rail_pa_total.structure.fixture",
+      "dataset": "rail_pa_total",
+      "role": "structure",
+      "sha256": "9c41009500d23692ea4df18bdd27d168742e82df9301217cc1763c4daded5885",
+      "origin": "synthetic metadata"
+    },
+    {
+      "file": "rail_pa_quartal.data.fixture",
+      "dataset": "rail_pa_quartal",
+      "role": "data",
+      "sha256": "ffe5251efc981b8e0a2c502dba72a6c9b0d9573eb2eb9ce3a15bb0ed9f973d9c",
+      "origin": "retained public passenger extract from tests/fixtures/A"
+    },
+    {
+      "file": "rail_pa_quartal.toc.fixture",
+      "dataset": "rail_pa_quartal",
+      "role": "toc",
+      "sha256": "37d295938b80d4e7837c26f46f5eedd2bb40e9355400394d4b16dba298daf174",
+      "origin": "synthetic metadata"
+    },
+    {
+      "file": "rail_pa_quartal.structure.fixture",
+      "dataset": "rail_pa_quartal",
+      "role": "structure",
+      "sha256": "5dfa7e0c1831c4b6a6ef76ba229344031abe7d8e456112fbe90f1c00592f23af",
+      "origin": "synthetic metadata"
+    },
+    {
+      "file": "rail_go_total.data.fixture",
+      "dataset": "rail_go_total",
+      "role": "data",
+      "sha256": "66e06624379a50dbace23f553d296c804d1441543791750585bceb87969d5d22",
+      "origin": "synthetic freight"
+    },
+    {
+      "file": "rail_go_total.toc.fixture",
+      "dataset": "rail_go_total",
+      "role": "toc",
+      "sha256": "446c01905ffc6fb7a65b72648841e84b8a2ec13e0bf6225b91e07ec72903976a",
+      "origin": "synthetic metadata"
+    },
+    {
+      "file": "rail_go_total.structure.fixture",
+      "dataset": "rail_go_total",
+      "role": "structure",
+      "sha256": "dc762a174df7b926254db484c8b793a14d4fb5a4e9c6f3243f0c45428b258238",
+      "origin": "synthetic metadata"
+    }
+  ]
+}

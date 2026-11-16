@@ -1,0 +1,1 @@
+"""Scheduled refresh acceptance."""

@@ -334,6 +334,10 @@
     {
       "file": "0028a_document_inspection.sql",
       "owner": "DV"
+    },
+    {
+      "file": "0041a_refresh_schedule.sql",
+      "owner": "RF"
     }
   ],
   "business_table_count": 89,
