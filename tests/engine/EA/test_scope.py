@@ -234,7 +234,7 @@ def test_u15_scope_replay_pin_and_network_free_replay(suite,tmp_path,monkeypatch
     with pytest.raises(ValueError,match='comparison_scope.*version'):replay(host.directory,publish=False)
 
 
-@pytest.mark.parametrize('file',['config/evaluation/comparison-scope.json','config/prompts/project.md',
+@pytest.mark.parametrize('file',['config/evaluation/comparison-scope.json','config/skills/project-finding/instructions.md',
     'src/railway_engine/evaluation/checkpoint/comparison_scope.py'])
 def test_u15_dispatch_refuses_config_prompt_module_drift(suite,monkeypatch,file):
     from pathlib import Path

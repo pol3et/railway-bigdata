@@ -15,7 +15,7 @@ from jsonschema import ValidationError
 from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
-from railway_engine.runtime.prompts import load_prompt
+from railway_engine.skills.run import standalone_run
 from railway_engine.runtime.routing.widget_edit import classify
 from railway_engine.runtime.routing.edit_request import resolve_edit_request
 from railway_engine.runtime.routing.statistics import ScopeError
@@ -30,9 +30,9 @@ ACTIVE_MS = 15000
 FINISH_RESERVE = 6
 
 
-def edit_definitions():
+def edit_definitions(*, skill_run=None):
     from .service import definitions, strict_parameters
-    tools=definitions(EDIT_TOOLS)
+    tools=skill_run.definitions() if skill_run else definitions(EDIT_TOOLS)
     for tool in tools:
         if tool['name'] in ('step_rescale','step_append'):
             tool['strict']=True
@@ -43,8 +43,10 @@ def edit_definitions():
     return tools
 
 
-async def run(ports, user_message, context, cancel, deadline):
+async def run(ports, user_message, context, cancel, deadline, *, skill_run=None):
     from .service import definitions, local_answer
+    skill_run = skill_run or await standalone_run(ports, context, "widget-edit")
+    active_ms = skill_run.limits.get("active_ms", ACTIVE_MS)
     start = time.monotonic()
     seq = cost = used_ms = tool_count = model_count = 0
     known = True
@@ -69,7 +71,7 @@ async def run(ports, user_message, context, cancel, deadline):
 
     def check():
         ports.check(6)
-        if used_ms + int((time.monotonic() - start) * 1000) >= ACTIVE_MS:
+        if used_ms + int((time.monotonic() - start) * 1000) >= active_ms:
             raise TurnFailure('TIMEOUT', 'The active edit budget ended; saved versions are retained.')
 
     try:
@@ -88,7 +90,7 @@ async def run(ports, user_message, context, cancel, deadline):
                     or any(not isinstance(v, list) or len(v) > 3 or any(not isinstance(p, str) or not re.fullmatch(r'\d{4}(?:-Q[1-4])?', p) for p in v) for v in offers.values())):
                 raise TurnFailure('EDIT_SCOPE_UNAVAILABLE', 'Saved base offers are invalid.')
             used_ms, tool_count, model_count = (state[k] for k in ('active_ms','tool_count','model_count'))
-            if any(type(v) is not int or not 0 <= v <= cap for v, cap in ((used_ms,15000),(tool_count,16),(model_count,20))):
+            if any(type(v) is not int or not 0 <= v <= cap for v, cap in ((used_ms,active_ms),(tool_count,skill_run.limits["tool_calls"]),(model_count,skill_run.limits["model_calls"]))):
                 raise TurnFailure('EDIT_SCOPE_UNAVAILABLE', 'Saved edit budgets are invalid.')
             scope = replace(scope, manifest_handle=ports.manifest_handle)
             pinned = {k: getattr(scope, k) for k in ('widget_id','version','render_hash')}
@@ -112,12 +114,12 @@ async def run(ports, user_message, context, cancel, deadline):
                 # older keyword router discard a supported clause in the same request.
                 if route == 'unavailable' and len(selected) == 1 and not selected[0]:
                     raise TurnFailure('UNSUPPORTED_FEATURE', 'This edit is not available in this version.')
-                slots = resolve_edit_request(text, selection=selected)
+                slots = skill_run.binder(text, selection=selected)
                 pinned = {k: getattr(slots, k) for k in ('widget_id','version','render_hash')}
         # Task state budgets 15s of active work. Ports.complete reserves another
         # six seconds for finishing; including it inside 15s accidentally left
         # only 9s for snapshot + admission + hosted generation + mutation.
-        ports.deadline = min(deadline, start + max(0, (ACTIVE_MS - used_ms) / 1000) + FINISH_RESERVE)
+        ports.deadline = min(deadline, start + max(0, (active_ms - used_ms) / 1000) + FINISH_RESERVE)
         ports.expires_at = (datetime.now(UTC) + timedelta(seconds=max(0,ports.deadline-time.monotonic()))).isoformat()
         full = await ports.widget(ctx, pinned['widget_id'], None)
         if (not full['ok'] or full['spec']['version'] != pinned['version']
@@ -153,11 +155,11 @@ async def run(ports, user_message, context, cancel, deadline):
                         saved = await ports.widget(ctx,scope.widget_id,item['version'])
                         if not saved['ok'] or saved['version']['call_id'] != item['tool_call_id'] or saved['version']['turn_id'] != ctx['task_id']:
                             raise TurnFailure('EDIT_SCOPE_UNAVAILABLE','A saved edit receipt no longer validates.')
-            messages = [dict(role='system',content=load_prompt(ROOT/'config/prompts/widget-edit.md')),
+            messages = [dict(role='system',content=skill_run.instructions),
                 dict(role='user',content=json.dumps(dict(request=text,selected=pinned,choice='published_eu' if resumed else None,
                     edit_scope=asdict(scope),edit_outcomes=outcomes)))]
-            tools, seen, queried = edit_definitions(), set(), set()
-            while model_count < 20 and any(o['state'] in ('pending','applied') for o in outcomes.values()):
+            tools, seen, queried = edit_definitions(skill_run=skill_run), set(), set()
+            while model_count < skill_run.limits["model_calls"] and any(o['state'] in ('pending','applied') for o in outcomes.values()):
                 # An unresolved EU slot alone needs no model call. Other clear work
                 # can proceed before the durable question is presented.
                 if any(o['state'] == 'pending' for o in outcomes.values()) and all(o.kind == 'append' and o.geo is None for o in scope.operations if outcomes[o.id]['state'] == 'pending'):
@@ -181,7 +183,7 @@ async def run(ports, user_message, context, cancel, deadline):
                 if charge is None: raise TurnFailure('USAGE_UNKNOWN','Provider outcome is unresolved; no automatic retry.')
                 cost += charge
                 call = reply.get('tool_call')
-                if not call or call.get('name') not in EDIT_TOOLS or not call.get('call_id'):
+                if not call or call.get('name') not in skill_run.tools or not call.get('call_id'):
                     raise TurnFailure('INVALID_MODEL_OUTPUT','Expected one typed edit call.')
                 name, args = call['name'], call['arguments']
                 validator(f'tools/{name}.model.schema.json').validate(args)
@@ -210,7 +212,7 @@ async def run(ports, user_message, context, cancel, deadline):
                     payload, meta = {'ok':True,'intent':'widget_edit'}, {}
                 else:
                     check()
-                    if tool_count >= 16: raise TurnFailure('BUDGET_REACHED','The edit call budget ended.')
+                    if tool_count >= skill_run.limits["tool_calls"]: raise TurnFailure('BUDGET_REACHED','The edit call budget ended.')
                     tool_count += 1
                     ctx = await ports.record(ctx,tool_count,name,args)
                     payload, meta = await ports.tool(name,args,ctx)
@@ -238,7 +240,7 @@ async def run(ports, user_message, context, cancel, deadline):
                 assistant = dict(role='assistant',content=None,tool_calls=[dict(id=call['call_id'],type='function',function=dict(name=name,arguments=json.dumps(args)))])
                 if reply.get('provider_items'): assistant['provider_items'] = reply['provider_items']
                 messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(dict(result=payload,metadata=meta,edit_outcomes=outcomes)))])
-            if model_count >= 20 and any(o['state'] == 'pending' for o in outcomes.values()):
+            if model_count >= skill_run.limits["model_calls"] and any(o['state'] == 'pending' for o in outcomes.values()):
                 raise TurnFailure('BUDGET_REACHED','The model-call budget ended.')
             # Even when all work was saved, cancellation/provider uncertainty is a
             # terminal condition, not permission to report unqualified completion.
@@ -270,7 +272,7 @@ async def run(ports, user_message, context, cancel, deadline):
         except (TimeoutError,CalculationError,psycopg.Error,httpx.HTTPError):
             head = None
             stop_code = stop_code or 'EDIT_HEAD_UNAVAILABLE'
-        completion = finish_edit(scope,outcomes,head=head,stop_code=stop_code)
+        completion = skill_run.validator(scope,outcomes,head=head,stop_code=stop_code)
         lines = list(completion.limitations)
         for i, op in enumerate(scope.operations):
             if offers.get(op.id):

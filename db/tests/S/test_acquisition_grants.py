@@ -47,7 +47,8 @@ def test_acquisition_can_register_sources_and_read_publication_dependencies(migr
             'SELECT id,status,counters FROM core.reading LIMIT 0',
             'SELECT id,origin_source_id FROM entity.entity LIMIT 0',
             'SELECT id,artifact_sha,selector_digest FROM raw.evidence LIMIT 0',
-            'SELECT id,workspace_id FROM ops.run LIMIT 0',
+            # 0043a grants the payload read needed by statistics input groups.
+            'SELECT id,workspace_id,payload FROM ops.run LIMIT 0',
             'SELECT id,slug FROM app.workspace LIMIT 0',
         ]:
             db.execute(query)
@@ -61,7 +62,7 @@ def test_acquisition_can_register_sources_and_read_publication_dependencies(migr
     'INSERT INTO entity.entity DEFAULT VALUES',
     'INSERT INTO doc.document DEFAULT VALUES',
     'INSERT INTO catalog.metric DEFAULT VALUES',
-    'SELECT payload FROM ops.run',
+    'SELECT * FROM ops.run',
     'UPDATE ops.host_budget SET tokens=0',
     'SELECT * FROM conv.message',
     'SELECT * FROM serve.derived_result',

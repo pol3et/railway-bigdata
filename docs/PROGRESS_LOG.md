@@ -2522,3 +2522,45 @@ Evidence:
 
 Next:
 - Orchestrator reviews the local commit and publishes it.
+
+## 2026-11-17 - Skills foundation and draft explanation card (b-skills-e1)
+
+Status: done locally; publication belongs to the orchestrator.
+
+Changed:
+- Added skill/1 manifests, bounded registry/version pins, named handlers, SkillRun
+  and ordered dispatch. Active prompt files moved with identical bytes; archived
+  router/final prompts remain because readers still exist.
+- Added durable selection metadata and skill model-call tags. Appended
+  0047a_skill_selection.sql and its lock entry; no tables or columns added.
+- Added the draft explain-change card; it cannot activate or run. E0 explanation
+  refusal and the pending document-choice exemption retain their precedence.
+- Registered the already integrated refresh table in the contract inventory and
+  corrected a stale acquisition-grant test to match integration migration 0043a.
+  No refresh runtime or acquisition grants changed.
+
+Findings:
+- Twenty pre-refactor boundary replays compare complete emitted events, port
+  call order and initial model-message/tool-schema hashes. Only elapsed timing
+  fields are normalized. They cover every requested route, including pending
+  precedence and document choice. Completed journeys also pass the existing
+  scripted/database suites; the frozen replay is not a full success-trace corpus.
+- Prompt bytes, tool lists/descriptions and caps equal the captured integration
+  baseline. Draft selection, unsupported authority changes, missing bundles,
+  deadlines, terminal retries and admission failure/cancellation have regressions.
+- Terminal enrichment preserves both E1 selection and legacy route-plan retries.
+
+Evidence:
+- `./scripts/check <SCOPE> -q`: RL 102, RR 79, LU 138, DV 54, DT 55, U 54,
+  BE 37, VW 57, P 140, ST 30, G 67, EA 134, BT 87, S 65, DC 35, C 66, RF 45.
+- `./scripts/check-contracts -q`: 64 passed. Web typecheck passed. These are
+  1,309 scope test passes (overlapping suites), no skips; ST has six existing
+  legacy-profile FutureWarnings. Isolated test databases used localhost:55430.
+- Research: `.planning/coursework/research/bigdata/skills-e1.md`.
+- Logs, independent review, replay method and handoff:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
+- No hosted model calls, live collectors, GitHub access or demo changes.
+
+Next:
+- Orchestrator reviews and publishes the local commit. E2 owns explanation
+  implementation and evaluation; later skill-migration steps remain deferred.

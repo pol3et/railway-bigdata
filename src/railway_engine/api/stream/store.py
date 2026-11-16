@@ -37,6 +37,8 @@ class Store:
                        deadline if deadline is not None else time.monotonic()+3)
 
     def preflight(self):
+        from railway_engine.skills.registry import default_registry
+        default_registry()
         connections=[(self.api_url,['app_rw']),(self.agent_url,['rail_agent_writer']),
             (os.environ['RAIL_EVIDENCE_DATABASE_URL'],['rail_stats_reader','rail_result_writer','rail_step_runner']),
             (os.environ['RAIL_WORKSPACE_DATABASE_URL'],['rail_widget_writer','rail_result_reader','rail_step_runner'])]
@@ -77,7 +79,18 @@ class Store:
                     rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
                     if not set(selection['row_ids'])<=rows:
                         raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
-        return self.call('stream_admit',self.scope,request,expires,producer=True,deadline=deadline)
+        from railway_engine.skills.selection import select
+        from railway_engine.skills.run import SkillRun
+        skill_run=SkillRun(select(request))
+        # Admission and attribution commit together, including runs whose model
+        # setup fails or whose producer never starts. Replays keep their pins.
+        with self.connection(True,deadline=deadline) as db, db.transaction():
+            admission=db.execute('SELECT conv.stream_admit(%s,%s,%s)',
+                (Jsonb(self.scope),Jsonb(request),expires)).fetchone()[0]
+            if not admission['replayed']:
+                db.execute('SELECT conv.record_skill_selection(%s,%s)',
+                    (Jsonb(admission['context']),Jsonb(skill_run.record())))
+            return admission
     def read(self,run,after=0,*,deadline=None,cancel=None): return self.call('stream_read',self.scope,run,after,deadline=deadline)
     def snapshot(self,report):
         from railway_engine.api.evidence.reports import read_workspace

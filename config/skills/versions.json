@@ -1,0 +1,32 @@
+{
+  "capabilities": {
+    "1.0": "1b881cacadc8249539327defd62669b760c0a3e29d9754cea1c1ff40bdf22fd3"
+  },
+  "document-question": {
+    "1.0": "3f2882fff3234522941737066a76b81efd5752b2df217449b5bde4d77454a26d"
+  },
+  "explain-change": {
+    "1.0": "5c0e25539837ca87c8c03fc774d325b227dbdda187b56d58770e97da69eed9c1"
+  },
+  "project-finding": {
+    "1.0": "b9fd314ba434e72ae8a805ea7ef722a1fe6f75e9b340d812f33521595ac17b3e"
+  },
+  "refusal": {
+    "1.0": "7e23b1c51a1bcd2547067307bd4436c991ee2537469c4399dd6ea1ac2e92e783"
+  },
+  "source-inspect": {
+    "1.0": "cae7baea9385a18d2f17815542bb11e2dc35e7be58b5518d085465b11e40423d"
+  },
+  "stats-compare": {
+    "1.0": "e0600443366071e7a2d506b0a92e49c87b584c7a156c697fbc50280201b482eb"
+  },
+  "stats-lookup": {
+    "1.0": "056005329534bf426e72a84d5d946fb53fe280e9dd23859ac265404978f15bff"
+  },
+  "widget-edit": {
+    "1.0": "194bb3c1fdae76d15b290d5f7da7fd83dcec5f4b48526d92dd5ac1eed60e280b"
+  },
+  "widget-undo": {
+    "1.0": "6bc4a137c67a0052e2edd00ef133073d8cbd451b135a14a1d0d1e14a73abe9e2"
+  }
+}

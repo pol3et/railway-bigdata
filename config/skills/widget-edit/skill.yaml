@@ -1,0 +1,98 @@
+{
+  "schema_version": "skill/1",
+  "id": "widget-edit",
+  "label": "Edit a saved widget",
+  "version": "1.0",
+  "status": "active",
+  "owner": "runtime",
+  "card": {
+    "description": "Edit a selected widget or resume a pending edit choice.",
+    "examples": [],
+    "not_for": []
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [],
+    "network": "none",
+    "model": [
+      "named_tools"
+    ]
+  },
+  "trigger": {
+    "rule": "widget.edit",
+    "priority": 40
+  },
+  "handler": {
+    "binder": "edit.bind",
+    "validator": "edit.validate",
+    "done_checks": [
+      "edit_receipt"
+    ]
+  },
+  "instructions": "instructions.md",
+  "references": [],
+  "tools": {
+    "profile": "edit",
+    "allowed": [
+      "final_answer",
+      "route_decision",
+      "catalog_search",
+      "stats_query",
+      "step_rescale",
+      "step_append",
+      "widget_annotate"
+    ],
+    "first": null,
+    "notes": {
+      "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
+      "route_decision": "Typed selected-widget edit operation.",
+      "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
+      "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
+      "step_rescale": "Typed selected-widget edit operation.",
+      "step_append": "Typed selected-widget edit operation.",
+      "widget_annotate": "Typed selected-widget edit operation."
+    }
+  },
+  "widgets": {
+    "presets": []
+  },
+  "input": {
+    "slots": []
+  },
+  "output": {
+    "answer_type": "widget_change",
+    "claim_relations": []
+  },
+  "limits": {
+    "role": "analyst",
+    "model_calls": 20,
+    "tool_calls": 16,
+    "output_tokens": 2048,
+    "deadline_s": 45,
+    "active_ms": 15000
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "widget",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version."
+}

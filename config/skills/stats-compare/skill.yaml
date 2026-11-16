@@ -1,0 +1,111 @@
+{
+  "schema_version": "skill/1",
+  "id": "stats-compare",
+  "label": "Compare statistics",
+  "version": "1.0",
+  "status": "active",
+  "owner": "runtime",
+  "card": {
+    "description": "Read published native railway statistics using the existing bound statistics loop.",
+    "examples": [],
+    "not_for": []
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [
+      "statistics"
+    ],
+    "network": "none",
+    "model": [
+      "named_tools"
+    ]
+  },
+  "trigger": {
+    "rule": "statistics.fallback",
+    "priority": 70
+  },
+  "handler": {
+    "binder": "statistics.bind",
+    "validator": "statistics.validate",
+    "done_checks": [
+      "exact_grid",
+      "checked_widget"
+    ]
+  },
+  "instructions": "instructions.md",
+  "references": [],
+  "tools": {
+    "profile": "evidence",
+    "allowed": [
+      "catalog_search",
+      "stats_query",
+      "record_get",
+      "analyze",
+      "render_widget",
+      "final_answer"
+    ],
+    "first": null,
+    "notes": {
+      "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
+      "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
+      "record_get": "Read an exact frozen source record by its recorded ID.",
+      "analyze": "Calculate difference or percent_change between periods through the exact executor. Use the stats_query handle; never calculate values yourself.",
+      "render_widget": "Commit a checked stats_query view: key_number for a native lookup, line after comparison analysis. Use title null.",
+      "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions."
+    }
+  },
+  "widgets": {
+    "presets": [
+      "key_number",
+      "line"
+    ]
+  },
+  "input": {
+    "slots": [
+      "metric",
+      "geos",
+      "period_from",
+      "period_to",
+      "frequency",
+      "publisher"
+    ]
+  },
+  "output": {
+    "answer_type": "comparison",
+    "claim_relations": [
+      "observed",
+      "derived"
+    ]
+  },
+  "limits": {
+    "role": "analyst",
+    "model_calls": 20,
+    "tool_calls": 16,
+    "output_tokens": 2048,
+    "deadline_s": 45
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "widget",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version."
+}
