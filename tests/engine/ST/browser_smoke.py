@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
 QUESTION="Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country's change."
-REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023, without substituting a national series."
+REFUSAL="Show the change in annual Eurostat rail passenger-kilometres in Hungary from 2010 to 2023."
 
 async def main():
     p=argparse.ArgumentParser();p.add_argument('--live',action='store_true');p.add_argument('--base-url',default='http://localhost:3457');p.add_argument('--cases',default='happy,refusal');p.add_argument('--compose-project',default='b-xweb');p.add_argument('--output-dir',type=Path,default=Path.home()/'.cache/agents/pytest/eng-xweb');a=p.parse_args()

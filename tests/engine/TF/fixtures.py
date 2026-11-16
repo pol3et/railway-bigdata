@@ -1,5 +1,4 @@
 """Small synthetic revisions and Unicode documents; retained K statistics stay labelled."""
-from datetime import UTC, datetime
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -13,7 +12,7 @@ TEXT = "🚆 Railway audit: Cafe\u0301 costs are preserved exactly. No normaliza
 
 
 def context(db, conversation_id=None):
-    now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    now = db.execute("SELECT clock_timestamp()").fetchone()[0].isoformat().replace("+00:00", "Z")
     c = dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
         user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]),
         conversation_id=conversation_id, agent_run_id=None, task_id=None, turn_id=None,
