@@ -76,7 +76,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     async def compile_value(ask):
         return await ports.compile_statistics(ctx, ask, **compile_context, skill=policy)
 
-    async def checked_options(ask, candidates):
+    async def checked_options(ask, candidates, *, model_labels=False):
         options = []
         signatures = set()
         for candidate in candidates:
@@ -91,7 +91,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 continue
             if frozen.pipeline.coverage['observed'] < 1:
                 continue
-            options.append(dict(id=candidate['id'], label=candidate['label'], patch=deepcopy(patch), frozen=frozen,
+            label = 'Use: '+frozen.pipeline.understood_as if model_labels else candidate['label']
+            options.append(dict(id=candidate['id'], label=label, patch=deepcopy(patch), frozen=frozen,
                                 safe=candidate.get('safe', False)))
             if len(options) == 4:
                 break
@@ -199,11 +200,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if name == 'ask_user':
                     compile_context['trusted_context'] = compile_context['trusted_context'] | {
                         'catalogue.alternative': list(alternative_ids)}
-                    options = await checked_options(args['base_ask'], args['options'])
+                    options = await checked_options(args['base_ask'], args['options'], model_labels=True)
                     if len(options) < 2:
                         raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
                     phase_row['accepted'] = True
-                    return PlanOutcome(options=options, question=args['question'], base_ask=args['base_ask'], context=ctx,
+                    return PlanOutcome(options=options, question='Choose a checked reading for this question.', base_ask=args['base_ask'], context=ctx,
                                        compile_context=deepcopy(compile_context))
                 # A decline can only expose alternatives that compile against
                 # this turn's actual held catalogue and cells.
@@ -216,12 +217,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     except CompileError:
                         continue
                     if frozen.pipeline.coverage['observed']:
-                        options.append(dict(id=f'alternative-{index}', label=alternative['label'],
+                        options.append(dict(id=f'alternative-{index}', label='Use: '+frozen.pipeline.understood_as,
                                             ask=deepcopy(alternative['ask']), frozen=frozen))
                 if not options:
                     raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
                 phase_row['accepted'] = True
-                return PlanOutcome(options=options, question=args['reason'], context=ctx,
+                return PlanOutcome(options=options, question='Choose a supported way to answer this question.', context=ctx,
                                    compile_context=deepcopy(compile_context))
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')

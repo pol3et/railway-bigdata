@@ -80,6 +80,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
                         dict(id='published', label='Published aggregate', patch={'steps': []},
                              safe=False, generator='use_published_aggregate', pipeline_sha256='d'*64)])])
             p = SimpleNamespace(ask=deepcopy(ask), coverage={'observed': 2}, assumptions=(), corrections=(),
+                understood_as='Checked fixture reading',
                 not_applied=(), sha256='e'*64, snapshot_sha256='f'*64, rules_sha256='1'*64,
                 to_dict=lambda: {'schema': 'pipeline/1'})
             return SimpleNamespace(pipeline=p, snapshot={}, manifest_handle='frozen')
@@ -257,3 +258,15 @@ def test_held_country_alternatives_require_explicit_question_not_silent_submissi
     assert 'P-ENT-1' in observation.record['compile_attempts'][0]['violations']
     assert outcome.compile_context['trusted_context']['catalogue.alternative']==['AT','HU']
     assert turn.repairs==1
+
+
+@pytest.mark.parametrize('terminal',['ask_user','decline'])
+def test_choice_display_cannot_publish_model_written_measurements(monkeypatch,terminal):
+    poison='The measured value is 999999.'
+    patches=[{'steps':[]},{'steps':[{'op':'rank','order':'desc'}]}]
+    args=(dict(question=poison,base_ask=ASK,options=[dict(id=str(i),label=poison,patch=patch) for i,patch in enumerate(patches)])
+          if terminal=='ask_user' else dict(reason=poison,alternatives=[dict(label=poison,ask=ASK)]))
+    run,_,_,_=fixture(monkeypatch,[call('catalogue_search'),call(terminal,args)])
+    outcome=asyncio.run(run())
+    assert '999999' not in outcome.question
+    assert all(option['label']=='Use: Checked fixture reading' for option in outcome.options)
