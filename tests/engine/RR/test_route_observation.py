@@ -43,3 +43,18 @@ def test_route_observation_keeps_receipt_on_valid_and_invalid_output(valid):
     assert phase['accepted'] is valid
     assert phase['lookup_sha256']=='c'*64 and phase['rule_digest']==reg.digest
     assert bool(observation.record['lookups']) is valid
+
+
+def test_rejected_provider_receipt_keeps_known_phase_cost():
+    turn=Turn();observation=SimpleNamespace(record=dict(phases=[],lookups=[],pins={}))
+    class Rejected(ObservedPorts):
+        async def complete(self,*args,**kwargs):
+            await super().complete(*args,**kwargs)
+            raise TurnFailure('INVALID_MODEL_OUTPUT','The provider result is invalid.',
+                model_attempt_id=turn.models[-1]['attempt_id'],model_cost=dict(reserved=40,settled=7))
+    ports=Rejected({},turn)
+    with pytest.raises(TurnFailure):
+        asyncio.run(select(dict(message=dict(text='question'),selection=[],answer_to=None),ports=ports,
+            context={},registry=registry(),facts=RoutingFacts(),turn=turn,observation=observation))
+    assert observation.record['phases'][0]['cost_micro_usd']==7
+    assert observation.record['phases'][0]['accepted'] is False

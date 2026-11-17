@@ -160,6 +160,9 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
     except BaseException as exc:
         if phase is not None:
             phase['violation_codes'] = [getattr(exc, 'code', 'CHECK_FAILED')]
+            receipt = getattr(exc, 'model_cost', None)
+            if receipt is not None:
+                phase['cost_micro_usd'] = receipt.get('settled')
         raise
     finally:
         if phase is not None and len(turn.models) > before:

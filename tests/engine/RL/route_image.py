@@ -12,15 +12,20 @@ BASE='b-demo-runtime:inputs-d81dd553b71a8e0b543f211e67f725bc73d9dc4da18c99c338cd
 INPUTS=('src/railway_engine','tests','contracts','config','db','infra','scripts','pyproject.toml','uv.lock')
 
 
+def committed_head():
+    head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    assert not subprocess.check_output(['git','diff','HEAD','--name-only','--',*INPUTS],cwd=ROOT,text=True).strip(), 'Commit image inputs before building'
+    assert not subprocess.check_output(['git','ls-files','--others','--exclude-standard','--',*INPUTS],cwd=ROOT,text=True).strip(), 'Untracked image inputs are not a head proof'
+    return head
+
+
 def build(out):
     from infra.containers.image_sets import inspect_image, _verify
     base=inspect_image(BASE)
     assert base is not None, 'The verified dependency image is required'
     labels=base['labels']
     _verify(base,'runtime',labels['io.railway.input-sha256'],labels['io.railway.platform'])
-    head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    assert not subprocess.check_output(['git','diff','HEAD','--name-only','--',*INPUTS],cwd=ROOT,text=True).strip(), 'Commit image inputs before building'
-    assert not subprocess.check_output(['git','ls-files','--others','--exclude-standard','--',*INPUTS],cwd=ROOT,text=True).strip(), 'Untracked image inputs are not a head proof'
+    head=committed_head()
     pins={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ('uv.lock','pyproject.toml')}
     code='import pathlib,hashlib,json;print(json.dumps({n:hashlib.sha256(pathlib.Path("/app",n).read_bytes()).hexdigest() for n in ("uv.lock","pyproject.toml")}))'
     actual=subprocess.check_output(['docker','run','--rm','--network','none','--entrypoint','python',base['id'],'-c',code],text=True)
@@ -35,6 +40,7 @@ def build(out):
     out.mkdir(parents=True,exist_ok=True)
     with (out/'image-build.txt').open('w') as log:
         subprocess.run([*command,str(ROOT)],stdout=log,stderr=subprocess.STDOUT,check=True)
+    assert committed_head()==head, 'Image inputs changed during the build'
     built=_verify(inspect_image(tag),'runtime',identity,labels['io.railway.platform'])
     record=dict(head=head,image=built['id'],tag=tag,base_image=base['id'],dependency_sha256=pins,
                 build='Small current-head code image; bulk dependencies reused read-only')
