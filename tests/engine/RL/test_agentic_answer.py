@@ -49,16 +49,18 @@ def test_claim_limit_is_disclosed_and_full_results_are_not_changed():
     assert source==original
 
 
-def test_publication_refuses_a_persisted_result_from_another_pipeline():
+@pytest.mark.parametrize('damage',['pipeline','kind'])
+def test_publication_refuses_a_persisted_result_from_another_pipeline(damage):
     import asyncio,time
     from railway_engine.runtime.loop.publication import StatisticsPublisher
     from railway_engine.runtime.loop.ports import TurnFailure
     from railway_engine.runtime.loop.turn_state import BudgetedPorts,TurnState
     source=result();source['render_tables']['manifest_handle']='manifest'
+    if damage=='kind':source['kind']='stats_query'
     raw=SimpleNamespace(check=lambda reserve=0:None,result=lambda ctx,handle:source)
     turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
     ports=BudgetedPorts(raw,turn)
-    pipeline=SimpleNamespace(sha256='b'*64,outputs=[{'show':'step','step':0}])
+    pipeline=SimpleNamespace(sha256=('b' if damage=='pipeline' else 'a')*64,outputs=[{'show':'step','step':0}])
     frozen=SimpleNamespace(pipeline=pipeline,manifest_handle='manifest')
     stored=SimpleNamespace(sources=[],steps=[dict(handle=source['handle'],table=source['data'],columns=source['columns'])],references=[])
     with pytest.raises(TurnFailure) as error:

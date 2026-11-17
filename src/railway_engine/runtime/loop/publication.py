@@ -86,10 +86,12 @@ class StatisticsPublisher:
         from .sources import source_data
         pipeline = frozen.pipeline
         selected = selected_outputs(pipeline, stored)
+        derived_handles = {result['handle'] for result in stored.steps}
         for selected_result in selected:
             full = await stored_call(self.ports, turn, self.ports.result, ctx, selected_result['handle'])
             extra = full['render_tables']
             if (extra.get('pipeline_sha256') != pipeline.sha256
+                    or full['kind'] != ('analysis' if selected_result['handle'] in derived_handles else 'stats_query')
                     or extra.get('manifest_handle') != frozen.manifest_handle
                     or full['data'] != selected_result['table'] or full['columns'] != selected_result['columns']):
                 raise TurnFailure('CHECK_FAILED', 'The persisted output differs from the compiled result.')
