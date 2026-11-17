@@ -88,7 +88,9 @@ def test_committed_widget_survives_cancellation_and_exact_replay(db, ctx, monkey
     asyncio.run(exercise())
 
 
-def test_top_level_aclose_after_real_widget_retains_evidence(db, ctx, monkeypatch):
+@pytest.mark.parametrize('stop', ['aclose', 'host_cancel'])
+@pytest.mark.parametrize('boundary', ['data-source', 'data-widget'])
+def test_top_level_close_after_real_publication_retains_evidence(db, ctx, monkeypatch, stop, boundary):
     records = []
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
     boot = stream.bootstrap(dict(client_request_id=str(uuid4()), title='Outer widget close'))
@@ -103,10 +105,24 @@ def test_top_level_aclose_after_real_widget_retains_evidence(db, ctx, monkeypatc
     async def exercise():
         generator = service.run_turn(context['workspace_id'], context['conversation_id'], message,
             context=context, cancel=asyncio.Event(), deadline=time.monotonic()+45, observation_sink=records.append)
-        async for event in generator:
-            if event['type'] == 'data-widget':
-                break
-        await generator.aclose()
+        if stop == 'aclose':
+            async for event in generator:
+                if event['type'] == boundary:
+                    break
+            await generator.aclose()
+        else:
+            reached = asyncio.Event()
+            async def host():
+                from contextlib import aclosing
+                async with aclosing(generator):
+                    async for event in generator:
+                        if event['type'] == boundary:
+                            reached.set()
+                            await asyncio.Event().wait()
+            pending = asyncio.create_task(host())
+            await asyncio.wait_for(reached.wait(), 20)
+            pending.cancel()
+            await asyncio.gather(pending, return_exceptions=True)
         assert len(records) == 1 and records[0]['terminal_reason'] == 'CANCELLED'
         assert records[0]['ask'] and records[0]['pipeline'] and records[0]['phases'] and records[0]['cells']
         assert not records[0]['complete']

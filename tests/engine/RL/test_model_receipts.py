@@ -17,11 +17,15 @@ ATTEMPT = str(UUID(int=42))
 CONTEXT = {'agent_run_id': str(UUID(int=1))}
 
 
-def planning(gateway):
+def planning(gateway, *, deadline_window=None):
     turn = TurnState(deadline=time.monotonic()+45, cancel=asyncio.Event())
     raw = Ports(None, None, None, gateway, evidence_url='', workspace_url='',
                 cancel=turn.cancel, deadline=turn.deadline)
     async def catalogue(ctx):
+        if deadline_window is not None:
+            # Exercise the outer absolute deadline while leaving the real
+            # gateway's six-second I/O reserve available for worker cleanup.
+            turn.clock = lambda: time.monotonic()+45-deadline_window
         return SimpleNamespace(catalogue={}, lookup_data={}, lookup_sha256='b'*64)
     raw.planning_context = catalogue
     observation = ObservationBuilder(CONTEXT['agent_run_id'], turn, heard='passengers')
@@ -57,7 +61,7 @@ def test_settled_gateway_failure_retains_phase_and_model_receipt(error_type, unr
     assert 'private provider detail' not in str(caught.value)
 
 
-@pytest.mark.parametrize('stop', ['token', 'task'])
+@pytest.mark.parametrize('stop', ['token', 'task', 'deadline'])
 @pytest.mark.parametrize('outcome', ['success', 'rejected'])
 def test_real_model_worker_drains_before_final_observation(stop, outcome):
     release = threading.Event()
@@ -78,20 +82,27 @@ def test_real_model_worker_drains_before_final_observation(stop, outcome):
                     return {'model_attempt_id': ATTEMPT, 'cost': {'settled': 17}}
                 finally:
                     exited.set()
-        run, turn, observation = planning(Gateway())
+        run, turn, observation = planning(Gateway(), deadline_window=.1 if stop=='deadline' else None)
         async def owned_turn():
+            reason = 'answered'
             try:
                 await run()
+            except TurnFailure as exc:
+                reason = exc.code
+                raise
+            except asyncio.CancelledError:
+                reason = 'CANCELLED'
+                raise
             finally:
-                observation.finish('CANCELLED')
+                observation.finish(reason)
         pending = asyncio.create_task(owned_turn())
         await asyncio.wait_for(started.wait(), 1)
         if stop == 'token':
             turn.cancel.set()
-        else:
+        elif stop == 'task':
             pending.cancel()
         try:
-            await asyncio.sleep(.03)
+            await asyncio.sleep(.15 if stop=='deadline' else .03)
             assert not pending.done(), 'turn ended while its gateway thread was running'
             pending.cancel()  # repeated cancellation must not abandon cleanup
             await asyncio.sleep(.01)
@@ -101,6 +112,7 @@ def test_real_model_worker_drains_before_final_observation(stop, outcome):
             await asyncio.gather(pending, return_exceptions=True)
         assert exited.is_set() and turn.cancel.is_set()
         record = observation.record
+        assert record['terminal_reason'] == ('TIMEOUT' if stop=='deadline' else 'CANCELLED')
         assert record['model_calls'][0]['attempt_id'] == ATTEMPT
         assert record['phases'][0]['model_attempt_id'] == ATTEMPT
         assert turn.cost == (17 if outcome == 'success' else None)
