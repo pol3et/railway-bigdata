@@ -47,3 +47,20 @@ def test_claim_limit_is_disclosed_and_full_results_are_not_changed():
     answer,_=answer_projection(pipeline,[source],[],status='completed')
     assert len(answer['claims'])==100 and answer['limitations']
     assert source==original
+
+
+def test_publication_refuses_a_persisted_result_from_another_pipeline():
+    import asyncio,time
+    from railway_engine.runtime.loop.publication import StatisticsPublisher
+    from railway_engine.runtime.loop.ports import TurnFailure
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts,TurnState
+    source=result();source['render_tables']['manifest_handle']='manifest'
+    raw=SimpleNamespace(check=lambda reserve=0:None,result=lambda ctx,handle:source)
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    ports=BudgetedPorts(raw,turn)
+    pipeline=SimpleNamespace(sha256='b'*64,outputs=[{'show':'step','step':0}])
+    frozen=SimpleNamespace(pipeline=pipeline,manifest_handle='manifest')
+    stored=SimpleNamespace(sources=[],steps=[dict(handle=source['handle'],table=source['data'],columns=source['columns'])],references=[])
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(StatisticsPublisher(ports).publish_statistics({},frozen,stored,turn=turn))
+    assert error.value.code=='CHECK_FAILED'

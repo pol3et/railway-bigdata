@@ -68,3 +68,62 @@ def answer_projection(pipeline, results, widgets, *, status):
                   coverage=coverage, widget_refs=deepcopy(widgets), limitations=limitations, question=None, next_actions=[])
     validator('schema/answer.schema.json').validate(answer)
     return answer, [item[2]['id'] for item in chosen if item[0]]
+
+
+class StatisticsPublisher:
+    """Publish a checked batch through W; retain committed work on later failure."""
+    def __init__(self, ports):
+        self.ports = ports
+        self.events, self.widgets, self.results, self.focus_claim_ids = [], [], [], []
+        self.first_widget_ms = None
+
+    async def publish_statistics(self, ctx, frozen, stored, *, turn):
+        from railway_engine.api.stream.widget_actions import stream_widget
+        from railway_engine.tools.workspace.service import WorkspaceTools
+        from railway_engine.widgets.versions import WidgetVersions
+        from .chips import stored_call
+        from .ports import TurnFailure
+        from .sources import source_data
+        pipeline = frozen.pipeline
+        selected = selected_outputs(pipeline, stored)
+        for selected_result in selected:
+            full = await stored_call(self.ports, turn, self.ports.result, ctx, selected_result['handle'])
+            extra = full['render_tables']
+            if (extra.get('pipeline_sha256') != pipeline.sha256
+                    or extra.get('manifest_handle') != frozen.manifest_handle
+                    or full['data'] != selected_result['table'] or full['columns'] != selected_result['columns']):
+                raise TurnFailure('CHECK_FAILED', 'The persisted output differs from the compiled result.')
+            self.results.append(full)
+        ctx = await self.ports.record(ctx, 0, 'publish_statistics',
+            dict(pipeline_sha256=pipeline.sha256, handles=[r['handle'] for r in self.results]))
+        tools = WorkspaceTools(WidgetVersions(self.ports.workspace), expires_at=self.ports.expires_at,
+                               manifest_handle=frozen.manifest_handle)
+        for index, result in enumerate(self.results):
+            periods = {row['values']['period'] for row in result['data']}
+            single = len(result['data']) == 1 and result['kind'] == 'stats_query'
+            cell = result['data'][0]['cells'].get('value') if single else None
+            key_number = cell and cell['value'] is not None and 'partial' not in cell['cell_flags']
+            presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
+            for preset in presets:
+                subcontext = ctx | {'idempotency_key':f"{ctx['idempotency_key']}:{index}:{preset}"}
+                payload = await stored_call(self.ports, turn, tools.call, 'render_widget',
+                    dict(handle=result['handle'], preset=preset, title=None), subcontext)
+                if not payload['ok']:
+                    raise TurnFailure(payload['code'], payload['message'])
+                ref = {key:payload['data'][key] for key in ('widget_id','version')}
+                full = await self.ports.bounded(self.ports.widget, ctx, **ref)
+                packet = stream_widget(full)
+                packet['placement']['mode'] = 'append'
+                self.events.append(turn.event('data-widget', packet, f"w:{ref['widget_id']}:{ref['version']}"))
+                self.widgets.append(ref)
+                if self.first_widget_ms is None:
+                    self.first_widget_ms = turn.elapsed_ms
+        seen = set()
+        for result in self.results:
+            for capture in result['render_tables'].get('captures', []):
+                if capture['evidence_id'] in seen:
+                    continue
+                seen.add(capture['evidence_id'])
+                self.events.append(turn.event('data-source', source_data(capture), 'ev:'+capture['evidence_id']))
+        answer, self.focus_claim_ids = answer_projection(pipeline, self.results, self.widgets, status=stored.answer['status'])
+        return answer
