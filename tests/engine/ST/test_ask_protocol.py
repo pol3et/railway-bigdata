@@ -88,3 +88,14 @@ def test_options_and_focus_limits():
 
 def test_empty_merge_patch_is_a_valid_first_question_option():
     validator('schema/ask.schema.json#/$defs/Patch').validate({})
+
+
+def test_snapshot_retry_metadata_is_required_and_action_stays_snake_case():
+    check=validator('schema/stream.schema.json#/$defs/SnapshotUserMessage')
+    message=dict(id=str(uuid4()),text='Use the held countries',run_id=str(uuid4()),action=action(),answer_to=None)
+    check.validate(message)
+    check.validate(message | dict(action=None,answer_to=str(uuid4())))
+    for key in ('action','answer_to'):
+        with pytest.raises(ValidationError): check.validate({k:v for k,v in message.items() if k!=key})
+    with pytest.raises(ValidationError):
+        check.validate(message | {'action':{'kind':'ask_patch','storedAskRef':message['action']['stored_ask_ref'],'patchRef':message['action']['patch_ref']}})

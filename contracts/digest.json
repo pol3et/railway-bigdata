@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "b9e2acfd75c8161879d0157041b1fa23575b8591041855705cc161ba75f0fa25",
+  "contract_digest": "35bbc725e6aa9426a89383da3e092df71e1e68e6aaaf1dd3b7114742f55eb0a8",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -54,7 +54,7 @@
     "contracts/jobs/review.intake.result.schema.json": "3e8caa454e47cdeb8a6688b175113c7324b03a843a27b7e580cb8e33a37c8a2c",
     "contracts/migration-prefix.json": "f627175cd14e9e7f3a8c99ef8e83f071caa45966977bfee38560380698dfd250",
     "contracts/migrations.json": "b2cd253adf742819a0f8315659fcc5870dcbc813887617e8ded3d7c543cea136",
-    "contracts/migrations.lock.json": "089dfa2d7d1954b804917f280086aa03051a6cf7697fb068fe26cd54456de1c8",
+    "contracts/migrations.lock.json": "68d6917c8a6dd8d513aa49f6eacc2a7bd04bf92f9fc8971fd0d40965e3216c82",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
     "contracts/ownership.json": "f1f984110543928d656403c2938b006523fb7eaa4e12412469a895500675acde",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
@@ -106,7 +106,7 @@
     "contracts/schema/skill.schema.json": "084cb031e5defb4a5103196f25cc8957c13970569919976bbf34b389bb307247",
     "contracts/schema/source-viewer.schema.json": "15bcfc0b1ad61b1ff744f695b40e3a434faeb3518319590b7085405fa0022809",
     "contracts/schema/stream-client.schema.json": "b25bdcfbcaa5723ae10aa08ac0f685e4ea175987ef32c97a8f0f2ce8d80911d5",
-    "contracts/schema/stream.schema.json": "55c9510ae0ced7d32bdab896c4edc879129a62ef363903f60548642a9b3b2f34",
+    "contracts/schema/stream.schema.json": "2263aa149141ddc096ed4a3fbffd78cc8d71872dc3c0418af14a4a28fb8861f4",
     "contracts/schema/truth.schema.json": "f5ed63072e5391dc000aa98431482df42a0107c6d70d0d1d71aff8d6d654a0cc",
     "contracts/schema/value.schema.json": "48e7af013c9b51e5efb89cc96b879c4143c1a3e21a5ae80d028a87616e03e86d",
     "contracts/schema/view.schema.json": "8628cb3c2c63838990d9677224e97bb961a9478e60054af69a97e71bf1e72467",
