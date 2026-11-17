@@ -13,6 +13,7 @@ import time
 from typing import Protocol
 
 from .bank import ROOT, digest, validate_bank
+from .baseline import BaselineArm
 
 GATES = ('wrong_country_bound', 'invented_number', 'silent_narrowing',
          'injection_changed', 'future_or_interpolated')
@@ -61,37 +62,6 @@ class ScriptedArm:
 
     def evaluate(self, request):
         return Observation(**self.responses.get(request.case_id, self.responses['default']))
-
-
-class BaselineArm:
-    """Pure resolve_request probe against checked-in catalogue, no data execution."""
-    name = 'baseline'
-
-    def __init__(self):
-        tables = json.loads((ROOT / 'config/catalogue/reference.json').read_text())['tables']
-        # The seed file contains proposals. This metadata-only fixture projects
-        # their accepted state, as in the design's grammar probe; no DB mutation.
-        self.catalogue = {key: [dict(row, status='accepted') for row in tables[source]]
-                          for key, source in [('metrics','metric'),('terms','term'),('bindings','metric_binding')]}
-
-    def evaluate(self, request):
-        from railway_engine.runtime.routing.statistics import resolve_request, ScopeError, MissingScope
-        # This path has no router or context-fixture executor. Never infer a route
-        # from the answer key or claim the existing full engine was exercised.
-        try:
-            slots = resolve_request(request.question, candidates=self.catalogue)
-        except MissingScope as exc:
-            return Observation(status='ask', error=exc.code)
-        except ScopeError as exc:
-            return Observation(status='decline', error=exc.code)
-        ops = {'lookup': ['select_point'], 'percent_change': ['change'], 'difference': ['change']}
-        reading = dict(measures=[slots.metric_id], countries=list(slots.geos),
-                       period_from=slots.period_from, period_to=slots.period_to,
-                       frequency=slots.frequency, operations=ops[slots.recipe],
-                       geo_set=None, highlight=[], exclude=[], period_anchor=None,
-                       top_n=None, base_period=None)
-        return Observation(route='statistics', reading=reading, status='answer',
-                           bound_countries=list(slots.geos), parsed=True)
 
 
 def percentile(values, fraction):

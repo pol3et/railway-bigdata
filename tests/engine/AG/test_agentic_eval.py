@@ -10,8 +10,8 @@ from railway_engine.evaluation.agentic.runner import ScriptedArm, BaselineArm, r
 
 def test_bank_validates_and_remains_draft():
     bank = load_bank()
-    assert len(bank) == 100
-    assert len({c['id'] for c in bank}) == 100
+    assert len(bank) == 142
+    assert len({c['id'] for c in bank}) == 142
     assert all(c['provenance']['label'] == 'draft' for c in bank)
     assert next(c for c in bank if c['id'] == 'X1')['must_not']['countries'] == ['AT']
 
@@ -62,7 +62,7 @@ def test_unsure_needs_note_and_stays_draft():
 def test_runner_scripted_and_baseline_reports(tmp_path):
     bank = load_bank()
     scripted = run(bank, ScriptedArm(), repeats=3)
-    assert scripted['case_count'] == 100
+    assert scripted['case_count'] == 142
     assert scripted['repeat_count'] == 3
     assert scripted['release_eligible'] is False
     baseline = run(bank, BaselineArm(), subset='pr')
