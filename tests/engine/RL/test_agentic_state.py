@@ -176,6 +176,31 @@ def test_settled_failure_keeps_its_receipt_identity_for_ledger_join():
     assert turn.cost is None  # the observer joins the actual ledger settlement
 
 
+@pytest.mark.parametrize('stop', ['deadline', 'cancel'])
+def test_settled_reply_keeps_receipt_when_stop_wins_delivery(stop):
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts
+    turn, clock = state()
+
+    class Ports:
+        def check(self, reserve=0): pass
+
+        async def complete(self, *args, **kwargs):
+            if stop == 'deadline':
+                clock.value = turn.deadline
+            else:
+                turn.cancel.set()
+            return {'attempt_id': 'settled-at-stop', 'cost': {'settled': 17}}
+
+    async def execute():
+        with pytest.raises(TurnFailure) as error:
+            await BudgetedPorts(Ports(), turn).complete([], [], {}, 0, phase='plan')
+        assert error.value.code == ('TIMEOUT' if stop == 'deadline' else 'CANCELLED')
+
+    asyncio.run(execute())
+    assert turn.models == [dict(phase='plan', attempt_id='settled-at-stop', dispatched=True)]
+    assert turn.cost == 17
+
+
 def test_cancel_during_await_stops_following_work():
     from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
     import time

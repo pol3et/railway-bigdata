@@ -145,11 +145,24 @@ class BudgetedPorts:
             kwargs['phase'] = phase
         if tool_choice is not None:
             kwargs['tool_choice'] = tool_choice
+        receipt = None
+        async def complete_once():
+            nonlocal receipt
+            try:
+                receipt = await self._ports.complete(messages, tools, ctx, index, **kwargs)
+            except BaseException as exc:
+                receipt = dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                               unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None))
+                raise
+            return receipt
         try:
-            reply = await self.bounded(self._ports.complete, messages, tools, ctx, index, **kwargs)
+            reply = await self.bounded(complete_once)
         except BaseException as exc:
-            self.turn.receipt(index, dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
-                                         unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+            # Delivery may lose to cancellation/deadline after settlement. The
+            # bounded await joins the provider task, so retain its final receipt.
+            self.turn.receipt(index, receipt if receipt is not None else dict(
+                model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
             raise
         self.turn.receipt(index, reply)
         return reply
