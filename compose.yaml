@@ -291,7 +291,7 @@ services:
     tmpfs: ["/tmp:size=512m"]
   worker-doc-express:
     <<: *document-worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents-express", "--min-priority", "100"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents-express", "documents", "--min-priority", "100"]
   worker-embed:
     <<: *document-worker
     command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "embed", "--queues", "embeddings"]
