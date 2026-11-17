@@ -57,6 +57,18 @@ def selected_widget(db, context, widget_ref, body):
         raise CalculationError("STALE_VERSION", "Selected widget render identity differs.")
     handles = [widget["spec"]["provenance"]["lineage_root"]]
     handles.extend(s["handle"] for s in widget["spec"]["sources"])
+    for handle in list(dict.fromkeys(handles)):
+        result=read_complete(store,context,handle)
+        extra=result['render_tables']
+        if result['kind']=='analysis' and extra.get('pipeline_sha256'):
+            for native_handle in extra.get('native_handles',[]):
+                native=read_complete(store,context,native_handle)
+                metadata=native['render_tables']
+                if (native['kind']!='stats_query' or metadata.get('pipeline_sha256')!=extra['pipeline_sha256']
+                        or metadata.get('manifest_handle')!=extra.get('manifest_handle')
+                        or native.get('evidence_manifest_sha')!=result.get('evidence_manifest_sha')):
+                    raise CalculationError('SCOPE_MISMATCH','Selected analysis has an invalid native source link.')
+                handles.append(native_handle)
     for handle in dict.fromkeys(handles):
         result = read_complete(store, context, handle)
         sha = result.get("evidence_manifest_sha")

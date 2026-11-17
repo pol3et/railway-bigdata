@@ -102,7 +102,8 @@ class Ports:
                 break
             raise
         except CalculationError as exc:
-            raise TurnFailure(exc.code, str(exc)) from None
+            message='The requested evidence exceeds its bounds; narrow the request.' if exc.code=='ROW_LIMIT_EXCEEDED' else str(exc)
+            raise TurnFailure(exc.code,message) from None
         except TimeoutError:
             raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'The statistics turn stopped or was cancelled.') from None
         except psycopg.Error as exc:
@@ -208,47 +209,6 @@ class Ports:
         self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
         self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
         return self.manifest
-
-    async def freeze_statistics(self, ctx, question, *, request=None):
-        from railway_engine.calculations import CalculationError
-        from .statistics_snapshot import freeze_statistics
-        self.check()
-        try:
-            fallback = None
-            binding_id = None
-            if request is not None:
-                from railway_engine.tools.evidence.scoped import routing_candidates
-                from .subject import statistics_request
-                def read_routing():
-                    with self.evidence.transaction():
-                        guard(self.evidence, ctx, self.expires_at)
-                        return routing_candidates(self.evidence, ctx, expires_at=self.expires_at, cancel=self.cancel)
-                candidates = await asyncio.to_thread(read_routing)
-                slots, binding_id = await statistics_request(self, request, ctx, question, candidates)
-                # Only checked saved-query metadata supplies missing slots. The
-                # final question is resolved again inside the atomic snapshot.
-                fallback = dict(metric_id=slots.metric_id, geo=slots.geos[0], frequency=slots.frequency,
-                    publisher_id=slots.publisher_id, period_from=slots.period_from, period_to=slots.period_to)
-            handle, scope = await asyncio.to_thread(freeze_statistics, self.evidence, ctx, question,
-                expires_at=self.expires_at, cancel=self.cancel, fallback=fallback, binding_id=binding_id)
-            self.manifest_handle = handle
-            self.check()
-            self.manifest = await asyncio.to_thread(load, self.evidence, ctx, handle)
-            return self.manifest, scope
-        except CalculationError as exc:
-            message = ('The requested evidence exceeds its bounds; narrow the request.'
-                       if exc.code == 'ROW_LIMIT_EXCEEDED' else str(exc))
-            raise TurnFailure(exc.code, message) from None
-        except psycopg.Error as exc:
-            if exc.sqlstate == '54000':
-                raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None
-            if exc.sqlstate in ('57014', '55P03'):
-                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'Snapshot preparation stopped.') from None
-            if exc.sqlstate == '42501':
-                raise TurnFailure('SCOPE_MISMATCH', 'Task evidence scope refused.') from None
-            if isinstance(exc, psycopg.OperationalError):
-                raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
-            raise
 
     async def freeze_explanation(self, ctx, subject):
         from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
@@ -423,6 +383,20 @@ class Ports:
         def read():
             result = ServingStore(self.api).read_result(ctx, source['handle'], 0, 1)
             extra = result['render_tables']
+            if result['kind']=='analysis' and extra.get('pipeline_sha256'):
+                native=[]
+                for handle in extra.get('native_handles',[]):
+                    raw=ServingStore(self.api).read_result(ctx,handle,0,1)
+                    metadata=raw['render_tables']
+                    if (raw['kind']!='stats_query' or metadata.get('pipeline_sha256')!=extra['pipeline_sha256']
+                            or metadata.get('manifest_handle')!=extra.get('manifest_handle')
+                            or raw.get('evidence_manifest_sha')!=result.get('evidence_manifest_sha')):
+                        raise TurnFailure('SCOPE_MISMATCH','The saved analysis has an invalid native source link.')
+                    native.append(dict(handle=handle,query_ref=metadata['query_ref'],binding=metadata['binding'],
+                        manifest=raw.get('input_manifest_digest')))
+                if not native:
+                    raise TurnFailure('SCOPE_MISMATCH','The saved analysis has no native source links.')
+                return dict(native_sources=native)
             if extra.get('query_ref') != source['query_ref'] or result['kind'] != 'stats_query':
                 raise TurnFailure('SCOPE_MISMATCH', 'The saved series no longer matches its source reference.')
             return dict(binding=extra['binding'], manifest=result.get('input_manifest_digest'))

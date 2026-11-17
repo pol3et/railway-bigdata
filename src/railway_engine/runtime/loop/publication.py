@@ -114,6 +114,12 @@ class StatisticsPublisher:
                     raise TurnFailure(payload['code'], payload['message'])
                 ref = {key:payload['data'][key] for key in ('widget_id','version')}
                 full = await self.ports.bounded(self.ports.widget, ctx, **ref)
+                from railway_engine.runtime.routing.checks import check_widget
+                if (full['spec']['id']!=ref['widget_id'] or full['spec']['version']!=ref['version']
+                        or full['version']['version']!=ref['version']
+                        or full['spec']['sources'][0]['handle']!=result['handle']):
+                    raise TurnFailure('CHECK_FAILED','The saved widget differs from its committed receipt.')
+                await stored_call(self.ports,turn,check_widget,full,result,WidgetVersions(self.ports.workspace),ctx)
                 packet = stream_widget(full)
                 packet['placement']['mode'] = 'append'
                 self.events.append(turn.event('data-widget', packet, f"w:{ref['widget_id']}:{ref['version']}"))

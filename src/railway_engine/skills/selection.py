@@ -93,11 +93,3 @@ def select(request, *, registry=None):
             return Selection(registry.skills[ident], registry.digest, route, selected_by, name)
     ident = 'statistics' if 'statistics' in registry.active else 'refusal'
     return Selection(registry.skills[ident], registry.digest, 'statistics' if ident == 'statistics' else 'unavailable', 'rule', 'statistics.fallback')
-
-
-def statistics_skill(selection, scope, *, registry=None):
-    from .registry import default_registry
-    registry = registry or default_registry()
-    ident = 'stats-lookup' if scope.recipe == 'lookup' else 'stats-compare'
-    if ident not in registry.active: raise ValueError('Statistics skill is not active')
-    return replace(selection, skill=registry.skills[ident])

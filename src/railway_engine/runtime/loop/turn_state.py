@@ -120,7 +120,7 @@ class BudgetedPorts:
         self.turn.check(reserve)
         self._ports.check(reserve)
 
-    async def bounded(self, call, *args, **kwargs):
+    async def bounded(self, call, *args, _committed=False, **kwargs):
         self.check()
         pending = asyncio.create_task(call(*args, **kwargs))
         cancelled = asyncio.create_task(self.turn.cancel.wait())
@@ -128,7 +128,8 @@ class BudgetedPorts:
             remaining = max(0, self.turn.deadline - self.turn.clock())
             done, _ = await asyncio.wait((pending, cancelled), timeout=remaining,
                                          return_when=asyncio.FIRST_COMPLETED)
-            self.turn.check()
+            if not (_committed and pending.done() and not pending.cancelled() and pending.exception() is None):
+                self.turn.check()
             if not done:
                 raise TurnFailure('TIMEOUT', 'The turn deadline was reached.')
             return await pending
@@ -173,7 +174,8 @@ class BudgetedPorts:
     async def dispatch(self, name, function, *args, **kwargs):
         index = self.turn.tool(name)
         try:
-            result = await self.bounded(function, *args, **kwargs)
+            result = await self.bounded(function, *args,
+                _committed=name in ('step_rescale','step_append','widget_annotate','widget_undo'),**kwargs)
         except BaseException:
             self.turn.tool_result(index, 'failed')
             raise

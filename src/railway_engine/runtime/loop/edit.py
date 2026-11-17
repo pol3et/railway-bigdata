@@ -18,7 +18,7 @@ from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.run import standalone_run
 from railway_engine.runtime.routing.widget_edit import classify
 from railway_engine.runtime.routing.edit_request import resolve_edit_request
-from railway_engine.runtime.routing.statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 from railway_engine.api.stream.widget_actions import stream_widget
 from .edit_scope import (admit_edit_call, bind_edit_scope, block_dependencies, check_append_source,
     check_edit_receipt, finish_edit, initial_outcomes, outcome, restore_scope)
