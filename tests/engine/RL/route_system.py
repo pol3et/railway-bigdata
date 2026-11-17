@@ -127,6 +127,10 @@ def inside(out):
             value=ask(1);value['steps']=[];value['outputs']=[{'show':'series'}]
             events=execute('statistics',message(Q1),[route('statistics',second='refusal',lookups=[dict(text='passengers',kind='metric')]),
                 dict(name='submit_plan',arguments=dict(ask=encode_ask(value),patch=None,base_ref=None))], 'statistics',{'partial'})
+            planned=results[-1]['observation']['pipeline']
+            assert planned['period_from']=='2010' and planned['period_to']=='2015'
+            assert any(c['heard']=='hungurary' and c['id']=='HU' for c in planned['corrections'])
+            assert any(m['geo']=='HU' and m['period']=='2015' for m in planned['coverage']['missing'])
             widget=next(e['data'] for e in events if e['type']=='data-widget')
             old_action=next(e['data']['items'][0]['action'] for e in events if e['type']=='data-suggestions' and e['data']['items'])
             path='/api/widgets/'+widget['widget_id']
@@ -153,6 +157,7 @@ def inside(out):
             changed,current_pin=current()
             undo=execute('undo',message('Undo the last edit',selection=[current_pin]),[route('widget-undo')], 'widget-undo',{'completed'})
             assert any(e['type']=='data-widget' for e in undo)
+            assert current()[0]['widget']['render_tables']['main']==before['widget']['render_tables']['main']
             # A provider setup outage does not invent a route or debit. The old
             # stored chip still compiles and executes without model setup.
             qualification=os.environ['RAIL_MODEL_QUALIFICATION']
