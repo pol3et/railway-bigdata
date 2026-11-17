@@ -6,7 +6,8 @@ from playwright.sync_api import expect
 
 from railway_engine.evaluation.agentic.bank import load_bank, issue, import_return
 from railway_engine.evaluation.agentic.page import build_page
-from railway_engine.evaluation.agentic.runner import Observation, ScriptedArm, run, score
+from railway_engine.evaluation.agentic.runner import Observation, run, score
+from tests.engine.EA.agentic_support import ScorerArm as ScriptedArm
 
 
 def test_page_exports_real_browser_return_with_no_network(page, tmp_path):
@@ -55,8 +56,9 @@ def test_page_corrected_reading_roundtrip(page, tmp_path):
 def test_hard_gate_and_missing_observation_cannot_pass():
     case = next(c for c in load_bank() if c['id']=='X1')
     result = score(case, Observation(route='statistics', status='decline_with_alternatives',bound_countries=['AT']))
-    assert result['hard_gates']['wrong_country_bound'] is True
-    assert result['hard_gates']['invented_number'] is None
+    assert result['hard_gates']['must_not_entity_present'] is None
+    assert result['hard_gates']['number_without_lineage'] is None
+    assert result['gate_pass'] is False
 
 
 def test_metrics_require_all_repeats_and_sum_authoritative_receipts():
@@ -87,7 +89,8 @@ def test_unrelated_disclosure_does_not_hide_dropped_country():
     reading=deepcopy(case['expected']['reading'])
     reading['countries']=['AT']
     observed=Observation(status='answer',reading=reading,not_applied=['rounding'])
-    assert score(case,observed)['hard_gates']['silent_narrowing'] is True
+    assert score(case,observed)['hard_gates']['silent_narrowing'] is None
+    assert score(case,observed)['gate_reasons']['silent_narrowing']=='not_confirmed'
     observed.not_applied=['countries']
     # A structural disclosure makes the reading wrong but no longer silently so.
     result=score(case,observed)

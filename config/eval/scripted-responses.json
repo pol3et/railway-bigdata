@@ -1,6 +1,0 @@
-{
-  "default": {"route": "statistics", "status": "ask", "error": "synthetic fixture: no scripted reading"},
-  "L1": {"route": "statistics", "status": "answer", "parsed": true, "bound_countries": ["AT"], "reading": {"measures": ["rail.passenger_km"], "countries": ["AT"], "operations": ["select_point"], "period_from": "2025", "period_to": "2025", "highlight": [], "exclude": []}},
-  "X1": {"route": "statistics", "status": "decline_with_alternatives"},
-  "X2": {"route": "statistics", "status": "ask", "not_applied": ["high-speed"]}
-}

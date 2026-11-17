@@ -10,9 +10,9 @@ from copy import deepcopy
 from railway_engine.review import canonical, digest
 from .contracts import ROOT, load_json
 
-REVISION = 'statistics-finalizer-v1'
+REVISION = 'statistics-finalizer-v2'
 # A revision names a closed inventory, not an editable policy switch.
-SCOPE_SHA256 = '7fb48f17362cf9a0493c05215bf34c7fe3ebc8a3befb14f40bbc70216987be45'
+SCOPE_SHA256 = '0aa5bbcfbfad58c78571e097b19bc7be6f5ce20a71af1df3fe0ae022a4647650'
 ARMS = {'lexical', 'bounded', 'engine'}
 
 

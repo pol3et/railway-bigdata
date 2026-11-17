@@ -1741,6 +1741,11 @@
       "path": "config/web-search",
       "kind": "tree",
       "owner": "WS"
+    },
+    {
+      "path": "db/migrations/0048c_agentic_eval_audit.sql",
+      "kind": "file",
+      "owner": "EA"
     }
   ],
   "exclusions": [

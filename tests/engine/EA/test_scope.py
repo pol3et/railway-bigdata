@@ -60,7 +60,7 @@ def test_u03_other_routes_never_enrolled(suite,intent):
     result = scope.cohort(suite['cases'],freeze(suite))
     assert result==dict(eligible_case_ids=[],excluded=[dict(case_id=suite['cases'][0]['case_id'],reason='unsupported_route')])
     inventory = scope.validate_scope(suite['arms'])['route_checks']
-    assert inventory['document']['bounded']==['document_prompt_isolation','document_finalizer']
+    assert inventory['document']['bounded']==['document_prompt_isolation']
     assert inventory['project_audit']['bounded']==['project_prompt_isolation','project_finalizer']
     assert inventory['lexical']==dict(baseline=['lexical_prompt_isolation','lexical_bindings'])
 
@@ -88,6 +88,16 @@ def test_u04_legacy_report_allowed_but_new_freeze_and_dispatch_refused(suite):
     assert scope.validate_scope(suite['arms'],allow_legacy=True) is None
     with pytest.raises(ValueError,match='scope'):freeze(suite)
     with pytest.raises(ValueError,match='scope'):scope.validate_scope(suite['arms'])
+
+
+def test_old_document_inventory_cannot_authorize_a_new_run(suite):
+    scope=scope_module()
+    for arm in suite['arms']:
+        old=arm['config']['comparison_scope']
+        old['revision']='statistics-finalizer-v1'
+        old['route_checks']['document']['bounded']=['document_prompt_isolation','document_finalizer']
+    with pytest.raises(ValueError,match='scope'):
+        scope.declare_scope(suite)
 
 
 def test_u05_existing_bounds_remain(suite):

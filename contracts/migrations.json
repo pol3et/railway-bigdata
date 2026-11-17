@@ -362,6 +362,10 @@
     {
       "file": "0048e_web_search.sql",
       "owner": "WS"
+    },
+    {
+      "file": "0048c_agentic_eval_audit.sql",
+      "owner": "EA"
     }
   ],
   "business_table_count": 99,
