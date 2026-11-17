@@ -204,6 +204,17 @@ def test_conflicting_settlement_cannot_overwrite_receipt(scenario):
     assert reserve(db,c,a)['usage']==original['usage']
 
 
+def test_settlement_serializes_with_campaign_admission(database,scenario):
+    db,c,ctx,p,o,a=scenario
+    r=reserve(db,c,a)
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended('web-policy',0))")
+        with psycopg.connect(database,autocommit=True) as other:
+            other.execute("SET lock_timeout='50ms'")
+            with pytest.raises(psycopg.errors.LockNotAvailable):settle(other,c,r,3)
+    assert settle(db,c,r,3)['usage']['reported_credits']==3
+
+
 def test_reconciliation_appends_and_uses_latest_charge(scenario):
     db,c,ctx,p,o,a=scenario
     r=reserve(db,c,a);settle(db,c,r,None,'timeout')

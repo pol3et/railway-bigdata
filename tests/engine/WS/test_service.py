@@ -118,3 +118,19 @@ def test_paid_action_is_never_offered_in_model_tool_schema():
     tool=definitions(['final_answer'])[0]
     actions=tool['parameters']['properties']['next_actions']['items']['properties']['kind']['enum']
     assert 'search_web' not in actions
+
+
+def test_api_transport_advertises_streamable_http_response_types(monkeypatch):
+    import httpx
+    from railway_engine.api.evidence.web_search import transport
+    observed=[]
+    receipt=dict(attempt_id=str(uuid4()),status='empty',leads=[],error=None,
+        usage=dict(reserved_credits=2,reported_credits=2,usage_known=True,latency_ms=1,
+            provider_result_count=0,result_count=0,rejected_count=0))
+    def respond(request):
+        observed.append(request)
+        return httpx.Response(200,json=dict(jsonrpc='2.0',id='test',result=dict(structuredContent=receipt)))
+    client=httpx.AsyncClient
+    monkeypatch.setattr(httpx,'AsyncClient',lambda **kw:client(transport=httpx.MockTransport(respond),**kw))
+    assert asyncio.run(transport(QUERY,admission()))==receipt
+    assert set(observed[0].headers['accept'].split(', '))=={'application/json','text/event-stream'}

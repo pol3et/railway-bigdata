@@ -17,7 +17,7 @@ async def transport(query,admission):
     body=dict(jsonrpc='2.0',id=admission['client_request_id'],method='tools/call',params=dict(name='web_search',arguments=query,_meta={'railway/context':admission}))
     async with httpx.AsyncClient(timeout=25,trust_env=False,follow_redirects=False) as client:
         response=await client.post(os.environ.get('RAIL_WEB_SEARCH_URL','http://rail-web:8003')+'/mcp',json=body,
-            headers={'mcp-protocol-version':PROTOCOL_VERSION})
+            headers={'mcp-protocol-version':PROTOCOL_VERSION,'accept':'application/json, text/event-stream'})
         data=response.json()
         if 'error' in data:
             error=data['error'];raise WebFailure(error['data']['code'],error['message'],response.status_code)

@@ -177,6 +177,9 @@ CREATE FUNCTION ops._web_settle(c jsonb,p jsonb,correction boolean) RETURNS json
 LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
 DECLARE e ops.external_call; o conv.web_offer; r jsonb; old jsonb; lead jsonb; revision integer; credits integer;
 BEGIN
+ -- Settlement can increase known cost. Serialize it with admission so a newly
+ -- reported overrun cannot race a reservation reading the previous allowance.
+ PERFORM pg_advisory_xact_lock(hashtextextended('web-policy',0));
  SELECT * INTO e FROM ops.external_call WHERE workspace_id=(c->>'workspace_id')::uuid AND attempt_id=(p->>'attempt_id')::uuid;
  SELECT * INTO o FROM conv.web_offer WHERE workspace_id=e.workspace_id AND offer_id=e.offer_id;
  PERFORM conv._web_scope(c,jsonb_build_object('conversation_id',e.conversation_id,'report_id',o.report_id));
