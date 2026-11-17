@@ -78,6 +78,19 @@ def test_unresolved_receipt_stops_next_dispatch():
     with pytest.raises(ValueError,match='unresolved'):arm.evaluate(Request('two','question','en',None,0))
 
 
+def test_unknown_setup_usage_stops_dispatch_even_when_settled_cost_is_zero():
+    mod=adapter();store=Store()
+    store.setup_receipts=lambda prepared:[dict(attempt_id=str(uuid4()),usage_known=False,
+        settled_micro_usd=0,latency_ms=None)]
+    async def entry(*args,**kwargs):
+        yield dict(type='data-run',data=dict(status='completed'))
+    arm=mod.RuntimeArm(store,entrypoint=entry)
+    result=arm.evaluate(Request('setup-one','question','en',None,0))
+    assert result.setup_ledger[0]['usage_known'] is False
+    with pytest.raises(ValueError,match='unresolved'):
+        arm.evaluate(Request('setup-two','question','en',None,0))
+
+
 def test_evaluation_policy_uses_subset_cap_and_preserves_lower_limits():
     from railway_engine.models.settings import load_settings
     from railway_engine.evaluation.agentic.hosted import evaluation_settings,budget_limits

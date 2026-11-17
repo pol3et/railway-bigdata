@@ -97,6 +97,7 @@ class RuntimeArm:
                     try:
                         observed.setup_run_ids,observed.setup_ledger=self.store.preparation_receipts(claim['run_id'])
                     except Exception as exc:observed.error=observed.error or type(exc).__name__
-            self.unresolved=not observed.ledger_complete or any(r['settled_micro_usd'] is None for r in observed.setup_ledger)
+            self.unresolved=not observed.ledger_complete or any(r['settled_micro_usd'] is None
+                or r['latency_ms'] is None or not r.get('usage_known',True) for r in observed.setup_ledger)
             self.store.persist(request,observed,events)
         return observed
