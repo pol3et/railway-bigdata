@@ -90,7 +90,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 continue
             if frozen.pipeline.coverage['observed'] < 1:
                 continue
-            options.append(dict(id=candidate['id'], label=candidate['label'], patch=deepcopy(patch), frozen=frozen))
+            options.append(dict(id=candidate['id'], label=candidate['label'], patch=deepcopy(patch), frozen=frozen,
+                                safe=candidate.get('safe', False)))
             if len(options) == 4:
                 break
         return options
@@ -166,6 +167,21 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         options = await checked_options(last_ask, candidates)
                         if len(options) < 2:
                             raise TurnFailure('NO_EVIDENCE', 'The proposed scope has fewer than two checked recovery choices.')
+                        from .questions import exact_patch
+                        for safe in (option for option in options if option['safe']):
+                            alternatives = [option for option in options if option is not safe]
+                            try:
+                                alternative = exact_patch(safe['frozen'].pipeline.ask, alternatives[0]['frozen'].pipeline.ask)
+                                repaired = deepcopy(safe['frozen'].pipeline.ask)
+                                repaired.setdefault('assumptions', []).append(dict(code='CHECKED_PLAN_REPAIR',
+                                    text=('Using the checked repair: '+safe['label'])[:240], material=True, alternative=alternative))
+                                fixed = await compile_value(repaired)
+                            except ValueError:
+                                continue
+                            observation.compiled(fixed.pipeline)
+                            phase_row.update(accepted=True, snapshot_sha256=fixed.pipeline.snapshot_sha256,
+                                             pipeline_sha256=fixed.pipeline.sha256)
+                            return PlanOutcome(frozen=fixed, context=ctx, compile_context=deepcopy(compile_context))
                         return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
                                            base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context))
                     observation.compiled(frozen.pipeline)

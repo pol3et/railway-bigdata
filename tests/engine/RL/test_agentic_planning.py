@@ -25,7 +25,7 @@ def submit(ask=None):
     return call('submit_plan', dict(ask=deepcopy(ask or ASK), patch=None, base_ref=None))
 
 
-def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None):
+def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=False):
     from railway_engine.runtime.loop import planning
     # Schema/decoder correctness has separate foundation tests; these fakes
     # isolate dispatch, retries, and explicit runtime policy propagation.
@@ -75,7 +75,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None):
                     message='A cross-country sum is forbidden.', user_sentence='Use published values.',
                     detail={}, repairs=[], caveat=None, facts={}, fix_options=[
                         dict(id='rank', label='Rank countries', patch={'steps': [{'op': 'rank', 'order': 'desc'}]},
-                             safe=False, generator='rank_members', pipeline_sha256='c'*64),
+                             safe=safe, generator='rank_members', pipeline_sha256='c'*64),
                         dict(id='published', label='Published aggregate', patch={'steps': []},
                              safe=False, generator='use_published_aggregate', pipeline_sha256='d'*64)])])
             p = SimpleNamespace(ask=deepcopy(ask), coverage={'observed': 2}, assumptions=(), corrections=(),
@@ -223,3 +223,13 @@ def test_real_wire_rejects_partial_objects_before_compilation(monkeypatch):
     monkeypatch.setattr(planning,'decode_plan_call',decode_plan_call)
     with pytest.raises(TurnFailure) as error: asyncio.run(run())
     assert error.value.code=='INVALID_MODEL_OUTPUT' and not ports.compiles
+
+
+def test_safe_host_repair_is_recompiled_and_disclosed_with_checked_alternative(monkeypatch):
+    run,ports,turn,_=fixture(monkeypatch,[call('catalogue_search'),submit(),submit(),submit()],reject=3,safe=True)
+    outcome=asyncio.run(run())
+    assert outcome.frozen is not None and not outcome.options
+    assumption=outcome.frozen.pipeline.ask['assumptions'][-1]
+    assert assumption['material'] and 'Rank countries' in assumption['text']
+    assert assumption['alternative']=={'steps':[]}
+    assert len(ports.compiles)==6 and turn.repairs==2
