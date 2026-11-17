@@ -167,12 +167,20 @@ class Ports:
                 and profile.model_id == 'gpt-6-luna' and profile.reasoning_effort == 'low')
 
     async def select_skill(self, ctx, skill_run):
-        """Persist attribution before any model call, using the scoped writer."""
+        """Persist the checked route before binding any executor, using the scoped writer."""
         def write():
             with self.api.transaction():
                 return self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
                     (Jsonb(ctx),Jsonb(skill_run.record()))).fetchone()[0]
         await asyncio.to_thread(write)
+
+    async def routing_availability(self, ctx):
+        """Only scoped, clock-bound family presence; no corpus or source text."""
+        def read(conn, context, *, expires_at, cancel):
+            with conn.transaction():
+                guard(conn, context, expires_at)
+                return conn.execute('SELECT agent_v.routing_availability(%s)', (Jsonb(context),)).fetchone()[0]
+        return await self._statistics_call(read, self.evidence, ctx)
 
     def check(self, reserve=0):
         if self.cancel.is_set():
@@ -331,6 +339,13 @@ class Ports:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
                 return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
         skill_run=self.skill_run
+        routing = phase == 'route'
+        if routing:
+            if (skill_run is not None or len(tools) != 1 or tools[0]['name'] != 'route_decision'
+                    or tool_choice != 'route_decision'):
+                raise TurnFailure('INVALID_MODEL_OUTPUT', 'Routing must precede executor binding and force route_decision.')
+            if not getattr(self.gateway, 'routing_qualified', False):
+                raise TurnFailure('MODEL_UNQUALIFIED', 'Routing requires current forced-route qualification.')
         if skill_run is not None and (not skill_run.limits['model_calls']
                 or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
@@ -340,7 +355,7 @@ class Ports:
             if not getattr(self.gateway, 'planning_qualified', False):
                 raise TurnFailure('MODEL_UNQUALIFIED', 'Planning requires current forced-plan qualification.')
             if tool_choice is None: tool_choice = 'required'
-        role = skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
+        role = 'router' if routing else skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
         priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
         if self.model_options and self.model_options.role_override:
             role, priority = self.model_options.role_override, self.model_options.priority_override
@@ -349,7 +364,8 @@ class Ports:
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
-                **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
+                **({'prompt_version':'routing/1:'+self.routing_registry_digest,'max_output_tokens':2048} if routing else
+                   {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc

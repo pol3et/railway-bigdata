@@ -2,16 +2,23 @@
   "schema_version": "skill/1",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.0",
+  "version": "1.1",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Preserve existing scope refusals, including the E0 explanation refusal.",
-    "examples": [],
-    "not_for": []
+    "description": "Explain an unsupported request and offer checked, supported alternatives from the held railway data.",
+    "examples": [
+      "Predict railway traffic in 2050",
+      "Show statistics for a country that is not held"
+    ],
+    "not_for": [
+      "An answerable question about held data",
+      "Describe all supported capabilities",
+      "A supported widget edit"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [],
     "network": "none",
     "model": []

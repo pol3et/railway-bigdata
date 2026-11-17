@@ -2,16 +2,22 @@
   "schema_version": "skill/1",
   "id": "source-inspect",
   "label": "Inspect saved sources",
-  "version": "1.0",
+  "version": "1.1",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Inspect capture metadata for the selected saved statistics widget.",
-    "examples": [],
-    "not_for": []
+    "description": "Show the retained source and capture metadata behind one selected saved answer.",
+    "examples": [
+      "Where do these numbers come from?",
+      "Which sources support this chart?"
+    ],
+    "not_for": [
+      "Explain why the value changed",
+      "Search for new documents"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "widget",
     "evidence": [],
     "network": "none",
     "model": []

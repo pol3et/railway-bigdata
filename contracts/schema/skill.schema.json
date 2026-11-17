@@ -1671,7 +1671,8 @@
           "enum": [
             "direct",
             "pending",
-            "rule"
+            "rule",
+            "model"
           ]
         },
         "rule": {
@@ -1679,16 +1680,17 @@
         },
         "shortlist": {
           "type": "array",
-          "maxItems": 0,
+          "maxItems": 2,
           "items": {
             "type": "string"
-          }
+          },
+          "uniqueItems": true
         },
         "rule_margin": {
           "type": "null"
         },
         "classifier_used": {
-          "const": false
+          "type": "boolean"
         },
         "ambiguity": {
           "type": "null"
@@ -1702,7 +1704,9 @@
           ]
         },
         "chain_index": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         },
         "first_tool_seq": {
           "anyOf": [

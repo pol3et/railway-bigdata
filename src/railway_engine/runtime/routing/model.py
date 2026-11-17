@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from railway_engine.skills.selection import Selection
 from railway_engine.runtime.loop.ports import TurnFailure
-from .service import router_messages
+from .service import ROOT, router_messages
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,31 @@ class RoutingFacts:
     evidence: frozenset[str] = frozenset()
     network: frozenset[str] = frozenset()
     model: frozenset[str] = frozenset()
+
+
+async def routing_facts(ports, context, request):
+    widgets = []
+    for pin in request['selection']:
+        ports.check()
+        full = await ports.widget(context, pin['widget_id'], None)
+        if (not full.get('ok') or full['spec']['version'] != pin['version']
+                or full['presentation']['render_hash'] != pin['render_hash']):
+            raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version.')
+        if pin.get('kind') != 'widget':
+            raise TurnFailure('INVALID_ARGUMENT', 'Routing requires a widget selection.')
+        widgets.append({key: pin[key] for key in ('widget_id','version','render_hash','kind')})
+    available = await ports.routing_availability(context)
+    capabilities = getattr(getattr(ports.gateway, 'profile', None), 'capabilities', {})
+    model = set()
+    if capabilities.get('named_tool_choice') is True and capabilities.get('tool_calling') is True:
+        model.add('named_tools')
+    if getattr(ports.gateway, 'planning_qualified', False):
+        model.add('forced_plan')
+    # Paid network actions require their saved offer/click path. A free-text
+    # turn never acquires the web capability merely because a service is up.
+    ports.check()
+    return RoutingFacts(tuple(widgets), frozenset(k for k in ('statistics','documents') if available.get(k) is True),
+                        frozenset(), frozenset(model))
 
 
 def eligible_skills(registry, facts):
@@ -50,13 +75,10 @@ def route_schema(skill_ids):
     ids = list(skill_ids)
     if not ids or len(set(ids)) != len(ids) or not all(isinstance(i, str) and i for i in ids):
         raise ValueError('Routing needs unique skill IDs')
-    schema = dict(type='object', additionalProperties=False,
-        properties=dict(skill_id=dict(type='string', enum=ids),
-            second_choice=dict(type=['string', 'null'], enum=[*ids, None]),
-            lookups=dict(type='array', minItems=0, maxItems=8, items=dict(type='object', additionalProperties=False,
-                properties=dict(text=dict(type='string', minLength=1, maxLength=240),
-                                kind=dict(type='string', enum=['metric','geo','geo_set','publisher'])),
-                required=['text','kind']))), required=['skill_id','second_choice','lookups'])
+    contract = json.loads((ROOT / 'contracts/tools/route_decision.model.schema.json').read_text())
+    schema = {key: value for key, value in contract.items() if key not in ('$schema', '$id', 'title')}
+    schema['properties']['skill_id']['enum'] = ids
+    schema['properties']['second_choice']['enum'] = [*ids, None]
     Draft202012Validator.check_schema(schema)
     return schema
 
@@ -126,6 +148,7 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
     definitions = [dict(name='route_decision', description='Choose an available skill and optional catalogue lookups.',
                         parameters=route_schema(ids), strict=True)]
     messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills)
+    ports.routing_registry_digest = registry.digest
     reply = await ports.complete(messages, definitions, context, 0, phase='route', tool_choice='route_decision')
     if reply.get('cost', {}).get('settled') is None:
         raise TurnFailure('USAGE_UNKNOWN', 'Provider usage is incomplete; the reservation is retained.')
