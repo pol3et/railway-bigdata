@@ -32,7 +32,8 @@ def publish_offer(jobs, context, report_id, link_id, *, snapshot=None, finish=Tr
         validator('schema/answer.schema.json').validate(answer)
         db.execute('SELECT conv.stream_append(%s,%s,NULL)',(Jsonb(context),
             Jsonb(dict(seq=1,part_id='a:'+context['agent_run_id'],type='data-answer',data=answer))))
-        if finish:
+    if finish:
+        with jobs.connection() as db:
             db.execute('SELECT conv.stream_finish(%s,%s)',(Jsonb(context),
                 Jsonb(terminal(context['agent_run_id'],'completed','fetch-fixture'))))
     return offer

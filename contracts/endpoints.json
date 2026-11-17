@@ -74,7 +74,17 @@
     {
       "method": "POST",
       "path": "/api/fetch",
-      "owner": "ST"
+      "owner": "ST",
+      "cache_control": "private, no-store"
+    },
+    {
+      "method": "GET",
+      "path": "/api/fetch/offers/{offer_id}",
+      "owner": "ST",
+      "required_query": ["conversation_id"],
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
     },
     {
       "method": "GET",

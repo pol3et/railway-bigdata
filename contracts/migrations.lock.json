@@ -349,6 +349,14 @@
     {
       "file": "0047a_skill_selection.sql",
       "sha256": "a17f2102f8e7bce1b2ef94bc460d65ded339fea1f7da528ac88c94cad12ffde9"
+    },
+    {
+      "file": "0048b_stored_asks.sql",
+      "sha256": "f831b187138b1a5b43d9f8388bfedca0a703d5c29b8c786ec61b9f0714d66181"
+    },
+    {
+      "file": "0048d_fetch_offers.sql",
+      "sha256": "699a165058b0280e84c9e334fc98d15ad26e60baca1327a4a0d241f0aa3e9e1a"
     }
   ]
 }

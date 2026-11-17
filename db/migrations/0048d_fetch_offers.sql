@@ -40,7 +40,9 @@ BEGIN
   AND origin_run_id=rc.run_id AND snapshot_sha256=p->>'snapshot_sha256' AND mode='answer';
  SELECT * INTO pr FROM conv.ask_patch WHERE workspace_id=v.workspace_id AND conversation_id=v.conversation_id
   AND ask_id=v.ask_id AND version=v.version AND patch_id=(p->>'patch_ref')::uuid
-  AND patch='{}'::jsonb AND validation='compiled' AND kind='suggestion';
+  AND patch='{}'::jsonb AND validation='compiled' AND kind='suggestion'
+  AND proof->0->>'pipeline_sha256'=v.pipeline_sha256
+  AND proof->0->>'snapshot_sha256'=v.snapshot_sha256;
  IF v.ask_id IS NULL OR pr.patch_id IS NULL OR NOT EXISTS(SELECT FROM acq.link_ref
   WHERE link_id=(p->>'link_id')::uuid AND origin<>'user_message') THEN
   RAISE EXCEPTION 'offer unavailable' USING ERRCODE='42501'; END IF;

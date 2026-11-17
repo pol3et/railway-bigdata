@@ -350,12 +350,20 @@
     {
       "file": "0047a_skill_selection.sql",
       "owner": "RL"
+    },
+    {
+      "file": "0048b_stored_asks.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0048d_fetch_offers.sql",
+      "owner": "DV"
     }
   ],
-  "business_table_count": 90,
+  "business_table_count": 95,
   "schema_table_counts": {
     "raw": 5,
-    "acq": 5,
+    "acq": 6,
     "core": 5,
     "stats": 3,
     "entity": 8,
@@ -365,7 +373,7 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 10,
+    "conv": 14,
     "serve": 10,
     "ops": 11
   },

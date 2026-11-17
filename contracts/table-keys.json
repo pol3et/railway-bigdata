@@ -69,7 +69,11 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_request"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_request",
+      "column_migrations": {
+        "offer_id": "0048d_fetch_offers.sql",
+        "snapshot_sha256": "0048d_fetch_offers.sql"
+      }
     },
     {
       "table": "core.dataset",
@@ -796,6 +800,58 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.refresh_schedule"
+    },
+    {
+      "table": "conv.ask_head",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.ask_head"
+    },
+    {
+      "table": "conv.ask_version",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.ask_version"
+    },
+    {
+      "table": "conv.ask_patch",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version",
+        "patch_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.ask_patch"
+    },
+    {
+      "table": "conv.ask_action",
+      "key": [
+        "workspace_id",
+        "conversation_id",
+        "user_id",
+        "client_request_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.ask_action"
+    },
+    {
+      "table": "acq.fetch_offer",
+      "key": [
+        "offer_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_offer"
     }
   ],
   "deferred_references": [

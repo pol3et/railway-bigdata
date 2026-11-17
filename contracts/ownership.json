@@ -1696,6 +1696,21 @@
       "path": "scripts/pin-skills.py",
       "kind": "file",
       "owner": "RL"
+    },
+    {
+      "path": "db/migrations/0048b_stored_asks.sql",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
+      "path": "compose.asks.yaml",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
+      "path": "db/migrations/0048d_fetch_offers.sql",
+      "owner": "DV",
+      "kind": "file"
     }
   ],
   "exclusions": [
