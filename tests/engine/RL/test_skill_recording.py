@@ -68,7 +68,7 @@ def test_model_calls_get_skill_role_and_version_without_changing_prefix():
     args,kwargs=calls[0]
     from railway_engine.runtime.loop.policy import isolate_sources
     assert args[0]=='analyst' and args[1]==isolate_sources(messages) and args[2]==definitions()
-    assert kwargs['prompt_version']=='skill:stats-compare@1.0'
+    assert kwargs['prompt_version']==f'skill:stats-compare@{run.skill.version}'
 
 
 def test_model_and_tools_cannot_exceed_selected_allowlist():

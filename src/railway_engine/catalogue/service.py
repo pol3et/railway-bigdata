@@ -135,7 +135,7 @@ class Catalogue:
     def _validate_geos(geos):
         if (
             not isinstance(geos, list)
-            or not 1 <= len(geos) <= 30
+            or not 1 <= len(geos) <= 40
             or any(not isinstance(g, str) or not g or len(g) > 120 for g in geos)
             or len(set(geos)) != len(geos)
         ):
@@ -419,7 +419,7 @@ class Catalogue:
             ]
             bindings.sort(key=lambda b: b["binding_id"])
             for entry in bindings:
-                requested = geos or entry["geos"][:30]
+                requested = geos or entry["geos"][:40]
                 if requested and entry["period_min"] and entry["period_max"]:
                     c = self.coverage(
                         entry["binding_id"],

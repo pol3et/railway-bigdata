@@ -1,0 +1,57 @@
+{
+  "schema_version": "rules/1",
+  "id": "plan",
+  "version": "1.3",
+  "rules": [
+    {
+      "id": "P-ID-1", "stage": "plan", "severity": "block",
+      "check": "ids_exist", "params": {},
+      "model_message": "Every entity ID must exist in the frozen catalogue. Choose a held catalogue candidate.",
+      "user_sentence": "A requested entity is not in the held catalogue.",
+      "repairs": ["choose_catalogue_id"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-ENT-1", "stage": "plan", "severity": "block",
+      "check": "entity_origins", "params": {},
+      "model_message": "Each entity needs a verified heard, context, set or named-default origin. Cite its origin or drop it.",
+      "user_sentence": "An entity could not be traced to the request or trusted context.",
+      "repairs": ["cite_or_drop_entity"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-ENT-2", "stage": "plan", "severity": "block",
+      "check": "no_not_held_collision", "params": {},
+      "model_message": "The supplied entity name identifies a known territory that is not held. Do not substitute a different territory.",
+      "user_sentence": "The named territory is not held.",
+      "repairs": ["drop_not_held", "ask_entity"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-PER-1", "stage": "plan", "severity": "block",
+      "check": "periods_held", "params": {},
+      "model_message": "Requested periods must exist in the selected binding. Limit the request to held periods.",
+      "user_sentence": "Some requested periods are outside the held binding coverage.",
+      "repairs": ["clamp_period"], "auto_fix": "clamp_period", "caveat": null
+    },
+    {
+      "id": "P-MISS-1", "stage": "plan", "severity": "warn",
+      "check": "missing_values", "params": {},
+      "model_message": "Preserve missing inputs and dependent results as empty cells with reasons. Never fill, interpolate or silently drop them.",
+      "user_sentence": "Some requested cells are not published and remain empty.",
+      "repairs": ["common_period", "drop_missing_geos"], "auto_fix": "none",
+      "caveat": "Missing values are not zero and are not interpolated."
+    },
+    {
+      "id": "P-SIZE-1", "stage": "plan", "severity": "block",
+      "check": "bounded_size", "params": {"max_geos": 40, "max_steps": 6, "max_cells": 10000},
+      "model_message": "Keep the request within the configured country, operation and cell budgets. Propose a narrower supported request.",
+      "user_sentence": "The request exceeds an analysis size limit.",
+      "repairs": ["top_n", "named_set"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-GEO-2", "stage": "plan", "severity": "block",
+      "check": "aggregates_apart", "params": {},
+      "model_message": "Exclude publisher aggregates from country rankings and statistics. They may be separate reference lines.",
+      "user_sentence": "Publisher aggregates are shown separately from countries.",
+      "repairs": ["move_aggregates_to_reference"], "auto_fix": "move_aggregates_to_reference", "caveat": null
+    }
+  ]
+}

@@ -89,6 +89,26 @@
       },
       "x-map": true
     },
+    "cell_lineage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/LineageInput"
+          },
+          "minItems": 0,
+          "maxItems": 50000
+        },
+        "maxProperties": 256,
+        "propertyNames": {"type": "string", "minLength": 1, "maxLength": 120},
+        "x-map": true
+      },
+      "maxProperties": 50000,
+      "propertyNames": {"type": "string", "minLength": 1, "maxLength": 120},
+      "x-map": true
+    },
     "diagnostics": {
       "type": "array",
       "items": {
@@ -276,6 +296,7 @@
     "durations_ms"
   ],
   "additionalProperties": false,
+  "x-optional": ["cell_lineage"],
   "$defs": {
     "Row": {
       "type": "object",

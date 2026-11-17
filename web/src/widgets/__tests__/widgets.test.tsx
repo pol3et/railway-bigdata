@@ -95,6 +95,22 @@ test('grouped bars and missing slots share one series offset domain', async () =
   assert.deepEqual(gap.encoding.xOffset, bar.encoding.xOffset);
 });
 
+test('country ranking bars occupy the full category slot in supplied rank order', async () => {
+  const {specification} = await import('../adapter/vega');
+  const ir = structuredClone(base.ir);
+  const tables = structuredClone(base.tables);
+  ir.layers = ir.layers.filter(layer => layer.mark !== 'line');
+  ir.layers.find(layer => layer.mark === 'point')!.mark = 'bar';
+  ir.scales.x!.domain = ['Hungary', 'Austria'];
+  ir.scales.color!.domain = ['Austria', 'Hungary'];
+  for (const rows of Object.values(tables)) for (const row of rows) row.values._vw_x = row.values._vw_series;
+  const spec = specification(ir, tables, {}, base.size);
+  const bar = spec.layer.find((layer: any) => layer.mark.type === 'bar');
+  assert.deepEqual(bar.encoding.x.scale.domain, ['Hungary', 'Austria']);
+  assert.equal(bar.encoding.xOffset, undefined);
+  assert.equal(spec.layer.find((layer: any) => layer.mark.type === 'rect').encoding.xOffset, undefined);
+});
+
 test('test_keyboard_source_button is a native button with a pinned cell', async () => {
   const { TableView } = await import('../views');
   const ir = structuredClone(base.ir);

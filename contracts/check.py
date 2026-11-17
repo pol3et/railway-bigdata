@@ -73,8 +73,10 @@ def check_schemas():
                         raise ValueError(f"Untyped map: {path}")
                 elif node.get("additionalProperties") is not False:
                     raise ValueError(f"Open object: {path}")
-                elif set(node.get("required", [])) != set(node.get("properties", {})):
+                elif (set(node.get("required", [])) | set(node.get("x-optional", []))) != set(node.get("properties", {})):
                     raise ValueError(f"Omittable object key (use explicit null): {path}")
+                elif set(node.get("required", [])) & set(node.get("x-optional", [])):
+                    raise ValueError(f"Optional key also required: {path}")
     for uri, schema in schemas.items():
         for node in walk(schema):
             if "$ref" in node:

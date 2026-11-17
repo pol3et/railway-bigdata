@@ -99,7 +99,7 @@
         "maxLength": 32
       },
       "minItems": 0,
-      "maxItems": 30,
+      "maxItems": 40,
       "uniqueItems": true
     },
     "period_from": {

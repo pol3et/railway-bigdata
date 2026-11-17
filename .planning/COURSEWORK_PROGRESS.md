@@ -2244,3 +2244,25 @@ Status: done locally; orchestrator owns publication.
 - Research: .planning/coursework/research/bigdata/b-theme-switch.md.
 - Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
+
+## 2026-11-17 - b-ag-plan: typed Ask and deterministic statistics
+
+Status: done
+
+Changed:
+- ask/2 schema/bindings, Pipeline compiler, pinned rule packs, checked repairs,
+  exact registry select/rank/top-N, native gaps, cited views and ask run CLI.
+- Country cap 40; changed skill versions/replay pins; existing routes retained.
+
+Evidence:
+- AP 97, RL 157, RR 79, LU 138, U 64, BE 37, VW 67, P 140, EA 134, W 383, TE 11, K 47, V 81, BT 88, TW 49, contracts 64; U typecheck passed. Total: 1636 tests.
+- Commands: ./scripts/check <scope> and ./scripts/check-contracts, with
+  RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres and
+  PYTHONPATH explicitly selecting this worktree's src for subprocesses.
+- <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-plan/a1/checks.json and test-broker-report.json.
+- Synthetic Q1: 11/12 cells and missing HU change; Q2: 32-country rank.
+  Separate CLI test uses published database fixtures; no live count claim.
+- A1 table adapter tested against same-shape fixtures. No model/network publish.
+
+Next:
+- Orchestrator reviews/publishes the local commit and integrates A1 tables.

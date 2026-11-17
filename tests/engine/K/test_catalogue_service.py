@@ -120,6 +120,14 @@ def test_no_single_binding_covers_all_places(catalogue):
         catalogue.select_binding("rail.passenger_km", ["HU", "ZZ"], "A", "2010", "2011")
 
 
+def test_country_budget_accepts_forty_and_rejects_forty_one(catalogue):
+    geos = [f"XX{i}" for i in range(40)]
+    coverage = catalogue.coverage("eurostat.rail_pa_total.mio_pkm", geos, "2010", "2011")
+    assert set(coverage["by_geo"]) == set(geos)
+    with pytest.raises(CatalogueError, match="INVALID_GEOGRAPHIES"):
+        catalogue.coverage("eurostat.rail_pa_total.mio_pkm", geos + ["XX40"], "2010", "2011")
+
+
 @pytest.mark.parametrize(
     "change",
     [{"rollup_to": "A"}, {"other_publishers": "check"}, {"as_of": "2020-01-01"}],

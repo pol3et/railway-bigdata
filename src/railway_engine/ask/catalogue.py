@@ -1,0 +1,40 @@
+"""Small data-table adapter; A1 owns production territory and country-set files."""
+import json
+from pathlib import Path
+from railway_engine.catalogue.service import normalize
+
+ROOT = Path(__file__).resolve().parents[3]
+
+class ReferenceData:
+    def __init__(self, *, territories=None, sets=None, root=ROOT):
+        folder = root / 'config/catalogue'
+        path = folder / 'territories.json'
+        self.territories = territories if territories is not None else (json.loads(path.read_text()) if path.exists() else {'territories': []})
+        path = folder / 'geo-sets.json'
+        self.sets = sets if sets is not None else (json.loads(path.read_text()) if path.exists() else {})
+        self.geographies = json.loads((folder/'geographies.json').read_text())['geographies']
+
+    def is_aggregate(self, geo):
+        return any(g['code'] == geo and not g.get('iso') for g in self.geographies)
+
+    def label(self, geo):
+        return next((g['names']['en'][0] for g in self.geographies if g['code'] == geo), geo)
+
+    def exact_territories(self, heard):
+        return [g for g in self.territories['territories'] if normalize(heard) in
+                {normalize(t) for group in ('names','aliases') for names in g.get(group,{}).values()
+                 for t in (names if isinstance(names,list) else [names])} | {normalize(g['code'])}]
+
+    def members(self, ident, period):
+        groups = self.sets.get('groups', self.sets.get('sets', []))
+        if isinstance(groups, dict): groups = [dict(v, id=k) for k,v in groups.items()]
+        group = next((g for g in groups if g.get('id', g.get('key')) == ident), None)
+        if group is None: raise ValueError('Unknown country set: ' + ident)
+        seen = set()
+        while group.get('mode') == 'reference':
+            if group['id'] in seen: raise ValueError('Cyclic country set reference')
+            seen.add(group['id'])
+            group = next((g for g in groups if g['id'] == group['composition']), None)
+            if group is None: raise ValueError('Missing country set composition')
+        return sorted(m if isinstance(m,str) else m.get('geo',m.get('code')) for m in group['members']
+                      if isinstance(m,str) or (m.get('from','0000') <= period <= (m.get('to') or '9999')))

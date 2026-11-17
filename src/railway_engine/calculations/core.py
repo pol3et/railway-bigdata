@@ -15,7 +15,7 @@ from .errors import CalculationError
 from .group_scope import GroupProof, classify_group
 from .templates import PostgresTemplates
 
-VERSION = "calculations/1"
+VERSION = "calculations/2"
 ROUNDING = {
     "decimal_places": 12,
     "mode": "half_away_from_zero",
@@ -26,6 +26,9 @@ REGISTRY = {
     "rescale.index_base": {"formula": "scale × value / base", "widget": True},
     "change.diff": {"formula": "to − from", "widget": False},
     "change.pct": {"formula": "100 × (to − from) / from", "widget": False},
+    "select_point": {"formula": "exact requested period per series", "widget": False},
+    "rank": {"formula": "competition rank over nonmissing values", "widget": False},
+    "top_n": {"formula": "first n nonmissing rows in deterministic value order", "widget": False},
 }
 _STATUS = (
     "observed",
@@ -61,7 +64,10 @@ def result_hashes(result):
     """Stable execution hashes; elapsed timings are deliberately not content."""
     return {
         "value_hash": _digest(result["table"]),
-        "lineage_hash": _digest(result["row_lineage"]),
+        "lineage_hash": _digest(
+            {"row_lineage": result["row_lineage"], "cell_lineage": result["cell_lineage"]}
+            if "cell_lineage" in result else result["row_lineage"]
+        ),
         "output_hash": _digest(
             {k: v for k, v in result.items() if k != "durations_ms"}
         ),
@@ -130,6 +136,7 @@ class Source:
     # Trusted producers verify catalogue membership and member lineage against
     # the task manifest. No proof is inferred from flags or coverage weights.
     group_proofs: dict[str, GroupProof] | None = None
+    cell_lineage: dict | None = None
 
     def with_result(self, result, *, value_field=None):
         return replace(
@@ -137,12 +144,13 @@ class Source:
             table=deepcopy(result["table"]),
             columns=deepcopy(result["columns"]),
             row_lineage=deepcopy(result["row_lineage"]),
+            cell_lineage=deepcopy(result.get("cell_lineage")),
             value_field=value_field or self.value_field,
         )
 
 
 def _result(source, diagnostics=(), coverage=(), durations=None):
-    return {
+    result = {
         "table": deepcopy(source.table),
         "columns": deepcopy(source.columns),
         "row_lineage": deepcopy(source.row_lineage),
@@ -151,6 +159,16 @@ def _result(source, diagnostics=(), coverage=(), durations=None):
         "executor_version": VERSION,
         "durations_ms": durations or {},
     }
+    if source.cell_lineage is not None:
+        result["cell_lineage"] = deepcopy(source.cell_lineage)
+    return result
+
+
+def _cell_inputs(source, row):
+    """Retain precise cell edges when available; adapt older row-only handles."""
+    if source.cell_lineage is not None:
+        return deepcopy(source.cell_lineage[row["row_id"]])
+    return {field: deepcopy(source.row_lineage[row["row_id"]]) for field in row["cells"]}
 
 
 def _column(source, field):
@@ -305,6 +323,20 @@ def _check_source(source):
         raise CalculationError(
             "INVALID_ARGUMENT", "Lineage must refer exactly to this table."
         )
+    if source.cell_lineage is not None:
+        if set(source.cell_lineage) != row_ids:
+            raise CalculationError("INVALID_ARGUMENT", "Cell lineage must refer exactly to this table.")
+        for row in source.table:
+            rid = row["row_id"]
+            lineage = source.cell_lineage[rid]
+            if set(lineage) != set(row["cells"]):
+                raise CalculationError("INVALID_ARGUMENT", "Every cell needs its own lineage entry.")
+            row_edges = {_json(edge) for edge in source.row_lineage[rid]}
+            for field, edges in lineage.items():
+                if row["cells"][field]["value"] is not None and not edges:
+                    raise CalculationError("INVALID_ARGUMENT", "Every value needs original cell lineage.")
+                if not {_json(edge) for edge in edges} <= row_edges:
+                    raise CalculationError("INVALID_ARGUMENT", "Cell lineage must be retained in row lineage.")
 
 
 def lookup(source: Source, *, geo: str, period: str) -> dict:
@@ -466,8 +498,28 @@ class Executor:
     def __init__(self, connection):
         self._engine = PostgresTemplates(connection)
 
-    def run_op(self, op, inputs, params):
-        """Engine-neutral (table, row_lineage, cell_diagnostics) registry port."""
+    def execute_operation(self, op, source, params):
+        """Execute one registry operation with columns and per-cell lineage.
+
+        Cross-section operations need no database connection. Append takes two
+        Sources as a list; other operations take one. Continue a chain through
+        ``source.with_result(result, value_field=...)`` for a changed measure.
+        The legacy widget ``execute`` and three-item ``run_op`` APIs remain valid.
+        """
+        inputs = deepcopy(source if isinstance(source, list) else [source])
+        for item in inputs:
+            _check_source(item)
+            item.cell_lineage = {row["row_id"]: _cell_inputs(item, row) for row in item.table}
+        current, diagnostics, refused, _ = self._validated_run(op, inputs, params)
+        current, group_diagnostics = _display_groups(current)
+        diagnostics.extend(item for item in group_diagnostics if item not in diagnostics)
+        diagnostics.extend(_diagnostic(item["reason"], item["detail"], params["id"], []) for item in refused)
+        _check_source(current)
+        result = _result(current, diagnostics)
+        _validate("schema/execution.schema.json", result)
+        return result
+
+    def _validated_run(self, op, inputs, params):
         if not isinstance(params, dict) or not isinstance(inputs, list):
             raise CalculationError(
                 "INVALID_ARGUMENT", "Expected parameter object and resolved input list."
@@ -495,7 +547,11 @@ class Executor:
                 )
         if not isinstance(params.get("id"), str) or not 1 <= len(params["id"]) <= 120:
             raise CalculationError("INVALID_ARGUMENT", "A bounded step ID is required.")
-        source, diagnostics, refused, _ = self._run(op, inputs, params)
+        return self._run(op, inputs, params)
+
+    def run_op(self, op, inputs, params):
+        """Engine-neutral (table, row_lineage, cell_diagnostics) registry port."""
+        source, diagnostics, refused, _ = self._validated_run(op, inputs, params)
         source, display_diagnostics = _display_groups(source)
         diagnostics.extend(d for d in display_diagnostics
                            if not any(old["code"] == d["code"] and old["message"] == d["message"] for old in diagnostics))
@@ -517,6 +573,11 @@ class Executor:
             raise CalculationError(
                 "INVALID_ARGUMENT", "Wrong number of calculation inputs."
             )
+        if op in ("select_point", "rank", "top_n"):
+            from .cross_section import run
+
+            result, diagnostics = run(op, inputs[0], params)
+            return result, diagnostics, [], {}
         if op == "append":
             result, diag = self._append(inputs, params)
             return result, diag, [], {}
@@ -660,6 +721,10 @@ class Executor:
             table=deepcopy(left.table + right.table),
             row_lineage={**deepcopy(left.row_lineage), **deepcopy(right.row_lineage)},
             group_proofs=_merge_group_proofs(left.group_proofs, right.group_proofs),
+            cell_lineage=(
+                {row["row_id"]: _cell_inputs(item, row) for item in inputs for row in item.table}
+                if any(item.cell_lineage is not None for item in inputs) else None
+            ),
         )
         _check_source(combined)
         rows = [
@@ -759,12 +824,16 @@ class Executor:
         result.value_field = out
         original = {r["row_id"]: r for r in source.table}
         result.table, result.row_lineage = [], {}
+        if source.cell_lineage is not None:
+            result.cell_lineage = {}
         mixed = []
         for rid, value, input_ids in computed:
             row = deepcopy(original[rid])
             own, base_row = (original[x] for x in input_ids)
             own_cell, base_cell = own["cells"][field], base_row["cells"][field]
             line = deepcopy(source.row_lineage[rid])
+            cell_inputs = _cell_inputs(source, own)
+            output_edges = deepcopy(cell_inputs[field])
             if own_cell["value"] is None:
                 derived = deepcopy(
                     own_cell
@@ -786,6 +855,12 @@ class Executor:
                 if own_cell["value_status"] != base_cell["value_status"]:
                     mixed.append(rid)
                 base_line = source.row_lineage[base_row["row_id"]]
+                base_edges = _cell_inputs(source, base_row)[field]
+                output_edges += (
+                    deepcopy(base_edges)
+                    + _role(cell_inputs[field], "value", params["id"])
+                    + _role(base_edges, "base", params["id"])
+                )
                 line += (
                     deepcopy(base_line)
                     + _role(source.row_lineage[rid], "value", params["id"])
@@ -793,6 +868,7 @@ class Executor:
                 )
                 evidence = set(row["evidence_ids"]) | set(base_row["evidence_ids"])
                 for context in interval:
+                    output_edges += _role(_cell_inputs(source, context)[field], "selection_context", params["id"])
                     line += _role(
                         source.row_lineage[context["row_id"]],
                         "selection_context",
@@ -804,6 +880,8 @@ class Executor:
             row["cells"][out] = derived
             result.table.append(row)
             result.row_lineage[rid] = _lineage(line)
+            if result.cell_lineage is not None:
+                result.cell_lineage[rid] = {**cell_inputs, out: _lineage(output_edges)}
         diag = (
             [
                 _diagnostic(
@@ -893,6 +971,8 @@ class Executor:
         out = "difference" if op == "change.diff" else "percent_change"
         result = deepcopy(source)
         result.table, result.row_lineage = [], {}
+        if source.cell_lineage is not None:
+            result.cell_lineage = {}
         column = deepcopy(_column(source, field))
         column.update(name=out, label=out)
         if op == "change.pct":
@@ -926,15 +1006,20 @@ class Executor:
             row["values"][out] = value
             row["cells"][out] = cell
             lineage = []
+            output_edges = []
             for r in (first, last):
                 line = source.row_lineage[r["row_id"]]
                 lineage += deepcopy(line) + _role(line, "endpoint", params["id"])
+                edges = _cell_inputs(source, r)[field]
+                output_edges += edges + _role(edges, "endpoint", params["id"])
             if op == "change.pct":
+                output_edges += _role(_cell_inputs(source, first)[field], "base", params["id"])
                 lineage += _role(
                     source.row_lineage[first["row_id"]], "base", params["id"]
                 )
             evidence = set(first["evidence_ids"]) | set(last["evidence_ids"])
             for context in breaks:
+                output_edges += _role(_cell_inputs(source, context)[field], "selection_context", params["id"])
                 lineage += _role(
                     source.row_lineage[context["row_id"]],
                     "selection_context",
@@ -944,6 +1029,8 @@ class Executor:
             row["evidence_ids"] = sorted(evidence)
             result.table.append(row)
             result.row_lineage[rid] = _lineage(lineage)
+            if result.cell_lineage is not None:
+                result.cell_lineage[rid] = {**_cell_inputs(source, last), out: _lineage(output_edges)}
             if (
                 first["cells"][field]["value_status"]
                 != last["cells"][field]["value_status"]

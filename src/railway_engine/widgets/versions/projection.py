@@ -14,6 +14,9 @@ def project(preset, execution, source, value_field=None):
     )
     period = source.period_field if source.period_field in names else None
     series = source.series_key[0] if source.series_key else None
+    category = series if preset == "bar" and series and len({
+        row["values"].get(period) for row in rows
+    }) <= 1 else period or series
     if preset == "auto":
         preset = (
             "source_comparison"
@@ -51,7 +54,7 @@ def project(preset, execution, source, value_field=None):
         label = column["unit_code"]
     slots = {
         "source_id": "source",
-        "x": period or series,
+        "x": category,
         "y": measure,
         "series": series,
         "facet": None,
@@ -104,7 +107,7 @@ def project(preset, execution, source, value_field=None):
         )
 
     encoding.update(
-        x=field(period or series, "temporal" if period else "nominal"),
+        x=field(category, "temporal" if category == period else "nominal"),
         y=field(measure, "quantitative", label),
         color=field(series),
         text=field(measure, "quantitative", label) if preset == "key_number" else None,
@@ -117,7 +120,7 @@ def project(preset, execution, source, value_field=None):
         if preset in ("table", "source_comparison")
         else "cartesian",
         "scales": {"x": None, "y": None, "color": None},
-        "axes": {"x": {"title": period or series}, "y": {"title": label}},
+        "axes": {"x": {"title": category}, "y": {"title": label}},
         "layers": [
             {
                 "id": "main",

@@ -17,10 +17,23 @@ never commit the caller's transaction. No migration is added.
   name its output. IDs must be unique. The last enabled output is returned. An
   empty chain requires one source. Additional executor params are unsupported.
 - `run_op(name, [Source, ...], params)` returns `(table, row_lineage, diagnostics)`.
-  Names are `append`, `rescale.index_base`, `change.diff`, `change.pct`. Widget
+  Names are `append`, `rescale.index_base`, `change.diff`, `change.pct`,
+  `select_point`, `rank`, and `top_n`. Widget
   operations accept their full Step; changes accept full AnalyzeArguments plus
   `id` for the consuming step. Refused span series appear in diagnostics. This
   lower-level numerical port does not create tool definitions.
+- `execute_operation(name, source, params)` returns an `ExecutionResult` with
+  columns and `cell_lineage[row_id][column]` in addition to row lineage. Append
+  accepts two Sources as a list; every other operation accepts one. Existing
+  operations keep their full parameter objects. New operations take a bounded
+  `id` plus `period` for `select_point`, `order` (`asc`/`desc`, default `desc`)
+  for `rank`, or positive integer `n` for `top_n`. Rank and top_n accept an
+  optional decimal `field` (default the source measure); rank accepts an `as`
+  output name (default `rank`). All new operations work without a database.
+  Continue using `source.with_result(result)`, supplying `value_field` after
+  index or change operations. Rank preserves the original metric value field;
+  a following top_n should use `field="rank", order="asc"` to preserve ranking.
+  Refused change series remain diagnostics for the Pipeline layer to materialize.
 - `analyze(source, arguments)` accepts C's full `AnalyzeArguments`; only span
   `difference`/`percent_change` work. Returns recipe, formula, rows with
   `input_row_ids` and unioned `evidence_ids`, per-series refusals, rounding,
@@ -37,6 +50,19 @@ never commit the caller's transaction. No migration is added.
   durations. Source row order is significant. Publisher decimal scale is preserved;
   calculated strings omit redundant trailing zeros.
 
+`select_point` selects the exact native period and preserves existing missing
+reasons. A series with no row at that period gets an explicit `not_observed` cell
+with empty numeric provenance; no nearest value is substituted. Rank and top_n
+require at most 40 comparable series, each with one row at the same period.
+Ranks use exact Decimal comparisons, competition ties (`1, 1, 3`), and stable
+series-key ordering for tied rows. Missing cells remain unranked. Every rank
+depends on the complete nonmissing population, so its cell lineage retains every
+compared input and its status is the weakest population status. Native value
+cells retain their original lineage and status. Top_n keeps exactly n available
+rows, breaking ties by series key, and preserves already computed ranks and
+their complete population lineage. Partial groups cannot enter either ordering
+operation. No country matching or natural-language interpretation occurs here.
+
 `Source` holds C's `table` (ExecutionRow), `columns` (Column), `row_lineage`, and
 trusted metadata `series_key`, `row_key`, `period_field`, `value_field`, `metric_id`,
 `definition_id`, `frequency` (`A`, `Q`, `M`). These metadata describe the whole
@@ -46,7 +72,10 @@ Every row has an explicit lineage entry; values require original record UUIDs.
 Preserve publisher/source identity as a declared `source_id` column when loading
 handles; append preserves all supplied columns, raw flags and lineage unchanged.
 `source.with_result(execution, value_field="indexed")` continues a materialized
-chain with its catalogue metadata. Public column metadata is never expanded with
+chain with its catalogue metadata and optional per-cell lineage. Old row-only
+handles remain supported; new rich executions adapt their row lineage to cells.
+Cell lineage must cover every cell, numeric cells must have record lineage, and
+every cell edge must also appear in the row lineage. Public column metadata is never expanded with
 private fields. Runtime validation uses C's canonical schemas mounted by P at
 `/app/contracts` (editable repository installs use their own `contracts/`).
 
