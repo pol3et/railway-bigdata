@@ -365,6 +365,10 @@
     {
       "file": "0048c_agentic_eval_audit.sql",
       "sha256": "cedd33b55217dbd7dd6bd609128acd72d5db8e5451133676fcf0bee8ac5e2ff9"
+    },
+    {
+      "file": "0049a_model_routing.sql",
+      "sha256": "82133ead4a237e8dbabdf4f2e63152a3881953d3e1e2579b81cdbf0142304df5"
     }
   ]
 }

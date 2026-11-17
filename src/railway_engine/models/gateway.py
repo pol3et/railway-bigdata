@@ -60,6 +60,7 @@ class Gateway:
         self.last_probe = None
         self.budget_limits = dict(budget_limits or {})
         self.planning_qualified = False
+        self.routing_qualified = False
 
     def _io_config(self, *, deadline, cancel):
         from .bounded_io import connection_config
@@ -88,6 +89,7 @@ class Gateway:
         self.profile.capability_record_sha = sha
         self.profile.capabilities.update(record['outcomes'])
         self.planning_qualified = record_matches(self.profile, record, planning=True)
+        self.routing_qualified = record_matches(self.profile, record, routing=True)
         return sha
 
     def room_left(self, role):

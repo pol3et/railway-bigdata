@@ -366,6 +366,10 @@
     {
       "file": "0048c_agentic_eval_audit.sql",
       "owner": "EA"
+    },
+    {
+      "file": "0049a_model_routing.sql",
+      "owner": "RL"
     }
   ],
   "business_table_count": 99,
