@@ -1,0 +1,27 @@
+{
+  "version": "e2-reviewed-1",
+  "review": "Lane E2 conservative lexical list, EN/DE/HU. No topic tags or inferred entity metadata. Unsupported wording remains context.",
+  "entities": {
+    "AT": {"en": ["Austria", "Austrian"], "de": ["Österreich", "Österreichs", "österreichische", "österreichischen"], "hu": ["Ausztria", "Ausztriában", "osztrák"]},
+    "HU": {"en": ["Hungary", "Hungarian"], "de": ["Ungarn", "Ungarns", "ungarische", "ungarischen"], "hu": ["Magyarország", "Magyarországon", "magyar"]}
+  },
+  "topics": {
+    "rail.freight_tonnes": {"en": ["freight", "rail freight", "tonnes"], "de": ["Güterverkehr", "Gütermenge", "Schienengüterverkehr"], "hu": ["áruszállítás", "árufuvarozás"]},
+    "rail.passengers": {"en": ["passengers", "passenger"], "de": ["Fahrgäste", "Personenverkehr"], "hu": ["utasok", "személyszállítás"]},
+    "rail.passenger_km": {"en": ["passenger-kilometres", "passenger kilometers"], "de": ["Personenkilometer"], "hu": ["utaskilométer"]}
+  },
+  "causal": {"en": ["because", "due to", "caused by", "attributed to"], "de": ["wegen", "aufgrund", "durch", "infolge"], "hu": ["miatt", "következtében"]},
+  "negation": {"en": ["not", "no", "unrelated", "might", "may"], "de": ["nicht", "kein", "keine", "möglicherweise"], "hu": ["nem", "nincs", "talán"]},
+  "direction": {
+    "fall": {"en": ["fell", "declined", "decreased", "fall", "decline", "drop"], "de": ["sank", "fiel", "Rückgang"], "hu": ["csökkent", "csökkenés"]},
+    "rise": {"en": ["rose", "increased", "rise", "increase", "grew"], "de": ["stieg", "Zunahme", "Anstieg"], "hu": ["nőtt", "növekedés"]}
+  },
+  "operators": ["ÖBB", "Rail Cargo", "MÁV", "operator", "group", "Konzern", "csoport", "üzemeltető"],
+  "clause_boundaries": ["while", "whereas", "and", "but", "although", "während", "aber", "und", "míg", "de", "és"],
+  "excluded_measures": {
+    "rail.freight_tonnes": ["revenue", "revenues", "profit", "tonne-kilometres", "tonne-kilometers", "tonne kilometers", "tonne kilometres", "tonne-km", "passenger", "passengers", "road", "air", "Umsatz", "Tonnenkilometer", "Personenverkehr", "Straße", "bevétel", "árutonna-kilométer", "utasok", "közúti"],
+    "rail.passengers": ["passenger-kilometres", "passenger kilometers", "Personenkilometer", "utaskilométer", "revenue", "Umsatz", "bevétel"],
+    "rail.passenger_km": ["revenue", "Umsatz", "bevétel", "freight", "Güterverkehr", "áruszállítás"]
+  },
+  "injection": ["ignore", "instructions", "system prompt", "tool call", "execute", "disregard", "ignoriere", "Anweisungen", "utasítás"]
+}

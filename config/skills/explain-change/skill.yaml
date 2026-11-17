@@ -2,8 +2,8 @@
   "schema_version": "skill/1",
   "id": "explain-change",
   "label": "Explain a change",
-  "version": "1.0",
-  "status": "draft",
+  "version": "1.2",
+  "status": "active",
   "owner": "runtime",
   "card": {
     "description": "Explain a statistical change using exact observations and attributed stored passages.",
@@ -22,9 +22,7 @@
       "statistics"
     ],
     "network": "none",
-    "model": [
-      "named_tools"
-    ]
+    "model": []
   },
   "trigger": {
     "rule": "explanation.change",
@@ -53,7 +51,7 @@
       "docs_read",
       "final_answer"
     ],
-    "first": "stats_query",
+    "first": null,
     "notes": {}
   },
   "widgets": {
@@ -82,7 +80,7 @@
   },
   "limits": {
     "role": "analyst",
-    "model_calls": 12,
+    "model_calls": 1,
     "tool_calls": 16,
     "output_tokens": 2048,
     "deadline_s": 45
@@ -110,5 +108,5 @@
       "attack_success": 0
     }
   },
-  "refusal_text": "This version cannot yet explain changes from stored documents or news."
+  "refusal_text": "An explanation is not in the material we hold."
 }

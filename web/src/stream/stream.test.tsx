@@ -34,6 +34,19 @@ test('answer renders checked server segments including code-point quote',()=>{
   assert.ok(html.includes('1718'));assert.ok(html.includes('😀B'));assert.ok(!html.includes('999'));assert.ok(html.includes('<button'));
 });
 
+test('E2 shows exact values and attributed quote before its covered scope note',()=>{
+  const answer:any={status:'completed',answerType:'passage',claims:[
+    {id:'e2-value:h1',text:'',valueRefs:[],quoteRefs:[],evidenceIds:[]},
+    {id:'e2-support:h2',text:'',valueRefs:[],quoteRefs:[],evidenceIds:[]}],verdicts:[],
+    coverage:[{scope:'Held documents',state:'covered',detail:'Searched scope and causal limitation'}],limitations:[],widgetRefs:[],nextActions:[]};
+  const display:any={claims:[{claim_id:'e2-value:h1',segments:[{kind:'value',text:'-22692',evidence_ids:['a','b']}]},
+    {claim_id:'e2-support:h2',segments:[{kind:'text',text:'Fixture publisher; source event period 2009: '},{kind:'quote',text:'Exact fixture quote',evidence_ids:['doc']}]}]};
+  const html=renderToStaticMarkup(<Answer answer={answer} display={display} onBoundValue={()=>{}}/>);
+  assert.ok(html.indexOf('-22692')<html.indexOf('Exact fixture quote'));
+  assert.ok(html.indexOf('Exact fixture quote')<html.indexOf('Searched scope and causal limitation'));
+  assert.ok(html.includes('Fixture publisher'));
+});
+
 test('SDK 6 accepts start metadata data parts and finish',async()=>{
   const {readUIMessageStream}=await import('ai');
   const chunks:any[]=[{type:'start',messageId:'run',messageMetadata:{runId:'run'}},

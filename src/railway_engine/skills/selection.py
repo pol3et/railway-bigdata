@@ -53,12 +53,12 @@ RULES = (
     ('widget.undo', 'widget-undo', 'edit', 'direct', undo),
     ('capabilities.question', 'capabilities', 'capability', 'rule', capability),
     ('sources.question', 'source-inspect', 'sources', 'direct', sources),
-    ('explanation.refusal', 'refusal', 'explanation', 'rule', explanation),
+    ('explanation.change', 'explain-change', 'explanation', 'rule', explanation),
     ('widget.edit', 'widget-edit', 'edit', 'rule', edit),
     ('document.question', 'document-question', 'document', 'rule', document),
     ('project.question', 'project-finding', 'project', 'rule', project),
 )
-RULE_NAMES = frozenset([r[0] for r in RULES] + ['statistics.fallback', 'explanation.change'])
+RULE_NAMES = frozenset([r[0] for r in RULES] + ['statistics.fallback', 'explanation.refusal'])
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,7 @@ class Selection:
         return dict(skill_id=self.skill.id, skill_version=self.skill.version, skill_digest=self.skill.digest,
                     registry_digest=self.registry_digest, selected_by=self.selected_by, rule=self.rule,
                     shortlist=[], rule_margin=None, classifier_used=False, ambiguity=None,
-                    decision='refuse' if self.route in ('explanation', 'unavailable') else 'proceed',
+                    decision='refuse' if self.route == 'unavailable' else 'proceed',
                     chain_index=0, first_tool_seq=None, last_tool_seq=None)
 
 

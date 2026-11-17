@@ -130,6 +130,8 @@ def load_registry(root=ROOT, *, check_versions=True):
             files[name] = hashlib.sha256(raw).hexdigest()
             return text
         instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
+        if ident == 'explain-change':
+            read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
         for ref in manifest['references']:
             # References are not assembled in E1; permitting them would change a prefix.
             read(ref['file'], 600)

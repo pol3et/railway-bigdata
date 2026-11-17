@@ -21,12 +21,17 @@ HANDLERS = {
     'document.bind': ('railway_engine.runtime.routing.document_checks', 'select_document'),
     'document.validate': ('railway_engine.runtime.routing.document_checks', 'validate_document_answer'),
     'read_quotes': ('railway_engine.runtime.routing.document_checks', 'checked_window'),
+    'explanation.bind': ('railway_engine.runtime.loop.subject', 'explanation_subject'),
+    'explanation.validate': ('railway_engine.runtime.loop.explanation_checks', 'validate'),
+    'pinned_series': ('railway_engine.runtime.loop.explanation_checks', 'pinned_series'),
+    'exact_change': ('railway_engine.runtime.loop.explanation_checks', 'exact_change'),
+    'relevant_attribution': ('railway_engine.runtime.loop.explanation_checks', 'relevant_attribution'),
+    'honest_coverage': ('railway_engine.runtime.loop.explanation_checks', 'honest_coverage'),
 }
 
 # E2 owns these proposed implementations. Resolving the draft is permitted;
 # activation and invocation are both refused until real handlers replace them.
-UNIMPLEMENTED = frozenset(('explanation.bind', 'explanation.validate', 'pinned_series',
-                           'exact_change', 'relevant_attribution', 'honest_coverage'))
+UNIMPLEMENTED = frozenset()
 
 # These existing host branches own their write checks. E1 cannot reinterpret
 # these fields from config, so changes fail closed until a later implementation.
@@ -37,6 +42,7 @@ E1_CONSTRAINTS = {
     'capabilities.describe': ([], 'none', 'none'),
     'sources.read': ([], 'none', 'none'),
     'explanation.subject': ([], 'none', 'none'),
+    'explanation.bind': ([], 'data_only', 'none'),
     'project.bind': (['table'], 'data_only', 'widget'),
     'document.bind': (['table'], 'data_only', 'widget'),
 }

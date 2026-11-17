@@ -2150,3 +2150,25 @@ Status: done locally; orchestrator owns publication.
   Tests used isolated databases at localhost:55430; lane leftovers were removed.
 - Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
 - Report/PR body/logs: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+
+## 2026-11-17 - Held-evidence explanation E2 (b-explain-e2)
+
+Status: implemented locally; final verification recorded in the lane report.
+
+- Activated explain-change 1.2. Bind the frozen/native series and exact periods,
+  compute cited changes, search up to 20 candidates/read five passages, then
+  return attributed validated quotations or an explicit held-coverage outcome.
+- Empty corpus needs no model setup. Model prose is limited to the checked
+  quotation answer on hosted gpt-6-luna/low; failed checks retain context only.
+- Retain frozen widget statistics, missing-period semantics, quotation rights,
+  national/operator distinctions, conflicting accounts and separate date types.
+- Synthetic golden cases and real PostgreSQL persistence/reupload/public-entry
+  tests verify the path. Eighteen other E1 route event replays remain unchanged.
+- Hosted fixture proof: five settled calls, total $0.000254 against $0.50;
+  includes four qualification probes. No historical explanation is claimed.
+- Required scope counts and check logs:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/verification.md`.
+- No schema migration or business-table change (90). Disposable tests use
+  localhost:55430; no demo lifecycle changes, live collection or GitHub actions.
+- Research: `.planning/coursework/research/bigdata/explain-e2.md`.
+- Orchestrator owns publication; E3 capture and E6 release evaluation remain.
