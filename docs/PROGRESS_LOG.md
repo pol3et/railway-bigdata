@@ -2803,6 +2803,38 @@ Evidence:
 Next:
 - Orchestrator reviews the local commit and publishes it.
 
+## 2026-11-17 - b-label-fast: 37-snippet page key replaces the ten-page copy
+
+Status: done (waiting for delivery and the human return)
+
+Changed:
+- src/railway_engine/evaluation/documents/snippets.py: seeded snippet sampler
+  over page rasters, blind issuance through Review, return checks, scoring.
+- src/railway_engine/evaluation/documents/_snippet_page.py: offline page, one box
+  at a time, Enter to save, autosave, row/column labels for table numbers.
+- preparation import accepts `railway-snippet-export/1`; README section added.
+- tests/engine/ED/test_snippets.py: 37 tests on synthetic images and answers.
+
+Findings:
+- The full copy (estimated 9-13 hours) is replaced by 37 boxes over the same ten
+  pages: 18 number-sized boxes on table pages, 19 others. No reader output is used.
+- A scripted dry run at a modelled pace took 622.8 s (10.4 min): 23.1 s per table
+  number with labels, 10.8 s per other box. The page shows about 15 minutes.
+- Lost against the full copy: reading order, segmentation, block kinds,
+  full-page text distance, complete tables and quote locations.
+- New bundle e82cdb0b... issued to the same reviewer in a lane database; the old
+  bundle 0fd7a8e6... is marked superseded on T9 (never delivered, no labels).
+
+Evidence:
+- ./scripts/check ED: 154 passed. LA: 50 passed. check-contracts: 64 passed.
+- Chromium check of the served combined file: both tabs load, nothing
+  preselected, both exports download with the right names and identities.
+- Lane folder: .ship/orchestration/railway-design/lanes/b-label-fast/ (import_return.sh,
+  dryrun-timing.json, screenshots, pr-body.md)
+
+Next:
+- Lead delivers andrey-tasks.html; import snippet-labels.json with the commands
+  in the lane report; wire score_snippets into runner/freeze.
 ## 2026-11-17 - b-ag-catalogue A1: frozen catalogue lookup tools
 
 Status: done
