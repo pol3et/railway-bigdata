@@ -186,5 +186,26 @@ block kinds, full-page text distance, complete tables (`usable_tables`) and
 quote locations. `snippets.score_snippets` scores what it can: exact snippet
 text in reader blocks covering at least half the box, word and number recall
 there, diacritics, and row/column association for labelled table numbers.
-`snippets.recommend` replaces the order criterion with snippet hits. Wiring
-these into `runner`/`freeze` is not done yet.
+`snippets.recommend` replaces the order criterion with snippet hits and retains
+the existing per-page number-loss rule. Freeze and manifest validation replay
+the original snippet export; its sampler and unreadable boxes are bound by the
+intake digest. Import archives that full export as `truth.inputs/return.json`.
+Use that file with `truth.inputs/assignment.json` and the `truth.inputs` directory
+as the three truth paths for freeze. Old snippet archives containing only the
+canonical labels must be re-imported from the original download; they fail closed.
+
+The runner selects snippet scoring from the validated frozen truth. Reports show
+counts by reader and language, with separate native-control counts (target two),
+and retain denominators on failed readers. Native snippet controls search native
+text without geometric claims; they never count as PDF pairs. Blank/unsupported
+support remains null. Complete tables, reading order, units and quote locations
+are **not measured** by snippets. A snippet-only comparison always leaves the
+document gate unqualified. This implements M29(a)'s reader comparison while the
+complete-table release rule remains visibly unmeasured. The option (b) slot is a
+separately frozen full-page DE1 Table 2 pass through the existing full-page runner;
+it does not supply the other languages or replace their release evidence.
+T61's year-not-applicable limitation still fails closed. No model calls occur.
+
+`tests/engine/ED/snippet_smoke.py OUT` exercises the sampled comparison with
+explicit synthetic reader fixtures and renders a synthetic report. It never
+imports a human return or qualifies release.
