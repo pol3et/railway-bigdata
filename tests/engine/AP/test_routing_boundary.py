@@ -21,8 +21,13 @@ def violations(source):
         if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name in PREDICATES:
             bad.append(node.lineno)
         if isinstance(node,ast.ImportFrom):
-            if (node.module in REMOVED_MODULES or any(alias.name in PREDICATES for alias in node.names)
-                    or node.module=='railway_engine.skills.selection' and any(alias.name in ('select','RULES','RULE_NAMES') for alias in node.names)):
+            removed_child = any(
+                (node.module == 'railway_engine.runtime.routing' or node.level and node.module is None)
+                and alias.name == 'widget_edit' for alias in node.names)
+            selector = node.module == 'railway_engine.skills.selection' or node.level and node.module == 'selection'
+            if (node.module in REMOVED_MODULES or removed_child
+                    or any(alias.name in PREDICATES for alias in node.names)
+                    or selector and any(alias.name in ('select','RULES','RULE_NAMES') for alias in node.names)):
                 bad.append(node.lineno)
         if isinstance(node,ast.Import) and any(alias.name in REMOVED_MODULES for alias in node.names):
             bad.append(node.lineno)
@@ -39,6 +44,9 @@ def violations(source):
     'from railway_engine.skills.selection import select as decide',
     'from railway_engine.runtime.routing.capabilities import is_capability_question as decide',
     'import railway_engine.runtime.routing.widget_edit as edit',
+    'from railway_engine.runtime.routing import widget_edit as edit',
+    'from .selection import select as decide',
+    'from . import widget_edit as edit',
     'from importlib import import_module as load\nload("railway_engine.runtime.routing.widget_edit")',
     'import importlib as loader\nloader.import_module("railway_engine.runtime.routing.widget_edit")',
     '__import__("railway_engine.runtime.routing.widget_edit")',
