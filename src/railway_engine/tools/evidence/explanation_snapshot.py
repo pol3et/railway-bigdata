@@ -13,9 +13,9 @@ def freeze_explanation(db, context, subject, *, expires_at, cancel=None):
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
         guard(db, context, expires_at)
         if subject.series_ref is None:
-            from railway_engine.runtime.routing.statistics import RequestSlots
+            from railway_engine.statistics.types import StatisticsReadSpec
             from .scoped import read_statistics
-            slots = RequestSlots(subject.metric_id, (subject.geo,), subject.period_from, subject.period_to,
+            slots = StatisticsReadSpec(subject.metric_id, (subject.geo,), subject.period_from, subject.period_to,
                 subject.frequency, subject.publisher_id, 'difference', (), '')
             prepared = read_statistics(db, context, slots, expires_at=expires_at, cancel=cancel)
             manifest = prepared['manifest']

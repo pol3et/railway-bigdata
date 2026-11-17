@@ -352,11 +352,15 @@
       "owner": "RL"
     },
     {
+      "file": "0048a_agentic_statistics_ports.sql",
+      "owner": "AP"
+    },
+    {
       "file": "0048b_stored_asks.sql",
       "owner": "ST"
     }
   ],
-  "business_table_count": 94,
+  "business_table_count": 90,
   "schema_table_counts": {
     "raw": 5,
     "acq": 5,
@@ -369,7 +373,7 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 14,
+    "conv": 10,
     "serve": 10,
     "ops": 11
   },

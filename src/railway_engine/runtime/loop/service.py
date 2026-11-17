@@ -11,6 +11,7 @@ import httpx
 import psycopg
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.ask.observations import ObservationCallback
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.selection import select, statistics_skill
@@ -330,7 +331,8 @@ class Loop:
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
-                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None) -> AsyncIterator[StreamEvent]:
+                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None,
+                   observation_sink: ObservationCallback | None = None) -> AsyncIterator[StreamEvent]:
     if evaluation_policy is not None:
         from .policy import EvaluationPolicy
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
@@ -343,7 +345,8 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
             # qualification, gateway construction, or model budget setup.
             from .ports import open_explanation_ports
             port_factory = open_explanation_ports
-        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {}),
+                                **({'observation_sink':observation_sink} if observation_sink is not None else {})) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):

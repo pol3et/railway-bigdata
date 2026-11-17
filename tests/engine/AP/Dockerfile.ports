@@ -1,0 +1,14 @@
+ARG RAIL_PORTS_BASE
+FROM ${RAIL_PORTS_BASE}
+RUN uv pip install --python /app/.venv/bin/python --no-cache pytest==9.0.1
+COPY src /app/src
+COPY tests /app/tests
+COPY db /app/db
+COPY contracts /app/contracts
+COPY config /app/config
+COPY infra /app/infra
+COPY scripts /app/scripts
+COPY pyproject.toml /app/pyproject.toml
+ENV PYTHONPATH=/app/src:/app PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+ENTRYPOINT []
