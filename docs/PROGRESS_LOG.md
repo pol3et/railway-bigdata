@@ -2773,3 +2773,33 @@ Evidence:
 
 Next:
 - Orchestrator reviews the local commit and publishes it.
+
+## 2026-11-17 - b-ag-catalogue A1: frozen catalogue lookup tools
+
+Status: done
+
+Changed:
+- Added CLDR 48.0.0 territories (249 ISO plus the held Kosovo extension), a
+  reproducible hash-checked generator, and schema-validated country sets.
+- Added generic exact/trigram candidate search, native binding/country coverage,
+  strict TE tool contracts, registry entries and catalogue CLI inspection.
+- Snapshot persistence pins lookup data; generated contracts include config hashes.
+
+Findings:
+- All 14 requested retrieval probes rank the target first, including 4/4 inflected
+  forms. This is fixture retrieval evidence, not a live model evaluation.
+- Synthetic annual MIO_PKM 2025 coverage: 32 values from 35 country series;
+  BE/ME/UK missing and three aggregates excluded. Demo database was not queried.
+- Shared venv points to eng-int; explicit PYTHONPATH is required for CLI subprocess
+  checks to exercise this worktree. Existing grammar remains unchanged.
+
+Evidence:
+- K 74 passed; TE 18 passed; RL 157 passed; check-contracts 68 passed.
+- Contract audit: 120 schemas, 123 valid/24 invalid examples, 5 fixture sets,
+  90 tables, 87 migrations. Generator --check passed; git diff --check clean.
+- Red tests, green logs, CLI results and recall JSON:
+  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+- Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
+
+Next:
+- Orchestrator publishes the local commit; A2 wires the tools into model planning.

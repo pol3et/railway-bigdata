@@ -2244,3 +2244,17 @@ Status: done locally; orchestrator owns publication.
 - Research: .planning/coursework/research/bigdata/b-theme-switch.md.
 - Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
+
+## 2026-11-17 - b-ag-catalogue A1 complete
+
+- Added pinned CLDR territories, reviewed fixed EU compositions and dynamic
+  all_reporting membership, generic candidate retrieval and frozen cell coverage.
+- Registered two strict evidence tools and an offline catalogue lookup CLI.
+- Red-first tests retained. Green: K 74, TE 18, RL 157, contracts 68.
+- All 14 requested lookup probes rank the target first; inflected recall 4/4.
+  The 32-country 2025 coverage proof uses a synthetic fixture, not demo access.
+- Generator byte reproduction and contract audit pass. Shared-venv subprocess
+  checks explicitly set this worktree's src on PYTHONPATH.
+- Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
+- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+- No hosted-model calls or git remote operations; local commit for publication.

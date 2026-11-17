@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "sources": [
+    "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:EU_enlargements",
+    "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Country_codes"
+  ],
+  "sets": [
+    {
+      "id": "all_reporting",
+      "label": "All reporting countries",
+      "mode": "reporting",
+      "composition": null,
+      "members": [],
+      "names": {
+        "en": [
+          "all countries",
+          "all reporting countries"
+        ],
+        "de": [
+          "alle Länder"
+        ],
+        "hu": [
+          "minden ország"
+        ],
+        "ru": [
+          "все страны"
+        ]
+      }
+    },
+    {
+      "id": "eu_members",
+      "label": "EU members (EU27_2020 composition)",
+      "mode": "reference",
+      "composition": "eu27_2020",
+      "members": [],
+      "names": {
+        "en": [
+          "EU members",
+          "EU countries"
+        ],
+        "de": [
+          "EU-Mitglieder"
+        ],
+        "hu": [
+          "EU-tagállamok"
+        ],
+        "ru": [
+          "страны ЕС"
+        ]
+      }
+    },
+    {
+      "id": "eu27_2020",
+      "label": "EU members (EU27_2020 composition)",
+      "mode": "fixed",
+      "composition": "EU27_2020",
+      "members": [
+        "AT",
+        "BE",
+        "BG",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "EL",
+        "ES",
+        "FI",
+        "FR",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK"
+      ],
+      "names": {
+        "en": [
+          "EU27_2020 members"
+        ],
+        "de": [
+          "EU27_2020 Mitglieder"
+        ],
+        "hu": [
+          "EU27_2020 tagállamok"
+        ],
+        "ru": [
+          "EU27_2020 страны"
+        ]
+      }
+    },
+    {
+      "id": "eu28",
+      "label": "EU members (EU28 composition)",
+      "mode": "fixed",
+      "composition": "EU28",
+      "members": [
+        "AT",
+        "BE",
+        "BG",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "EL",
+        "ES",
+        "FI",
+        "FR",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK",
+        "UK"
+      ],
+      "names": {
+        "en": [
+          "EU28 members"
+        ],
+        "de": [
+          "EU28 Mitglieder"
+        ],
+        "hu": [
+          "EU28 tagállamok"
+        ],
+        "ru": [
+          "EU28 страны"
+        ]
+      }
+    },
+    {
+      "id": "eu27_2007",
+      "label": "EU members (EU27_2007 composition)",
+      "mode": "fixed",
+      "composition": "EU27_2007",
+      "members": [
+        "AT",
+        "BE",
+        "BG",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "EL",
+        "ES",
+        "FI",
+        "FR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK",
+        "UK"
+      ],
+      "names": {
+        "en": [
+          "EU27_2007 members"
+        ],
+        "de": [
+          "EU27_2007 Mitglieder"
+        ],
+        "hu": [
+          "EU27_2007 tagállamok"
+        ],
+        "ru": [
+          "EU27_2007 страны"
+        ]
+      }
+    }
+  ]
+}
