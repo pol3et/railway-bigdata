@@ -16,14 +16,17 @@
     "question",
     "error",
     "run",
-    "coverage"
+    "coverage",
+    "understood",
+    "corrections",
+    "assumptions",
+    "suggestions"
   ],
   "deferred_parts": [
     "approval",
     "route",
     "checklist",
     "budget",
-    "suggestions",
     "evidence-card",
     "model"
   ],
@@ -35,6 +38,18 @@
     "answer": "a:<run_id>",
     "run": "r:<run_id>",
     "coverage": "cov:<run_id>:<scope_key>",
-    "error": "err:<run_id>:<operation_id>"
+    "error": "err:<run_id>:<operation_id>",
+    "understood": "ud:<run_id>",
+    "corrections": "cr:<run_id>",
+    "assumptions": "as:<run_id>",
+    "suggestions": "sg:<run_id>"
+  },
+  "ask_actions": {
+    "patch_format": "ask-field-merge/1",
+    "request": "ChipChatRequest",
+    "option": "ChipOption",
+    "consumer": "b-ag2-web",
+    "versioning": "answer-local; clicks branch, only explicit replacement stales offers",
+    "legacy_suggestions": "read-only replay"
   }
 }
