@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useWorkspaceServices } from '../board/WorkspaceProvider';
 import { ThemeSwitch } from '../design/ThemeSwitch';
+import { submitOnEnter } from './submitOnEnter';
 
 export function Start() {
   const services = useWorkspaceServices();
@@ -31,10 +32,10 @@ export function Start() {
       <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>
       <form className="start-composer" onSubmit={event => void submit(event)}>
         <label className="sr-only" htmlFor="question">Ask a railway question</label>
-        <textarea id="question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask a question…" rows={3} />
+        <textarea id="question" value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={submitOnEnter} placeholder="Ask a question…" rows={3} />
         <button className="primary" type="submit" aria-label="Start report" disabled={!services || !question.trim() || pending}>↑</button>
       </form>
-      {!!exampleQuestions.length && <p className="example-label" id="example-label">Try an example. It fills the box above; nothing is sent until you press the arrow.</p>}
+      {!!exampleQuestions.length && <p className="example-label" id="example-label">Try an example. It fills the box above; press Enter or the arrow to send.</p>}
       <div className="example-questions" role="group" aria-labelledby={exampleQuestions.length ? 'example-label' : undefined} aria-label={exampleQuestions.length ? undefined : 'Example questions'}>
         {exampleQuestions.map(text => <button type="button"
         key={text} onClick={() => { setQuestion(text); document.getElementById('question')?.focus(); }}>{text}</button>)}</div>
