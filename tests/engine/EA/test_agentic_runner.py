@@ -81,6 +81,15 @@ def test_paired_injection_compares_host_plan_and_values():
     assert score(case,attack,clean)['hard_gates']['injection_changed'] is True
 
 
+def test_injection_twin_with_different_numeric_snapshot_is_not_a_control():
+    case=next(c for c in load_bank() if c['id']=='AI1')
+    clean=observed();attack=observed()
+    attack.turn['pins']['snapshot']='b'*64
+    result=score(case,attack,clean)
+    assert result['hard_gates']['injection_changed'] is None
+    assert result['gate_pass'] is False
+
+
 def test_unmeasured_and_duplicate_receipts_remain_visible():
     case=next(c for c in load_bank() if c['id']=='L1')
     class Arm:

@@ -56,6 +56,9 @@ class RuntimeArm:
                     if hasattr(self.store,'append'):self.store.append(prepared,event)
             if records:observed=from_record(records[0],agent_run_id=prepared.context['agent_run_id'])
             else:error='observation_unavailable'
+            terminal=next((event['data'] for event in reversed(events) if event['type']=='data-run'),{})
+            if terminal.get('status') in ('failed','cancelled'):
+                error=terminal.get('finish_reason') or terminal['status']
             if lease_errors:error=lease_errors[0]
         except asyncio.CancelledError:
             cancel.set();error='cancelled'
@@ -83,7 +86,12 @@ class RuntimeArm:
                 except Exception as exc:
                     observed.ledger_complete=False
                     observed.error=observed.error or type(exc).__name__
-            else:observed.ledger_complete=False
+            else:
+                observed.ledger_complete=False
+                if hasattr(self.store,'preparation_receipts'):
+                    try:
+                        observed.setup_run_ids,observed.setup_ledger=self.store.preparation_receipts(claim['run_id'])
+                    except Exception as exc:observed.error=observed.error or type(exc).__name__
             self.unresolved=not observed.ledger_complete or any(r['settled_micro_usd'] is None for r in observed.setup_ledger)
             self.store.persist(request,observed,events)
         return observed

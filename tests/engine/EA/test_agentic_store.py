@@ -52,3 +52,25 @@ def test_corpus_drift_is_rejected_before_admission(db,ctx,tmp_path):
     s.corpus['catalogue_ids'].append(str(uuid4()))
     with pytest.raises(ValueError,match='corpus'):
         asyncio.run(s.prepare(inputs(Request('pin','question','en',None,0)),trial_id=str(uuid4())))
+
+
+def test_failed_setup_keeps_its_run_identity_in_the_terminal_evidence(db,ctx,tmp_path,monkeypatch):
+    from railway_engine.evaluation.agentic.adapter import RuntimeArm
+    s=store(db,ctx,tmp_path)
+    async def seed(*args):raise ValueError('synthetic setup failure')
+    async def entry(*args,**kwargs):
+        pytest.fail('failed preparation must not dispatch the evaluated turn')
+        yield
+    monkeypatch.setattr(s,'_seed',seed)
+    observed=RuntimeArm(s,entrypoint=entry).evaluate(Request('setup-failure','question','en','selected_widget',0))
+    assert observed.error=='ValueError' and len(observed.setup_run_ids)==1
+    assert db.execute('SELECT status FROM conv.agent_run WHERE id=%s',(observed.setup_run_ids[0],)).fetchone()[0]=='failed'
+    assert observed.setup_ledger==[] and observed.ledger_complete is False
+
+
+def test_runtime_cancellation_status_is_preserved_when_auditing_the_error(db,ctx,tmp_path):
+    from railway_engine.runtime.lifecycle import terminal
+    s=store(db,ctx,tmp_path)
+    p=asyncio.run(s.prepare(inputs(Request('cancelled','question','en',None,0)),trial_id=str(uuid4())))
+    s.finish(p,[terminal(p.context['agent_run_id'],'cancelled','CANCELLED')],'CANCELLED')
+    assert db.execute('SELECT status FROM conv.agent_run WHERE id=%s',(p.context['agent_run_id'],)).fetchone()[0]=='cancelled'

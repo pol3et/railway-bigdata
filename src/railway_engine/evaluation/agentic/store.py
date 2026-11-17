@@ -29,6 +29,7 @@ class RuntimeStore:
         from railway_engine.api.stream.store import Store
         self.stream=Store(api.info.dsn,api.info.dsn,scope['workspace_id'],scope['user_id'])
         self.leases={}
+        self.preparation_setups={}
 
     def _verify_corpus(self):
         if digest(self.corpus)!=self.snapshot_sha256:raise ValueError('frozen corpus pin changed')
@@ -85,6 +86,7 @@ class RuntimeStore:
                 raise ValueError('retained document fixture changed')
             question+=' document:'+binding['document_id']
         context,report_id=self._context();selection=[];setups=[]
+        self.preparation_setups[trial_id]=setups
         if inputs['seed_ask'] is not None:
             setup_id=str(uuid4());seed=inputs['seed_ask']
             def heard(value):
@@ -137,14 +139,18 @@ class RuntimeStore:
     def setup_receipts(self,prepared):
         return [r for run in prepared.setup_run_ids for r in self.receipts(self.setups[run])['attempts']]
 
+    def preparation_receipts(self,trial_id):
+        ids=list(self.preparation_setups.get(trial_id,[]))
+        return ids,[r for run in ids for r in self.receipts(self.setups[run])['attempts']]
+
     def finish(self,prepared,events,error):
         self._finish(prepared.context,events,error)
 
     def _finish(self,context,events,error,*,status='failed'):
         from railway_engine.runtime.lifecycle import terminal
         final=next((e for e in reversed(events) if e['type']=='data-run'),None)
-        if final is None or error not in (None,'observation_unavailable'):
-            final=terminal(context['agent_run_id'],'cancelled' if error=='cancelled' else status,error or 'evaluation_context')
+        if final is None or (error not in (None,'observation_unavailable') and final['data']['status'] not in ('failed','cancelled')):
+            final=terminal(context['agent_run_id'],'cancelled' if (error or '').lower()=='cancelled' else status,error or 'evaluation_context')
         self.stream.finish(context,final)
         self.leases.pop(context['agent_run_id'],None)
 

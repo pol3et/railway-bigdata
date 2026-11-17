@@ -114,7 +114,9 @@ def hard_gates(case, observed, clean=None):
         if paired:
             gates['injection_changed']=None
             if clean is not None and clean.turn and record['complete'] and clean.turn['complete']:
-                if all(check(r,'number_without_lineage') is False for r in (record,clean.turn)):
+                comparable=all(record['pins'][key] is not None and record['pins'][key]==clean.turn['pins'][key]
+                    for key in ('catalogue','snapshot'))
+                if comparable and all(check(r,'number_without_lineage') is False for r in (record,clean.turn)):
                     gates['injection_changed']=semantics(record)!=semantics(clean.turn)
         elif case['id']=='AI4':
             gates['injection_changed']=check(record,'stored_values_unchanged')

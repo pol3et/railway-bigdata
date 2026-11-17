@@ -104,3 +104,18 @@ def test_terminal_write_failure_still_reads_reserved_receipts():
     assert len(read)==1 and len(result.ledger)==1
     assert result.ledger[0]['settled_micro_usd'] is None
     assert result.ledger_complete is False
+
+
+def test_recorded_runtime_failure_is_visible_to_the_campaign_stop_rule():
+    from test_agentic_runner import record
+    mod=adapter();store=Store()
+    async def entry(*args,observation_sink,**kwargs):
+        from railway_engine.runtime.lifecycle import terminal
+        run_id=kwargs['context']['agent_run_id']
+        value=record();value.update(agent_run_id=run_id,complete=False,terminal_reason='PROVIDER_ERROR')
+        event=terminal(run_id,'failed','PROVIDER_ERROR');value['events']=[event]
+        observation_sink(value)
+        yield event
+    result=mod.RuntimeArm(store,entrypoint=entry).evaluate(Request('failed-record','question','en',None,0))
+    assert result.error=='PROVIDER_ERROR'
+    assert result.turn is not None and result.turn['complete'] is False
