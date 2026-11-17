@@ -2212,3 +2212,22 @@ Status: done locally; orchestrator owns publication.
   container lifecycle changes. Research: `.planning/coursework/research/bigdata/explain-text.md`.
 - Reports and exact intentional E2 changes:
   `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+
+## 2026-11-17 — T72 stage 2b: Docling loaded, qualification still blocked
+
+- Added explicit local structural-reader wiring to the retained loader, with
+  R1-to-R2 generation/retry tests. Parser and selection rules unchanged.
+- Registered target proof: Docling 2.150.1, pages 42–43 needs_review,
+  one 277-code-point target passage at [0,277), text_layer_unchecked.
+  Selection refuses “Selected paragraph is unqualified”.
+- Existing reviewer/workspace/issuer restored and verified. No fabricated IDs,
+  person return, project, claim or review bundle. Ledger: 0 calls / USD0.00.
+- Bounded registered proof covers pages 42–43 only (30 blocks, 124 page records,
+  122 not requested). Full-audit attempt stopped and rolled back after diagnostic.
+- PR40, DV54, DL17, EP25, contracts64 green. E40 pass / 1 unchanged rotated-page
+  fixture failure (0.049-point x-coordinate mismatch), reproduced in isolation.
+- Own containers, network and database data removed; shared/demo untouched.
+- Research: .planning/coursework/research/bigdata/project-real-stage2b.md.
+- Evidence and exact remaining plan:
+  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
+- Stop for the docs owner; no bundle import/verify command can be supplied yet.
