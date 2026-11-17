@@ -3,6 +3,7 @@ import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
 import { placeLabel, unitLabel, unitTitle } from '../../widgets/format';
+import { WebSearch, type WebSearchActions } from './WebSearch';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
   partly_met: '◐ Partly met', too_early: '◷ Too early',
@@ -59,7 +60,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
   </div>;
 }
 
-export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
+export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle, reportId, ...webActions }: WebSearchActions & { reportId?: string; answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
   onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined }) {
   const explanation = answer.claims.some(c => c.id.startsWith('e2-'));
   const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
@@ -109,5 +110,6 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
     })}</div>}
     {answer.nextActions.some(a => a.kind === 'fetch_source') && <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
       <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>}
+    {reportId && answer.nextActions.filter(a=>a.kind==='search_web').map(action=><WebSearch key={action.ref} reportId={reportId} offerId={action.ref} {...webActions}/>)}
   </article>;
 }

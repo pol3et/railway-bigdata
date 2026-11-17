@@ -117,6 +117,7 @@ def test_keep_pending_and_idempotent(scenario):
     assert first['state']=='pending_capture' and first['fetch_request_id'] is None
     assert call(db,'acq.web_keep',c,body)==first
     with pytest.raises(psycopg.errors.InsufficientPrivilege): call(db,'acq.web_keep',c,body|dict(lead_id=str(uuid4())))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege): call(db,'acq.web_keep',c|dict(user_id=str(uuid4())),body)
 
 
 def test_executor_can_connect_but_cannot_reconcile_or_change_policy(scenario):
@@ -136,3 +137,87 @@ def test_charge_overrun_stops_new_admission(scenario):
     answer=p['answer']|dict(next_actions=[dict(kind='search_web',ref=offer['offer_id'],label='Search the web')])
     db.execute('SELECT conv.stream_append(%s,%s,%s)',(Jsonb(run['context']),Jsonb(dict(type='data-answer',part_id='a:'+run['run_id'],data=answer)),None))
     with pytest.raises(psycopg.errors.ProgramLimitExceeded):reserve(db,c,a|boot|dict(offer_id=offer['offer_id'],client_request_id=str(uuid4())))
+
+
+def next_offer(db,c,ctx,p,a,*,same_session):
+    from railway_engine.runtime.lifecycle import terminal
+    if same_session:
+        db.execute('SELECT conv.stream_finish(%s,%s)',(Jsonb(ctx),Jsonb(terminal(ctx['agent_run_id'],'partial','answered'))))
+        boot={k:a[k] for k in ('conversation_id','report_id')}
+    else:boot=call(db,'conv.stream_bootstrap',c,dict(client_request_id=str(uuid4()),title='Other session'))
+    req=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Why?'),selection=[],answer_to=None)
+    run=db.execute('SELECT conv.stream_admit(%s,%s,%s)',(Jsonb(c),Jsonb(req),datetime.now(UTC)+timedelta(seconds=45))).fetchone()[0]
+    o=call(db,'conv.web_offer_put',run['context'],p|dict(source_run_id=run['run_id']))
+    answer=p['answer']|dict(next_actions=[dict(kind='search_web',ref=o['offer_id'],label='Search the web')])
+    db.execute('SELECT conv.stream_append(%s,%s,%s)',(Jsonb(run['context']),Jsonb(dict(type='data-answer',part_id='a:'+run['run_id'],data=answer)),None))
+    return run['context'],a|boot|dict(offer_id=o['offer_id'],client_request_id=str(uuid4()))
+
+
+def test_session_has_three_searches_and_old_offers_survive_new_answers(scenario):
+    db,c,ctx,p,o,a=scenario
+    first=reserve(db,c,a);settle(db,c,first,0,'cancelled')
+    original=dict(a)
+    for _ in range(2):
+        ctx,a=next_offer(db,c,ctx,p,a,same_session=True)
+        settle(db,c,reserve(db,c,a),0,'cancelled')
+    assert reserve(db,c,original)['attempt_id']==first['attempt_id']
+    ctx,a=next_offer(db,c,ctx,p,a,same_session=True)
+    with pytest.raises(psycopg.errors.ProgramLimitExceeded):reserve(db,c,a)
+
+
+def test_campaign_ceiling_and_missing_settlement_block_new_send(scenario):
+    db,c,ctx,p,o,a=scenario
+    one=reserve(db,c,a)
+    ctx,other=next_offer(db,c,ctx,p,a,same_session=False)
+    with pytest.raises(psycopg.errors.LockNotAvailable):reserve(db,c,other)
+    settle(db,c,one,2)
+    two=reserve(db,c,other);settle(db,c,two,2)
+    ctx,third=next_offer(db,c,ctx,p,other,same_session=False)
+    settle(db,c,reserve(db,c,third),2)
+    ctx,fourth=next_offer(db,c,ctx,p,third,same_session=False)
+    with pytest.raises(psycopg.errors.ProgramLimitExceeded):reserve(db,c,fourth)
+
+
+def test_stale_policy_missing_parent_and_immutable_records(scenario):
+    db,c,ctx,p,o,a=scenario
+    policy=db.execute('SELECT ops._web_policy()').fetchone()[0]
+    call(db,'ops.web_policy_set',c,policy|dict(session_searches=4))
+    with pytest.raises(psycopg.errors.SerializationFailure):reserve(db,c,a)
+    with pytest.raises(psycopg.Error):db.execute('DELETE FROM conv.web_offer WHERE offer_id=%s',(o['offer_id'],))
+
+
+def test_offer_without_matching_durable_parent_never_reserves(scenario):
+    db,c,ctx,p,o,a=scenario
+    boot=call(db,'conv.stream_bootstrap',c,dict(client_request_id=str(uuid4()),title='Unpublished answer'))
+    req=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Why?'),selection=[],answer_to=None)
+    run=db.execute('SELECT conv.stream_admit(%s,%s,%s)',(Jsonb(c),Jsonb(req),datetime.now(UTC)+timedelta(seconds=45))).fetchone()[0]
+    offer=call(db,'conv.web_offer_put',run['context'],p|dict(source_run_id=run['run_id']))
+    request=a|boot|dict(offer_id=offer['offer_id'],client_request_id=str(uuid4()))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):reserve(db,c,request)
+    assert db.execute('SELECT count(*) FROM ops.external_call WHERE offer_id=%s',(offer['offer_id'],)).fetchone()[0]==0
+
+
+def test_conflicting_settlement_cannot_overwrite_receipt(scenario):
+    db,c,ctx,p,o,a=scenario
+    r=reserve(db,c,a);original=settle(db,c,r)
+    with pytest.raises(psycopg.errors.SerializationFailure):settle(db,c,r,0)
+    assert reserve(db,c,a)['usage']==original['usage']
+
+
+def test_reconciliation_appends_and_uses_latest_charge(scenario):
+    db,c,ctx,p,o,a=scenario
+    r=reserve(db,c,a);settle(db,c,r,None,'timeout')
+    payload=dict(attempt_id=r['attempt_id'],status='empty',leads=[],reported_credits=1,latency_ms=12,
+        provider_result_count=0,rejected_count=0,provider_request_id='billing-receipt',error=None)
+    corrected=call(db,'ops.web_reconcile',c,payload)
+    assert corrected['usage']['reported_credits']==1
+    rows=db.execute('SELECT revision,receipt FROM ops.external_call_result WHERE attempt_id=%s ORDER BY revision',(r['attempt_id'],)).fetchall()
+    assert len(rows)==2 and rows[0][1]['usage']['reported_credits'] is None
+    view=call(db,'conv.web_search_read',c,{k:a[k] for k in ('conversation_id','report_id','offer_id')})
+    assert view['budget']['campaign_remaining']==5
+
+
+def test_runtime_ledger_refuses_superuser_configuration(database):
+    from railway_engine.tools.web.ledger import Ledger
+    with pytest.raises(ValueError,match='Superuser'):
+        Ledger(database).reserve(dict(workspace_id=str(uuid4()),user_id=str(uuid4())))

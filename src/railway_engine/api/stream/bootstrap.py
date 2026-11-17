@@ -18,6 +18,10 @@ from railway_engine.models.composition import selected_profile_name, CRITICAL
 def model_environment(env,root):
     """Public paths/settings only; selected credentials are read in the container."""
     env=dict(env)
+    search_file=env.get('RAIL_TAVILY_ENV_FILE')
+    if search_file and any(env.get(key) and Path(search_file).resolve()==Path(env[key]).resolve()
+            for key in ('RAIL_HOSTED_ENV_FILE','RAIL_COURSE_ENV_FILE')):
+        raise ValueError('Web search requires a dedicated credential file mounted only in rail-web')
     name=selected_profile_name(env)
     env['RAIL_MODEL_PROFILE']=name
     for line in (root/'infra/config/hosted.dev.env.example').read_text().splitlines():

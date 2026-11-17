@@ -74,6 +74,17 @@ def test_private_mcp_rejects_browser_wrong_tool_and_oversized():
         assert p.calls==0
 
 
+def test_private_mcp_initialization_and_tool_discovery():
+    from railway_engine.tools.web.http import create_app
+    with TestClient(create_app(WebSearch(MemoryLedger(),Provider()))) as client:
+        init=client.post('/mcp',json=dict(jsonrpc='2.0',id=1,method='initialize',params=dict(protocolVersion='2025-11-25',capabilities={},clientInfo=dict(name='test',version='1'))))
+        assert init.json()['result']['protocolVersion']=='2025-11-25'
+        assert client.post('/mcp',json=dict(jsonrpc='2.0',method='notifications/initialized')).status_code==202
+        tools=client.post('/mcp',json=dict(jsonrpc='2.0',id=2,method='tools/list',params={})).json()['result']['tools']
+        assert [t['name'] for t in tools]==['web_search']
+        assert tools[0]['inputSchema']['additionalProperties'] is False
+
+
 def test_api_uses_server_query_identity_and_validates_before_call():
     assert importlib.util.find_spec('railway_engine.api.evidence.web_search'), 'API boundary missing'
     from fastapi import FastAPI
@@ -93,3 +104,17 @@ def test_api_uses_server_query_identity_and_validates_before_call():
         assert client.post('/api/web-search',json=body,headers={'origin':'https://rail.example'}).status_code==200
         assert calls[0][0]==QUERY and calls[0][1]['user_id']==a['user_id']
         assert client.get('/api/web-search/offers/'+a['offer_id'],params=[('conversation_id',a['conversation_id']),('report_id',a['report_id']),('report_id',a['report_id'])]).status_code==400
+
+
+def test_stream_middleware_preserves_web_error_envelope():
+    from railway_engine.api.stream.http import create_app
+    client=TestClient(create_app(object(),origin='https://rail.example'))
+    r=client.post('/api/web-search',json={})
+    assert r.status_code==403 and r.json()['error']['code']=='ORIGIN_DENIED'
+
+
+def test_paid_action_is_never_offered_in_model_tool_schema():
+    from railway_engine.runtime.loop.service import definitions
+    tool=definitions(['final_answer'])[0]
+    actions=tool['parameters']['properties']['next_actions']['items']['properties']['kind']['enum']
+    assert 'search_web' not in actions

@@ -33,6 +33,10 @@ def main():
     api=obj(**{k:uuid for k in ('conversation_id','report_id','offer_id','client_request_id')},offer_version=dict(type='integer',minimum=1))
     definitions=dict(WebQuery=query,SearchAdmission=admission,Lead=lead,Usage=usage,Error=error,SearchReceipt=receipt,Offer=offer,KeepReceipt=keep,SearchRequest=api,
         KeepRequest=obj(**{k:uuid for k in ('conversation_id','report_id','lead_id','client_request_id')}))
+    definitions['SearchView']=obj(offer=ref('Offer'),attempts=dict(type='array',items=ref('SearchReceipt'),maxItems=1),
+        budget=obj(session_remaining=integer,campaign_remaining=integer,reserved_credits=integer),
+        availability=dict(enum=['available','key_missing','budget_reached','unavailable']),
+        keeps=dict(type='array',items=obj(**keep['properties'],lead_id=uuid),maxItems=5))
     schema=dict(receipt,**{'$schema':'https://json-schema.org/draft/2020-12/schema','$id':BASE+'schema/web-search.schema.json','title':'WebSearchReceipt','$defs':definitions})
     write('contracts/schema/web-search.schema.json',schema)
     for suffix,value in [('model',query),('host',obj(arguments=ref('WebQuery'),context=ref('SearchAdmission')))]:
@@ -66,9 +70,11 @@ def main():
     for table,(key,definition) in tables.items():
         if table not in writers['$defs']:
             writers['oneOf'].append(obj(table=dict(const=table),record=dict(type='null'),row={'$ref':BASE+'schema/writers.schema.json#/$defs/'+table}))
-            keys['tables'].append(dict(table=table,key=key))
+            keys['tables'].append(dict(table=table,key=key,record_kind=None))
             migrations['business_table_count']+=1;migrations['schema_table_counts'][table.split('.')[0]]+=1
         writers['$defs'][table]=definition|{'x-key':key}
+        next(e for e in keys['tables'] if e['table']==table).setdefault('record_kind',None)
+        next(e for e in keys['tables'] if e['table']==table).setdefault('schema',BASE+'schema/writers.schema.json#/$defs/'+table)
     write('contracts/schema/writers.schema.json',writers);write('contracts/table-keys.json',keys)
     filename='0048e_web_search.sql'
     if not any(e['file']==filename for e in migrations['migrations']): migrations['migrations'].append(dict(file=filename,owner='WS'))

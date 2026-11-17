@@ -1,6 +1,8 @@
 """Private stateless MCP transport; no browser requests, redirects or retries."""
 import asyncio
 from contextlib import asynccontextmanager
+import json
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI,Request
@@ -48,11 +50,17 @@ def create_app(service):
                 raw.extend(chunk)
                 if len(raw)>8192:return Response(status_code=413)
             body=_strict_json(raw)
+            if not isinstance(body,dict) or body.get('jsonrpc')!='2.0':raise ValueError('Envelope')
             rid=body.get('id')
-            if body.get('jsonrpc')!='2.0' or not isinstance(rid,(str,int)):raise ValueError('Envelope')
+            if rid is None and body.get('method')=='notifications/initialized':return Response(status_code=202)
+            if not isinstance(rid,(str,int)):raise ValueError('Envelope')
             if body.get('method')=='initialize':
                 return dict(jsonrpc='2.0',id=rid,result=dict(protocolVersion=PROTOCOL_VERSION,capabilities=dict(tools={}),serverInfo=dict(name='rail-web',version='1')))
             if request.headers.get('mcp-protocol-version',PROTOCOL_VERSION)!=PROTOCOL_VERSION:raise ValueError('Protocol')
+            if body.get('method')=='tools/list':
+                schema=json.loads((Path(__file__).resolve().parents[4]/'contracts/tools/web_search.model.schema.json').read_text())
+                return dict(jsonrpc='2.0',id=rid,result=dict(tools=[dict(name='web_search',description='Search a saved, user-authorized offer for untrusted web leads.',
+                    inputSchema={k:v for k,v in schema.items() if k not in ('$schema','$id','title')})]))
             params=body['params']
             if body.get('method')!='tools/call' or set(params)!={'name','arguments','_meta'} or params['name']!='web_search':raise ValueError('Tool')
             if set(params['_meta'])!={'railway/context'}:raise ValueError('Host metadata')

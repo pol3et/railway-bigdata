@@ -484,6 +484,111 @@
         "client_request_id"
       ],
       "additionalProperties": false
+    },
+    "SearchView": {
+      "type": "object",
+      "properties": {
+        "offer": {
+          "$ref": "https://railway.invalid/contracts/schema/web-search.schema.json#/$defs/Offer"
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/web-search.schema.json#/$defs/SearchReceipt"
+          },
+          "maxItems": 1
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "session_remaining": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "campaign_remaining": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reserved_credits": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "session_remaining",
+            "campaign_remaining",
+            "reserved_credits"
+          ],
+          "additionalProperties": false
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "key_missing",
+            "budget_reached",
+            "unavailable"
+          ]
+        },
+        "keeps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "keep_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "state": {
+                "enum": [
+                  "pending_capture"
+                ]
+              },
+              "fetch_request_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/web-search.schema.json#/$defs/Error"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lead_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "keep_id",
+              "state",
+              "fetch_request_id",
+              "error",
+              "lead_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "offer",
+        "attempts",
+        "budget",
+        "availability",
+        "keeps"
+      ],
+      "additionalProperties": false
     }
   }
 }

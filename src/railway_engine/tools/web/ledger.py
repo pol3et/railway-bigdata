@@ -8,9 +8,11 @@ class Ledger:
     def __init__(self,url):self._url=url
 
     def call(self,name,context,payload):
-        if name not in ('ops.web_reserve','ops.web_settle','conv.web_search_read','acq.web_keep','conv.web_offer_put'):
+        if name not in ('ops.web_reserve','ops.web_settle'):
             raise ValueError('Unknown web operation')
         with psycopg.connect(self._url,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000') as db:
+            from railway_engine.api.stream.store import verify_role
+            verify_role(db,['rail_web_executor'])
             return db.execute('SELECT '+name+'(%s,%s)',(Jsonb(context),Jsonb(payload))).fetchone()[0]
 
     def health(self):

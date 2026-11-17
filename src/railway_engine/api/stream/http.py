@@ -68,6 +68,8 @@ def create_app(store, runtime=None, origin=None):
     @app.middleware('http')
     async def boundary(request,call_next):
         if request.method in {'POST','PUT'} and request.headers.get('origin')!=origin:
+            if request.url.path.startswith('/api/web-search'):
+                return JSONResponse(dict(error=dict(code='ORIGIN_DENIED',message='Request origin denied.',retryable=False)),status_code=403)
             return JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
         try: return await call_next(request)
         except RuntimeUnavailable: return JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)

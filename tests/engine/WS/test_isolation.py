@@ -26,3 +26,10 @@ def test_key_has_no_environment_value_or_alias_fallback(monkeypatch,tmp_path):
     assert load_key() is None
     file=tmp_path/'synthetic-key.txt';file.write_text('TAVILY_API_KEY=wrong\nTAVILY_KEY=synthetic\n')
     monkeypatch.setenv('RAIL_WEB_ENV_FILE',str(file));assert load_key()=='synthetic'
+
+
+def test_bootstrap_refuses_sharing_search_file_with_model_services():
+    import pytest
+    from railway_engine.api.stream.bootstrap import model_environment
+    with pytest.raises(ValueError,match='dedicated'):
+        model_environment(dict(RAIL_MODEL_PROFILE='scripted',RAIL_TAVILY_ENV_FILE='/synthetic/shared',RAIL_HOSTED_ENV_FILE='/synthetic/shared'),ROOT)
