@@ -78,13 +78,22 @@ def test_iso_alias_cannot_turn_lowercase_preposition_into_country():
     with pytest.raises(ScopeError): resolve_request("Compare passenger traffic HU at 2010–2014",candidates=c)
 
 
-def test_more_than_thirty_explicit_countries_refuse():
+def test_more_than_forty_explicit_countries_refuse():
     from railway_engine.runtime.routing.statistics import resolve_request, ScopeError
     c=candidates()
-    codes=[f"XX{n}" for n in range(31)]
+    codes=[f"XX{n}" for n in range(41)]
     c["terms"].extend(dict(term=code,target_kind="code",target_key=code,is_default=True,status="accepted") for code in codes)
     with pytest.raises(ScopeError) as exc: resolve_request("Compare passenger traffic "+", ".join(codes)+" 2010–2014",candidates=c)
     assert exc.value.code=="REQUEST_SCOPE_TOO_LARGE"
+
+
+def test_forty_explicit_countries_fit_the_structural_budget():
+    from railway_engine.runtime.routing.statistics import resolve_request
+    c = candidates()
+    codes = [f"XX{n}" for n in range(40)]
+    c["terms"].extend(dict(term=code,target_kind="code",target_key=code,is_default=True,status="accepted") for code in codes)
+    result = resolve_request("Compare passenger traffic " + ", ".join(codes) + " 2010–2014", candidates=c)
+    assert set(result.geos) == set(codes)
 
 
 @pytest.mark.parametrize("question,code", [

@@ -51,7 +51,8 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
   if (ir.ir_version !== 1 || ir.coordinate !== 'cartesian') throw new Error('UNSUPPORTED_MARK: coordinate or IR version');
   const tokens = {...defaultTokens, ...supplied};
   const layers: Options[] = [];
-  const groupedBars = ir.layers.some(layer => layer.mark === 'bar') && (ir.scales.color?.domain?.length ?? 0) > 1;
+  const groupedBars = ir.layers.some(layer => layer.mark === 'bar') && (ir.scales.color?.domain?.length ?? 0) > 1
+    && tables.main.some(row => row.values._vw_x !== row.values._vw_series);
   for (const layer of ir.layers) {
     if (!supports().marks.includes(layer.mark)) throw new Error('UNSUPPORTED_MARK: ' + layer.mark);
     const rows = rowsFor(layer, tables);

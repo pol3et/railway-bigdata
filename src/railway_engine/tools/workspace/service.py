@@ -22,6 +22,18 @@ _DESCRIPTIONS = (
 _ROOT = Path(__file__).resolve().parents[4] / "contracts"
 
 
+def check_preset(source_result, preset):
+    """Enforce the checked view surface from source structure alone."""
+    if source_result["render_tables"].get("project_detail") or source_result["kind"] == "passage_window":
+        allowed = ("table",)
+    elif source_result["kind"] == "stats_query":
+        allowed = ("line", "key_number", "bar", "table")
+    else:
+        allowed = ("line", "key_number")
+    if preset not in allowed:
+        raise CalculationError("UNSUPPORTED_FEATURE", "Use the checked preset for this source.")
+
+
 def _validate(name, value):
     try:
         validator(name).validate(value)
@@ -181,9 +193,7 @@ class WorkspaceTools:
                         require_result(manifest, source_result, ctx, arguments["handle"])
                         project_source = source_result['render_tables'].get('project_detail')
                         passage = source_result['kind'] == 'passage_window'
-                        allowed_presets = ('table',) if project_source or passage else ('line', 'key_number')
-                        if arguments['preset'] not in allowed_presets:
-                            raise CalculationError('UNSUPPORTED_FEATURE', 'Use the checked preset for this source.')
+                        check_preset(source_result, arguments['preset'])
                         if arguments["preset"] == "key_number":
                             from railway_engine.calculations.core import Source, lookup
                             extra = source_result["render_tables"]

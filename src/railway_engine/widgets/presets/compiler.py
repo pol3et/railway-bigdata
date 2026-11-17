@@ -207,8 +207,10 @@ def _requirements(preset, execution, slots):
     if preset == "line":
         if names[x]["data_type"] not in ("period", "date"):
             return "an ordered time field"
-        if len({r["values"].get(x) for r in rows}) < 3:
-            return "at least three distinct periods"
+        series_count = len({r["values"].get(slots["series"]) for r in rows})
+        minimum_periods = 2 if series_count > 1 else 3
+        if len({r["values"].get(x) for r in rows}) < minimum_periods:
+            return f"at least {minimum_periods} distinct periods"
         if len({r["values"].get(slots["series"]) for r in rows}) > 20:
             return "at most twenty series"
         coordinates = [
@@ -277,6 +279,10 @@ def choose_view(execution, source):
 
 def _slots(preset, execution, source, overrides):
     slots = _default_slots(execution, source)
+    if preset == "bar" and slots["series"] and len({
+        row["values"].get(source.period_field) for row in execution["table"]
+    }) <= 1:
+        slots["x"] = slots["series"]
     if preset == "source_comparison":
         slots["compare_by"] = "statement_role"
     if overrides:
@@ -644,7 +650,9 @@ def _ir(preset, slots, tables, execution):
         "coordinate": entry.coordinate,
         "scales": {
             "x": _scale(
-                "ordinal", domain=sorted({r["values"]["_vw_x"] for r in tables["main"]})
+                "ordinal", domain=list(dict.fromkeys(r["values"]["_vw_x"] for r in tables["main"]))
+                if preset == "bar" and slots["x"] == slots["series"]
+                else sorted({r["values"]["_vw_x"] for r in tables["main"]})
             )
             if preset in ("line", "bar")
             else None,
@@ -703,6 +711,19 @@ def compile_view(
             "PRESET_NOT_LISTED", "Choose a registered preset.", allowed_values=REGISTRY
         )
     slots = _slots(preset, execution, source, slots)
+    # Native cross-sections have a deterministic read-side order. A registry
+    # ranking already carries its chosen order; never re-rank it for display.
+    if (preset in ("bar", "table") and source.value_field
+            and "rank" not in {c["name"] for c in execution["columns"]}
+            and len({row["values"].get(source.period_field) for row in execution["table"]}) <= 1):
+        execution = deepcopy(execution)
+        field = slots["y"] or slots["value"]
+        if field:
+            execution["table"].sort(key=lambda row: (
+                row["values"].get(field) is None or "partial" in row["cells"].get(field, {}).get("cell_flags", []),
+                Decimal(row["values"][field]).copy_negate() if row["values"].get(field) is not None else Decimal(0),
+                str(row["values"].get(slots["series"], row["row_id"])),
+            ))
     if len({r["row_id"] for r in execution["table"]}) != len(execution["table"]):
         raise CalculationError("INVALID_ARGUMENT", "Row IDs must be unique.")
     measure = slots["value"] if preset == "key_number" else slots["y"] or slots["value"]

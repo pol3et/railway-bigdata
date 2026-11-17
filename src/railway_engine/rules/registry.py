@@ -1,0 +1,95 @@
+"""Local rule packs and schema are content hashed and version pinned."""
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+from types import MappingProxyType
+
+from jsonschema import Draft202012Validator
+import yaml
+
+from .checks import REPAIRS, SAFE_REPAIRS, validate_parameters
+from .types import Repair
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    id: str
+    stage: str
+    severity: str
+    check: str
+    params: dict
+    model_message: str
+    user_sentence: str
+    repairs: tuple[Repair, ...]
+    caveat: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Pack:
+    id: str
+    version: str
+    digest: str
+    rules: tuple[Rule, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Registry:
+    packs: dict
+    rules: tuple[Rule, ...]
+    digest: str
+
+
+def load_registry(root=ROOT, *, check_versions=True):
+    root = Path(root)
+    folder = root / 'config/rules'
+    schema = json.loads((root / 'contracts/schema/rule.schema.json').read_text())
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema)
+    packs, rules, identifiers = {}, [], set()
+    for path in sorted(folder.glob('*.yaml')):
+        if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(folder.resolve()):
+            raise ValueError('Rule pack must be a local regular file: ' + path.name)
+        manifest = yaml.safe_load(path.read_text())
+        validator.validate(manifest)
+        ident = manifest['id']
+        if ident != path.stem or ident in packs:
+            raise ValueError('Rule pack id/file mismatch or duplicate')
+        pack_rules = []
+        for item in manifest['rules']:
+            if item['id'] in identifiers:
+                raise ValueError('Duplicate rule id: ' + item['id'])
+            identifiers.add(item['id'])
+            validate_parameters(item['check'], item['params'])
+            if not set(item['repairs']) <= REPAIRS:
+                raise ValueError('Unknown rule repair generator')
+            auto_fix = item['auto_fix']
+            if auto_fix != 'none' and (auto_fix not in SAFE_REPAIRS or auto_fix not in item['repairs']):
+                raise ValueError('Rule auto_fix must name an offered safe repair')
+            rule = Rule(item['id'], item['stage'], item['severity'], item['check'],
+                        MappingProxyType(item['params']), item['model_message'], item['user_sentence'],
+                        tuple(Repair(name, name == auto_fix) for name in item['repairs']), item['caveat'])
+            pack_rules.append(rule)
+            rules.append(rule)
+        sha = digest(dict(manifest=manifest, schema=schema))
+        packs[ident] = Pack(ident, manifest['version'], sha, tuple(pack_rules))
+    if not packs:
+        raise ValueError('Empty rule registry')
+    if check_versions:
+        path = folder / 'versions.json'
+        if not path.is_file() or path.is_symlink():
+            raise ValueError('Missing local rule version pins')
+        pins = json.loads(path.read_text())
+        if set(pins) - set(packs):
+            raise ValueError('Missing pinned rule pack')
+        for ident, pack in packs.items():
+            if pins.get(ident, {}).get(pack.version) != pack.digest:
+                raise ValueError('Changed rule digest requires a new version and pin: ' + ident)
+    return Registry(MappingProxyType(packs), tuple(rules), digest({key: pack.digest for key, pack in packs.items()}))

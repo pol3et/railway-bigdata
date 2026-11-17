@@ -99,7 +99,7 @@ def subject_terms(question: str, candidates: dict):
             found["code"].add(raw[i]); used.add(i); i += 1
         else:
             i += 1
-    if len(found["code"]) > 30:
+    if len(found["code"]) > 40:
         raise ScopeError("REQUEST_SCOPE_TOO_LARGE")
     if explicit_metrics == {"rail.passengers"}:
         found["metric"] = explicit_metrics

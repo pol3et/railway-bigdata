@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "cldr_version": "fixture",
+  "sources": [],
+  "territories": [
+    {
+      "code": "AU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Australia"
+      },
+      "aliases": {
+        "en": []
+      }
+    },
+    {
+      "code": "AT",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "AT",
+      "names": {
+        "en": "Austria"
+      },
+      "aliases": {
+        "en": []
+      }
+    },
+    {
+      "code": "HU",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "HU",
+      "names": {
+        "en": "Hungary"
+      },
+      "aliases": {
+        "en": []
+      }
+    }
+  ]
+}

@@ -23,6 +23,8 @@ def pascal(value):
 def canonical_inputs():
     paths = list((ROOT / "contracts").rglob("*.json"))
     paths.append(ROOT / "config/catalogue/geographies.json")
+    paths += list((ROOT / "config/rules").glob("*.yaml"))
+    paths += list((ROOT / "config/rules").glob("*.json"))
     paths.extend(ROOT / 'config/catalogue' / name for name in ('territories.json', 'geo-sets.json'))
     paths += list((ROOT / "tests/fixtures/contracts").rglob("*"))
     return sorted(

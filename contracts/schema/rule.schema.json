@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/rule.schema.json",
+  "title": "RulePack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "version", "rules"],
+  "properties": {
+    "schema_version": {"const": "rules/1"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "version": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+$"},
+    "rules": {"type": "array", "minItems": 1, "items": {"$ref": "https://railway.invalid/contracts/schema/rule.schema.json#/$defs/RuleConfig"}}
+  },
+  "$defs": {
+    "RuleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "stage", "severity", "check", "params", "model_message", "user_sentence", "repairs", "auto_fix", "caveat"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[PRA]-[A-Z]+-[1-9][0-9]*$"},
+        "stage": {"enum": ["plan", "result", "answer"]},
+        "severity": {"enum": ["block", "warn"]},
+        "check": {"type": "string", "minLength": 1},
+        "params": {"type": "object", "x-map": true, "additionalProperties": {"type": "integer"}},
+        "model_message": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "user_sentence": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "repairs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "auto_fix": {"type": "string", "minLength": 1},
+        "caveat": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 2000}, {"type": "null"}]}
+      }
+    }
+  }
+}

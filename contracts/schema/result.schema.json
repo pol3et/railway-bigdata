@@ -2375,7 +2375,7 @@
                 "maxLength": 32
               },
               "minItems": 1,
-              "maxItems": 30,
+              "maxItems": 40,
               "uniqueItems": true
             },
             "period_from": {
@@ -3675,7 +3675,7 @@
                     "maxLength": 32
                   },
                   "minItems": 1,
-                  "maxItems": 30,
+                  "maxItems": 40,
                   "uniqueItems": true
                 },
                 "period_from": {
