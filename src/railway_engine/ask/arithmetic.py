@@ -45,9 +45,12 @@ def resolve_ref(ref, native, steps, references, current):
 
 
 def inputs_for(step,native,steps,references,current):
+    from .compile import CompileError
     if step['op'] in BINARY:
         return tuple(resolve_ref(step[side].get('source'),native,steps,references,current) for side in ('left','right'))
     inputs=(resolve_ref(step.get('input'),native,steps,references,current),)
+    if step['op']=='append' and step['source']>=len(native):
+        raise CompileError('STEP_TYPE: append source is unavailable')
     return inputs+(native[step['source']],) if step['op']=='append' else inputs
 
 
@@ -61,8 +64,16 @@ def compile_shapes(ask,sources,cat):
     native=tuple(source_shape(s,cat) for s in sources)
     refs=native if ask.get('references') else ()
     shapes=[]; current=native[0]; used=set()
+    native_dependencies=tuple(frozenset([i]) for i in range(len(sources)))
+    dependencies=[]; current_dependencies=native_dependencies[0]
+    native_axes=tuple(frozenset(periods(s['frequency'],s['period_from'],s['period_to'])) for s in sources)
+    axes=[]; current_axis=native_axes[0]
     for i,step in enumerate(ask['steps']):
         inputs=inputs_for(step,native,shapes,refs,current)
+        input_dependencies=inputs_for(step,native_dependencies,dependencies,native_dependencies if refs else (),current_dependencies)
+        current_dependencies=frozenset().union(*input_dependencies)
+        used.update(current_dependencies)
+        input_axes=inputs_for(step,native_axes,axes,native_axes if refs else (),current_axis)
         if step['op'] in BINARY:
             for side in ('left','right'):
                 ref=step[side].get('source')
@@ -70,43 +81,63 @@ def compile_shapes(ask,sources,cat):
                          else set(sources[0]['geos']))
                 if step[side]['geo'] is not None and step[side]['geo'] not in allowed:
                     raise CompileError('OPERAND_GEO_OUTSIDE_PROVED_SCOPE')
-        for item in inputs:
-            used.update(j for j,s in enumerate(native) if s==item)
         current=infer_step(step,inputs)
-        origins=[s for s,shape in zip(sources,native) if shape in inputs]
-        axis=sorted({p for s in origins if s['frequency']==inputs[0].frequency
-                     for p in periods(s['frequency'],s['period_from'],s['period_to'])}) or None
+        axis=frozenset().union(*input_axes)
         for key in (('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ('period',) if step['op']=='select_point' else ('base_period',) if step['op']=='rescale.index_base' else ()):
-            if key in step and (axis is not None and step[key] not in axis):
+            if key in step and step[key] not in axis:
                 raise CompileError('STEP_TYPE: endpoint is outside the input period scope')
         if 'from' in step and step['from']>=step['to']: raise CompileError('STEP_TYPE: endpoints must be ordered')
         if step['op']=='top_n' and not any(s['op']=='rank' for s in ask['steps'][:i]): raise CompileError('STEP_TYPE: top_n needs rank')
+        if step['op']=='select_point': axis=frozenset([step['period']])
+        elif step['op'] in ('change.diff','change.pct','summary','cagr'): axis=frozenset([step['to']])
+        elif step['op']=='roll_up': axis=frozenset(p[:4] for p in axis)
+        current_axis=axis
+        axes.append(axis); dependencies.append(current_dependencies)
         shapes.append(current)
     for output in ask['outputs']:
         if output['show']=='series':
             index=output.get('source')
             if index is not None and index>=len(native): raise CompileError('OUTPUT_SOURCE_UNAVAILABLE')
             used.update(range(len(native)) if index is None else [index])
+    if refs: used.update(range(len(native)))
     if len(native)>1 and used!=set(range(len(native))): raise CompileError('UNUSED_SOURCE')
     return tuple(shapes)
 
 
-def operation_facts(ask,sources,cat):
+def operation_facts(ask,sources,cat,reference=None,*,allowed_operations=()):
     if not sources: return legacy_facts(ask,sources,cat)
     if not any(s['op'] in OPERATIONS or s.get('input') for s in ask['steps']):
         return legacy_facts(ask,sources,cat)
     native=tuple((operand(cat,s),) for s in sources)
     refs=native if ask.get('references') else ()
     states=[]; current=native[0]; operations=[]; endpoints=[]
+    preview=(_preview_sources(ask,sources,cat,reference) if
+             all(s['op'] in allowed_operations and not (s['op']=='aggregate' and s['fn']=='sum') for s in ask['steps'])
+             else None)
     for i,step in enumerate(ask['steps']):
         groups=inputs_for(step,native,states,refs,current)
         current=tuple(o for group in groups for o in group)
         operations.append(Operation(f'/steps/{i}',step['op'],current,step.get('fn'),step.get('across')))
         keys=('base_period',) if step['op']=='rescale.index_base' else ('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ()
+        if preview is not None and keys:
+            actual_native,actual_refs,_,actual_steps=preview
+            previous=actual_steps[i-1] if i else actual_native[0]
+            actual_input=inputs_for(step,actual_native,actual_steps[:i],actual_refs,previous)[0]
+            for geo in sorted({r['values']['geo'] for r in actual_input.table if 'geo' in r['values']}):
+                for key in keys:
+                    row=next((r for r in actual_input.table if r['values'].get('geo')==geo and r['values'][actual_input.period_field]==step[key]),None)
+                    state=row['cells'][actual_input.value_field] if row else {}
+                    published=state.get('value') is not None
+                    needs_nonzero=key=='base_period' or (key=='from' and step['op'] in ('change.pct','summary','cagr'))
+                    from railway_engine.calculations.core import _decimal
+                    endpoints.append(Endpoint(f'/steps/{i}/{key}',step['op'],current[0].source_id,geo,step[key],published,
+                        bool(published and needs_nonzero and _decimal(state['value'])==0),
+                        'partial' in state.get('cell_flags',()),state.get('missing_reason') or (None if published else 'not_observed')))
         for o in current:
             source=next(s for s in sources if s['id']==o.source_id)
             for geo in source['geos']:
                 for key in keys:
+                    if preview is not None: continue
                     state=cell(cat,source,geo,step[key])
                     state['zero'] &= key in ('from','base_period') and step['op'] in ('change.pct','summary','cagr','rescale.index_base')
                     endpoints.append(Endpoint(f'/steps/{i}/{key}',step['op'],o.source_id,geo,step[key],**state))
@@ -117,6 +148,24 @@ def operation_facts(ask,sources,cat):
         if step['op']=='roll_up': current=tuple(replace(o,frequency='A') for o in current)
         states.append(current)
     return tuple(operations),tuple(endpoints)
+
+
+def _preview_sources(ask,sources,cat,reference):
+    """Read transformed endpoint facts from the same bounded registry chain."""
+    from types import SimpleNamespace
+    from railway_engine.calculations import Executor, CalculationError
+    from railway_engine.calculations.verify_arithmetic import VerificationEngine
+    from .compile import CompileError,digest
+    from .execute import execute_sources
+    try:
+        preview=SimpleNamespace(sha256=digest([ask,sources]),sources=sources,geos=tuple(sources[0]['geos']),
+            reference_geos=tuple(g['id'] for g in ask.get('references',[])),steps=ask['steps'],
+            period_to=sources[0]['period_to'],step_shapes=compile_shapes(ask,sources,cat),
+            arithmetic_memberships=membership_data(reference,(*sources[0]['geos'],*(g['id'] for g in ask.get('references',[]))),sources[0]['period_to']) if reference else ())
+        executor=Executor(None); executor._engine=VerificationEngine()
+        return execute_sources(preview,cat.snapshot,executor)
+    except (CompileError,CalculationError,ValueError,KeyError,ZeroDivisionError):
+        return None
 
 
 def origin_issues(ask,question,trusted_context):

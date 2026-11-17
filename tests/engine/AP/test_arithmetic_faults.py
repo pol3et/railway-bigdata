@@ -39,6 +39,10 @@ def test_arithmetic_reopen_preserves_shape_caveat_lineage_and_order(db,ctx,steps
     if grain=='scalar':
         assert reopened.series_key==['scope'] or reopened.series_key==('scope',)
         assert reopened.caveats and 'not a total' in reopened.caveats[0]
+        from railway_engine.widgets.presets import compile_view
+        from railway_engine.widgets.versions.storage import execution_from_source
+        view=compile_view('table',execution_from_source(reopened),reopened,widget_id=str(uuid4()),version=1)
+        assert any('not a total' in r['values'].get('_vw_text','') for r in view['render_tables']['annotations'])
     if steps[-1]['op']=='sort': assert reopened.ordered
 
 

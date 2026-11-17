@@ -23,7 +23,8 @@ class SourceShape:
 def calculations_sha256():
     root=Path(__file__).parent
     files=('core.py','templates.py','cross_section.py','arithmetic.py','operation_shapes.py','verify_arithmetic.py')
-    return sha256(b''.join(name.encode()+b'\0'+(root/name).read_bytes() for name in files)).hexdigest()
+    from .arithmetic import CAVEATS_PATH
+    return sha256(b''.join(name.encode()+b'\0'+(root/name).read_bytes() for name in files)+CAVEATS_PATH.read_bytes()).hexdigest()
 
 
 def derived_identities(op, inputs, params):
@@ -56,6 +57,8 @@ def infer_step(step, inputs):
         if op=='roll_up':
             require(left.frequency=='Q' and sem['measure_kind']=='flow' and sem['time_rollup']=='sum','roll_up needs quarterly additive flow')
             shape=replace(left,frequency='A')
+        if op=='window' and step['fn']=='sum':
+            require(sem['measure_kind']=='flow' and sem['time_rollup']=='sum','summed window needs an additive flow measure')
     elif op=='aggregate':
         require(left.grain in ('cross_section','table') and left.series_key==('geo',),'aggregate needs one country cross-section')
         shape=replace(left,grain='scalar',series_key=('scope',),row_key=('scope','period'))
@@ -65,10 +68,22 @@ def infer_step(step, inputs):
         require(left.frequency==inputs[1].frequency,'binary operands must have the same frequency')
         named=step['left']['geo'] is not None
         require(named==(step['right']['geo'] is not None),'name both countries or align both by geography')
+        if op=='geo_difference':
+            require(named and step['left']['geo']!=step['right']['geo'],'country gap needs two distinct named countries')
         shape=replace(left,grain='pair_series' if named else left.grain,
                       series_key=('geo_left','geo_right') if named else ('geo',),
                       row_key=('geo_left','geo_right','period') if named else ('geo','period'))
-    elif op not in ('append','filter','sort'):
+    elif op=='filter':
+        from .core import _decimal
+        from .errors import CalculationError
+        values=step['values']; cmp=step['cmp']
+        require(cmp in ('in','not_in') or len(values)==1,'scalar comparisons require one threshold')
+        if step['field']=='value':
+            try: parsed=[_decimal(v) for v in values]
+            except CalculationError as exc: raise CompileError('STEP_TYPE: filter requires finite decimal thresholds') from exc
+            require(len(parsed)==len(set(parsed)),'filter thresholds must be distinct numeric values')
+        if step['field']=='geo': require('geo' in left.series_key,'this grain has no country column')
+    elif op not in ('append','sort'):
         raise CompileError('STEP_TYPE: unregistered operation')
     fields={'change.diff':'difference','change.pct':'percent_change','summary':'difference','rescale.index_base':'indexed'}
     if op in fields: shape=replace(shape,value_field=fields[op])

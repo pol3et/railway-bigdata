@@ -94,31 +94,6 @@ def entities(ask):
         if value['denominator']:
             yield '/normalization/denominator', value['denominator']['metric'], value['denominator']['from'], 'measures'
 
-def _types(steps, axis, source_count):
-    kind, result = 'series', []
-    for i, step in enumerate(steps):
-        op = step['op']
-        if op == 'select_point':
-            if kind != 'series' or step['period'] not in axis: raise CompileError('STEP_TYPE: select_point needs a held series period')
-            kind = 'cross_section'
-        elif op in ('change.pct','change.diff','summary'):
-            if kind != 'series' or step['from'] not in axis or step['to'] not in axis or step['from'] >= step['to']:
-                raise CompileError('STEP_TYPE: change needs two ordered periods in a series')
-            kind = 'table' if op == 'summary' else 'cross_section'
-        elif op == 'rescale.index_base':
-            if kind != 'series' or step['base_period'] not in axis: raise CompileError('STEP_TYPE: index needs a series base')
-        elif op == 'append':
-            if kind != 'series' or step['source'] >= source_count: raise CompileError('STEP_TYPE: append needs another compatible source')
-        elif op == 'rank':
-            if kind != 'cross_section': raise CompileError('STEP_TYPE: rank needs a cross-section')
-            kind = 'table'
-        elif op == 'top_n':
-            if kind != 'table' or not any(s['op'] == 'rank' for s in steps[:i]): raise CompileError('STEP_TYPE: top_n needs a ranked table')
-        else: raise CompileError('STEP_TYPE: unregistered operation')
-        result.append(kind)
-    return tuple(result)
-
-
 def _source_chain(steps, sources, cat):
     """Reject unused operands and incompatible appends before numerical work."""
     used = {0} | {s['source'] for s in steps if s['op'] == 'append'}
@@ -412,13 +387,14 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
             first, last, freq = root_first, root_last, root_freq
             identities=[(s['binding_version_id'],s['frequency'],s['period_from'],s['period_to'],tuple(s['geos'])) for s in sources]
-            if len(identities)!=len(set(identities)): raise CompileError('DUPLICATE_SOURCES')
+            if len(identities)!=len(set(identities)):
+                raise CompileError('APPEND_OVERLAP' if any(s['op']=='append' for s in a['steps']) else 'DUPLICATE_SOURCES')
             if len(geos) != len(set(geos)): raise CompileError('DUPLICATE_COUNTRIES')
             ctx = replace(ctx, geos=geos, periods=tuple(period_facts), missing_cells=tuple(missing),
                           aggregate_geos=tuple(g for g in geos if reference.is_aggregate(g)),
-                          compares_countries=any(s['op'] in ('rank','summary','aggregate') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
+                          compares_countries=any(s['op'] in ('rank','summary','aggregate') or (s['op']=='sort' and s['field']=='value') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
         except CatalogueError as exc: raise CompileError(exc.code) from exc
-    operations, endpoints = operation_facts(a, sources, cat)
+    operations, endpoints = operation_facts(a, sources, cat, reference, allowed_operations=session.skill.operations)
     issues = tuple(i for i in issues if not i.path.startswith('/steps')) + tuple(i for i in frequency_issues(a,sources) if i.path.startswith('/steps'))
     needs = denominator_needs(a, sources, cat, registry.denominators)
     ctx = replace(ctx, operations=operations, endpoints=endpoints, frequency_issues=issues,

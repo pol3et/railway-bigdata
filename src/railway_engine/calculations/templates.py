@@ -188,7 +188,7 @@ class PostgresTemplates:
             from .core import _period_number
             from decimal import localcontext
             with localcontext() as context:
-                context.prec=100
+                context.prec=700
                 factor=1 if params['basis']=='period' else {'A':1,'Q':4,'M':12}[frequency]
                 exponent=format(Decimal(factor)/Decimal(_period_number(params['to'],frequency)-_period_number(params['from'],frequency)),'f')
         bound=dict(left_scale=scales[0],right_scale=scales[-1],exponent=exponent)

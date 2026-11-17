@@ -1,6 +1,6 @@
 """Persist checked Pipeline outputs with native source and cell lineage metadata."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 
 from railway_engine.catalogue import Catalogue
 from railway_engine.db.serving import ServingStore
@@ -9,7 +9,7 @@ from railway_engine.widgets.versions.storage import source_metadata, project_lin
 from .compile import CompileError, digest
 from .execute import execute_pipeline, _native, _columns_for, checked_arithmetic_source
 from .arithmetic import inputs_for
-from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS
+from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS, cell_metadata
 from .runtime import _guard, _idle
 
 
@@ -50,7 +50,7 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
         citations = {c['evidence_id']:c for c in answer['citations']}
         captures = {c['record_id']:c for c in snap['captures']}
 
-        def save(result, source, binding, kind, key, *, step=None):
+        def save(result, source, binding, kind, key, *, step=None, inputs=()):
             used = {e for row in result['table'] for e in row['evidence_ids']}
             records = {edge['record_id'] for edges in result['row_lineage'].values() for edge in edges}
             geos = tuple(dict.fromkeys(row['values']['geo'] for row in source.table if 'geo' in row['values']))
@@ -65,8 +65,12 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                     'known_from','locator_summary','open_route')} for e in sorted(used)],
                 manifest_handle=frozen.manifest_handle, evidence_manifest_sha=manifest['evidence_manifest_sha'],
                 task_id=ctx['task_id'], pipeline_sha256=plan.sha256)
+            extra['cell_metadata']=cell_metadata(source)
             if step is not None:
-                extra['calculation'] = dict(step=step, pipeline_sha256=plan.sha256)
+                extra['calculation'] = dict(step=step,pipeline_sha256=plan.sha256,operation=plan.steps[step]['op'],
+                    output_shape=asdict(plan.step_shapes[step]),operands=[{
+                        k:getattr(item,k) for k in ('metric_id','definition_id','publisher_id','binding_id','binding_version_id','dataset_id','frequency','value_field')}
+                        for item in inputs])
             payload = dict(kind=kind, normalised_args=args if kind == 'stats_query' else
                 {'pipeline_sha256':plan.sha256,'step':step}, source_time_basis='captured', engine_version='ask/2',
                 status='success', output=result['table'], row_count=len(result['table']), columns=result['columns'],
@@ -91,7 +95,8 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 current=previous.with_result(result,value_field='difference' if step['op']=='summary' else _columns_for(step,previous))
             current.grain=plan.step_shapes[i].grain
             step_sources.append(current)
-            steps.append(save(result, current, plan.sources[0], 'analysis', f'step:{i}', step=i))
+            binding=next((s for s in plan.sources if s['binding_version_id']==current.binding_version_id),plan.sources[0])
+            steps.append(save(result, current, binding, 'analysis', f'step:{i}', step=i, inputs=inputs))
         _guard(db, ctx, expires_at, cancel)
     answer = answer | dict(sources=sources, steps=steps, references=references)
     return StoredAnalysis(answer, sources, steps, references, answer['citations'])

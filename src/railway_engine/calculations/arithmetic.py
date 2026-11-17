@@ -2,22 +2,23 @@
 from copy import deepcopy
 from dataclasses import dataclass, replace
 import operator
+import json
+from pathlib import Path
 
 from railway_engine.rules import evaluate, load_registry
 from railway_engine.rules.types import Operand, Operation, RuleContext
 from railway_engine.tools.evidence.service import column
 from .core import (_check_source, _column, _decimal, _derived_cell, _diagnostic,
-                   _digest, _json, _lineage, _period_number, _role, _PERIOD)
+                   _digest, _json, _lineage, _period_number, _role, _PERIOD, _cell_inputs)
 from .errors import CalculationError
 
 OPERATIONS = ('geo_difference', 'ratio', 'share', 'cagr', 'window', 'roll_up',
               'filter', 'sort', 'aggregate')
 BINARY = ('geo_difference', 'ratio', 'share')
-CAVEATS = {
-    'roll_up': 'Sum of four published quarters; coverage may differ from the published annual series.',
-    'aggregate': 'Unweighted statistic of the reporting country values; not a regional total.',
-    'median': 'Median of reporting country values; not a total.',
-}
+CAVEATS_PATH = Path(__file__).resolve().parents[3] / 'config/calculations/caveats.json'
+CAVEATS = json.loads(CAVEATS_PATH.read_text())
+if set(CAVEATS) != {'schema_version','roll_up','aggregate','median'} or CAVEATS.pop('schema_version') != 'arithmetic-caveats/1' or any(not isinstance(v,str) or not v for v in CAVEATS.values()):
+    raise ValueError('Invalid pinned arithmetic caveats')
 
 
 @dataclass(frozen=True)
@@ -46,12 +47,21 @@ def facts_for_sources(op, inputs, *, expected_geos=(), memberships=()):
 
 
 def _guard(op, inputs, params, facts):
+    if not isinstance(params,dict):
+        raise CalculationError('INVALID_ARGUMENT','Operation parameters must be an object.')
     if len(inputs) != (2 if op in BINARY else 1):
         raise CalculationError('INVALID_ARGUMENT', 'Wrong number of arithmetic inputs.')
     if not isinstance(facts, ArithmeticFacts) or facts.operands != tuple(_operand(s,i) for i,s in enumerate(inputs)):
         raise CalculationError('DEFINITION_DIFFERS', 'Operation facts do not match the resolved inputs.')
     if any(len(s.table) > 10000 for s in inputs):
         raise CalculationError('ROW_LIMIT_EXCEEDED', 'Arithmetic is bounded to 10,000 input cells.')
+    if op not in ('filter','sort'):
+        for source in inputs:
+            if source.series_key!=('geo',):
+                raise CalculationError('INVALID_ARGUMENT','Arithmetic inputs require one country series key.')
+            keys=[(r['values']['geo'],r['values'][source.period_field]) for r in source.table]
+            if len(keys)!=len(set(keys)):
+                raise CalculationError('DUPLICATE_KEYS','Arithmetic alignment keys must be unique.')
     allowed = {
         'geo_difference': {'left','right'}, 'ratio': {'left','right'}, 'share': {'left','right'},
         'cagr': {'from','to','by','basis'}, 'window': {'fn','size','missing'},
@@ -65,7 +75,7 @@ def _guard(op, inputs, params, facts):
     aggregates = tuple(g for g,_ in facts.memberships)
     context = RuleContext(operations=(Operation('/operation',op,facts.operands,params.get('fn'),params.get('across')),),
                           allowed_operations=OPERATIONS, geos=geos, aggregate_geos=aggregates,
-                          compares_countries=op == 'aggregate', ratio_pairs=load_registry().ratio_pairs)
+                          compares_countries=op == 'aggregate' or (op=='sort' and params['field']=='value'), ratio_pairs=load_registry().ratio_pairs)
     blocked = [v for v in evaluate(context) if v.severity == 'block']
     if blocked:
         raise CalculationError(blocked[0].rule, blocked[0].user_sentence)
@@ -93,6 +103,10 @@ def _guard(op, inputs, params, facts):
             raise CalculationError('INVALID_ARGUMENT','CAGR needs ordered distinct endpoints.')
     if op == 'window' and (params['fn'] not in ('mean','sum') or type(params['size']) is not int or not 1<=params['size']<=100 or params['missing'] != 'complete'):
         raise CalculationError('INVALID_ARGUMENT','Window requires a complete bounded mean or sum.')
+    if op=='window' and params['fn']=='sum':
+        sem=_column(inputs[0],inputs[0].value_field)
+        if sem['measure_kind']!='flow' or sem['time_rollup']!='sum':
+            raise CalculationError('INVALID_ARGUMENT','A summed window requires an additive flow measure.')
     if op == 'roll_up':
         sem=_column(inputs[0],inputs[0].value_field)
         if params != {'id':params['id'],'to':'A','fn':'sum','missing':'complete'} or inputs[0].frequency != 'Q' or sem['measure_kind'] != 'flow' or sem['time_rollup'] != 'sum':
@@ -178,6 +192,8 @@ def _subset(op, source, p):
     if p['field']=='period' and any(not _PERIOD[source.frequency].fullmatch(v) for v in values):
         raise CalculationError('INVALID_ARGUMENT','Filter period differs from source frequency.')
     values=[_decimal(v) for v in values] if p['field']=='value' else values
+    if len(set(values))!=len(values):
+        raise CalculationError('INVALID_ARGUMENT','Filter thresholds must be distinct values.')
     comparison={'eq':operator.eq,'lt':operator.lt,'lte':operator.le,'gt':operator.gt,'gte':operator.ge}.get(cmp)
     def keep(row):
         v=val(row)
@@ -189,6 +205,9 @@ def _subset(op, source, p):
 
 def run(op, inputs, params, engine, *, facts=None):
     for s in inputs: _check_source(s)
+    inputs=tuple(deepcopy(s) for s in inputs)
+    for source in inputs:
+        source.cell_lineage={r['row_id']:_cell_inputs(source,r) for r in source.table}
     _guard(op,inputs,params,facts)
     if op in ('filter','sort'): return _subset(op,inputs[0],params)
     s=inputs[0]
@@ -209,6 +228,7 @@ def run(op, inputs, params, engine, *, facts=None):
     if op in BINARY or op=='aggregate':
         from .operation_shapes import derived_identities
         result.metric_id,result.definition_id=derived_identities(op,inputs,params)
+    if op in BINARY: result.relation=op
     numeric_jobs=[]
     reasons=[]
     diagnostics=[]
@@ -223,7 +243,12 @@ def run(op, inputs, params, engine, *, facts=None):
             if partial: reason=('undefined_calculation','Partial publisher values cannot enter country statistics.')
             elif not observed or observed*3<expected*2: reason=('below_coverage_floor',f'{observed}/{expected} reporting countries; below the two-thirds display floor.')
         elif missing or partial:
-            reason=('incomplete_period' if op in ('window','roll_up') else 'undefined_calculation', 'Required input missing or partial; no substitution.')
+            details=[('absent observation: not_observed' if row is None else
+                      row['values'][inputs[slot].period_field]+': '+str(row['cells'][inputs[slot].value_field]['missing_reason'] or 'partial input'))
+                     for slot,row,_ in values if row is None or row['cells'][inputs[slot].value_field]['value'] is None
+                     or 'partial' in row['cells'][inputs[slot].value_field]['cell_flags']]
+            reason=('incomplete_period' if op in ('window','roll_up') else 'undefined_calculation',
+                    'Required input missing or partial; no substitution. '+'; '.join(details))
         if op=='share' and any('derived' in c['cell_flags'] for c in cells):
             raise CalculationError('P-GEO-1','Share requires native published cells, never computed totals.')
         if not reason and op in ('ratio','share') and _decimal(cells[1]['value'])==0:
@@ -258,3 +283,23 @@ def run(op, inputs, params, engine, *, facts=None):
     from .core import _display_groups
     result,group_diagnostics=_display_groups(result)
     return result,diagnostics+group_diagnostics
+
+
+def cell_metadata(source):
+    """Persist the same frozen membership counts used for partial-cell display."""
+    from fractions import Fraction
+    from .verify_arithmetic import rounded
+    result={}
+    for row in source.table:
+        proof=(source.group_proofs or {}).get(_json({k:row['values'][k] for k in source.series_key}))
+        if not proof: continue
+        period=row['values'][source.period_field]
+        expected=set(proof['expected_member_ids'].get(period,()))
+        observed=set(proof['observed_member_ids'].get(period,()))
+        if expected:
+            result[row['row_id']]={source.value_field:{'coverage':dict(
+                scope='group:'+_digest(proof)[:32],observed=len(observed),expected=len(expected),
+                fraction=rounded(Fraction(len(observed),len(expected))),weight_fraction=None,
+                missing_members=sorted(expected-observed),not_applicable_members=[],
+                observed_periods=1,expected_periods=1,method='count',floor='2/3')}}
+    return result

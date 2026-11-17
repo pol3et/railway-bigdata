@@ -1,5 +1,36 @@
 # Lane V calculations
 
+Ask arithmetic adds `geo_difference`, `ratio`, `share`, `cagr`, `window`,
+`roll_up`, `filter`, `sort`, and `aggregate` through
+`execute_operation(..., facts=ArithmeticFacts)` or `arithmetic.run(...)`.
+The latter returns a `Source` so transformed keys, frequency, group proofs and
+fixed caveats survive composition. Every input has trusted publisher, binding and
+dataset identities; the executor rechecks host facts against the resolved source.
+The widget Step/Analyze surfaces retain their existing operations.
+
+`geo_difference` subtracts two named countries at one period and uses
+`(geo_left, geo_right, period)` keys. A ratio aligns periods and countries, or
+names both countries. The current unit rule requires equal native units/scales;
+reviewed cross-dimension ratios remain blocked pending the rule owner's unit
+admission and reviewed output semantics. Shares require a native member and its
+publisher's aggregate from the same binding, with frozen membership; a computed
+country total can never be a denominator.
+
+Windows require every trailing native period. Summed windows and quarterly to
+annual roll-ups require additive flows; roll-ups require all four quarters.
+CAGR uses positive endpoints and rejects breaks, with numeric exponentiation and
+an explicit approximation/12-place rounding caveat. Reporting-country median,
+mean, min, max and count retain expected/observed membership and the two-thirds
+display floor. Empty populations stay empty, including count. Country sums
+remain representable for checked repairs and never execute.
+
+Fixed rational SQL uses quotient/remainder rounding once at twelve decimal
+places, half away from zero. Independent Fraction/Decimal replay admits derived
+values, dependency sets, statuses, flags and caveats before presentation. Frozen
+`SourceShape` and `calculations_sha256` join Pipeline identity; stale arithmetic
+definitions are rejected before execution. Sort order, pair/scalar keys, annual
+frequency and caveats are persisted with derived handles.
+
 `Executor(connection)` consumes **resolved, complete immutable handles**, supplied as
 `Source` objects. It reads no canonical tables and writes no result or widget versions.
 The connection must be PostgreSQL 18, normally S's `rail_step_runner` role (TEMP plus

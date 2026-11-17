@@ -171,25 +171,9 @@ def _render(source, preset, ident, highlight, citations):
     citation_fields = ('evidence_id','kind','publisher','title','edition','known_from','locator_summary','open_route')
     view_citations = {e: {k:c[k] for k in citation_fields} for e,c in citations.items()
                       if all(k in c for k in citation_fields)}
-    cell_metadata={}
-    if source.group_proofs:
-        from railway_engine.calculations.core import _json, _digest
-        from railway_engine.calculations.verify_arithmetic import rounded
-        from fractions import Fraction
-        for row in source.table:
-            proof=source.group_proofs.get(_json({k:row['values'][k] for k in source.series_key}))
-            if proof:
-                period=row['values'][source.period_field]
-                expected=set(proof['expected_member_ids'].get(period,()))
-                observed=set(proof['observed_member_ids'].get(period,()))
-                if expected:
-                    cell_metadata[row['row_id']]={source.value_field:{'coverage':dict(
-                        scope='group:'+_digest(proof)[:32],observed=len(observed),expected=len(expected),
-                        fraction=rounded(Fraction(len(observed),len(expected))),weight_fraction=None,
-                        missing_members=sorted(expected-observed),not_applicable_members=[],
-                        observed_periods=1,expected_periods=1,method='count',floor='2/3')}}
+    from railway_engine.calculations.arithmetic import cell_metadata
     view = compile_view(preset,_result(source),source,widget_id=ident,version=1,citations=view_citations,
-                        preserve_order=source.ordered,cell_metadata=cell_metadata)
+                        preserve_order=source.ordered,cell_metadata=cell_metadata(source))
     evidence_by_record = {c['record_id']: e for e,c in citations.items()}
     for row in view['render_tables']['main']:
         for field in row['cells']:
@@ -232,7 +216,8 @@ def _present(plan, native, step_sources, reference, citations):
                 rank_population = sum(row['cells']['rank']['value'] is not None for row in step_sources[ranks[-1]].table)
         for row in source.table:
             cell = row['cells'][field]; geo = row['values'].get('geo'); period = row['values']['period']
-            label=geo or row['values'].get('scope') or row['values']['geo_left']+' minus '+row['values']['geo_right']
+            relation={'geo_difference':' minus ','ratio':' divided by ','share':' as share of '}.get(source.relation,' compared with ')
+            label=geo or row['values'].get('scope') or row['values']['geo_left']+relation+row['values']['geo_right']
             unit = next(c['unit_code'] for c in source.columns if c['name']==field)
             value = cell['value'] if cell['value'] is not None else 'empty: '+(cell['missing_detail'] or cell['missing_reason'])
             rank = row['cells'].get('rank',{}).get('value')

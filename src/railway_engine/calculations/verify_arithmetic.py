@@ -53,7 +53,7 @@ class VerificationEngine:
                 value=rounded(values[0]*Fraction(scales[0])/values[1]/Fraction(scales[-1])*(100 if op=='share' else 1))
             elif op=='cagr':
                 with localcontext() as ctx:
-                    ctx.prec=100
+                    ctx.prec=700
                     factor=1 if p['basis']=='period' else {'A':1,'Q':4,'M':12}[frequency]
                     exponent=Decimal(factor)/Decimal(_period_number(p['to'],frequency)-_period_number(p['from'],frequency))
                     value=rounded((ctx.power(Decimal(job[1])/Decimal(job[0]),exponent)-1)*100)

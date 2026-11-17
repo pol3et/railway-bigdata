@@ -153,6 +153,7 @@ class Source:
     grain: str = 'series'
     ordered: bool = False
     caveats: tuple[str, ...] = ()
+    relation: str | None = None
 
     def __post_init__(self):
         self.series_key = tuple(self.series_key)

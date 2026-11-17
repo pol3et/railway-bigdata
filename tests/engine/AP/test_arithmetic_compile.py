@@ -115,6 +115,46 @@ def test_duplicate_resolved_sources_rejected():
         compile_ask(a,snapshot(),question=Q1,reference=ReferenceData(territories=TERRITORIES),skill=POLICY)
 
 
+@pytest.mark.parametrize('step', [
+    {'op':'geo_difference','left':{'source':None,'geo':'HU'},'right':{'source':None,'geo':'HU'}},
+    {'op':'filter','field':'value','cmp':'gt','values':['banana'],'origin':{'heard':'above 1'}},
+    {'op':'filter','field':'value','cmp':'gt','values':['1','2'],'origin':{'heard':'above 1'}},
+    {'op':'filter','field':'value','cmp':'in','values':['1','1.0'],'origin':{'heard':'above 1'}},
+])
+def test_invalid_arithmetic_parameters_rejected_at_compile(step):
+    with pytest.raises(CompileError): compile_steps([step])
+
+
+def test_reviewed_cross_metric_ratio_stays_blocked_by_final_unit_rule():
+    a=ask(); a['measures'].append({'metric':'rail.passenger_km','from':{'context':'metrics'}})
+    step={'op':'ratio','left':{'source':{'kind':'native','index':1},'geo':None},'right':{'source':{'kind':'native','index':0},'geo':None}}
+    with pytest.raises(CompileError,match='P-UNIT-1'):
+        compile_steps([step],a=a,trusted_context={'metrics':['rail.passenger_km']})
+
+
+def test_sort_value_does_not_compare_aggregate_and_members():
+    a=ask(); a['geos'].append({'id':'EU27_2020','from':{'heard':'EU27_2020'}})
+    with pytest.raises(CompileError,match='P-GEO-2'):
+        compile_steps([{'op':'sort','field':'value','order':'asc'}],a=a)
+
+
+def test_append_without_second_native_source_is_compile_error():
+    with pytest.raises(CompileError): compile_steps([{'op':'append','source':1}])
+
+
+def test_identical_shapes_do_not_hide_unused_sources_or_foreign_periods():
+    from .arithmetic_fixtures import arithmetic_snapshot
+    a=ask(); a['measures'].append(deepcopy(a['measures'][0])|{'scope':{
+        'frequency':a['frequency'],'period':{'from':'2020','to':'2021','origin':{'context':'years'}}}})
+    with pytest.raises(CompileError,match='UNUSED_SOURCE'):
+        compile_steps([{'op':'sort','input':{'kind':'native','index':0},'field':'value','order':'asc'}],a=a,
+                      snap=arithmetic_snapshot(),trusted_context={'years':[None]})
+    a['outputs']=[{'show':'series'}]
+    with pytest.raises(CompileError):
+        compile_steps([{'op':'select_point','input':{'kind':'native','index':0},'period':'2021'}],a=a,
+                      snap=arithmetic_snapshot(),trusted_context={'years':[None]})
+
+
 def test_country_sum_offers_executable_median_with_checked_output_coverage(connection):
     from .fixtures import ask
     from railway_engine.rules.options import options_from_violation

@@ -14,6 +14,7 @@ def trusted(points=(), **kw):
     s.publisher_id = 'synthetic-publisher'
     s.binding_version_id = 'synthetic-binding'
     s.dataset_id = 'synthetic-table'
+    s.columns[-1].update(time_rollup='sum',additive_axes=['time'])
     return s
 
 
@@ -200,3 +201,69 @@ def test_aggregate_partial_has_frozen_group_proof(calc):
     assert output.table[0]['cells']['value']['value']=='3'
     assert 'partial' in output.table[0]['cells']['value']['cell_flags']
     assert output.group_proofs
+
+
+def test_window_sum_refuses_nonadditive_stock(calc):
+    s=trusted([('A','2020','1'),('A','2021','2')])
+    s.columns[-1].update(measure_kind='stock',time_rollup='last',additive_axes=[])
+    with pytest.raises(CalculationError): execute(calc,'window',s,fn='sum',size=2,missing='complete')
+
+
+@pytest.mark.parametrize('op,params', CASES)
+def test_unknown_unit_and_partial_input_fail_closed(calc,op,params):
+    period='2020-Q1' if op=='roll_up' else '2020'
+    s=trusted([('A',period,'1')],frequency='Q' if op=='roll_up' else 'A')
+    s.columns[-1]['unit_dimension']=None
+    with pytest.raises(CalculationError):
+        execute(calc,op,[s,s] if op in ('ratio','share','geo_difference') else s,**params)
+
+
+def test_missing_input_reason_is_retained(calc):
+    s=trusted([('A','2020','1'),('B','2020',cell(None,reason='suppressed'))])
+    result=execute(calc,'ratio',[s,s],left={'geo':'A'},right={'geo':'B'})
+    assert 'suppressed' in result['table'][0]['cells']['value']['missing_detail']
+
+
+def test_arithmetic_rejects_hidden_duplicate_alignment_keys(calc):
+    s=trusted([('A','2020','1'),('A','2020','2')])
+    s.columns.append(deepcopy(s.columns[0])|{'name':'extra'})
+    s.row_key=('geo','period','extra')
+    for i,row in enumerate(s.table): row['values']['extra']=str(i)
+    with pytest.raises(CalculationError): execute(calc,'window',s,fn='mean',size=1,missing='complete')
+
+
+def test_numeric_failure_and_caller_rollback_leave_no_temporary_tables(calc,connection):
+    s=trusted([('A','2020','9'*256)])
+    denominator=trusted([('A','2020','0.000001')],source_id='r')
+    before=connection.execute('SHOW statement_timeout').fetchone()[0]
+    with pytest.raises(CalculationError):
+        execute(calc,'ratio',[s,denominator],left={'geo':None},right={'geo':None})
+    assert connection.execute('SHOW statement_timeout').fetchone()[0]==before
+    assert connection.execute("SELECT count(*) FROM pg_class WHERE relnamespace=pg_my_temp_schema() AND relname LIKE 'calc_%%'").fetchone()[0]==0
+    connection.execute('CREATE TEMP TABLE arith_caller_owned(id integer)')
+    try:
+        with pytest.raises(RuntimeError),connection.transaction():
+            connection.execute('INSERT INTO arith_caller_owned VALUES(1)')
+            execute(calc,'window',trusted([('A','2020','1')]),fn='mean',size=1,missing='complete')
+            raise RuntimeError('caller rollback')
+        assert connection.execute('SELECT count(*) FROM arith_caller_owned').fetchone()[0]==0
+    finally: connection.execute('DROP TABLE arith_caller_owned')
+
+
+def test_numeric_timeout_restores_timeout_and_connection(calc,connection,monkeypatch):
+    from contextlib import contextmanager
+    original=calc._engine._rows
+    @contextmanager
+    def slow_rows(rows):
+        with original(rows) as table:
+            connection.execute('SELECT pg_sleep(0.1)')
+            yield table
+    monkeypatch.setattr(calc._engine,'_rows',slow_rows)
+    connection.execute("SET statement_timeout='10ms'")
+    try:
+        with pytest.raises(CalculationError) as error:
+            execute(calc,'window',trusted([('A','2020','1')]),fn='mean',size=1,missing='complete')
+        assert error.value.code=='TIMEOUT'
+        assert connection.execute('SHOW statement_timeout').fetchone()[0]=='10ms'
+        assert connection.execute("SELECT count(*) FROM pg_class WHERE relnamespace=pg_my_temp_schema() AND relname LIKE 'calc_%%'").fetchone()[0]==0
+    finally: connection.execute('SET statement_timeout=0')

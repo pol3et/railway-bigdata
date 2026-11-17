@@ -768,6 +768,10 @@ def compile_view(
                     "evidence_ids": [],
                 }
             )
+    for index,caveat in enumerate(source.caveats):
+        tables['annotations'].append(dict(row_id='caveat:'+str(index),values={
+            '_vw_kind':'summary','_vw_text':caveat,'_vw_widget_id':widget_id,'_vw_version':version},
+            cells={},evidence_ids=[]))
     ir = _ir(preset, slots, tables, execution)
     for annotation in annotations:
         if annotation["kind"] == "reference_line":
