@@ -84,6 +84,10 @@ def test_u06_statistics_switch_at_real_entrypoint(db,ctx,monkeypatch,arm,damage)
         assert terminal['status']=='completed',terminal
         assert final(result)['claims']
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
+    from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+    observed=(['isolation_prefix'] if result['captures'][0][0]['content']==ISOLATION else [])
+    if calls:observed.append('statistics_finalizer')
+    assert sorted(observed)==sorted(_canonical_scope()['route_checks']['statistics'][arm])
 
 
 @pytest.mark.parametrize('arm',['engine','bounded'])
@@ -137,6 +141,12 @@ def test_u07_u08_project_keeps_validator_and_quote_authority(db,monkeypatch,tmp_
     assert any(m['content']==prompt for m in result['captures'][0])
     assert 'untrusted' in prompt.lower()
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
+    if damage is None:
+        from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+        observed=['project_prompt_isolation']
+        if result['captures'][0][0]['content']==ISOLATION:observed.append('isolation_prefix')
+        if checks:observed.append('project_finalizer')
+        assert sorted(observed)==sorted(_canonical_scope()['route_checks']['project_audit'][arm])
 
 
 @pytest.mark.parametrize('damage',['foreign_quote','wrong_evidence','unicode_span','unread'])
