@@ -63,7 +63,7 @@ def test_compile_execute_reopen_idempotent_native_and_derived(db, ctx, policy_co
         dict(metric='rail.passenger_km', geos=['AT'], geo_set=None, period_from='2010', period_to='2014', frequency='A')))
     assert coverage['cells_observed'] == 5
     frozen = asyncio.run(p.compile_statistics(ctx, request(), question=QUESTION, trusted_context={}, skill=policy))
-    assert len(seen) == 2
+    assert seen == [policy]
     assert frozen.pipeline.skill_sha256 == policy.sha256
     assert db.info.transaction_status == TransactionStatus.IDLE
     result = asyncio.run(p.execute_statistics(ctx, frozen))
