@@ -131,7 +131,8 @@ class BudgetedPorts:
         try:
             reply = await self.bounded(self._ports.complete, messages, tools, ctx, index, **kwargs)
         except BaseException as exc:
-            self.turn.receipt(index, dict(unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+            self.turn.receipt(index, dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                                         unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
             raise
         self.turn.receipt(index, reply)
         return reply

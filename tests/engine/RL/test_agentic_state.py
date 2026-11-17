@@ -143,6 +143,27 @@ def test_failed_provider_attempt_is_retained_and_never_retried():
     assert turn.cost is None
 
 
+def test_settled_failure_keeps_its_receipt_identity_for_ledger_join():
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts
+    turn, _ = state()
+
+    class Ports:
+        def check(self, reserve=0): pass
+
+        async def complete(self, *args, **kwargs):
+            error = TurnFailure('MODEL_UNAVAILABLE', 'Unavailable')
+            error.model_attempt_id = 'settled-rejected-call'
+            raise error
+
+    async def execute():
+        with pytest.raises(TurnFailure):
+            await BudgetedPorts(Ports(), turn).complete([], [], {}, 0, phase='plan')
+
+    asyncio.run(execute())
+    assert turn.models[0]['attempt_id'] == 'settled-rejected-call'
+    assert turn.cost is None  # the observer joins the actual ledger settlement
+
+
 def test_cancel_during_await_stops_following_work():
     from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
     import time
