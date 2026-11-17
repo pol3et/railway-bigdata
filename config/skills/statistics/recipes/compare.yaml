@@ -1,0 +1,13 @@
+{
+  "id": "compare",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Compare native country series and endpoint changes, keeping missing cells visible.",
+  "question": "passengers in hungurary in 2010-2015 vs austria",
+  "asks": [
+    "recipes/compare.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Do not fill Hungary’s missing endpoint or remove it from the comparison; offer a common covered period."
+}

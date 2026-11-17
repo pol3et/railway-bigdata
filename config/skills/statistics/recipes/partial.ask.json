@@ -1,0 +1,50 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.freight_tonnes",
+      "from": {
+        "heard": "rail freight"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "PL",
+      "from": {
+        "heard": "Poland"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2019",
+    "to": "2019",
+    "origin": {
+      "heard": "2019"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [],
+  "outputs": [
+    {
+      "show": "series"
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [
+    {
+      "text": "Russia",
+      "why": "territory_not_held"
+    }
+  ],
+  "assumptions": []
+}
