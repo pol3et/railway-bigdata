@@ -1,0 +1,45 @@
+"""Recipe cards are examples, with compilation against explicit synthetic context."""
+import json
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
+
+from railway_engine.ask.compile import compile_ask, apply_patch
+from railway_engine.ask.wire import encode_ask, decode_plan_call
+from .fixtures import snapshot
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def recipe_snapshot():
+    """Add explicit synthetic single-year rows for the design's 2019/2022 cards."""
+    result = snapshot()
+    for row in list(result['observations']):
+        if row['period_key'] != '2014': continue
+        for year in ('2019', '2022'):
+            record = str(uuid5(NAMESPACE_URL, 'recipe-' + row['series_id'] + year))
+            result['observations'].append(dict(row, period_key=year, record_id=record,
+                evidence_id=str(uuid5(NAMESPACE_URL, 'recipe-evidence-' + record))))
+    return result
+
+
+def test_eight_recipe_cards_compile_every_accepted_ask_and_option():
+    folder = ROOT / 'config/skills/statistics'
+    cards = sorted((folder / 'recipes').glob('*.yaml'))
+    assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total'}
+    counts = {}
+    for path in cards:
+        card = json.loads(path.read_text())
+        assert card['status'] == 'draft' and card['truth_basis'] == 'synthetic'
+        if path.stem == 'partial': assert card['question'] == 'compare rail freight in Russia and Poland 2019'
+        if path.stem == 'no-total': assert card['question'] == 'total rail passengers of all countries in 2022'
+        values = [json.loads((folder / name).read_text()) for name in card['asks']]
+        for patch in card.get('patches', []):
+            values.append(apply_patch(values[0], patch))
+        for value in values:
+            args = {'ask': encode_ask(value), 'patch': None, 'base_ref': None}
+            decoded = decode_plan_call('submit_plan', args)['ask']
+            pipeline = compile_ask(decoded, recipe_snapshot(), question=card['question'], trusted_context=card['trusted_context'])
+            assert pipeline.coverage['observed'] > 0
+            counts[path.stem] = len(pipeline.expected_cells)
+    assert counts['compare'] == 12
+    assert counts['rank'] == 32

@@ -1,5 +1,5 @@
 """Local rule packs and schema are content hashed and version pinned."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 from pathlib import Path
@@ -30,6 +30,7 @@ class Rule:
     user_sentence: str
     repairs: tuple[Repair, ...]
     caveat: str | None
+    severity_by_operation: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,9 +74,14 @@ def load_registry(root=ROOT, *, check_versions=True):
             auto_fix = item['auto_fix']
             if auto_fix != 'none' and (auto_fix not in SAFE_REPAIRS or auto_fix not in item['repairs']):
                 raise ValueError('Rule auto_fix must name an offered safe repair')
+            overrides = item.get('severity_by_operation', {})
+            if overrides and (item['id'] != 'P-PER-2' or item['check'] != 'published_endpoints'
+                              or item['severity'] != 'block'):
+                raise ValueError('Only P-PER-2 may warn for missing change endpoints')
             rule = Rule(item['id'], item['stage'], item['severity'], item['check'],
                         MappingProxyType(item['params']), item['model_message'], item['user_sentence'],
-                        tuple(Repair(name, name == auto_fix) for name in item['repairs']), item['caveat'])
+                        tuple(Repair(name, name == auto_fix) for name in item['repairs']), item['caveat'],
+                        MappingProxyType(overrides))
             pack_rules.append(rule)
             rules.append(rule)
         sha = digest(dict(manifest=manifest, schema=schema))

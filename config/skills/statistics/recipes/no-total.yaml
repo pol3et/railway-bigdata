@@ -1,0 +1,18 @@
+{
+  "id": "no-total",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Replace a forbidden country sum with a published aggregate or a country ranking.",
+  "question": "total rail passengers of all countries in 2022",
+  "asks": [
+    "recipes/no-total.ask.json",
+    "recipes/no-total-2.ask.json"
+  ],
+  "trusted_context": {
+    "published-alternative": [
+      "EU27_2020"
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Never offer sum or median as executable operations; disclose that a total was not computed."
+}

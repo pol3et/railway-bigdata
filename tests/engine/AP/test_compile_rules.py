@@ -252,8 +252,9 @@ def test_arithmetic_cannot_silently_ignore_the_second_measure():
 def test_explicit_append_rejects_different_metric_definitions():
     value, question = two_measures()
     value['steps'].insert(0, {'op': 'append', 'source': 1})
-    with pytest.raises(CompileError, match='APPEND_DEFINITION_DIFFERS'):
+    with pytest.raises(CompileError, match='P-CMP-1') as exc:
         compile_value(value, question)
+    assert any(v['rule'] == 'P-CMP-1' and v['path'] == '/steps/0' for v in exc.value.violations)
 
 
 def test_explicit_append_rejects_duplicate_observation_scopes():

@@ -127,10 +127,26 @@ def test_complete_measurement_and_release_are_separate(run):
     assert result["attempted_pairs"] == result["completed_pairs"] == 8
     assert result["by_reader"]["structural"]["cell_exact"] == count(8, 16)
     assert result["by_reader"]["structural"]["quote_location"] == count(0, 0)
+    assert result["by_reader_language"]["structural"]["de"]["cell_exact"] == count(2, 4)
     prose["questions"][0]["vector"] = False
     assert not reporting.summarize(path, coverage, native, ocr, prose)[
         "release_qualified"
     ]
+
+
+def test_snippet_receipt_separates_readers_languages_and_native_controls(run):
+    path, coverage, native, ocr, prose = run
+    coverage["measurement_mode"] = "railway-snippets/1"
+    rows = json.loads((path / "metrics.json").read_text())
+    for row in rows:
+        row["metrics"] = {"snippets_found": count(1 if row["reader"] == "structural" else 0, 2)}
+    (path / "metrics.json").write_text(json.dumps(rows))
+    result = reporting.summarize(path, coverage, native, ocr, prose)
+    assert not result["release_qualified"]
+    assert result["complete_tables"] == "not measured"
+    assert result["by_reader_language"]["structural"]["de"]["snippets_found"] == count(2, 4)
+    assert result["by_reader_language"]["text_layer"]["de"]["snippets_found"] == count(0, 4)
+    assert result["native_control_denominator"] == count(2, 2)
 
 
 def test_failed_readers_still_count_attempts_not_completed_pairs(run):
@@ -221,6 +237,10 @@ def test_native_control_locates_exact_human_quotes_and_retains_failures(tmp_path
         "required_quote_region_ids": ["q"],
     }
     assert reporting.native_control(entry)["located"]
+    entry["gold"]["regions"][0]["bbox_norm"] = [0, 0, 1, 1]
+    sampled = reporting.native_control(entry, sampled=True)
+    assert sampled["metrics"]["snippets_found"] == count(1, 1)
+    assert sampled["quote_locations"] == "not measured"
     entry["gold"]["regions"][0]["text"] = "opens in 2024."
     result = reporting.native_control(entry)
     assert result["attempted"] and not result["located"]

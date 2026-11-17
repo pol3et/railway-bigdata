@@ -21,6 +21,10 @@
   "source-inspect": {
     "1.0": "cae7baea9385a18d2f17815542bb11e2dc35e7be58b5518d085465b11e40423d"
   },
+  "statistics": {
+    "1.0": "3c14bc45827b548d0972ccbdb8a1e82e12badb00584baa7abd2fc6c22399ce3f",
+    "1.1": "99e8f9e6ccef1a8dfba6263d9904ad795179ba173c3dd5efcea19b28a8d1b240"
+  },
   "stats-compare": {
     "1.0": "e0600443366071e7a2d506b0a92e49c87b584c7a156c697fbc50280201b482eb",
     "1.1": "3e9dc65a73b645dab1fc3b906baf619afa9483aec3ee430a163dc5b81f15c6c4"

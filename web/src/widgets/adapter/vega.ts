@@ -3,7 +3,7 @@ import type { View } from 'vega';
 import type { ExecutionRow, SelectionMarkKey, ViewIR, ViewPixelSize, ViewRenderTables, ViewThemeTokens } from '../../generated/contracts';
 import { defaultTokens } from '../theme';
 import { markers } from '../markers';
-import { sentenceCase, unitCodeFor, unitLabel } from '../format';
+import { placeLabel, sentenceCase, unitCodeFor, unitLabel } from '../format';
 
 type Layer = ViewIR['layers'][number];
 type Channel = Layer['encoding']['x'];
@@ -32,6 +32,13 @@ function channel(c: Channel, tokens: ViewThemeTokens): Options | undefined {
 function rowsFor(layer: Layer, tables: ViewRenderTables): Options[] {
   return tables[layer.data].filter(row => !layer.annotation_id || row.row_id === layer.annotation_id).map(row => {
     const values: Options = {...row.values, _vw_source_row: row, _vw_layer: layer.id};
+    // Format display fields in the adapter copy only. Selection/citation identity stays raw.
+    for (const [field, value] of Object.entries(row.values)) {
+      if (typeof value === 'string' && (!field.startsWith('_vw_') ||
+          ['_vw_x', '_vw_series', '_vw_label', '_vw_subject', '_vw_series_label'].includes(field))) {
+        values[field] = placeLabel(value);
+      }
+    }
     for (const c of Object.values(layer.encoding)) {
       if (c && !Array.isArray(c) && 'field' in c && 'type' in c && c.type === 'quantitative') {
         const value = values[c.field];
@@ -69,10 +76,10 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
         // The y title reads horizontally above the axis, so a long unit stays legible in a short chart.
         ...(axis === 'y' ? {titleAngle: 0, titleAlign: 'left', titleBaseline: 'bottom', titleAnchor: 'end', titleX: 0, titleY: -8} : {}), labelOverlap: true, labelLimit: 80, labelAngle: 0, tickCount: 6};
       if (ir.scales[axis]) encoding[axis].scale = {type: ir.scales[axis]!.type === 'ordinal' ? 'point' : ir.scales[axis]!.type,
-        ...(ir.scales[axis]!.domain ? {domain: ir.scales[axis]!.domain} : {}),
+        ...(ir.scales[axis]!.domain ? {domain: ir.scales[axis]!.domain!.map(value => typeof value === 'string' ? placeLabel(value) : value)} : {}),
         ...(ir.scales[axis]!.zero !== null ? {zero: ir.scales[axis]!.zero} : {})};
     }
-    if (encoding.color) encoding.color = {...encoding.color, scale: {domain: ir.scales.color?.domain ?? [],
+    if (encoding.color) encoding.color = {...encoding.color, scale: {domain: ir.scales.color?.domain?.map(placeLabel) ?? [],
       range: Array.from({length: 8}, (_, i) => tokens[`series_${i + 1}`])},
       legend: {title: null, orient: 'top', labelLimit: Math.max(100, size.width - 70)}};
     if (layer.mark === 'line') encoding.strokeDash = {...encoding.strokeDash, legend: null};
@@ -88,7 +95,7 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
       encoding.color = undefined;
     }
     if (groupedBars && (layer.mark === 'bar' || layer.mark === 'rect')) {
-      encoding.xOffset = {field: '_vw_series', scale: {domain: ir.scales.color!.domain}};
+      encoding.xOffset = {field: '_vw_series', scale: {domain: ir.scales.color!.domain!.map(placeLabel)}};
       encoding.x.scale.paddingInner = 0.2;
     }
     if (layer.mark === 'point' || layer.mark === 'bar') {

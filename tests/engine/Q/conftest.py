@@ -13,6 +13,25 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 ROOT = Path(__file__).resolve().parents[3]
 
 
+@pytest.fixture(scope="session")
+def ocr_container():
+    import os
+
+    from .ocr_support import OCRUnavailable, ocr_container as managed_ocr
+
+    # Catch only setup failures. Never translate a failed scan/assertion to skip.
+    manager = managed_ocr(os.environ)
+    try:
+        name = manager.__enter__()
+    except OCRUnavailable as exc:
+        print(str(exc), flush=True)
+        pytest.skip(str(exc))
+    try:
+        yield name
+    finally:
+        manager.__exit__(None, None, None)
+
+
 def cell(r, c, text, *, header=False, row_path=(), col_path=()):
     return {
         "r": r,
