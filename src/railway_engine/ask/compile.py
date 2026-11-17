@@ -16,7 +16,7 @@ from railway_engine.rules.facts import (
 )
 from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS
 from railway_engine.calculations.operation_shapes import calculations_sha256
-from .arithmetic import operation_facts, compile_shapes, origin_issues, membership_data, frequency_issues
+from .arithmetic import operation_facts, compile_shapes, origin_issues, membership_data, frequency_issues, comparison_geos
 
 def digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, default=str).encode()).hexdigest()
@@ -390,9 +390,10 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
             if len(identities)!=len(set(identities)):
                 raise CompileError('APPEND_OVERLAP' if any(s['op']=='append' for s in a['steps']) else 'DUPLICATE_SOURCES')
             if len(geos) != len(set(geos)): raise CompileError('DUPLICATE_COUNTRIES')
-            ctx = replace(ctx, geos=geos, periods=tuple(period_facts), missing_cells=tuple(missing),
-                          aggregate_geos=tuple(g for g in geos if reference.is_aggregate(g)),
-                          compares_countries=any(s['op'] in ('rank','summary','aggregate') or (s['op']=='sort' and s['field']=='value') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
+            compared=comparison_geos(a,sources)
+            ctx = replace(ctx, geos=tuple(dict.fromkeys((*geos,*compared))), periods=tuple(period_facts), missing_cells=tuple(missing),
+                          aggregate_geos=tuple(g for g in compared if reference.is_aggregate(g)),
+                          compares_countries=bool(compared), cell_count=max(ctx.cell_count, len(expected)))
         except CatalogueError as exc: raise CompileError(exc.code) from exc
     operations, endpoints = operation_facts(a, sources, cat, reference, allowed_operations=session.skill.operations)
     issues = tuple(i for i in issues if not i.path.startswith('/steps')) + tuple(i for i in frequency_issues(a,sources) if i.path.startswith('/steps'))
@@ -648,6 +649,8 @@ def _repairs(generator, violation, a, cat, reference, sources):
                         'not_applied':patch['not_applied']+native['not_applied'][len(a['not_applied']):]}
     if generator == 'move_aggregates_to_reference':
         aggregates = [g for g in a['geos'] if reference.is_aggregate(g['id'])]
+        if not aggregates and any(s.get('input') or s['op']=='append' for s in a['steps']):
+            yield 'Show native countries and publisher references; the aggregate ranking is not applied', _native_patch(a)
         yield 'Show publisher aggregates separately as reference lines', {'geos':[g for g in a['geos'] if g not in aggregates],
             'references':a.get('references',[])+aggregates}
     if generator in ('common_period','clamp_period') and sources:

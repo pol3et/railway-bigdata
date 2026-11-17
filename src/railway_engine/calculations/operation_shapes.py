@@ -83,7 +83,12 @@ def infer_step(step, inputs):
             except CalculationError as exc: raise CompileError('STEP_TYPE: filter requires finite decimal thresholds') from exc
             require(len(parsed)==len(set(parsed)),'filter thresholds must be distinct numeric values')
         if step['field']=='geo': require('geo' in left.series_key,'this grain has no country column')
-    elif op not in ('append','sort'):
+    elif op=='sort':
+        if step['field']=='geo': require('geo' in left.series_key,'this grain has no country column')
+    elif op=='append':
+        require(len(inputs)==2 and all(s.grain=='series' for s in inputs),'append needs two compatible series')
+        require(all(getattr(left,k)==getattr(inputs[1],k) for k in ('frequency','series_key','row_key','value_field','metric_id','definition_id')),'append source shapes differ')
+    else:
         raise CompileError('STEP_TYPE: unregistered operation')
     fields={'change.diff':'difference','change.pct':'percent_change','summary':'difference','rescale.index_base':'indexed'}
     if op in fields: shape=replace(shape,value_field=fields[op])

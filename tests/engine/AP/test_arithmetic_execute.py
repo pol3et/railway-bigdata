@@ -133,3 +133,15 @@ def test_rollup_then_cagr_uses_transformed_annual_endpoints(connection):
     answer=execute_pipeline(p,arithmetic_snapshot(),connection)
     assert answer['steps'][-1]['table'][0]['cells']['value']['value'] is not None
     assert p.step_shapes[-1].frequency=='A'
+
+
+def test_explicitly_excluded_aggregate_is_not_an_expected_country(connection):
+    from .fixtures import ask
+    a=ask(); a['geos'].append({'id':'EU27_2020','from':{'heard':'EU27_2020'}})
+    steps=[{'op':'select_point','period':'2014'},
+           {'op':'filter','field':'geo','cmp':'not_in','values':['EU27_2020'],'origin':{'heard':'EU27_2020'}},
+           {'op':'aggregate','fn':'median','across':'geo'}]
+    p=compile_steps(steps,a=a)
+    answer=execute_pipeline(p,snapshot(),connection)
+    assert 'partial' not in answer['steps'][-1]['table'][0]['cells']['value']['cell_flags']
+    assert all(c['coverage']['expected']==2 for v in answer['views'] for c in v['cells'])

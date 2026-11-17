@@ -83,6 +83,10 @@ def compile_shapes(ask,sources,cat):
                     raise CompileError('OPERAND_GEO_OUTSIDE_PROVED_SCOPE')
         current=infer_step(step,inputs)
         axis=frozenset().union(*input_axes)
+        if step['op']=='append' and input_axes[0]&input_axes[1]:
+            left_geos=(set(g['id'] for g in ask.get('references',[])) if step.get('input') and step['input']['kind']=='reference' else set(sources[0]['geos']))
+            if left_geos & set(sources[step['source']]['geos']):
+                raise CompileError('APPEND_OVERLAP')
         for key in (('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ('period',) if step['op']=='select_point' else ('base_period',) if step['op']=='rescale.index_base' else ()):
             if key in step and step[key] not in axis:
                 raise CompileError('STEP_TYPE: endpoint is outside the input period scope')
@@ -102,6 +106,26 @@ def compile_shapes(ask,sources,cat):
     if refs: used.update(range(len(native)))
     if len(native)>1 and used!=set(range(len(native))): raise CompileError('UNUSED_SOURCE')
     return tuple(shapes)
+
+
+def comparison_geos(ask,sources):
+    """Follow geo provenance into comparisons; displayed references stay apart."""
+    if not sources: return ()
+    native=tuple(frozenset(s['geos']) for s in sources)
+    refs=tuple(frozenset(g['id'] for g in ask.get('references',[])) for _ in sources) if ask.get('references') else ()
+    states=[]; current=native[0]; compared=set()
+    for step in ask['steps']:
+        groups=inputs_for(step,native,states,refs,current)
+        current=frozenset().union(*groups)
+        if step['op'] in ('rank','summary','aggregate') or (step['op']=='sort' and step['field']=='value'):
+            compared.update(current)
+        if step['op']=='filter' and step['field']=='geo':
+            values=set(step['values'])
+            if step['cmp'] in ('eq','in'): current=current&values
+            elif step['cmp']=='not_in': current=current-values
+        if step['op']=='aggregate' or (step['op'] in BINARY and step['left']['geo'] is not None): current=frozenset()
+        states.append(current)
+    return tuple(sorted(compared))
 
 
 def operation_facts(ask,sources,cat,reference=None,*,allowed_operations=()):
@@ -190,7 +214,9 @@ def membership_data(reference,geos,period):
 
 
 def arithmetic_facts(plan,inputs,step):
-    return facts_for_sources(step['op'],inputs,expected_geos=tuple(plan.geos),memberships=plan.arithmetic_memberships)
+    aggregate_ids={geo for geo,_ in plan.arithmetic_memberships}
+    expected=tuple(g for g in plan.geos if g not in aggregate_ids) if step['op']=='aggregate' else tuple(plan.geos)
+    return facts_for_sources(step['op'],inputs,expected_geos=expected,memberships=plan.arithmetic_memberships)
 
 
 def params_for(step,index):

@@ -155,6 +155,28 @@ def test_identical_shapes_do_not_hide_unused_sources_or_foreign_periods():
                       snap=arithmetic_snapshot(),trusted_context={'years':[None]})
 
 
+def test_reference_aggregate_cannot_enter_a_country_rank():
+    a=ask(); a['references']=[{'id':'EU27_2020','from':{'heard':'EU27_2020'}}]
+    steps=[{'op':'select_point','input':{'kind':'reference','index':0},'period':'2014'}, {'op':'rank','order':'desc'}]
+    with pytest.raises(CompileError,match='P-GEO-2') as caught: compile_steps(steps,a=a)
+    options=[o for v in caught.value.violations for o in v['fix_options']]
+    assert options and all(not o['safe'] for o in options)
+    from railway_engine.ask.compile import apply_patch
+    value=deepcopy(a); value['steps']=steps; value['outputs']=[{'show':'step','step':1}]
+    assert any(compile_ask(apply_patch(value,o['patch']),snapshot(),question=Q1+' EU27_2020',
+                          reference=ReferenceData(territories=TERRITORIES),skill=POLICY).sources for o in options)
+
+
+def test_append_cannot_repeat_a_selected_source_and_scalar_sort_has_no_geo():
+    from .arithmetic_fixtures import arithmetic_snapshot
+    a=ask(); a['measures'].append(deepcopy(a['measures'][0])|{'scope':{
+        'frequency':a['frequency'],'period':{'from':'2020','to':'2021','origin':{'context':'years'}}}})
+    steps=[{'op':'append','input':{'kind':'native','index':1},'source':1}]
+    with pytest.raises(CompileError): compile_steps(steps,a=a,snap=arithmetic_snapshot(),trusted_context={'years':[None]})
+    steps=[{'op':'select_point','period':'2014'},{'op':'aggregate','fn':'median','across':'geo'},{'op':'sort','field':'geo','order':'asc'}]
+    with pytest.raises(CompileError): compile_steps(steps)
+
+
 def test_country_sum_offers_executable_median_with_checked_output_coverage(connection):
     from .fixtures import ask
     from railway_engine.rules.options import options_from_violation
