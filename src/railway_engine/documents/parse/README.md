@@ -10,7 +10,9 @@ The complete `doc-model/1` JSON retains ordered blocks, heading parents/paths,
 Unicode character spans, language shares, page signals, raw text, figure/caption
 blocks, table grids, flags, rights and unavailable fields. A block is
 `text_layer_verified` only when its NFC quote occurs once in pdfplumber's page
-text and its words lie inside the cited regions. Numbers are never repaired.
+text, comparing runs of whitespace as one space, and its words lie inside the
+cited regions. Numbers are never repaired. Publication repeats this comparison;
+whitespace-only matches retain a region locator rather than raw text offsets.
 Docling supplies structure with OCR and remote services disabled. Its PDFium
 backend reports displayed-CropBox coordinates; E adapts reader conventions to
 D's single conversion function. A failed page contributes metadata, not partial

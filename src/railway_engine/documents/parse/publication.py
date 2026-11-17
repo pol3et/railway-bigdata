@@ -516,7 +516,10 @@ class DocumentPublisher:
             text = texts[page]
             quote = block["text"]
             start = text.find(quote) if quote else -1
-            verified = bool(quote) and text.count(quote) == 1
+            verified = (
+                bool(quote)
+                and " ".join(text.split()).count(" ".join(quote.split())) == 1
+            )
             if block["strength"] == "text_layer_verified" and not verified:
                 raise ValueError("verified quote no longer matches source")
             selector = {
@@ -525,7 +528,8 @@ class DocumentPublisher:
                 "bbox": region["bbox"],
                 "bbox_norm": region["bbox_norm"],
             }
-            if verified and len(quote) <= 2000:
+            # Only raw matches have offsets in the original page text layer.
+            if verified and text.count(quote) == 1 and len(quote) <= 2000:
                 selector.update(
                     selector_type="pdf_span",
                     char_start=start,

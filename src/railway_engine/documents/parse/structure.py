@@ -463,7 +463,7 @@ class DocumentParser:
                         # Ambiguous or changed characters never receive verified strength.
                         matched = (
                             bool(value)
-                            and text.count(value) == 1
+                            and " ".join(text.split()).count(" ".join(value.split())) == 1
                             and boxes_ground_text(value, textpage, regions, geometry)
                         )
                         flags = []
