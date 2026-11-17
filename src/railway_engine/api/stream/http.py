@@ -19,8 +19,9 @@ MAX_BODY=128*1024
 def validate_request(body):
     try:
         validator('schema/stream.schema.json#/$defs/ChatRequest').validate(body)
-        if not body['message']['text'].strip(): raise ValueError('Empty message')
-        if len(body['message']['text'])>20000: raise ValueError('Message too long')
+        if body.get('action') is None:
+            if not body['message']['text'].strip(): raise ValueError('Empty message')
+            if len(body['message']['text'])>20000: raise ValueError('Message too long')
     except Exception as exc:
         raise ValueError('INVALID_REQUEST') from exc
     return body

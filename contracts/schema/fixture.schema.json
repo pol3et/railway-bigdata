@@ -217,7 +217,10 @@
                 "data-budget",
                 "data-suggestions",
                 "data-evidence-card",
-                "data-model"
+                "data-model",
+                "data-understood",
+                "data-corrections",
+                "data-assumptions"
               ]
             },
             "minItems": 0,
