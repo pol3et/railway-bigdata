@@ -26,6 +26,18 @@ export function focusFixture(): ViewRendererProps {
     size: {width: 420, height: 260}, tokens: {}, highlight: [], onSelect: () => {}, onOpenMark: () => {}};
 }
 
+test('explicit country color maps follow display labels while stored keys stay raw', () => {
+  const props = focusFixture();
+  const bar = props.ir.layers.find(layer => layer.mark === 'bar')!;
+  bar.encoding.color = {field: '_vw_series', type: 'nominal', unit: null, format: null, map: {AT: '#123456', HU: '#654321'}};
+  props.tables.main[0].values._vw_series = 'AT';
+  props.tables.main[1].values._vw_series = 'HU';
+  const spec = specification(props.ir, props.tables, {}, props.size);
+  const rendered = spec.layer.find((layer: any) => layer.mark.type === 'bar');
+  assert.deepEqual(rendered.encoding.color.scale, {domain: ['Austria', 'Hungary'], range: ['#123456', '#654321']});
+  assert.equal(props.tables.main[0].values._vw_series, 'AT');
+});
+
 for (const theme of ['light', 'dark']) {
   test(`VW01/${theme}: focus bar uses supplied colors and outline without changing values or gaps`, async () => {
     const props = focusFixture();
@@ -47,12 +59,25 @@ for (const theme of ['light', 'dark']) {
 
   test(`VW01/${theme}: table and Values and sources mark only supplied focus rows and retain missing reasons`, () => {
     const props = focusFixture();
+    props.cells = structuredClone(props.cells);
+    props.cells[0] = {...props.cells[0], value: '100.000000000001', display: '100.000000000001'};
+    props.tables.main[0].values.value = '100.000000000001';
+    props.tables.main[0].values._vw_y = '100.000000000001';
+    props.tables.main[0].values._vw_display = '100.000000000001';
+    props.cells[1] = {...props.cells[1], value: null, status: null, missing_reason: 'not_observed', missing_detail: 'Endpoint not published', display: 'Not reported'};
+    Object.assign(props.tables.main[1].values, {value: null, _vw_y: null, _vw_status: null, _vw_missing: 'not_observed', _vw_description: 'Endpoint not published', _vw_display: 'Not reported'});
+    props.tables.gaps = [props.tables.main[1]];
+    const before = JSON.stringify(props.tables);
     for (const Component of [TableView, ChartView]) {
       const html = renderToStaticMarkup(<div data-theme={theme}><Component {...props}/></div>);
       assert.equal((html.match(/data-focus="true"/g) ?? []).length, 2);
       assert.equal((html.match(/Focus country/g) ?? []).length, 2);
       assert.match(html, /Source for/);
-      assert.ok(html.includes('Not reported') || html.includes('not observed') || html.includes('100'));
+      assert.ok(html.includes('100.000000000001'));
+      assert.ok(html.includes('Not reported')); assert.ok(html.includes('Endpoint not published'));
+      const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+      assert.ok(rows.indexOf('2010') < rows.indexOf('2011') && rows.indexOf('2011') < rows.indexOf('2012'));
+      assert.equal(JSON.stringify(props.tables), before);
     }
   });
 }

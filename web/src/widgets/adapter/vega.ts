@@ -21,7 +21,7 @@ function channel(c: Channel, tokens: ViewThemeTokens): Options | undefined {
   if (!c) return undefined;
   if ('field' in c) {
     const result: Options = {field: c.field, ...(c.type ? {type: c.type === 'geo_key' ? 'nominal' : c.type} : {})};
-    if (c.map) result.scale = {domain: Object.keys(c.map), range: Object.values(c.map).map(v =>
+    if (c.map) result.scale = {domain: Object.keys(c.map).map(placeLabel), range: Object.values(c.map).map(v =>
       v === 'solid' ? [1, 0] : v === 'dashed' ? [6, 4] : v === 'dotted' ? [2, 3] : v.startsWith('token:') ? tokens[v.slice(6)] : v)};
     return result;
   }
