@@ -1,5 +1,6 @@
 services:
   ocr:
+    image: ${RAIL_TEST_OCR_IMAGE:-railway-test-ocr:tesseract-5.3.0}
     build:
       context: .
       dockerfile: ocr.Dockerfile
