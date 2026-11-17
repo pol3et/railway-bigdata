@@ -32,6 +32,9 @@ TOOL_DESCRIPTIONS={
 
 
 def definitions(names=TOOL_NAMES):
+    names = tuple(names)
+    if 'web_search' in names:
+        raise ValueError('Host-only web search cannot be exposed to a model')
     from railway_engine.calculations.contracts import _schemas
     schemas,_=_schemas()
     def expand(node):

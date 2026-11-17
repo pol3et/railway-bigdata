@@ -118,6 +118,8 @@ def test_paid_action_is_never_offered_in_model_tool_schema():
     tool=definitions(['final_answer'])[0]
     actions=tool['parameters']['properties']['next_actions']['items']['properties']['kind']['enum']
     assert 'search_web' not in actions
+    with pytest.raises(ValueError,match='Host-only'):
+        definitions(['web_search'])
 
 
 def test_api_transport_advertises_streamable_http_response_types(monkeypatch):
