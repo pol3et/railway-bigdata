@@ -23,8 +23,9 @@ async def edit_switch(ports, request, context, turn):
     registry = default_registry()
     selection = Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'statistics.wrong_skill', chain_index=1)
     skill_run = await bind_run(ports, context, SkillRun(selection))
+    offset_ms = turn.elapsed_ms
     async for event in run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run):
-        yield turn.delegated_event(event)
+        yield turn.delegated_event(event, offset_ms=offset_ms)
 
 
 async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None):
@@ -169,6 +170,14 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
         for update in publisher.events[emitted:]:
             yield capture(update)
+        if status == 'failed':
+            label = ('The analysis model is unavailable. Saved options do not need the model.'
+                if reason in ('MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING') else
+                'Model usage could not be confirmed. The turn stopped without another call.'
+                if reason == 'USAGE_UNKNOWN' else 'The statistics service is unavailable. Please try again.')
+            yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='analysis',
+                status='failed', label=label, elapsed_ms=turn.elapsed_ms,
+                completed=None, total=None, placement=None), 'op:')
         if status in ('partial','refused'):
             from .service import local_answer
             text = str(exc) if isinstance(exc, TurnFailure) else 'The requested reading failed its checks. Please narrow the scope or choose a saved option.'

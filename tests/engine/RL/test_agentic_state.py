@@ -56,6 +56,18 @@ def test_repair_and_switch_caps_and_monotone_sequences():
     assert turn.record_sequence() == 2
 
 
+def test_delegated_timing_includes_statistics_preflight():
+    turn,clock=state()
+    clock.value=105
+    progress=turn.delegated_event(dict(seq=1,part_id='op:edit',type='data-progress',
+        data={'elapsed_ms':200}),offset_ms=4800)
+    terminal=turn.delegated_event(dict(seq=2,part_id='r:edit',type='data-run',
+        data={'first_widget_ms':100,'latency_ms':200}),offset_ms=4800)
+    assert progress['data']['elapsed_ms']==5000
+    assert terminal['data']['first_widget_ms']==4900 and terminal['data']['latency_ms']==5000
+    assert [progress['seq'],terminal['seq']]==[1,2]
+
+
 def test_cancel_prevents_reservation_and_receipts_keep_unknown_cost():
     turn, _ = state(deadline=130)
     assert turn.deadline == 130

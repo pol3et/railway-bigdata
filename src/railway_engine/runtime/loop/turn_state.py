@@ -84,12 +84,16 @@ class TurnState:
     def event(self, kind, data, part_id):
         return dict(seq=self.sequence(), type=kind, data=deepcopy(data), part_id=part_id)
 
-    def delegated_event(self, event):
+    def delegated_event(self, event, *, offset_ms=0):
         result = deepcopy(event)
         result['seq'] = self.sequence()
         if result['type'] == 'data-run':
             result['data'].update(latency_ms=self.elapsed_ms, spend_micros=self.cost,
                                   budget='reserved' if self.cost is None else 'settled')
+            if result['data'].get('first_widget_ms') is not None:
+                result['data']['first_widget_ms'] += offset_ms
+        elif result['type'] == 'data-progress':
+            result['data']['elapsed_ms'] += offset_ms
         return result
 
 

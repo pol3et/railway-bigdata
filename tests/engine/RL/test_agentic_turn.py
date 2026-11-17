@@ -34,6 +34,8 @@ def test_provider_failure_emits_one_terminal_observation_and_never_executes(monk
                 id='statistics',version='1.0',operations=(),rules=(),pins_sha256='a'*64)))]
     events=asyncio.run(run())
     assert events[-1]['type']=='data-run' and events[-1]['data']['finish_reason']=='MODEL_UNAVAILABLE'
+    notice=next(e for e in events if e['type']=='data-progress' and e['data']['status']=='failed')
+    assert notice['data']['label']=='The analysis model is unavailable. Saved options do not need the model.'
     assert len(records)==1 and records[0]['terminal_reason']=='MODEL_UNAVAILABLE'
     assert records[0]['events']==events and not executions
 
