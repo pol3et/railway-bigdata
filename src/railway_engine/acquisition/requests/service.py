@@ -1,8 +1,11 @@
 """Fetch-button service. URLs are looked up from held IDs, never tool input."""
 
 from datetime import UTC, datetime
+from contextlib import nullcontext
 from urllib.parse import urlsplit
 from uuid import UUID
+import psycopg
+from psycopg.types.json import Jsonb
 
 from railway_engine.acquisition.gateway.http import FetchError, resolve, validate_url
 
@@ -31,6 +34,8 @@ class FetchService:
         page_hint=None,
         requested_by="user",
         reason=None,
+        offer=None,
+        connection=None,
     ):
         if not self.runner_verified:
             return self._refused("RUNNER_NOT_VERIFIED")
@@ -44,7 +49,7 @@ class FetchService:
             link_id = UUID(str(link_id))
         except (ValueError, TypeError):
             return self._refused("NOT_A_KNOWN_REFERENCE")
-        with self.jobs.connection() as db, db.transaction():
+        with (nullcontext(connection) if connection is not None else self.jobs.connection()) as db, db.transaction():
             held = db.execute(
                 "SELECT * FROM acq.link_ref WHERE link_id=%s", (link_id,)
             ).fetchone()
@@ -63,10 +68,35 @@ class FetchService:
             ):
                 return self._refused("FORBIDDEN")
 
+            if offer is not None:
+                if (str(context.workspace_id) != offer['workspace_id']
+                        or str(context.conversation_id) != offer['conversation_id']
+                        or str(link_id) != offer['link_id'] or purpose != 'store_document'
+                        or page_hint is not None or reason is not None):
+                    raise psycopg.errors.InsufficientPrivilege('Offer unavailable')
+                db.execute('SELECT conv.stream_fetch_scope(%s,%s)',
+                    (Jsonb(dict(workspace_id=str(context.workspace_id), user_id=str(context.user_id))),context.conversation_id))
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                       ('fetch-quota:' + str(context.workspace_id),))
+            existing = db.execute('SELECT * FROM acq.fetch_request WHERE request_id=%s', (context.request_id,)).fetchone()
+            if existing:
+                if (existing['workspace_id'] != context.workspace_id
+                        or existing['conversation_id'] != context.conversation_id
+                        or existing['link_id'] != link_id
+                        or (offer is not None and str(existing.get('offer_id')) != offer['offer_id'])):
+                    raise psycopg.errors.SerializationFailure('Request target differs')
+                return self._receipt(existing, duplicate=True)
+            if offer is not None:
+                prior = db.execute('''SELECT * FROM acq.fetch_request WHERE workspace_id=%s
+                    AND conversation_id=%s AND link_id=%s AND snapshot_sha256=%s''',
+                    (context.workspace_id,context.conversation_id,link_id,offer['snapshot_sha256'])).fetchone()
+                if prior:
+                    return self._receipt(prior, duplicate=True)
+
             def refuse(code):
                 db.execute(
-                    """INSERT INTO acq.fetch_request(request_id,link_id,reason,workspace_id,conversation_id,requested_by_kind,requested_by_user_id,refusal_code)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING""",
+                    """INSERT INTO acq.fetch_request(request_id,link_id,reason,workspace_id,conversation_id,requested_by_kind,requested_by_user_id,refusal_code,offer_id,snapshot_sha256)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                     (
                         context.request_id,
                         link_id,
@@ -76,6 +106,8 @@ class FetchService:
                         requested_by,
                         context.user_id,
                         code,
+                        offer['offer_id'] if offer else None,
+                        offer['snapshot_sha256'] if offer else None,
                     ),
                 )
                 return dict(self._refused(code), request_id=str(context.request_id))
@@ -86,16 +118,13 @@ class FetchService:
                 return refuse(e.code)
             if host != held["host"].lower().rstrip("."):
                 return refuse("INVALID_REFERENCE")
-            db.execute(
-                "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
-                ("fetch-quota:" + str(context.workspace_id),),
-            )
             prior = db.execute(
                 """SELECT * FROM acq.fetch_request WHERE link_id=%s AND workspace_id=%s
-                AND conversation_id IS NOT DISTINCT FROM %s AND root_run_id IS NOT NULL ORDER BY requested_at DESC LIMIT 1""",
+                AND conversation_id IS NOT DISTINCT FROM %s AND snapshot_sha256 IS NULL
+                AND root_run_id IS NOT NULL ORDER BY requested_at DESC LIMIT 1""",
                 (link_id, context.workspace_id, context.conversation_id),
             ).fetchone()
-            if prior:
+            if prior and offer is None:
                 state = self._status(db, prior, context)
                 if state["status"] not in ("failed", "refused"):
                     return {
@@ -145,13 +174,13 @@ class FetchService:
                     "method": "GET",
                     "params": {},
                 },
-                "window": datetime.now(UTC).date().isoformat(),
+                "window": ('snapshot:' + offer['snapshot_sha256']) if offer else datetime.now(UTC).date().isoformat(),
                 "artifact_class": "document_original",
             }
             if page_hint is not None:
                 payload["pages"] = [page_hint]
             submitted = self.jobs.submit(
-                "acq.fetch@1",
+                "acq.fetch@2" if offer else "acq.fetch@1",
                 payload,
                 "interactive",
                 context=context,
@@ -160,8 +189,8 @@ class FetchService:
                 requested_by=requested_by,
             )
             db.execute(
-                """INSERT INTO acq.fetch_request(request_id,link_id,reason,workspace_id,conversation_id,requested_by_kind,requested_by_user_id,root_run_id)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                """INSERT INTO acq.fetch_request(request_id,link_id,reason,workspace_id,conversation_id,requested_by_kind,requested_by_user_id,root_run_id,offer_id,snapshot_sha256)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (
                     context.request_id,
                     link_id,
@@ -171,6 +200,8 @@ class FetchService:
                     requested_by,
                     context.user_id,
                     submitted["run_id"],
+                    offer['offer_id'] if offer else None,
+                    offer['snapshot_sha256'] if offer else None,
                 ),
             )
             return {
@@ -181,6 +212,13 @@ class FetchService:
                 "eta_s": 60,
                 "existing_document_id": None,
             }
+
+    @staticmethod
+    def _receipt(request, *, duplicate):
+        return dict(request_id=str(request['request_id']),
+                    root_run_id=str(request['root_run_id']) if request['root_run_id'] else None,
+                    status='duplicate' if duplicate else ('refused' if request['refusal_code'] else 'accepted'),
+                    refusal_code=request['refusal_code'], eta_s=60, existing_document_id=None)
 
     def fetch_status(self, request_id, *, context):
         try:
