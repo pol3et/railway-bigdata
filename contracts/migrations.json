@@ -350,6 +350,10 @@
     {
       "file": "0047a_skill_selection.sql",
       "owner": "RL"
+    },
+    {
+      "file": "0048a_agentic_statistics_ports.sql",
+      "owner": "AP"
     }
   ],
   "business_table_count": 90,

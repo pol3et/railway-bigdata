@@ -349,6 +349,10 @@
     {
       "file": "0047a_skill_selection.sql",
       "sha256": "a17f2102f8e7bce1b2ef94bc460d65ded339fea1f7da528ac88c94cad12ffde9"
+    },
+    {
+      "file": "0048a_agentic_statistics_ports.sql",
+      "sha256": "aa252f8bbc85907c51e185f5a4e03ceca6cd5f0ffe44b91e13b3098aaebf905b"
     }
   ]
 }
