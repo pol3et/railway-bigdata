@@ -1,0 +1,13 @@
+{
+  "id": "partial",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Answer the held part of a mixed held/unheld request and disclose the missing territory.",
+  "question": "compare rail freight in Russia and Poland 2019",
+  "asks": [
+    "recipes/partial.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Keep Poland, record Russia as territory_not_held, and do not invent a Russian series or refuse the held part."
+}

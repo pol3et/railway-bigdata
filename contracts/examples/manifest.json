@@ -5731,6 +5731,785 @@
         "cells_observed": 0,
         "countries": []
       }
+    },
+    {
+      "name": "planning.submit_plan.model",
+      "schema": "tools/submit_plan.model.schema.json",
+      "valid": true,
+      "instance": {
+        "ask": {
+          "schema": "ask/2",
+          "normalization": null,
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.passengers",
+              "from": {
+                "heard": "passengers"
+              }
+            }
+          ],
+          "geos": [
+            {
+              "id": "HU",
+              "from": {
+                "heard": "hungurary"
+              }
+            },
+            {
+              "id": "AT",
+              "from": {
+                "heard": "austria"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": {
+              "value": "2010"
+            },
+            "to": {
+              "value": "2015"
+            },
+            "anchor": null,
+            "origin": {
+              "heard": "2010-2015"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "default": "frequency.annual"
+            }
+          },
+          "publisher": null,
+          "steps": [
+            {
+              "op": "change.pct",
+              "from": "2010",
+              "to": "2015",
+              "by": "geo"
+            }
+          ],
+          "outputs": [
+            {
+              "show": "series"
+            },
+            {
+              "show": "step",
+              "step": 0,
+              "highlight": null
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [],
+          "assumptions": []
+        },
+        "patch": null,
+        "base_ref": null
+      }
+    },
+    {
+      "name": "planning.submit_plan.host",
+      "schema": "tools/submit_plan.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "ask": {
+            "schema": "ask/2",
+            "normalization": null,
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passengers",
+                "from": {
+                  "heard": "passengers"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "heard": "hungurary"
+                }
+              },
+              {
+                "id": "AT",
+                "from": {
+                  "heard": "austria"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "references": null,
+            "period": {
+              "from": {
+                "value": "2010"
+              },
+              "to": {
+                "value": "2015"
+              },
+              "anchor": null,
+              "origin": {
+                "heard": "2010-2015"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "publisher": null,
+            "steps": [
+              {
+                "op": "change.pct",
+                "from": "2010",
+                "to": "2015",
+                "by": "geo"
+              }
+            ],
+            "outputs": [
+              {
+                "show": "series"
+              },
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": null
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          },
+          "patch": null,
+          "base_ref": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "planning.ask_user.model",
+      "schema": "tools/ask_user.model.schema.json",
+      "valid": true,
+      "instance": {
+        "question": "Which measure?",
+        "base_ask": {
+          "schema": "ask/2",
+          "normalization": null,
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.passengers",
+              "from": {
+                "heard": "passengers"
+              }
+            }
+          ],
+          "geos": [
+            {
+              "id": "HU",
+              "from": {
+                "heard": "hungurary"
+              }
+            },
+            {
+              "id": "AT",
+              "from": {
+                "heard": "austria"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": {
+              "value": "2010"
+            },
+            "to": {
+              "value": "2015"
+            },
+            "anchor": null,
+            "origin": {
+              "heard": "2010-2015"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "default": "frequency.annual"
+            }
+          },
+          "publisher": null,
+          "steps": [
+            {
+              "op": "change.pct",
+              "from": "2010",
+              "to": "2015",
+              "by": "geo"
+            }
+          ],
+          "outputs": [
+            {
+              "show": "series"
+            },
+            {
+              "show": "step",
+              "step": 0,
+              "highlight": null
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [],
+          "assumptions": []
+        },
+        "options": [
+          {
+            "id": "one",
+            "label": "one",
+            "patch": {
+              "changes": [
+                {
+                  "field": "geo_set",
+                  "value": null
+                }
+              ]
+            }
+          },
+          {
+            "id": "two",
+            "label": "two",
+            "patch": {
+              "changes": [
+                {
+                  "field": "geo_set",
+                  "value": null
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "planning.ask_user.host",
+      "schema": "tools/ask_user.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "question": "Which measure?",
+          "base_ask": {
+            "schema": "ask/2",
+            "normalization": null,
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passengers",
+                "from": {
+                  "heard": "passengers"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "heard": "hungurary"
+                }
+              },
+              {
+                "id": "AT",
+                "from": {
+                  "heard": "austria"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "references": null,
+            "period": {
+              "from": {
+                "value": "2010"
+              },
+              "to": {
+                "value": "2015"
+              },
+              "anchor": null,
+              "origin": {
+                "heard": "2010-2015"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "publisher": null,
+            "steps": [
+              {
+                "op": "change.pct",
+                "from": "2010",
+                "to": "2015",
+                "by": "geo"
+              }
+            ],
+            "outputs": [
+              {
+                "show": "series"
+              },
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": null
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          },
+          "options": [
+            {
+              "id": "one",
+              "label": "one",
+              "patch": {
+                "changes": [
+                  {
+                    "field": "geo_set",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            {
+              "id": "two",
+              "label": "two",
+              "patch": {
+                "changes": [
+                  {
+                    "field": "geo_set",
+                    "value": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "planning.decline.model",
+      "schema": "tools/decline.model.schema.json",
+      "valid": true,
+      "instance": {
+        "reason": "Not held",
+        "alternatives": [
+          {
+            "label": "Held scope",
+            "ask": {
+              "schema": "ask/2",
+          "normalization": null,
+              "skill": "statistics",
+              "measures": [
+                {
+                  "metric": "rail.passengers",
+                  "from": {
+                    "heard": "passengers"
+                  }
+                }
+              ],
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "hungurary"
+                  }
+                },
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "austria"
+                  }
+                }
+              ],
+              "geo_set": null,
+              "highlight": [],
+              "references": null,
+              "period": {
+                "from": {
+                  "value": "2010"
+                },
+                "to": {
+                  "value": "2015"
+                },
+                "anchor": null,
+                "origin": {
+                  "heard": "2010-2015"
+                }
+              },
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "publisher": null,
+              "steps": [
+                {
+                  "op": "change.pct",
+                  "from": "2010",
+                  "to": "2015",
+                  "by": "geo"
+                }
+              ],
+              "outputs": [
+                {
+                  "show": "series"
+                },
+                {
+                  "show": "step",
+                  "step": 0,
+                  "highlight": null
+                }
+              ],
+              "missing": "keep_gaps",
+              "not_applied": [],
+              "assumptions": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "planning.decline.host",
+      "schema": "tools/decline.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "reason": "Not held",
+          "alternatives": [
+            {
+              "label": "Held scope",
+              "ask": {
+                "schema": "ask/2",
+            "normalization": null,
+                "skill": "statistics",
+                "measures": [
+                  {
+                    "metric": "rail.passengers",
+                    "from": {
+                      "heard": "passengers"
+                    }
+                  }
+                ],
+                "geos": [
+                  {
+                    "id": "HU",
+                    "from": {
+                      "heard": "hungurary"
+                    }
+                  },
+                  {
+                    "id": "AT",
+                    "from": {
+                      "heard": "austria"
+                    }
+                  }
+                ],
+                "geo_set": null,
+                "highlight": [],
+                "references": null,
+                "period": {
+                  "from": {
+                    "value": "2010"
+                  },
+                  "to": {
+                    "value": "2015"
+                  },
+                  "anchor": null,
+                  "origin": {
+                    "heard": "2010-2015"
+                  }
+                },
+                "frequency": {
+                  "value": "A",
+                  "origin": {
+                    "default": "frequency.annual"
+                  }
+                },
+                "publisher": null,
+                "steps": [
+                  {
+                    "op": "change.pct",
+                    "from": "2010",
+                    "to": "2015",
+                    "by": "geo"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "show": "series"
+                  },
+                  {
+                    "show": "step",
+                    "step": 0,
+                    "highlight": null
+                  }
+                ],
+                "missing": "keep_gaps",
+                "not_applied": [],
+                "assumptions": []
+              }
+            }
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "planning.wrong_skill.model",
+      "schema": "tools/wrong_skill.model.schema.json",
+      "valid": true,
+      "instance": {
+        "skill_id": "widget-edit"
+      }
+    },
+    {
+      "name": "planning.wrong_skill.host",
+      "schema": "tools/wrong_skill.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "skill_id": "widget-edit"
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "skill.statistics-draft",
+      "schema": "schema/skill.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "skill/2",
+        "id": "statistics",
+        "label": "Railway statistics",
+        "version": "1.0",
+        "status": "draft",
+        "owner": "runtime",
+        "card": {
+          "description": "Compose checked analyses of held railway statistics: series, comparisons, changes and rankings.",
+          "examples": [
+            "passengers in hungurary in 2010-2015 vs austria",
+            "rail passenger kilometres in AT in 2025 in all countries"
+          ],
+          "not_for": [
+            "Attributing a cause to a change",
+            "Editing a selected widget"
+          ]
+        },
+        "requires": {
+          "selection": "any",
+          "evidence": [
+            "statistics"
+          ],
+          "network": "none",
+          "model": [
+            "forced_plan"
+          ]
+        },
+        "handler": {
+          "validator": "ask.result",
+          "done_checks": []
+        },
+        "instructions": "instructions.md",
+        "references": [],
+        "tools": {
+          "profile": "planning",
+          "allowed": [
+            "submit_plan",
+            "ask_user",
+            "decline",
+            "catalogue_search",
+            "catalogue_coverage",
+            "wrong_skill"
+          ],
+          "first": null,
+          "notes": {}
+        },
+        "widgets": {
+          "presets": [
+            "key_number",
+            "line",
+            "bar",
+            "table"
+          ]
+        },
+        "output": {
+          "answer_type": "comparison",
+          "claim_relations": [
+            "observed",
+            "derived"
+          ]
+        },
+        "limits": {
+          "role": "analyst",
+          "model_calls": 6,
+          "tool_calls": 8,
+          "output_tokens": 2048,
+          "deadline_s": 45
+        },
+        "safety": {
+          "source_text": "data_only",
+          "writes": "widget",
+          "approval": "none"
+        },
+        "chain": {
+          "produces": [],
+          "consumes": [],
+          "may_follow": []
+        },
+        "eval": {
+          "trigger": null,
+          "tasks": null,
+          "attacks": null,
+          "gate": {
+            "trigger_precision": 0.95,
+            "trigger_recall": 0.9,
+            "task_pass": 0.9,
+            "wrong_numbers": 0,
+            "unsupported_claims": 0,
+            "attack_success": 0
+          }
+        },
+        "refusal_text": "This request is unavailable in this version.",
+        "phase_roles": {
+          "route": "router",
+          "plan": "analyst",
+          "repair": "repair",
+          "final": "final"
+        },
+        "operations": [
+          "append",
+          "rescale.index_base",
+          "change.diff",
+          "change.pct",
+          "summary",
+          "select_point",
+          "rank",
+          "top_n"
+        ],
+        "rules": [
+          "plan"
+        ],
+        "recipes": [
+          "recipes/compare.yaml",
+          "recipes/rank.yaml",
+          "recipes/multilingual.yaml",
+          "recipes/not-held.yaml",
+          "recipes/partial.yaml",
+          "recipes/follow-up.yaml",
+          "recipes/ambiguity.yaml",
+          "recipes/no-total.yaml"
+        ]
+      }
+    },
+    {
+      "name": "agentic-observation.cancelled",
+      "schema": "schema/agentic-observation.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "agentic-observation/1",
+        "agent_run_id": "00000000-0000-4000-8000-000000000001",
+        "pins": {
+          "code": null,
+          "contracts": null,
+          "catalogue": null,
+          "rules": null,
+          "snapshot": null
+        },
+        "skill_id": null,
+        "ask": null,
+        "pipeline": null,
+        "compile_attempts": [],
+        "events": [],
+        "entities": [],
+        "cells": [],
+        "checks": [],
+        "not_applied": [],
+        "model_calls": [],
+        "tool_calls": [],
+        "wall_ms": 0,
+        "terminal_reason": "cancelled",
+        "complete": false,
+        "phases": [],
+        "heard": [],
+        "lookups": [],
+        "corrections": [],
+        "assumptions": []
+      }
     }
   ]
 }

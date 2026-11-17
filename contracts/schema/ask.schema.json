@@ -628,13 +628,12 @@
               "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
             }
           },
-          "required": [
-            "origin"
-          ],
+          "required": [],
           "x-optional": [
             "from",
             "to",
-            "anchor"
+            "anchor",
+            "origin"
           ]
         },
         "frequency": {
@@ -651,7 +650,8 @@
               "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
             }
           },
-          "required": [
+          "required": [],
+          "x-optional": [
             "value",
             "origin"
           ]

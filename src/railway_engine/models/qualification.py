@@ -4,7 +4,14 @@ import json
 
 CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set',
          'mid_system','repeat_prefix','context_overflow','cancellation','usage_fields',
-         'json_schema','image_input','allowed_tools','thinking_switch','log_probabilities')
+         'json_schema','image_input','allowed_tools','thinking_switch','log_probabilities','forced_plan')
+
+
+def planning_payload():
+    from railway_engine.ask.wire import plan_tools
+    tools = plan_tools()
+    tools += [t for t in plan_tools(phase='lookup', has_selection=True) if t['name'] == 'wrong_skill']
+    return {'name': 'submit_plan', 'tools': tools, 'tool_choice': 'required'}
 
 
 def qualify(profile, probe=None, *, cases=None, fail_fast=False):
@@ -20,6 +27,8 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
             name = {'forced_final':'final_answer','forced_route':'route_decision'}.get(case,'qualification_check')
             payload = {'name':name,'schema':{'type':'object','properties':{'ok':{'type':'boolean'}},
                                            'required':['ok'],'additionalProperties':False}}
+            if case == 'forced_plan':
+                payload = planning_payload()
             try:
                 reply = probe(case,payload)
                 if reply.get('unverified'): continue
@@ -27,7 +36,14 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                 if fail_fast and (reply.get('cost') or {}).get('settled') is None:
                     outcomes[case] = False
                     break
-                if case in ('named_tool_choice','forced_final','forced_route'):
+                if case == 'forced_plan':
+                    from .gateway import validate_tool_result
+                    from railway_engine.ask.wire import decode_plan_call
+                    validate_tool_result(reply, payload['tools'], 'required', None)
+                    call = reply['tool_call']
+                    outcomes[case] = (call['name'] == 'submit_plan' and
+                        decode_plan_call(call['name'], call['arguments'])['ask'] is not None)
+                elif case in ('named_tool_choice','forced_final','forced_route'):
                     outcomes[case] = (reply.get('tool_call',{}).get('name') == name
                                       and reply['tool_call'].get('arguments') == {'ok':True})
                 elif case == 'repeat_prefix':
@@ -51,7 +67,11 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                 outcomes[case] = False
             if fail_fast and outcomes[case] is not True: break
         outcomes['tool_calling'] = outcomes['named_tool_choice']
-    return {'schema_version':2,**profile_identity(profile),'identity_sha256':identity_sha256(profile),
+    extra = {}
+    if cases is None or 'forced_plan' in cases:
+        from railway_engine.ask.wire import planning_schema_sha256
+        extra['planning_schema_sha256'] = planning_schema_sha256()
+    return {'schema_version':2,**profile_identity(profile),'identity_sha256':identity_sha256(profile), **extra,
             'qualified_at':datetime.now(timezone.utc).isoformat(),'outcomes':outcomes,
             'measurements':measurements,'limitation':'Text/tool qualification only; untested capabilities remain null' if probe else
             'No configured qualification runner; all capabilities unverified'}
@@ -81,7 +101,18 @@ class GatewayProbe:
         if self.deadline is not None:
             kwargs['deadline']=self.deadline
         tools, schema = None,None
-        if case in ('named_tool_choice','forced_final','forced_route'):
+        if case == 'forced_plan':
+            tools = payload['tools']
+            kwargs['tool_choice'] = 'required'
+            messages[-1]['content'] = (
+                'Use submit_plan with a complete Ask, patch=null and base_ref=null. '
+                'Question: rail passengers in Hungary in 2010 to 2014. '
+                'Metric rail.passengers heard passengers; geo HU heard Hungary; '
+                'period from 2010 to 2014, origin heard 2010 to 2014; '
+                'annual frequency with default frequency.annual. No geo_set or publisher. '
+                'No calculations, show series, missing keep_gaps, empty highlight, references, '
+                'not_applied and assumptions. Use the required schema, including nullable optional fields.')
+        elif case in ('named_tool_choice','forced_final','forced_route'):
             tools = [{'name':payload['name'],'description':'Qualification output','parameters':payload['schema']}]
             kwargs['tool_choice'] = payload['name']
         elif case == 'json_schema':
