@@ -1,0 +1,15 @@
+**
+!src/**
+!tests/**
+!db/**
+!contracts/**
+!config/**
+!infra/**
+!scripts/**
+!pyproject.toml
+**/__pycache__
+**/.pytest_cache
+**/.env*
+**/node_modules
+tests/engine/C/.tools
+**/*.pyc

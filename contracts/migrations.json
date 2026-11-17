@@ -352,6 +352,10 @@
       "owner": "RL"
     },
     {
+      "file": "0048a_agentic_statistics_ports.sql",
+      "owner": "AP"
+    },
+    {
       "file": "0048b_stored_asks.sql",
       "owner": "ST"
     },
