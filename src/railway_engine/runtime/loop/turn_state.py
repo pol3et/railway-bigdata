@@ -6,6 +6,19 @@ import time
 from .ports import TurnFailure
 
 
+async def join_stopped(pending):
+    """Drain stopped work even when the owning task is cancelled repeatedly."""
+    while True:
+        try:
+            await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            if not pending.cancelled():
+                continue
+        except Exception:
+            pass
+        break
+
+
 class TurnState:
     def __init__(self, *, deadline, cancel, clock=time.monotonic):
         self.clock, self.cancel = clock, cancel
@@ -119,7 +132,7 @@ class BudgetedPorts:
             for task in (pending, cancelled):
                 if not task.done():
                     task.cancel()
-            await asyncio.gather(pending, cancelled, return_exceptions=True)
+            await join_stopped(asyncio.gather(pending, cancelled, return_exceptions=True))
 
     async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
         index = self.turn.model(phase or ('edit' if self.turn.switches else 'plan'))

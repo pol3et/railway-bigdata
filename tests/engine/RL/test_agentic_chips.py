@@ -122,3 +122,32 @@ def test_selected_reading_comes_from_authorized_widget_history(monkeypatch):
     loaded=asyncio.run(chips.selected_reading(ports,request,{'conversation_id':'conversation'},turn=turn))
     assert loaded['stored_ask_ref']==REF and loaded['compile_context']['question']=='original words'
     assert 'parts' not in loaded and turn.models==[]
+
+
+def test_repeated_cancellation_joins_store_worker_before_return():
+    from threading import Event
+    from railway_engine.runtime.loop.chips import stored_call
+    entered, release, finished = Event(), Event(), Event()
+    def worker():
+        entered.set()
+        try:
+            assert release.wait(2)
+        finally:
+            finished.set()
+    async def execute():
+        turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+        ports=BudgetedPorts(SimpleNamespace(check=lambda reserve=0:None),turn)
+        task=asyncio.create_task(stored_call(ports,turn,worker))
+        assert await asyncio.to_thread(entered.wait,1)
+        try:
+            task.cancel()
+            await asyncio.sleep(0.01)
+            task.cancel()
+            await asyncio.sleep(0.01)
+            assert not task.done(), 'The connection owner must wait for the store transaction worker'
+        finally:
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert finished.is_set() and turn.cancel.is_set()
+    asyncio.run(execute())

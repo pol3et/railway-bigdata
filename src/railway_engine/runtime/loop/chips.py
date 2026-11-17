@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from railway_engine.api.stream.ask_store import AskStore, Caller, PatchError
 from .ports import TurnFailure
+from .turn_state import join_stopped
 
 
 @dataclass(frozen=True)
@@ -25,10 +26,7 @@ async def stored_call(ports, turn, method, *args, **kwargs):
             return await asyncio.shield(pending)
         except asyncio.CancelledError:
             turn.cancel.set()
-            try:
-                await asyncio.shield(pending)
-            except Exception:
-                pass
+            await join_stopped(pending)
             raise
     try:
         result = await ports.bounded(invoke)
