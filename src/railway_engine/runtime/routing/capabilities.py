@@ -2,15 +2,9 @@
 import re
 from collections import defaultdict
 from railway_engine.catalogue import Catalogue, CatalogueError
-from .statistics import resolve_request, ScopeError
+from railway_engine.ask.compile import compile_ask, CompileError
+from railway_engine.skills.capabilities.legacy import is_capability_question, refusal
 
-
-def is_capability_question(question):
-    text = ' '.join(re.findall(r'\w+', question.casefold()))
-    return bool(re.fullmatch(
-        r'(?:please )?(?:help(?: me)?|(?:show|list) (?:your )?(?:capabilities|available data|datasets)|'
-        r'what can (?:i|we|you) (?:research|ask|do|compare)(?: here| then)?|'
-        r'what (?:data|datasets|measures|countries|sources) (?:do you have|are available|are loaded))', text))
 
 
 def describe(snapshot):
@@ -35,9 +29,7 @@ def describe(snapshot):
         measures.append(dict(metric=metric['metric_key'], label=metric['label'], definition=metric['definition'],
             unit=sem['unit_code'], scale_to_base=sem['scale_to_base'], frequency=binding['frequency'],
             source=binding['publisher_label'], countries=countries))
-    # Validate complete questions through exactly the grammar and preference policy
-    # used for chat. Missing cells, ambiguous aliases and unbound geos produce no chip.
-    from railway_engine.runtime.loop.statistics_scope import bind_scope
+    # Typed examples are checked against held cells, without interpreting prose.
     example_groups = []
     for measure in measures:
         candidates = []
@@ -47,18 +39,17 @@ def describe(snapshot):
             for alias in aliases:
                 question = f"{alias} in {geo} in {span['to']}"
                 try:
-                    slots = resolve_request(question, candidates=snapshot)
-                    scope = bind_scope(slots, manifest={'catalogue': snapshot}, manifest_handle='capabilities')
-                    if scope.metric_id != measure['metric']:
+                    origin={'context':'capability.recipe'}
+                    ask=dict(schema='ask/2',skill='statistics',measures=[{'metric':measure['metric'],'from':origin}],
+                        geos=[{'id':geo,'from':origin}],geo_set=None,highlight=[],
+                        period={'from':span['to'],'to':span['to'],'origin':{'heard':span['to']}},
+                        frequency={'value':measure['frequency'],'origin':origin},publisher=None,steps=[],
+                        outputs=[{'show':'series'}],missing='keep_gaps',not_applied=[],assumptions=[])
+                    plan=compile_ask(ask,snapshot,question=question,
+                        trusted_context={'capability.recipe':[geo,measure['metric'],measure['frequency']]},_options=False)
+                    if plan.coverage['observed']!=1 or plan.coverage['missing']:
                         continue
-                    coverage = cat.coverage(scope.binding_id, [geo], scope.period_from, scope.period_to)
-                    if coverage['cells_observed'] != 1 or coverage['gap_count']:
-                        continue
-                    chosen = cat._binding(scope.binding_id)
-                    selected_series = [s for s in cat._series(chosen) if s['dimensions'][chosen['dimension_map']['geo']] == geo]
-                    if len(selected_series) != 1 or scope.period_from not in by_series[selected_series[0]['id']]:
-                        continue
-                except (ScopeError, CatalogueError):
+                except (CompileError,CatalogueError):
                     continue
                 if question not in candidates:
                     candidates.append(question)
@@ -91,18 +82,3 @@ def answer(coverage):
         widget_refs=[], limitations=(['Available: native country lookups and period comparisons. Numeric answers use checked tool results.']
         if cards else ['No accepted published statistics are loaded yet.']) + ['Try: '+q for q in coverage['examples']],
         question=None, next_actions=[])
-
-
-def refusal(reason, coverage, question=""):
-    from railway_engine.catalogue.service import _contains
-    desired_frequency = 'Q' if re.search(r'quarter|\d{4}-Q[1-4]', question, re.I) else 'A'
-    def rank(measure):
-        matches = [len(term.split()) for term in measure['terms'] if _contains(question, term)]
-        return (max(matches, default=0), measure['frequency'] == desired_frequency)
-    candidates = [m for m in coverage['measures'] if m['examples']]
-    if not candidates:
-        return reason + ' No answerable native examples are currently available.'
-    closest = max(candidates, key=rank)
-    spans = '; '.join(f"{geo}: {span['from']}–{span['to']}" for geo, span in list(sorted(closest['countries'].items()))[:3])
-    return (reason + f" Available: {closest['label']} ({closest['unit']}), native {closest['frequency']}; {spans}."
-            + ' Try: ' + closest['examples'][0] + '. Ask “What can I research?” for all loaded measures, countries, periods and sources.')

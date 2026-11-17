@@ -17,7 +17,7 @@ from tests.engine.RL.support import LocalPorts, Scripted
 from tests.engine.LU.fixtures import ScriptedLookup
 from railway_engine.tools.evidence.snapshot import load
 from railway_engine.tools.evidence.scoped import read_statistics, routing_candidates
-from railway_engine.runtime.routing.statistics import resolve_request
+from tests.engine.SS.fixtures import read_spec
 from .fixtures import QUESTION
 from .smoke import add_growth, write, query_plans
 
@@ -30,7 +30,7 @@ def run(out):
         root=Path(tmp)
         with contextmanager(database_fixture.__wrapped__)(root) as db:
             ctx=context_fixture.__wrapped__(db)
-            baseline=read_statistics(db,ctx,resolve_request(QUESTION,candidates=routing_candidates(db,ctx)))
+            baseline=read_statistics(db,ctx,read_spec())
             revised=[]
             class PublishAfterFreeze(LocalPorts):
                 async def freeze_statistics(self, ctx, question):
@@ -62,7 +62,7 @@ def run(out):
             add_growth(db,root)
             reopened=asyncio.run(ports.widget(ctx,widget_id=widgets[0]['widget_id'],version=widgets[0]['version'])) if widgets else None
             fresh=context(db)
-            prepared=read_statistics(db,fresh,resolve_request(QUESTION,candidates=routing_candidates(db,fresh)))
+            prepared=read_statistics(db,fresh,read_spec())
             model=Scripted()
             second,newports=asyncio.run(turn(db,fresh,QUESTION,model=model))
             lookup_after,lookup_new=asyncio.run(turn(db,context(db),lookup_question,model=ScriptedLookup()))

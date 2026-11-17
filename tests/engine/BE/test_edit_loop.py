@@ -54,6 +54,8 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url
             return dict(cost={'settled':0},tool_call=dict(call_id=str(self.calls),name='step_rescale' if self.calls==1 else 'final_answer',arguments=rescale(target) if self.calls==1 else dict(status='completed',reason=None,answer_type='widget_change',claims=[],verdicts=[],coverage=[],widget_refs=[],limitations=[],question=None,next_actions=[])))
     async def exercise(db,h):
         model=Script();signal=asyncio.Event();ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        from tests.engine.RL.planner_support import SelectedModel
+        ports.gateway=SelectedModel(model,db,h.context)
         async def direct(name,args,c):
             result=WorkspaceTools(WidgetVersions(db),expires_at=ports.expires_at,manifest_handle=ports.manifest_handle).call(name,args,c)
             if scenario=='cancel_after_commit':signal.set()

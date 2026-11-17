@@ -6,10 +6,11 @@ from test_tools import service
 
 
 def test_scoped_statistics_snapshot_pins_lookup_data(db, ctx):
-    from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
+    from railway_engine.ask.runtime import planning_context
     from test_snapshot import expiry
-    handle, _ = freeze_statistics(db, ctx, 'passenger kilometres in Austria 2010 to 2014', expires_at=expiry())
-    assert 'lookup_data' in load(db, ctx, handle)['catalogue']
+    turn = planning_context(db, ctx, expires_at=expiry())
+    assert turn.catalogue['lookup_data'] == turn.lookup_data
+    assert turn.lookup_sha256
 
 
 def test_lookup_tools_are_registered_and_frozen(db, ctx, monkeypatch):
