@@ -42,7 +42,7 @@ E1_CONSTRAINTS = {
     'capabilities.describe': ([], 'none', 'none'),
     'sources.read': ([], 'none', 'none'),
     'explanation.subject': ([], 'none', 'none'),
-    'explanation.bind': ([], 'data_only', 'none'),
+    'explanation.bind': (['line'], 'data_only', 'widget'),
     'project.bind': (['table'], 'data_only', 'widget'),
     'document.bind': (['table'], 'data_only', 'widget'),
 }

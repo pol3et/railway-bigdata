@@ -17,6 +17,11 @@ def _number(value, *, signed=False, percent=False):
     return sign + re.sub(r"\B(?=(\d{3})+$)", ",", whole) + dot + fraction
 
 
+def format_number(value, *, signed=False, percent=False):
+    """Shared display-only formatting; exact cells remain untouched."""
+    return _number(value, signed=signed, percent=percent).replace('-', '−')
+
+
 def summary_text(fields):
     first, last = fields["_vw_first_value"], fields["_vw_last_value"]
     start, end = fields["_vw_first_period"], fields["_vw_last_period"]

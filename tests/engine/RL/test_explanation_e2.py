@@ -41,7 +41,7 @@ def test_empty_corpus_has_exact_change_and_no_model(db):
     assert '121579' in answer['claims'][0]['text'] and '98887' in answer['claims'][1]['text']
     assert '-22692' in answer['claims'][2]['text'] and '-18.66' in answer['claims'][3]['text']
     assert answer['coverage'][0]['state'] == 'not_covered'
-    assert 'The fall is in the statistics. An explanation is not in the material we hold.' in str(answer)
+    assert 'We do not hold reports or news with searchable coverage for Austria' in str(answer)
     assert p.model_calls == 0 and not any(n.startswith('docs_') for n,_ in p.calls)
     assert events[-1]['data']['spend_micros'] == 0
     assert 'Baseline assumption' in str(answer)
@@ -88,7 +88,7 @@ def test_zero_baseline_keeps_absolute_change_without_percentage(db):
     from .explanation_fixtures import exercise
     p, events, answer = asyncio.run(exercise(db, points=[('AT','2008','0'), ('AT','2009','10')]))
     assert len(answer['claims']) == 3 and 'percentage change is undefined' in str(answer)
-    assert 'The rise is in the statistics' in str(answer)
+    assert 'We do not hold reports or news with searchable coverage for Austria' in str(answer)
 
 
 def test_six_searches_include_unbounded_reupload_queries():
@@ -180,7 +180,8 @@ def test_cancellation_of_paid_call_keeps_unknown_reservation(db,monkeypatch):
         p=FixturePorts(db,[document(SUPPORT)])
         ctx=dict(workspace_id=ident(1),user_id=ident(2),conversation_id=ident(3),agent_run_id=ident(4),task_id=ident(5),turn_id=ident(5),
             tool_call_id=None,idempotency_key='cancel',origin='chat',base_version=None,task=None,source_asof='2026-11-17T00:00:00Z',system_asof='2026-11-17T00:00:00Z')
-        req=dict(conversation_id=ident(3),client_request_id='cancel',message=dict(id=ident(6),text='Why did freight in Austria fall in 2009?'),selection=[],answer_to=None,report_id=None)
+        from .test_explain import pin
+        req=dict(conversation_id=ident(3),client_request_id='cancel',message=dict(id=ident(6),text='Why did freight in Austria fall in 2009?'),selection=[pin(p.widgets[0])],answer_to=None,report_id=None)
         return [e async for e in Loop(p).run(ident(1),ident(3),req,context=ctx,cancel=asyncio.Event(),deadline=time.monotonic()+30)]
     events=asyncio.run(run())
     assert events[-1]['data']['status']=='cancelled'
