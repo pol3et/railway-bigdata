@@ -25,7 +25,7 @@ function open(props: ViewRendererProps, row: ExecutionRow, layerId: string, fiel
 function SourceButton({props, row, field, layerId = 'main', kind = field === null ? 'row' : 'cell'}: {
   props: ViewRendererProps; row: ExecutionRow; field: string | null; layerId?: string; kind?: 'point' | 'row' | 'cell';
 }) {
-  return <button type="button" className="vw-source" aria-label={`Source for ${row.values._vw_label || row.values._vw_subject || row.row_id}${field ? ', ' + field : ''}`}
+  return <button type="button" className="vw-source" aria-label={`Source for ${placeLabel(String(row.values._vw_label || row.values._vw_subject || row.row_id))}${field ? ', ' + field : ''}`}
     onClick={() => open(props, row, layerId, field, kind)}>Source <span aria-hidden="true">↗</span></button>;
 }
 // A unit in words, keeping the publisher code available on hover.
@@ -53,7 +53,8 @@ export function TableView(props: ViewRendererProps) {
       <tbody>{props.tables.main.map(row => <tr key={row.row_id} data-row-id={row.row_id}>
         {fields.map(({field, layer}) => {
           const cell = cellOf(props, row, field);
-          const content = cell ? <Value cell={cell}/> : String(row.values[field] ?? '—');
+          const text = String(row.values[field] ?? '—');
+          const content = cell ? <Value cell={cell}/> : layer.mark === 'quote' ? text : placeLabel(text);
           return <td key={field} className={cell ? 'vw-numeric' : ''}>
             {layer.mark === 'quote' ? <blockquote>{content}</blockquote> : content}
             {cell && <SourceButton props={props} row={row} field={field} layerId={layer.id}/>}
@@ -73,7 +74,7 @@ export function KeyNumberView(props: ViewRendererProps) {
   const label = String(row.values._vw_label ?? '');
   const series = row.values._vw_series ? placeLabel(String(row.values._vw_series)) : '';
   const period = row.values._vw_x ? periodLabel(String(row.values._vw_x)) : '';
-  const words = [series, period].filter(Boolean).join(' · ') || label;
+  const words = [series, period].filter(Boolean).join(' · ') || placeLabel(label);
   return <div className="vw-key vw-view">
     <div className="vw-key-figure">
       <p className="vw-eyebrow" title={words !== label ? label : undefined}>{words}</p>
@@ -93,8 +94,8 @@ export function ComparisonView(props: ViewRendererProps) {
   const subjects = [...new Set(props.tables.main.map(row => String(row.values._vw_subject ?? '')))];
   const roles = Object.keys(roleLabels).filter(role => props.tables.main.some(row => row.values.statement_role === role));
   return <div className="vw-view"><div className="vw-comparison">
-    {subjects.map(subject => <section key={subject} aria-label={subject}>
-      <h3>{subject}</h3><div className="vw-role-grid">
+    {subjects.map(subject => <section key={subject} aria-label={placeLabel(subject)}>
+      <h3>{placeLabel(subject)}</h3><div className="vw-role-grid">
         {roles.map(role => {
           const row = props.tables.main.find(r => r.values._vw_subject === subject && r.values.statement_role === role);
           const cell = row && textField ? cellOf(props, row, textField) : undefined;
@@ -123,7 +124,7 @@ function GapNotes(props: ViewRendererProps) {
     const field = String(row.values._vw_column ?? '');
     const cell = cellOf(props, row, field);
     return <li key={key} className={`vw-gap-note ${term === 'partial' ? '' : `vw-${term}`}`}>
-      <span><strong>{String(row.values._vw_series)} </strong>
+      <span><strong>{placeLabel(String(row.values._vw_series))} </strong>
         {group.map(item => String(item.values._vw_x)).join(', ')} — {cell ? <Value cell={cell}/> : String(row.values._vw_description ?? '')}</span>
     </li>;
   })}</ul>;
@@ -227,7 +228,7 @@ function ValuesAndSources({props}: {props: ViewRendererProps}) {
       <div className="vw-table-scroll" ref={scroller} tabIndex={0} role="region" aria-label={`Values and sources, ${count} rows`}>
         <table className="vw-table"><thead><tr><th scope="col">Series / period</th><th scope="col">Value</th><th scope="col">Evidence</th></tr></thead>
           <tbody>{props.tables.main.map(row => {const field = String(row.values._vw_column ?? ''); const cell = cellOf(props, row, field);
-            return <tr key={row.row_id}><th scope="row">{String(row.values._vw_label)}</th><td>{cell && <Value cell={cell}/>}</td>
+            return <tr key={row.row_id}><th scope="row">{placeLabel(String(row.values._vw_label))}</th><td>{cell && <Value cell={cell}/>}</td>
               <td><SourceButton props={props} row={row} field={field}/></td></tr>;})}</tbody></table></div>
     </div>
   </section>;
@@ -242,7 +243,7 @@ export function describe(tables: ViewRendererProps['tables']): {summary: string;
   const summary = tables.annotations.filter(row => row.values._vw_kind === 'summary').map(row => annotationText(row.values)).join(' ');
   const rows = tables.main.map(row => headers.map(field => {
     const c = row.cells[field];
-    return c ? c.value ?? c.missing_detail ?? String(c.missing_reason).replaceAll('_', ' ') : String(row.values[field] ?? '—');
+    return c ? c.value ?? c.missing_detail ?? String(c.missing_reason).replaceAll('_', ' ') : placeLabel(String(row.values[field] ?? '—'));
   }));
   return {summary: summary || (tables.main.length ? 'Stored values and statements, with source details for each row.' : 'No rows to show.'), table: {headers, rows}};
 }

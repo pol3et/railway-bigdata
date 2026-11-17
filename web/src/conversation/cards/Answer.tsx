@@ -2,7 +2,7 @@
 import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
-import { unitLabel, unitTitle } from '../../widgets/format';
+import { placeLabel, unitLabel, unitTitle } from '../../widgets/format';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
   partly_met: '◐ Partly met', too_early: '◷ Too early',
@@ -48,7 +48,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
         const ref = claim.valueRefs.find(value => value.ref === key);
         const cell = ref && bindings?.value(ref);
         return cell ? <span className="value-chip" data-value-ref={key} key={i} title={cell.unit_label && unitLabel(cell.unit_label) !== cell.unit_label ? `Unit code: ${cell.unit_label}` : undefined}>
-          {cell.display}{cell.unit_label ? ` ${unitLabel(cell.unit_label)}` : ''}</span>
+          {placeLabel(cell.display)}{cell.unit_label ? ` ${unitLabel(cell.unit_label)}` : ''}</span>
           : <span className="notice" key={i}>Value unavailable</span>;
       }
       return <span className="notice" key={i}>Quote unavailable: server display is required</span>;
@@ -65,10 +65,10 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
   const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
   const numericDisplay = explanation ? display?.claims.filter(c => c.claim_id.startsWith('e2-value:')) ?? [] : [];
   const segmentView = (segment: Segment, i: number) => segment.kind === 'text'
-    ? <React.Fragment key={i}>{segment.text}</React.Fragment>
+    ? <React.Fragment key={i}>{placeLabel(segment.text)}</React.Fragment>
     : <button key={i} className="value-chip"
         title={segment.cell ? `Exact value: ${segment.cell.value} ${unitTitle(segment.cell.unit_label)}`.trim() : undefined}
-        onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>;
+        onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.kind === 'quote' ? segment.text : placeLabel(segment.text)}</button>;
   const coverageNotes = !!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
     <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
       title={answer.answerType === 'coverage' ? item.scope
