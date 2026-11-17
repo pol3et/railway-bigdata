@@ -43,7 +43,9 @@ def presentation_parts(pipeline, stored_ref, offers, *, focus_claim_ids=()):
         corrections.append(dict(id=f'correction-{index}', text=item['text'], undo=deepcopy(matches[0]['action'])))
     assumptions = []
     for index, item in enumerate(pipeline.assumptions):
-        matches = matching('alternative', item.get('alternative'))
+        matches = [o for o in offers if o['kind'] == 'alternative' and o.get('assumption_index') == index]
+        if not matches:
+            matches = matching('alternative', item.get('alternative'))
         if not matches:
             raise ValueError('An assumption needs a durable alternative.')
         assumptions.append(dict(id=f'assumption-{index}', text=item['text'], material=item['material'],
