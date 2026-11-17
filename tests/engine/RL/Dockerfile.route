@@ -1,0 +1,14 @@
+ARG ROUTE_RUNTIME_BASE
+FROM ${ROUTE_RUNTIME_BASE}
+RUN uv pip install --python /app/.venv/bin/python --no-cache pytest==9.0.1
+COPY src/railway_engine /app/src/railway_engine
+COPY tests /app/tests
+COPY contracts /app/contracts
+COPY config /app/config
+COPY db /app/db
+COPY infra /app/infra
+COPY scripts /app/scripts
+COPY pyproject.toml uv.lock /app/
+ENV PYTHONPATH=/app/src:/app PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+ENTRYPOINT []
