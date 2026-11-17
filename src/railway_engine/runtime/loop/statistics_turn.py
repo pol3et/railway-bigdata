@@ -1,5 +1,6 @@
 """One cumulative statistics turn: interpret, check, execute, publish, observe."""
 import asyncio
+from contextlib import aclosing
 from copy import deepcopy
 
 from railway_engine.ask.compile import CompileError, apply_patch
@@ -24,8 +25,9 @@ async def edit_switch(ports, request, context, turn):
     selection = Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'statistics.wrong_skill', chain_index=1)
     skill_run = await bind_run(ports, context, SkillRun(selection))
     offset_ms = turn.elapsed_ms
-    async for event in run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run):
-        yield turn.delegated_event(event, offset_ms=offset_ms)
+    async with aclosing(run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run)) as stream:
+        async for event in stream:
+            yield turn.delegated_event(event, offset_ms=offset_ms)
 
 
 async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None):
@@ -86,13 +88,14 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                                            skill_run=skill_run, trusted_context={}, base=base)
             ctx = outcome.context or ctx
             if outcome.switch:
-                async for update in edit_switch(ports, request, ctx, turn):
-                    update = capture(update)
-                    if update['type']=='data-run':
-                        reason, status = update['data']['finish_reason'], update['data']['status']
-                        observation.finish(reason, sink=ports.observe, complete=True)
-                        terminal_emitted = True
-                    yield update
+                async with aclosing(edit_switch(ports, request, ctx, turn)) as stream:
+                    async for update in stream:
+                        update = capture(update)
+                        if update['type']=='data-run':
+                            reason, status = update['data']['finish_reason'], update['data']['status']
+                            observation.finish(reason, sink=ports.observe, complete=True)
+                            terminal_emitted = True
+                        yield update
                 if not terminal_emitted:
                     raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
                 return
