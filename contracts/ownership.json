@@ -1693,6 +1693,11 @@
       "owner": "RL"
     },
     {
+      "path": "db/migrations/0048c_agentic_eval_audit.sql",
+      "kind": "file",
+      "owner": "EA"
+    },
+    {
       "path": "scripts/pin-skills.py",
       "kind": "file",
       "owner": "RL"
