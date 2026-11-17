@@ -44,7 +44,7 @@ export function PassageView({entry,loadImage=loadPage}:{entry:DocumentInspection
   <dl><dt>Captured</dt><dd>{r.known_from||'Unknown'}</dd><dt>Stored</dt><dd>{r.stored_at||'Unknown'}</dd><dt>Processed</dt><dd>{r.processed_at||'Unknown'}</dd></dl>
   {url?<Dialog.Root open={open} onOpenChange={value=>{setState(undefined);setOpen(value);}}>
    <Dialog.Trigger asChild><button>Open stored page</button></Dialog.Trigger>
-   <Dialog.Portal><Dialog.Overlay style={{position:'fixed',inset:0,background:'#0008',zIndex:200}}/>
+   <Dialog.Portal><Dialog.Overlay style={{position:'fixed',inset:0,background:'var(--scrim)',zIndex:200}}/>
     <Dialog.Content style={{position:'fixed',inset:'min(3vw, 32px)',background:'var(--surface, white)',color:'var(--ink, #172528)',zIndex:201,padding:16,overflowY:'auto',maxWidth:'100vw'}}>
      <Dialog.Title>{r.source.title||'Stored report'} · page {v.kind==='document'?v.locator.page:''}</Dialog.Title>
      <Dialog.Description>The highlighted region locates the server-resolved quotation.</Dialog.Description>

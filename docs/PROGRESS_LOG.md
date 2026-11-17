@@ -2743,3 +2743,33 @@ Next:
 - Docs owner resolves qualified paragraph verification, then re-publish/select.
   Only then resume identity, current luna-low effort/cap wiring and blind packet.
   No executable review import/verify commands exist before authentic issuance.
+
+## 2026-11-17 - b-theme-switch: persisted workspace colour choice
+
+Status: done
+
+Changed:
+- Added System/Light/Dark icon radios in the existing report header, storage-safe
+  theme store and synchronous root-head bootstrap in the Next.js layout.
+- Paired CSS colour tokens follow explicit choices or OS media; native controls,
+  live chart SVGs, inspector/code/disclosures and PDF chrome follow the scheme.
+- Added 8 store/bootstrap tests and 2 browser checks using synthetic fixtures.
+
+Findings:
+- This App Router application has no web/index.html; web/app/layout.tsx owns HTML.
+- Three light series colours needed more contrast. Minimum series contrast is
+  now 3.117:1 light / 5.487:1 dark; axis text is 7.732:1 / 8.373:1.
+- No unrelated layout edits. Courtesy changes to shared web styling are confined
+  to theme tokens, the header insertion, chart refresh and PDF scrim.
+
+Evidence:
+- ./scripts/check U: 64 passed plus typecheck; VW: 59 passed; contracts: 64 passed.
+- Logs, screenshots and contrast measurements:
+  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
+- Browser proof covers pre-paint storage, keyboard/focus, three theme states,
+  live OS changes, chart/inspector/conversation, disclosures and PDF modal chrome.
+  PDF fixture holds image loading pending; no real PDF-rendering claim.
+- Zero hosted-model calls; no GitHub, ports or container lifecycle operations.
+
+Next:
+- Orchestrator reviews the local commit and publishes it.
