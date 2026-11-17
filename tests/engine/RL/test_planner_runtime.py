@@ -158,3 +158,42 @@ def test_correction_undo_retains_checked_recovery_question(db,ctx,monkeypatch):
     assert undone[-1]['data']['status']=='needs_input',undone
     assert 2<=len(next(e['data']['options'] for e in undone if e['type']=='data-question'))<=4
     assert ports.model_calls==0 and not any(e['type']=='data-widget' for e in undone)
+
+
+def test_new_native_and_derived_widgets_keep_sources_why_identity_and_control_undo(db,ctx):
+    from railway_engine.skills.explain_change.legacy import saved_subjects
+    from railway_engine.api.stream.widget_actions import WidgetActions
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='New widget compatibility'))
+    events,live,ports,_=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(planned_ask())))
+    assert events[-1]['data']['status']=='completed',events
+    widgets=[e['data'] for e in events if e['type']=='data-widget']
+    assert len(widgets)==3  # Native line and derived bar/table.
+    for widget in widgets:
+        full=asyncio.run(ports.widget(live,widget['widget_id'],None))
+        original=deepcopy(full['spec'])
+        pin=dict(kind='widget',widget_id=widget['widget_id'],version=full['spec']['version'],
+            render_hash=full['presentation']['render_hash'],row_ids=[],keys={},range=None,column=None,passage_id=None,char_span=None)
+        subjects=asyncio.run(saved_subjects(ports,text_request(boot,'Why did this change?',[pin]),live))
+        assert len(subjects)==1
+        subject=subjects[0]
+        assert (subject.metric_id,subject.geo,subject.period_from,subject.period_to)==('rail.passenger_km','AT','2010','2014')
+        native=read_complete(ServingStore(db),live,subject.series_ref['handle'])
+        assert native['kind']=='stats_query'
+        for evidence in widget['render_tables']['main'][0]['evidence_ids']:
+            captured=stream.inspect(live['agent_run_id'],evidence)['captures']
+            assert captured and all(c['record_id'] for c in captured)
+        actions=WidgetActions(db)
+        request={key:boot[key] for key in ('conversation_id','report_id')}
+        edit=request|dict(client_request_id=str(uuid4()),base_version=full['spec']['version'],
+            render_hash=full['presentation']['render_hash'],kind='view',preset='table',base_period=None)
+        changed=actions.mutate(stream.scope,widget['widget_id'],edit)
+        assert changed['ok'],changed
+        now=asyncio.run(ports.widget(live,widget['widget_id'],None))
+        undo=request|dict(client_request_id=str(uuid4()),base_version=now['spec']['version'],
+            render_hash=now['presentation']['render_hash'],scope='call')
+        reverted=actions.mutate(stream.scope,widget['widget_id'],undo,undo=True)
+        assert reverted['ok'],reverted
+        restored=asyncio.run(ports.widget(live,widget['widget_id'],None))
+        assert restored['spec']['sources']==original['sources']
+        assert restored['spec']['view']==original['view']

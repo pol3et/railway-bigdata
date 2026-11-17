@@ -87,6 +87,18 @@ def inside(out):
         bindings['workspace_id'],bindings['user_id'])
     transcripts={};observations=[];gateway_opens=[];summary=[];contexts={}
     original=ports.Gateway
+    original_statistics=ports.Ports._statistics_call
+    async def traced_statistics(self,fn,*args,**kwargs):
+        # Controlled private-stack diagnostics retain the original SQL error
+        # before the public boundary correctly replaces it with a safe code.
+        def traced(*args,**kwargs):
+            try:return fn(*args,**kwargs)
+            except BaseException:
+                import traceback
+                with (out/'controlled-statistics-errors.txt').open('a') as log:log.write(traceback.format_exc())
+                raise
+        return await original_statistics(self,traced,*args,**kwargs)
+    ports.Ports._statistics_call=traced_statistics
 
     @contextmanager
     def transport(steps):
@@ -192,7 +204,7 @@ def inside(out):
             kind='view',preset='table',base_period=None)
         changed=post(path+'/edits',edit).json();assert changed['ok'],changed
         full=client.get(path,params=boot).json()
-        undo=boot|dict(client_request_id=str(uuid4()),base_version=full['widget']['version'],render_hash=full['interaction']['render_hash'],scope='turn')
+        undo=boot|dict(client_request_id=str(uuid4()),base_version=full['widget']['version'],render_hash=full['interaction']['render_hash'],scope='call')
         reverted=post(path+'/undo',undo).json();assert reverted['ok'],reverted
         save(out/'widget-edit-undo.json',dict(changed=changed,reverted=reverted))
         # Setup outage is visible. An older answer's stored chip remains data-only.
