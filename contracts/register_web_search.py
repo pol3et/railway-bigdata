@@ -56,9 +56,11 @@ def main():
     q=dict(query='Austria rail freight 2008 2009',preferred_domains=['ec.europa.eu'],start_date=None,end_date=None)
     a={k:ident for k in ('workspace_id','user_id','conversation_id','report_id','offer_id','client_request_id')}|dict(offer_version=1,deadline_at='2026-11-18T00:00:00Z')
     r=dict(attempt_id=ident,status='empty',leads=[],usage=dict(reserved_credits=2,reported_credits=2,usage_known=True,latency_ms=10,provider_result_count=0,result_count=0,rejected_count=0),error=None)
-    manifest['examples']=[e for e in manifest['examples'] if not e['name'].startswith('web-search.')]
     for name,filename,instance in [('receipt','schema/web-search.schema.json',r),('query','tools/web_search.model.schema.json',q),('host','tools/web_search.host.schema.json',dict(arguments=q,context=a))]:
-        manifest['examples'].append(dict(name='web-search.'+name,schema=filename,instance=instance,valid=True))
+        value=dict(name='web-search.'+name,schema=filename,instance=instance,valid=True)
+        existing=next((e for e in manifest['examples'] if e['name']==value['name']),None)
+        if existing is None:manifest['examples'].append(value)
+        else:existing.update(value)
     write('contracts/examples/manifest.json',manifest)
     tables={
       'conv.web_offer':(['workspace_id','offer_id'],obj(workspace_id=uuid,conversation_id=uuid,report_id=uuid,offer_id=uuid,offer_version=integer,source_run_id=uuid,answer_hash=string(64),query=ref('WebQuery'),policy_sha256=string(64),created_at=string())),
