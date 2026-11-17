@@ -643,11 +643,13 @@ def main(argv=None):
 
         issued = load_json(config["bundle_path"])
         exported = load_json(config["export_path"])
-        result = unpack_page_export(
-            issued,
-            exported,
-            existing=load_json(args.out) if args.out.exists() else None,
-        )
+        existing = load_json(args.out) if args.out.exists() else None
+        if exported.get("schema_version") == "railway-snippet-export/1":
+            from .snippets import unpack_snippet_export
+
+            result = unpack_snippet_export(issued, exported, existing=existing)
+        else:
+            result = unpack_page_export(issued, exported, existing=existing)
         with configured_review() as review:
             if review is None:
                 raise ValueError("registered review configuration required")

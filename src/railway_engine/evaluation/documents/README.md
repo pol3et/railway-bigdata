@@ -158,3 +158,33 @@ existing numeric gate and every declared numeric/prose question passing keyword,
 vector and merged top-ten retrieval. Reader failures retain attempted pairs and
 missing predictions. Native-control geometry remains unsupported. No automatic
 promotion or T61 year exemption is introduced.
+
+## Snippet key (railway-snippets/1)
+
+The full page copy above was estimated at 9-13 hours of human work. The snippet
+key replaces it for the teammate assignment. `snippets.issue(selection,
+assignee, out, review=...)` samples 37 boxes over the ten slots from the page
+rasters only (`snippets.PLAN`): grey morphology finds thin marks on a flat
+ground, recursive whitespace cuts split them into line pieces, and a seeded,
+vertically stratified draw picks pieces (table pages draw 60% from
+number-sized pieces). Long lines are cut to three words. The seed is
+`sha256("railway-snippets/1|slot|image_sha_view")`. The two web bands are
+layout notes from the screenshots. No reader output is read at any step.
+
+Each issued item is ordinary blind PageGold whose regions are the empty boxes.
+`_snippet_page.build_snippet_page` renders one box at a time (Enter saves,
+autosave in the browser, accent buttons). On table pages a typed number asks
+for the first three words of its row label and its column header. The download
+`snippet-labels.json` (`railway-snippet-export/1`) carries the canonical label
+return, PageGold pages (typed regions, one cell per table number), unreadable
+box IDs and per-box times. `preparation import` detects it and runs
+`unpack_snippet_export`, which checks the boxes are unchanged before the
+existing intake and Review import.
+
+What the snippet key cannot measure: reading order, region segmentation and
+block kinds, full-page text distance, complete tables (`usable_tables`) and
+quote locations. `snippets.score_snippets` scores what it can: exact snippet
+text in reader blocks covering at least half the box, word and number recall
+there, diacritics, and row/column association for labelled table numbers.
+`snippets.recommend` replaces the order criterion with snippet hits. Wiring
+these into `runner`/`freeze` is not done yet.
