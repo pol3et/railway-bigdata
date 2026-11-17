@@ -1,0 +1,14 @@
+{
+  "id": "multilingual",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Resolve exact German and Russian catalogue names to the same typed analyses.",
+  "question": "Fahrgäste in Ungarn 2010–2015 gegenüber Österreich; пассажиро-километры в Австрии в 2025 году по сравнению со всеми странами",
+  "asks": [
+    "recipes/multilingual.ask.json",
+    "recipes/multilingual-2.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "A catalogue-supported foreign-language name is not a spelling correction; retain its original heard span."
+}

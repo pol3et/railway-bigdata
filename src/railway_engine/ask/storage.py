@@ -1,0 +1,88 @@
+"""Persist checked Pipeline outputs with native source and cell lineage metadata."""
+from copy import deepcopy
+from dataclasses import dataclass
+
+from railway_engine.catalogue import Catalogue
+from railway_engine.db.serving import ServingStore
+from railway_engine.tools.evidence import snapshot as evidence_snapshot
+from railway_engine.widgets.versions.storage import source_metadata, project_lineage, read_complete
+from .compile import CompileError, digest
+from .execute import execute_pipeline, _native, _columns_for
+from .runtime import _guard, _idle
+
+
+@dataclass(frozen=True)
+class StoredAnalysis:
+    answer: dict
+    sources: list
+    steps: list
+    references: list
+    citations: list
+
+
+def native_arguments(plan, source, geos):
+    return dict(metric_id=source['metric_id'], binding_id=source['binding_id'], geo=list(geos),
+        frequency=plan.frequency, period_from=plan.period_from, period_to=plan.period_to,
+        rollup_to=None, dim1=None, values1=[], dim2=None, values2=[], group_by=['geo'],
+        as_of=None, other_publishers='none')
+
+
+def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
+    plan, snap = frozen.pipeline, frozen.snapshot
+    if digest(snap) != plan.snapshot_sha256:
+        raise CompileError('SNAPSHOT_MISMATCH')
+    _idle(db)
+    with db.transaction():
+        _guard(db, ctx, expires_at, cancel)
+        manifest = evidence_snapshot.load(db, ctx, frozen.manifest_handle)
+        if digest(manifest['catalogue']) != plan.snapshot_sha256:
+            raise CompileError('SNAPSHOT_MISMATCH')
+        registered = read_complete(ServingStore(db), ctx, frozen.manifest_handle)
+        if registered['render_tables'].get('pipeline_sha256') != plan.sha256:
+            raise CompileError('PIPELINE_MISMATCH')
+        answer = execute_pipeline(plan, snap, db)
+        cat = Catalogue(snap)
+        store = ServingStore(db)
+        native = [_native(plan, snap, binding) for binding in plan.sources]
+        refs = [_native(plan, snap, binding, references=True) for binding in plan.sources] if plan.reference_geos else []
+        citations = {c['evidence_id']:c for c in answer['citations']}
+        captures = {c['record_id']:c for c in snap['captures']}
+
+        def save(result, source, binding, kind, key, *, step=None):
+            used = {e for row in result['table'] for e in row['evidence_ids']}
+            records = {edge['record_id'] for edges in result['row_lineage'].values() for edge in edges}
+            geos = tuple(dict.fromkeys(row['values']['geo'] for row in source.table))
+            args = native_arguments(plan, binding, geos if kind == 'stats_query' else binding['geos'])
+            chosen = cat.select_binding(args['metric_id'], args['geo'], args['frequency'], args['period_from'],
+                args['period_to'], binding_id=args['binding_id']) | {'geos':args['geo']}
+            extra = dict(source_metadata=source_metadata(source), row_lineage=deepcopy(result['row_lineage']),
+                cell_lineage=deepcopy(result['cell_lineage']), binding=chosen,
+                label=cat._metric(binding['metric_id'])['label'], query_ref={'tool':'stats_query','arguments':args},
+                captures=[deepcopy(captures[r]) for r in sorted(records) if r in captures],
+                citations=[{k:citations[e][k] for k in ('evidence_id','kind','publisher','title','edition',
+                    'known_from','locator_summary','open_route')} for e in sorted(used)],
+                manifest_handle=frozen.manifest_handle, evidence_manifest_sha=manifest['evidence_manifest_sha'],
+                task_id=ctx['task_id'], pipeline_sha256=plan.sha256)
+            if step is not None:
+                extra['calculation'] = dict(step=step, pipeline_sha256=plan.sha256)
+            payload = dict(kind=kind, normalised_args=args if kind == 'stats_query' else
+                {'pipeline_sha256':plan.sha256,'step':step}, source_time_basis='captured', engine_version='ask/2',
+                status='success', output=result['table'], row_count=len(result['table']), columns=result['columns'],
+                render_tables=extra, coverage=plan.coverage, warnings=[], catalog_refs=[],
+                evidence_manifest_sha=manifest['evidence_manifest_sha'])
+            saved = store.save_result(ctx | {'idempotency_key':f"{ctx['agent_run_id']}:ask:{plan.sha256}:{key}"},
+                payload, project_lineage(result))
+            _guard(db, ctx, expires_at, cancel)
+            return deepcopy(result) | {'handle':saved['handle']}
+
+        sources = [save(result, source, binding, 'stats_query', f'source:{i}')
+                   for i,(result,source,binding) in enumerate(zip(answer['sources'],native,plan.sources))]
+        references = [save(result, source, binding, 'stats_query', f'reference:{i}')
+                      for i,(result,source,binding) in enumerate(zip(answer['references'],refs,plan.sources))]
+        steps, current = [], native[0]
+        for i,(step,result) in enumerate(zip(plan.steps,answer['steps'])):
+            current = current.with_result(result, value_field='difference' if step['op']=='summary' else _columns_for(step,current))
+            steps.append(save(result, current, plan.sources[0], 'analysis', f'step:{i}', step=i))
+        _guard(db, ctx, expires_at, cancel)
+    answer = answer | dict(sources=sources, steps=steps, references=references)
+    return StoredAnalysis(answer, sources, steps, references, answer['citations'])

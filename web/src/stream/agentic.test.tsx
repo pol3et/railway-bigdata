@@ -34,6 +34,41 @@ function button(host: HTMLElement, label: string) {
   assert.ok(hit, `button ${label} is available`); return hit;
 }
 
+test('merged Dock keeps interpretation chips and explicit web actions on the same answer', async () => {
+  const store = board();
+  const answerPart = Object.values(store.getState().parts).find(part => part.type === 'data-answer')!;
+  assert.equal(answerPart.type, 'data-answer');
+  if (answerPart.type !== 'data-answer') throw new Error('Fixture answer missing');
+  store.getState().applyPart({...answerPart, data: {...answerPart.data,
+    nextActions: [{kind: 'search_web', label: 'Search the web', ref: 'offer'}]}} as never, runId);
+  const searches: unknown[] = [], patches: unknown[] = [];
+  await mounted(async (host, render) => {
+    await render(<Dock store={store} displayFor={() => display}
+      onApplyAskPatch={async req => {patches.push(req);}}
+      onReadWebSearch={async (report, offer) => {
+        assert.equal(report, reportId); assert.equal(offer, 'offer');
+        return {offer: {offer_version: 1}, attempts: [], keeps: [],
+          budget: {session_remaining: 3, campaign_remaining: 50}, availability: 'available'} as never;
+      }}
+      onWebSearch={async (report, offer, version) => {
+        searches.push({report, offer, version});
+        return {attempt_id: 'attempt', status: 'empty', leads: [], error: null,
+          usage: {reported_credits: 2, usage_known: true, reserved_credits: 2}} as never;
+      }}/>
+    );
+    assert.match(host.textContent!, /Understood as/);
+    assert.equal(searches.length, 0);
+    await act(async () => button(host, 'EU members only').click());
+    assert.deepEqual(patches, [{reportId, action}]);
+    await act(async () => button(host, 'Search the web').click());
+    assert.deepEqual(searches, [{report: reportId, offer: 'offer', version: 1}]);
+    assert.match(host.textContent!, /Live web leads/);
+    assert.match(host.textContent!, /Understood as/);
+    assert.ok(button(host, 'Undo'));
+  });
+  store.dispose();
+});
+
 for (const theme of ['light', 'dark']) {
   test(`U01/U04/${theme}: run metadata appears with checked focus claim, undo and all offered choices`, () => {
     const store = board();

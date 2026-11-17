@@ -29,12 +29,22 @@ class Skill:
     manifest: dict
     digest: str
     instructions: str
+    recipes: tuple = ()
 
     @property
     def id(self): return self.manifest['id']
 
     @property
     def version(self): return self.manifest['version']
+
+    @property
+    def operations(self): return tuple(self.manifest.get('operations', ()))
+
+    @property
+    def rules(self): return tuple(self.manifest.get('rules', ()))
+
+    @property
+    def pins_sha256(self): return self.digest
 
 
 @dataclass(frozen=True)
@@ -94,12 +104,15 @@ def load_registry(root=ROOT, *, check_versions=True):
         validator.validate(manifest)
         ident = manifest['id']
         if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
-        if manifest['trigger']['rule'] not in RULE_NAMES | {None}: raise ValueError('Unknown skill rule')
-        names = [manifest['handler']['binder'], manifest['handler']['validator'], *manifest['handler']['done_checks']]
-        for name in names: handlers.resolve(name)
+        legacy = manifest['schema_version'] == 'skill/1'
+        if legacy and manifest['trigger']['rule'] not in RULE_NAMES | {None}: raise ValueError('Unknown skill rule')
+        names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
+        if legacy: names.insert(0, manifest['handler']['binder'])
+        if manifest['status'] != 'disabled':
+            for name in names: handlers.resolve(name)
         if manifest['status'] == 'active' and set(names) & handlers.UNIMPLEMENTED:
             raise ValueError('Cannot activate unimplemented draft handlers')
-        if manifest['status'] == 'active':
+        if legacy and manifest['status'] == 'active':
             expected = handlers.E1_CONSTRAINTS.get(manifest['handler']['binder'])
             if expected is None: raise ValueError('E1 binder has no compatibility constraints')
             presets, source_text, writes = expected
@@ -116,10 +129,18 @@ def load_registry(root=ROOT, *, check_versions=True):
             if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
         role = limits['role']
         if role is not None and role not in roles: raise ValueError('Unknown model role')
-        if role is None and (limits['model_calls'] or limits['output_tokens'] or tools['allowed']):
+        host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                    and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+        if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
             raise ValueError('Host-only skill cannot offer model tools')
         if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
             raise ValueError('Skill output exceeds role cap')
+        phase_settings = {}
+        for phase, phase_role in manifest.get('phase_roles', {}).items():
+            if phase_role not in roles: raise ValueError('Unknown phase role')
+            if limits['output_tokens'] > roles[phase_role]['max_output_tokens']:
+                raise ValueError('Skill output exceeds phase role cap')
+            phase_settings[phase] = roles[phase_role]
         if limits.get('active_ms', 0) > limits['deadline_s'] * 1000: raise ValueError('Active budget exceeds deadline')
         files = {}
         def read(name, max_chars):
@@ -137,8 +158,21 @@ def load_registry(root=ROOT, *, check_versions=True):
             read(ref['file'], 600)
         if manifest['references']: raise ValueError('Conditional references require a later migration step')
         if sum(len(v) for v in tools['notes'].values()) > 2400: raise ValueError('Tool notes exceed token estimate cap')
-        sha = digest(dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed'])))
-        skills[ident] = Skill(manifest, sha, instructions)
+        recipes = []
+        for name in manifest.get('recipes', []):
+            card = json.loads(read(name, 12000))
+            if not isinstance(card.get('asks'), list) or not card['asks']:
+                raise ValueError('Recipe must reference Ask files')
+            for ask in card['asks']:
+                read(ask, 16000)
+            recipes.append(card)
+        inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
+        if not legacy:
+            rule_files = {pack: hashlib.sha256(local_file(root / 'config/rules', pack + '.yaml').read_bytes()).hexdigest()
+                          for pack in manifest['rules']}
+            inputs.update(rules=rule_files, phase_roles=phase_settings)
+        sha = digest(inputs)
+        skills[ident] = Skill(manifest, sha, instructions, tuple(recipes))
     if not skills: raise ValueError('Empty skill registry')
     for skill in skills.values():
         if not set(skill.manifest['chain']['may_follow']) <= set(skills): raise ValueError('Unknown chained skill')

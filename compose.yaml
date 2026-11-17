@@ -94,6 +94,7 @@ x-worker: &worker
 services:
   database:
     profiles: [system, shared]
+    networks: [default, web-internal]
     labels: *managed-labels
     image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
     environment:
@@ -147,6 +148,7 @@ services:
     healthcheck: {disable: true}
   api:
     <<: *runtime
+    networks: [default, web-internal]
     command: ["python", "-m", "railway_engine", "component", "api.stream", "serve", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
       - type: bind
@@ -204,6 +206,7 @@ services:
       RAIL_AGENT_DATABASE_URL: ${RAIL_AGENT_DATABASE_URL:-}
       RAIL_EVIDENCE_DATABASE_URL: ${RAIL_EVIDENCE_DATABASE_URL:-}
       RAIL_FETCH_DATABASE_URL: ${RAIL_FETCH_DATABASE_URL:-}
+      RAIL_WEB_SEARCH_URL: http://rail-web:8003
       RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
       RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-thin-ledger}
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
@@ -353,6 +356,28 @@ services:
     healthcheck:
       <<: *job-health
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/"]
+  rail-web:
+    <<: *runtime
+    command: ["python", "-m", "railway_engine.tools.web", "serve", "--host", "0.0.0.0", "--port", "8003"]
+    networks: [web-internal, web-egress]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      RAIL_WEB_SEARCH_DATABASE_URL: ${RAIL_WEB_SEARCH_DATABASE_URL:-}
+      RAIL_WEB_ENV_FILE: /run/railway/search.env
+    volumes:
+      - {type: bind, source: ./src, target: /app/src, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: ./contracts, target: /app/contracts, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: ./config, target: /app/config, read_only: true, bind: {create_host_path: false}}
+      - type: bind
+        source: ${RAIL_TAVILY_ENV_FILE:-/dev/null}
+        target: /run/railway/search.env
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
   web:
     profiles: [system]
     labels: *managed-labels
@@ -380,5 +405,10 @@ volumes:
     labels: *managed-labels
 
 networks:
+  web-internal:
+    internal: true
+    labels: *managed-labels
+  web-egress:
+    labels: *managed-labels
   default:
     labels: *managed-labels

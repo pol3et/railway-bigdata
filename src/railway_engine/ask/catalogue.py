@@ -1,11 +1,21 @@
 """Small data-table adapter; A1 owns production territory and country-set files."""
 import json
+from copy import deepcopy
 from pathlib import Path
 from railway_engine.catalogue.service import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
 
 class ReferenceData:
+    @classmethod
+    def from_lookup(cls, lookup):
+        """Use only the turn's copied lookup assets; never reopen config files."""
+        obj = cls.__new__(cls)
+        obj.territories = deepcopy(lookup.data['territories'])
+        obj.sets = deepcopy(lookup.data['geo_sets'])
+        obj.geographies = deepcopy(lookup.data['geographies']['geographies'])
+        return obj
+
     def __init__(self, *, territories=None, sets=None, root=ROOT):
         folder = root / 'config/catalogue'
         path = folder / 'territories.json'

@@ -1,0 +1,21 @@
+{
+  "schema_version": "ratio-pairs/1",
+  "pairs": [
+    {
+      "numerator_binding": "eurostat.rail_pa_total.mio_pkm",
+      "denominator_binding": "eurostat.rail_pa_total.ths_pas",
+      "numerator_metric": "rail.passenger_km",
+      "denominator_metric": "rail.passengers",
+      "dataset_id": "c8f1760c-103a-5016-ab94-a87df535037f",
+      "frequency": "A"
+    },
+    {
+      "numerator_binding": "eurostat.rail_pa_quartal.mio_pkm",
+      "denominator_binding": "eurostat.rail_pa_quartal.ths_pas",
+      "numerator_metric": "rail.passenger_km",
+      "denominator_metric": "rail.passengers",
+      "dataset_id": "97ee348b-78db-5478-a6b4-71edb9ab012d",
+      "frequency": "Q"
+    }
+  ]
+}

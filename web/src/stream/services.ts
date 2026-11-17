@@ -32,6 +32,16 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
   const selections=new Map<string,Selection>();
+  const webRequests=new Map<string,string>();
+  async function webRequest(url:string,payload?:Record<string,unknown>){
+    const response=await fetch(url,payload?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}:{});
+    const data=await response.json();if(!response.ok)throw new Error(data.error?.message??'Web search unavailable.');return data;
+  }
+  function webIdentity(reportId:string,key:string){
+    const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
+    if(!webRequests.has(key))webRequests.set(key,crypto.randomUUID());
+    return {conversation_id:report.conversation_id,report_id:reportId,client_request_id:webRequests.get(key)!};
+  }
   let inspectionRequest=0;let inspectionAbort:AbortController|undefined;
   async function open(ids:string[],run:string,calculation?:unknown){
     const request=++inspectionRequest;inspectionAbort?.abort();const controller=new AbortController();inspectionAbort=controller;
@@ -125,6 +135,14 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const reply=await readInteraction(widget.widgetId,report.conversation_id,rid);if(!reply.ok)throw new Error(reply.error.message);return reply.interaction;}});
   return {
     readOnly:false,
+    async onReadWebSearch(reportId,offerId){
+      const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
+      return webRequest(`/api/web-search/offers/${offerId}?conversation_id=${report.conversation_id}&report_id=${reportId}`);
+    },
+    async onWebSearch(reportId,offerId,offerVersion){return webRequest('/api/web-search',{
+      ...webIdentity(reportId,`search:${reportId}:${offerId}:${offerVersion}`),offer_id:offerId,offer_version:offerVersion});},
+    async onKeepLead(reportId,leadId){return webRequest('/api/web-search/keep',{
+      ...webIdentity(reportId,`keep:${reportId}:${leadId}`),lead_id:leadId});},
     feedbackFor:run=>[...reports.values()].flatMap(r=>r.feedback??[]).find(f=>f.run_id===run),
     async onFeedback(body){
       const reply=await request<FeedbackEvent>('/api/feedback','POST',body);

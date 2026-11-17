@@ -9,11 +9,12 @@ import { Composer } from './Composer';
 import type { BoardStore } from '../board/store';
 import type { AnswerBindings, AnswerTo, SendRequest } from '../board/types';
 import {clientAction,interpretation, type ApplyAskPatch} from '../stream/agentic';
+import type { WebSearchActions } from './cards/WebSearch';
 import {Interpretation, StatisticsSuggestions} from './Interpretation';
 import {FetchControl} from '../evidence/FetchStatus';
 import type {FetchStatus} from '../generated/contracts';
 
-export type DockActions = FeedbackActions & { onSend?: (request: SendRequest) => void | Promise<void>;
+export type DockActions = FeedbackActions & WebSearchActions & { onSend?: (request: SendRequest) => void | Promise<void>;
   onApplyAskPatch?: ApplyAskPatch;
   answerBindings?: AnswerBindings; displayFor?: (run: string) => Display | undefined;
   onStop?: (run: string) => Promise<void>; onRetry?: (run: string, report: string) => Promise<void>;

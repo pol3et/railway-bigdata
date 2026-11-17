@@ -34,19 +34,24 @@ def canonical_inputs():
     )
 
 
-def digest_manifest():
+def digest_manifest(overrides=None):
     files = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in canonical_inputs()}
+    files.update({p: hashlib.sha256(content.encode()).hexdigest() for p, content in (overrides or {}).items()})
+    files = dict(sorted(files.items()))
     digest = hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {"algorithm": "sha256", "contract_digest": digest, "files": files}
 
 
 class Generator:
-    def __init__(self):
+    def __init__(self, overrides=None):
         self.schemas = {}
         self.names = {}
         self.nodes = {}
-        for path in sorted((ROOT / "contracts").rglob("*.schema.json")):
-            schema = json.loads(path.read_text())
+        overrides = overrides or {}
+        paths = set((ROOT / "contracts").rglob("*.schema.json")) | {ROOT / p for p in overrides}
+        for path in sorted(paths):
+            relative = path.relative_to(ROOT).as_posix()
+            schema = json.loads(overrides[relative] if relative in overrides else path.read_text())
             self.schemas[schema["$id"]] = schema
             self.register(schema["title"], schema, schema["$id"])
             prefix = pascal(path.name.removesuffix(".schema.json"))
@@ -198,10 +203,13 @@ def display_labels(language):
 
 
 def outputs(target="all"):
-    manifest = digest_manifest()
+    sys.path.insert(0, str(ROOT / 'src'))
+    from railway_engine.ask.wire import generated_tools
+    projected = generated_tools(ROOT)
+    manifest = digest_manifest(projected)
     digest = manifest["contract_digest"]
-    generator = Generator()
-    result = {}
+    generator = Generator(projected)
+    result = dict(projected)
     if target in {"python", "all"}:
         result["src/railway_engine/contracts/display_labels.py"] = display_labels("python")
         result["src/railway_engine/contracts/generated.py"] = generator.render("python", digest)

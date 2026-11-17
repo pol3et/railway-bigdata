@@ -2157,6 +2157,55 @@
       ],
       "additionalProperties": false
     },
+    "SnapshotUserMessage": {
+      "type": "object",
+      "description": "Persisted display message and original retry input. Snapshot keys and nested ChipAction remain snake_case.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "run_id",
+        "action",
+        "answer_to"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "answer_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "ChipChatRequest": {
       "type": "object",
       "properties": {

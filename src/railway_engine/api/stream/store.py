@@ -251,3 +251,9 @@ class Store:
     def fetch_by_offer(self,offer_id,conversation_id):
         from railway_engine.api.evidence.fetch_store import FetchStore
         return FetchStore(self).by_offer(offer_id,conversation_id)
+    def web_read(self,payload):
+        return self.call('web_search_read',self.scope,payload)
+
+    def web_keep(self,payload):
+        with self.connection() as db:
+            return db.execute('SELECT acq.web_keep(%s,%s)',(Jsonb(self.scope),Jsonb(payload))).fetchone()[0]

@@ -29,7 +29,7 @@ def configuration(args):
         RAIL_PUBLIC_ORIGIN='http://localhost:3502',RAIL_JOB_BACKEND='thin-ledger',
         RAIL_EXTERNAL_DRIVE_MARKER=str(marker),RAIL_RAW_ROOT=str(data/'raw'),RAIL_OUTPUT_ROOT=str(data/'output'),
         RAIL_RUNTIME_IMAGE=image_set['runtime']['ref'],RAIL_DOCUMENT_IMAGE=image_set['document']['ref'],RAIL_WEB_IMAGE=image_set['web']['ref'])
-    for key,user in [('MIGRATOR','rail_migrator'),('API','lane_api'),('AGENT','lane_agent'),('EVIDENCE','lane_evidence'),
+    for key,user in [('MIGRATOR','rail_migrator'),('API','lane_api'),('AGENT','lane_agent'),('EVIDENCE','lane_evidence'),('WEB_SEARCH','lane_web'),
                      ('WORKSPACE','lane_workspace'),('FETCH','lane_fetch'),('JOB','lane_jobs'),('ACQ_WORKER','lane_acquisition'),
                      ('DOC_WORKER','lane_documents'),('ADMIN_RO','lane_metadata')]:
         env['RAIL_'+key+'_DATABASE_URL']=f'postgresql://{user}@database:5432/railway'

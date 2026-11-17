@@ -11,6 +11,7 @@ import httpx
 import psycopg
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.ask.observations import ObservationCallback
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.selection import select, statistics_skill
@@ -32,6 +33,9 @@ TOOL_DESCRIPTIONS={
 
 
 def definitions(names=TOOL_NAMES):
+    names = tuple(names)
+    if 'web_search' in names:
+        raise ValueError('Host-only web search cannot be exposed to a model')
     from railway_engine.calculations.contracts import _schemas
     schemas,_=_schemas()
     def expand(node):
@@ -44,7 +48,14 @@ def definitions(names=TOOL_NAMES):
                 for k in fragment.lstrip("/").split("/"): target=target[k]
             return expand(target)
         return {k:expand(v) for k,v in node.items() if k not in ("$schema","$id","$defs")}
-    return [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
+    tools = [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
+    for tool in tools:
+        if tool['name'] == 'final_answer':
+            # Paid actions are appended only by the checked host offer hook.
+            # Preserve the existing model wire contract and replay prefixes.
+            kind = tool['parameters']['properties']['next_actions']['items']['properties']['kind']
+            kind['enum'] = [value for value in kind['enum'] if value != 'search_web']
+    return tools
 
 
 def local_answer(status, reason, widgets, message):
@@ -330,7 +341,8 @@ class Loop:
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
-                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None) -> AsyncIterator[StreamEvent]:
+                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None,
+                   observation_sink: ObservationCallback | None = None) -> AsyncIterator[StreamEvent]:
     if evaluation_policy is not None:
         from .policy import EvaluationPolicy
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
@@ -340,7 +352,8 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         if user_message.get('message') and select(user_message).route == 'explanation':
             from .ports import open_explanation_ports
             port_factory = open_explanation_ports
-        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {}),
+                                **({'observation_sink':observation_sink} if observation_sink is not None else {})) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):

@@ -23,11 +23,12 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
         result = {'model':profile.model_id,'messages':messages,'max_tokens':max_output_tokens}
         if tools:
             result['tools'] = [{'type':'function','function':t} for t in tools]
+            result['parallel_tool_calls'] = False
         if output_schema:
             result['response_format'] = {'type':'json_schema','json_schema':{
                 'name':'result','strict':True,'schema':output_schema}}
         if tool_choice:
-            result['tool_choice'] = {'type':'function','function':{'name':tool_choice}}
+            result['tool_choice'] = 'required' if tool_choice == 'required' else {'type':'function','function':{'name':tool_choice}}
     elif profile.adapter == 'responses':
         inputs = []
         for message in messages:
@@ -52,10 +53,23 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
         if output_schema:
             result['text'] = {'format':{'type':'json_schema','name':'result','strict':True,'schema':output_schema}}
         if tool_choice:
-            result['tool_choice'] = {'type':'function','name':tool_choice}
+            result['tool_choice'] = 'required' if tool_choice == 'required' else {'type':'function','name':tool_choice}
     else:
         raise ValueError('Unsupported provider adapter')
     return result
+
+
+def strict_json(value):
+    """Reject information-losing duplicate keys and non-JSON numeric constants."""
+    def pairs(items):
+        result = {}
+        for key, item in items:
+            if key in result: raise ValueError('Duplicate JSON key')
+            result[key] = item
+        return result
+    def constant(_):
+        raise ValueError('Nonfinite JSON value')
+    return json.loads(value, object_pairs_hook=pairs, parse_constant=constant)
 
 
 def normalize_response(profile, raw):
@@ -78,7 +92,7 @@ def normalize_response(profile, raw):
     tool_call = None
     if calls:
         try:
-            tool_call = {'name':calls[0]['name'],'arguments':json.loads(calls[0]['arguments']),
+            tool_call = {'name':calls[0]['name'],'arguments':strict_json(calls[0]['arguments']),
                          'call_id':calls[0].get('call_id')}
         except (ValueError,KeyError,TypeError):
             validation_error = 'Invalid tool arguments'

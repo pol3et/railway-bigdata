@@ -64,10 +64,15 @@ def create_app(store, runtime=None, origin=None):
         yield
         task.cancel(); await asyncio.gather(task,return_exceptions=True); await supervisor.shutdown()
     app=FastAPI(lifespan=lifespan); app.state.supervisor=supervisor
+    from railway_engine.api.evidence.web_search import register_web_search_routes
+    register_web_search_routes(app,store,origin)
     @app.middleware('http')
     async def boundary(request,call_next):
         if request.method in {'POST','PUT'} and request.headers.get('origin')!=origin:
-            response=JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
+            if request.url.path.startswith('/api/web-search'):
+                response=JSONResponse(dict(error=dict(code='ORIGIN_DENIED',message='Request origin denied.',retryable=False)),status_code=403)
+            else:
+                response=JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
         else:
             try: response=await call_next(request)
             except RuntimeUnavailable: response=JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)

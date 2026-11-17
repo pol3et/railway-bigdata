@@ -17,14 +17,18 @@ const parsed:FetchStatus={request_id:'00000000-0000-4000-8000-000000000007',offe
 
 test('answer hook restores status and dispatches Ask again through the typed chip path',async()=>{
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'});Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
- const store=createBoardStore({reportId});const root=createRoot(document.getElementById('root')!);const read:unknown[]=[],sent:unknown[]=[];
+ const store=createBoardStore({reportId});const root=createRoot(document.getElementById('root')!);const read:unknown[]=[],sent:unknown[]=[],searchReads:unknown[]=[];
  const part={type:'data-answer' as const,id:'a:'+runId,data:{status:'partial' as const,reason:'pending_fetch' as const,answerType:'coverage' as const,
-  claims:[],verdicts:[],coverage:[],widgetRefs:[],limitations:[],question:null,nextActions:[{kind:'fetch_source' as const,label:'Fetch source',ref:offerId}]}};
+  claims:[],verdicts:[],coverage:[],widgetRefs:[],limitations:[],question:null,nextActions:[{kind:'fetch_source' as const,label:'Fetch source',ref:offerId},
+   {kind:'search_web' as const,label:'Search the web',ref:'search-offer'}]}};
  store.getState().applyPart(part,runId);
  try{
   await act(async()=>root.render(<Dock store={store} onFetch={async()=>parsed}
+   onReadWebSearch={async(report,offer)=>{searchReads.push({report,offer});return {offer:{offer_version:1},attempts:[],keeps:[],budget:{session_remaining:3,campaign_remaining:50},availability:'key_missing'} as any;}}
    onFetchStatus={async req=>{read.push(req);return parsed;}} onApplyAskPatch={async req=>{sent.push(req);}}/>));
   assert.deepEqual(read,[{reportId,offerId}]);
+  assert.deepEqual(searchReads,[{report:reportId,offer:'search-offer'}]);
+  assert.match(document.body.textContent??'',/Web search is not configured/);
   const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Ask again');assert.ok(button);
   await act(async()=>button.click());assert.deepEqual(sent,[{reportId,action:{kind:'ask_patch',storedAskRef:{askId:action.stored_ask_ref.ask_id,version:1},patchRef:action.patch_ref}}]);
   assert.deepEqual(store.getState().parts[runId+':a:'+runId].data,part.data);

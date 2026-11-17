@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "stats-compare",
   "label": "Compare statistics",
-  "version": "1.1",
+  "version": "1.2",
   "status": "active",
   "owner": "runtime",
   "card": {

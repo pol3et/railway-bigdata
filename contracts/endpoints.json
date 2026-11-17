@@ -30,7 +30,15 @@
       "method": "GET",
       "path": "/api/artifacts/{sha}/pages/{n}?size=view",
       "owner": "DV",
-      "required_query": ["size", "evidence", "run_id", "passage_id", "read_handle", "start", "end"],
+      "required_query": [
+        "size",
+        "evidence",
+        "run_id",
+        "passage_id",
+        "read_handle",
+        "start",
+        "end"
+      ],
       "cache_control": "private, no-store",
       "reject_duplicate_query": true,
       "reject_unknown_query": true
@@ -66,7 +74,14 @@
       "method": "GET",
       "path": "/api/lineage/{cell_key}",
       "owner": "DV",
-      "required_query": ["evidence_id", "run_id", "passage_id", "read_handle", "start", "end"],
+      "required_query": [
+        "evidence_id",
+        "run_id",
+        "passage_id",
+        "read_handle",
+        "start",
+        "end"
+      ],
       "cache_control": "private, no-store",
       "reject_duplicate_query": true,
       "reject_unknown_query": true
@@ -90,7 +105,9 @@
       "method": "GET",
       "path": "/api/fetch/{request_id}",
       "owner": "ST",
-      "required_query": ["conversation_id"],
+      "required_query": [
+        "conversation_id"
+      ],
       "cache_control": "private, no-store",
       "reject_duplicate_query": true,
       "reject_unknown_query": true
@@ -119,6 +136,21 @@
       "method": "GET",
       "path": "/api/widgets/{id}",
       "owner": "ST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/web-search",
+      "owner": "WS"
+    },
+    {
+      "method": "POST",
+      "path": "/api/web-search/keep",
+      "owner": "WS"
+    },
+    {
+      "method": "GET",
+      "path": "/api/web-search/offers/{offer_id}",
+      "owner": "WS"
     }
   ],
   "fetch_service_owner": "R",

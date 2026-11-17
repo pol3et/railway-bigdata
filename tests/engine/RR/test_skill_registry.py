@@ -14,7 +14,7 @@ from railway_engine.skills.selection import Selection
 
 @pytest.fixture
 def registry_tree(tmp_path):
-    for name in ('config/skills', 'contracts/tools', 'contracts/schema'):
+    for name in ('config/skills', 'contracts/tools', 'contracts/schema', 'config/rules'):
         shutil.copytree(ROOT / name, tmp_path / name)
     for name in ('config/roles.yaml', 'config/evaluation/defense.json'):
         (tmp_path/name).parent.mkdir(parents=True, exist_ok=True)
@@ -30,7 +30,11 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     registry = load_registry()
     prompts = {'stats-compare':'analyst.md', 'stats-lookup':'analyst.md', 'widget-edit':'widget-edit.md',
                'document-question':'document.md', 'project-finding':'project.md'}
-    for ident, skill in registry.active.items():
+    # Every pre-migration bundle must still exist and remain active. New v2
+    # host capabilities have their own boundary tests, not a fabricated E1 baseline.
+    assert {ident for ident, skill in registry.active.items() if skill.manifest['schema_version']=='skill/1'} == set(baseline['tools']) | {'explain-change'}
+    for ident in baseline['tools']:
+        skill = registry.active[ident]
         if ident == 'explain-change': continue  # E2 replaces only the former refusal.
         assert skill.manifest['tools'] == baseline['tools'][ident]
         assert skill.manifest['limits'] == baseline['limits'][ident]

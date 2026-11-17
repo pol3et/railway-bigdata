@@ -1,0 +1,71 @@
+name: b-web-search
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    environment: {POSTGRES_DB: railway, POSTGRES_USER: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    ports: ["127.0.0.1:55503:5432"]
+    volumes: ["proof-data:/var/lib/postgresql"]
+    networks: [internal, frontend]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "railway"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  rail-web:
+    image: ${WS_RUNTIME_IMAGE:?verified runtime image required}
+    working_dir: /app
+    command: ["python", "tests/engine/WS/proof_server.py", "web"]
+    networks: [internal, egress]
+    environment:
+      PYTHONPATH: /app/src:/app
+      PYTHONDONTWRITEBYTECODE: "1"
+      WS_MODE: ${WS_MODE:-recorded}
+      RAIL_WEB_SEARCH_DATABASE_URL: postgresql://ws_web@database:5432/railway
+      RAIL_WEB_ENV_FILE: /run/railway/search.env
+    volumes:
+      - {type: bind, source: ../../src, target: /app/src, read_only: true}
+      - {type: bind, source: ../../contracts, target: /app/contracts, read_only: true}
+      - {type: bind, source: ../../config, target: /app/config, read_only: true}
+      - {type: bind, source: ../../tests, target: /app/tests, read_only: true}
+      - {type: bind, source: "${WS_SEARCH_ENV_FILE:-/dev/null}", target: /run/railway/search.env, read_only: true, bind: {create_host_path: false}}
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  api:
+    image: ${WS_RUNTIME_IMAGE:?verified runtime image required}
+    working_dir: /app
+    command: ["python", "tests/engine/WS/proof_server.py", "api"]
+    networks: [internal, frontend]
+    ports: ["127.0.0.1:3503:8000"]
+    environment:
+      PYTHONPATH: /app/src:/app
+      PYTHONDONTWRITEBYTECODE: "1"
+      RAIL_WEB_SEARCH_URL: http://rail-web:8003
+      RAIL_PUBLIC_ORIGIN: http://localhost:3503
+      RAIL_MODEL_PROFILE: scripted
+    volumes:
+      - {type: bind, source: ../../src, target: /app/src, read_only: true}
+      - {type: bind, source: ../../contracts, target: /app/contracts, read_only: true}
+      - {type: bind, source: ../../config, target: /app/config, read_only: true}
+      - {type: bind, source: ../../tests, target: /app/tests, read_only: true}
+      - {type: bind, source: "${WS_PROOF_SCRATCH:?}", target: /proof, read_only: true}
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+volumes:
+  proof-data: {}
+networks:
+  internal: {internal: true}
+  frontend: {}
+  egress: {}

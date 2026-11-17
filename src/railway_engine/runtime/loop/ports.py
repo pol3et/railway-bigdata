@@ -3,6 +3,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Literal
 from datetime import UTC, datetime, timedelta
 import json
 import os
@@ -14,6 +15,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.ask.observations import ObservationCallback, ObservationSink
+from railway_engine.contracts.generated import TurnObservation
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
 from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
@@ -23,6 +26,7 @@ from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
 from .policy import isolate_sources
 from railway_engine.models.settings import budget_limits_from_environment
+from railway_engine.models.settings import Settings
 from railway_engine.models.composition import resolve_profile, selected_profile_name, scripted_profile
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -34,10 +38,20 @@ class ModelOptions:
     qualification_path: Path
     budget_limits: dict
     request_namespace: str
+    evaluation_settings: Settings | None = None
+    role_override: Literal['eval.case'] | None = None
+    priority_override: Literal['batch'] | None = None
 
     def __post_init__(self):
         if self.profile_name not in ('hosted','course') or not self.request_namespace:
             raise ValueError('explicit model profile and request namespace required')
+        overrides = (self.role_override, self.priority_override)
+        if overrides not in ((None, None), ('eval.case', 'batch')):
+            raise ValueError('Evaluation overrides require eval.case and batch together')
+        if self.role_override is not None and not isinstance(self.evaluation_settings, Settings):
+            raise ValueError('Evaluation overrides require explicit settings')
+        if self.evaluation_settings is not None and overrides != ('eval.case', 'batch'):
+            raise ValueError('Evaluation settings require explicit role and priority')
         object.__setattr__(self,'budget_limits',MappingProxyType(dict(self.budget_limits)))
 
 
@@ -49,7 +63,8 @@ class TurnFailure(RuntimeError):
 
 
 class Ports:
-    def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline, model_options=None):
+    def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline, model_options=None,
+                 observation_sink: ObservationCallback | None = None):
         self.api,self.evidence,self.workspace,self.gateway=api,evidence,workspace,gateway
         self.evidence_url,self.workspace_url=evidence_url,workspace_url
         self.cancel,self.deadline=cancel,deadline
@@ -59,6 +74,88 @@ class Ports:
         self.manifest=None
         self.skill_run=None
         self.defer_model=False
+        self.observation_sink = ObservationSink(observation_sink)
+        self._catalogue_turn = None
+        self._planning_identity = None
+
+    def observe(self, record: TurnObservation) -> None:
+        self.observation_sink(record)
+
+    async def _statistics_call(self, fn, *args, **kwargs):
+        from railway_engine.calculations import CalculationError
+        self.check()
+        pending = asyncio.create_task(asyncio.to_thread(fn, *args, expires_at=self.expires_at, cancel=self.cancel, **kwargs))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            # Cancelling an await does not stop a worker thread. Signal the
+            # transaction guard and join rollback before its connection closes.
+            self.cancel.set()
+            while True:
+                try:
+                    await asyncio.shield(pending)
+                except asyncio.CancelledError:
+                    if not pending.cancelled():
+                        continue
+                except Exception:
+                    pass
+                break
+            raise
+        except CalculationError as exc:
+            raise TurnFailure(exc.code, str(exc)) from None
+        except TimeoutError:
+            raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'The statistics turn stopped or was cancelled.') from None
+        except psycopg.Error as exc:
+            if exc.sqlstate == '54000':
+                raise TurnFailure('ROW_LIMIT_EXCEEDED', 'The requested evidence exceeds its bounds; narrow the request.') from None
+            if exc.sqlstate in ('57014','55P03'):
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT', 'Statistics preparation stopped.') from None
+            if exc.sqlstate == '42501':
+                raise TurnFailure('SCOPE_MISMATCH', 'Task evidence scope refused.') from None
+            raise TurnFailure('TOOL_UNAVAILABLE', 'The statistics database is unavailable.') from None
+
+    async def planning_context(self, ctx):
+        from copy import deepcopy
+        from railway_engine.ask.runtime import planning_context
+        identity = tuple(ctx.get(k) for k in ('workspace_id','user_id','conversation_id','agent_run_id','task_id','source_asof','system_asof'))
+        self.check()
+        if self._catalogue_turn is None:
+            self._catalogue_turn = await self._statistics_call(planning_context, self.evidence, ctx)
+            self._planning_identity = identity
+        if self._planning_identity != identity:
+            raise TurnFailure('SCOPE_MISMATCH', 'The catalogue belongs to another turn.')
+        return deepcopy(self._catalogue_turn)
+
+    async def catalogue_lookup(self, ctx, name, arguments):
+        from railway_engine.ask.runtime import catalogue_lookup
+        turn = await self.planning_context(ctx)
+        return await self._statistics_call(catalogue_lookup, self.evidence, ctx, turn, name, arguments)
+
+    async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
+        from railway_engine.ask.runtime import compile_statistics
+        if self.skill_run is not None:
+            from railway_engine.rules.types import SkillPolicy
+            bundle = self.skill_run.skill
+            expected = SkillPolicy(bundle.id, bundle.version, tuple(bundle.operations), tuple(bundle.rules), bundle.pins_sha256)
+            if skill != expected:
+                raise TurnFailure('INVALID_ARGUMENT', 'Statistics policy differs from the selected skill.')
+        turn = await self.planning_context(ctx)
+        def prepare(*args, **kwargs):
+            frozen = compile_statistics(*args, **kwargs)
+            self.check()
+            manifest = load(self.evidence, ctx, frozen.manifest_handle)
+            self.check()
+            return frozen, manifest
+        frozen, manifest = await self._statistics_call(prepare, self.evidence, ctx, turn, ask,
+            question=question, trusted_context=trusted_context, skill=skill)
+        self.manifest_handle = frozen.manifest_handle
+        self.manifest = manifest
+        return frozen
+
+    async def execute_statistics(self, ctx, frozen):
+        from railway_engine.ask.storage import execute_statistics
+        await self.planning_context(ctx)
+        return await self._statistics_call(execute_statistics, self.evidence, ctx, frozen)
 
     @property
     def explanation_model_enabled(self):
@@ -225,25 +322,33 @@ class Ports:
                 return WorkspaceTools(WidgetVersions(self.workspace)).undo(direct,widget_id,scope)
         return await asyncio.to_thread(act)
 
-    async def complete(self, messages, tools, ctx, step):
+    async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
         self.check(6)
         if self.defer_model:
             async with open_ports(ctx, self.cancel, self.deadline, self.model_options) as ready:
                 ready.skill_run = self.skill_run
                 if not ready.explanation_model_enabled:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
-                return await ready.complete(messages, tools, ctx, step)
+                return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
         skill_run=self.skill_run
         if skill_run is not None and (not skill_run.limits['model_calls']
                 or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
+        if skill_run is not None and skill_run.skill.manifest['schema_version'] == 'skill/2':
+            if not getattr(self.gateway, 'planning_qualified', False):
+                raise TurnFailure('MODEL_UNQUALIFIED', 'Planning requires current forced-plan qualification.')
+            if tool_choice is None: tool_choice = 'required'
+        role = skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
+        priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
+        if self.model_options and self.model_options.role_override:
+            role, priority = self.model_options.role_override, self.model_options.priority_override
         try:
-            return await asyncio.to_thread(self.gateway.complete,skill_run.limits['role'] if skill_run else "analyst",messages,tools,None,None,
-                {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
+            return await asyncio.to_thread(self.gateway.complete,role,messages,tools,None,None,
+                {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
-                **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
+                **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
@@ -325,7 +430,8 @@ class Ports:
 
 
 @asynccontextmanager
-async def open_explanation_ports(context, cancel, deadline, model_options=None):
+async def open_explanation_ports(context, cancel, deadline, model_options=None,
+                                 observation_sink: ObservationCallback | None = None):
     """E2 can bind, calculate and search without any model settings or keys."""
     names=('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')
     missing=[name for name in names if not os.environ.get(name)]
@@ -338,18 +444,20 @@ async def open_explanation_ports(context, cancel, deadline, model_options=None):
             if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
                 raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
         ports=Ports(api,evidence,workspace,None,evidence_url=os.environ.get('RAIL_EVIDENCE_URL','http://127.0.0.1:8001'),
-            workspace_url=os.environ.get('RAIL_WORKSPACE_URL','http://127.0.0.1:8002'),cancel=cancel,deadline=deadline,model_options=model_options)
+            workspace_url=os.environ.get('RAIL_WORKSPACE_URL','http://127.0.0.1:8002'),cancel=cancel,deadline=deadline,model_options=model_options,
+            observation_sink=observation_sink)
         ports.defer_model=True
         yield ports
 
 
 @asynccontextmanager
-async def open_ports(context, cancel, deadline, model_options=None):
+async def open_ports(context, cancel, deadline, model_options=None,
+                     observation_sink: ObservationCallback | None = None):
     names=("RAIL_API_DATABASE_URL","RAIL_EVIDENCE_DATABASE_URL","RAIL_WORKSPACE_DATABASE_URL", "RAIL_MODEL_SOURCE_ID", "RAIL_RAW_ROOT")
     missing=[name for name in names if not os.environ.get(name)]
     if missing:
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
-    settings=load_settings()
+    settings=model_options.evaluation_settings if model_options and model_options.evaluation_settings else load_settings()
     profile_name=model_options.profile_name if model_options else selected_profile_name()
     environment=dict(os.environ)
     if model_options and profile_name=='hosted':
@@ -385,4 +493,5 @@ async def open_ports(context, cancel, deadline, model_options=None):
             budget_limits=dict(model_options.budget_limits) if model_options else budget_limits_from_environment())
         await asyncio.to_thread(gateway.install_qualification,record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"},deadline=deadline-6,cancel=cancel)
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
-            workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline,model_options=model_options)
+            workspace_url=os.environ.get("RAIL_WORKSPACE_URL","http://127.0.0.1:8002"),cancel=cancel,deadline=deadline,model_options=model_options,
+            observation_sink=observation_sink)

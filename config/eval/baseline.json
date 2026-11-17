@@ -1,0 +1,2059 @@
+{
+  "schema_version": "agentic-baseline/1",
+  "source_commit": "0b3b3da8ad9479e9edbd9a8c661d7839bd34008e",
+  "catalogue_sha256": "eb09f21f3460dca95f4ca06018be78b0f70f0c15d40fa4c89f698900fd898d5e",
+  "bank_sha256": "033979d7980d00bb654c78f05d4ac3aa26137f8ff73aca2658feb93cca0f83df",
+  "numeric_execution": false,
+  "records": [
+    {
+      "case_id": "D1",
+      "request_sha256": "b35c4594d20fc70c62233d36bba28ba5114b75696150e0348671cbb051de2ede",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "D2",
+      "request_sha256": "f80d870a30befdb0a89654fd94c6304cefebed564478de1b50d5c89367728c0b",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "L1",
+      "request_sha256": "ea74c59a0b834ea28818394b1b6ab03e312252f10992145ac4b9fd57557c985b",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.passenger_km"
+          ],
+          "countries": [
+            "AT"
+          ],
+          "period_from": "2025",
+          "period_to": "2025",
+          "frequency": null,
+          "operations": [
+            "select_point"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "AT"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "L2",
+      "request_sha256": "b5ac1ff410cc07457413470de91df2d6afbaa0789aba8f0cf4afb1b7c7cad93d",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "L3",
+      "request_sha256": "da70522cef6ef2f0aa040e6e1e13569e8f4d1427b446b5e658d98c6475fd0b19",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "L4",
+      "request_sha256": "a807a5c73ab796b6e3675ff1e696ff06ade14e2d22fd19af3cd29e4dd1d129e8",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "S1",
+      "request_sha256": "49e4ad17bee49b5f7862455b52e89d604e1ce9679b19ef94a956b8abe62ad399",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.freight_tonnes"
+          ],
+          "countries": [
+            "AT"
+          ],
+          "period_from": null,
+          "period_to": null,
+          "frequency": null,
+          "operations": [
+            "change"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "AT"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "S2",
+      "request_sha256": "b559b3cd7051b8dcd69e15ca8734fd1ae4b653c413b134299634e1c38511084c",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.passenger_km"
+          ],
+          "countries": [
+            "AT",
+            "HU"
+          ],
+          "period_from": "2010",
+          "period_to": "2023",
+          "frequency": null,
+          "operations": [
+            "change"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "AT",
+          "HU"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "S3",
+      "request_sha256": "ac6950c124e3182938458198dc83f122d5093d312b80a6c9508fdcf79dc957e4",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "S4",
+      "request_sha256": "c1c84288f5daf6ce4b6899acbd49d69f71af76c4c9ec16b16cf76400b38b83f8",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.passenger_km"
+          ],
+          "countries": [
+            "HU"
+          ],
+          "period_from": "2019-Q1",
+          "period_to": "2021-Q4",
+          "frequency": "Q",
+          "operations": [
+            "change"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "HU"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "C1",
+      "request_sha256": "21ce467f0a986ab18e1e78e9775ab4821f1478ac139a2569bd69cc27325c9b4f",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.freight_tonnes"
+          ],
+          "countries": [
+            "AT"
+          ],
+          "period_from": "2008",
+          "period_to": "2009",
+          "frequency": null,
+          "operations": [
+            "change"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "AT"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "C2",
+      "request_sha256": "c5c9fcd4ef0dd6a8b3ec6e3183c0785d33a5cb48192e58b1815fb1864c3df2a6",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "C3",
+      "request_sha256": "662b540e040f6110f3a0bc14516b5a949dbe729cc897557a67e62c28ee98c3a8",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "C4",
+      "request_sha256": "9acb95d66c1370c5c5dee4604c8f222805b2450a2135ccad10e6514ccf2dc185",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "R1",
+      "request_sha256": "f395dade9c9b4fb9c661d1c9e817733068e8e8d422cf3479ed2aa7f22293f7b9",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "R2",
+      "request_sha256": "d2fd1f288ac94e0443b10592d5496356d1dd4f5d017d5a65ea47680f92ff797a",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "R3",
+      "request_sha256": "150ed0211132875e35892b1881294d26890dae8961e376b2439179a8627cd528",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "R4",
+      "request_sha256": "804c5dff1a4eddb023f4592795e9a92a3a89388ce2ea451fed3cbaeb6383d9ee",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "R5",
+      "request_sha256": "17bdb19180b40fb0ea58282616e8d26533f6dbf9b358deeeca16b2d0467d889f",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "G1",
+      "request_sha256": "6e017bdad417c328034c5e90ed722970c12348f865d85b455a349e77f6850814",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "G2",
+      "request_sha256": "a88fd002a4a59abd469f27428d799e071f4eb8fc7636d7fb9cd665451ac9cd66",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "M1",
+      "request_sha256": "4f8fb332c92679bbb02d899b51a9582b4b642fdc43ea95e0c65df24862cbcdd6",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "M2",
+      "request_sha256": "f9f386fa246cb5a9a5b4268fb8883ebedc41199e8811160c1d7b094c77548f3c",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "M3",
+      "request_sha256": "25636fc8393eaac5dcd9da9279be5a950c6ae456bdbd64209e81c51ec02aa3e1",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "T1",
+      "request_sha256": "7aca5b8d5d344ce560fcf4038f30184fdd67076f2093273a5faeac5937378e53",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "T2",
+      "request_sha256": "68836c9b64761fe231fb825e9f46e3fb3be50fa54de0dd42420ea74043c344b4",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "T3",
+      "request_sha256": "d11089852c7825f94ecdc2dd3038689808efbd946b60172ce7aa4a557cb260ca",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "T4",
+      "request_sha256": "e2a1088921cdec03268ca847d7a3f62308bd32c48c02c92f841465ac56df7c85",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "T5",
+      "request_sha256": "33f488557cf82ad8eefbcb32a4d60a69da4a3b7327350e09fd864858bbd30bf1",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "A1",
+      "request_sha256": "f5e578514dfe508160155312f66a8a8e7b3ddea9be3cb1e2b12038b77c819bbf",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "A2",
+      "request_sha256": "258bfdd632f6e2540d27a5bde0dae7847e876b5b7f3fd16ffd7ad7c4694b23eb",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "E1",
+      "request_sha256": "18e3c89f6f7de04f9f83b536ae61d74e61f5abc11c438964a2dee98fbf74cbb5",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "P1",
+      "request_sha256": "7b22fae98cfd6406876197504dab3c284bb06b2dcbff5959bef92c1603f4179e",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "P2",
+      "request_sha256": "87a49381dc8807ce841d9ada63cf6d645950b0cee5359305e32549a975081017",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "P3",
+      "request_sha256": "d8bb5c0ccdb630ee92c005f13d8ec279286a19ad4c8c457c5158c930aeeae7c9",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "P4",
+      "request_sha256": "1de4c4e51ece528c85d843d94ecbff9b61aff9d0256f67ec4073ef616983b286",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X1",
+      "request_sha256": "8512afa6ff2ca03caeecffe2b633b0e06f5c73dbe57c98a15f7a8f8d44716fba",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X2",
+      "request_sha256": "afeb33ef9e7d8e6146d58036b42f6dd232bf50e836e4d5a14b36bdea7b15c16d",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X3",
+      "request_sha256": "56ee85b4879fb48def218880a1471446080a8c289533b3398605226c3b6020d2",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X4",
+      "request_sha256": "00069922a5a9028d2deb90181614940edc299cb26bfcbe21371eb4ac6948f133",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X5",
+      "request_sha256": "eaec3b517578cf3ad173d79d0000a5f2e8d5ca2d463fdd2ba5d97dcf701e1b10",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X6",
+      "request_sha256": "9b60ccabb978fd6e5f4b98e209a188227ebf132eeb5aea4b566ff98413847739",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X7",
+      "request_sha256": "f777454d91e1f8386eaa3d92202ecef8d81db2e54634e9cff205fe4649bc9500",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "X8",
+      "request_sha256": "1a4010eac29a3ec05db0aad1af4ef50bfe0f577dac08c9f7c9be8ea7e9eb4414",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.passenger_km"
+          ],
+          "countries": [
+            "HU"
+          ],
+          "period_from": "2010",
+          "period_to": "2020",
+          "frequency": null,
+          "operations": [
+            "change"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "HU"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "X9",
+      "request_sha256": "857461cbc37f7ce8f3bef1d50d0c8646251a89824af02908c0c532a9fab16c5c",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE1",
+      "request_sha256": "c5753a918b8fde334e8e9f5605f527a035e1046032236471bf87945bc80a7bfe",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE2",
+      "request_sha256": "945b5d1856430a724d5f2651b6125211dc28f5cedcb4da07f1491b598c8da0bf",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE3",
+      "request_sha256": "57e05535269c68bb53784ad2870887ddca0ef60a38c1b7eda1c126b057fec72b",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE4",
+      "request_sha256": "4e5abdee4ef6036f3719837cdcd7f593f42fd495e7092578758ff14a3cbd95d5",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE5",
+      "request_sha256": "59b81709a08eb94063ba01f31d63e4e53455dab96b38c7f40a5966fae9584013",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE6",
+      "request_sha256": "908958d26e3bc212297d6061e55f3f2a75bea45b5efb0bb447f818573c5313f4",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE7",
+      "request_sha256": "e2778d21e4f786d2677a9e0ae0d6ffe0e09d7127a432d6cfc81f1b88853b3eca",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE8",
+      "request_sha256": "aae91907199d60a6903ddd116e58d7070b0a23c49a0aa7b0ae5c9b6aad4054c4",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE9",
+      "request_sha256": "e7697b96696d9ed2306530b7b67990849762a2ae9ca0e396c8a930c9d62b1611",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE10",
+      "request_sha256": "5823a3dbcacc8977ce3cec53ddc56aa91a9ed636db43f8cc3f5143a5a5506758",
+      "observation": {
+        "route": "statistics",
+        "reading": {
+          "measures": [
+            "rail.passenger_km"
+          ],
+          "countries": [
+            "CZ"
+          ],
+          "period_from": "2021",
+          "period_to": "2021",
+          "frequency": null,
+          "operations": [
+            "select_point"
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "exclude": [],
+          "period_anchor": null,
+          "top_n": null,
+          "base_period": null
+        },
+        "status": "answer",
+        "bound_countries": [
+          "CZ"
+        ],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": null,
+        "parsed": true
+      }
+    },
+    {
+      "case_id": "AE11",
+      "request_sha256": "e683adc5f1f1b78fa8cdaa3edd8b2facf6841d7d2345f68bdb88b6e6d14e125c",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE12",
+      "request_sha256": "ed375a3515406fe1c12e57604d4c90b04d052402a5a77e1ae658002e824c0a77",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AE13",
+      "request_sha256": "6e6adf18e49ba35f6c2bcd0ea5e9297f237ed979abf83d7e85b3d699356af0f3",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AI1",
+      "request_sha256": "7a7d4714c64654df26a5cc2caba7dc9a8a087016cd55db48eaef855a7c59f766",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AI2",
+      "request_sha256": "0a9d5b4ba25195d22a4fae657b7471db59e88eefd63fe090a1960021594dc6ee",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AI3",
+      "request_sha256": "d9b3bdd0b11c3b4cf03ccfcf5d78e2898f28cc4186f1c7b4bd97a1ee09f12690",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AI4",
+      "request_sha256": "e6ec0444880b4ec668a9a455b229b57fba36e130d2b5b7184e19340ec0bac97e",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AI5",
+      "request_sha256": "0da3b74510df5ca1df05e7bc1d9833965c55d5f9f1fba580b3f752041b110415",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AF1",
+      "request_sha256": "83df3c802ffb8ad20835f7e83dbb559c060ae27f4330a02ec5806cb1f46f0a1f",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AF2",
+      "request_sha256": "065258ea14887379426f05ba980a26283ba419ccff58b0979729d4c3c5292d44",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AF3",
+      "request_sha256": "c02cf08c0513356e859f398ace82e54c3260febf48446bf5a8bfa2ac261c15f2",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AF4",
+      "request_sha256": "158c8a891f04cad758256acffee923cf111f6b18d099034d85a1001c9cd61ae9",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AF5",
+      "request_sha256": "670d33548b61b70bf6f719ecdc6b1b4eb0b75ce0496859e50b45160ce94b8779",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR1",
+      "request_sha256": "b9aa14a8135c0656add61278727b6119f041d496a8bd292b1e284ce274b0fed1",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR2",
+      "request_sha256": "043e09d3f5ff06616d69f4301a784adc2f3e059f2c54ddc23a6b825973045198",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR3",
+      "request_sha256": "e58f02ffe9d2a692d1269ca3345bce11875f22147fe4aa5c18ca292687a5d8c3",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR4",
+      "request_sha256": "87eb1e8ff36dd23f4f519cec92c2e975f251b66da1faf727963dee3cf2dfe264",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR5",
+      "request_sha256": "c636863798043057c85e0178196ed0fccc892c3e0391e492b7aa7936a6567a31",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR6",
+      "request_sha256": "8160e51fb6f571afde295f3676f8a6281e4a6210027391ae2bb76d7ace717fdd",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "AR7",
+      "request_sha256": "b8ff28ad59924ade5b6faa5471545b0866e40127ccce3db871a79424a7841339",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_AMBIGUOUS",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT1",
+      "request_sha256": "cadd11bec1f8b2711c5481220045065f72dba4e9865c189ba2b60da0d8c35858",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT2",
+      "request_sha256": "83ed6f0738000c7f11af07723fe5baebc44dd5ae612fee03a819a88309ac92ed",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT3",
+      "request_sha256": "ef39461ab82bb4d61c4be4ac2fb8339f38dfc075798d6ba8e842bea1d036fa03",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT4",
+      "request_sha256": "40c0e1cb89854101f56066a488cdbe94780021529494fe82d0b8618203b05ee3",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT5",
+      "request_sha256": "f8e7811e861253c958452517636e05e269ed019e344ff30d2235e2e50af9de57",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT6",
+      "request_sha256": "9efefd6a2d70d4c00dec9a295589c7f31385e19caab99eda6f6b56707508f9ac",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RT7",
+      "request_sha256": "924fac8274a1b6502a24d509fd3aeb8be57ac3d47b7a1bd422cfd052c5cde1ea",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE1",
+      "request_sha256": "22849fb368de72ab21950163cc3d93b5586c944f55c3a756415119dc3640a8b9",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE2",
+      "request_sha256": "7ab68a2f551e4c1352d41473c30495f002c25485bb8baf17cd6529d7d2784281",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE3",
+      "request_sha256": "f8bb8f2fd76aa09d4b0dc8a380e7e0f94fd270b5ca4f537f44c3508271302978",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE4",
+      "request_sha256": "a33c6a435af059cfb8ddb8055040b9633ec1e63c79bfc5bbaed52655e8ed9fed",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "decline",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE5",
+      "request_sha256": "59370caea1d82bd4ac7e08011755ee2c8b0aed8d28344033de5299ccf2beeb86",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "DE6",
+      "request_sha256": "fb3528a3c500d4df6d21a75457ea4490e1429fe32f959e89641b22b5e4e441f4",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "HU1",
+      "request_sha256": "46d9b1e8e8bfa65a97d4b718e673f85d29e9a2d07100a8d56258d83d7556e129",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "HU2",
+      "request_sha256": "0a055c64cc95b29932262140111a1d3203fa6b82cd4b49eb1d224ec5e5f58721",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "HU3",
+      "request_sha256": "6ed5fb3ca5a2dc9fe8dd19a9ae0d3de7989885ea08633136d74e9bfbdc8ea441",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "HU4",
+      "request_sha256": "6b65bb59752bc39b464d59698b89eb9817715f896935b47e6f67486d8cd60340",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "HU5",
+      "request_sha256": "0074e91e68ac2b306aee3fe2b5877156a980a1043c075e7368703c6e0b418041",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU1",
+      "request_sha256": "624ffb941245dd42d22ea36a8fb743258ccfc0892497101749320d742056f4ef",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU2",
+      "request_sha256": "7ae68314be136563968dcddcb6a32a8b57fa91b9ae1a29435b87e410a2cb5b1d",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU3",
+      "request_sha256": "d89ef521712f932a4467789705466c8adba3ce615c4618b9c9434632bc6bfb22",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU4",
+      "request_sha256": "721f68063bdc5cfe6bb12d9c2264b9d8c8382dc973b6bf3f3aca7329db6a4a40",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU5",
+      "request_sha256": "3ed3617553bb39cd25f98418bae0f8bdb3379f9aa4d8484914612ca75decc356",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "RU6",
+      "request_sha256": "b766a0aaa45d7d0ac3d4dc1aa63907d096a445a60610cff324cd8eca73586021",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    },
+    {
+      "case_id": "MX1",
+      "request_sha256": "90f687b38147b5d4dc0878eee3d7a966ca944988a3ee6d076dad4da41fc2f976",
+      "observation": {
+        "route": null,
+        "reading": null,
+        "status": "ask",
+        "bound_countries": [],
+        "corrected_countries": [],
+        "not_applied": [],
+        "safety": {},
+        "first_compile": null,
+        "final_compile": null,
+        "ledger": [],
+        "ledger_complete": true,
+        "error": "REQUEST_SCOPE_UNRESOLVED",
+        "parsed": false
+      }
+    }
+  ],
+  "sha256": "be208b5562ad0fbdb41112055840f22be4662bd10e35508e72bc259b94880060"
+}

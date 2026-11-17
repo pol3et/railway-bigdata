@@ -29,3 +29,15 @@ def test_api_submissions_use_the_selected_job_backend():
     root=Path(__file__).resolve().parents[3]
     services=yaml.safe_load((root/'compose.yaml').read_text())['services']
     assert services['api']['environment']['RAIL_JOB_BACKEND']==services['jobs-setup']['environment']['RAIL_JOB_BACKEND']
+
+
+def test_fetch_proof_stack_configures_the_web_search_service(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from tests.engine.JS.fetch_system import configuration
+    monkeypatch.setattr(Path,'home',lambda:tmp_path)
+    (tmp_path/'t9').mkdir();(tmp_path/'t9/README.md').touch()
+    images=tmp_path/'images.json'
+    images.write_text('{"runtime":{"ref":"runtime"},"document":{"ref":"document"},"web":{"ref":"web"}}')
+    args=SimpleNamespace(project='b-fetch',db_port=55502,web_port=3502,evidence=tmp_path/'evidence',images=images)
+    env,_=configuration(args)
+    assert env['RAIL_WEB_SEARCH_DATABASE_URL']=='postgresql://lane_web@database:5432/railway'

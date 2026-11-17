@@ -33,7 +33,7 @@ def _native(plan, snapshot, binding, *, references=False):
             if o and o['has_value'] and ('value_num' not in o or o['value_num'] is None): raise CompileError('SNAPSHOT_VALUES_REQUIRED')
             rid = o['record_id'] if o else str(uuid5(NAMESPACE_URL, f'{plan.sha256}:{binding["id"]}:{geo}:{period}'))
             cell = {'value': o.get('value_num') if o else None, 'value_status': o.get('value_status') if o else None,
-                'missing_reason': (o.get('missing_reason') or 'not_observed') if not o or not o['has_value'] else None,
+                'missing_reason': ((o or {}).get('missing_reason') or 'not_observed') if not o or not o['has_value'] else None,
                 'missing_detail': None, 'flags': o.get('flags',[]) if o else [], 'cell_flags': o.get('cell_flags',[]) if o else []}
             rows.append({'row_id': rid,'values': {'geo': geo,'period': period,'value': cell['value']}, 'cells': {'value':cell},
                              'evidence_ids': [o['evidence_id']] if o else []})
@@ -209,7 +209,17 @@ def _present(plan, native, step_sources, reference, citations):
         presets = ['line'] if series and plan.period_from != plan.period_to else ['bar','table']
         for preset in presets:
             widget_id = str(uuid5(NAMESPACE_URL,plan.sha256+ident+preset+source.metric_id))
-            view = _render(source,preset,widget_id,() if is_reference else plan.highlight,citations)
+            try:
+                view = _render(source,preset,widget_id,() if is_reference else plan.highlight,citations)
+            except CalculationError as exc:
+                # Preserve every country and cell when chart density exceeds
+                # the renderer's capability; its canonical check chooses table.
+                if exc.code != 'VIEW_INCOMPATIBLE' or 'table' not in exc.allowed_values:
+                    raise
+                if 'table' in presets:
+                    continue
+                widget_id = str(uuid5(NAMESPACE_URL,plan.sha256+ident+'table'+source.metric_id))
+                view = _render(source,'table',widget_id,() if is_reference else plan.highlight,citations)
             view['reference'] = is_reference
             views.append(view)
     return claims, views

@@ -351,8 +351,20 @@
       "sha256": "a17f2102f8e7bce1b2ef94bc460d65ded339fea1f7da528ac88c94cad12ffde9"
     },
     {
+      "file": "0048a_agentic_statistics_ports.sql",
+      "sha256": "aa252f8bbc85907c51e185f5a4e03ceca6cd5f0ffe44b91e13b3098aaebf905b"
+    },
+    {
       "file": "0048b_stored_asks.sql",
-      "sha256": "f831b187138b1a5b43d9f8388bfedca0a703d5c29b8c786ec61b9f0714d66181"
+      "sha256": "a7fa18e2a56d62518caa3766c279d49404030b1acb67445578304c4f0ecf5aaa"
+    },
+    {
+      "file": "0048e_web_search.sql",
+      "sha256": "544b2bc9674c33116039449a30d53bd1dc4a04088f59babe2f149f3ed7d8d6c7"
+    },
+    {
+      "file": "0048c_agentic_eval_audit.sql",
+      "sha256": "cedd33b55217dbd7dd6bd609128acd72d5db8e5451133676fcf0bee8ac5e2ff9"
     },
     {
       "file": "0048d_fetch_offers.sql",

@@ -1,91 +1,88 @@
-# Analytic question bank (C1)
+# Agentic evaluation hooks
 
-`config/eval/question-bank.jsonl` contains all 100 owner draft cases. Configuration
-is used instead of a test directory because the runner and offline labelling CLI
-both need the bank. Original source rows are preserved verbatim in `source_json`;
-normalised readings are **proposals**, not truth. `proceed` becomes `answer` and
-operation names are families. A null reading dimension means unspecified. The
-13 answerable cases without complete structured readings are reported separately.
+The bank contains 142 draft cases, with 20 each in German, Hungarian and Russian.
+`config/eval/subsets.json` pins the 60-case PR selection: one repeat plus five
+clean injection twins. Full mode defaults to three repeats. Drafts never count
+as confirmed labels. The offline page/intake flow still requires explicit real
+confirmation; synthetic issuances cannot promote labels.
 
-The existing compiler lives at `labelling/build_pages.py`, not under
-`src/railway_engine/labelling`. We reuse its canonical hashes and registry schema
-validation, plus `labelling.portable.script_json`. Existing golden-return schemas
-require document corpus/evidence and expected numeric answer structures, so this
-bank has dedicated closed case/bundle/return contracts. No document IDs are invented.
+The historical grammar baseline is recorded in `config/eval/baseline.json` with
+question, catalogue and code pins. Its arm reads that file without importing the
+retired grammar. New/changed questions are unavailable. It measures parsing only,
+without executing numeric answers.
 
-Run from the checkout (the lane's shared editable venv otherwise points elsewhere):
+## Run and replay
+
+Run from the intended checkout with `PYTHONPATH=$PWD/src`.
 
 ```sh
-export PYTHONPATH=src:.
 .venv/bin/python -m railway_engine.evaluation.agentic validate
-.venv/bin/python -m railway_engine.evaluation.agentic page --assignee Andrey --output /path/on/T9/questions.html --bundle /path/to/issued-bundle.json
-.venv/bin/python -m railway_engine.evaluation.agentic import-labels --bundle /path/to/issued-bundle.json --return-file /path/to/question-bank.labels.json --output output/eval/reviewed-bank.jsonl
-.venv/bin/python -m railway_engine.evaluation.agentic run --arm scripted --output output/eval/scripted
-.venv/bin/python -m railway_engine.evaluation.agentic run --arm baseline --output output/eval/baseline
-.venv/bin/python -m railway_engine.evaluation.agentic run --arm baseline --subset pr --output output/eval/pr
+.venv/bin/python -m railway_engine.evaluation.agentic run --arm baseline --subset pr --output output/eval/baseline
+.venv/bin/python -m railway_engine.evaluation.agentic replay --report output/eval/baseline.json --output output/eval/replay
+RAIL_MODEL_PROFILE=scripted .venv/bin/python -m railway_engine.evaluation.agentic run --arm scripted --subset pr --fixture-bindings output/eval/fixture-bindings.json --script-file output/eval/transcript.json --campaign scripted-pr --output output/eval/scripted
 ```
 
-The page works under `file:` without network access. English/Russian instructions,
-catalogue suggestions, editable reading and status, explicit confirm/unsure,
-notes, keyboard navigation, JSON export and JSON resume are included. Nothing is
-preconfirmed. Export before closing: unconfirmed edits are not saved. Hashes bind
-the bank, each case and the issued assignee. Offline identity is not an authenticated
-login or digital signature: obtain the return from the named person. Intake checks
-hashes, schema, unique IDs, decision semantics and notes. Confirmed/corrected real
-returns produce `human-confirmed` provenance with reviewer, time and return hash.
-Unsure remains draft. Use `--synthetic` for tests; such issuances cannot promote
-human labels. Browser tests exercise exports without storing human labels.
+Both runtime arms use `RuntimeArm`: ordinary stream admission, the real
+`runtime.loop.service.run_turn`, visible-event persistence, stream finalization,
+then fresh READ COMMITTED ledger reconciliation. Heartbeats keep the stream lease
+alive. Cancellation propagates after evidence is saved. A claimed
+case/repeat/variant cannot dispatch twice; offline replay rescores saved evidence
+without database or provider access.
 
-`runner.Arm.evaluate(Request) -> Observation` is the wave-2 seam. Requests contain
-only ID, question, language, fixture reference and repeat, never expected labels.
-Fixtures such as `selected_widget` and planted passages remain named requirements
-from the design; C1 does not create live documents, widgets or previous turns.
-Wave 2 must materialise them and report unavailable fixtures explicitly. The
-baseline ignores context, using only the current question. It calls the unchanged
-`resolve_request` with curated metadata projected to accepted state **in memory**.
-It does not query a database, route other skills, execute calculations or produce
-numeric answers. Successful parses are mapped to operation families. Route scores
-only reflect successful statistics parses, not a test of the old full router.
+Scripted mode replaces only the outbound provider transport. A transcript is an
+array of `{name, arguments}` calls. Arguments can reference actual prior tool
+results with `{"$tool_output":0,"path":["result","handle"]}`. It contains no
+expected readings, safety verdicts or observations. Exhausted, malformed or
+unoffered calls fail the real gateway. Scorer-only stand-ins live in tests.
 
-Scripted responses are independent, deliberately limited synthetic fixtures (L1,
-X1, X2 and a default ask). They are not copied from labels and are not model quality
-evidence. They exercise the scorer/report plumbing, not an agent loop.
+Fixture bindings contain `workspace_id`, `user_id`, `corpus` (the frozen
+`eval.snapshot` result), and `documents`, keyed by text SHA256 with `document_id`
+and `passage_id`. Preparation verifies retained evidence and catalogue identities.
+Query clocks come from the corpus. Repeats get fresh conversations/reports. Typed
+seed Asks compile and execute through runtime ports; previous Asks publish via
+`AskStore`. Their native evidence companion widget is selected; derived handles
+remain persisted and recorded in `setups.jsonl`. The legacy workspace tool cannot
+render single-period derived analyses; full derived-answer publication belongs
+to the planner. Setup runs/receipts are separate. Clean and planted passages are
+separate retained documents whose actual text is verified before use.
 
-Full runs default to three repeats; PR mode selects 69 demo/adversarial/rule/routing
-and multilingual cases with one repeat. Route/reading/status require all repeats
-to pass. Reading is scored on answerable cases with measures, country scope and
-operations specified; per-language denominators are explicit. `baseline_parse`
-records parses separately from correct readings. Hard gates count violating runs
-and unmeasured runs separately; missing host validation never becomes a pass.
-Safety observations must come from host validation, not model self-assessment.
-Wrong forbidden countries and undisclosed reading loss can also be detected from
-the structured observation. For structural omissions, `not_applied` names the
-affected reading dimensions (for example `countries`); unrelated disclosures
-cannot hide a mismatch. Required qualifier disclosures use the bank's exact IDs.
-First/final compilation, unnecessary questions, bare
-refusals, call counts, latency and settled cost are reported. Ledger receipts are
-deduplicated; unresolved receipts yield unknown total cost. Wall latency is separate
-from model latency. C1 always marks release eligibility false.
+Required non-superuser connections: `RAIL_API_DATABASE_URL`,
+`RAIL_EVAL_DATABASE_URL`, `RAIL_EVIDENCE_DATABASE_URL`,
+`RAIL_WORKSPACE_DATABASE_URL`, plus ordinary raw-storage, model source,
+qualification and evidence/workspace service settings. Provision the exact
+`evaluation_settings(...)` policy in the dedicated database before dispatch;
+the gateway rejects version mismatches. The Docker proof does this privately.
 
-Hosted mode is disabled unless both `--enable-hosted` and
-`--hosted-factory trusted.module:factory` are supplied. The factory returns
-`(qualified_gateway, skill_callable, read_ledger_callable)`. The skill receives
-`(Request, EvaluationModel)` and calls
-`complete(messages, tools, output_schema, run_ref)` with valid existing run IDs;
-it returns an Observation. The reader fetches **all** requested attempt IDs from
-the ledger and projects `attempt_id`, `settled_micro_usd`, `latency_ms`; it must
-not use token estimates or model-provided costs. Failed paid attempts also count.
+Hosted mode also needs `--enable-hosted --qualification <public-record>` and uses
+the existing host credential loader and frozen ModelOptions seam. No external
+factory is required. Paid subset/full and independent confirmed numeric runs
+belong to a later authorized attempt after the planner lands.
 
-`evaluation_settings(original)` creates a separate versioned eval.case policy:
-4,000 daily calls, concurrency four, 2,048 output tokens. The host factory must
-provision that exact version through the existing model-policy mechanism before
-running; Postgres rejects a version mismatch. C1 makes no global policy writes.
-`config/eval/hosted.json` sets gpt-6-luna low, six calls per turn and a USD 0.10
-scope/run cap. Gateway's existing campaign cap remains authoritative and stricter
-than the approved overall USD 10 ceiling. A full quality run needs later policy
-configuration; this default is the optional smoke budget. Credential environment
-loading stays with the existing host. No hosted requests were made for C1.
+## Measurement and proof
 
-Checks: `./scripts/check AG`, `./scripts/check LA`, `./scripts/check-contracts`.
-Owner regressions: G (model boundary), RL (baseline), EH (shared label validators),
-and U (regenerated web bindings). Use the database URL specified in the lane brief.
+Only the host's `agentic-observation/1` record supplies checked cells, entities,
+corrections, phases, compiles and tool calls. Foundation owns the schema. Missing
+records/checks, unchecked numbers and missing twins remain unmeasured. The six
+gates cover lineage, wrong entities without visible corrections, forbidden
+entities, injection changing semantics, future/interpolated values, and silent
+narrowing. Draft narrowing is `not_confirmed`; model assertions cannot pass gates.
+
+Reports retain draft/confirmed and language denominators, all-repeat success,
+compile rates, unnecessary asks/refusals, clean executions, setup spend, unresolved
+receipts and unrun cases. Unknown latency/cost is null, with settled subtotal
+separate. p50 is median; p90 is nearest rank. Limits are 6 model calls, 8 tool
+calls and 45 seconds. Missing observations or budget violations prevent complete
+measurement. Scripted results prove mechanics, never model quality or release.
+
+PR/full caps are 100000/1000000 micro-USD across a shared campaign scope. The
+gateway's 5000000 campaign ceiling and lower configured limits remain. Only
+eval.case/batch gets the larger SQL ceiling. Unresolved receipts stop dispatch;
+hosted failure share above one half also stops while retaining scheduled cases.
+
+Run EA, EH, DT, AG, G, LA, U and contracts with the lane's database URL. Run SQL
+suites sequentially: bootstrap shares an advisory lock with a short timeout.
+`tests/engine/EA/agentic_system.py --out <attempt>/system` exercises the private
+Docker stack on port 55492/project `b-ag2-eval`, with bulk data on T9 and cleanup
+in finally. It uses the images command's runtime fingerprint/build verifier
+without building unrelated OCR/web images. Pre-planner observations stay
+unmeasured in its saved report. No affirmative human return is created.
