@@ -14,8 +14,14 @@ from railway_engine.models.transport import HTTPTransport, build_request
 from test_profiles import course_env
 
 
+def qualification_arguments(name):
+    if name == 'route_decision':
+        return dict(skill_id='statistics', second_choice=None, lookups=[dict(text='Hungary', kind='geo')])
+    return {'ok': True}
+
+
 def probe(case,payload):
-    return dict(tool_call={'name':payload['name'],'arguments':{'ok':True}},output='ok',
+    return dict(tool_call={'name':payload['name'],'arguments':qualification_arguments(payload['name'])},output='ok',
                 observed=True,usage={'input':3,'output':2,'cached':None},attempt_id=str(uuid4()),cost={'settled':1})
 
 
@@ -83,7 +89,7 @@ def endpoint():
             if isinstance(mode,int):
                 self.send_response(mode);self.end_headers();return
             choice=payload.get('tool_choice',{}).get('function',{}).get('name')
-            calls=[{'id':'c1','type':'function','function':{'name':choice,'arguments':'{"ok":true}'}}] if choice else []
+            calls=[{'id':'c1','type':'function','function':{'name':choice,'arguments':json.dumps(qualification_arguments(choice))}}] if choice else []
             if mode=='multiple': calls*=2
             if mode=='bad-args': calls[0]['function']['arguments']='not-json'
             body={'choices':[{'message':{'content':None if calls else 'ok','tool_calls':calls}}],
@@ -188,7 +194,7 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
         def response(request):
             payload=json.loads(request.content);requests.append((request.url.path,payload))
             choice=payload.get('tool_choice',{}).get('name')
-            output=[{'type':'function_call','name':choice,'arguments':'{"ok":true}','call_id':'x'}] if choice else [
+            output=[{'type':'function_call','name':choice,'arguments':json.dumps(qualification_arguments(choice)),'call_id':'x'}] if choice else [
                 {'type':'message','content':[{'type':'output_text','text':'ok'}]}]
             return httpx.Response(200,json={'output':output,'usage':{'input_tokens':3,'output_tokens':2,
                 'input_tokens_details':{'cached_tokens':0,'cache_write_tokens':0}}})
