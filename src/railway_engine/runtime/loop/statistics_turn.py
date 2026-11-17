@@ -1,0 +1,188 @@
+"""One cumulative statistics turn: interpret, check, execute, publish, observe."""
+import asyncio
+from copy import deepcopy
+
+import psycopg
+
+from railway_engine.ask.compile import CompileError, apply_patch
+from railway_engine.calculations.contracts import validator
+from .chips import load_action, selected_reading, publish_reading
+from .observation import ObservationBuilder
+from .offers import build_offers, suggestions
+from .planning import plan_statistics, policy_for
+from .ports import TurnFailure
+from .publication import StatisticsPublisher
+from .questions import question_offers
+from .turn_state import BudgetedPorts
+
+
+async def edit_switch(ports, request, context, turn):
+    from railway_engine.skills.registry import default_registry
+    from railway_engine.skills.selection import Selection
+    from railway_engine.skills.run import SkillRun, bind_run
+    from .edit import run
+    turn.switch('widget-edit')
+    registry = default_registry()
+    selection = Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'statistics.wrong_skill', chain_index=1)
+    skill_run = await bind_run(ports, context, SkillRun(selection))
+    async for event in run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run):
+        yield turn.delegated_event(event)
+
+
+async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None):
+    ports = ports if isinstance(ports, BudgetedPorts) else BudgetedPorts(ports, turn)
+    skill_run = skill_run or ports.skill_run
+    run_id = context['agent_run_id']
+    observation = observation or ObservationBuilder(run_id, turn,
+        heard=request['message']['text'] if request.get('message') else [])
+    observation.record['skill_id'] = 'statistics'
+    publisher = StatisticsPublisher(ports)
+    reason, status = 'INTERNAL_ERROR', 'failed'
+    emitted = 0
+    terminal_emitted = False
+    def capture(event):
+        validator('schema/stream.schema.json').validate(event)
+        observation.event(event)
+        return event
+    def event(kind, data, prefix):
+        return capture(turn.event(kind, data, prefix+run_id))
+    try:
+        turn.check()
+        policy = policy_for(skill_run)
+        yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='evidence',
+            status='running', label='Checking the requested statistics', elapsed_ms=turn.elapsed_ms,
+            completed=None, total=None, placement=None), 'op:')
+        compile_context = dict(question=request['message']['text'] if request.get('message') else '', trusted_context={})
+        parent_ref = None
+        options, question = [], None
+        ctx = context
+        async def compile_value(value):
+            return await ports.compile_statistics(ctx, value, **compile_context, skill=policy)
+        if request.get('action') is not None:
+            chip_index = turn.tool('apply_ask')
+            try:
+                loaded = await load_action(ports, request, ctx, turn=turn)
+                ctx = await ports.record(ctx, 0, 'apply_ask', request['action'])
+                compile_context = dict(question=loaded.question, trusted_context=loaded.trusted_context)
+                parent_ref = loaded.parent_ref
+                if loaded.recovery:
+                    for index, recovery in enumerate(loaded.recovery):
+                        try:
+                            candidate = await compile_value(apply_patch(loaded.base_ask, recovery['patch']))
+                        except CompileError:
+                            continue
+                        if candidate.pipeline.coverage['observed']:
+                            options.append(dict(id=f'recovery-{index}', label='Use: '+candidate.pipeline.understood_as,
+                                                frozen=candidate))
+                    question = 'Undo needs a supported scope. Choose a checked reading.'
+                    frozen = None
+                else:
+                    frozen = await compile_value(loaded.ask)
+                    observation.compiled(frozen.pipeline)
+            finally:
+                turn.tool_result(chip_index, 'completed' if 'loaded' in locals() else 'failed')
+        else:
+            base = await selected_reading(ports, request, ctx, turn=turn)
+            outcome = await plan_statistics(ports, request, ctx, turn=turn, observation=observation,
+                                           skill_run=skill_run, trusted_context={}, base=base)
+            ctx = outcome.context or ctx
+            if outcome.switch:
+                async for update in edit_switch(ports, request, ctx, turn):
+                    update = capture(update)
+                    if update['type']=='data-run':
+                        reason, status = update['data']['finish_reason'], update['data']['status']
+                        observation.finish(reason, sink=ports.observe, complete=True)
+                        terminal_emitted = True
+                    yield update
+                if not terminal_emitted:
+                    raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
+                return
+            frozen, options, question = outcome.frozen, outcome.options, outcome.question
+            compile_context = outcome.compile_context or compile_context
+            parent_ref = base['stored_ask_ref'] if base and outcome.frozen and outcome.compile_context['question'] != request['message']['text'] else None
+
+        async def alternatives(anchor, label):
+            choices = [dict(id='confirm', label=label, frozen=anchor)]
+            for text, patch in suggestions(anchor.pipeline):
+                try:
+                    candidate = await compile_value(apply_patch(anchor.pipeline.ask, patch))
+                except CompileError:
+                    continue
+                if candidate.pipeline.coverage['observed'] and candidate.pipeline.sha256 != anchor.pipeline.sha256:
+                    choices.append(dict(id='view-'+str(len(choices)), label=text, frozen=candidate))
+            return choices
+
+        if frozen is not None and request.get('action') is None and (
+                sum(bool(a['material']) for a in frozen.pipeline.assumptions)>2 or frozen.pipeline.not_applied):
+            options = await alternatives(frozen, 'Proceed with this supported reading')
+            question = 'Review the disclosed assumptions and unsupported qualifiers, then choose a checked reading.'
+            frozen = None
+        if len(options) == 1:
+            options = await alternatives(options[0]['frozen'], options[0]['label'])
+        if options or question is not None:
+            anchor, choice_offers = question_offers(options)
+            offers = await build_offers(anchor, compile_value)
+            observation.compiled(anchor)
+            index = turn.tool('publish_statistics')
+            try:
+                _, parts = await publish_reading(ports, request, ctx, anchor, offers+choice_offers,
+                    compile_context, turn=turn, parent_ref=parent_ref, question=question)
+            except BaseException:
+                turn.tool_result(index, 'failed')
+                raise
+            turn.tool_result(index, 'completed')
+            for update in parts:
+                yield capture(update)
+            status, reason = 'needs_input', 'awaiting_choice'
+        else:
+            # Offer compilation can set the port's current manifest. Restore the
+            # accepted identity before result loading or workspace publication.
+            manifest = deepcopy(ports.manifest)
+            accepted_handle = frozen.manifest_handle
+            try:
+                offers = await build_offers(frozen.pipeline, compile_value)
+            finally:
+                ports.manifest, ports.manifest_handle = manifest, accepted_handle
+            stored = await ports.execute_statistics(ctx, frozen)
+            answer = await ports.dispatch('publish_statistics', publisher.publish_statistics, ctx, frozen, stored, turn=turn)
+            observation.executed(publisher.results)
+            observation.record['checks'].extend([
+                dict(id='persisted_pipeline_identity', passed=True, evidence_refs=[r['handle'] for r in publisher.results]),
+                dict(id='answer_schema', passed=True, evidence_refs=[r['handle'] for r in publisher.results])])
+            for update in publisher.events:
+                emitted += 1
+                yield capture(update)
+            _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
+                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids)
+            for update in parts:
+                yield capture(update)
+            yield event('data-answer', answer, 'a:')
+            status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
+    except GeneratorExit:
+        turn.cancel.set()
+        reason, status = 'CANCELLED', 'cancelled'
+        observation.finish(reason, sink=ports.observe, complete=False)
+        raise
+    except (TurnFailure, CompileError, ValueError, KeyError, TypeError, TimeoutError, psycopg.Error, asyncio.CancelledError) as exc:
+        if isinstance(exc, asyncio.CancelledError):
+            turn.cancel.set()
+        reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'
+        status = 'cancelled' if reason=='CANCELLED' else 'partial' if publisher.widgets else 'failed' if reason in (
+            'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
+        for update in publisher.events[emitted:]:
+            yield capture(update)
+        if status in ('partial','refused'):
+            from .service import local_answer
+            text = str(exc) if isinstance(exc, TurnFailure) else 'The requested reading failed its checks. Please narrow the scope or choose a saved option.'
+            yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
+                                                   publisher.widgets, text[:200]), 'a:')
+    finally:
+        if terminal_emitted:
+            observation.finish(reason, sink=ports.observe, complete=True)
+    if not terminal_emitted:
+        terminal = event('data-run', dict(status=status, finish_reason=reason,
+            widget_ids=list(dict.fromkeys(ref['widget_id'] for ref in publisher.widgets)), latency_ms=turn.elapsed_ms,
+            first_widget_ms=publisher.first_widget_ms, spend_micros=turn.cost,
+            budget='reserved' if turn.cost is None else 'settled'), 'r:')
+        observation.finish(reason, sink=ports.observe, complete=True)
+        yield terminal
