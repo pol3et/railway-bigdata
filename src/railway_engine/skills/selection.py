@@ -73,13 +73,14 @@ class Selection:
     route: str
     selected_by: str
     rule: str
+    chain_index: int = 0
 
     def entry(self):
         return dict(skill_id=self.skill.id, skill_version=self.skill.version, skill_digest=self.skill.digest,
                     registry_digest=self.registry_digest, selected_by=self.selected_by, rule=self.rule,
                     shortlist=[], rule_margin=None, classifier_used=False, ambiguity=None,
                     decision='refuse' if self.route == 'unavailable' else 'proceed',
-                    chain_index=0, first_tool_seq=None, last_tool_seq=None)
+                    chain_index=self.chain_index, first_tool_seq=None, last_tool_seq=None)
 
 
 def select(request, *, registry=None):
