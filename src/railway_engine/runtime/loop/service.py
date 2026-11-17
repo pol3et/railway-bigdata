@@ -114,7 +114,9 @@ def planning_definitions(scope, source, analysis, widgets, *, final_draft=None, 
 class Loop:
     def __init__(self, ports): self.ports=ports
 
-    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline):
+    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline,turn=None):
+        from .turn_state import TurnState, BudgetedPorts
+        turn = turn or TurnState(deadline=deadline,cancel=cancel)
         start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
         scope=source=analysis=scope_check=None
         available=None
@@ -137,10 +139,23 @@ class Loop:
             if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
-            question=user_message["message"]["text"]
+            question=user_message['message']['text'] if user_message.get('message') else ''
             from .skill_dispatch import DISPATCH
             from railway_engine.runtime.routing.capabilities import describe
-            choice = select(user_message)
+            if user_message.get('action') is not None:
+                from railway_engine.skills.registry import default_registry
+                from railway_engine.skills.selection import Selection
+                registry=default_registry()
+                choice=Selection(registry.active['statistics'],registry.digest,'statistics','direct','statistics.chip')
+            else:
+                choice = select(user_message)
+            if choice.route == 'statistics':
+                from .statistics_turn import run_statistics
+                ports=BudgetedPorts(self.ports,turn)
+                skill_run=await bind_run(ports,context,SkillRun(choice))
+                async for update in run_statistics(ports,user_message,context,turn=turn,skill_run=skill_run):
+                    yield update
+                return
             skill_run = await bind_run(self.ports, context, SkillRun(choice))
             deadline = min(deadline, self.ports.deadline)
             handler = DISPATCH.get(choice.route)
@@ -336,7 +351,17 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
     if evaluation_policy is not None:
         from .policy import EvaluationPolicy
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
+    from .turn_state import TurnState
+    from .observation import ObservationBuilder
+    from railway_engine.ask.observations import ObservationSink
+    turn=TurnState(deadline=deadline,cancel=cancel)
+    deadline=turn.deadline
+    sink=ObservationSink(observation_sink)
+    observation=ObservationBuilder(context['agent_run_id'],turn,
+        heard=user_message['message']['text'] if user_message.get('message') else [])
     started=False
+    reason='INTERNAL_ERROR'
+    complete=False
     try:
         guard_request(workspace_id, conversation_id, user_message, context)
         port_factory = open_ports
@@ -346,17 +371,36 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
             from .ports import open_explanation_ports
             port_factory = open_explanation_ports
         async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {}),
-                                **({'observation_sink':observation_sink} if observation_sink is not None else {})) as ports:
+                                observation_sink=sink) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
-            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):
+            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn):
+                observation.event(event)
+                if event['type']=='data-run':
+                    reason=event['data']['finish_reason']
+                    complete=True
                 yield event
     except (TurnFailure,ValueError,KeyError,OSError,psycopg.Error) as exc:
         if started: raise
-        yield dict(seq=1,part_id='r:'+context['agent_run_id'],type='data-run',data=dict(status='failed',
-            finish_reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING',widget_ids=[],
-            latency_ms=0,first_widget_ms=None,spend_micros=None if getattr(exc,'unresolved_attempt_id',None) else 0,
-            budget='reserved' if getattr(exc,'unresolved_attempt_id',None) else 'settled'))
+        reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING'
+        if reason in ('MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING'):
+            notice=turn.event('data-progress',dict(operation_id=context['agent_run_id'],tool_call_id=None,slot_id=None,
+                stage='analysis',status='failed',label='The analysis model is unavailable. Saved options do not need the model.',
+                elapsed_ms=turn.elapsed_ms,completed=None,total=None,placement=None),'op:'+context['agent_run_id'])
+            observation.event(notice)
+            yield notice
+        terminal=turn.event('data-run',dict(status='failed',finish_reason=reason,widget_ids=[],
+            latency_ms=turn.elapsed_ms,first_widget_ms=None,spend_micros=None if getattr(exc,'unresolved_attempt_id',None) else 0,
+            budget='reserved' if getattr(exc,'unresolved_attempt_id',None) else 'settled'),'r:'+context['agent_run_id'])
+        observation.event(terminal)
+        complete=True
+        yield terminal
+    except (GeneratorExit,asyncio.CancelledError):
+        cancel.set()
+        reason='CANCELLED'
+        raise
+    finally:
+        observation.finish(reason,sink=sink,complete=complete)
 
 
 def guard_request(workspace_id, conversation_id, request, context):

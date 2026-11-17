@@ -91,8 +91,8 @@ def select(request, *, registry=None):
             if ident not in registry.active:
                 return Selection(registry.skills['refusal'], registry.digest, 'unavailable', selected_by, name)
             return Selection(registry.skills[ident], registry.digest, route, selected_by, name)
-    ident = 'stats-compare' if 'stats-compare' in registry.active else 'refusal'
-    return Selection(registry.skills[ident], registry.digest, 'statistics' if ident == 'stats-compare' else 'unavailable', 'rule', 'statistics.fallback')
+    ident = 'statistics' if 'statistics' in registry.active else 'refusal'
+    return Selection(registry.skills[ident], registry.digest, 'statistics' if ident == 'statistics' else 'unavailable', 'rule', 'statistics.fallback')
 
 
 def statistics_skill(selection, scope, *, registry=None):
