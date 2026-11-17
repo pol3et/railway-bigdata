@@ -140,6 +140,9 @@ def operation_facts(ask,sources,cat,reference=None,*,allowed_operations=()):
     native=tuple((operand(cat,s),) for s in sources)
     refs=native if ask.get('references') else ()
     states=[]; current=native[0]; operations=[]; endpoints=[]
+    from .compile import CompileError
+    try: shapes=compile_shapes(ask,sources,cat)
+    except CompileError: shapes=()
     preview=(_preview_sources(ask,sources,cat,reference) if
              all(s['op'] in allowed_operations and not (s['op']=='aggregate' and s['fn']=='sum') for s in ask['steps'])
              else None)
@@ -175,6 +178,15 @@ def operation_facts(ask,sources,cat,reference=None,*,allowed_operations=()):
             current=tuple(replace(o,unit_code='percent' if percent else 'index' if step['op']=='rescale.index_base' else 'ratio',
                                    unit_dimension='dimensionless',scale_to_base='0.01' if percent else '1') for o in current[:1])
         if step['op']=='roll_up': current=tuple(replace(o,frequency='A') for o in current)
+        if shapes:
+            shape=shapes[i]; semantics=shape.semantics
+            current=tuple(replace(o,frequency=shape.frequency,unit_code=semantics['unit_code'],
+                unit_dimension=semantics['unit_dimension'],scale_to_base=semantics['scale_to_base'],
+                geo_rollup=semantics['geo_rollup'],definition=tuple(tuple(semantics[k]) if k=='additive_axes' else semantics[k]
+                    for k in ('measure_kind','time_rollup','geo_rollup','additive_axes'))) for o in current)
+            if step['op'] in (*BINARY,'aggregate'):
+                current=(replace(current[0],metric_version_id=shape.metric_id,metric_id=shape.metric_id,
+                                 comparability_class=shape.definition_id),)
         states.append(current)
     return tuple(operations),tuple(endpoints)
 

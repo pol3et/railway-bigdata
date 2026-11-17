@@ -149,6 +149,21 @@ def test_top_n_requires_rank_on_its_actual_input_branch():
     with pytest.raises(CompileError,match='top_n needs rank'): compile_steps(steps)
 
 
+def test_downstream_rule_facts_use_the_derived_identity_and_semantics():
+    from railway_engine.ask.arithmetic import operation_facts
+    from railway_engine.catalogue import Catalogue
+    steps=[{'op':'ratio','left':{'source':None,'geo':None},'right':{'source':None,'geo':None}},
+           {'op':'filter','field':'value','cmp':'gt','values':['1'],'origin':{'heard':'above 1'}}]
+    p=compile_steps(steps)
+    value=ask(); value['steps']=steps
+    operations,_=operation_facts(value,p.sources,Catalogue(snapshot()),ReferenceData(territories=TERRITORIES),allowed_operations=POLICY.operations)
+    downstream=operations[1].operands
+    assert len(downstream)==1
+    assert downstream[0].metric_id==p.step_shapes[0].metric_id
+    assert downstream[0].comparability_class==p.step_shapes[0].definition_id
+    assert downstream[0].definition[0]=='rate'
+
+
 def test_identical_shapes_do_not_hide_unused_sources_or_foreign_periods():
     from .arithmetic_fixtures import arithmetic_snapshot
     a=ask(); a['measures'].append(deepcopy(a['measures'][0])|{'scope':{
