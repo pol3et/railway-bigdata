@@ -73,3 +73,14 @@ def test_policy_refusal_is_a_durable_status(endpoint):
     client, store, payload = endpoint
     store.fetch_request = lambda _: dict(duplicate=False,status=dict(state='failed', error_code='ROBOTS_DENIED'))
     assert client.post('/api/fetch', json=payload, headers={'origin':'http://testserver'}).status_code == 422
+
+
+def test_full_application_boundary_preserves_private_fetch_errors(endpoint):
+    from railway_engine.api.stream.http import create_app
+    _,store,payload=endpoint
+    client=TestClient(create_app(store,origin='http://testserver'))
+    for path,method in [('/api/fetch','POST'),('/api/fetch','DELETE')]:
+        response=client.request(method,path,json=payload)
+        assert response.status_code in (403,405)
+        assert response.headers.get('cache-control')=='private, no-store'
+    assert store.calls==[]
