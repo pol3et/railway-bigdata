@@ -1,0 +1,97 @@
+{
+  "schema_version": "skill/1",
+  "id": "document-question",
+  "label": "Read stored documents",
+  "version": "1.0",
+  "status": "active",
+  "owner": "runtime",
+  "card": {
+    "description": "Answer passage questions or an explicit stored document choice.",
+    "examples": [],
+    "not_for": []
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [
+      "documents"
+    ],
+    "network": "none",
+    "model": [
+      "named_tools"
+    ]
+  },
+  "trigger": {
+    "rule": "document.question",
+    "priority": 50
+  },
+  "handler": {
+    "binder": "document.bind",
+    "validator": "document.validate",
+    "done_checks": [
+      "read_quotes"
+    ]
+  },
+  "instructions": "instructions.md",
+  "references": [],
+  "tools": {
+    "profile": "evidence",
+    "allowed": [
+      "docs_search",
+      "docs_read",
+      "render_widget",
+      "final_answer"
+    ],
+    "first": null,
+    "notes": {
+      "docs_search": "Find at most eight addressable passages in the selected report.",
+      "docs_read": "Read exact text of a returned passage before quoting.",
+      "render_widget": "Draw the read window as a table; title null.",
+      "final_answer": "Return authorized quotation placeholders and committed widget references."
+    }
+  },
+  "widgets": {
+    "presets": [
+      "table"
+    ]
+  },
+  "input": {
+    "slots": []
+  },
+  "output": {
+    "answer_type": "passage",
+    "claim_relations": [
+      "quoted"
+    ]
+  },
+  "limits": {
+    "role": "analyst",
+    "model_calls": 20,
+    "tool_calls": 16,
+    "output_tokens": 2048,
+    "deadline_s": 45
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "widget",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version."
+}

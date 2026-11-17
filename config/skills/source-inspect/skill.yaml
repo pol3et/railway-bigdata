@@ -1,0 +1,77 @@
+{
+  "schema_version": "skill/1",
+  "id": "source-inspect",
+  "label": "Inspect saved sources",
+  "version": "1.0",
+  "status": "active",
+  "owner": "runtime",
+  "card": {
+    "description": "Inspect capture metadata for the selected saved statistics widget.",
+    "examples": [],
+    "not_for": []
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [],
+    "network": "none",
+    "model": []
+  },
+  "trigger": {
+    "rule": "sources.question",
+    "priority": 20
+  },
+  "handler": {
+    "binder": "sources.read",
+    "validator": "host.checked",
+    "done_checks": []
+  },
+  "instructions": null,
+  "references": [],
+  "tools": {
+    "profile": "evidence",
+    "allowed": [],
+    "first": null,
+    "notes": {}
+  },
+  "widgets": {
+    "presets": []
+  },
+  "input": {
+    "slots": []
+  },
+  "output": {
+    "answer_type": "coverage",
+    "claim_relations": []
+  },
+  "limits": {
+    "role": null,
+    "model_calls": 0,
+    "tool_calls": 0,
+    "output_tokens": 0,
+    "deadline_s": 45
+  },
+  "safety": {
+    "source_text": "none",
+    "writes": "none",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version."
+}

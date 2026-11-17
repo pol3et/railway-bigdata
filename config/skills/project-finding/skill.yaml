@@ -1,0 +1,96 @@
+{
+  "schema_version": "skill/1",
+  "id": "project-finding",
+  "label": "Read project findings",
+  "version": "1.0",
+  "status": "active",
+  "owner": "runtime",
+  "card": {
+    "description": "Find individual reported amounts or quotations for one named project cost question.",
+    "examples": [],
+    "not_for": []
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [
+      "documents"
+    ],
+    "network": "none",
+    "model": [
+      "named_tools"
+    ]
+  },
+  "trigger": {
+    "rule": "project.question",
+    "priority": 60
+  },
+  "handler": {
+    "binder": "project.bind",
+    "validator": "project.validate",
+    "done_checks": []
+  },
+  "instructions": "instructions.md",
+  "references": [],
+  "tools": {
+    "profile": "evidence",
+    "allowed": [
+      "record_get",
+      "docs_read",
+      "render_widget",
+      "final_answer"
+    ],
+    "first": null,
+    "notes": {
+      "record_get": "Read the selected project record once; use the host supplied project ID and as_of null.",
+      "docs_read": "Read an eligible passage by ID before quoting its exact claim span.",
+      "render_widget": "Show the selected project source handle as a table, title null.",
+      "final_answer": "Copy only the supplied quote or individual money templates. Verdicts, coverage, limitations and actions must be empty. Use checked widget refs."
+    }
+  },
+  "widgets": {
+    "presets": [
+      "table"
+    ]
+  },
+  "input": {
+    "slots": []
+  },
+  "output": {
+    "answer_type": "verdict",
+    "claim_relations": [
+      "observed",
+      "quoted"
+    ]
+  },
+  "limits": {
+    "role": "analyst",
+    "model_calls": 12,
+    "tool_calls": 12,
+    "output_tokens": 2048,
+    "deadline_s": 45
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "widget",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version."
+}

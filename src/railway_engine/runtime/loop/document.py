@@ -13,6 +13,7 @@ from railway_engine.tools.evidence.documents import validate_arguments
 from railway_engine.tools.workspace.document_checks import check_passage_widget
 from .ports import TurnFailure
 from .service import definitions
+from railway_engine.skills.run import standalone_run
 
 TOOLS = ('docs_search', 'docs_read', 'render_widget', 'final_answer')
 ROOT = Path(__file__).resolve().parents[4]
@@ -23,7 +24,8 @@ def local_answer(status, widgets, detail, *, question=None):
                 claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[detail],question=question,next_actions=[])
 
 
-async def run(ports, user_message, context, cancel, deadline):
+async def run(ports, user_message, context, cancel, deadline, *, skill_run=None):
+    skill_run = skill_run or await standalone_run(ports, context, "document-question")
     start=time.monotonic(); seq=0; widgets=[]; reads={}; cost=0; known=True; first_widget=None
     status,reason='failed','INTERNAL_ERROR'
     def check(reserve=0):
@@ -58,17 +60,12 @@ async def run(ports, user_message, context, cancel, deadline):
         candidates=manifest.get('representations',{}).get('documents',[])
         text=user_message['message']['text']
         explicit=[x for x in candidates if x in text]
-        document_id=select_document(candidates, explicit[0] if len(explicit)==1 else None)
-        messages=[dict(role='system',content=(ROOT/'config/prompts/document.md').read_text()),dict(role='user',content=text),
+        document_id=skill_run.binder(candidates, explicit[0] if len(explicit)==1 else None)
+        messages=[dict(role='system',content=skill_run.instructions),dict(role='user',content=text),
                   dict(role='system',content='Trusted selected report ID: '+document_id)]
-        tools=definitions(TOOLS)
-        for tool in tools:
-            tool['description']={'docs_search':'Find at most eight addressable passages in the selected report.',
-                'docs_read':'Read exact text of a returned passage before quoting.',
-                'render_widget':'Draw the read window as a table; title null.',
-                'final_answer':'Return authorized quotation placeholders and committed widget references.'}[tool['name']]
+        tools=skill_run.definitions()
         seen=set(); calls={}; searched=set(); selected_handle=None
-        for step in range(20):
+        for step in range(skill_run.limits["model_calls"]):
             check(6)
             try:
                 reply=await bounded(lambda:ports.complete(messages,tools,ctx,step),6)
@@ -81,7 +78,7 @@ async def run(ports, user_message, context, cancel, deadline):
             if type(charge) is not int or charge<0: raise ValueError('Invalid cost')
             cost+=charge
             call=reply.get('tool_call') or {}; name=call.get('name'); args=call.get('arguments')
-            if name not in TOOLS or not call.get('call_id'): raise ValueError('Unpermitted call')
+            if name not in skill_run.tools or not call.get('call_id'): raise ValueError('Unpermitted call')
             validator(f'tools/{name}.model.schema.json').validate(args)
             signature=json.dumps([name,args],sort_keys=True)
             if call['call_id'] in calls and calls[call['call_id']] != signature: raise ValueError('Changed call payload')
@@ -93,11 +90,11 @@ async def run(ports, user_message, context, cancel, deadline):
                     return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
                 policy=getattr(ports,'evaluation_policy',None)
                 checked=(deepcopy(args) if policy is not None and not policy.claim_checks else
-                    await validate_document_answer(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id))
+                    await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id))
                 check()
                 yield event('data-answer',checked,'a:'+rid)
                 status,reason=checked['status'],'answered'; break
-            if step>=16: raise TurnFailure('BUDGET_REACHED','Tool limit reached')
+            if step>=skill_run.limits["tool_calls"]: raise TurnFailure('BUDGET_REACHED','Tool limit reached')
             if name in ('docs_search','docs_read'): validate_arguments(name,args)
             if name=='docs_search' and args['document_id'] != document_id: raise ValueError('Wrong report')
             if name=='docs_read' and args['passage_id'] not in searched: raise ValueError('Read a selected search hit first')

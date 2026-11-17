@@ -2106,6 +2106,30 @@ Status: done locally; publication belongs to the orchestrator.
 - Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
 - Tests used isolated databases on 55430; no demo writes, hosted calls or publication.
 
+## 2026-11-17 - Skills foundation E1 (b-skills-e1)
+
+Status: done locally; orchestrator owns publication.
+
+- Added bounded skill/1 registry/manifests, named handlers, SkillRun, fixed-order
+  selection and version/digest attribution in existing run/model-call columns.
+- Active prompts retain identical bytes and current tools/caps. Draft
+  explain-change is excluded from live selection; E0 refusal remains active.
+- Appended metadata-only migration 0047a and preserved the locked prefix. Added
+  regressions for setup/cancel attribution, scoped writes, pinning, budgets and
+  both current/legacy terminal retries. No new tables or columns.
+- Twenty frozen integration boundary replays compare events and initial model
+  inputs for all required routes; completed journeys pass existing scripted
+  and database suites. This is not a complete successful-trace replay corpus.
+- Checks: RL 102, RR 79, LU 138, DV 54, DT 55, U 54 plus typecheck, BE 37,
+  VW 57, P 140, ST 30, G 67, EA 134, BT 87, S 65, DC 35, C 66, RF 45;
+  check-contracts 64. Total 1,309 scope passes, no skips, six existing ST warnings.
+- G/S exposed existing integration bookkeeping gaps: registered the existing
+  refresh table and updated the acquisition payload-read test for migration
+  0043a. Refresh runtime and database grants remain unchanged.
+- Research: `.planning/coursework/research/bigdata/skills-e1.md`.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
+- Tests used isolated databases on 55430. No hosted calls, collectors, demo
+  changes, GitHub access, push or publication. E2 implementation remains next.
 ## 2026-11-17 - Scoped statistics sealed-group gate (b-scoped-gate)
 
 Status: done locally; orchestrator owns publication.

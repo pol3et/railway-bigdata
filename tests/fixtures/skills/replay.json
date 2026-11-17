@@ -1,0 +1,991 @@
+{
+  "capability": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "coverage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "No accepted published statistics are loaded yet."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "completed",
+          "finish_reason": "answered",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "catalogue"
+    ],
+    "prefixes": []
+  },
+  "capability_selected": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "completed",
+          "reason": null,
+          "answer_type": "coverage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "No accepted published statistics are loaded yet."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "completed",
+          "finish_reason": "answered",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "catalogue"
+    ],
+    "prefixes": []
+  },
+  "sources": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Reading the selected saved sources",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Select the current saved widget before inspecting its sources."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "STALE_VERSION",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "widget"
+    ],
+    "prefixes": []
+  },
+  "sources_missing_selection": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Reading the selected saved sources",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Select one saved widget to inspect its sources."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "INVALID_ARGUMENT",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [],
+    "prefixes": []
+  },
+  "edit": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "The selected widget changed. Select its current version before continuing."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "STALE_VERSION",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "widget"
+    ],
+    "prefixes": []
+  },
+  "edit_missing_selection": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Select exactly one current whole saved widget."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "REQUEST_SCOPE_UNRESOLVED",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [],
+    "prefixes": []
+  },
+  "undo": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "The selected widget changed. Select its current version before continuing."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "STALE_VERSION",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "widget"
+    ],
+    "prefixes": []
+  },
+  "pending_answer": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Synthetic pending choice is no longer available."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "EDIT_SCOPE_UNAVAILABLE",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "resume"
+    ],
+    "prefixes": []
+  },
+  "pending_beats_help": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Synthetic pending choice is no longer available."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "EDIT_SCOPE_UNAVAILABLE",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "resume"
+    ],
+    "prefixes": []
+  },
+  "pending_beats_undo": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Synthetic pending choice is no longer available."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "EDIT_SCOPE_UNAVAILABLE",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "resume"
+    ],
+    "prefixes": []
+  },
+  "document_question": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Reading stored documents",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "passage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Checked work is retained. No additional quotation passed the checks. This question can use readable documents already stored in the workspace."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "CHECK_FAILED",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "snapshot",
+      "freeze",
+      "complete"
+    ],
+    "prefixes": [
+      "e5807e15beddf92ddbf1a40234afd564b2184e0770f6964f481ea12c5848ab25"
+    ]
+  },
+  "document_choice": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Reading stored documents",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "passage",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Checked work is retained. No additional quotation passed the checks. This question can use readable documents already stored in the workspace."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "CHECK_FAILED",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "snapshot",
+      "freeze",
+      "complete"
+    ],
+    "prefixes": [
+      "0ae11ac76a1f64f8d6f59567c3f5753902a7c45c1926105a6a8aabecd7a3edbc"
+    ]
+  },
+  "document_choice_selected": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Synthetic pending choice is no longer available."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "EDIT_SCOPE_UNAVAILABLE",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "resume"
+    ],
+    "prefixes": []
+  },
+  "project": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Reading accepted project sources",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "partial",
+          "reason": null,
+          "answer_type": "verdict",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "A permitted typed call is required."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "partial",
+          "finish_reason": "INVALID_MODEL_OUTPUT",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "project_candidates",
+      "snapshot",
+      "freeze_project",
+      "complete"
+    ],
+    "prefixes": [
+      "6e8e0427a0e82e451a3ed959cb78b89453b7bc52827ae0741b324accf14ad603"
+    ]
+  },
+  "project_narrow": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "partial",
+          "reason": null,
+          "answer_type": "verdict",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Ask: What do accepted sources report about <project>'s cost?"
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "partial",
+          "finish_reason": "NARROW_PROJECT",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [],
+    "prefixes": []
+  },
+  "statistics": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Freezing published evidence",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [
+            {
+              "scope": "Available alternatives",
+              "state": "not_covered",
+              "detail": "The requested scope cannot be answered from the held cells. No answerable native examples are currently available.",
+              "fetch_candidates": []
+            }
+          ],
+          "widget_refs": [],
+          "limitations": [
+            "The model did not return one permitted typed call."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "INVALID_MODEL_OUTPUT",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "snapshot",
+      "freeze_statistics",
+      "request_scope",
+      "complete"
+    ],
+    "prefixes": [
+      "3903bebbb47eb03e7c182af15ed4907dfd5d0053d4424df2675af8c86d9228f4"
+    ]
+  },
+  "lookup": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Freezing published evidence",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [
+            {
+              "scope": "Available alternatives",
+              "state": "not_covered",
+              "detail": "The requested scope cannot be answered from the held cells. No answerable native examples are currently available.",
+              "fetch_candidates": []
+            }
+          ],
+          "widget_refs": [],
+          "limitations": [
+            "The model did not return one permitted typed call."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "INVALID_MODEL_OUTPUT",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "snapshot",
+      "freeze_statistics",
+      "request_scope",
+      "complete"
+    ],
+    "prefixes": [
+      "fd4d40afc2afc5e3902513a235a55e37525b7af2f977a9024122d49aeecf0f84"
+    ]
+  },
+  "explanation": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "I can identify Austria's rail freight tonnes series, but this version cannot yet explain changes from documents or news."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "UNSUPPORTED_FEATURE",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "catalogue"
+    ],
+    "prefixes": []
+  },
+  "explanation_selected": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "refusal",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Select a saved widget from this report."
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "SCOPE_MISMATCH",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "catalogue"
+    ],
+    "prefixes": []
+  },
+  "unsupported": {
+    "events": [
+      {
+        "seq": 1,
+        "part_id": "op:00000000-0000-0000-0000-000000000004",
+        "type": "data-progress",
+        "data": {
+          "operation_id": "00000000-0000-0000-0000-000000000004",
+          "tool_call_id": null,
+          "slot_id": null,
+          "stage": "evidence",
+          "status": "running",
+          "label": "Freezing published evidence",
+          "elapsed_ms": 0,
+          "completed": null,
+          "total": null,
+          "placement": null
+        }
+      },
+      {
+        "seq": 2,
+        "part_id": "a:00000000-0000-0000-0000-000000000004",
+        "type": "data-answer",
+        "data": {
+          "status": "refused",
+          "reason": null,
+          "answer_type": "clarification",
+          "claims": [],
+          "verdicts": [],
+          "coverage": [],
+          "widget_refs": [],
+          "limitations": [
+            "Which measure should I use?"
+          ],
+          "question": null,
+          "next_actions": []
+        }
+      },
+      {
+        "seq": 3,
+        "part_id": "r:00000000-0000-0000-0000-000000000004",
+        "type": "data-run",
+        "data": {
+          "status": "refused",
+          "finish_reason": "REQUEST_SCOPE_UNRESOLVED",
+          "widget_ids": [],
+          "latency_ms": 0,
+          "first_widget_ms": null,
+          "spend_micros": 0,
+          "budget": "settled"
+        }
+      }
+    ],
+    "calls": [
+      "snapshot",
+      "freeze_statistics",
+      "freeze_statistics"
+    ],
+    "prefixes": []
+  }
+}

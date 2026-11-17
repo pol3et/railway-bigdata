@@ -57,6 +57,15 @@ class Ports:
         self.model_options=model_options
         self.manifest_handle=None
         self.manifest=None
+        self.skill_run=None
+
+    async def select_skill(self, ctx, skill_run):
+        """Persist attribution before any model call, using the scoped writer."""
+        def write():
+            with self.api.transaction():
+                return self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
+                    (Jsonb(ctx),Jsonb(skill_run.record()))).fetchone()[0]
+        await asyncio.to_thread(write)
 
     def check(self, reserve=0):
         if self.cancel.is_set():
@@ -200,14 +209,19 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        skill_run=self.skill_run
+        if skill_run is not None and (not skill_run.limits['model_calls']
+                or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
+            raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
         try:
-            return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
+            return await asyncio.to_thread(self.gateway.complete,skill_run.limits['role'] if skill_run else "analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
-                **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
+                **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
+                   {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
         except Exception as exc:
@@ -216,6 +230,8 @@ class Ports:
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
+        if self.skill_run is not None and name not in self.skill_run.tools:
+            raise TurnFailure('INVALID_MODEL_OUTPUT','Tool exceeds the selected skill.')
         url=self.workspace_url if name in ("render_widget","step_rescale","step_append","widget_annotate") else self.evidence_url
         ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
         headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}

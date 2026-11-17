@@ -1671,6 +1671,31 @@
       "path": "db/migrations/0046a_statistics_profile_dispatch.sql",
       "owner": "SV",
       "kind": "file"
+    },
+    {
+      "path": "src/railway_engine/skills",
+      "kind": "tree",
+      "owner": "RL"
+    },
+    {
+      "path": "config/skills",
+      "kind": "tree",
+      "owner": "RL"
+    },
+    {
+      "path": "tests/fixtures/skills",
+      "kind": "tree",
+      "owner": "RL"
+    },
+    {
+      "path": "db/migrations/0047a_skill_selection.sql",
+      "kind": "file",
+      "owner": "RL"
+    },
+    {
+      "path": "scripts/pin-skills.py",
+      "kind": "file",
+      "owner": "RL"
     }
   ],
   "exclusions": [

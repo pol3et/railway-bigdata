@@ -9,7 +9,7 @@ from pathlib import Path
 import psycopg
 from jsonschema import ValidationError
 from railway_engine.calculations.contracts import validator
-from railway_engine.runtime.prompts import load_prompt
+from railway_engine.skills.run import standalone_run
 from railway_engine.runtime.routing.project_checks import (
     project_request,
     validate_project_answer,
@@ -34,12 +34,14 @@ def incomplete(message):
     )
 
 
-async def run_project(ports, user_message, *, context, cancel, deadline):
+async def run_project(ports, user_message, *, context, cancel, deadline, skill_run=None):
+    skill_run = skill_run or await standalone_run(ports, context, "project-finding")
     start = time.monotonic()
     seq = 0
     widgets = []
     reads = []
     cost = 0
+    tool_count = 0
     known = True
     status, reason = "failed", "CHECK_FAILED"
 
@@ -55,7 +57,7 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
     try:
         ports.check()
         try:
-            name, question_kind = project_request(user_message["message"]["text"])
+            name, question_kind = skill_run.binder(user_message["message"]["text"])
         except ValueError as exc:
             raise TurnFailure("NARROW_PROJECT", str(exc)) from None
         candidates = await ports.project_candidates(ctx, name)
@@ -86,22 +88,12 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
         )
         from .service import definitions
 
-        names = ("record_get", "docs_read", "render_widget", "final_answer")
-        tools = definitions(names)
-        descriptions = dict(
-            record_get="Read the selected project record once; use the host supplied project ID and as_of null.",
-            docs_read="Read an eligible passage by ID before quoting its exact claim span.",
-            render_widget="Show the selected project source handle as a table, title null.",
-            final_answer="Copy only the supplied quote or individual money templates. Verdicts, coverage, limitations and actions must be empty. Use checked widget refs.",
-        )
-        for t in tools:
-            t["description"] = descriptions[t["name"]]
+        names = skill_run.tools
+        tools = skill_run.definitions()
         messages = [
             dict(
                 role="system",
-                content=load_prompt(
-                    Path(__file__).resolve().parents[4] / "config/prompts/project.md"
-                ),
+                content=skill_run.instructions,
             ),
             dict(role="user", content=user_message["message"]["text"]),
             dict(role="system", content="Trusted selected project_id: " + project_id),
@@ -110,7 +102,7 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
         detail = None
         seen = set()
         templates = []
-        for step in range(12):
+        for step in range(skill_run.limits["model_calls"]):
             ports.check(6)
             try:
                 reply = await ports.complete(messages, tools, ctx, step)
@@ -145,7 +137,7 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
                     for ref in claim["quote_refs"]:
                         await ports.project_quote(ctx, ref, reads)
                 checked = await asyncio.to_thread(
-                    validate_project_answer,
+                    skill_run.validator,
                     args,
                     lambda h: ports.result(ctx, h),
                     manifest_handle=ports.manifest_handle,
@@ -178,6 +170,9 @@ async def run_project(ports, user_message, *, context, cancel, deadline):
                 or args != dict(handle=detail_handle, preset="table", title=None)
             ):
                 raise ValueError("Only the selected project source table is available")
+            if tool_count >= skill_run.limits['tool_calls']:
+                raise TurnFailure('BUDGET_REACHED', 'The project tool budget ended.')
+            tool_count += 1
             ctx = await ports.record(ctx, step + 2, name, args)
             payload, meta = await ports.tool(name, args, ctx)
             if not payload["ok"]:

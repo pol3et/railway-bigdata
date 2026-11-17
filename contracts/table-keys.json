@@ -788,6 +788,14 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.stats_input_group"
+    },
+    {
+      "table": "ops.refresh_schedule",
+      "key": [
+        "job_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.refresh_schedule"
     }
   ],
   "deferred_references": [
