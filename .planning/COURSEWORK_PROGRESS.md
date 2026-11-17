@@ -2244,3 +2244,16 @@ Status: done locally; orchestrator owns publication.
 - Research: .planning/coursework/research/bigdata/b-theme-switch.md.
 - Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
+
+## 2026-11-17 - b-label-fast complete
+
+- Ten-page document labelling task (estimated 9-13 h) replaced by 37 seeded
+  snippets from the same pages; one box at a time, keyboard first, autosave.
+- Scripted dry run at a modelled pace: 10.4 min for all 37 boxes; page says
+  about 15 min, task 1 about 5 min, both about 20 min.
+- New bundle e82cdb0b... for the same reviewer; old bundle 0fd7a8e6... superseded.
+- Trade-off: no reading order, segmentation, complete tables or quote locations.
+- ED 154 passed, LA 50 passed, contracts 64 passed; Chromium check of both tabs.
+- Research: .planning/coursework/research/bigdata/b-label-fast.md.
+- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-label-fast/
+- Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.

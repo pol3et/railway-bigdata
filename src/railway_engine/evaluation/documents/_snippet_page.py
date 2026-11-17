@@ -59,7 +59,7 @@ BODY = """
   <span id="progress" role="status" class="status">Loading…</span>
   <div class="bar" aria-hidden="true"><span id="bar"></span></div>
   <button id="download" class="primary">Download my answers</button></div>
- <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box. Your answers show us how well two programs read these pages. About 30 seconds per box.</p>
+ <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box. Your answers show us how well two programs read these pages. Aim for about 25 seconds per box.</p>
 </header>
 <main>
  <section id="work">
@@ -146,7 +146,7 @@ function render() {
   const step = steps[state.pos], ctx = step.ctx, saved = state.answers[step.region.id] || {};
   $('meta').textContent = `Box ${state.pos + 1} of ${steps.length} · page ${ctx.slot} · ${ctx.language} · ${ctx.source}`;
   const img = $('page');
-  if (img.dataset.sha !== ctx.image) { img.src = DATA.images[ctx.image]; img.dataset.sha = ctx.image; }
+  if (img.dataset.sha !== ctx.image) { img.onload = () => place(steps[state.pos]); img.src = DATA.images[ctx.image]; img.dataset.sha = ctx.image; }
   const px = (step.region.bbox_norm[3] - step.region.bbox_norm[1]) * ctx.height;
   zoom = Math.min(3, Math.max(1, 34 / Math.max(px, 1)));
   place(step);
