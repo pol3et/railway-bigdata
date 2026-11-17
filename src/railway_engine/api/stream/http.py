@@ -19,8 +19,9 @@ MAX_BODY=128*1024
 def validate_request(body):
     try:
         validator('schema/stream.schema.json#/$defs/ChatRequest').validate(body)
-        if not body['message']['text'].strip(): raise ValueError('Empty message')
-        if len(body['message']['text'])>20000: raise ValueError('Message too long')
+        if body.get('action') is None:
+            if not body['message']['text'].strip(): raise ValueError('Empty message')
+            if len(body['message']['text'])>20000: raise ValueError('Message too long')
     except Exception as exc:
         raise ValueError('INVALID_REQUEST') from exc
     return body
@@ -115,9 +116,25 @@ def create_app(store, runtime=None, origin=None):
         UUID(report); return await asyncio.to_thread(store.snapshot,report)
     @app.post('/api/chat')
     async def chat(request:Request):
-        req=validate_request(await body(request))
-        supervisor.runtime=runtime or select_runtime(os.environ.get('RAIL_RUNTIME','engine'))
-        a=await maintenance(store,'admit',deadline=time.monotonic()+45,request=req)
+        raw=await body(request)
+        try: req=validate_request(raw)
+        except ValueError:
+            if isinstance(raw,dict) and raw.get('action') is not None:
+                from .ask_store import PatchError
+                return JSONResponse(PatchError('INVALID_ARGUMENT').result(),status_code=400)
+            raise
+        if req.get('action') is None:
+            supervisor.runtime=runtime or select_runtime(os.environ.get('RAIL_RUNTIME','engine'))
+        try: a=await maintenance(store,'admit',deadline=time.monotonic()+45,request=req)
+        except (TimeoutError,RuntimeError,psycopg.Error) as exc:
+            if req.get('action') is None: raise
+            from .ask_store import PatchError, error
+            failure=PatchError('STORAGE_UNAVAILABLE') if isinstance(exc,RuntimeError) else error(exc)
+            return JSONResponse(failure.result(),status_code=failure.status)
+        if req.get('action') is not None:
+            from .ask_store import ERRORS
+            if 'error' in a: return JSONResponse(a,status_code=ERRORS[a['error']['code']][0])
+            supervisor.runtime=runtime or select_runtime(os.environ.get('RAIL_RUNTIME','engine'))
         supervisor.start(a)
         return response(a['run_id'])
     def widget_response(result):

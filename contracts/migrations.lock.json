@@ -353,6 +353,10 @@
     {
       "file": "0048a_agentic_statistics_ports.sql",
       "sha256": "aa252f8bbc85907c51e185f5a4e03ceca6cd5f0ffe44b91e13b3098aaebf905b"
+    },
+    {
+      "file": "0048b_stored_asks.sql",
+      "sha256": "a7fa18e2a56d62518caa3766c279d49404030b1acb67445578304c4f0ecf5aaa"
     }
   ]
 }
