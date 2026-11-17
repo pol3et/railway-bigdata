@@ -36,7 +36,11 @@
     "step_append": "rail-workspace",
     "widget_annotate": "rail-workspace",
     "catalogue_search": "rail-evidence",
-    "catalogue_coverage": "rail-evidence"
+    "catalogue_coverage": "rail-evidence",
+    "submit_plan": "harness",
+    "ask_user": "harness",
+    "decline": "harness",
+    "wrong_skill": "harness"
   },
   "user_only": [
     "widget_undo",
@@ -69,5 +73,13 @@
       "excerpt",
       "figure"
     ]
-  }
+  },
+  "planning": [
+    "submit_plan",
+    "ask_user",
+    "decline",
+    "catalogue_search",
+    "catalogue_coverage",
+    "wrong_skill"
+  ]
 }

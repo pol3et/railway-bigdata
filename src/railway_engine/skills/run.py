@@ -28,7 +28,9 @@ class SkillRun:
     def limits(self): return self.skill.manifest['limits']
 
     @property
-    def binder(self): return resolve(self.skill.manifest['handler']['binder'])
+    def binder(self):
+        name = self.skill.manifest['handler'].get('binder')
+        return resolve(name) if name is not None else None
 
     @property
     def validator(self): return resolve(self.skill.manifest['handler']['validator'])
@@ -39,7 +41,19 @@ class SkillRun:
     @property
     def prompt_version(self): return f'skill:{self.skill.id}@{self.skill.version}'
 
+    def phase_role(self, phase=None):
+        if phase is None: return self.limits['role']
+        roles = self.skill.manifest.get('phase_roles', {})
+        if phase not in roles: raise ValueError('Unknown skill phase')
+        return roles[phase]
+
     def definitions(self, names=None):
+        if self.skill.manifest['schema_version'] == 'skill/2':
+            from railway_engine.ask.wire import plan_tools
+            definitions = plan_tools(self.skill.operations)
+            if names is None: return definitions
+            if not set(names) <= {t['name'] for t in definitions}: raise ValueError('Tool outside planning phase')
+            return [t for t in definitions if t['name'] in names]
         from railway_engine.runtime.loop.service import definitions
         names = self.tools if names is None else names
         if not set(names) <= set(self.tools): raise ValueError('Tool outside selected skill')

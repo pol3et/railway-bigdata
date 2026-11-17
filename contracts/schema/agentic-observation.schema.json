@@ -1,0 +1,1320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/agentic-observation.schema.json",
+  "title": "TurnObservation",
+  "description": "Host-only termination record. Unmeasured values stay null; no model or client may submit it.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "agentic-observation/1"
+    },
+    "agent_run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pins": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contracts": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "catalogue": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "contracts",
+        "catalogue",
+        "rules",
+        "snapshot"
+      ]
+    },
+    "skill_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ask": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pipeline": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/agentic-observation.schema.json#/$defs/Pipeline"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "compile_attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "accepted",
+          "violations"
+        ]
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/stream.schema.json"
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "bound",
+              "highlight",
+              "alternative"
+            ]
+          },
+          "correction_part_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "use",
+          "correction_part_id"
+        ]
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "input_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "empty_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "value",
+          "unit",
+          "period",
+          "input_refs",
+          "operation",
+          "empty_reason"
+        ]
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "passed",
+          "evidence_refs"
+        ]
+      }
+    },
+    "not_applied": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "model_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dispatched": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "attempt_id",
+          "dispatched"
+        ]
+      }
+    },
+    "tool_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "status"
+        ]
+      }
+    },
+    "wall_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "terminal_reason": {
+      "type": "string"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tool_name": {
+            "type": "string"
+          },
+          "model_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lookup_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "snapshot_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pipeline_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "violation_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "attempt",
+          "tool_name",
+          "model_attempt_id",
+          "lookup_sha256",
+          "snapshot_sha256",
+          "pipeline_sha256",
+          "rule_digest",
+          "accepted",
+          "violation_codes",
+          "elapsed_ms",
+          "cost_micro_usd"
+        ]
+      }
+    },
+    "heard": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lookups": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "tool_name": {
+                "type": "string",
+                "enum": [
+                  "catalogue_search"
+                ]
+              },
+              "arguments": {
+                "$ref": "https://railway.invalid/contracts/tools/catalogue_search.model.schema.json"
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/catalogue-search-data.schema.json"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "tool_name",
+              "arguments",
+              "result"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tool_name": {
+                "type": "string",
+                "enum": [
+                  "catalogue_coverage"
+                ]
+              },
+              "arguments": {
+                "$ref": "https://railway.invalid/contracts/tools/catalogue_coverage.model.schema.json"
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/catalogue-coverage-data.schema.json"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "tool_name",
+              "arguments",
+              "result"
+            ]
+          }
+        ]
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/agentic-observation.schema.json#/$defs/Correction"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Assumption"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent_run_id",
+    "pins",
+    "skill_id",
+    "ask",
+    "pipeline",
+    "compile_attempts",
+    "events",
+    "entities",
+    "cells",
+    "checks",
+    "not_applied",
+    "model_calls",
+    "tool_calls",
+    "wall_ms",
+    "terminal_reason",
+    "complete",
+    "phases",
+    "heard",
+    "lookups",
+    "corrections",
+    "assumptions"
+  ],
+  "$defs": {
+    "Pipeline": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "pipeline/1"
+        },
+        "ask_json": {
+          "type": "string"
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "rules_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "skill_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pipeline_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "metric_id": {
+                "type": "string"
+              },
+              "metric_version_id": {
+                "type": "string"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "binding_version_id": {
+                "type": "string"
+              },
+              "publisher_id": {
+                "type": "string"
+              },
+              "comparability_class": {
+                "type": "string"
+              },
+              "unit_code": {
+                "type": "string"
+              },
+              "frequency": {
+                "type": "string"
+              },
+              "period_from": {
+                "type": "string"
+              },
+              "period_to": {
+                "type": "string"
+              },
+              "geos": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "metric_id",
+              "metric_version_id",
+              "binding_id",
+              "binding_version_id",
+              "publisher_id",
+              "comparability_class",
+              "unit_code",
+              "frequency",
+              "period_from",
+              "period_to",
+              "geos"
+            ]
+          }
+        },
+        "geos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_geos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "highlight": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "period_from": {
+          "type": "string"
+        },
+        "period_to": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "A",
+            "Q"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Step"
+          },
+          "maxItems": 100
+        },
+        "step_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "show": {
+                    "const": "series"
+                  }
+                },
+                "required": [
+                  "show"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "show": {
+                    "const": "step"
+                  },
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "highlight": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "show",
+                  "step"
+                ],
+                "x-optional": [
+                  "highlight"
+                ]
+              }
+            ]
+          },
+          "maxItems": 8,
+          "minItems": 1
+        },
+        "expected_cells": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "geo": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "geo",
+                  "period",
+                  "reason"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "expected",
+            "observed",
+            "missing"
+          ]
+        },
+        "set_proof": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "members": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "excluded": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "snapshot_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "period_from": {
+                  "type": "string"
+                },
+                "period_to": {
+                  "type": "string"
+                },
+                "binding_version_id": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "members",
+                "excluded",
+                "snapshot_sha256",
+                "period_from",
+                "period_to",
+                "binding_version_id"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/agentic-observation.schema.json#/$defs/Correction"
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Assumption"
+          }
+        },
+        "not_applied": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "why": {
+                "enum": [
+                  "no_such_breakdown",
+                  "no_such_measure",
+                  "territory_not_held",
+                  "unsupported_operation",
+                  "not_understood"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "why"
+            ]
+          },
+          "maxItems": 8
+        },
+        "understood_as": {
+          "type": "string"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/agentic-observation.schema.json#/$defs/Violation"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "ask_json",
+        "snapshot_sha256",
+        "rules_sha256",
+        "pipeline_sha256",
+        "sources",
+        "geos",
+        "reference_geos",
+        "highlight",
+        "period_from",
+        "period_to",
+        "frequency",
+        "steps",
+        "step_types",
+        "outputs",
+        "expected_cells",
+        "coverage",
+        "set_proof",
+        "corrections",
+        "assumptions",
+        "not_applied",
+        "understood_as",
+        "violations"
+      ],
+      "x-optional": [
+        "skill_sha256"
+      ]
+    },
+    "Correction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "heard": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "undo": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "heard",
+            "id",
+            "label",
+            "text",
+            "undo"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "heard": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "undo": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "validation": {
+              "type": "string",
+              "enum": [
+                "needs_question"
+              ]
+            },
+            "recovery_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "patch": {
+                    "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+                  },
+                  "safe": {
+                    "type": "boolean"
+                  },
+                  "generator": {
+                    "type": "string"
+                  },
+                  "pipeline_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "label",
+                  "patch",
+                  "safe",
+                  "generator",
+                  "pipeline_sha256"
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 4
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "heard",
+            "id",
+            "label",
+            "text",
+            "undo",
+            "validation",
+            "recovery_options"
+          ]
+        }
+      ]
+    },
+    "Violation": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "user_sentence": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "repairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "generator": {
+                "type": "string"
+              },
+              "safe": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "generator",
+              "safe"
+            ]
+          }
+        },
+        "caveat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "geo": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "reason": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ]
+            },
+            "chosen_id": {
+              "type": "string"
+            },
+            "not_held_id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "source_id": {
+              "type": "string"
+            },
+            "field": {
+              "type": "string"
+            },
+            "fn": {
+              "type": "string"
+            },
+            "across": {
+              "type": "string"
+            },
+            "requested": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "held": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {"type": "string"},
+                  {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"}
+                ]
+              }
+            },
+            "aggregates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "units": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "frequencies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comparability_classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "actual": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "published": {
+              "type": "boolean"
+            },
+            "zero": {
+              "type": "boolean"
+            },
+            "partial": {
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["per_capita", "per_km"]
+            },
+            "metric": {
+              "anyOf": [{"type": "string"}, {"type": "null"}]
+            },
+            "last_published": {
+              "anyOf": [{"type": "string"}, {"type": "null"}]
+            },
+            "fix_option_coverage": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                  "coverage": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/CoverageCheck"}
+                },
+                "required": ["id", "coverage"]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "x-optional": [
+            "geo",
+            "period",
+            "reason",
+            "chosen_id",
+            "not_held_id",
+            "label",
+            "op",
+            "source_id",
+            "field",
+            "fn",
+            "across",
+            "requested",
+            "held",
+            "missing",
+            "aggregates",
+            "allowed",
+            "operations",
+            "units",
+            "frequencies",
+            "comparability_classes",
+            "actual",
+            "limit",
+            "sources",
+            "published",
+            "zero",
+            "partial",
+            "kind",
+            "metric",
+            "last_published",
+            "fix_option_coverage"
+          ]
+        },
+        "fix_options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "patch": {
+                "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+              },
+              "safe": {
+                "type": "boolean"
+              },
+              "generator": {
+                "type": "string"
+              },
+              "pipeline_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "patch",
+              "safe",
+              "generator",
+              "pipeline_sha256"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "severity",
+        "path",
+        "message",
+        "user_sentence",
+        "detail",
+        "repairs",
+        "caveat",
+        "facts",
+        "fix_options"
+      ]
+    }
+  }
+}

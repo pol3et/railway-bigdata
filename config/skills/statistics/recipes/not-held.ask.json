@@ -1,0 +1,50 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passengers",
+      "from": {
+        "heard": "rail passengers"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "context": "offered"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2010",
+    "to": "2014",
+    "origin": {
+      "context": "offered"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [],
+  "outputs": [
+    {
+      "show": "series"
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [
+    {
+      "text": "Australia",
+      "why": "territory_not_held"
+    }
+  ],
+  "assumptions": []
+}

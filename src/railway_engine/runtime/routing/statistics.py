@@ -3,36 +3,12 @@
 Every token must be an accepted alias, a date, or part of the bounded grammar.
 Unknown modifiers refuse rather than silently narrowing the question.
 """
-from dataclasses import dataclass
 import re
 import unicodedata
+from railway_engine.statistics.types import MissingScope, ScopeError, StatisticsReadSpec
 
-
-class ScopeError(ValueError):
-    def __init__(self, code, message="Rephrase with one measure, explicit countries and one native period range."):
-        self.code = code
-        super().__init__(message)
-
-
-class MissingScope(ScopeError):
-    """Missing request slots are questions, not statements about coverage."""
-
-    def __init__(self, field):
-        self.field = field
-        super().__init__('REQUEST_SCOPE_UNRESOLVED', f'Which {field} should I use?')
-
-
-@dataclass(frozen=True)
-class RequestSlots:
-    metric_id: str
-    geos: tuple[str, ...]
-    period_from: str | None
-    period_to: str | None
-    frequency: str | None
-    publisher_id: str | None
-    recipe: str
-    assumptions: tuple[str, ...]
-    question: str
+# Compatibility export until PR A2b deletes this grammar.
+RequestSlots = StatisticsReadSpec
 
 
 def candidate_projection(catalogue):

@@ -25,8 +25,8 @@ def violating_ask(rule):
         value['geos'][1]['from'] = {'heard': 'Australia'}
         question += ' Australia'
     elif rule == 'P-PER-1':
-        value, question = ask(2), Q2 + ' 2025-2026'
-        value['period'].update(to='2026', origin={'heard': '2025-2026'})
+        value, question = ask(2), Q2 + ' 2009-2025'
+        value['period'].update({'from':'2009', 'origin':{'heard':'2009-2025'}})
     elif rule == 'P-SIZE-1':
         value['steps'] = [{'op': 'rescale.index_base', 'base_period': '2010'}] * 7
     elif rule == 'P-GEO-2':
@@ -252,8 +252,9 @@ def test_arithmetic_cannot_silently_ignore_the_second_measure():
 def test_explicit_append_rejects_different_metric_definitions():
     value, question = two_measures()
     value['steps'].insert(0, {'op': 'append', 'source': 1})
-    with pytest.raises(CompileError, match='APPEND_DEFINITION_DIFFERS'):
+    with pytest.raises(CompileError, match='P-CMP-1') as exc:
         compile_value(value, question)
+    assert any(v['rule'] == 'P-CMP-1' and v['path'] == '/steps/0' for v in exc.value.violations)
 
 
 def test_explicit_append_rejects_duplicate_observation_scopes():

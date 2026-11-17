@@ -239,7 +239,8 @@ BEGIN
  SELECT coalesce(jsonb_object_agg(run_id,seq),'{}') INTO cursors FROM (SELECT e.run_id,max(e.seq) seq FROM conv.stream_event e
  JOIN conv.agent_run a ON a.id=e.run_id WHERE a.conversation_id=cv.id GROUP BY e.run_id) s;
  SELECT coalesce(jsonb_agg((CASE WHEN rc.request->>'action' IS NOT NULL THEN jsonb_build_object('id',m.id,'text',m.parts->0->'text')
- ELSE rc.request->'message' END)||jsonb_build_object('run_id',rc.run_id) ORDER BY a.started_at),'[]') INTO users
+ ELSE rc.request->'message' END)||jsonb_build_object('run_id',rc.run_id,'action',rc.request->'action',
+ 'answer_to',rc.request->'answer_to') ORDER BY a.started_at),'[]') INTO users
  FROM conv.run_control rc JOIN conv.agent_run a ON a.id=rc.run_id JOIN conv.message m ON m.workspace_id=a.workspace_id AND m.id=a.trigger_message_id
  WHERE rc.conversation_id=cv.id;
  SELECT coalesce(jsonb_agg(run_id),'[]') INTO active_ids FROM conv.run_control WHERE conversation_id=cv.id AND active;

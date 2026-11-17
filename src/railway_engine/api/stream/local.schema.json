@@ -149,7 +149,10 @@
           "format": "uuid"
         },
         "user_messages": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/SnapshotUserMessage"
+          }
         },
         "parts": {
           "type": "array"

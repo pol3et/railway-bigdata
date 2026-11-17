@@ -341,18 +341,12 @@ def freeze_manifest(
     from labelling.build_pages import canonical_hash
     from railway_engine.documents.tables.quality import policy_digest
 
-    from .cli import DEFAULTS, ROOT, validate_manifest
-    from .labels import intake
+    from .cli import DEFAULTS, ROOT, validate_manifest, replay_truth
 
     for key in ("bundle_path", "return_path", "pages_dir"):
         if not Path(truth_paths[key]).is_absolute():
             raise ValueError("absolute truth paths required")
-    issued = load_json(truth_paths["bundle_path"])
-    returned = load_json(truth_paths["return_path"])
-    payloads = {
-        p.stem: load_json(p) for p in Path(truth_paths["pages_dir"]).glob("*.json")
-    }
-    accepted = intake(issued, returned, payloads)
+    accepted = replay_truth(truth_paths)
     confirmed = {p["page_id"]: p for p in accepted["confirmed_pages"]}
     selected = selection["pages"]
     if len({p["gold"]["page_id"] for p in selected}) != len(selected):
@@ -483,6 +477,7 @@ def coverage_receipt(selection, manifest, requirements, *, synthetic=False):
     return {
         "target": 10,
         "synthetic": synthetic,
+        "measurement_mode": measurement_mode(manifest),
         "pages": [
             {
                 "slot": e["slot"],
@@ -503,6 +498,13 @@ def coverage_receipt(selection, manifest, requirements, *, synthetic=False):
             q["id"] for q in requirements.get("passage_questions", [])
         ],
     }
+
+
+def measurement_mode(manifest):
+    from .cli import replay_truth
+
+    return (replay_truth(manifest["truth"]).get("sampler", "full_page")
+            if manifest.get("truth") else "full_page")
 
 
 def build_assignment_page(issued, selection, out):
@@ -660,7 +662,7 @@ def main(argv=None):
         archive.mkdir(parents=True, exist_ok=True)
         (archive / "assignment.json").write_text(json.dumps(issued, indent=2) + "\n")
         (archive / "return.json").write_text(
-            json.dumps(exported["labels"], indent=2) + "\n"
+            json.dumps(exported if result.get("sampler") else exported["labels"], indent=2) + "\n"
         )
         for item_id, gold in exported["pages"].items():
             from uuid import UUID
