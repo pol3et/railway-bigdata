@@ -37,16 +37,16 @@ QUESTION = 'rail passenger kilometres AT 2010-2014'
 
 @pytest.fixture
 def policy_compile(monkeypatch):
-    """Contract fake until the rules lane publishes its explicit policy compiler."""
+    """Spy on the real policy compiler, without substituting its validation."""
     from railway_engine.ask import runtime
     from railway_engine.ask.compile import compile_ask
-    policy = SimpleNamespace(skill_id='statistics', version='1.0', operations=('change.pct',),
-                             rule_packs=('plan',), sha256='a'*64)
+    from railway_engine.rules.types import EXECUTABLE_OPERATIONS, SkillPolicy
+    policy = SkillPolicy('statistics', '1.0', EXECUTABLE_OPERATIONS, ('plan',), 'a'*64)
     seen = []
     def compile_with_policy(*args, skill, **kwargs):
         assert skill is policy
         seen.append(skill)
-        return compile_ask(*args, **kwargs)
+        return compile_ask(*args, skill=skill, **kwargs)
     monkeypatch.setattr(runtime, 'compile_ask', compile_with_policy)
     return policy, seen
 
@@ -64,6 +64,7 @@ def test_compile_execute_reopen_idempotent_native_and_derived(db, ctx, policy_co
     assert coverage['cells_observed'] == 5
     frozen = asyncio.run(p.compile_statistics(ctx, request(), question=QUESTION, trusted_context={}, skill=policy))
     assert len(seen) == 2
+    assert frozen.pipeline.skill_sha256 == policy.sha256
     assert db.info.transaction_status == TransactionStatus.IDLE
     result = asyncio.run(p.execute_statistics(ctx, frozen))
     again = asyncio.run(p.execute_statistics(ctx, frozen))
@@ -217,11 +218,13 @@ def test_cancel_during_result_save_rolls_back_all_outputs(db, ctx, policy_compil
     assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0] == before
 
 
-def test_unheld_publisher_gets_compiler_violation_not_database_error(db, ctx, policy_compile):
+@pytest.mark.parametrize('unknown', ['publisher', 'geo_set'])
+def test_unheld_id_gets_compiler_violation_not_database_error(db, ctx, policy_compile, unknown):
     policy, _ = policy_compile
-    value = request() | {'publisher':{'id':'not-a-publisher', 'from':{'heard':'unheld publisher'}}}
+    value = request() | {unknown:{'id':'not-held', 'from':{'heard':'unheld entity'}}}
+    if unknown == 'geo_set': value['geos'] = []
     with pytest.raises(CompileError, match='P-ID-1'):
-        asyncio.run(ports(db).compile_statistics(ctx, value, question=QUESTION+' unheld publisher',
+        asyncio.run(ports(db).compile_statistics(ctx, value, question=QUESTION+' unheld entity',
                                                trusted_context={}, skill=policy))
 
 

@@ -80,7 +80,7 @@ def _geos(lookup, metric, explicit, geo_set, references, period, frequency):
         members = sorted({geo for b in lookup.cat.bindings.values() if m and b['metric_id'] == m['id']
                           and b['frequency'] == frequency for geo in lookup.cat._geos(b)
                           if geo in lookup.country_codes})
-    elif geo_set:
+    elif geo_set in lookup.sets:
         members = ReferenceData.from_lookup(lookup).members(geo_set, period or '9999')
     geos = list(dict.fromkeys([*explicit, *members, *references]))
     if len(geos) > 40:
@@ -126,7 +126,9 @@ def _selectors(ask, lookup):
             ask['geo_set']['id'] if ask['geo_set'] else None, [g['id'] for g in ask.get('references', [])],
             ask['period'].get('to'), ask['frequency']['value'])
         if not geos:
-            raise CompileError('NO_COUNTRIES')
+            # The bounded routing card has no values. Keep invalid/empty IDs in
+            # the Ask so the compiler supplies its typed entity/scope diagnosis.
+            return []
         selected.append(dict(metric_id=measure['metric'], geos=geos, period_from=ask['period'].get('from'),
             period_to=ask['period'].get('to'), frequency=ask['frequency']['value'],
             publisher_id=publisher_selector))
@@ -179,7 +181,11 @@ def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
         cat = _read_catalogue(db, ctx, selectors)
         cat['lookup_data'] = deepcopy(turn.lookup_data)
         kwargs = dict(question=question, trusted_context=trusted_context, reference=reference, skill=skill)
-        provisional = compile_ask(ask, cat, **kwargs)
+        # Scope does not depend on numerical operations. Compile native sources
+        # first: endpoint guards (notably index bases) need the exact values we
+        # have not read yet. Only the original Ask is finally validated/saved.
+        scope_ask = ask | {'steps':[], 'outputs':[{'show':'series'}]}
+        provisional = compile_ask(scope_ask, cat, _options=False, **kwargs)
         selected = _cells(provisional, Catalogue(cat))
         _guard(db, ctx, expires_at, cancel)
         read = db.execute('SELECT agent_v.ask_cells(%s,%s)', (Jsonb(ctx), Jsonb(selected))).fetchone()[0]

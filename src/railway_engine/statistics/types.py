@@ -20,9 +20,9 @@ class MissingScope(ScopeError):
 class StatisticsReadSpec:
     metric_id: str
     geos: tuple[str, ...]
-    period_from: str | None
-    period_to: str | None
-    frequency: str | None
+    period_from: str
+    period_to: str
+    frequency: str
     publisher_id: str | None
     recipe: str | None
     assumptions: tuple[str, ...]
