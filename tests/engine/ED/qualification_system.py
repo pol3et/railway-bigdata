@@ -75,7 +75,7 @@ def run(
             execute_comparison = execute
         code, publication = execute_comparison(out / "manifest.json", out)
         native = [
-            native_control(e)
+            native_control(e, sampled=coverage.get("measurement_mode") == "railway-snippets/1")
             for e in manifest["pages"]
             if e["media_type"] == "application/warc"
         ]
