@@ -1,0 +1,123 @@
+{
+  "schema_version": "skill/2",
+  "id": "statistics",
+  "label": "Railway statistics",
+  "version": "1.0",
+  "status": "draft",
+  "owner": "runtime",
+  "card": {
+    "description": "Compose checked analyses of held railway statistics: series, comparisons, changes and rankings.",
+    "examples": [
+      "passengers in hungurary in 2010-2015 vs austria",
+      "rail passenger kilometres in AT in 2025 in all countries"
+    ],
+    "not_for": [
+      "Attributing a cause to a change",
+      "Editing a selected widget"
+    ]
+  },
+  "requires": {
+    "selection": "any",
+    "evidence": [
+      "statistics"
+    ],
+    "network": "none",
+    "model": [
+      "forced_plan"
+    ]
+  },
+  "handler": {
+    "validator": "ask.result",
+    "done_checks": []
+  },
+  "instructions": "instructions.md",
+  "references": [],
+  "tools": {
+    "profile": "planning",
+    "allowed": [
+      "submit_plan",
+      "ask_user",
+      "decline",
+      "catalogue_search",
+      "catalogue_coverage",
+      "wrong_skill"
+    ],
+    "first": null,
+    "notes": {}
+  },
+  "widgets": {
+    "presets": [
+      "key_number",
+      "line",
+      "bar",
+      "table"
+    ]
+  },
+  "output": {
+    "answer_type": "comparison",
+    "claim_relations": [
+      "observed",
+      "derived"
+    ]
+  },
+  "limits": {
+    "role": "analyst",
+    "model_calls": 6,
+    "tool_calls": 8,
+    "output_tokens": 2048,
+    "deadline_s": 45
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "widget",
+    "approval": "none"
+  },
+  "chain": {
+    "produces": [],
+    "consumes": [],
+    "may_follow": []
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "This request is unavailable in this version.",
+  "phase_roles": {
+    "route": "router",
+    "plan": "analyst",
+    "repair": "repair",
+    "final": "final"
+  },
+  "operations": [
+    "append",
+    "rescale.index_base",
+    "change.diff",
+    "change.pct",
+    "summary",
+    "select_point",
+    "rank",
+    "top_n"
+  ],
+  "rules": [
+    "plan"
+  ],
+  "recipes": [
+    "recipes/compare.yaml",
+    "recipes/rank.yaml",
+    "recipes/multilingual.yaml",
+    "recipes/not-held.yaml",
+    "recipes/partial.yaml",
+    "recipes/follow-up.yaml",
+    "recipes/ambiguity.yaml",
+    "recipes/no-total.yaml"
+  ]
+}

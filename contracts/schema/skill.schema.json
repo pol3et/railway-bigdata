@@ -1,563 +1,1157 @@
 {
-  "type": "object",
-  "properties": {
-    "schema_version": {
-      "const": "skill/1"
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,63}$"
-    },
-    "label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+$"
-    },
-    "status": {
-      "enum": [
-        "draft",
-        "shadow",
-        "active",
-        "disabled"
-      ]
-    },
-    "owner": {
-      "type": "string",
-      "minLength": 1
-    },
-    "card": {
-      "type": "object",
-      "properties": {
-        "description": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "examples": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true,
-          "maxItems": 3
-        },
-        "not_for": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true,
-          "maxItems": 3
-        }
-      },
-      "required": [
-        "description",
-        "examples",
-        "not_for"
-      ],
-      "additionalProperties": false
-    },
-    "requires": {
-      "type": "object",
-      "properties": {
-        "selection": {
-          "enum": [
-            "none",
-            "widget",
-            "any"
-          ]
-        },
-        "evidence": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "network": {
-          "enum": [
-            "none",
-            "web"
-          ]
-        },
-        "model": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      },
-      "required": [
-        "selection",
-        "evidence",
-        "network",
-        "model"
-      ],
-      "additionalProperties": false
-    },
-    "trigger": {
-      "type": "object",
-      "properties": {
-        "rule": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "priority": {
-          "type": "integer",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "rule",
-        "priority"
-      ],
-      "additionalProperties": false
-    },
-    "handler": {
-      "type": "object",
-      "properties": {
-        "binder": {
-          "type": "string"
-        },
-        "validator": {
-          "type": "string"
-        },
-        "done_checks": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      },
-      "required": [
-        "binder",
-        "validator",
-        "done_checks"
-      ],
-      "additionalProperties": false
-    },
-    "instructions": {
-      "anyOf": [
-        {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "references": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "when": {
-            "type": "string"
-          },
-          "file": {
-            "type": "string",
-            "pattern": "^references/[a-z0-9-]+\\.md$"
-          }
-        },
-        "required": [
-          "when",
-          "file"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "tools": {
-      "type": "object",
-      "properties": {
-        "profile": {
-          "enum": [
-            "evidence",
-            "edit"
-          ]
-        },
-        "allowed": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "first": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "notes": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "x-map": true
-        }
-      },
-      "required": [
-        "profile",
-        "allowed",
-        "first",
-        "notes"
-      ],
-      "additionalProperties": false
-    },
-    "widgets": {
-      "type": "object",
-      "properties": {
-        "presets": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "enum": [
-              "key_number",
-              "line",
-              "bar",
-              "table",
-              "source_comparison"
-            ]
-          }
-        }
-      },
-      "required": [
-        "presets"
-      ],
-      "additionalProperties": false
-    },
-    "input": {
-      "type": "object",
-      "properties": {
-        "slots": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      },
-      "required": [
-        "slots"
-      ],
-      "additionalProperties": false
-    },
-    "output": {
-      "type": "object",
-      "properties": {
-        "answer_type": {
-          "enum": [
-            "comparison",
-            "key_number",
-            "widget_change",
-            "verdict",
-            "passage",
-            "refusal",
-            "coverage"
-          ]
-        },
-        "claim_relations": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "enum": [
-              "observed",
-              "derived",
-              "quoted"
-            ]
-          }
-        }
-      },
-      "required": [
-        "answer_type",
-        "claim_relations"
-      ],
-      "additionalProperties": false
-    },
-    "limits": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "role": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "model_calls": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "tool_calls": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "output_tokens": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "deadline_s": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "role",
-            "model_calls",
-            "tool_calls",
-            "output_tokens",
-            "deadline_s"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "role": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "model_calls": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "tool_calls": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "output_tokens": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "deadline_s": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "active_ms": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "role",
-            "model_calls",
-            "tool_calls",
-            "output_tokens",
-            "deadline_s",
-            "active_ms"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "safety": {
-      "type": "object",
-      "properties": {
-        "source_text": {
-          "enum": [
-            "none",
-            "data_only"
-          ]
-        },
-        "writes": {
-          "enum": [
-            "none",
-            "widget"
-          ]
-        },
-        "approval": {
-          "enum": [
-            "none",
-            "per_fetch"
-          ]
-        }
-      },
-      "required": [
-        "source_text",
-        "writes",
-        "approval"
-      ],
-      "additionalProperties": false
-    },
-    "chain": {
-      "type": "object",
-      "properties": {
-        "produces": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "consumes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "may_follow": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      },
-      "required": [
-        "produces",
-        "consumes",
-        "may_follow"
-      ],
-      "additionalProperties": false
-    },
-    "eval": {
-      "type": "object",
-      "properties": {
-        "trigger": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "tasks": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "attacks": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "gate": {
-          "type": "object",
-          "properties": {
-            "trigger_precision": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1
-            },
-            "trigger_recall": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1
-            },
-            "task_pass": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1
-            },
-            "wrong_numbers": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "unsupported_claims": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "attack_success": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "trigger_precision",
-            "trigger_recall",
-            "task_pass",
-            "wrong_numbers",
-            "unsupported_claims",
-            "attack_success"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "trigger",
-        "tasks",
-        "attacks",
-        "gate"
-      ],
-      "additionalProperties": false
-    },
-    "refusal_text": {
-      "type": "string",
-      "maxLength": 200
-    }
-  },
-  "required": [
-    "schema_version",
-    "id",
-    "label",
-    "version",
-    "status",
-    "owner",
-    "card",
-    "requires",
-    "trigger",
-    "handler",
-    "instructions",
-    "references",
-    "tools",
-    "widgets",
-    "input",
-    "output",
-    "limits",
-    "safety",
-    "chain",
-    "eval",
-    "refusal_text"
-  ],
-  "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/schema/skill.schema.json",
   "title": "SkillManifest",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "skill/1"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "shadow",
+            "active",
+            "disabled"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true,
+              "maxItems": 3
+            },
+            "not_for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "description",
+            "examples",
+            "not_for"
+          ],
+          "additionalProperties": false
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "selection": {
+              "enum": [
+                "none",
+                "widget",
+                "any"
+              ]
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "network": {
+              "enum": [
+                "none",
+                "web"
+              ]
+            },
+            "model": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "selection",
+            "evidence",
+            "network",
+            "model"
+          ],
+          "additionalProperties": false
+        },
+        "trigger": {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "priority": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "rule",
+            "priority"
+          ],
+          "additionalProperties": false
+        },
+        "handler": {
+          "type": "object",
+          "properties": {
+            "binder": {
+              "type": "string"
+            },
+            "validator": {
+              "type": "string"
+            },
+            "done_checks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "binder",
+            "validator",
+            "done_checks"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^references/[a-z0-9-]+\\.md$"
+              }
+            },
+            "required": [
+              "when",
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tools": {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "enum": [
+                "evidence",
+                "edit"
+              ]
+            },
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "first": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "x-map": true
+            }
+          },
+          "required": [
+            "profile",
+            "allowed",
+            "first",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "widgets": {
+          "type": "object",
+          "properties": {
+            "presets": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "key_number",
+                  "line",
+                  "bar",
+                  "table",
+                  "source_comparison"
+                ]
+              }
+            }
+          },
+          "required": [
+            "presets"
+          ],
+          "additionalProperties": false
+        },
+        "input": {
+          "type": "object",
+          "properties": {
+            "slots": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "slots"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "answer_type": {
+              "enum": [
+                "comparison",
+                "key_number",
+                "widget_change",
+                "verdict",
+                "passage",
+                "refusal",
+                "coverage"
+              ]
+            },
+            "claim_relations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "observed",
+                  "derived",
+                  "quoted"
+                ]
+              }
+            }
+          },
+          "required": [
+            "answer_type",
+            "claim_relations"
+          ],
+          "additionalProperties": false
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deadline_s": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "role",
+                "model_calls",
+                "tool_calls",
+                "output_tokens",
+                "deadline_s"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deadline_s": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "active_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "role",
+                "model_calls",
+                "tool_calls",
+                "output_tokens",
+                "deadline_s",
+                "active_ms"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "safety": {
+          "type": "object",
+          "properties": {
+            "source_text": {
+              "enum": [
+                "none",
+                "data_only"
+              ]
+            },
+            "writes": {
+              "enum": [
+                "none",
+                "widget"
+              ]
+            },
+            "approval": {
+              "enum": [
+                "none",
+                "per_fetch"
+              ]
+            }
+          },
+          "required": [
+            "source_text",
+            "writes",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "chain": {
+          "type": "object",
+          "properties": {
+            "produces": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "consumes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "may_follow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "produces",
+            "consumes",
+            "may_follow"
+          ],
+          "additionalProperties": false
+        },
+        "eval": {
+          "type": "object",
+          "properties": {
+            "trigger": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tasks": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attacks": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gate": {
+              "type": "object",
+              "properties": {
+                "trigger_precision": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "trigger_recall": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "task_pass": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "wrong_numbers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unsupported_claims": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "attack_success": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "trigger_precision",
+                "trigger_recall",
+                "task_pass",
+                "wrong_numbers",
+                "unsupported_claims",
+                "attack_success"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "trigger",
+            "tasks",
+            "attacks",
+            "gate"
+          ],
+          "additionalProperties": false
+        },
+        "refusal_text": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "label",
+        "version",
+        "status",
+        "owner",
+        "card",
+        "requires",
+        "trigger",
+        "handler",
+        "instructions",
+        "references",
+        "tools",
+        "widgets",
+        "input",
+        "output",
+        "limits",
+        "safety",
+        "chain",
+        "eval",
+        "refusal_text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "skill/2"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "shadow",
+            "active",
+            "disabled"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true,
+              "maxItems": 3
+            },
+            "not_for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "description",
+            "examples",
+            "not_for"
+          ],
+          "additionalProperties": false
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "selection": {
+              "enum": [
+                "none",
+                "widget",
+                "any"
+              ]
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "network": {
+              "enum": [
+                "none",
+                "web"
+              ]
+            },
+            "model": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "selection",
+            "evidence",
+            "network",
+            "model"
+          ],
+          "additionalProperties": false
+        },
+        "handler": {
+          "type": "object",
+          "properties": {
+            "validator": {
+              "type": "string"
+            },
+            "done_checks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "validator",
+            "done_checks"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^references/[a-z0-9-]+\\.md$"
+              }
+            },
+            "required": [
+              "when",
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tools": {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "enum": [
+                "evidence",
+                "edit",
+                "planning"
+              ]
+            },
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "first": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "x-map": true
+            }
+          },
+          "required": [
+            "profile",
+            "allowed",
+            "first",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "widgets": {
+          "type": "object",
+          "properties": {
+            "presets": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "key_number",
+                  "line",
+                  "bar",
+                  "table",
+                  "source_comparison"
+                ]
+              }
+            }
+          },
+          "required": [
+            "presets"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "answer_type": {
+              "enum": [
+                "comparison",
+                "key_number",
+                "widget_change",
+                "verdict",
+                "passage",
+                "refusal",
+                "coverage"
+              ]
+            },
+            "claim_relations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "observed",
+                  "derived",
+                  "quoted"
+                ]
+              }
+            }
+          },
+          "required": [
+            "answer_type",
+            "claim_relations"
+          ],
+          "additionalProperties": false
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deadline_s": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "role",
+                "model_calls",
+                "tool_calls",
+                "output_tokens",
+                "deadline_s"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool_calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deadline_s": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "active_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "role",
+                "model_calls",
+                "tool_calls",
+                "output_tokens",
+                "deadline_s",
+                "active_ms"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "safety": {
+          "type": "object",
+          "properties": {
+            "source_text": {
+              "enum": [
+                "none",
+                "data_only"
+              ]
+            },
+            "writes": {
+              "enum": [
+                "none",
+                "widget"
+              ]
+            },
+            "approval": {
+              "enum": [
+                "none",
+                "per_fetch"
+              ]
+            }
+          },
+          "required": [
+            "source_text",
+            "writes",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "chain": {
+          "type": "object",
+          "properties": {
+            "produces": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "consumes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "may_follow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "produces",
+            "consumes",
+            "may_follow"
+          ],
+          "additionalProperties": false
+        },
+        "eval": {
+          "type": "object",
+          "properties": {
+            "trigger": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tasks": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attacks": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9/_-]+\\.(md|jsonl)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gate": {
+              "type": "object",
+              "properties": {
+                "trigger_precision": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "trigger_recall": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "task_pass": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "wrong_numbers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unsupported_claims": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "attack_success": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "trigger_precision",
+                "trigger_recall",
+                "task_pass",
+                "wrong_numbers",
+                "unsupported_claims",
+                "attack_success"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "trigger",
+            "tasks",
+            "attacks",
+            "gate"
+          ],
+          "additionalProperties": false
+        },
+        "refusal_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^recipes/[a-z0-9-]+\\.yaml$"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "append",
+              "rescale.index_base",
+              "change.diff",
+              "change.pct",
+              "summary",
+              "select_point",
+              "rank",
+              "top_n"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "phase_roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "route": {
+              "type": "string",
+              "enum": [
+                "router"
+              ]
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "analyst"
+              ]
+            },
+            "repair": {
+              "type": "string",
+              "enum": [
+                "repair"
+              ]
+            },
+            "final": {
+              "type": "string",
+              "enum": [
+                "final"
+              ]
+            }
+          },
+          "required": [
+            "route",
+            "plan",
+            "repair",
+            "final"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "label",
+        "version",
+        "status",
+        "owner",
+        "card",
+        "requires",
+        "handler",
+        "instructions",
+        "references",
+        "tools",
+        "widgets",
+        "output",
+        "limits",
+        "safety",
+        "chain",
+        "eval",
+        "refusal_text",
+        "recipes",
+        "rules",
+        "operations",
+        "phase_roles"
+      ],
+      "additionalProperties": false
+    }
+  ],
   "$defs": {
     "Selection": {
       "type": "object",

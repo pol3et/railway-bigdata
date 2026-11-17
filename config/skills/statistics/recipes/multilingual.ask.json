@@ -1,0 +1,62 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passengers",
+      "from": {
+        "heard": "Fahrgäste"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "heard": "Ungarn"
+      }
+    },
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Österreich"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2010",
+    "to": "2015",
+    "origin": {
+      "heard": "2010–2015"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "change.pct",
+      "from": "2010",
+      "to": "2015",
+      "by": "geo"
+    }
+  ],
+  "outputs": [
+    {
+      "show": "series"
+    },
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": []
+}
