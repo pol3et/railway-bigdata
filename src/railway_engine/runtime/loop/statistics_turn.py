@@ -41,6 +41,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     reason, status = 'INTERNAL_ERROR', 'failed'
     emitted = 0
     terminal_emitted = False
+    closing = False
     def capture(event):
         validator('schema/stream.schema.json').validate(event)
         observation.event(event)
@@ -162,7 +163,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     except GeneratorExit:
         turn.cancel.set()
         reason, status = 'CANCELLED', 'cancelled'
-        observation.finish(reason, sink=ports.observe, complete=False)
+        closing = True
         raise
     except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, asyncio.CancelledError):
@@ -171,6 +172,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         status = 'cancelled' if reason=='CANCELLED' else 'partial' if publisher.widgets else 'failed' if reason in (
             'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
         for update in publisher.events[emitted:]:
+            emitted += 1
             yield capture(update)
         if status == 'failed':
             label = ('The analysis model is unavailable. Saved options do not need the model.'
@@ -186,8 +188,13 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
                                                    publisher.widgets, text[:200]), 'a:')
     finally:
-        if terminal_emitted:
-            observation.finish(reason, sink=ports.observe, complete=True)
+        # Publication can commit before cancellation wins delivery. Preserve
+        # known cells and receipts even if the host closes on the first yield.
+        observation.executed(publisher.results)
+        for update in publisher.events[emitted:]:
+            capture(update)
+        if terminal_emitted or closing:
+            observation.finish(reason, sink=ports.observe, complete=terminal_emitted)
     if not terminal_emitted:
         terminal = event('data-run', dict(status=status, finish_reason=reason,
             widget_ids=list(dict.fromkeys(ref['widget_id'] for ref in publisher.widgets)), latency_ms=turn.elapsed_ms,

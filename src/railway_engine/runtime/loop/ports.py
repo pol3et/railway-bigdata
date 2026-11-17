@@ -393,7 +393,23 @@ class Ports:
         return result
 
     async def widget(self,ctx,widget_id,version):
-        return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+        return await asyncio.to_thread(self.receipt_read,
+            WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+
+    def receipt_read(self, method, *args):
+        """Read committed work within the original deadline, despite cancellation.
+
+        This never admits another mutation. Keep each transaction in one worker
+        and cap its lock/statement waits before the owning ports can close.
+        """
+        remaining = self.deadline-time.monotonic()
+        if remaining <= 0:
+            raise TurnFailure('TIMEOUT', 'The receipt deadline was reached.')
+        with self.workspace.transaction():
+            milliseconds = str(max(1, int(min(3, remaining)*1000)))
+            self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (milliseconds, milliseconds))
+            return method(*args)
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""
