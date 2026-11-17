@@ -67,6 +67,9 @@ def test_store_projection_is_the_existing_host_proof_shape():
     assert offer['proof'] == [dict(patch=option.patch, pipeline_sha256=option.pipeline_sha256,
                                   snapshot_sha256=option.coverage.snapshot_sha256,
                                   observed_cells=option.coverage.observed_cells)]
+    from railway_engine.api.stream.ask_store import validate_publish
+    from .fixtures import Q1
+    validate_publish(compile_value(), {'question':Q1,'trusted_context':{}}, [offer])
 
 
 def test_coverage_checks_requested_outputs_and_zero_bases():

@@ -115,7 +115,8 @@ def reviewed_ratio_pair(operation, pairs):
     if operation.op != 'ratio' or len(operation.operands) != 2:
         return False
     left, right = operation.operands
-    if not left.publisher_id or left.publisher_id != right.publisher_id:
+    if (not left.publisher_id or left.publisher_id != right.publisher_id
+            or left.definition != right.definition):
         return False
     return any((left.binding_id, right.binding_id, left.metric_id, right.metric_id,
                 left.dataset_id, left.frequency) ==
