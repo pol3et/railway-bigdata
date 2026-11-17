@@ -129,7 +129,9 @@ def load_registry(root=ROOT, *, check_versions=True):
             if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
         role = limits['role']
         if role is not None and role not in roles: raise ValueError('Unknown model role')
-        if role is None and (limits['model_calls'] or limits['output_tokens'] or tools['allowed']):
+        host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                    and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+        if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
             raise ValueError('Host-only skill cannot offer model tools')
         if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
             raise ValueError('Skill output exceeds role cap')

@@ -48,6 +48,10 @@ class SkillRun:
         return roles[phase]
 
     def definitions(self, names=None):
+        if self.limits['role'] is None:
+            if self.tools or names:
+                raise ValueError('Host-only skills cannot expose model tools')
+            return []
         if self.skill.manifest['schema_version'] == 'skill/2':
             from railway_engine.ask.wire import plan_tools
             definitions = plan_tools(self.skill.operations)

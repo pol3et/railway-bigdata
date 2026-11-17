@@ -4,6 +4,13 @@
 public query and authenticated scope. The browser sends IDs only. There is no
 model call, automatic search, provider retry, or evidence write in this service.
 
+The active `web-search` skill/2 bundle pins this host capability: no model role,
+zero model/output budget, one tool and twenty seconds. Its closed schema variant
+does not relax the statistical recipe, rule-pack or operation constraints.
+Both the skill and generic model-tool builders reject exposing `web_search` to
+a model. Ordinary conversation routing cannot select it. Only a checked ledger
+reservation authorizes the service to dispatch its saved query.
+
 Start with `python -m railway_engine.tools.web serve --host 0.0.0.0 --port 8003`.
 Compose supplies `RAIL_WEB_SEARCH_DATABASE_URL` for the restricted executor and
 mounts the owner-managed `RAIL_TAVILY_ENV_FILE` only into this service. Its only

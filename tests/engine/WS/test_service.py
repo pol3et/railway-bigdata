@@ -19,9 +19,15 @@ class MemoryLedger:
     def __init__(self):self.row=None;self.settlements=[]
     def reserve(self,a):
         if self.row:return dict(self.row,dispatch=False)
-        self.row=dict(attempt_id=str(uuid4()),status='running',leads=[],error=None,usage=dict(reserved_credits=2))
+        self.row=dict(attempt_id=str(uuid4()),status='running',leads=[],error=None,usage=dict(reserved_credits=2,
+            reported_credits=None,usage_known=False,latency_ms=0,provider_result_count=None,result_count=0,rejected_count=0))
         return dict(self.row,dispatch=True,query=QUERY)
-    def settle(self,a,p):self.settlements.append(p);self.row=p;return p
+    def settle(self,a,p):
+        self.settlements.append(p)
+        self.row={k:p[k] for k in ('attempt_id','status','leads','error')}|dict(usage=dict(reserved_credits=2,
+            reported_credits=p['reported_credits'],usage_known=p['reported_credits'] is not None,
+            latency_ms=p['latency_ms'],provider_result_count=p['provider_result_count'],result_count=len(p['leads']),rejected_count=p['rejected_count']))
+        return self.row
     def health(self):pass
 
 
@@ -36,11 +42,12 @@ class Provider:
 def test_one_click_replay_and_missing_key_are_zero_model_calls():
     async def run():
         l=MemoryLedger();p=Provider();s=WebSearch(l,p);a=admission()
+        assert s.skill_run.skill.id=='web-search' and s.skill_run.limits['model_calls']==0
         assert (await s.search(QUERY,a,asyncio.Event()))['status']=='empty'
         await s.search(QUERY,a,asyncio.Event())
         assert p.calls==1
         l=MemoryLedger();p=Provider();p.available=False
-        assert (await WebSearch(l,p).search(QUERY,a,asyncio.Event()))['reported_credits']==0
+        assert (await WebSearch(l,p).search(QUERY,a,asyncio.Event()))['usage']['reported_credits']==0
         assert p.calls==0
     asyncio.run(run())
 
@@ -49,13 +56,13 @@ def test_cancel_before_and_after_dispatch():
     async def run():
         l=MemoryLedger();p=Provider();cancel=asyncio.Event();cancel.set()
         r=await WebSearch(l,p).search(QUERY,admission(),cancel)
-        assert r['reported_credits']==0 and p.calls==0
+        assert r['usage']['reported_credits']==0 and p.calls==0
         class Slow(Provider):
             async def search(self,q,*,deadline):
                 self.calls+=1;cancel.set();await asyncio.sleep(10)
         cancel.clear();p=Slow();l=MemoryLedger()
         r=await WebSearch(l,p).search(QUERY,admission(),cancel)
-        assert r['status']=='cancelled' and r['reported_credits'] is None and p.calls==1
+        assert r['status']=='cancelled' and r['usage']['reported_credits'] is None and p.calls==1
     asyncio.run(run())
 
 

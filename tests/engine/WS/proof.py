@@ -155,6 +155,7 @@ def main():
         sources=['db/migrations/0048e_web_search.sql','src/railway_engine/tools/web/provider.py',
             'src/railway_engine/tools/web/service.py','src/railway_engine/tools/web/ledger.py',
             'src/railway_engine/runtime/loop/explanation.py','web/src/conversation/cards/WebSearch.tsx',
+            'src/railway_engine/tools/web/skill.py','config/skills/web-search/skill.yaml','config/skills/versions.json',
             'contracts/digest.json','tests/engine/WS/proof.py','infra/containers/compose.web-search.test.yaml']
         (out/(args.case+'-head-pins.json')).write_text(json.dumps(dict(
             head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),

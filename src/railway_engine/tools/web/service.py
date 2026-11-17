@@ -8,16 +8,19 @@ from .provider import validate_query
 
 
 class WebSearch:
-    def __init__(self,ledger,provider):self.ledger,self.provider=ledger,provider
+    def __init__(self,ledger,provider):
+        from .skill import host_run
+        self.ledger,self.provider=ledger,provider
+        self.skill_run=host_run()
 
     async def search(self,query,admission,cancel):
         validate_query(query)
         validator('schema/web-search.schema.json#/$defs/SearchAdmission').validate(admission)
         remaining=(datetime.fromisoformat(admission['deadline_at'].replace('Z','+00:00'))-datetime.now(UTC)).total_seconds()
-        deadline=time.monotonic()+min(20,max(0,remaining))
+        deadline=time.monotonic()+min(self.skill_run.limits['deadline_s'],max(0,remaining))
         row=await asyncio.to_thread(self.ledger.reserve,admission)
         dispatch=row.pop('dispatch');stored=row.pop('query',None)
-        if not dispatch:return row
+        if not dispatch:return self.skill_run.validator(row)
         start=time.monotonic()
         payload=dict(attempt_id=row['attempt_id'],status='provider_error',leads=[],reported_credits=None,
             latency_ms=0,provider_result_count=None,rejected_count=0,provider_request_id=None,
@@ -48,4 +51,5 @@ class WebSearch:
             payload.update(status='timeout',error=dict(code='TIMEOUT',message='Search timed out; its charge may still apply.',retryable=False))
         except Exception:pass  # never retain provider body, exception text or credentials
         payload['latency_ms']=int((time.monotonic()-start)*1000)
-        return await asyncio.shield(asyncio.to_thread(self.ledger.settle,admission,payload))
+        receipt=await asyncio.shield(asyncio.to_thread(self.ledger.settle,admission,payload))
+        return self.skill_run.validator(receipt)
