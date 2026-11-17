@@ -1,0 +1,24 @@
+{
+  "id": "trailing-window",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Use complete trailing native-period windows.",
+  "question": "Three-year trailing mean of passengers from 2010 to 2014",
+  "asks": [
+    "recipes/trailing-window.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "HU",
+      "AT"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "A hole or an early incomplete window stays empty; never shorten the window or fill missing values."
+}

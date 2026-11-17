@@ -40,6 +40,9 @@
         "required": [
           "metric",
           "from"
+        ],
+        "x-optional": [
+          "scope"
         ]
       },
       "maxItems": 2,
@@ -116,9 +119,9 @@
         "origin"
       ],
       "x-optional": [
+        "anchor",
         "from",
-        "to",
-        "anchor"
+        "to"
       ]
     },
     "frequency": {
@@ -193,6 +196,9 @@
             },
             "required": [
               "show"
+            ],
+            "x-optional": [
+              "source"
             ]
           },
           {
@@ -279,9 +285,9 @@
     "not_applied"
   ],
   "x-optional": [
-    "references",
     "assumptions",
-    "normalization"
+    "normalization",
+    "references"
   ],
   "$defs": {
     "Normalization": {
@@ -454,6 +460,9 @@
           "required": [
             "op",
             "period"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -483,6 +492,9 @@
           "required": [
             "op",
             "order"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -511,6 +523,9 @@
           "required": [
             "op",
             "n"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -550,6 +565,9 @@
             "from",
             "to",
             "by"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -577,6 +595,9 @@
           "required": [
             "op",
             "base_period"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -609,6 +630,9 @@
             "op",
             "from",
             "to"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -637,6 +661,9 @@
           "required": [
             "op",
             "source"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -741,6 +768,9 @@
             "to",
             "by",
             "basis"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -781,6 +811,9 @@
             "fn",
             "size",
             "missing"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -815,6 +848,9 @@
             "to",
             "fn",
             "missing"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -875,6 +911,9 @@
             "cmp",
             "values",
             "origin"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -914,6 +953,9 @@
             "op",
             "field",
             "order"
+          ],
+          "x-optional": [
+            "input"
           ]
         },
         {
@@ -954,6 +996,10 @@
             "op",
             "fn",
             "across"
+          ],
+          "x-optional": [
+            "input",
+            "missing"
           ]
         }
       ]
@@ -1006,6 +1052,9 @@
             "required": [
               "metric",
               "from"
+            ],
+            "x-optional": [
+              "scope"
             ]
           },
           "maxItems": 2,
@@ -1080,10 +1129,10 @@
           },
           "required": [],
           "x-optional": [
-            "from",
-            "to",
             "anchor",
-            "origin"
+            "from",
+            "origin",
+            "to"
           ]
         },
         "frequency": {
@@ -1102,8 +1151,8 @@
           },
           "required": [],
           "x-optional": [
-            "value",
-            "origin"
+            "origin",
+            "value"
           ]
         },
         "publisher": {
@@ -1149,6 +1198,9 @@
                 },
                 "required": [
                   "show"
+                ],
+                "x-optional": [
+                  "source"
                 ]
               },
               {
@@ -1214,21 +1266,21 @@
       },
       "required": [],
       "x-optional": [
+        "frequency",
+        "geo_set",
+        "geos",
+        "highlight",
+        "measures",
+        "missing",
         "normalization",
+        "not_applied",
+        "outputs",
+        "period",
+        "publisher",
+        "references",
         "schema",
         "skill",
-        "measures",
-        "geos",
-        "geo_set",
-        "highlight",
-        "references",
-        "period",
-        "frequency",
-        "publisher",
-        "steps",
-        "outputs",
-        "missing",
-        "not_applied"
+        "steps"
       ]
     },
     "Assumption": {
@@ -1384,9 +1436,9 @@
             "origin"
           ],
           "x-optional": [
+            "anchor",
             "from",
-            "to",
-            "anchor"
+            "to"
           ]
         }
       },

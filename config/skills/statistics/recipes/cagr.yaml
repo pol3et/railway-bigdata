@@ -1,0 +1,24 @@
+{
+  "id": "cagr",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Use positive endpoints with an explicit annual or native-period basis.",
+  "question": "Annual compound passenger growth from 2010 to 2014",
+  "asks": [
+    "recipes/cagr.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "HU",
+      "AT"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "CAGR is approximate numeric exponentiation, rounded at twelve places. A zero, negative, missing or broken endpoint cannot produce a number."
+}

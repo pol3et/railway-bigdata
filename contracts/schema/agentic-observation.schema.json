@@ -707,6 +707,9 @@
                 },
                 "required": [
                   "show"
+                ],
+                "x-optional": [
+                  "source"
                 ]
               },
               {
@@ -974,7 +977,19 @@
                 }
               }
             ],
-            "items": false,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
             "minItems": 2,
             "maxItems": 2
           }
@@ -1366,36 +1381,36 @@
           "additionalProperties": false,
           "required": [],
           "x-optional": [
-            "geo",
-            "period",
-            "reason",
-            "chosen_id",
-            "not_held_id",
-            "label",
-            "op",
-            "source_id",
-            "field",
-            "fn",
             "across",
-            "requested",
-            "held",
-            "missing",
+            "actual",
             "aggregates",
             "allowed",
-            "operations",
-            "units",
-            "frequencies",
+            "chosen_id",
             "comparability_classes",
-            "actual",
-            "limit",
-            "sources",
-            "published",
-            "zero",
-            "partial",
+            "field",
+            "fix_option_coverage",
+            "fn",
+            "frequencies",
+            "geo",
+            "held",
             "kind",
-            "metric",
+            "label",
             "last_published",
-            "fix_option_coverage"
+            "limit",
+            "metric",
+            "missing",
+            "not_held_id",
+            "op",
+            "operations",
+            "partial",
+            "period",
+            "published",
+            "reason",
+            "requested",
+            "source_id",
+            "sources",
+            "units",
+            "zero"
           ]
         },
         "fix_options": {
