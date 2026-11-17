@@ -91,6 +91,11 @@ BEGIN
   RAISE EXCEPTION 'Ask selectors must be an array' USING ERRCODE='22023';
  END IF;
  PERFORM serve._statistics_bound(selectors,40);
+ IF (SELECT count(DISTINCT geo) FROM jsonb_array_elements(selectors) s
+     CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(s->'geos')='array'
+       THEN s->'geos' ELSE '[]'::jsonb END) geo)>40 THEN
+  RAISE EXCEPTION 'Ask country bound exceeded' USING ERRCODE='54000';
+ END IF;
  IF jsonb_array_length(selectors)=0 THEN
   result:=serve._ask_catalogue_one(c,NULL);
  ELSE
@@ -124,6 +129,9 @@ BEGIN
   RAISE EXCEPTION 'Ask cells must be an array' USING ERRCODE='22023';
  END IF;
  PERFORM serve._statistics_bound(cells,50000);
+ IF (SELECT count(DISTINCT x->>'geo') FROM jsonb_array_elements(cells) x)>40 THEN
+  RAISE EXCEPTION 'Ask country bound exceeded' USING ERRCODE='54000';
+ END IF;
  IF EXISTS(SELECT FROM jsonb_array_elements(cells) x GROUP BY x HAVING count(*)>1) THEN
   RAISE EXCEPTION 'duplicate Ask cell' USING ERRCODE='22023';
  END IF;

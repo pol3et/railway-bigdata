@@ -57,6 +57,15 @@ def test_country_bound_is_forty_without_truncation(db, ctx):
         catalogue(db, ctx, [selector(geos=geos+['overflow'])])
 
 
+def test_country_bound_covers_the_whole_request(db, ctx):
+    geos = ['X'+str(i) for i in range(40)]
+    with pytest.raises(psycopg.errors.ProgramLimitExceeded), db.transaction():
+        catalogue(db, ctx, [selector(geos=geos), selector(geos=['overflow'])])
+    cell = wanted_cell(catalogue(db, ctx))
+    with pytest.raises(psycopg.errors.ProgramLimitExceeded), db.transaction():
+        cells(db, ctx, [cell | {'geo':g} for g in geos+['overflow']])
+
+
 def test_cell_validation_and_bounds(db, ctx):
     cell = wanted_cell(catalogue(db, ctx))
     for mutation in ({'geo':'HU'}, {'series_id':str(uuid4())}, {'binding_version_id':str(uuid4())}):
