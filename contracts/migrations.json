@@ -350,6 +350,10 @@
     {
       "file": "0047a_skill_selection.sql",
       "owner": "RL"
+    },
+    {
+      "file": "0048c_agentic_eval_audit.sql",
+      "owner": "EA"
     }
   ],
   "business_table_count": 90,
