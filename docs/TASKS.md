@@ -1,41 +1,89 @@
 # Railway engine — main runtime
 
-Updated 2026-11-16. This is the engine status shipped by the main-target change.
-`railway_engine` replaces the historical lakehouse scheduler as the default runtime.
-The integration baseline is `cf0bb4d`; main's documentation-path correction
-`7d91deb` is included. This lane prepares the merge; it does not publish or push it.
+Updated 2026-11-17. This board covers the code merged through PR #108
+(`49ec6d5`). `railway_engine` is the default runtime. Publication to GitHub Pages
+follows the orchestrator's update of `main`.
 
 ## What a person can do today
 
 | Capability | Available behavior and evidence |
 | --- | --- |
-| Statistics answer | Ask for a supported railway metric and period; receive checked values, a stored chart and linked evidence. [Runtime](../src/railway_engine/runtime/loop/service.py), [committed synthetic comparison evidence](../output/evaluation/compare-scope/README.md). |
-| Source viewer | Open source observations and the retained statistics copy with the cited cell highlighted; missing bytes and unsupported formats are explicit. [Inspector](../web/src/stream/Inspector.tsx), [viewer](../web/src/evidence/SourceWindow.tsx). |
-| Single-period lookup | Request one country and one native period without a comparison; ambiguous requests refuse. [Resolver](../src/railway_engine/runtime/routing/statistics.py). |
-| Asked edits and undo | Request supported edits to saved results; undo respects version and dependency checks. [Edit loop](../src/railway_engine/runtime/loop/edit.py), [action checks](../tests/engine/BE/test_actions.py). |
-| Saved boards | Reopen report boards and their saved results/layouts. [Board state](../web/src/board/store.ts), [report repository](../web/src/reports/repository.ts). |
-| Refusals and partial coverage | Missing endpoints, unavailable sources and unsupported scopes stay visible; missing evidence is not filled in. [Coverage checks](../src/railway_engine/runtime/routing/checks.py), [scope tests](../tests/engine/BT/test_scope.py). |
-| Document readiness | Operators can inspect parse/publication and preparation readiness; retaining a document alone does not establish answer quality. [Publication](../src/railway_engine/documents/parse/publication.py), [preparation checks](../tests/engine/ED/test_preparation.py). |
+| Statistics and saved boards | Ask supported lookups or comparisons. Get checked values, charts and saved evidence. Edit supported results and undo changes. Missing periods stay visible. [Runtime](../src/railway_engine/runtime/loop/service.py), [Edit checks](../tests/engine/BE/test_actions.py). |
+| Sources and frozen results | Open the retained statistics copy at the cited cell. Scoped snapshots keep saved results tied to their evidence. Grouped inputs must be sealed before use. [Source viewer](../web/src/evidence/SourceWindow.tsx), [Snapshot checks](../tests/engine/SS/), [Group gate](../.planning/coursework/research/bigdata/b-scoped-gate.md). |
+| Light and dark themes | Choose System, Light or Dark. The saved choice applies to the report workspace and the start screen. [Theme store](../web/src/design/theme-store.ts), [Start screen](../web/src/conversation/Start.tsx). |
+| Stored document questions | Ask about readable documents already loaded into the workspace. Get checked quotations and passage tables. Open the cited page and region. Choose a report when several match. [Document journey](../src/railway_engine/documents/load/README.md). |
+| Explain a change | Get the exact change and a bounded search of held documents. Checked source attributions are separate from context. Missing support is stated. The answer can save the native series as a chart. [Active skill](../config/skills/README.md), [Explanation checks](../tests/engine/RL/test_explanation_text.py). |
+| Koralmbahn review preparation | Operators can select a verified passage, preserve page warnings, publish its attributed claim and issue a blind review packet. Human acceptance is still required. [Selection](../src/railway_engine/project_real/selection.py), [Review packet](../src/railway_engine/project_real/packet.py). |
+| Scheduled refresh controls | Operators can configure, start, pause and inspect Eurostat refresh. Status separates capture time from publication time. Ordinary startup does not activate the timer. [Refresh](../src/railway_engine/refresh/README.md), [Setup](../config/refresh/README.md). |
+| Catalogue and typed Ask tools | Operators can inspect catalogue candidates and coverage, then run a hand-written Ask file. Code compiles it, checks rules and returns cited results. Chat still uses the old grammar. [Catalogue tools](../config/catalogue/README.md), [Ask runner](../src/railway_engine/ask/README.md). |
+| Evaluation and labelling | The question bank has a runner and an offline review page. Document reviewers can label snippets without copying whole pages. These tools do not establish model quality or human agreement. [Question bank](../src/railway_engine/evaluation/agentic/README.md), [Snippet key](../src/railway_engine/evaluation/documents/snippets.py). |
+
+## Analytics engine direction (decided 17 November)
+
+Decisions M27/M28 replace the hand-written request grammar with an agentic
+system. The model reads the question, uses catalogue tools and submits a typed
+Ask. Code compiles it, checks declarative rules and executes calculations with
+citations. The model does not supply measured values.
+
+**Wave 1 is merged:** A1 catalogue tools (#105), C1 question bank and evaluation
+runner (#106), and B1 typed Ask, compilation, rules and cited execution (#108).
+**Waves 2 to 5 are pending.** Free-text statistics questions still go through
+the old grammar until wave 2 (A2) lands. See the
+[catalogue boundary](../config/catalogue/README.md),
+[evaluation boundary](../src/railway_engine/evaluation/agentic/README.md) and
+[Ask boundary](../src/railway_engine/ask/README.md).
+
+The two refused demo questions run today only from a **hand-written Ask file**
+with `railway-engine ask run`, **not from the chat box**:
+
+- "passengers in hungurary in 2010-2015 vs austria"
+- "rail passenger kilometres in AT in 2025 in all countries"
+
+The [Ask examples](../tests/fixtures/ask/) and
+[execution checks](../tests/engine/AP/test_execute.py) use synthetic values.
+They prove the typed path, not live dataset counts or free-text understanding.
+
+The committed C1 research record reports **5 of 60 complete answerable readings
+matched** and **7 of 100 questions parsed** by the old grammar. These are draft
+bank reading scores, not executed numeric answers or a human-approved quality
+baseline. [Committed C1 record](../.planning/coursework/research/bigdata/b-ag-eval.md).
+
+## Current source status
+
+| Source | What is available | Status and evidence |
+| --- | --- | --- |
+| Eurostat | Native passenger and freight statistics. Grouped data and metadata feed checked, frozen answers. | Available. [Source definitions](../config/sources/statistics.yaml), [Profile integration](../.planning/coursework/research/bigdata/source-generic-pr3.md). |
+| KSH | Configured passenger statistics retain their own source and population scope. They are not silently spliced into Eurostat series. | Scoped. [Source definitions](../config/sources/statistics.yaml), [Binding policy](../config/catalogue/). |
+| Stored documents | Retained PDFs support quotations and page inspection. Koralmbahn passages can enter blind review; unreadable or unqualified content remains explicit. | Review gated. [Document loader](../src/railway_engine/documents/load/README.md), [Project selection](../src/railway_engine/project_real/selection.py). |
+| RSS feeds | Feed discovery is configured. This is not evidence that a reviewed explanation corpus is complete or fresh. | Configured. [Feed configuration](../config/sources/feeds.yaml). |
+| Web search | A key is configured locally, according to the owner handoff. No runtime skill uses web search yet. | Not wired. [Skill boundary](../config/skills/README.md). |
 
 ## Gated or pending
 
-- **Document question:** general document answering remains pending; parsing, page/table quality checks and retrieval preparation do not prove a completed answer journey. [Document evaluation](../src/railway_engine/evaluation/documents/).
-- **Project finding:** the bounded reviewed-evidence route exists, but authentic publication and human review are still required. Synthetic project receipts are not real completed tasks. [Committed gate evidence](../output/checkpoint/AR/README.md), [real-project stage checks](../tests/engine/PR/test_journey.py).
-- **Refresh:** a user-facing end-to-end refresh journey remains pending. Default startup reuses retained captures without network collection; worker startup is separate. [Startup contract](../README.md#starting-the-configured-laptop).
-- **Course-model quality baseline:** pending endpoint configuration, qualification and measured quality evidence. The course rate basis is now zero, with calls recorded and count/time bounds retained; hosted Luna rates are unchanged. HTTP remains opt-in and off by default. The committed comparison captures use synthetic transport and are not course-model quality measurements.
+- **Free-text analytics:** Waves 2 to 5 are pending. Wave 2 (A2) must connect model planning to typed Ask execution. The two demo questions above still fail through the chat grammar.
+- **Document and project quality:** Stored-document answering is implemented. Broad answer quality and human-approved project findings remain unproven. A verified passage does not make the whole page accepted.
+- **Human labels:** None have returned yet. The QA teammate received the labelling file on 17 November, according to the owner handoff. Draft bank labels and synthetic returns are not human judgements.
+- **Unattended refresh:** The timer and controls are merged. The separate live-window proof remains pending; scheduler health alone does not prove fresh published data.
+- **Course model:** The endpoint is not reachable yet; VPN access is pending. Qualification and a measured course-model quality baseline remain pending. A zero-charge rate does not bypass call or time limits.
+- **Web search:** No code uses the locally configured search key yet. Explanations search held documents only.
+
+The [refresh proof procedure](../src/railway_engine/refresh/live-proof.md) still
+requires real scheduled windows. The [skills registry](../config/skills/README.md)
+records the held-document boundary and current routing. The
+[project journey checks](../tests/engine/PR/test_journey.py) retain the review gate.
 
 ## Start locally
 
-Run `./scripts/dev` after mounting the T9 drive, installing dependencies and selecting
-verified runtime/web images. For the explicit synthetic smoke path use
-`RAIL_MODEL_PROFILE=scripted ./scripts/dev`, then open `http://localhost:3000`.
-For course use select `RAIL_MODEL_PROFILE=course`, supply the owner-managed endpoint,
-model, key and input bound, plus the required budget scope/caps. Startup must pass
-qualification; zero cost does not bypass that gate. See the
-[configuration runbook](../infra/config/README.md#portable-browser-bootstrap).
+Run `./scripts/dev` after mounting the T9 drive, installing dependencies and
+selecting verified runtime/web images. The explicit synthetic smoke mode is
+`RAIL_MODEL_PROFILE=scripted ./scripts/dev`; open `http://localhost:3000`.
+The demo wrapper uses the hosted profile and owner-managed configuration.
+See [demo setup](../README.md#try-the-demo).
 
-Verification of this change: [executed check record](../.planning/coursework/research/bigdata/b-to-main.md).
-No hosted calls or live course-quality claims were made in this lane.
+For the course profile, select `RAIL_MODEL_PROFILE=course` after endpoint access
+is restored. Supply the owner-managed endpoint, model, key, input bound and
+budget scope/caps. Startup qualification is required. See the
+[configuration runbook](../infra/config/README.md#portable-browser-bootstrap).
 
 ---
 

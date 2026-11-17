@@ -2305,3 +2305,25 @@ Next:
 - Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
 - Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
 - No hosted-model calls or git remote operations; local commit for publication.
+
+## 2026-11-17 - Public dashboard refresh (b-dash-1117)
+
+Status: done
+
+- Updated the task board and public page through merged PR #108 (`49ec6d5`).
+  Included stored-document answers, explanations, source gates, refresh controls,
+  Koralmbahn review preparation, themes, catalogue tools and evaluation tools.
+- Recorded M27/M28: wave 1 is merged (#105, #106, #108); waves 2 to 5 are pending.
+  Both refused demo questions need hand-written Ask files today. The chat box
+  still uses the old grammar until A2. C1's committed 5/60 reading and 7/100 parse
+  results are draft diagnostics, not executed answers or a human quality gate.
+- Human labels have not returned. The owner reports QA delivery on 17 November,
+  course access awaiting VPN, and no runtime use of the configured search key.
+- Checks: contracts 68 passed; report evidence links 3 passed; 57 local/pinned
+  links passed; Chromium screenshots at 1280 and 390 px inspected with no page
+  errors or horizontal page overflow, including the expanded historical section.
+  `git diff --check` passed. Only the four authorized documentation files changed.
+- Evidence: `docs/PROGRESS_LOG.md` has the PR #99–#108 handoff. Screenshots and
+  check records are in `.ship/orchestration/railway-design/lanes/b-dash-1117/a1/`.
+- Next: orchestrator publishes; A2 wires free-text planning. Genuine labels,
+  unattended refresh proof and course qualification remain separate gates.
