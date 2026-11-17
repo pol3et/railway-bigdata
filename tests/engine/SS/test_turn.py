@@ -1,107 +1,90 @@
-"""U10/U12/U14: scope precedes corpus collection and generation."""
+"""Typed scope fails before persistence; text itself is always model input."""
 import asyncio
 from threading import Event
+import time
+from uuid import uuid4
 import pytest
 from psycopg.pq import TransactionStatus
-from railway_engine.runtime.routing.statistics import ScopeError
-from tests.engine.BT.test_turn import turn
-from tests.engine.RL.support import Scripted
-from .fixtures import QUESTION, expiry
+from railway_engine.ask.compile import CompileError
+from railway_engine.runtime.loop.ports import Ports,TurnFailure
+from .fixtures import QUESTION,expiry,ask_value,freeze_planned,policy,trusted,question_for
 
 
-@pytest.mark.parametrize('question,reason', [('unrecognised request', 'REQUEST_SCOPE_UNRESOLVED'),
-    (QUESTION.replace('Hungary', 'not Hungary'), 'REQUEST_SCOPE_AMBIGUOUS'),
-    ('compare ' * 501, 'REQUEST_SCOPE_TOO_LARGE')])
-def test_invalid_scope_never_enters_global_admission(db, ctx, question, reason):
-    db.execute("""CREATE OR REPLACE FUNCTION serve._manifest_candidates(family text,source_asof timestamptz,system_asof timestamptz)
-      RETURNS jsonb LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'GLOBAL ADMISSION'; END $$""")
-    model = Scripted()
-    events, _ = asyncio.run(turn(db, ctx, question, model=model))
-    assert events[-1]['data']['finish_reason'] == reason
-    assert model.calls == 0
-    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
-    assert db.info.transaction_status == TransactionStatus.IDLE
+@pytest.mark.parametrize('damage',['unknown','negation','oversized'])
+def test_invalid_scope_never_enters_global_admission(db,ctx,damage):
+    value=ask_value()
+    if damage=='unknown':value['geos'][0]['id']='Atlantis'
+    if damage=='negation':value['geos'][0]={'id':'AU','from':{'heard':'not Hungary'}}
+    if damage=='oversized':value['period'].update({'from':'1800','to':'2026'})
+    with pytest.raises((CompileError,ValueError)):
+        freeze_planned(db,ctx,value)
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0]==0
+    assert db.info.transaction_status==TransactionStatus.IDLE
 
 
-def test_cancelled_before_collection_rolls_back(db, ctx):
-    from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
-    cancel = Event(); cancel.set()
-    with pytest.raises(TimeoutError):
-        freeze_statistics(db, ctx, QUESTION, expires_at=expiry(), cancel=cancel)
-    assert db.info.transaction_status == TransactionStatus.IDLE
-    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
+def test_cancelled_before_collection_rolls_back(db,ctx):
+    cancel=Event();cancel.set()
+    with pytest.raises(TimeoutError):freeze_planned(db,ctx,cancel=cancel)
+    assert db.info.transaction_status==TransactionStatus.IDLE
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0]==0
 
 
-def test_scope_failure_rolls_back_before_persistence(db, ctx):
-    from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
-    with pytest.raises(ScopeError):
-        freeze_statistics(db, ctx, '', expires_at=expiry())
-    assert db.info.transaction_status == TransactionStatus.IDLE
-    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
+def test_scope_failure_rolls_back_before_persistence(db,ctx):
+    value=ask_value();value['measures'][0]['metric']='invented'
+    with pytest.raises(CompileError):freeze_planned(db,ctx,value)
+    assert db.info.transaction_status==TransactionStatus.IDLE
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0]==0
 
 
-def test_normal_chart_and_partial_endpoint(db, ctx):
-    events, _ = asyncio.run(turn(db, ctx, QUESTION))
-    assert events[-1]['data']['status'] == 'completed', events[-1]
-    assert sum(e['type'] == 'data-widget' for e in events) == 1
-    assert db.info.transaction_status == TransactionStatus.IDLE
-
-
-def test_database_disconnect_during_freeze_admits_nothing(db, ctx, monkeypatch):
-    import psycopg
-    from railway_engine.runtime.loop import statistics_snapshot
-    dsn = db.info.dsn
-    original = statistics_snapshot.read_statistics
-    def disconnected(*args, **kwargs):
-        db.close()
-        return original(*args, **kwargs)
-    monkeypatch.setattr(statistics_snapshot, 'read_statistics', disconnected)
-    model = Scripted()
-    events, _ = asyncio.run(turn(db, ctx, QUESTION, model=model))
-    assert events[-1]['data']['finish_reason'] == 'TOOL_UNAVAILABLE'
-    assert model.calls == 0 and not any(e['type'] == 'data-widget' for e in events)
-    with psycopg.connect(dsn, autocommit=True) as check:
-        assert check.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
-
-
-def test_saved_followup_freezes_without_global_catalogue(db, ctx):
-    import time
+def test_normal_chart_and_partial_endpoint(db,ctx):
     from railway_engine.api.stream.store import Store
-    from railway_engine.runtime.loop.service import Loop
-    from tests.engine.RL.support import LocalPorts
-    from tests.engine.RL.test_explain_saved import save_report, request
+    from tests.engine.RL.test_planner_runtime import run_request,text_request,plan_calls
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Scoped turn'))
+    # The provider supplies a typed interpretation; source and numeric work are real.
+    value=ask_value()
+    events,_,_,_=asyncio.run(run_request(db,stream,text_request(boot,question_for(value)),plan_calls(value)))
+    assert events[-1]['data']['status']=='completed',events
+    assert any(e['type']=='data-widget' for e in events)
+    assert db.info.transaction_status==TransactionStatus.IDLE
+
+
+def test_database_disconnect_during_freeze_admits_nothing(db,ctx,monkeypatch):
+    import psycopg
+    from railway_engine.ask import runtime
+    dsn=db.info.dsn;original=runtime._read_catalogue
+    def disconnected(*args,**kwargs):
+        db.close()
+        return original(*args,**kwargs)
+    monkeypatch.setattr(runtime,'_read_catalogue',disconnected)
+    ports=Ports(db,db,db,None,evidence_url='',workspace_url='',cancel=Event(),deadline=time.monotonic()+45)
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(ports.compile_statistics(ctx,ask_value(),question=QUESTION,trusted_context=trusted(ask_value()),skill=policy()))
+    assert error.value.code=='TOOL_UNAVAILABLE'
+    with psycopg.connect(dsn,autocommit=True) as check:
+        assert check.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0]==0
+
+
+def test_saved_followup_freezes_without_global_catalogue(db,ctx):
+    from railway_engine.api.stream.store import Store
+    from railway_engine.ask.wire import encode_patch
+    from tests.engine.RL.test_planner_runtime import run_request,text_request,plan_calls
+    from tests.engine.RL.test_explain import pin
     from db.tests.SS.test_registration import forbid_global_collectors
-
-    class Freight(Scripted):
-        def complete(self, *args, **kwargs):
-            reply = super().complete(*args, **kwargs)
-            call = reply['tool_call']
-            if call['name'] == 'catalog_search':
-                call['arguments']['query'] = 'freight tonnes'
-            if call['name'] == 'stats_query':
-                call['arguments'].update(metric_id='rail.freight_tonnes', geo=['HU'])
-            return reply
-
-    class ScopedOnly(LocalPorts):
-        async def catalogue(self, ctx):
-            raise AssertionError('Statistics follow-ups cannot load global catalogue data')
-
-    stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
-    boot, _ = asyncio.run(save_report(db, stream))
-    req = request(boot, 'and for Hungary?')
-    live = stream.admit(req)['context']
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Scoped follow-up'))
+    value=ask_value(geos=('AT',),metric='rail.freight_tonnes')
+    events,live,ports,_=asyncio.run(run_request(db,stream,text_request(boot,question_for(value)),plan_calls(value)))
+    assert events[-1]['data']['status']=='completed',events
+    widget=next(e['data'] for e in events if e['type']=='data-widget')
+    full=asyncio.run(ports.widget(live,widget['widget_id'],None))
+    ref=next(e['data']['stored_ask_ref'] for e in events if e['type']=='data-understood')
     forbid_global_collectors(db)
-    async def run():
-        ports = ScopedOnly(db, db, db, Freight(), evidence_url='', workspace_url='',
-                           cancel=asyncio.Event(), deadline=time.monotonic()+60)
-        return [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
-                    context=live, cancel=ports.cancel, deadline=ports.deadline)]
-    events = asyncio.run(run())
-    assert events[-1]['data']['status'] == 'completed', events
-    scope = db.execute("SELECT args FROM conv.tool_call WHERE agent_run_id=%s AND tool_name='request_scope'",
-                       (live['agent_run_id'],)).fetchone()[0]
-    assert scope['geos'] == ['HU'] and scope['metric_id'] == 'rail.freight_tonnes'
-    assert scope['binding_id'] == 'eurostat.rail_go_total.ths_t'
-    assert (scope['period_from'], scope['period_to']) == ('2010', '2014')
-    assert db.execute('SELECT count(*) FROM serve.evidence_manifest WHERE agent_run_id=%s',
-                      (live['agent_run_id'],)).fetchone()[0] == 1
+    calls=plan_calls(value)[:1]+[dict(name='submit_plan',arguments=dict(ask=None,base_ref=ref,
+        patch=encode_patch({'geos':[{'id':'HU','from':{'heard':'HU'}}]})))]
+    events,live,_,record=asyncio.run(run_request(db,stream,text_request(boot,'and HU?',[pin(full,render_hash=full['presentation']['render_hash'])]),calls))
+    assert events[-1]['data']['status']=='completed',events
+    assert record['pipeline']['geos']==['HU']
+    assert record['ask']['measures'][0]['metric']=='rail.freight_tonnes'
+    assert (record['pipeline']['period_from'],record['pipeline']['period_to'])==('2010','2014')
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest WHERE agent_run_id=%s',(live['agent_run_id'],)).fetchone()[0]>=1

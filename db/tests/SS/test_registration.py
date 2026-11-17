@@ -7,15 +7,14 @@ import pytest
 from psycopg.types.json import Jsonb
 
 from db.tests.TC.test_manifests import register
-from railway_engine.runtime.routing.statistics import resolve_request
+from tests.engine.SS.fixtures import read_spec,ask_value,freeze_planned,policy,trusted
 from railway_engine.tools.evidence.scoped import read_statistics, routing_candidates
-from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
 from railway_engine.tools.evidence.snapshot import load
 from tests.engine.SS.fixtures import QUESTION, expiry
 
 
 def prepared(db, ctx, question=QUESTION):
-    return read_statistics(db, ctx, resolve_request(question, candidates=routing_candidates(db, ctx)))
+    return read_statistics(db, ctx, read_spec())
 
 
 def forbid_global_collectors(db):
@@ -40,8 +39,9 @@ def test_preparation_pins_registered_inputs(db, ctx):
 
 
 def test_lookup_freezes_one_period(db, ctx):
-    handle, scope = freeze_statistics(db, ctx, 'Passenger kilometres in Austria in 2014', expires_at=expiry())
-    assert scope.recipe == 'lookup' and scope.period_from == scope.period_to == '2014'
+    frozen=freeze_planned(db,ctx,ask_value(geos=('AT',),first='2014',last='2014'))
+    handle,scope=frozen.manifest_handle,frozen.pipeline
+    assert not scope.steps and scope.period_from == scope.period_to == '2014'
     assert load(db, ctx, handle)['identity_manifest']['representations']['input_manifests']
 
 
