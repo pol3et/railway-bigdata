@@ -18,6 +18,14 @@
   },
   "required": ["id", "rule", "path", "user_sentence", "label", "patch", "safe", "generator", "pipeline_sha256", "coverage"],
   "$defs": {
+    "MissingCell": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"}, "geo": {"type": "string"},
+        "period": {"type": "string"}, "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["path", "geo", "period", "reason"]
+    },
     "CoverageCheck": {
       "type": "object", "additionalProperties": false,
       "properties": {
@@ -29,14 +37,7 @@
         "observed_cells": {"type": "integer", "minimum": 0},
         "output_cells": {"type": "integer", "minimum": 0},
         "usable_output_cells": {"type": "integer", "minimum": 0},
-        "missing": {"type": "array", "items": {
-          "type": "object", "additionalProperties": false,
-          "properties": {
-            "path": {"type": "string"}, "geo": {"type": "string"},
-            "period": {"type": "string"}, "reason": {"type": "string", "minLength": 1}
-          },
-          "required": ["path", "geo", "period", "reason"]
-        }}
+        "missing": {"type": "array", "items": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"}}
       },
       "required": ["status", "snapshot_sha256", "rules_sha256", "skill_sha256", "expected_cells", "observed_cells", "output_cells", "usable_output_cells", "missing"]
     }
