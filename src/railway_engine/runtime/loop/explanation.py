@@ -27,7 +27,7 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
     from railway_engine.tools.web.offers import offer_search, public_query
     try:
         web_query = public_query(country, metric_label, baseline, target)
-    except ValueError:
+    except (OSError, ValueError, KeyError, TypeError):
         web_query = None
     rid = context['agent_run_id']; seq = 0; cost = 0; known = True
     claims = []; notes = [assumption] if assumption else []; passages = []; widgets = []; first_widget = None

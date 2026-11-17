@@ -232,3 +232,17 @@ def test_runtime_ledger_refuses_superuser_configuration(database):
     from railway_engine.tools.web.ledger import Ledger
     with pytest.raises(ValueError,match='Superuser'):
         Ledger(database).reserve(dict(workspace_id=str(uuid4()),user_id=str(uuid4())))
+
+
+@pytest.mark.parametrize('failure',[OSError,ValueError,KeyError,TypeError])
+def test_missing_optional_web_configuration_preserves_checked_answer(database,monkeypatch,failure):
+    import asyncio
+    from tests.engine.RL.explanation_fixtures import exercise
+    def unavailable(*args):raise failure('Optional web configuration unavailable')
+    monkeypatch.setattr('railway_engine.tools.web.offers.public_query',unavailable)
+    with psycopg.connect(database,autocommit=True) as db:
+        ports,events,answer=asyncio.run(exercise(db))
+    assert len(answer['claims'])==4
+    assert answer['coverage'][0]['state']=='not_covered'
+    assert ports.model_calls==0
+    assert not any(a['kind']=='search_web' for a in answer['next_actions'])
