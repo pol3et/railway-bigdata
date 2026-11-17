@@ -143,7 +143,16 @@ def run(cases, arm, *, subset='full', repeats=3):
     validate_bank(cases)
     if repeats < 1 or subset not in ('full', 'pr'):
         raise ValueError('positive repeats and full/pr subset required')
-    selected = [c for c in cases if subset in c['subsets']]
+    if subset == 'pr':
+        manifest=json.loads((ROOT/'config/eval/subsets.json').read_text())['pr']
+        ids=manifest['case_ids']
+        indexed={case['id']:case for case in cases}
+        if (len(ids)!=60 or len(set(ids))!=60 or digest(ids)!=manifest['sha256']
+                or any(cid not in indexed for cid in ids)):
+            raise ValueError('pinned PR subset is incomplete or invalid')
+        selected=[indexed[cid] for cid in ids]
+    else:
+        selected = [c for c in cases if subset in c['subsets']]
     if not selected:
         raise ValueError('empty evaluation selection')
     results = []
@@ -221,7 +230,8 @@ def run(cases, arm, *, subset='full', repeats=3):
     from .fixtures import load_manifest
     return dict(schema_version='agentic-evaluation/2',arm=arm.name,bank_sha256=digest(cases),
         fixtures_sha256=digest(load_manifest()),
-        subset=subset,case_count=len(selected),repeat_count=repeats,
+        subset=subset,subset_sha256=digest([c['id'] for c in selected]),
+        case_count=len(selected),repeat_count=repeats,
         human_confirmed=sum(c['provenance']['label']=='human-confirmed' for c in selected),
         incomplete_answerable_labels=sum(c['expected']['status']=='answer' and not complete_reading(c) for c in selected),
         release_eligible=False, release_note='Development measurement only. Draft labels and missing host checks cannot certify release or course-model quality.',
@@ -251,7 +261,10 @@ def replay(report,cases):
             except KeyError:raise ValueError('missing replay observation') from None
             if (value.get('error') or '').startswith('not_dispatched:'):raise ValueError(value['error'])
             return Observation(**value)
-    return run(cases,Recorded(),subset=report['subset'],repeats=report['repeat_count'])
+    result=run(cases,Recorded(),subset=report['subset'],repeats=report['repeat_count'])
+    if report.get('subset_sha256')!=result['subset_sha256']:
+        raise ValueError('replay subset pin mismatch')
+    return result
 
 
 def write_report(report, prefix):

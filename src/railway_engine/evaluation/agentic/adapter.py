@@ -32,7 +32,7 @@ class RuntimeArm:
         run_id=str(uuid4())
         claim=self.store.claim(request,digest(asdict(request)),run_id)
         if not claim['admitted']:raise ValueError('agentic trial already claimed; replay saved evidence')
-        lease_errors=[]
+        lease_errors=[];duplicate_record=False
         async def heartbeat():
             while True:
                 await asyncio.sleep(3)
@@ -41,7 +41,10 @@ class RuntimeArm:
                     lease_errors.append(type(exc).__name__);cancel.set();return
         pulse=asyncio.create_task(heartbeat()) if hasattr(self.store,'heartbeat') else None
         def sink(record):
-            if records:raise ValueError('duplicate terminal observation')
+            nonlocal duplicate_record
+            if records:
+                duplicate_record=True
+                raise ValueError('duplicate terminal observation')
             records.append(deepcopy(record))
         try:
             async with asyncio.timeout_at(deadline):
@@ -54,8 +57,7 @@ class RuntimeArm:
                 async for event in self.entrypoint(prepared.context['workspace_id'],prepared.context['conversation_id'],prepared.request,**kwargs):
                     events.append(deepcopy(event))
                     if hasattr(self.store,'append'):self.store.append(prepared,event)
-            if records:observed=from_record(records[0],agent_run_id=prepared.context['agent_run_id'])
-            else:error='observation_unavailable'
+            if not records:error='observation_unavailable'
             terminal=next((event['data'] for event in reversed(events) if event['type']=='data-run'),{})
             if terminal.get('status') in ('failed','cancelled'):
                 error=terminal.get('finish_reason') or terminal['status']
@@ -70,6 +72,9 @@ class RuntimeArm:
         finally:
             if pulse is not None:
                 pulse.cancel();await asyncio.gather(pulse,return_exceptions=True)
+            if prepared is not None and records and not duplicate_record:
+                try:observed=from_record(records[0],agent_run_id=prepared.context['agent_run_id'])
+                except Exception as exc:error=error or type(exc).__name__
             observed.error=error
             observed.wall_ms=round((time.monotonic()-started)*1000)
             if prepared is not None:

@@ -119,3 +119,20 @@ def test_recorded_runtime_failure_is_visible_to_the_campaign_stop_rule():
     result=mod.RuntimeArm(store,entrypoint=entry).evaluate(Request('failed-record','question','en',None,0))
     assert result.error=='PROVIDER_ERROR'
     assert result.turn is not None and result.turn['complete'] is False
+
+
+@pytest.mark.parametrize('failure',[TimeoutError,asyncio.CancelledError])
+def test_terminal_host_record_survives_exceptional_generator_exit(failure):
+    from test_agentic_runner import record
+    mod=adapter();store=Store()
+    async def entry(*args,observation_sink,**kwargs):
+        value=record();value.update(agent_run_id=kwargs['context']['agent_run_id'],complete=False)
+        try:raise failure()
+        finally:observation_sink(value)
+        yield
+    arm=mod.RuntimeArm(store,entrypoint=entry)
+    if failure is asyncio.CancelledError:
+        with pytest.raises(asyncio.CancelledError):arm.evaluate(Request('cancel-final','question','en',None,0))
+    else:arm.evaluate(Request('timeout-final','question','en',None,0))
+    assert store.saved[0][1].turn is not None
+    assert store.saved[0][1].error in ('cancelled','timed_out')

@@ -198,3 +198,14 @@ def test_language_groups_keep_gate_compile_and_receipt_denominators():
     assert row['hard_gates']['number_without_lineage']['unmeasured']==2
     assert row['ledger']['unresolved_attempts']==2 and row['ledger']['cost_micro_usd'] is None
     assert report['metrics']['by_label']['human-confirmed']['ledger']['scheduled_turns']==0
+
+
+def test_pr_membership_uses_the_pinned_manifest_and_refuses_missing_cases():
+    from railway_engine.evaluation.agentic.baseline import BaselineArm
+    cases=load_bank()
+    next(c for c in cases if c['id']=='D1')['subsets']=['full']
+    result=run(cases,BaselineArm(),subset='pr',repeats=1)
+    assert result['case_count']==60 and any(r['case_id']=='D1' for r in result['results'])
+    assert result['subset_sha256']
+    with pytest.raises(ValueError,match='pinned PR'):
+        run([c for c in cases if c['id']!='D1'],BaselineArm(),subset='pr',repeats=1)
