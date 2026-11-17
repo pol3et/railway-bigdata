@@ -1,5 +1,6 @@
 """One host-owned budget and sequence allocator for the whole statistics turn."""
 from copy import deepcopy
+import asyncio
 import time
 
 from .ports import TurnFailure
@@ -77,3 +78,85 @@ class TurnState:
             result['data'].update(latency_ms=self.elapsed_ms, spend_micros=self.cost,
                                   budget='reserved' if self.cost is None else 'settled')
         return result
+
+
+class BudgetedPorts:
+    """Account at dispatch boundaries, including legacy handlers after a switch.
+
+    The underlying gateway receives the same absolute deadline and cancellation
+    token. Cancelling an await does not pretend its provider reservation settled.
+    """
+    def __init__(self, ports, turn):
+        object.__setattr__(self, '_ports', ports)
+        object.__setattr__(self, 'turn', turn)
+        ports.deadline = min(getattr(ports, 'deadline', turn.deadline), turn.deadline)
+
+    def __getattr__(self, key):
+        return getattr(self._ports, key)
+
+    def __setattr__(self, key, value):
+        if key == 'deadline':
+            value = min(value, self.turn.deadline)
+        setattr(self._ports, key, value)
+
+    def check(self, reserve=0):
+        self.turn.check(reserve)
+        self._ports.check(reserve)
+
+    async def bounded(self, call, *args, **kwargs):
+        self.check()
+        pending = asyncio.create_task(call(*args, **kwargs))
+        cancelled = asyncio.create_task(self.turn.cancel.wait())
+        try:
+            remaining = max(0, self.turn.deadline - self.turn.clock())
+            done, _ = await asyncio.wait((pending, cancelled), timeout=remaining,
+                                         return_when=asyncio.FIRST_COMPLETED)
+            self.turn.check()
+            if not done:
+                raise TurnFailure('TIMEOUT', 'The turn deadline was reached.')
+            return await pending
+        finally:
+            for task in (pending, cancelled):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(pending, cancelled, return_exceptions=True)
+
+    async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
+        index = self.turn.model(phase or ('edit' if self.turn.switches else 'plan'))
+        kwargs = {}
+        if phase is not None:
+            kwargs['phase'] = phase
+        if tool_choice is not None:
+            kwargs['tool_choice'] = tool_choice
+        try:
+            reply = await self.bounded(self._ports.complete, messages, tools, ctx, index, **kwargs)
+        except BaseException as exc:
+            self.turn.receipt(index, dict(unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+            raise
+        self.turn.receipt(index, reply)
+        return reply
+
+    async def record(self, ctx, seq, name, arguments):
+        return await self.bounded(self._ports.record, ctx, self.turn.record_sequence(), name, arguments)
+
+    async def dispatch(self, name, function, *args, **kwargs):
+        index = self.turn.tool(name)
+        try:
+            result = await self.bounded(function, *args, **kwargs)
+        except BaseException:
+            self.turn.tool_result(index, 'failed')
+            raise
+        self.turn.tool_result(index, 'completed')
+        return result
+
+    async def tool(self, name, arguments, ctx):
+        return await self.dispatch(name, self._ports.tool, name, arguments, ctx)
+
+    async def catalogue_lookup(self, ctx, name, arguments):
+        return await self.dispatch(name, self._ports.catalogue_lookup, ctx, name, arguments)
+
+    async def execute_statistics(self, ctx, frozen):
+        return await self.dispatch('execute_statistics', self._ports.execute_statistics, ctx, frozen)
+
+    async def direct_undo(self, ctx, widget_id, scope):
+        return await self.dispatch('widget_undo', self._ports.direct_undo, ctx, widget_id, scope)

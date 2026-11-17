@@ -86,3 +86,84 @@ def test_observation_finalizes_once_including_failed_attempt():
     assert first['heard'] == 'passengers'
     assert first['model_calls'] == [{'phase': 'plan', 'attempt_id': None, 'dispatched': True}]
     assert not first['complete']
+
+
+def test_delegated_edit_cannot_reset_call_or_record_sequences():
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts
+    turn, _ = state()
+    calls, records = [], []
+
+    class Ports:
+        deadline = 200
+
+        def check(self, reserve=0): pass
+
+        async def complete(self, messages, tools, ctx, step, **kwargs):
+            calls.append((step, kwargs))
+            return {'attempt_id': f'call-{step}', 'cost': {'settled': 7}}
+
+        async def record(self, ctx, seq, name, arguments):
+            records.append(seq)
+            return ctx
+
+    async def execute():
+        ports = BudgetedPorts(Ports(), turn)
+        await ports.complete([], [], {}, 0, phase='plan', tool_choice='required')
+        await ports.record({}, 1, 'catalogue_search', {})
+        turn.switch('widget-edit')
+        await ports.record({}, 1, 'snapshot', {})
+        for _ in range(5):
+            await ports.complete([], [], {}, 0)
+        with pytest.raises(TurnFailure):
+            await ports.complete([], [], {}, 0)
+
+    asyncio.run(execute())
+    assert [c[0] for c in calls] == list(range(6))
+    assert calls[0][1] == dict(phase='plan', tool_choice='required')
+    assert records == [1, 2]
+    assert turn.cost == 42
+
+
+def test_failed_provider_attempt_is_retained_and_never_retried():
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts
+    turn, _ = state()
+
+    class Ports:
+        def check(self, reserve=0): pass
+
+        async def complete(self, *args, **kwargs):
+            raise TurnFailure('MODEL_UNAVAILABLE', 'Unavailable', unresolved_attempt_id='reserved-call')
+
+    async def execute():
+        with pytest.raises(TurnFailure):
+            await BudgetedPorts(Ports(), turn).complete([], [], {}, 0, phase='repair')
+
+    asyncio.run(execute())
+    assert turn.models == [dict(phase='repair', attempt_id='reserved-call', dispatched=True)]
+    assert turn.cost is None
+
+
+def test_cancel_during_await_stops_following_work():
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+    import time
+    turn = TurnState(deadline=time.monotonic()+45, cancel=asyncio.Event())
+    stopped = []
+
+    class Ports:
+        def check(self, reserve=0): pass
+
+        async def complete(self, *args, **kwargs):
+            turn.cancel.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.append(True)
+
+    async def execute():
+        with pytest.raises(TurnFailure) as error:
+            await BudgetedPorts(Ports(), turn).complete([], [], {}, 0, phase='plan')
+        assert error.value.code == 'CANCELLED'
+
+    asyncio.run(execute())
+    assert stopped == [True]
+    assert len(turn.models) == 1 and turn.cost is None
