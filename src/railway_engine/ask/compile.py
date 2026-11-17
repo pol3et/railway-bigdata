@@ -347,6 +347,18 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 named = bindings[0]['binding_key'] if a['publisher'] and len(bindings) == 1 else None
                 chosen = cat.select_binding(measure['metric'], list(candidates), freq, first, last, binding_id=named)
                 binding = cat._binding(chosen['binding_id'])
+                # The implicit anchor belongs to the chosen publisher. A
+                # longer secondary publication cannot widen its native range.
+                if not explicit[0] and not sources:
+                    bound_held = published_periods(cat, binding, historical_candidates)
+                    if not bound_held:
+                        raise CompileError('NO_EVIDENCE')
+                    first, last = ((bound_held[-1], bound_held[-1]) if period['anchor'] == 'latest'
+                                   else (bound_held[0], bound_held[-1]))
+                    axis = periods(freq, first, last)
+                    for assumption in assumptions:
+                        if assumption['code'] == 'PERIOD_'+period['anchor'].upper():
+                            assumption['text'] = f'Using {first} to {last}.'
                 if chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0': raise CompileError('CONVERSION_UNAVAILABLE')
                 for geo in refs:
                     matches = [s for s in cat._series(binding) if s['dimensions'][binding['dimension_map']['geo']] == geo]
@@ -412,6 +424,8 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     text=fix['label'], material=True, alternative=session.alternatives[fix['id']]))
                 return _compile_ask(repaired, session)
         raise CompileError(', '.join(v['rule'] for v in blocked), wire)
+    if observed == 0:
+        raise CompileError('NO_EVIDENCE')
     axis = periods(freq, first, last)
     types = _types(a['steps'], axis, len(sources))
     _source_chain(a['steps'], sources, cat)

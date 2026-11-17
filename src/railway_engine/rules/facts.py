@@ -12,8 +12,11 @@ def published_periods(cat, binding, geos):
     """Publication metadata at this frozen cut, scoped to the binding/cohort."""
     series = {s['id'] for s in cat._series(binding)
               if s['dimensions'][binding['dimension_map']['geo']] in geos}
+    padding = {c['record_id'] for c in cat.snapshot.get('captures', [])
+               if c.get('selector', {}).get('selector_type') == 'csv_cell'
+               and c['selector'].get('row_ordinal') == 0}
     held = sorted({o['period_key'] for o in cat.snapshot['observations']
-                   if o['series_id'] in series and o['has_value']})
+                   if o['series_id'] in series and o.get('record_id') not in padding})
     for label in held:
         periods(binding['frequency'], label, label)
     return held
