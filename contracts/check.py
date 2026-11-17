@@ -168,7 +168,7 @@ def check_manifests(ownership):
     profiles = read(CONTRACTS / "tools/profiles.json")
     if len(profiles["evidence"]) != 11 or len(profiles["edit"]) != 7:
         raise ValueError("Cut tool profile size drift")
-    tools = set(profiles["evidence"] + profiles["edit"])
+    tools = set(profiles["evidence"] + profiles["edit"] + profiles.get("web", []))
     if set(profiles["servers"]) != tools or profiles["servers"]["render_widget"] != "rail-workspace":
         raise ValueError("Tool hosting mismatch")
     return len(tables), len(files)

@@ -796,6 +796,42 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.refresh_schedule"
+    },
+    {
+      "table": "conv.web_offer",
+      "key": [
+        "workspace_id",
+        "offer_id"
+      ]
+    },
+    {
+      "table": "ops.external_call",
+      "key": [
+        "workspace_id",
+        "attempt_id"
+      ]
+    },
+    {
+      "table": "ops.external_call_result",
+      "key": [
+        "workspace_id",
+        "attempt_id",
+        "revision"
+      ]
+    },
+    {
+      "table": "conv.web_lead",
+      "key": [
+        "workspace_id",
+        "lead_id"
+      ]
+    },
+    {
+      "table": "acq.web_keep",
+      "key": [
+        "workspace_id",
+        "keep_id"
+      ]
     }
   ],
   "deferred_references": [

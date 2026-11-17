@@ -1269,7 +1269,8 @@
                   "continue",
                   "go_deeper",
                   "narrow",
-                  "open_source"
+                  "open_source",
+                  "search_web"
                 ]
               },
               "label": {

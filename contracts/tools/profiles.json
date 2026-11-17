@@ -36,7 +36,8 @@
     "step_append": "rail-workspace",
     "widget_annotate": "rail-workspace",
     "catalogue_search": "rail-evidence",
-    "catalogue_coverage": "rail-evidence"
+    "catalogue_coverage": "rail-evidence",
+    "web_search": "rail-web"
   },
   "user_only": [
     "widget_undo",
@@ -69,5 +70,8 @@
       "excerpt",
       "figure"
     ]
-  }
+  },
+  "web": [
+    "web_search"
+  ]
 }

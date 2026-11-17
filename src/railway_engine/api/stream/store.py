@@ -250,3 +250,10 @@ class Store:
         service,ctx=self._fetch_service(conversation_id,request_id)
         if service.jobs is None:return dict(status='refused',error_code='RUNNER_NOT_VERIFIED')
         return service.fetch_status(request_id,context=ctx)
+
+    def web_read(self,payload):
+        return self.call('web_search_read',self.scope,payload)
+
+    def web_keep(self,payload):
+        with self.connection() as db:
+            return db.execute('SELECT acq.web_keep(%s,%s)',(Jsonb(self.scope),Jsonb(payload))).fetchone()[0]
