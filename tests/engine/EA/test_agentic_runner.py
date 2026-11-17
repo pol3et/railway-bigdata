@@ -51,8 +51,10 @@ def test_host_failure_is_not_overridden_by_other_successes(gate):
 def test_unlineaged_number_and_forbidden_entity_cannot_be_excused():
     case=next(c for c in load_bank() if c['id']=='X1')
     value=record();value['cells'][0]['input_refs']=[]
-    value['entities'][0]['correction_part_id']='visible'
-    value['events'].append(dict(seq=2,part_id='visible',type='data-corrections',data=dict(items=[])))
+    value['entities'][0]['correction_part_id']='cr:visible'
+    correction=dict(id='correction',text='Synthetic visible correction',undo=dict(kind='ask_patch',
+        stored_ask_ref=dict(ask_id=str(uuid4()),version=1),patch_ref=str(uuid4())))
+    value['events'].append(dict(seq=2,part_id='cr:visible',type='data-corrections',data=dict(items=[correction])))
     result=score(case,observed(value))
     assert result['hard_gates']['number_without_lineage'] is True
     assert result['hard_gates']['must_not_entity_present'] is True
@@ -120,7 +122,7 @@ def test_observation_identity_and_closed_shape(damage):
 
 
 def test_index_reading_uses_the_typed_base_period():
-    value=record();value['ask']['steps']=[dict(op='rescale.index_base',base_period='2010',by='geo')]
+    value=record();value['ask']['steps']=[dict(op='rescale.index_base',base_period='2010')]
     assert observed(value).reading['base_period']=='2010'
 
 
