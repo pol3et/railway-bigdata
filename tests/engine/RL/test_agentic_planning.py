@@ -1,0 +1,175 @@
+"""Control-flow tests with small fakes of the frozen ports and wire decoder."""
+import asyncio
+from copy import deepcopy
+from types import SimpleNamespace
+import time
+from itertools import count
+
+import pytest
+
+from railway_engine.ask.compile import CompileError
+from railway_engine.runtime.loop.observation import ObservationBuilder
+from railway_engine.runtime.loop.ports import TurnFailure
+from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+
+
+ASK = {'schema': 'ask/2', 'skill': 'statistics', 'steps': [], 'not_applied': []}
+CALL_IDS = count()
+
+
+def call(name, arguments=None):
+    return dict(tool_call=dict(name=name, arguments=arguments or {}, call_id=f'script-{next(CALL_IDS)}'), cost={'settled': 0})
+
+
+def submit(ask=None):
+    return call('submit_plan', dict(ask=deepcopy(ask or ASK), patch=None, base_ref=None))
+
+
+def fixture(monkeypatch, replies, *, reject=0, selected=False):
+    from railway_engine.runtime.loop import planning
+    # Schema/decoder correctness has separate foundation tests; these fakes
+    # isolate dispatch, retries, and explicit runtime policy propagation.
+    monkeypatch.setattr(planning, 'decode_plan_call', lambda name, args: args)
+    monkeypatch.setattr(planning, 'plan_tools', lambda *args, **kwargs:
+        [dict(name=n, parameters={}, description=n) for n in
+         ('catalogue_search', 'catalogue_coverage', 'submit_plan', 'ask_user', 'decline', 'wrong_skill')])
+    operations = ('select_point', 'rank', 'top_n', 'change.pct')
+    skill = SimpleNamespace(id='statistics', version='1.0', operations=operations,
+                            rules=('plan',), pins_sha256='a'*64, recipes=())
+    skill_run = SimpleNamespace(skill=skill, instructions='Read the user question; use only catalogue data.')
+    turn = TurnState(deadline=time.monotonic()+45, cancel=asyncio.Event())
+    observation = ObservationBuilder('00000000-0000-4000-8000-000000000001', turn, heard='user words')
+
+    class Ports:
+        def __init__(self):
+            self.calls, self.compiles, self.lookups = [], [], []
+            self.queue = list(replies)
+
+        def check(self, reserve=0): pass
+
+        async def planning_context(self, ctx):
+            return SimpleNamespace(catalogue={'metrics': [], 'bindings': [], 'terms': [],
+                'observations': [{'value_num': '999999', 'source_body': 'SOURCE_INJECTION'}]},
+                                   lookup_data={}, lookup_sha256='b'*64,
+                                   source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
+
+        async def catalogue_lookup(self, ctx, name, arguments):
+            self.lookups.append((name, arguments))
+            return {'results': []}
+
+        async def complete(self, messages, tools, ctx, step, **kwargs):
+            self.calls.append((deepcopy(messages), deepcopy(tools), kwargs))
+            reply = self.queue.pop(0)
+            if isinstance(reply, Exception): raise reply
+            return deepcopy(reply)
+
+        async def record(self, ctx, seq, name, arguments):
+            return ctx
+
+        async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
+            assert skill.skill_id == 'statistics' and skill.operations == operations
+            self.compiles.append(deepcopy(ask))
+            if len(self.compiles) <= reject:
+                raise CompileError('P-GEO-1', [dict(rule='P-GEO-1', severity='block', path='/steps/0',
+                    message='A cross-country sum is forbidden.', user_sentence='Use published values.',
+                    detail={}, repairs=[], caveat=None, facts={}, fix_options=[
+                        dict(id='rank', label='Rank countries', patch={'steps': [{'op': 'rank', 'order': 'desc'}]},
+                             safe=False, generator='rank_members', pipeline_sha256='c'*64),
+                        dict(id='published', label='Published aggregate', patch={'steps': []},
+                             safe=False, generator='use_published_aggregate', pipeline_sha256='d'*64)])])
+            p = SimpleNamespace(ask=deepcopy(ask), coverage={'observed': 2}, assumptions=(), corrections=(),
+                not_applied=(), sha256='e'*64, snapshot_sha256='f'*64, rules_sha256='1'*64,
+                to_dict=lambda: {'schema': 'pipeline/1'})
+            return SimpleNamespace(pipeline=p, snapshot={}, manifest_handle='frozen')
+
+    raw = Ports()
+    ports = BudgetedPorts(raw, turn)
+    request = dict(message={'text': 'user words'}, selection=[{'widget_id': 'selected'}] if selected else [],
+                   answer_to=None, report_id=None)
+    async def run():
+        return await planning.plan_statistics(ports, request, {}, turn=turn, observation=observation,
+                                             skill_run=skill_run, trusted_context={}, base=None)
+    return run, raw, turn, observation
+
+
+def test_lookup_then_plan_uses_required_choice_and_explicit_policy(monkeypatch):
+    run, ports, turn, obs = fixture(monkeypatch, [call('catalogue_search', {'lookups': [{'text': 'user', 'kind': 'geo'}]}), submit()])
+    outcome = asyncio.run(run())
+    assert outcome.frozen.pipeline.ask == ASK
+    assert len(ports.lookups) == 1 and len(ports.compiles) == 1
+    assert all(c[2] == {'phase': 'plan', 'tool_choice': 'required'} for c in ports.calls)
+    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search'}
+    assert 'wrong_skill' not in {t['name'] for t in ports.calls[1][1]}
+    assert len(turn.models) == 2 and len(turn.tools) == 2
+
+
+def test_wrong_skill_is_offered_only_first_selected_phase(monkeypatch):
+    run, ports, turn, _ = fixture(monkeypatch, [call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
+    outcome = asyncio.run(run())
+    assert outcome.switch == 'widget-edit' and outcome.frozen is None
+    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search', 'wrong_skill'}
+    assert not ports.compiles and len(turn.models) == 1
+
+
+def test_two_repair_calls_then_compiled_choices_no_execution(monkeypatch):
+    run, ports, turn, obs = fixture(monkeypatch, [call('catalogue_search'), submit(), submit(), submit()], reject=3)
+    outcome = asyncio.run(run())
+    assert outcome.frozen is None and len(outcome.options) == 2
+    assert [c[2]['phase'] for c in ports.calls] == ['plan', 'plan', 'repair', 'repair']
+    assert 'P-GEO-1' in str(ports.calls[2][0])
+    assert len(ports.compiles) == 5  # three proposals, two freshly checked choices
+    assert turn.repairs == 2
+
+
+@pytest.mark.parametrize('reply', [dict(cost={'settled': 0}), call('final_answer'),
+    dict(tool_calls=[{'name': 'catalogue_search'}, {'name': 'submit_plan'}], cost={'settled': 0})])
+def test_empty_wrong_or_multiple_tools_fail_before_compile(monkeypatch, reply):
+    run, ports, turn, _ = fixture(monkeypatch, [reply])
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(run())
+    assert error.value.code == 'INVALID_MODEL_OUTPUT'
+    assert not ports.compiles and not ports.lookups
+    assert len(turn.models) == 1
+
+
+def test_provider_failure_is_honest_without_grammar_fallback(monkeypatch):
+    run, ports, turn, _ = fixture(monkeypatch, [TurnFailure('MODEL_UNAVAILABLE', 'Unavailable')])
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(run())
+    assert error.value.code == 'MODEL_UNAVAILABLE'
+    assert not ports.compiles and len(turn.models) == 1 and turn.cost is None
+
+
+def test_unoffered_switch_after_lookup_is_rejected(monkeypatch):
+    run, ports, turn, _ = fixture(monkeypatch, [call('catalogue_search'), call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(run())
+    assert error.value.code == 'INVALID_MODEL_OUTPUT'
+    assert not ports.compiles
+
+
+def test_planning_inputs_never_contain_observation_values_or_source_bodies(monkeypatch):
+    run, ports, _, _ = fixture(monkeypatch, [call('catalogue_search'), submit()])
+    asyncio.run(run())
+    assert '999999' not in str(ports.calls)
+    assert 'SOURCE_INJECTION' not in str(ports.calls)
+    assert 'user words' in str(ports.calls)
+
+
+def test_six_model_calls_stop_before_seventh_dispatch(monkeypatch):
+    replies = [call('catalogue_search', {'lookups': [{'text': f'term-{i}', 'kind': 'geo'}]}) for i in range(7)]
+    run, ports, turn, _ = fixture(monkeypatch, replies)
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(run())
+    assert error.value.code == 'BUDGET_REACHED'
+    assert len(ports.calls) == 6 and len(ports.lookups) == 6
+    assert not ports.compiles
+
+
+def test_duplicate_model_call_identity_cannot_dispatch_twice(monkeypatch):
+    repeated = call('catalogue_search', {'lookups': [{'text': 'user', 'kind': 'geo'}]})
+    run, ports, turn, _ = fixture(monkeypatch, [repeated, repeated])
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(run())
+    assert error.value.code == 'NO_PROGRESS'
+    assert len(ports.lookups) == 1 and not ports.compiles

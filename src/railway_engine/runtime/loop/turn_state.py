@@ -156,6 +156,12 @@ class BudgetedPorts:
     async def catalogue_lookup(self, ctx, name, arguments):
         return await self.dispatch(name, self._ports.catalogue_lookup, ctx, name, arguments)
 
+    async def planning_context(self, ctx):
+        return await self.bounded(self._ports.planning_context, ctx)
+
+    async def compile_statistics(self, ctx, *args, **kwargs):
+        return await self.bounded(self._ports.compile_statistics, ctx, *args, **kwargs)
+
     async def execute_statistics(self, ctx, frozen):
         return await self.dispatch('execute_statistics', self._ports.execute_statistics, ctx, frozen)
 

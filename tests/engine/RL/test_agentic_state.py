@@ -188,3 +188,34 @@ def test_cancel_during_await_stops_following_work():
     asyncio.run(execute())
     assert stopped == [True]
     assert len(turn.models) == 1 and turn.cost is None
+
+
+@pytest.mark.parametrize('method', ['planning_context', 'compile_statistics'])
+def test_host_preparation_obeys_the_same_turn_deadline(method):
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+    import time
+    stopped = []
+
+    class Ports:
+        def check(self, reserve=0): pass
+
+        async def waiting(self, *args, **kwargs):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.append(True)
+
+        planning_context = compile_statistics = waiting
+
+    async def execute():
+        turn = TurnState(deadline=time.monotonic()+0.02, cancel=asyncio.Event())
+        ports = BudgetedPorts(Ports(), turn)
+        # The outer timeout is a test guard; the turn must fail first with its
+        # typed deadline error and join the cancelled preparation coroutine.
+        with pytest.raises(TurnFailure) as error:
+            await asyncio.wait_for(getattr(ports, method)({}), timeout=0.3)
+        assert error.value.code == 'TIMEOUT'
+        assert turn.models == [] and turn.tools == []
+
+    asyncio.run(execute())
+    assert stopped == [True]
