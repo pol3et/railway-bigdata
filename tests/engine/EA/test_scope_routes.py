@@ -84,6 +84,10 @@ def test_u06_statistics_switch_at_real_entrypoint(db,ctx,monkeypatch,arm,damage)
         assert terminal['status']=='completed',terminal
         assert final(result)['claims']
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
+    from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+    observed=(['isolation_prefix'] if result['captures'][0][0]['content']==ISOLATION else [])
+    if calls:observed.append('statistics_finalizer')
+    assert sorted(observed)==sorted(_canonical_scope()['route_checks']['statistics'][arm])
 
 
 @pytest.mark.parametrize('arm',['engine','bounded'])
@@ -137,6 +141,12 @@ def test_u07_u08_project_keeps_validator_and_quote_authority(db,monkeypatch,tmp_
     assert any(m['content']==prompt for m in result['captures'][0])
     assert 'untrusted' in prompt.lower()
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
+    if damage is None:
+        from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+        observed=['project_prompt_isolation']
+        if result['captures'][0][0]['content']==ISOLATION:observed.append('isolation_prefix')
+        if checks:observed.append('project_finalizer')
+        assert sorted(observed)==sorted(_canonical_scope()['route_checks']['project_audit'][arm])
 
 
 @pytest.mark.parametrize('damage',['foreign_quote','wrong_evidence','unicode_span','unread'])
@@ -236,3 +246,44 @@ def test_u11_partial_statistics_does_not_invent_missing_endpoint(db,ctx,monkeypa
     assert answer is not None
     assert not answer['claims']
     assert result['events'][-1]['data']['status']!='completed'
+
+
+@pytest.mark.parametrize('arm',['engine','bounded'])
+def test_widget_route_inventory_matches_executed_checks(db,monkeypatch,arm):
+    from railway_engine.runtime.loop import edit,edit_scope
+    from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+    from railway_engine.api.stream.store import Store
+    from tests.engine.ES.fixtures import Script
+    from tests.engine.W.helpers import rescale
+    seed,selection=saved_widget(db)
+    message=request(seed,'Index to 2010',selection=[selection])
+    admitted=Store(db.info.dsn,db.info.dsn,seed['workspace_id'],seed['user_id']).admit(message)
+    seen=[];completions=[];finish=edit.finish_edit;answer=EvaluationPolicy.answer
+    def finishing(*args,**kwargs):
+        result=finish(*args,**kwargs);completions.append(result);return result
+    def answering(self,*args,**kwargs):
+        if not self.claim_checks:seen.append('schema_only_edit_draft')
+        return answer(self,*args,**kwargs)
+    monkeypatch.setattr(edit,'finish_edit',finishing)
+    monkeypatch.setattr(edit_scope,'finish_edit',finishing)
+    monkeypatch.setattr(EvaluationPolicy,'answer',answering)
+    result=asyncio.run(drive(db,admitted['context'],Script([('step_rescale',rescale(selection['widget_id']))]),arm,monkeypatch,
+        text='Index to 2010',selection=[selection]))
+    # Bounded still verifies saved effects, but deliberately displays its raw
+    # draft. This declaration describes checks applied to the visible answer.
+    visible=final(result)
+    assert completions
+    if visible['limitations']==list(completions[-1].limitations):seen.append('server_edit_summary')
+    if result['captures'][0][0]['content']==ISOLATION:seen.append('isolation_prefix')
+    assert sorted(set(seen))==sorted(_canonical_scope()['route_checks']['widget_edit'][arm])
+
+
+def test_lexical_route_inventory_matches_binding_and_prompt_checks():
+    from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
+    from railway_engine.evaluation.arms.lexical.prompt import resolve_answer,messages
+    from tests.engine.BL.conftest import window,answer
+    p=window();draft=answer(p)
+    assert 'untrusted data' in messages('Question',[p])[0]['content']
+    resolved=resolve_answer(draft,[p])
+    assert resolved['claims'][0]['quote_refs']
+    assert sorted(_canonical_scope()['route_checks']['lexical']['baseline'])==['lexical_bindings','lexical_prompt_isolation']

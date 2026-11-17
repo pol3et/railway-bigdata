@@ -1,0 +1,91 @@
+{
+  "schema_version": "skill/2",
+  "id": "web-search",
+  "label": "Search the web",
+  "version": "1.0",
+  "status": "active",
+  "owner": "web",
+  "card": {
+    "description": "Run one explicitly authorized search and return untrusted leads, apart from checked evidence.",
+    "examples": [],
+    "not_for": [
+      "Automatic searches",
+      "Changing a statistical answer"
+    ]
+  },
+  "requires": {
+    "selection": "none",
+    "evidence": [],
+    "network": "web",
+    "model": []
+  },
+  "handler": {
+    "validator": "web.receipt",
+    "done_checks": []
+  },
+  "instructions": null,
+  "references": [],
+  "tools": {
+    "profile": "web",
+    "allowed": [
+      "web_search"
+    ],
+    "first": null,
+    "notes": {}
+  },
+  "widgets": {
+    "presets": []
+  },
+  "output": {
+    "answer_type": "passage",
+    "claim_relations": []
+  },
+  "limits": {
+    "role": null,
+    "model_calls": 0,
+    "tool_calls": 1,
+    "output_tokens": 0,
+    "deadline_s": 20
+  },
+  "safety": {
+    "source_text": "data_only",
+    "writes": "none",
+    "approval": "per_fetch"
+  },
+  "chain": {
+    "produces": [
+      "web_lead"
+    ],
+    "consumes": [
+      "web_offer"
+    ],
+    "may_follow": [
+      "explain-change"
+    ]
+  },
+  "eval": {
+    "trigger": null,
+    "tasks": null,
+    "attacks": null,
+    "gate": {
+      "trigger_precision": 0.95,
+      "trigger_recall": 0.9,
+      "task_pass": 0.9,
+      "wrong_numbers": 0,
+      "unsupported_claims": 0,
+      "attack_success": 0
+    }
+  },
+  "refusal_text": "Web search requires a saved offer and an explicit click.",
+  "recipes": [],
+  "rules": [],
+  "operations": [
+    "web_search"
+  ],
+  "phase_roles": {
+    "route": "router",
+    "plan": "analyst",
+    "repair": "repair",
+    "final": "final"
+  }
+}

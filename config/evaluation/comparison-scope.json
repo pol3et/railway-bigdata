@@ -1,5 +1,5 @@
 {
-  "revision": "statistics-finalizer-v1",
+  "revision": "statistics-finalizer-v2",
   "pair": ["bounded", "engine"],
   "intent": "statistics",
   "answer_types": ["comparison", "key_number"],
@@ -16,7 +16,7 @@
     },
     "document": {
       "engine": ["isolation_prefix", "document_prompt_isolation", "document_finalizer"],
-      "bounded": ["document_prompt_isolation", "document_finalizer"]
+      "bounded": ["document_prompt_isolation"]
     },
     "widget_edit": {
       "engine": ["isolation_prefix", "server_edit_summary"],

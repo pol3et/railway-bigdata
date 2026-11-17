@@ -1,0 +1,8 @@
+{
+  "request_id": "recorded-protocol-fixture",
+  "usage": {"credits": 2},
+  "results": [
+    {"url":"https://ec.europa.eu/eurostat/web/transport/information-data/railway-transport", "title":"Synthetic recorded railway lead", "content":"Recorded protocol fixture, not an historical explanation.", "published_date":"2025-03-11T17:00:00Z"},
+    {"url":"https://www.railwaygazette.com/", "title":"Synthetic recorded news lead", "content":"A lead for review; not stored evidence.", "published_date":null}
+  ]
+}

@@ -3,6 +3,7 @@ from importlib import import_module
 
 
 HANDLERS = {
+    'web.receipt': ('railway_engine.tools.web.skill', 'validate_receipt'),
     'ask.result': ('railway_engine.ask.execute', 'check_results'),
     'statistics.bind': ('railway_engine.runtime.routing.statistics', 'resolve_request'),
     'statistics.validate': ('railway_engine.runtime.routing.checks', 'validate_answer'),

@@ -1,12 +1,13 @@
-"""C1 command line. Hosted factory is deliberately a wave-2 integration seam."""
+"""Pinned baseline or real runtime evaluation; expected labels stay in scoring."""
 import argparse
-import importlib
+from contextlib import nullcontext
 import json
 from pathlib import Path
+from uuid import uuid4
 
 from .bank import DEFAULT_BANK, load_bank, issue, import_return, save_bank
 from .page import build_page
-from .runner import BaselineArm, ScriptedArm, run, write_report
+from .runner import BaselineArm, run, write_report
 
 
 def main(argv=None):
@@ -29,7 +30,13 @@ def main(argv=None):
     evaluate.add_argument('--repeats',type=int)
     evaluate.add_argument('--output',type=Path,required=True)
     evaluate.add_argument('--enable-hosted',action='store_true')
-    evaluate.add_argument('--hosted-factory',help='trusted module:function returning gateway, skill, read_ledger')
+    evaluate.add_argument('--fixture-bindings',type=Path,help='workspace/user, frozen corpus hash and retained document bindings')
+    evaluate.add_argument('--script-file',type=Path,help='scripted provider tool transcript (never labels or observations)')
+    evaluate.add_argument('--qualification',type=Path,help='ledgered hosted qualification')
+    evaluate.add_argument('--campaign',default='agentic-'+uuid4().hex)
+    replay_parser=sub.add_parser('replay',help='rescore saved observations offline')
+    replay_parser.add_argument('--report',type=Path,required=True)
+    replay_parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args(argv)
     bank=load_bank(args.bank)
     if args.command=='validate':
@@ -42,16 +49,35 @@ def main(argv=None):
     elif args.command=='import-labels':
         result=import_return(bank,json.loads(args.bundle.read_text()),json.loads(args.return_file.read_text()))
         save_bank(result,args.output)
+    elif args.command=='replay':
+        from .runner import replay
+        report=replay(json.loads(args.report.read_text()),bank)
+        write_report(report,args.output)
+        print(json.dumps(dict(arm=report['arm'],cases=report['case_count'],replayed=True)))
     elif args.command=='run':
-        if args.arm=='hosted':
-            if not args.enable_hosted or not args.hosted_factory:
-                parser.error('hosted requires --enable-hosted and --hosted-factory; wave 2 supplies the skill')
-            from .hosted import HostedArm
-            module, name=args.hosted_factory.split(':',1)
-            arm=HostedArm(*getattr(importlib.import_module(module),name)(),enabled=True)
+        repeats=args.repeats if args.repeats is not None else (1 if args.subset=='pr' else 3)
+        if args.arm=='baseline':
+            report=run(bank,BaselineArm(),subset=args.subset,repeats=repeats)
         else:
-            arm=ScriptedArm() if args.arm=='scripted' else BaselineArm()
-        report=run(bank,arm,subset=args.subset,repeats=args.repeats if args.repeats is not None else (1 if args.subset=='pr' else 3))
+            if args.arm=='hosted' and not args.enable_hosted:parser.error('hosted evaluation must be explicitly enabled')
+            if not args.fixture_bindings:parser.error('runtime evaluation requires --fixture-bindings')
+            from .adapter import RuntimeArm
+            from .store import open_store
+            from .hosted import model_options
+            from .transport import scripted_transport
+            options=None;transport=nullcontext()
+            if args.arm=='hosted':
+                if not args.qualification:parser.error('hosted requires --qualification')
+                options=model_options(subset=args.subset,campaign=args.campaign,qualification=args.qualification)
+            else:
+                if not args.script_file:parser.error('scripted runtime requires --script-file')
+                import os
+                if os.environ.get('RAIL_MODEL_PROFILE')!='scripted':parser.error('scripted arm requires RAIL_MODEL_PROFILE=scripted')
+                transport=scripted_transport(json.loads(args.script_file.read_text()),subset=args.subset,campaign=args.campaign)
+            with open_store(campaign=args.campaign,output=args.output.parent/(args.output.name+'-evidence'),
+                    bindings=json.loads(args.fixture_bindings.read_text())) as store,transport:
+                arm=RuntimeArm(store,model_options=options,name='hosted' if args.arm=='hosted' else 'scripted-runtime')
+                report=run(bank,arm,subset=args.subset,repeats=repeats)
         write_report(report,args.output)
         print(json.dumps({k:report[k] for k in ('arm','case_count','repeat_count','metrics')},ensure_ascii=False))
     return 0
