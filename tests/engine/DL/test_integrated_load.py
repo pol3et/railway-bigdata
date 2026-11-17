@@ -47,3 +47,25 @@ def test_load_publishes_registered_inputs_and_retry_is_stable(db,store,pdf_bytes
     newer=load(cfg,connection=db,storage=store,cancel=threading.Event(),deadline=time.monotonic()+90)['items'][0]
     assert newer['fetch_id']==item['fetch_id'] and newer['edition_id']==item['edition_id']
     assert newer['document_id']==item['document_id'] and newer['generation_manifest_sha']!=item['generation_manifest_sha']
+    # Explicit structural configuration must invalidate an R1 receipt and use
+    # the existing parser's R2 reader. The fixture is synthetic, never evidence
+    # of local Docling accuracy.
+    from tests.engine.E.conftest import LayoutFixture
+    from railway_engine.documents.parse import structure
+    class LocalFixture(LayoutFixture):
+        def __init__(self, artifacts_path):
+            assert artifacts_path == str(tmp_path/'models')
+    monkeypatch.setattr(structure, 'DoclingReader', LocalFixture)
+    structural_cfg = dict(cfg, docling_artifacts_path=str(tmp_path/'models'))
+    structural = load(structural_cfg, connection=db, storage=store,
+                      cancel=threading.Event(), deadline=time.monotonic()+90)['items'][0]
+    assert structural['fetch_id'] == item['fetch_id']
+    assert structural['document_id'] == item['document_id']
+    assert structural['generation_manifest_sha'] != newer['generation_manifest_sha']
+    body = db.execute('SELECT body FROM raw.manifest WHERE sha256=%s',
+                      (structural['input_manifest_sha'],)).fetchone()[0]
+    assert body['recipe']['settings']['max_rung'] == 'R2'
+    assert any(m['revision'] == 'synthetic-layout/1' for m in body['recipe']['models'])
+    again = load(structural_cfg, connection=db, storage=store,
+                 cancel=threading.Event(), deadline=time.monotonic()+90)['items'][0]
+    assert again['generation_manifest_sha'] == structural['generation_manifest_sha']

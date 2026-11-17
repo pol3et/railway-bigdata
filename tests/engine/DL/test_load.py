@@ -7,6 +7,18 @@ import time
 import pytest
 
 
+def test_loader_accepts_explicit_local_structural_models(capture, tmp_path):
+    from railway_engine.documents.load.service import read_config
+    config = dict(capture['config'], docling_artifacts_path=str(tmp_path/'models'))
+    path = tmp_path/'loader.json'
+    path.write_text(json.dumps(config))
+    assert read_config(path) == config
+    for invalid in ('relative/models', None, '', 42):
+        path.write_text(json.dumps(dict(config, docling_artifacts_path=invalid)))
+        with pytest.raises(ValueError):
+            read_config(path)
+
+
 def test_inventory_reverifies_bytes_and_preserves_occurrence(capture):
     from railway_engine.documents.load.service import inventory
     result = inventory(capture['config'])

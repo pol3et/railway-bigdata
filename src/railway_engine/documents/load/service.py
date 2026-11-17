@@ -10,6 +10,7 @@ from railway_engine.storage.store import IntegrityError
 from .transfer import check
 
 CONFIG_KEYS = {'capture_manifest', 'source_root', 'raw_root', 'capture_ids', 'output_dir'}
+OPTIONAL_CONFIG_KEYS = {'docling_artifacts_path'}
 
 
 class PublicationUnavailable(RuntimeError):
@@ -18,11 +19,12 @@ class PublicationUnavailable(RuntimeError):
 
 def read_config(path):
     config = json.loads(Path(path).read_text())
-    if not isinstance(config, dict) or set(config) != CONFIG_KEYS:
+    if (not isinstance(config, dict) or not CONFIG_KEYS <= set(config)
+            or set(config) - CONFIG_KEYS - OPTIONAL_CONFIG_KEYS):
         raise ValueError('Document load configuration has unexpected or missing keys')
     if not isinstance(config['capture_ids'], list) or not config['capture_ids'] or len(set(config['capture_ids'])) != len(config['capture_ids']):
         raise ValueError('Choose unique capture IDs')
-    for key in CONFIG_KEYS - {'capture_ids'}:
+    for key in (CONFIG_KEYS - {'capture_ids'}) | (set(config) & OPTIONAL_CONFIG_KEYS):
         if not isinstance(config[key], str) or not Path(config[key]).is_absolute():
             raise ValueError('Document intake paths must be absolute')
     return config
@@ -79,7 +81,8 @@ def load(config, *, connection, storage, cancel, deadline):
     """Import retained PDF captures through the registered input/family publisher.
 
     This is an operator operation, not a network acquisition or claim-model job.
-    R1 uses the existing text-layer reader; scanned/unreadable pages stay visible.
+    An explicit local model path enables the existing R2 structural reader;
+    otherwise R1 uses the text layer. Unqualified pages stay visible.
     """
     check(cancel, deadline)
     inspected=inventory(config)
@@ -124,7 +127,9 @@ def _load_one(config,item,db,storage,cancel,deadline):
     if handoff['media_type']!='application/pdf': raise ValueError('This retained loader accepts PDF; use the existing news pipeline for HTML')
     url=handoff['source_url'];host=urlsplit(url).hostname
     if not host or urlsplit(url).scheme not in ('https','http'): raise ValueError('Capture URL is invalid')
-    recipe=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    reader_settings=dict(max_rung='R2' if config.get('docling_artifacts_path') else 'R1',
+                         docling_artifacts_path=config.get('docling_artifacts_path'))
+    recipe=hashlib.sha256(Path(__file__).read_bytes()+json.dumps(reader_settings,sort_keys=True).encode()).hexdigest()
     identity=stable_id('documents.load/1',url,sha,handoff['captured_at'],recipe)
     db.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(identity,))
     capture_digest=hashlib.sha256(json.dumps(item,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
@@ -169,13 +174,13 @@ def _load_one(config,item,db,storage,cancel,deadline):
     dataset=str(db.execute("SELECT id FROM core.dataset WHERE source_id=%s AND publisher_code='retained' AND release_lineage='1'",(source,)).fetchone()[0])
     edition=str(db.execute('SELECT core.register_edition(%s)',(Jsonb(dict(dataset_id=dataset,edition_key=sha+':'+handoff['captured_at'],first_fetch_id=fetch,captured_basis='captured',completeness='partial',scope={})),)).fetchone()[0])
     current=db.execute('SELECT generation_manifest_sha FROM doc.document WHERE edition_id=%s AND artifact_sha=%s',(edition,sha)).fetchone()
-    policy=dict(mode='batch',max_rung='R1',vision_token_budget=0,deadline_s=max(1,min(900,int(deadline-time.monotonic()))))
-    parser=DocumentParser(storage,handoff,run_id=identity)
+    policy=dict(mode='batch',max_rung=reader_settings['max_rung'],vision_token_budget=0,deadline_s=max(1,min(900,int(deadline-time.monotonic()))))
+    parser=DocumentParser(storage,handoff,run_id=identity,artifacts_path=reader_settings['docling_artifacts_path'])
     hints=dict(media_type='application/pdf',language_hint=handoff.get('language_hint'),doc_type_hint=handoff.get('doc_type_hint'),page_range=handoff.get('pages'))
     draft=parser.parse_structure(sha,hints,policy);check(cancel,deadline)
     images=PageImages(storage,actor_context=handoff['context'],run_id=identity).render_pages(sha,renderer_config());check(cancel,deadline)
     ctx=dict(edition_id=edition,processor_key='documents.load@1',processor_version='1',config_digest=recipe,role='primary',context=handoff['context'])
-    body=parse_inputs(draft,images,ctx,settings=dict(reader='existing-text-layer/R1',capture_id=item['id']),code_path=__file__)
+    body=parse_inputs(draft,images,ctx,settings=dict(reader_settings,capture_id=item['id']),code_path=__file__)
     published=DocumentPublisher(db,storage,policy=policy,doc_type=handoff['doc_type_hint'] if handoff['doc_type_hint'] in ('audit_report','procurement_notice') else 'report').publish_document(
         draft,images,empty_or_normalize(draft,publisher_family='retained',locale=handoff.get('language_hint') or 'und'),ctx,
         input_manifest=body,family_update=dict(families=['passages','tables'],pages=None,expected_manifest_sha=current[0] if current else None))

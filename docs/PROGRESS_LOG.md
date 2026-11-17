@@ -2704,3 +2704,42 @@ Evidence:
 
 Next:
 - Orchestrator reviews and publishes the local commit.
+
+## 2026-11-17 — T72 stage 2b structural publication
+
+Status: blocked at the explicit document-qualification stop.
+
+Changed:
+- DL retained loader accepts optional absolute docling_artifacts_path, selects
+  R2, and includes reader configuration in the publication recipe/idempotency.
+- DL configuration and R1-to-R2/retry regressions; stage2b research note.
+
+Findings:
+- Local Docling 2.150.1 returns one complete 277-code-point paragraph; registered
+  PDF pages 42–43 remain needs_review and the passage is text_layer_unchecked.
+  Unchanged selection refuses “Selected paragraph is unqualified”.
+- Exact text-layer match count is zero; diagnostic whitespace-collapsed count
+  is one. Shared parser, paragraph text, page status and selector are unchanged.
+- Restored existing reviewer, workspace and issuer from the read-only backup
+  into only the lane DB. Zero model calls, USD0.00, zero projects/claims/bundles.
+- The whole-audit attempt was stopped/rolled back. Registered target proof used
+  existing handoff.pages=[42,43]: 30 blocks, both rasters, 124 page records with
+  122 explicitly unrequested. No full-audit structural success is claimed.
+
+Evidence:
+- ./scripts/check PR: 40 passed; DV: 54; DL: 17; EP: 25.
+  ./scripts/check-contracts: 64 passed.
+- Additional E check: 40 passed, 1 failed; isolated repeat reproduces
+  test_actual_docling_rotated_cropbox_adapter (169.87399291992188 versus
+  169.923 ± 0.01). E parser/tests are unmodified; no shared-parser fix attempted.
+- Evidence, exact reader items/spans and stop report:
+  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
+- Bilingual handoff: sibling handoff/stage2.md. Registered diagnostic images:
+  <data-root>/b-project-real/stage2b-diagnostic/
+- Own containers/network/database data removed; no session PR test DBs remain.
+  Shared/demo lifecycle untouched. No fetch, push, GitHub or human messages.
+
+Next:
+- Docs owner resolves qualified paragraph verification, then re-publish/select.
+  Only then resume identity, current luna-low effort/cap wiring and blind packet.
+  No executable review import/verify commands exist before authentic issuance.
