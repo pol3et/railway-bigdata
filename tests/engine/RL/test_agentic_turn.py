@@ -89,7 +89,8 @@ def test_closing_generator_after_progress_still_observes_cancellation_once():
     assert not records[0]['complete']
 
 
-def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observation(monkeypatch):
+@pytest.mark.parametrize('chip',[False,True])
+def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observation(monkeypatch,chip):
     from railway_engine.runtime.loop import statistics_turn
     from railway_engine.runtime.loop.publication import selected_outputs, answer_projection
     from railway_engine.runtime.loop.presentation import presentation_parts
@@ -100,12 +101,16 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     from railway_engine.ask.wire import encode_ask
     from railway_engine.rules.types import EXECUTABLE_OPERATIONS
     from railway_engine.api.stream.ask_store import validate_publish
+    from railway_engine.runtime.loop.chips import LoadedAction
     from railway_engine.calculations.contracts import validator
     from tests.engine.AP.fixtures import ask, snapshot, TERRITORIES, Q2
     data=snapshot(); reference=ReferenceData(territories=TERRITORIES)
     records=[]; executed=[]; published=[]; sequence=iter(range(20,100))
     async def no_base(*args,**kwargs):return None
     monkeypatch.setattr(statistics_turn,'selected_reading',no_base)
+    async def load(*args,**kwargs):
+        return LoadedAction(ask(2),ask(2),Q2,{},dict(ask_id=str(UUID(int=900)),version=1),[])
+    monkeypatch.setattr(statistics_turn,'load_action',load)
     class Ports:
         def __init__(self):
             self.replies=[dict(name='catalogue_search',arguments={'lookups':[{'text':'rail passenger kilometres','kind':'metric'}]}),
@@ -117,6 +122,7 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
         async def planning_context(self,ctx):
             return SimpleNamespace(catalogue=data,lookup_data={},lookup_sha256='b'*64)
         async def complete(self,messages,tools,ctx,step,**kwargs):
+            assert not chip,'A chip must never call a model'
             assert kwargs==dict(phase='plan',tool_choice='required')
             return dict(tool_call=self.replies.pop(0)|dict(call_id=str(UUID(int=next(sequence)))),
                         model_attempt_id=str(UUID(int=next(sequence))),cost={'settled':0})
@@ -161,13 +167,14 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.1',operations=EXECUTABLE_OPERATIONS,
         rules=('plan',),pins_sha256='a'*64,recipes=()),instructions='Use the typed statistics tools.')
     async def run():
-        return [e async for e in statistics_turn.run_statistics(raw,dict(message={'text':Q2},selection=[],action=None),
+        return [e async for e in statistics_turn.run_statistics(raw,dict(message=None if chip else {'text':Q2},selection=[],
+            action={'kind':'ask_patch'} if chip else None),
             context,turn=turn,skill_run=skill)]
     events=asyncio.run(run())
     assert events[-1]['data']['status']=='completed',events[-1]
     assert len(executed)==1 and len(published)==1
     assert 'EU27_2020' not in published[0].geos
-    assert len(turn.models)==2 and len(turn.tools)==4
+    assert len(turn.models)==(0 if chip else 2) and len(turn.tools)==(3 if chip else 4)
     assert len(records)==1 and records[0]['events']==events
     validator('schema/agentic-observation.schema.json').validate(records[0])
     understood=next(e for e in events if e['type']=='data-understood')

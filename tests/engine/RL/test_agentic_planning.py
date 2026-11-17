@@ -25,7 +25,7 @@ def submit(ask=None):
     return call('submit_plan', dict(ask=deepcopy(ask or ASK), patch=None, base_ref=None))
 
 
-def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=False):
+def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=False, question='user words'):
     from railway_engine.runtime.loop import planning
     # Schema/decoder correctness has separate foundation tests; these fakes
     # isolate dispatch, retries, and explicit runtime policy propagation.
@@ -44,6 +44,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
         def __init__(self):
             self.calls, self.compiles, self.lookups, self.compile_contexts = [], [], [], []
             self.queue = list(replies)
+            self.lookup_result = {'results': []}
 
         def check(self, reserve=0): pass
 
@@ -55,7 +56,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
 
         async def catalogue_lookup(self, ctx, name, arguments):
             self.lookups.append((name, arguments))
-            return {'results': []}
+            return deepcopy(self.lookup_result)
 
         async def complete(self, messages, tools, ctx, step, **kwargs):
             self.calls.append((deepcopy(messages), deepcopy(tools), kwargs))
@@ -85,7 +86,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
 
     raw = Ports()
     ports = BudgetedPorts(raw, turn)
-    request = dict(message={'text': 'user words'}, selection=[{'widget_id': 'selected'}] if selected else [],
+    request = dict(message={'text': question}, selection=[{'widget_id': 'selected'}] if selected else [],
                    answer_to=None, report_id=None)
     async def run():
         return await planning.plan_statistics(ports, request, {}, turn=turn, observation=observation,
@@ -233,3 +234,26 @@ def test_safe_host_repair_is_recompiled_and_disclosed_with_checked_alternative(m
     assert assumption['material'] and 'Rank countries' in assumption['text']
     assert assumption['alternative']=={'steps':[]}
     assert len(ports.compiles)==6 and turn.repairs==2
+
+
+def test_held_country_alternatives_require_explicit_question_not_silent_submission(monkeypatch):
+    from railway_engine.ask.compile import compile_ask
+    from railway_engine.ask.catalogue import ReferenceData
+    from tests.engine.AP.fixtures import ask,snapshot,TERRITORIES
+    value=ask();value['geos']=[{'id':'AU','from':{'heard':'Australia'}}]
+    patches=[{'geos':[{'id':geo,'from':{'context':'catalogue.alternative'}}]} for geo in ('AT','HU')]
+    silent=deepcopy(value);silent.update(patches[0])
+    replies=[call('catalogue_search'),submit(silent),call('ask_user',dict(question='Choose a held country.',
+        base_ask=value,options=[dict(id=geo,label=geo,patch=patch) for geo,patch in zip(('AT','HU'),patches)]))]
+    run,ports,turn,observation=fixture(monkeypatch,replies,question='passengers in Australia 2010-2015')
+    ports.lookup_result={'results':[dict(text='countries',kind='geo',candidates=[dict(id=geo,held=True) for geo in ('AT','HU')])]}
+    async def actual(ctx,proposed,**kwargs):
+        pipeline=compile_ask(proposed,snapshot(),reference=ReferenceData(territories=TERRITORIES),**kwargs)
+        return SimpleNamespace(pipeline=pipeline)
+    ports.compile_statistics=actual
+    outcome=asyncio.run(run())
+    assert outcome.frozen is None and len(outcome.options)==2
+    assert observation.record['compile_attempts'][0]['accepted'] is False
+    assert 'P-ENT-1' in observation.record['compile_attempts'][0]['violations']
+    assert outcome.compile_context['trusted_context']['catalogue.alternative']==['AT','HU']
+    assert turn.repairs==1

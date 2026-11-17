@@ -69,6 +69,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     seen = set()
     last_ask = None
     violations = []
+    alternative_ids = []
     first = True
     phase = 'plan'
 
@@ -132,7 +133,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 result = await ports.catalogue_lookup(ctx, name, args)
                 observation.record['lookups'].append(dict(tool_name=name, arguments=deepcopy(args), result=deepcopy(result)))
                 phase_row['accepted'] = True
-                tool_history(messages, call, result)
+                if name == 'catalogue_search':
+                    for lookup in result.get('results', []):
+                        for candidate in lookup.get('candidates', []):
+                            if candidate.get('held') is True and candidate['id'] not in alternative_ids:
+                                alternative_ids.append(candidate['id'])
+                tool_history(messages, call, dict(result=result,
+                    alternative_context={'catalogue.alternative': alternative_ids},
+                    instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
                 continue
             tool_index = turn.tool(name)
             try:
@@ -189,6 +197,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                                      pipeline_sha256=frozen.pipeline.sha256)
                     return PlanOutcome(frozen=frozen, context=ctx, compile_context=deepcopy(compile_context))
                 if name == 'ask_user':
+                    compile_context['trusted_context'] = compile_context['trusted_context'] | {
+                        'catalogue.alternative': list(alternative_ids)}
                     options = await checked_options(args['base_ask'], args['options'])
                     if len(options) < 2:
                         raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
@@ -197,6 +207,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                                        compile_context=deepcopy(compile_context))
                 # A decline can only expose alternatives that compile against
                 # this turn's actual held catalogue and cells.
+                compile_context['trusted_context'] = compile_context['trusted_context'] | {
+                    'catalogue.alternative': list(alternative_ids)}
                 options = []
                 for index, alternative in enumerate(args['alternatives']):
                     try:
