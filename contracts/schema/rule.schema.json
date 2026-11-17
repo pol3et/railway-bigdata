@@ -20,6 +20,9 @@
         "id": {"type": "string", "pattern": "^[PRA]-[A-Z]+-[1-9][0-9]*$"},
         "stage": {"enum": ["plan", "result", "answer"]},
         "severity": {"enum": ["block", "warn"]},
+        "severity_by_operation": {"type": "object", "additionalProperties": false,
+          "x-optional": ["change.diff", "change.pct", "summary"],
+          "properties": {"change.diff": {"const": "warn"}, "change.pct": {"const": "warn"}, "summary": {"const": "warn"}}},
         "check": {"type": "string", "minLength": 1},
         "params": {"type": "object", "x-map": true, "additionalProperties": {"type": "integer"}},
         "model_message": {"type": "string", "minLength": 1, "maxLength": 2000},
@@ -27,7 +30,8 @@
         "repairs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "auto_fix": {"type": "string", "minLength": 1},
         "caveat": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 2000}, {"type": "null"}]}
-      }
+      },
+      "x-optional": ["severity_by_operation"]
     }
   }
 }

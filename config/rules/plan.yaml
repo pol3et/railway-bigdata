@@ -1,8 +1,52 @@
 {
   "schema_version": "rules/1",
   "id": "plan",
-  "version": "1.3",
+  "version": "1.5",
   "rules": [
+    {
+      "id": "P-UNIT-1", "stage": "plan", "severity": "block",
+      "check": "unit_alignment", "params": {},
+      "model_message": "Use operands with one known unit dimension and identical native scale, or show native series separately.",
+      "user_sentence": "These measurements cannot be combined in their native units.",
+      "repairs": ["show_native_separately"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-FREQ-1", "stage": "plan", "severity": "block",
+      "check": "frequency_alignment", "params": {},
+      "model_message": "Use one frequency and matching period labels, or select held annual data explicitly.",
+      "user_sentence": "The requested periods and measurements use different frequencies.",
+      "repairs": ["annual_binding"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-CMP-1", "stage": "plan", "severity": "block",
+      "check": "comparability_alignment", "params": {},
+      "model_message": "Use one publisher, metric definition and comparability class, or show the native series separately.",
+      "user_sentence": "These definitions are not comparable for this calculation.",
+      "repairs": ["show_native_separately"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-PER-2", "stage": "plan", "severity": "block",
+      "severity_by_operation": {"change.diff": "warn", "change.pct": "warn", "summary": "warn"},
+      "check": "published_endpoints", "params": {},
+      "model_message": "Use published, supported endpoints and a nonzero base where division is required, preserving unavailable changes as empty cells.",
+      "user_sentence": "Some calculation endpoints are unavailable.",
+      "repairs": ["common_endpoints", "show_native_separately"], "auto_fix": "none",
+      "caveat": "Missing endpoints remain empty; they are never replaced by zero."
+    },
+    {
+      "id": "P-GEO-1", "stage": "plan", "severity": "block",
+      "check": "no_cross_geo_sum", "params": {},
+      "model_message": "A sum across countries is not allowed; use a published aggregate or a ranked country list.",
+      "user_sentence": "A total across countries is not computed here.",
+      "repairs": ["use_published_aggregate", "rank_members"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-OP-1", "stage": "plan", "severity": "block",
+      "check": "allowed_operations", "params": {},
+      "model_message": "Choose an operation allowed by the current skill policy.",
+      "user_sentence": "This operation is not available for this analysis.",
+      "repairs": ["allowed_native_output"], "auto_fix": "none", "caveat": null
+    },
     {
       "id": "P-ID-1", "stage": "plan", "severity": "block",
       "check": "ids_exist", "params": {},
