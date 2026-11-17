@@ -2,6 +2,7 @@
 
 MESSAGES = {
     'ROBOTS_DENIED': 'The publisher does not give permission to fetch this source.',
+    'ROBOTS_UNAVAILABLE': 'The publisher’s fetch permissions could not be checked.',
     'RIGHTS_DENIED': 'The publisher does not give permission to store this source.',
     'RIGHTS_REFUSED': 'The publisher does not give permission to store this source.',
     'QUOTA_EXCEEDED': 'The fetch limit has been reached. No new fetch was started.',
@@ -16,6 +17,17 @@ MESSAGES = {
     'PRIVATE_ADDRESS': 'This source is outside the permitted public network.',
     'RATE_LIMITED': 'The publisher limited requests. Fetching could not finish.',
     'NETWORK_ERROR': 'The publisher could not be reached.',
+    'DNS_FAILED': 'The publisher’s network address could not be resolved.',
+    'HOST_BLOCKED': 'The publisher refused access to this source.',
+    'HOST_PAUSED': 'Requests to this publisher are paused after earlier refusals.',
+    'HOST_BUSY': 'The publisher’s request limit prevented this fetch from finishing.',
+    'HTTP_SERVER_ERROR': 'The publisher returned a server error.',
+    'UNSUPPORTED_TYPE': 'The publisher returned an unsupported file type.',
+    'UNSUPPORTED_ENCODING': 'The publisher returned an unsupported download encoding.',
+    'TRUNCATED_BODY': 'The publisher’s download ended before the source was complete.',
+    'REDIRECT_LIMIT': 'The source redirected too many times.',
+    'INVALID_URL': 'The saved source address is not a permitted public URL.',
+    'INVALID_REFERENCE': 'The saved source address does not match its publisher.',
     'RUN_MISSING': 'The saved fetch job is unavailable.',
     'CAPTURE_MISSING': 'The stored capture could not be verified.',
     'PUBLICATION_UNAVAILABLE': 'The source was stored, but its published reading is unavailable.',
@@ -62,13 +74,19 @@ def read_progress(db, request, context):
     if capture is None:
         return failed(result,'CAPTURE_MISSING')
     result.update(state='stored',artifact_sha=capture['artifact_sha'],message='Stored; reading the document.')
+    # An unchanged/304 capture can belong to an earlier canonical edition.
+    # Only the database's source/request/bytes-checked occurrence link proves
+    # that association; matching an artifact hash alone does not.
+    editions = db.execute('''SELECT e.id,e.captured_at FROM core.edition e
+        WHERE e.first_fetch_id=%s OR EXISTS(SELECT FROM core.edition_capture ec
+            WHERE ec.edition_id=e.id AND ec.fetch_id=%s)''', (capture['id'],capture['id'])).fetchall()
     # Include a deduplicated child outside this root only if its complete parse
     # identity (capture time, bytes, URL, workspace, conversation) matches.
     parses = db.execute('''SELECT * FROM ops.run WHERE workspace_id=%s
         AND conversation_id IS NOT DISTINCT FROM %s AND processor_key='doc.parse_on_request@2'
-        AND payload->>'artifact_sha256'=%s AND (payload->>'captured_at')::timestamptz=%s
+        AND payload->>'artifact_sha256'=%s AND (payload->>'captured_at')::timestamptz=ANY(%s::timestamptz[])
         AND payload->>'source_url'=%s ORDER BY queued_at,id''',
-        (context.workspace_id,context.conversation_id,capture['artifact_sha'],capture['captured_at'],
+        (context.workspace_id,context.conversation_id,capture['artifact_sha'],[e['captured_at'] for e in editions],
          captured['payload']['item']['url'])).fetchall()
     if not parses:
         return dict(result,terminal=True,retry_after_ms=None,
@@ -86,10 +104,10 @@ def read_progress(db, request, context):
         doc.has_readable_passages(c.id,d.id) AS has_text
         FROM core.edition e JOIN doc.document d ON d.edition_id=e.id
         JOIN core.reading c ON c.edition_id=e.id JOIN doc.parse_run p ON p.reading_id=c.id
-        WHERE e.first_fetch_id=%s AND d.artifact_sha=%s AND c.id=%s
+        WHERE e.id=ANY(%s::uuid[]) AND d.artifact_sha=%s AND c.id=%s
         AND c.role='primary' AND c.status='published' AND p.status IN ('text_ready','published')
         AND d.retention<>'metadata_only' AND d.display<>'link_only' ''',
-        (capture['id'],capture['artifact_sha'],parsed.get('parse_run_id'))).fetchone()
+        ([e['id'] for e in editions],capture['artifact_sha'],parsed.get('parse_run_id'))).fetchone()
     if doc is None:
         return failed(result,'PUBLICATION_UNAVAILABLE')
     if not doc['has_text']:

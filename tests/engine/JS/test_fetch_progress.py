@@ -29,7 +29,7 @@ def progress_fixture(jobs, identity, tmp_path):
             row = db.execute("""INSERT INTO raw.fetch(source_id,run_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
                 VALUES(%s,%s,'synthetic','https://public.example/test.pdf','{}','on_request','http','new_bytes',%s) RETURNING id,captured_at""",
                 (source,claim.run['id'],sha)).fetchone()
-            dataset = db.execute("INSERT INTO core.dataset(source_id,publisher_code,release_lineage,title,domain) VALUES(%s,'synthetic','1','Synthetic','documents') RETURNING id",(source,)).fetchone()['id']
+            dataset = db.execute("INSERT INTO core.dataset(source_id,publisher_code,release_lineage,title,domain) VALUES(%s,'https://public.example/test.pdf','1','Synthetic','documents') RETURNING id",(source,)).fetchone()['id']
             edition = db.execute("INSERT INTO core.edition(dataset_id,edition_key,first_fetch_id,captured_basis,scope,completeness,captured_at) VALUES(%s,%s,%s,'captured','{}','partial',%s) RETURNING id",(dataset,str(row['id']),row['id'],row['captured_at'])).fetchone()['id']
         result = dict(kind='new_bytes',artifact_sha=sha,http_status=200,headers_subset={},handoff=None,fetch_id=str(row['id']))
         jobs.complete(claim,result)
@@ -75,3 +75,67 @@ def test_policy_refusal_uses_a_safe_reason(jobs,identity):
         result = read_progress(db,dict(refusal_code='ROBOTS_DENIED'),identity)
     assert result['state'] == 'failed' and result['terminal']
     assert 'permission' in result['message'].lower()
+
+
+def publish_reading(x, capture, edition, *, text='Readable synthetic text', pages=None):
+    """Synthetic publication metadata, exercising real job and readiness checks."""
+    from railway_engine.acquisition.gateway.handoff import document_handoff
+    payload = document_handoff(SimpleNamespace(request=x.ctx,claim=SimpleNamespace(run={'priority':100})),
+        x.payload,x.sha,dict(capture,media_type='application/pdf',retention='original_bytes',display='full',rights_case='R0'),'on_request')
+    payload['pages']=pages
+    submitted=x.jobs.submit('doc.parse_on_request@2',payload,'interactive',x.request['root_run_id'],context=x.ctx)
+    claim=x.jobs.claim('progress-parse',lanes=['doc'],queue_keys=['documents-express'])
+    assert claim.run['id']==submitted['run_id']
+    with x.jobs.connection() as db:
+        reading=db.execute("INSERT INTO core.reading(edition_id,processor_key,processor_version,config_digest,role,status,reason,published_at) VALUES(%s,'doc.parse@1','1',%s,'primary','published','initial',now()) RETURNING id",(edition,uuid4().hex*2)).fetchone()['id']
+        document=db.execute("INSERT INTO doc.document(edition_id,artifact_sha,doc_type,retention,display) VALUES(%s,%s,'report','original_bytes','full') RETURNING id",(edition,x.sha)).fetchone()['id']
+        db.execute("INSERT INTO doc.parse_run(reading_id,pipeline_version,status) VALUES(%s,'synthetic','text_ready')",(reading,))
+        if text is not None:
+            evidence=db.execute("INSERT INTO raw.evidence(artifact_sha,selector_type,selector,selector_digest,strength,retention,display) VALUES(%s,'pdf_region','{}',%s,'native_verified','original_bytes','full') RETURNING id",(x.sha,uuid4().hex*2)).fetchone()['id']
+            db.execute("INSERT INTO doc.page(reading_id,page_no,width_pt,height_pt,status) VALUES(%s,1,600,800,'accepted')",(reading,))
+            db.execute("INSERT INTO doc.passage(reading_id,document_id,ordinal,kind,text,page_no,strength,evidence_id) VALUES(%s,%s,0,'paragraph',%s,1,'native_verified',%s)",(reading,document,text,evidence))
+    result=dict(parse_run_id=str(reading),status='text_ready',doc_model_sha256=None,page_status=[],counts=dict(blocks=1,tables=0,figures=0),
+        text_unavailable_pages=[],instruction_like_text=0,cost=dict(model_calls=0,tokens_in=None,tokens_out=None,est_usd=None,seconds=0,ledger_call_ids=[]),flags=[])
+    x.jobs.complete(claim,result)
+    return str(document),str(reading)
+
+
+@pytest.mark.parametrize('text',[None,' \t\n'])
+def test_published_but_empty_reading_is_not_parsed(progress_fixture,text):
+    x=progress_fixture;capture,edition=x.capture()
+    publish_reading(x,capture,edition,text=text)
+    result=progress(x)
+    assert result['state']=='failed' and result['error_code']=='NO_READABLE_TEXT'
+
+
+def test_exact_published_reading_is_parsed_with_partial_pages_disclosed(progress_fixture):
+    x=progress_fixture;capture,edition=x.capture()
+    document,reading=publish_reading(x,capture,edition,pages=[1])
+    result=progress(x)
+    assert result['state']=='parsed' and result['terminal']
+    assert result['reading_id']==reading and result['document_id']==document
+    assert 'partial' in result['message']
+
+
+def test_parse_result_for_wrong_edition_never_proves_readiness(progress_fixture):
+    x=progress_fixture;capture,edition=x.capture()
+    with x.jobs.connection() as db:
+        other=db.execute("INSERT INTO core.edition(dataset_id,edition_key,captured_basis,scope,completeness,captured_at) SELECT dataset_id,'wrong','captured','{}','partial',clock_timestamp() FROM core.edition WHERE id=%s RETURNING id",(edition,)).fetchone()['id']
+    publish_reading(x,capture,other)
+    result=progress(x)
+    assert result['state']=='failed' and result['error_code']=='PUBLICATION_UNAVAILABLE'
+
+
+def test_unchanged_capture_uses_its_canonical_source_edition(progress_fixture):
+    x=progress_fixture;capture,edition=x.capture()
+    document,reading=publish_reading(x,capture,edition)
+    root=x.jobs.submit('acq.fetch@2',x.payload|{'window':'another-snapshot'},'interactive',context=x.ctx,trigger='on_request')
+    claim=x.jobs.claim('recapture',lanes=['net'],queue_keys=['net'])
+    with x.jobs.connection() as db:
+        fetch=db.execute("""INSERT INTO raw.fetch(source_id,run_id,request_key,requested_uri,request,trigger,capture_kind,outcome,artifact_sha)
+            VALUES(%s,%s,'synthetic','https://public.example/test.pdf','{}','on_request','http','unchanged',%s) RETURNING id""",
+            (x.source,claim.run['id'],x.sha)).fetchone()['id']
+    x.jobs.complete(claim,dict(kind='unchanged_hash',artifact_sha=x.sha,http_status=200,headers_subset={},handoff=None,fetch_id=str(fetch)))
+    x.request['root_run_id']=root['run_id']
+    result=progress(x)
+    assert result['state']=='parsed' and result['reading_id']==reading and result['document_id']==document

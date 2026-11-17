@@ -18,7 +18,7 @@ def processor_manifests(config=None):
     from copy import deepcopy
     fetch_only = deepcopy(next(m for m in manifests if m['processor_key'] == 'doc.parse_on_request@1'))
     fetch_only.update(processor_key='doc.parse_on_request@2', continuations=[],
-        idempotency_template='doc-fetch-v2:{artifact_sha256}:{captured_at}:document-structure-1:{pages}:{language_hint}:{doc_type_hint}:{retention}:{display}:{rights_case}')
+        idempotency_template='doc-fetch-v2:{artifact_sha256}:{captured_at}:{source_url}:document-structure-1:{pages}:{language_hint}:{doc_type_hint}:{retention}:{display}:{rights_case}')
     manifests.append(fetch_only)
     for manifest in manifests:
         for field in ("payload_schema", "result_schema"):
