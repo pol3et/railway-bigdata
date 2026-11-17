@@ -1,5 +1,7 @@
 ARG ROUTE_RUNTIME_BASE
 FROM ${ROUTE_RUNTIME_BASE}
+ARG ROUTE_CODE_REVISION
+ENV RAIL_ROUTE_HEAD=${ROUTE_CODE_REVISION}
 RUN uv pip install --python /app/.venv/bin/python --no-cache pytest==9.0.1
 COPY src/railway_engine /app/src/railway_engine
 COPY tests /app/tests

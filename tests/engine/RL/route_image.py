@@ -33,6 +33,7 @@ def build(out):
     identity=hashlib.sha256(json.dumps(dict(head=head,base=base['id'],dependencies=pins),sort_keys=True).encode()).hexdigest()
     tag='b-ag3-route-runtime:git-'+head
     command=['docker','build','--pull=false','--build-arg','ROUTE_RUNTIME_BASE='+BASE,
+        '--build-arg','ROUTE_CODE_REVISION='+head,
         '--tag',tag,'--file',str(ROOT/'tests/engine/RL/Dockerfile.route')]
     for key,value in {'repo':'railway-bigdata','lifecycle':'lane','lane':'b-ag3-route','kind':'runtime',
                       'input-sha256':identity,'platform':labels['io.railway.platform'],'code':head}.items():

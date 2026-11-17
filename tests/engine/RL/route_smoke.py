@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -28,12 +29,15 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if not os.environ.get('RAIL_TEST_DATABASE_URL'):
         parser.error('Set RAIL_TEST_DATABASE_URL to the lane disposable server')
+    head=os.environ.get('RAIL_ROUTE_HEAD') or subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    if not re.fullmatch('[0-9a-f]{40}',head):
+        parser.error('A committed source identity is required')
     command = [sys.executable, '-m', 'pytest', *CASES[args.case], '-q']
     env = dict(os.environ, PYTHONPATH=str(ROOT/'src') + os.pathsep + str(ROOT))
     with (out / f'smoke-{args.case}.txt').open('w') as log:
         result = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
     record = dict(case=args.case, command=command, exit_code=result.returncode,
-                  head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                  head=head,
                   live_model_calls=0, evidence_kind='scripted mechanics; no quality claim')
     (out / f'smoke-{args.case}.json').write_text(json.dumps(record, indent=2) + '\n')
     print(json.dumps(record))
