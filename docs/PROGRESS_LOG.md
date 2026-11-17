@@ -2881,3 +2881,59 @@ Evidence:
 
 Next:
 - Orchestrator publishes the local commit; A2 wires the tools into model planning.
+
+## 2026-11-17 - Public engine dashboard and task board (b-dash-1117)
+
+Status: done
+
+Changed:
+- `docs/TASKS.md` and `docs/index.html`: current capabilities, source status,
+  quality gates and the M27/M28 analytics direction through merged PR #108.
+- `docs/PROGRESS_LOG.md` and `.planning/COURSEWORK_PROGRESS.md`: matching handoff.
+- Kept the historical coursework snapshot. Current tables stack on phones;
+  parser cards now fit the grid when the historical section is expanded.
+
+Findings:
+- Git history confirms PRs #63–#108 are merged. PRs #63–#66 were already in
+  the previous dashboard's `cf0bb4d` baseline.
+- #99 (`fbdcc0b`): project selection reads registered retained passages and
+  refuses split or unqualified input.
+- #100 (`05c361e`): operators can enable structural reading of retained PDFs.
+- #101 (`3b2ff7e`): quote verification handles whitespace consistently while
+  preserving numbers and region locators.
+- #102 (`6163df2`): verified Koralmbahn passages can supply attributed claims
+  and blind review packets, with page warnings preserved.
+- #103 (`4b38174`): people can save System, Light or Dark workspace themes.
+- #104 (`6754c3b`): the start screen follows the same theme choice.
+- #105 (`da6a3fa`): catalogue tools return candidates and native coverage.
+- #106 (`0f4e22f`): reviewers get a draft question bank; developers get an
+  evaluation runner. Its grammar baseline measures readings, not numeric answers.
+- #107 (`67a731c`): reviewers can label document snippets instead of whole pages.
+- #108 (`49ec6d5`): hand-written Ask files compile, pass declarative rules and
+  execute with citations. Free text still uses the old grammar until A2.
+- Earlier merged work supplies held-document questions, change explanations,
+  saved source inspection, scoped/grouped snapshots and refresh controls.
+  Unattended refresh proof and human-approved quality remain pending.
+- Owner handoff: the QA file was delivered on 17 November; no human labels
+  returned. Course access awaits VPN. The configured search key is not used.
+
+Evidence:
+- Local research: first-parent merge history, PR diffs, source modules and
+  component READMEs. Only the four files allowed by this lane were changed;
+  research findings are recorded here instead of adding a research file.
+- C1 baseline: [committed research record](../.planning/coursework/research/bigdata/b-ag-eval.md),
+  5/60 complete readings matched; 7/100 questions parsed. Draft labels only.
+- `PYTHONPATH=src:. ./scripts/check-contracts -q -p no:cacheprovider`: 68 passed.
+- `PYTHONPATH=src:. .venv/bin/python -m pytest -q tests/test_report_evidence_links.py -p no:cacheprovider`:
+  3 passed. Local target/anchor and pinned Git-object audit: 57 links passed.
+- Headless Chromium: 1280 px and 390 px renders inspected; no page errors or
+  horizontal page overflow, with the historical section closed or open.
+- Screenshots and check records: `.ship/orchestration/railway-design/lanes/b-dash-1117/a1/`.
+  Screenshots: `dashboard-1280.png`, `dashboard-390.png`.
+- `git diff --check`: passed. No runtime or live-model run was made by this lane.
+
+Next:
+- Orchestrator reviews the local commit and publishes through integration/main.
+- Land A2 for free-text typed Ask planning, then continue waves 2 to 5.
+  Import genuine labels, prove unattended refresh and qualify the course model
+  after endpoint access is restored.

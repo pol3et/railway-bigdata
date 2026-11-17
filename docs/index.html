@@ -33,7 +33,7 @@
   .board-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 28px; justify-content:space-between; }
   .board h1 { font-size:clamp(26px,5vw,46px); line-height:0.98; text-transform:uppercase; margin:4px 0 0; }
   .board h1 span { color:var(--accent); }
-  .status-pill { font-family:var(--mono); font-size:12px; border:1px solid var(--line-strong); border-radius:2px; padding:8px 12px; background:var(--surface); white-space:nowrap; }
+  .status-pill { font-family:var(--mono); font-size:12px; border:1px solid var(--line-strong); border-radius:2px; padding:8px 12px; background:var(--surface); white-space:normal; }
   .status-pill b { color:var(--amber); }
 
   section { margin-top:42px; }
@@ -79,7 +79,7 @@
 
   /* parser cards (per-source x level + sample) */
   .pcards { display:grid; gap:12px; grid-template-columns:repeat(2,1fr); }
-  .pcard { background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:13px 14px; }
+  .pcard { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:13px 14px; }
   .pcard-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .pcard .src { font-family:var(--mono); font-weight:700; font-size:14px; }
   .plevels { display:flex; gap:5px; }
@@ -182,6 +182,16 @@
     .pcards { grid-template-columns:1fr; }
     .ucols { grid-template-columns:1fr; }
   }
+  /* Stack current status rows on phones; retain the historical layout. */
+  @media (max-width:760px) {
+    .current .scroll { overflow-x:visible; border:0; }
+    .current table, .current tbody, .current tr, .current td { display:block; width:100%; min-width:0; }
+    .current thead { display:none; }
+    .current tr { border:1px solid var(--line); border-radius:3px; margin-bottom:12px; background:var(--surface); }
+    .current td { border:0; padding:6px 12px; overflow-wrap:anywhere; }
+    .current td:first-child { font-weight:700; padding-top:12px; }
+    .current td:last-child { padding-bottom:12px; }
+  }
   @media (prefers-reduced-motion:reduce) { .train { animation:none; } }
 </style>
 </head>
@@ -194,38 +204,78 @@
         <p class="eyebrow">Railway Big-Data Course Project · railway_engine</p>
         <h1>Engine <span>Main Runtime</span></h1>
       </div>
-      <div class="status-pill">MAIN-TARGET SNAPSHOT · <b>QUALITY GATES OPEN</b> · 2026-11-16</div>
+      <div class="status-pill">MERGED ENGINE · <b>REVIEW PENDING</b> · 2026-11-17</div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <section aria-labelledby="engine-current">
+  <section class="current" aria-labelledby="engine-current">
     <div class="sec-head"><h2 id="engine-current">What you can do today</h2></div>
-    <p>The main runtime is <code>railway_engine</code>. This main-target change includes the integrated engine and main’s documentation-path corrections. Publication of the branch is a separate step.</p>
+    <p>The default runtime is <code>railway_engine</code>. This snapshot covers code merged through PR #108 (<code>49ec6d5</code>). See the <a href="TASKS.md">current task board</a> for the full status.</p>
+    <div class="grid">
+      <div class="card amber"><div class="big">5 / 60</div><div class="cap">complete bank readings matched</div></div>
+      <div class="card amber"><div class="big">7 / 100</div><div class="cap">bank questions parsed</div></div>
+      <div class="card amber"><div class="big">Draft</div><div class="cap">human labels still awaited</div></div>
+      <div class="card amber"><div class="big">Pending</div><div class="cap">course model · VPN access</div></div>
+    </div>
+    <p class="small muted">The grammar scores measure draft bank readings, not executed numeric answers or human-approved quality. <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/.planning/coursework/research/bigdata/b-ag-eval.md">Committed C1 research record</a>. Label delivery and VPN status follow the owner handoff of 17 November.</p>
     <div class="scroll"><table><thead><tr><th>Capability</th><th>Available behavior</th><th>Evidence</th></tr></thead><tbody>
-      <tr><td>Statistics answer</td><td>Supported railway questions return checked numbers, a stored chart and linked evidence.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/output/evaluation/compare-scope/README.md">Committed synthetic conformance runs</a></td></tr>
-      <tr><td>Source viewer</td><td>Open retained statistics rows with the cited cell highlighted; missing copies remain explicit.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/web/src/evidence/SourceWindow.tsx">Viewer implementation</a></td></tr>
-      <tr><td>Single-period lookup</td><td>One country and one native period, without a comparison.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/src/railway_engine/runtime/routing/statistics.py">Scope resolver</a></td></tr>
-      <tr><td>Asked edits and undo</td><td>Edit supported saved results; undo checks versions and dependent changes.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/BE/test_actions.py">Action checks</a></td></tr>
-      <tr><td>Saved boards</td><td>Reopen report boards with saved results and layouts.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/web/src/board/store.ts">Board state</a></td></tr>
-      <tr><td>Refusals and partial coverage</td><td>Missing endpoints and unsupported scopes remain visible; absent evidence is not invented.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/BT/test_scope.py">Coverage checks</a></td></tr>
-      <tr><td>Document readiness</td><td>Operators can inspect parse/publication and preparation readiness; retained bytes alone do not prove answer quality.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/ED/test_preparation.py">Preparation checks</a></td></tr>
+      <tr><td>Statistics and saved boards</td><td>Ask supported lookups or comparisons. Get checked values, charts and saved evidence. Edit supported results and undo changes. Missing periods stay visible.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/runtime/loop/service.py">Runtime</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/tests/engine/BE/test_actions.py">Edit checks</a></td></tr>
+      <tr><td>Sources and frozen results</td><td>Open the retained statistics copy at the cited cell. Scoped snapshots keep saved results tied to their evidence. Grouped inputs must be sealed before use.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/web/src/evidence/SourceWindow.tsx">Source viewer</a> · <a href="https://github.com/pol3et/railway-bigdata/tree/49ec6d5/tests/engine/SS/">Snapshot checks</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/.planning/coursework/research/bigdata/b-scoped-gate.md">Group gate</a></td></tr>
+      <tr><td>Light and dark themes</td><td>Choose System, Light or Dark. The saved choice applies to the report workspace and the start screen.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/web/src/design/theme-store.ts">Theme store</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/web/src/conversation/Start.tsx">Start screen</a></td></tr>
+      <tr><td>Stored document questions</td><td>Ask about readable documents already loaded into the workspace. Get checked quotations and passage tables. Open the cited page and region. Choose a report when several match.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/documents/load/README.md">Document journey</a></td></tr>
+      <tr><td>Explain a change</td><td>Get the exact change and a bounded search of held documents. Checked source attributions are separate from context. Missing support is stated. The answer can save the native series as a chart.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/skills/README.md">Active skill</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/tests/engine/RL/test_explanation_text.py">Explanation checks</a></td></tr>
+      <tr><td>Koralmbahn review preparation</td><td>Operators can select a verified passage, preserve page warnings, publish its attributed claim and issue a blind review packet. Human acceptance is still required.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/project_real/selection.py">Selection</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/project_real/packet.py">Review packet</a></td></tr>
+      <tr><td>Scheduled refresh controls</td><td>Operators can configure, start, pause and inspect Eurostat refresh. Status separates capture time from publication time. Ordinary startup does not activate the timer.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/refresh/README.md">Refresh</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/refresh/README.md">Setup</a></td></tr>
+      <tr><td>Catalogue and typed Ask tools</td><td>Operators can inspect catalogue candidates and coverage, then run a hand-written Ask file. Code compiles it, checks rules and returns cited results. Chat still uses the old grammar.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/catalogue/README.md">Catalogue tools</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/ask/README.md">Ask runner</a></td></tr>
+      <tr><td>Evaluation and labelling</td><td>The question bank has a runner and an offline review page. Document reviewers can label snippets without copying whole pages. These tools do not establish model quality or human agreement.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/evaluation/agentic/README.md">Question bank</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/evaluation/documents/snippets.py">Snippet key</a></td></tr>
     </tbody></table></div>
   </section>
-  <section aria-labelledby="engine-gates">
+  <section class="current" aria-labelledby="engine-direction">
+    <div class="sec-head"><h2 id="engine-direction">Analytics engine direction</h2></div>
+    <p><strong>Decided 17 November · M27/M28.</strong> The hand-written request grammar is being replaced by an agentic system. The model reads the question, uses catalogue tools and submits a typed Ask. Code compiles it, checks declarative rules and executes calculations with citations. The model does not supply measured values.</p>
+    <div class="wave fast">
+      <div class="wave-head"><span class="wave-no">WAVE 1</span><span class="wave-title">Merged foundations</span></div>
+      <div class="wbatch">
+        <span class="wtask"><span class="sig green"><span class="dot green"></span>A1 · catalogue tools · #105</span></span>
+        <span class="wtask"><span class="sig green"><span class="dot green"></span>C1 · bank and runner · #106</span></span>
+        <span class="wtask"><span class="sig green"><span class="dot green"></span>B1 · typed Ask execution · #108</span></span>
+      </div>
+    </div>
+    <div class="pillrow" style="margin-top:12px">
+      <span class="lib"><b>Wave 2</b> pending</span><span class="lib"><b>Wave 3</b> pending</span><span class="lib"><b>Wave 4</b> pending</span><span class="lib"><b>Wave 5</b> pending</span>
+    </div>
+    <p>Free-text statistics questions still use the old grammar until wave 2 (A2) lands. The two refused demo questions run today only from a <strong>hand-written Ask file</strong> with <code>railway-engine ask run</code>, <strong>not from the chat box</strong>:</p>
+    <ul><li>“passengers in hungurary in 2010-2015 vs austria”</li><li>“rail passenger kilometres in AT in 2025 in all countries”</li></ul>
+    <p class="small muted">The <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/ask/README.md">Ask runner and synthetic examples</a> prove the typed path, not live dataset counts. See the <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/catalogue/README.md">catalogue tools</a> and <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/evaluation/agentic/README.md">evaluation boundary</a>.</p>
+  </section>
+  <section class="current" aria-labelledby="engine-sources">
+    <div class="sec-head"><h2 id="engine-sources">Current source status</h2></div>
+    <div class="scroll"><table><thead><tr><th>Source</th><th>What is available</th><th>Status and evidence</th></tr></thead><tbody>
+      <tr><td><span class="src">Eurostat</span></td><td>Native passenger and freight statistics. Grouped data and metadata feed checked, frozen answers.</td><td><span class="sig green"><span class="dot green"></span>Available</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/sources/statistics.yaml">Source definitions</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/.planning/coursework/research/bigdata/source-generic-pr3.md">Profile integration</a></td></tr>
+      <tr><td><span class="src">KSH</span></td><td>Configured passenger statistics retain their own source and population scope. They are not silently spliced into Eurostat series.</td><td><span class="sig green"><span class="dot green"></span>Scoped</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/sources/statistics.yaml">Source definitions</a> · <a href="https://github.com/pol3et/railway-bigdata/tree/49ec6d5/config/catalogue/">Binding policy</a></td></tr>
+      <tr><td><span class="src">Stored documents</span></td><td>Retained PDFs support quotations and page inspection. Koralmbahn passages can enter blind review; unreadable or unqualified content remains explicit.</td><td><span class="sig amber"><span class="dot amber"></span>Review gated</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/documents/load/README.md">Document loader</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/project_real/selection.py">Project selection</a></td></tr>
+      <tr><td><span class="src">RSS feeds</span></td><td>Feed discovery is configured. This is not evidence that a reviewed explanation corpus is complete or fresh.</td><td><span class="sig amber"><span class="dot amber"></span>Configured</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/sources/feeds.yaml">Feed configuration</a></td></tr>
+      <tr><td><span class="src">Web search</span></td><td>A key is configured locally, according to the owner handoff. No runtime skill uses web search yet.</td><td><span class="sig amber"><span class="dot amber"></span>Not wired</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/skills/README.md">Skill boundary</a></td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="current" aria-labelledby="engine-gates">
     <div class="sec-head"><h2 id="engine-gates">Gated or pending</h2></div>
     <ul>
-      <li><strong>Document question:</strong> general document answering still needs a verified end-to-end journey; parsing and retrieval preparation are not that proof.</li>
-      <li><strong>Project finding:</strong> authentic published evidence and human review remain gates. <a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/output/checkpoint/AR/README.md">Synthetic receipts are not real completed tasks</a>; <a href="https://github.com/pol3et/railway-bigdata/blob/cf0bb4d/tests/engine/PR/test_journey.py">real-project stage checks</a> preserve the block.</li>
-      <li><strong>Refresh:</strong> the user-facing end-to-end refresh journey is pending. Default startup reuses retained captures; workers are a separate operation.</li>
-      <li><strong>Course-model quality baseline:</strong> pending endpoint setup, qualification and measured evidence. The course rate basis is zero; calls are recorded and count/time bounds remain. Hosted Luna rates are unchanged. Plain HTTP is off unless explicitly opted in. Synthetic conformance runs are not course-model quality measurements.</li>
+      <li><strong>Free-text analytics:</strong> Waves 2 to 5 are pending. Wave 2 (A2) must connect model planning to typed Ask execution. The two demo questions above still fail through the chat grammar.</li>
+      <li><strong>Document and project quality:</strong> Stored-document answering is implemented. Broad answer quality and human-approved project findings remain unproven. A verified passage does not make the whole page accepted.</li>
+      <li><strong>Human labels:</strong> None have returned yet. The QA teammate received the labelling file on 17 November, according to the owner handoff. Draft bank labels and synthetic returns are not human judgements.</li>
+      <li><strong>Unattended refresh:</strong> The timer and controls are merged. The separate live-window proof remains pending; scheduler health alone does not prove fresh published data.</li>
+      <li><strong>Course model:</strong> The endpoint is not reachable yet; VPN access is pending. Qualification and a measured course-model quality baseline remain pending. A zero-charge rate does not bypass call or time limits.</li>
+      <li><strong>Web search:</strong> No code uses the locally configured search key yet. Explanations search held documents only.</li>
     </ul>
+    <p class="small muted">Evidence boundaries: <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/src/railway_engine/refresh/live-proof.md">refresh proof still required</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/config/skills/README.md">held-document skills</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/tests/engine/PR/test_journey.py">project review gate</a>.</p>
   </section>
-  <section aria-labelledby="engine-start">
+  <section class="current" aria-labelledby="engine-start">
     <div class="sec-head"><h2 id="engine-start">Start the engine</h2></div>
     <p>Mount the T9 drive, install dependencies and select verified runtime/web images, then run <code>./scripts/dev</code>. The explicit synthetic smoke mode is <code>RAIL_MODEL_PROFILE=scripted ./scripts/dev</code>; open <code>http://localhost:3000</code>.</p>
-    <p>For the course profile, select <code>RAIL_MODEL_PROFILE=course</code> and supply the owner-managed endpoint, model, key, input bound and budget scope/caps. Startup qualification still applies. See the <a href="https://github.com/pol3et/railway-bigdata/blob/0aca681/infra/config/README.md#portable-browser-bootstrap">configuration runbook</a> and <a href="https://github.com/pol3et/railway-bigdata/blob/0aca681/.planning/coursework/research/bigdata/b-to-main.md">executed verification record</a>.</p>
+    <p>The <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/README.md#try-the-demo">demo wrapper</a> uses the hosted profile and owner-managed configuration. Course use waits for endpoint access. Select <code>RAIL_MODEL_PROFILE=course</code> and supply the endpoint, model, key, input bound and budget scope/caps. Startup qualification still applies. See the <a href="https://github.com/pol3et/railway-bigdata/blob/49ec6d5/infra/config/README.md#portable-browser-bootstrap">configuration runbook</a>.</p>
   </section>
   <details style="margin-top:42px"><summary>Historical lakehouse snapshot — 2026-06-25 (not current engine status)</summary>
 
