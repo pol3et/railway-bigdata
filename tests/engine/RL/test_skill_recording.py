@@ -82,7 +82,7 @@ def test_model_and_tools_cannot_exceed_selected_allowlist():
 
 
 @pytest.mark.parametrize('outcome', ['setup_failure', 'cancel'])
-def test_admission_pins_selection_even_when_runtime_never_starts(db, ctx, outcome):
+def test_admission_keeps_selection_empty_when_routing_never_starts(db, ctx, outcome):
     from .test_host import fresh_context
     from railway_engine.runtime.loop.host import store_for
     from railway_engine.runtime.lifecycle import terminal
@@ -94,13 +94,14 @@ def test_admission_pins_selection_even_when_runtime_never_starts(db, ctx, outcom
     def read():
         return db.execute('SELECT route_plans,prompt_manifest_version FROM conv.agent_run WHERE id=%s',(run_id,)).fetchone()
     before=read()
-    assert before[0][0]['skill_id']=='capabilities' and len(before[1])==64
+    assert before[0] == []
     if outcome=='cancel':
         store.cancel(run_id)
     else:
         store.finish(admission['context'],terminal(run_id,'failed','CONFIGURATION_MISSING'))
     assert store.admit(request)['replayed']
     assert read()==before
+    assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(run_id,)).fetchone()[0]==0
 
 
 def test_lookup_refines_statistics_attribution_before_model_calls(db,ctx):
