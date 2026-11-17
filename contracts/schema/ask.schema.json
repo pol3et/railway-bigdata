@@ -336,6 +336,26 @@
           "additionalProperties": false,
           "properties": {
             "op": {
+              "const": "aggregate"
+            },
+            "fn": {
+              "const": "sum"
+            },
+            "across": {
+              "const": "geo"
+            }
+          },
+          "required": [
+            "op",
+            "fn",
+            "across"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
               "const": "select_point"
             },
             "period": {
@@ -573,13 +593,12 @@
               "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
             }
           },
-          "required": [
-            "origin"
-          ],
+          "required": [],
           "x-optional": [
             "from",
             "to",
-            "anchor"
+            "anchor",
+            "origin"
           ]
         },
         "frequency": {
@@ -596,7 +615,8 @@
               "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
             }
           },
-          "required": [
+          "required": [],
+          "x-optional": [
             "value",
             "origin"
           ]

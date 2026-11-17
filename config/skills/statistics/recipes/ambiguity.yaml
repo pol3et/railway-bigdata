@@ -1,0 +1,20 @@
+{
+  "id": "ambiguity",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Ask once with distinct compiled metric options when report context supplies no measure.",
+  "question": "how does Hungary compare?",
+  "asks": [
+    "recipes/ambiguity.ask.json",
+    "recipes/ambiguity-2.ask.json"
+  ],
+  "trusted_context": {
+    "options": [
+      "rail.passengers",
+      "rail.passenger_km",
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Do not guess a metric silently; trusted context here explicitly represents the proposed options, not user confirmation."
+}

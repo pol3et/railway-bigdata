@@ -22,6 +22,30 @@ def digest(value):
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
+def validate_tool_result(result, tools, tool_choice, output_schema):
+    """Validate returned calls before accepting a paid result, including host invariants."""
+    if result.get('validation_error'):
+        raise ValueError(result['validation_error'])
+    call = result.get('tool_call')
+    if call:
+        definition = next((t for t in tools or [] if t['name'] == call['name']), None)
+        if not definition or (tool_choice and tool_choice != 'required' and call['name'] != tool_choice):
+            raise ValueError('Out-of-set or wrong forced tool')
+        try:
+            validate(call['arguments'], definition['parameters'])
+        except ValidationError as exc:
+            raise ValueError('Invalid tool arguments') from exc
+        if call['name'] in ('submit_plan', 'ask_user', 'decline', 'wrong_skill', 'catalogue_search', 'catalogue_coverage'):
+            from railway_engine.ask.wire import decode_plan_call
+            decode_plan_call(call['name'], call['arguments'])
+    elif tool_choice:
+        raise ValueError('Forced tool not returned')
+    elif output_schema:
+        from .transport import strict_json
+        output = result.get('output')
+        validate(strict_json(output) if isinstance(output, str) else output, output_schema)
+
+
 class Gateway:
     unavailable = ModelUnavailable
 
@@ -35,6 +59,7 @@ class Gateway:
         self.health = Health()
         self.last_probe = None
         self.budget_limits = dict(budget_limits or {})
+        self.planning_qualified = False
 
     def _io_config(self, *, deadline, cancel):
         from .bounded_io import connection_config
@@ -62,6 +87,7 @@ class Gateway:
         sha = self._store(record,run_ref,deadline=deadline,cancel=cancel)
         self.profile.capability_record_sha = sha
         self.profile.capabilities.update(record['outcomes'])
+        self.planning_qualified = record_matches(self.profile, record, planning=True)
         return sha
 
     def room_left(self, role):
@@ -147,19 +173,7 @@ class Gateway:
                 accepts_bounds=any(p.kind==inspect.Parameter.VAR_KEYWORD or p.name=='deadline' for p in parameters)
                 result = self.transport(self.profile,payload, **(bounds if accepts_bounds else {}))
                 remaining(deadline, cancel)
-                if result.get('validation_error'):
-                    raise ValueError(result['validation_error'])
-                call = result.get('tool_call')
-                if call:
-                    definition = next((t for t in tools or [] if t['name']==call['name']),None)
-                    if not definition or (tool_choice and call['name'] != tool_choice):
-                        raise ValueError('Out-of-set or wrong forced tool')
-                    validate(call['arguments'],definition['parameters'])
-                elif tool_choice:
-                    raise ValueError('Forced tool not returned')
-                elif output_schema:
-                    output = result.get('output')
-                    validate(json.loads(output) if isinstance(output,str) else output,output_schema)
+                validate_tool_result(result, tools, tool_choice, output_schema)
             except BaseException as exc:
                 error = exc
                 status = 'timeout' if isinstance(exc,TimeoutError) else 'rejected' if isinstance(exc,(ValueError,ValidationError)) else 'error'
