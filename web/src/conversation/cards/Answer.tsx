@@ -2,12 +2,12 @@
 import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
-import { unitLabel } from '../../widgets/format';
+import { unitLabel, unitTitle } from '../../widgets/format';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
   partly_met: '◐ Partly met', too_early: '◷ Too early',
   insufficient_evidence: '◐ Insufficient evidence', not_covered: '□ Not held' };
-const coverageLabels: Record<string, string> = { not_covered: 'Not in the data held',
+const coverageLabels: Record<string, string> = { covered: 'Sources describe this change', not_covered: 'Not in the data held',
   not_observed: 'Searched; nothing matched', source_failed: 'The source could not be read',
   not_known_at_date: 'Nothing captured before that date', pending_fetch: 'Fetch pending',
   partial: 'Partial coverage', insufficient_evidence: 'Insufficient evidence', refused: 'Operation refused' };
@@ -26,6 +26,11 @@ export function summaryVerdict(verdicts: AnswerPart['verdicts']) {
 function Note({ tone, icon, title, children, role }: { tone: string; icon: string; title: React.ReactNode; children?: React.ReactNode; role?: string }) {
   return <div className="status-note" data-tone={tone} role={role}><span className="status-icon" aria-hidden="true">{icon}</span>
     <strong>{title}</strong>{children}</div>;
+}
+
+function CoverageDetail({ detail }: { detail: string }) {
+  const [summary, ...details] = detail.split('\n\nSearch details:\n');
+  return <><p>{summary}</p>{details.length > 0 && <details><summary>Search details</summary><p>{details.join('\n\n')}</p></details>}</>;
 }
 
 function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][number]; bindings?: AnswerBindings;
@@ -58,9 +63,17 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
   onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined }) {
   const explanation = answer.claims.some(c => c.id.startsWith('e2-'));
   const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
+  const numericDisplay = explanation ? display?.claims.filter(c => c.claim_id.startsWith('e2-value:')) ?? [] : [];
+  const segmentView = (segment: Segment, i: number) => segment.kind === 'text'
+    ? <React.Fragment key={i}>{segment.text}</React.Fragment>
+    : <button key={i} className="value-chip"
+        title={segment.cell ? `Exact value: ${segment.cell.value} ${unitTitle(segment.cell.unit_label)}`.trim() : undefined}
+        onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>;
   const coverageNotes = !!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
     <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
-      title={answer.answerType === 'coverage' ? item.scope : coverageLabels[item.state] ?? 'Coverage limit'}><p>{item.detail}</p></Note>)}</div>;
+      title={answer.answerType === 'coverage' ? item.scope
+        : answer.answerType === 'passage' && item.scope === 'Statistics' ? 'The change could not be checked'
+        : coverageLabels[item.state] ?? 'Coverage limit'}><CoverageDetail detail={item.detail} /></Note>)}</div>;
   return <article className="answer-card" aria-label="Assistant answer">
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">
       <span className="summary-chip" data-verdict={summaryVerdict(answer.verdicts)}>{summaryVerdict(answer.verdicts)}</span>
@@ -77,12 +90,12 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
     {answer.status !== 'refused' && answer.reason && pendingReasons[answer.reason] && <Note tone="info" icon="i" title="Answer not finished" role="status">
       <p>{pendingReasons[answer.reason]}</p></Note>}
     {!explanation && coverageNotes}
+    {!!numericDisplay.length && <div className="claim-row"><p>{numericDisplay.flatMap(c => c.segments).map(segmentView)}</p></div>}
     {answer.claims.map(claim => {
+      if (numericDisplay.some(c => c.claim_id === claim.id)) return null;
       const resolved = display?.claims.find(c => c.claim_id === claim.id);
       if (!resolved) return <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />;
-      return <div className="claim-row" key={claim.id}><p>{resolved.segments.map((segment, i) => segment.kind === 'text'
-        ? <React.Fragment key={i}>{segment.text}</React.Fragment>
-        : <button key={i} className="value-chip" onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>)}</p></div>;
+      return <div className="claim-row" key={claim.id}><p>{resolved.segments.map(segmentView)}</p></div>;
     })}
     {explanation && coverageNotes}
     {!!answer.limitations.length && <ul className="limitations" aria-label="Limitations">

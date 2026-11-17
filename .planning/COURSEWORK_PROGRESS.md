@@ -2172,3 +2172,25 @@ Status: implemented locally; final verification recorded in the lane report.
   localhost:55430; no demo lifecycle changes, live collection or GitHub actions.
 - Research: `.planning/coursework/research/bigdata/explain-e2.md`.
 - Orchestrator owns publication; E3 capture and E6 release evaluation remain.
+
+## 2026-11-17 - Readable E2 explanation display (b-explain-text)
+
+Status: done locally; orchestrator owns publication.
+
+- Display Austria, thousand tonnes, grouped digits and signed one-decimal
+  percentages while preserving exact cells/calculations/citations. Use the same
+  path for falls, rises and German questions.
+- Keep four distinct coverage outcomes in plain words; collapse codes, binding
+  IDs, full search queries and counters under Search details.
+- Add a normal full-range native line widget only when no widget is selected;
+  persisted replay creates no duplicates and View/Bar/Table remain eligible.
+- Existing runtime annotation admission rejects reference lines; the optional
+  period marker is omitted. No annotation authority was widened.
+- RL 157, RR 79, LU 138, U 56 plus typecheck, BE 37, VW 57, P 140, EA 134,
+  contracts 64 passed (862 total, no skips). Eighteen other E1 route replays
+  remain unchanged. P's initial cleanup race passed on serial rerun; the one
+  identified residual test database was safely removed.
+- No hosted calls, live collection, schema migrations, GitHub operations or
+  container lifecycle changes. Research: `.planning/coursework/research/bigdata/explain-text.md`.
+- Reports and exact intentional E2 changes:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.

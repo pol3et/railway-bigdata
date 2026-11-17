@@ -53,7 +53,7 @@ async def save_report(db, stream):
 
 
 @pytest.mark.parametrize('selected', [False, True])
-def test_saved_report_reports_missing_predecessor_without_models_or_versions(db, ctx, selected):
+def test_saved_report_missing_predecessor_only_adds_widget_when_unselected(db, ctx, selected):
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
     boot, full = asyncio.run(save_report(db, stream))
     selection = pin(full, render_hash=full['presentation']['render_hash'])
@@ -81,9 +81,10 @@ def test_saved_report_reports_missing_predecessor_without_models_or_versions(db,
     assert events[-1]['data']['finish_reason'] == 'answered', events
     assert 'No earlier period was substituted' in str(events)
     assert 'AT' in str(events) and 'rail.freight_tonnes' in str(events)
-    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before + int(not selected)
+    assert sum(e['type'] == 'data-widget' for e in events) == int(not selected)
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 0
-    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 2
+    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 2 + int(not selected)
 
 
 def test_real_report_scope_rejects_another_report(db, ctx):

@@ -33,7 +33,7 @@ def publish_fixture(db, root, text=SUPPORT):
     return doc
 
 
-def publish_statistics(db, root):
+def publish_statistics(db, root, *, full_range=False):
     from railway_engine.storage import Storage
     from railway_engine.acquisition.stats import parse_bytes, publish_batch
     from railway_engine.acquisition.stats.parser import VERSION
@@ -44,7 +44,9 @@ def publish_statistics(db, root):
     store=Storage(root/'raw',db,mount_marker=marker)
     data=('DATAFLOW,LAST UPDATE,freq,unit,geo,TIME_PERIOD,OBS_VALUE,OBS_FLAG,CONF_STATUS\n'
           'ESTAT:RAIL_GO_TOTAL(1.0),17/11/26,A,THS_T,AT,2008,121579,,\n'
-          'ESTAT:RAIL_GO_TOTAL(1.0),17/11/26,A,THS_T,AT,2009,98887,,\n').encode()
+          'ESTAT:RAIL_GO_TOTAL(1.0),17/11/26,A,THS_T,AT,2009,98887,,\n'
+          + ('ESTAT:RAIL_GO_TOTAL(1.0),17/11/26,A,THS_T,AT,2007,120000,,\n'
+             'ESTAT:RAIL_GO_TOTAL(1.0),17/11/26,A,THS_T,AT,2011,110000,,\n' if full_range else '')).encode()
     source=db.execute("SELECT id FROM raw.source WHERE source_key='eurostat-statistics'").fetchone()[0]
     artifact=store.put(BytesIO(data),dict(source_id=str(source),artifact_class='publisher_response',durability='original',
         retention_class='original',run_id=None,media_type='text/csv'))
@@ -60,6 +62,7 @@ class HeldPorts(LocalPorts):
     model_calls = 0
 
     async def tool(self, name, args, ctx):
+        if name == 'render_widget': return await LocalPorts.tool(self, name, args, ctx)
         tools = EvidenceTools(self.evidence, manifest_handle=self.manifest_handle, expires_at=self.expires_at)
         result = tools.call(name,args,ctx)
         return result, tools.metadata(ctx,result) if result['ok'] and name=='docs_read' else {}
@@ -68,6 +71,60 @@ class HeldPorts(LocalPorts):
         self.model_calls += 1
         args = json.loads(messages[-1]['content'].split('data. ',1)[1])
         return dict(cost=dict(settled=0),tool_call=dict(name='final_answer',arguments=args,call_id='fixture-copy'))
+
+
+def test_native_explanation_creates_one_normal_board_widget_and_replays(db, ctx, tmp_path):
+    from railway_engine.tools.workspace.service import WorkspaceTools
+    from railway_engine.widgets.versions import WidgetVersions
+    from railway_engine.api.stream.explanation_display import resolve_explanation_display
+    from tests.engine.RL.test_explain import pin
+    publish_statistics(db, tmp_path/'stats', full_range=True)
+    stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
+    boot = stream.bootstrap(dict(client_request_id=str(uuid4()), title='Explanation board fixture'))
+    req = request(boot, 'Warum fiel Österreichs Gütermenge zwischen 2008 und 2009?')
+    live = stream.admit(req)['context']
+    async def execute(req, live):
+        ports = HeldPorts(db, db, db, None, evidence_url='', workspace_url='', cancel=asyncio.Event(), deadline=time.monotonic()+45)
+        events = [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
+                  context=live, cancel=ports.cancel, deadline=ports.deadline)]
+        return ports, events
+    ports, events = asyncio.run(execute(req, live))
+    widgets = [e for e in events if e['type'] == 'data-widget']
+    assert len(widgets) == 1, events
+    widget = widgets[0]['data']
+    assert widget['spec']['view']['preset'] == 'line'
+    assert widget['placement']['mode'] == 'append'
+    periods = {row['values']['period'] for row in widget['render_tables']['main']}
+    assert min(periods) == '2007' and max(periods) == '2023'
+    assert {'2008', '2009', '2011'} <= periods
+    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
+    assert answer['widget_refs'] == [dict(widget_id=widget['widget_id'], version=widget['version'])]
+    assert events[-1]['data']['widget_ids'] == [widget['widget_id']]
+    display = resolve_explanation_display(answer, lambda h: ports.result(live, h), None, {}, None)
+    sentence = ''.join(s['text'] for c in display['claims'] for s in c['segments'])
+    assert "Austria's rail freight tonnes fell from 121,579 thousand tonnes in 2008 to 98,887 in 2009" in sentence
+    assert '−18.7%' in sentence
+    for event in events:
+        if event['type'] != 'data-run': stream.append(live, event)
+    stream.finish(live, events[-1])
+    before = db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]
+    assert before == 1
+    assert stream.admit(req)['replayed']
+    for _ in range(2):
+        replay = stream.call('stream_read', stream.scope, live['agent_run_id'], 0)
+        assert len([e for e in replay['events'] if e['event']['type'] == 'data-widget']) == 1
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before
+    tools = WorkspaceTools(WidgetVersions(db))
+    full = tools.read(live, widget['widget_id'])
+    assert full['ok'] and full['spec']['sources'][0]['query_ref']['tool'] == 'stats_query'
+    assert full['presentation']['cells']
+    assert {'line', 'bar', 'table'} <= set(full['interaction']['allowed_presets'])
+    # A selected series creates neither a duplicate tile nor a new version.
+    selected = request(boot, 'Why did freight fall in 2009?', [pin(full, render_hash=full['presentation']['render_hash'])])
+    selected_ctx = stream.admit(selected)['context']
+    _, selected_events = asyncio.run(execute(selected, selected_ctx))
+    assert not any(e['type'] == 'data-widget' for e in selected_events)
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before
 
 
 def test_real_e2_search_quote_persistence_and_reupload(db, ctx, tmp_path, monkeypatch):

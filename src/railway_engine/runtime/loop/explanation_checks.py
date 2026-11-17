@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.contracts.display_labels import GEO_LABELS
 from railway_engine.runtime.routing.checks import claim_template
 from railway_engine.runtime.routing.document_checks import validate_document_answer
 from .subject import SubjectChoice
@@ -30,8 +31,9 @@ def change_periods(text, frequency, selected_periods=()):
             n = int(target[6:] if frequency == 'Q' else target[5:])
             previous = n-1 or (4 if frequency == 'Q' else 12)
             baseline = f'{year if n > 1 else year-1:04}' + (f'-Q{previous}' if frequency == 'Q' else f'-{previous:02}')
-        assumption = f'Baseline assumption: “in {target}” means {baseline}→{target}, the preceding {frequency} period.'
-        if from_selection: assumption = f'Baseline assumption: the selected period {target} means {baseline}→{target}, the preceding {frequency} period.'
+        period = {'A': 'year', 'Q': 'quarter', 'M': 'month'}[frequency]
+        assumption = f'Baseline assumption: comparing {target} with {baseline}, the preceding {period}.'
+        if from_selection: assumption = f'Baseline assumption: comparing the selected period {target} with {baseline}, the preceding {period}.'
     else: baseline, target = found
     if baseline >= target:
         raise SubjectChoice('Name a baseline period before the target period.')
@@ -160,11 +162,28 @@ def relevant_attribution(window, subject, target, direction, terms):
     return 'context'
 
 
-def honest_coverage(direction, state, scope, supported=False):
-    wording = {'fall': 'The fall', 'rise': 'The rise', 'unchanged': 'The unchanged value'}[direction]
-    detail = ('The passages offer attributed reasons, not proof of causality or a decomposition of the exact change.'
-              if supported else f'{wording} is in the statistics. An explanation is not in the material we hold.')
-    return dict(scope='Held documents', state=state, detail=detail+' '+scope, fetch_candidates=[])
+def search_details(detail, scope):
+    return detail + '\n\nSearch details:\n' + scope
+
+
+def honest_coverage(direction, state, scope, supported=False, *, subject, baseline, target,
+                    label, operator=False):
+    country = GEO_LABELS.get(subject.geo, subject.geo)
+    topic = f'{country}, {label.lower()}, {baseline[:4]}–{int(target[:4])+1}'
+    searched = f'We searched the reports and news we hold for {topic} (terms in English, German and Hungarian). '
+    if supported:
+        detail = searched + 'The passages offer reasons attributed to their sources. They do not prove what caused the change or explain its exact size.'
+    elif state == 'not_covered':
+        detail = f'We do not hold reports or news with searchable coverage for {topic}. We cannot explain this change from the material we hold.'
+    elif state == 'source_failed':
+        detail = f'We could not finish reading the reports and news we hold for {topic}. We cannot tell whether they explain this change.'
+    elif state == 'not_observed':
+        detail = searched + 'None explains this change.'
+    else:
+        detail = searched + 'The material we could read is not enough to explain this change.'
+    if operator:
+        detail += ' Operator reports describe individual operators; they do not explain the national change.'
+    return dict(scope='Held documents', state=state, detail=search_details(detail, scope), fetch_candidates=[])
 
 
 def validate(draft, expected):

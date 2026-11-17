@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from railway_engine.calculations import Executor
 from railway_engine.runtime.loop.service import Loop
-from tests.engine.RL.test_explain import MetadataPorts
+from tests.engine.RL.test_explain import MetadataPorts, saved, pin
 from tests.engine.V.helpers import source as make_source
 
 
@@ -36,7 +36,7 @@ class FixturePorts(MetadataPorts):
     explanation_model_enabled = True
 
     def __init__(self, db, documents=(), *, points=None, mode='', widgets=()):
-        super().__init__(list(widgets))
+        super().__init__(list(widgets) or [saved()])
         self.db = db; self.documents = list(documents); self.mode = mode
         self.calls = []; self.results = {}; self.manifest_handle = 'h_fixture_manifest'
         self.native = make_source(points if points is not None else [('AT','2008','121579'), ('AT','2009','98887')],
@@ -105,7 +105,7 @@ async def exercise(db, documents=(), **kwargs):
         task_id=ident(5), turn_id=ident(5), tool_call_id=None, idempotency_key='e2-fixture', origin='chat',
         base_version=None, task=None, source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
     req = dict(conversation_id=ctx['conversation_id'], client_request_id='e2-fixture',
-        message=dict(id=ident(6), text='Why did freight in Austria fall in 2009?'), selection=[], answer_to=None, report_id=None)
+        message=dict(id=ident(6), text='Why did freight in Austria fall in 2009?'), selection=[pin(p.widgets[0])], answer_to=None, report_id=None)
     events = [e async for e in Loop(p).run(ctx['workspace_id'], ctx['conversation_id'], req,
         context=ctx, cancel=asyncio.Event(), deadline=time.monotonic()+(0.25 if p.mode=='late_model' else 45))]
     return p, events, next(e['data'] for e in events if e['type']=='data-answer')

@@ -2636,3 +2636,36 @@ Evidence:
 Next:
 - Orchestrator reviews and publishes the local commit. E3 corpus capture and
   E6 course-profile/human evaluation remain separate work.
+
+## 2026-11-17 - Readable explanations and board series (b-explain-text)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Reuse generated country/unit labels and the summary number formatter for E2
+  display. Keep exact claims, cells, evidence and calculation receipts attached.
+- Write human coverage notes with collapsed Search details and distinguish the
+  four missing-evidence outcomes. Keep operator context separate from national reasons.
+- Create one saved line widget for an unselected native explanation, covering
+  the available frozen years. Keep selected widgets unchanged. Pin skill 1.3.
+
+Findings:
+- Synthetic fall/rise/zero/missing/operator tests and real PostgreSQL German
+  question/replay tests pass. View/Bar/Table eligibility and source cells remain
+  available. These fixtures are not historical evidence.
+- Existing runtime annotation admission rejects reference lines, so the optional
+  questioned-period marker is omitted; renderer support alone cannot persist it.
+- The 18 other E1 route replays and all raw numeric claim values remain unchanged.
+
+Evidence:
+- Final checks: RL 157, RR 79, LU 138, U 56 plus typecheck, BE 37, VW 57,
+  P 140, EA 134, check-contracts 64: 862 passed, no skips.
+- P initially encountered an active-connection cleanup race; serial rerun passed.
+  Its one identified leftover database was safely removed. No hosted calls,
+  GitHub operations, schema migrations or container lifecycle changes.
+- Research: `.planning/coursework/research/bigdata/explain-text.md`.
+- Exact event changes, logs and report:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit.

@@ -9,20 +9,25 @@ import time
 from railway_engine.runtime.routing.document_checks import checked_window
 from .explanation_checks import (change_periods, exact_change, numeric_claim, search_plan,
     relevant_attribution, honest_coverage, checked_quote, scoped_hit)
+from .explanation_checks import search_details
+from railway_engine.contracts.display_labels import GEO_LABELS
 from .ports import TurnFailure
 
 
 async def run(ports, request, context, cancel, deadline, skill_run, event, start):
-    subject = await skill_run.binder(ports, request, context, request['message']['text'], await ports.catalogue(context))
+    catalogue = await ports.catalogue(context)
+    subject = await skill_run.binder(ports, request, context, request['message']['text'], catalogue)
+    metric_label = next((m['label'] for m in catalogue['metrics'] if m['metric_key'] == subject.metric_id), 'the selected series')
+    country = GEO_LABELS.get(subject.geo, subject.geo)
     baseline, target, assumption = change_periods(request['message']['text'], subject.frequency,
         (subject.series_ref or {}).get('selected_periods', []))
     subject = replace(subject, period_from=baseline, period_to=target)
     rid = context['agent_run_id']; seq = 0; cost = 0; known = True
-    claims = []; notes = [assumption] if assumption else []; passages = []
+    claims = []; notes = [assumption] if assumption else []; passages = []; widgets = []; first_widget = None
     state = 'source_failed'; direction = 'unchanged'; reason = 'answered'
     scope = f'Scope: {subject.geo}, {subject.metric_id}, {subject.binding_id}, {subject.unit}, {subject.frequency}; {baseline}→{target}.'
     answer = dict(status='partial', reason=None, answer_type='passage', claims=claims, verdicts=[], coverage=[],
-                  widget_refs=[], limitations=notes, question=None, next_actions=[])
+                  widget_refs=widgets, limitations=notes, question=None, next_actions=[])
 
     async def bounded(call):
         ports.check()
@@ -57,22 +62,53 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
         status='running', label='Checking the change and held documents', elapsed_ms=0, completed=None,
         total=None, placement=None), 'op:'+rid)
     complete_numbers = False
+    def coverage(state, supported=False):
+        return honest_coverage(direction, state, scope, supported, subject=subject, baseline=baseline,
+            target=target, label=metric_label, operator=any(p[1] == 'operator context' for p in passages))
     try:
         ctx = await record('snapshot', {})
-        manifest = await bounded(lambda: ports.freeze_explanation(ctx, subject))
+        # Keep one frozen native series for both the exact change and its full-range chart.
+        freeze_subject = replace(subject, period_from=None, period_to=None) if not request['selection'] else subject
+        manifest = await bounded(lambda: ports.freeze_explanation(ctx, freeze_subject))
         args = dict(metric_id=subject.metric_id, binding_id=subject.binding_id, geo=[subject.geo], frequency=subject.frequency,
             period_from=baseline, period_to=target, rollup_to=None, dim1=None, values1=[], dim2=None, values2=[],
             group_by=[], other_publishers='none', as_of=None)
+        chart_scope = None
+        if not request['selection']:
+            from railway_engine.runtime.routing.statistics import RequestSlots, ScopeError
+            from .statistics_scope import bind_scope
+            slots = RequestSlots(subject.metric_id, (subject.geo,), None, None, subject.frequency,
+                subject.publisher_id, 'lookup', (), request['message']['text'])
+            try:
+                chart_scope = bind_scope(slots, manifest=manifest, manifest_handle=ports.manifest_handle,
+                                         binding_id=subject.binding_id)
+                args.update(period_from=chart_scope.period_from, period_to=chart_scope.period_to)
+            except ScopeError:
+                notes.append('The full series is unavailable for a chart; checking only the requested periods.')
         payload, _, ctx = await tool('stats_query', args)
         source = await bounded(lambda: asyncio.to_thread(ports.result, ctx, payload['handle']))
         endpoints = skill_run.checks['exact_change'](source, subject, baseline, target)
         from .sources import source_data
         for capture in source['render_tables'].get('captures', []):
             yield event('data-source', source_data(capture), 'ev:'+capture['evidence_id'])
+        if chart_scope is not None:
+            from .statistics_scope import check_source
+            from railway_engine.api.stream.widget_actions import stream_widget
+            check_source(chart_scope, source)
+            rendered, _, widget_ctx = await tool('render_widget', dict(handle=source['handle'], preset='line', title=None))
+            ref = {key: rendered['data'][key] for key in ('widget_id', 'version')}
+            full = await bounded(lambda: ports.widget(widget_ctx, **ref))
+            if not full.get('ok'): raise ValueError('Explanation chart unavailable')
+            widget = stream_widget(full)
+            widget['placement']['mode'] = 'append'
+            widgets.append(ref)
+            first_widget = int((time.monotonic()-start)*1000)
+            yield event('data-widget', widget, f"w:{ref['widget_id']}:{ref['version']}")
         if endpoints is None:
             state = 'not_observed'
             answer['coverage'] = [dict(scope='Statistics', state=state,
-                detail=scope+' The exact baseline or target is missing. No earlier period was substituted; no change or explanation is asserted.', fetch_candidates=[])]
+                detail=search_details(f"{country}'s {metric_label.lower()} is missing a value for {baseline} or {target}. "
+                    'No earlier period was substituted; no change or explanation is asserted.', scope), fetch_candidates=[])]
         else:
             complete_numbers = True
             claims.extend(numeric_claim(source, row, 'value') for row in endpoints)
@@ -179,20 +215,21 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
                 state = 'covered' if len(supported) == 1 else 'insufficient_evidence'
                 if len(supported) > 1:
                     notes.append('Multiple source accounts are shown separately, including any conflicting explanations. They are not combined into one causal conclusion.')
-            answer['coverage'] = [honest_coverage(direction, state, scope, model_ok and bool(supported) and state != 'source_failed')]
+            answer['coverage'] = [coverage(state, model_ok and bool(supported) and state != 'source_failed')]
     except Exception as exc:
         reason = exc.code if isinstance(exc, TurnFailure) else 'CHECK_FAILED'
         if reason == 'CANCELLED':
-            yield event('data-run', dict(status='cancelled', finish_reason=reason, widget_ids=[],
-                latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=None,
+            yield event('data-run', dict(status='cancelled', finish_reason=reason, widget_ids=[w['widget_id'] for w in widgets],
+                latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=first_widget,
                 spend_micros=cost if known else None, budget='settled' if known else 'reserved'), 'r:'+rid)
             return
         # The checked numbers remain useful even if search, read or generation fails.
         claims.extend(p[0] for p in passages if p[0] not in claims)
-        answer['coverage'] = [honest_coverage(direction, 'source_failed', scope) if complete_numbers else
-            dict(scope='Statistics', state='source_failed', detail=scope+' The exact change could not be checked.', fetch_candidates=[])]
+        answer['coverage'] = [coverage('source_failed') if complete_numbers else
+            dict(scope='Statistics', state='source_failed', detail=search_details(
+                f"We could not check the exact change in {country}'s {metric_label.lower()} from {baseline} to {target}.", scope), fetch_candidates=[])]
     answer['status'] = 'completed' if complete_numbers and state == 'covered' else 'partial'
     yield event('data-answer', answer, 'a:'+rid)
-    yield event('data-run', dict(status=answer['status'], finish_reason=reason, widget_ids=[],
-        latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=None,
+    yield event('data-run', dict(status=answer['status'], finish_reason=reason, widget_ids=[w['widget_id'] for w in widgets],
+        latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=first_widget,
         spend_micros=cost if known else None, budget='settled' if known else 'reserved'), 'r:'+rid)
