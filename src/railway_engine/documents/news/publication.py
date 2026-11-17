@@ -538,6 +538,7 @@ class ClaimPublisher:
                         "display": passage["display"],
                         "condition_text": checked["condition_text"],
                         "verdict_eligible": checked["verdict_eligible"],
+                        "source_page": checked.get("source_page"),
                     }
                     statement = {
                         "subject_label": value["subject_text"],

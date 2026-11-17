@@ -103,7 +103,9 @@ def locate(config, rows):
         quote = text[start:end]
         if len(quote) > 400 or '\n\n' in quote or not re.search(r'\.\s+\S', quote):
             raise ValueError('Expected one bounded two-sentence paragraph')
-        if row['strength'] not in ('native_verified', 'text_layer_verified') or row['page_status'] != 'accepted' or row['retention'] != 'original_bytes':
+        if (row['strength'] not in ('native_verified', 'text_layer_verified')
+                or row['page_status'] not in ('accepted', 'needs_review')
+                or row['retention'] != 'original_bytes'):
             raise ValueError('Selected paragraph is unqualified')
         matches.append(dict(row, quote=dict(text=quote, start=start, end=end)))
     if len(matches) != 1:
@@ -158,12 +160,32 @@ def select(config, *, connection, storage, cancel, deadline):
             pass
         result = dict(schema_version=1, **{k: chosen[k] for k in (
             'document_id', 'edition_id', 'source_id', 'reading_id', 'passage_id',
-            'evidence_id', 'source_sha256', 'passages_sha', 'input_manifest_sha', 'quote')},
+            'evidence_id', 'source_sha256', 'passages_sha', 'input_manifest_sha', 'quote',
+            'strength', 'retention')},
+            **page_caveat(connection, storage, chosen, workspace),
             captured_at=item['captured_at'], pdf_page=config['pdf_page'],
             project_name=config['project_name'], assignee=config['assignee'])
         validate_selection(result)
         check(cancel, deadline)
         return result
+
+
+def page_caveat(connection, storage, passage, workspace_id):
+    """Read page escalations from the hash-verified published parse artifact."""
+    sha = connection.execute('SELECT parse_output_sha FROM doc.parse_run WHERE reading_id=%s',
+                             (passage['reading_id'],)).fetchone()[0]
+    with storage.open(sha, dict(purpose='project_real_page_context',
+                               actor_context={'workspace_id': workspace_id})) as stream:
+        model = json.load(stream)
+    if model['parse']['parse_run_id'] != passage['reading_id']:
+        raise ValueError('Page context reading differs')
+    pages = [p for p in model['pages'] if p['page_no'] == passage['page_no']]
+    if len(pages) != 1 or pages[0]['status'] != passage['page_status']:
+        raise ValueError('Missing or inconsistent target page')
+    page = pages[0]
+    if not page['text_available'] or page['status'] not in ('accepted', 'needs_review'):
+        raise ValueError('Selected page text unavailable or failed')
+    return dict(page_status=page['status'], page_escalations=page['route']['escalations'])
 
 
 def published_passages(connection, item, *, page):

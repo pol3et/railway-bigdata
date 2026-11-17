@@ -26,7 +26,7 @@ def test_exact_codepoint_quote_and_partial_pages(config):
     assert result['quote'] == dict(text=text[2:], start=2, end=len(text))
 
 
-@pytest.mark.parametrize('change', ['missing', 'ambiguous', 'long', 'split', 'unqualified', 'altered'])
+@pytest.mark.parametrize('change', ['missing', 'ambiguous', 'long', 'split', 'unqualified', 'unchecked', 'altered'])
 def test_unsafe_selection_refuses(config, change):
     from railway_engine.project_real.selection import locate
     text = config['quote_start']+' Kosten 1 EUR. Erhöhung 24 %.'
@@ -36,6 +36,7 @@ def test_unsafe_selection_refuses(config, change):
     if change == 'long': rows[0]['text'] = config['quote_start']+'x'*401+'24 %.'
     if change == 'split': rows = [rows[0] | {'text': text[:32]}, rows[0] | {'text': text[32:]}]
     if change == 'unqualified': rows[0]['strength'] = 'ocr_unverified'
+    if change == 'unchecked': rows[0]['strength'] = 'text_layer_unchecked'
     if change == 'altered': rows[0]['text'] = text.replace('24 %.', '25 %.')
     with pytest.raises(ValueError): locate(config, rows)
 
@@ -122,6 +123,9 @@ def test_registered_selection_from_shared_loader(db, raw_root, config, tmp_path,
     assert selected['quote']['start'] == 0
     assert selected['source_sha256'] == sha
     assert selected['captured_at'] == '2026-01-01T00:00:00Z'
+    assert selected['page_status'] == 'accepted'
+    assert selected['page_escalations'] == []
+    assert selected['strength'] == 'text_layer_verified'
     assert db.execute('SELECT input_manifest_sha FROM core.reading WHERE id=%s',
                       (selected['reading_id'],)).fetchone()[0] == selected['input_manifest_sha']
     assert select(config, connection=db, storage=storage, cancel=None,
@@ -148,10 +152,24 @@ def test_split_paragraph_does_not_become_a_selection(config):
         locate(config, rows)
 
 
-def test_complete_quote_on_unqualified_page_stays_blocked(config):
+@pytest.mark.parametrize('strength', ['native_verified', 'text_layer_verified'])
+def test_verified_quote_on_needs_review_page_keeps_caveat(config, strength):
     from railway_engine.project_real.selection import locate
     row = dict(text=config['quote_start']+' Kosten geplant. Erhöhung 24 %.',
-               page_no=42, strength='text_layer_verified', page_status='needs_review',
+               page_no=42, strength=strength, page_status='needs_review',
+               page_escalations=['quote_not_unique_or_mismatched'],
+               retention='original_bytes')
+    selected = locate(config, [row])
+    assert selected['page_status'] == 'needs_review'
+    assert selected['page_escalations'] == ['quote_not_unique_or_mismatched']
+    assert selected['quote']['text'] == row['text']
+
+
+@pytest.mark.parametrize('status', ['failed', 'text_unavailable', None])
+def test_complete_quote_on_failed_or_missing_page_refuses(config, status):
+    from railway_engine.project_real.selection import locate
+    row = dict(text=config['quote_start']+' Kosten geplant. Erhöhung 24 %.',
+               page_no=42, strength='text_layer_verified', page_status=status,
                retention='original_bytes')
     with pytest.raises(ValueError, match='unqualified'):
         locate(config, [row])

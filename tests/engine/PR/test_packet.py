@@ -60,6 +60,51 @@ def test_interrupted_html_export_recovers_original_bundle(db, tmp_path, monkeypa
     assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 1
 
 
+@pytest.mark.parametrize('complete', [True, False])
+def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tmp_path, monkeypatch, complete):
+    import time
+    from railway_engine.project_real.identity import publish_identity
+    from railway_engine.project_real.packet import packet
+    from railway_engine.review import Review
+    from tests.engine.AR.fixtures import FixtureWriter, clone_processor
+    f = published_pdf; selected = f['selection']
+    monkeypatch.setenv('RAIL_RAW_ROOT', str(f['storage'].root))
+    monkeypatch.setattr('tests.engine.AR.fixtures.input_store', lambda db: f['storage'])
+    identity = publish_identity(selected, connection=db, storage=f['storage'], actor_id=f['owner'],
+                                workspace_id=f['workspace'], cancel=None, deadline=time.monotonic()+30)
+    writer = FixtureWriter(db)
+    reading = writer.start_reading(selected['edition_id'], clone_processor(db, 'project.real_identity@1'), '1', 'e'*64)
+    cid, sid = str(uuid4()), str(uuid4())
+    rows = []
+    for rid, kind, data in [
+        (sid, 'statement', dict(subject_label='Synthetic railway', property_code='total_cost', statement_role='observation',
+            value_type='text', value_text=selected['quote']['text'], qualifiers={'source_page':{'status':'needs_review','escalations':['quote_not_unique_or_mismatched']}})),
+        (cid, 'claim', dict(passage_id=selected['passage_id'], modality='assertion', polarity='positive',
+            quote_exact=selected['quote']['text'] if complete else selected['quote']['text'][:30],
+            quote_prefix='', quote_suffix='', quote_verified=True, statement_id=sid))]:
+        rows.append(dict(id=rid, kind=kind, lineage_key=rid, evidence_id=selected['evidence_id'], data=data))
+    writer.publish_reading(reading, {'records':rows})
+    review = Review(db, actor_id=f['owner'], workspace_id=f['workspace'])
+    args = dict(review=review, writer=writer, storage=f['storage'], out=tmp_path/'packet')
+    if not complete:
+        with pytest.raises(ValueError, match='complete current attributed assertion'):
+            packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
+        assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 0
+        return
+    result = packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
+    bundle = json.loads((tmp_path/'packet/bundle.json').read_text())
+    label = bundle['items'][0]['payload']['data']['subject_label']
+    assert selected['quote']['text'] in label
+    assert 'needs_review' in label and 'quote_not_unique_or_mismatched' in label
+    assert len(bundle['items'][0]['payload']['data']['evidence_ids']) == 2
+    html = (tmp_path/'packet/review.html').read_text()
+    assert 'This page has other blocks that need review' in html
+    assert len(result['pages']) == 2
+    assert packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args) == result
+    assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 1
+    assert db.execute('SELECT count(*) FROM review.decision').fetchone()[0] == 0
+
+
 @pytest.mark.parametrize('label,confirmed', [('unsure',True), ('not_about',True), ('about',False)])
 def test_unaccepted_returns_remain_ineligible(db, tmp_path, label, confirmed):
     from db.tests.H.test_review import returned

@@ -49,6 +49,40 @@ def test_worker_wires_real_budget_and_only_claim_queue():
     with pytest.raises(ValueError): make_worker('unused', gateway=None)
 
 
+def test_live_claim_profile_matches_qualification_effort_and_caps():
+    from railway_engine.documents.news.service import configured_profile
+    from railway_engine.models.composition import resolve_profile, profile_identity, identity_sha256
+    from railway_engine.models.qualification import qualify
+    from railway_engine.models.settings import ModelUnavailable
+    env = dict(RAIL_MODEL_PROFILE='hosted', RAIL_HOSTED_API_KEY='synthetic-no-call',
+               RAIL_MODEL_BUDGET_SCOPE='b-project-real', RAIL_MODEL_SCOPE_CAP_MICRO_USD='500000',
+               RAIL_MODEL_RUN_CAP_MICRO_USD='500000')
+    profile = resolve_profile(env)
+    record = qualify(profile, None)
+    record['outcomes'].update(named_tool_choice=True, forced_final=True, forced_route=True, usage_fields=True)
+    record['qualified_at'] = '2026-11-17T00:00:00Z'
+    configured = configured_profile({'profile':'hosted', 'qualification_sha':'a'*64}, record, {'model':'gpt-6-luna'}, env)
+    assert configured.reasoning_effort == 'low'
+    assert configured.capability_record_sha == 'a'*64
+    with pytest.raises(ModelUnavailable):
+        configured_profile({'profile':'hosted', 'qualification_sha':'a'*64}, record,
+                           {'model':'gpt-6-luna'}, env | {'RAIL_HOSTED_REASONING_EFFORT':'high'})
+    with pytest.raises(ModelUnavailable):
+        configured_profile({'profile':'hosted', 'qualification_sha':'a'*64}, record,
+                           {'model':'gpt-6-luna'}, env | {'RAIL_MODEL_SCOPE_CAP_MICRO_USD':'500001'})
+
+
+def test_complete_passage_request_retains_normal_quote_checks(harness):
+    from railway_engine.documents.news.extractor import ClaimExtractor
+    from tests.engine.N.test_checks import block, extraction
+    text = 'Die Strecke soll im Dezember 2025 öffnen. Die Kosten sind geplant.'
+    harness['replies'].append({'extractions':[extraction(text.replace('2025', '2026'))]})
+    result = ClaimExtractor(harness['gateway'], prompt_version='synthetic-complete/1', complete_passage=True).extract(
+        [block(text)], metadata={'publisher':'Synthetic audit'}, run_ref={'kind':'job','run_id':harness['run_id'],'step':'complete'})
+    assert result['checks'][0]['verification'] == 'rejected'
+    assert 'complete supplied passage' in harness['calls'][0]['messages'][0]['content']
+
+
 def test_real_gateway_scripted_claim_and_durable_resume(harness, selection):
     from railway_engine.project_real.claims import extract
     from tests.engine.N.test_publication import publish_html, request, run_claim
@@ -69,6 +103,30 @@ def test_real_gateway_scripted_claim_and_durable_resume(harness, selection):
     assert len(resumed['claim_ids']) == 1
     assert len(h['calls']) == 1
     assert h['db'].execute('SELECT quote_exact FROM fact.claim WHERE id=%s', (resumed['claim_ids'][0],)).fetchone()[0] == text
+    provenance = h['db'].execute('SELECT s.qualifiers FROM fact.claim c JOIN fact.statement s ON s.id=c.statement_id WHERE c.id=%s',
+                                 (resumed['claim_ids'][0],)).fetchone()[0]
+    assert provenance['source_page'] == {'status':'accepted', 'escalations':[]}
+
+
+def test_claim_inputs_preserve_page_caveat(db, published_pdf):
+    from railway_engine.documents.news.service import claim_payload, load_inputs
+    f = published_pdf; selected = f['selection']
+    context = {'workspace_id':f['workspace'], 'user_id':f['owner']}
+    payload = claim_payload(db, f['storage'], selected['reading_id'], [selected['passage_id']],
+                            model='synthetic', prompt_version='PR/1', actor_context=context)
+    inputs = load_inputs(db, f['storage'], payload, actor_context=context)
+    assert inputs['blocks'][0]['page_status'] == 'needs_review'
+    assert inputs['blocks'][0]['page_escalations'] == ['quote_not_unique_or_mismatched']
+
+
+def test_unknown_model_block_stays_rejected_without_page_provenance(harness):
+    from tests.engine.N.test_publication import publish_html, request, run_claim
+    from tests.engine.N.test_checks import extraction
+    published, _, _ = publish_html(harness)
+    payload = request(harness, published)
+    result, _ = run_claim(harness, payload, extraction('Synthetic text', block_id='invented'))
+    assert result['counters']['rejected'] == 1
+    assert result['output_ids'] == []
 
 
 def test_real_job_without_budget_is_held(harness):

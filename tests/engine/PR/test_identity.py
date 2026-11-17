@@ -34,9 +34,52 @@ def test_identity_needs_verified_title(selection, change):
     with pytest.raises(ValueError): identity_draft(selection, title)
 
 
-def test_publication_stops_at_stage_boundary(selection):
+def test_publication_requires_explicit_context(selection):
     from railway_engine.project_real.identity import publish_identity
     from railway_engine.project_real.selection import PrerequisiteMissing
-    with pytest.raises(PrerequisiteMissing, match='evpub'):
+    with pytest.raises(PrerequisiteMissing):
         publish_identity(selection, connection=None, storage=None, actor_id=None,
                          workspace_id=None, cancel=None, deadline=time.monotonic()+10)
+
+
+def test_audited_identity_publication_is_idempotent(db, published_pdf):
+    from railway_engine.project_real.identity import publish_identity
+    f = published_pdf
+    kw = dict(connection=db, storage=f['storage'], actor_id=f['owner'], workspace_id=f['workspace'],
+              cancel=None, deadline=time.monotonic()+30)
+    first = publish_identity(f['selection'], **kw)
+    assert publish_identity(f['selection'], **kw) == first
+    assert first['admin_action_id']
+    assert db.execute('SELECT entity_type FROM entity.entity WHERE id=%s', (first['project_id'],)).fetchone()[0] == 'project'
+    assert db.execute('SELECT input_manifest_sha FROM core.reading WHERE id=%s', (first['reading_id'],)).fetchone()[0] == first['input_manifest_sha']
+    assert db.execute('SELECT count(*) FROM review.decision').fetchone()[0] == 0
+    assert f['selection']['page_status'] == 'needs_review'
+    assert f['selection']['page_escalations'] == ['quote_not_unique_or_mismatched']
+
+
+def test_identity_publication_requires_migrator_and_current_source(db, published_pdf):
+    from railway_engine.project_real.identity import publish_identity
+    import psycopg
+    f = published_pdf
+    kw = dict(connection=db, storage=f['storage'], actor_id=f['owner'], workspace_id=f['workspace'], cancel=None, deadline=time.monotonic()+30)
+    with db.transaction():
+        db.execute('SET LOCAL ROLE app_rw')
+        with pytest.raises(PermissionError), db.transaction():
+            publish_identity(f['selection'], **kw)
+    with pytest.raises(ValueError):
+        publish_identity(f['selection'] | {'passages_sha':'f'*64}, **kw)
+
+
+def test_concurrent_identity_publication_has_one_audited_effect(db, published_pdf):
+    import psycopg
+    from railway_engine.storage import Storage
+    from railway_engine.project_real.identity import publish_identity
+    f = published_pdf
+    def publish(_):
+        with psycopg.connect(db.info.dsn, autocommit=True) as other:
+            return publish_identity(f['selection'], connection=other, storage=Storage(f['storage'].root, other),
+                actor_id=f['owner'], workspace_id=f['workspace'], cancel=None, deadline=time.monotonic()+30)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        values = list(pool.map(publish, range(2)))
+    assert values[0] == values[1]
+    assert db.execute("SELECT count(*) FROM ops.admin_action WHERE action='project.real_identity'").fetchone()[0] == 1
