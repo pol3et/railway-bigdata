@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/catalogue_coverage.model.schema.json",
+  "title": "CatalogueCoverageArguments",
+  "type": "object",
+  "properties": {
+    "metric": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "geos": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "minItems": 1,
+          "maxItems": 250,
+          "uniqueItems": true
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "geo_set": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "period_from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "period_to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "A",
+        "Q",
+        "M"
+      ]
+    }
+  },
+  "required": [
+    "metric",
+    "geos",
+    "geo_set",
+    "period_from",
+    "period_to",
+    "frequency"
+  ],
+  "additionalProperties": false
+}

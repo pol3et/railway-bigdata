@@ -2523,6 +2523,35 @@ Evidence:
 Next:
 - Orchestrator reviews the local commit and publishes it.
 
+## 2026-11-17 - b-ag-eval C1 question-bank and evaluation skeleton
+
+Status: done
+
+Changed:
+- Added 100 schema-validated draft cases in config/eval, hash-bound offline
+  bilingual QA page/intake, an arm interface, scripted and read-only grammar arms,
+  and an opt-in hosted adapter with separate evaluation limits. No agent loop.
+- Added AG acceptance tests and regenerated contract bindings/examples.
+
+Findings:
+- Baseline: 7/100 parse; 5/60 complete answerable readings match, among 73 cases
+  labelled answerable. Correct: L1, S2, C1, X8, AE10. These are grammar readings,
+  not executed numeric answers; 13 answerable labels remain structurally incomplete.
+- Zero human-confirmed labels. Synthetic browser return accepted, stays draft.
+- Unknown safety/compile checks remain unmeasured; no release claim. Hosted smoke
+  not run, cost zero. Hosted integration awaits a wave-2 skill and policy setup.
+
+Evidence:
+- AG 19 passed; LA 50; contracts 64; G 67; RL 157; EH 199 passed, 2 opt-in skips;
+  U 64 passed plus TypeScript check. All use the lane's approved test database URL.
+- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
+- QA page: <data-root>/b-ag-eval/question-bank.html
+- Page SHA-256: c96be80e9582ceaa83225d078717ecc8afa732367a4284b8307310a57fc63b61
+
+Next:
+- Andrey labels the bank; wave 2 implements the arm/fixture executor and host safety
+  observations. Orchestrator publishes the local commit.
+
 ## 2026-11-17 - T72 real project selection gate (b-project-real stage 2)
 
 Status: blocked before authentic claim/reviewer bundle.
@@ -2775,6 +2804,7 @@ Next:
 - Orchestrator reviews the local commit and publishes it.
 
 ## 2026-11-17 - b-ag-plan: typed Ask and deterministic statistics
+## 2026-11-17 - b-ag-catalogue A1: frozen catalogue lookup tools
 
 Status: done
 
@@ -2795,3 +2825,27 @@ Evidence:
 
 Next:
 - Orchestrator reviews/publishes the local commit and integrates A1 tables.
+- Added CLDR 48.0.0 territories (249 ISO plus the held Kosovo extension), a
+  reproducible hash-checked generator, and schema-validated country sets.
+- Added generic exact/trigram candidate search, native binding/country coverage,
+  strict TE tool contracts, registry entries and catalogue CLI inspection.
+- Snapshot persistence pins lookup data; generated contracts include config hashes.
+
+Findings:
+- All 14 requested retrieval probes rank the target first, including 4/4 inflected
+  forms. This is fixture retrieval evidence, not a live model evaluation.
+- Synthetic annual MIO_PKM 2025 coverage: 32 values from 35 country series;
+  BE/ME/UK missing and three aggregates excluded. Demo database was not queried.
+- Shared venv points to eng-int; explicit PYTHONPATH is required for CLI subprocess
+  checks to exercise this worktree. Existing grammar remains unchanged.
+
+Evidence:
+- K 74 passed; TE 18 passed; RL 157 passed; check-contracts 68 passed.
+- Contract audit: 120 schemas, 123 valid/24 invalid examples, 5 fixture sets,
+  90 tables, 87 migrations. Generator --check passed; git diff --check clean.
+- Red tests, green logs, CLI results and recall JSON:
+  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+- Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
+
+Next:
+- Orchestrator publishes the local commit; A2 wires the tools into model planning.

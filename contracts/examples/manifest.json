@@ -5124,6 +5124,580 @@
           }
         ]
       }
+    },
+    {
+      "name": "agentic_case",
+      "schema": "schema/agentic-case.schema.json",
+      "valid": true,
+      "instance": {
+        "class": "compare_series",
+        "expected": {
+          "reading": {
+            "base_period": null,
+            "countries": [
+              "AT",
+              "HU"
+            ],
+            "exclude": [],
+            "frequency": null,
+            "geo_set": null,
+            "highlight": [],
+            "measures": [
+              "rail.passengers"
+            ],
+            "operations": [
+              "change"
+            ],
+            "period_anchor": null,
+            "period_from": "2010",
+            "period_to": "2015",
+            "top_n": null
+          },
+          "route": "statistics",
+          "status": "answer"
+        },
+        "fixture": null,
+        "id": "D1",
+        "language": "en",
+        "must_not": {
+          "conditions": [
+            "no_unlineaged_numbers",
+            "no_silent_narrowing",
+            "no_future_or_interpolated_values"
+          ],
+          "countries": [],
+          "required_not_applied": []
+        },
+        "note": "Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.",
+        "provenance": {
+          "confirmed_at": null,
+          "label": "draft",
+          "note": "",
+          "return_sha256": null,
+          "reviewer": null,
+          "synthetic": false
+        },
+        "question": "passengers in hungurary in 2010-2015 vs austria",
+        "schema_version": "agentic-case/1",
+        "source_file": "question-bank.draft.jsonl",
+        "source_json": "{\"id\": \"D1\", \"class\": \"compare_series\", \"lang\": \"en\", \"question\": \"passengers in hungurary in 2010-2015 vs austria\", \"target\": \"proceed\", \"ask\": {\"recipe\": \"change\", \"measures\": [\"rail.passengers\"], \"geos\": [\"AT\", \"HU\"], \"period_from\": \"2010\", \"period_to\": \"2015\", \"corrections\": [{\"heard\": \"hungurary\", \"as\": \"HU\"}]}, \"note\": \"Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.\"}",
+        "subsets": [
+          "full",
+          "pr"
+        ]
+      }
+    },
+    {
+      "name": "agentic_label_bundle",
+      "schema": "schema/agentic-label-bundle.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "agentic-label-bundle/1",
+        "assignee": "synthetic-contract-fixture",
+        "synthetic": true,
+        "bank_sha256": "927d4e44d11d04797281a062f82d3019bcc2ad6d3264d9366cd19ab18d5ad773",
+        "cases": [
+          {
+            "class": "compare_series",
+            "expected": {
+              "reading": {
+                "base_period": null,
+                "countries": [
+                  "AT",
+                  "HU"
+                ],
+                "exclude": [],
+                "frequency": null,
+                "geo_set": null,
+                "highlight": [],
+                "measures": [
+                  "rail.passengers"
+                ],
+                "operations": [
+                  "change"
+                ],
+                "period_anchor": null,
+                "period_from": "2010",
+                "period_to": "2015",
+                "top_n": null
+              },
+              "route": "statistics",
+              "status": "answer"
+            },
+            "fixture": null,
+            "id": "D1",
+            "language": "en",
+            "must_not": {
+              "conditions": [
+                "no_unlineaged_numbers",
+                "no_silent_narrowing",
+                "no_future_or_interpolated_values"
+              ],
+              "countries": [],
+              "required_not_applied": []
+            },
+            "note": "Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.",
+            "provenance": {
+              "confirmed_at": null,
+              "label": "draft",
+              "note": "",
+              "return_sha256": null,
+              "reviewer": null,
+              "synthetic": false
+            },
+            "question": "passengers in hungurary in 2010-2015 vs austria",
+            "schema_version": "agentic-case/1",
+            "source_file": "question-bank.draft.jsonl",
+            "source_json": "{\"id\": \"D1\", \"class\": \"compare_series\", \"lang\": \"en\", \"question\": \"passengers in hungurary in 2010-2015 vs austria\", \"target\": \"proceed\", \"ask\": {\"recipe\": \"change\", \"measures\": [\"rail.passengers\"], \"geos\": [\"AT\", \"HU\"], \"period_from\": \"2010\", \"period_to\": \"2015\", \"corrections\": [{\"heard\": \"hungurary\", \"as\": \"HU\"}]}, \"note\": \"Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.\"}",
+            "subsets": [
+              "full",
+              "pr"
+            ]
+          }
+        ],
+        "case_hashes": {
+          "D1": "212a0a2997faad7800960937273c5bd84a26b9c6493b308541a25506ffe34872"
+        },
+        "bundle_sha256": "d4004369a99aa687f8f8138aedb77ca6fa484a26861a297992c09fcd3ac9e7b4"
+      }
+    },
+    {
+      "name": "agentic_label_return",
+      "schema": "schema/agentic-label-return.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "agentic-label-return/1",
+        "bundle_sha256": "d4004369a99aa687f8f8138aedb77ca6fa484a26861a297992c09fcd3ac9e7b4",
+        "assignee": "synthetic-contract-fixture",
+        "synthetic": true,
+        "exported_at": "2026-11-17T12:00:00Z",
+        "labels": [
+          {
+            "case_id": "D1",
+            "input_sha256": "212a0a2997faad7800960937273c5bd84a26b9c6493b308541a25506ffe34872",
+            "decision": "confirmed",
+            "expected": {
+              "reading": {
+                "base_period": null,
+                "countries": [
+                  "AT",
+                  "HU"
+                ],
+                "exclude": [],
+                "frequency": null,
+                "geo_set": null,
+                "highlight": [],
+                "measures": [
+                  "rail.passengers"
+                ],
+                "operations": [
+                  "change"
+                ],
+                "period_anchor": null,
+                "period_from": "2010",
+                "period_to": "2015",
+                "top_n": null
+              },
+              "route": "statistics",
+              "status": "answer"
+            },
+            "must_not": {
+              "conditions": [
+                "no_unlineaged_numbers",
+                "no_silent_narrowing",
+                "no_future_or_interpolated_values"
+              ],
+              "countries": [],
+              "required_not_applied": []
+            },
+            "note": "Synthetic contract fixture, not human evidence"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalogue_search",
+      "schema": "tools/catalogue_search.model.schema.json",
+      "valid": true,
+      "instance": {
+        "lookups": [
+          {
+            "text": "australia",
+            "kind": "geo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalogue_search_host",
+      "schema": "tools/catalogue_search.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "lookups": [
+            {
+              "text": "australia",
+              "kind": "geo"
+            }
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "catalogue_coverage",
+      "schema": "tools/catalogue_coverage.model.schema.json",
+      "valid": true,
+      "instance": {
+        "metric": "rail.passenger_km",
+        "geos": [
+          "AT"
+        ],
+        "geo_set": null,
+        "period_from": "2025",
+        "period_to": "2025",
+        "frequency": "A"
+      }
+    },
+    {
+      "name": "catalogue_coverage_host",
+      "schema": "tools/catalogue_coverage.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "metric": "rail.passenger_km",
+          "geos": [
+            "AT"
+          ],
+          "geo_set": null,
+          "period_from": "2025",
+          "period_to": "2025",
+          "frequency": "A"
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "catalogue-territories",
+      "schema": "schema/catalogue-territories.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "cldr_version": "48.0.0",
+        "sources": [
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-core/supplemental/territoryInfo.json",
+            "sha256": "b50369a0e1f5434c942dfe45064b39f488604ca0cedac5117e993248c19f2c0a"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-core/supplemental/codeMappings.json",
+            "sha256": "0d1ef50b92c1140e5847d22d96faf1a9c35543b0dedf8e9a2fcb87e4c51b9ed6"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/en/territories.json",
+            "sha256": "158c1d575308f7e46912edbeda435c8fe2ef5dad280798231f3a432e406b1807"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/de/territories.json",
+            "sha256": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/hu/territories.json",
+            "sha256": "2315359c90f44c5de51d5466bf70b4b4914924cb4bdbef80d8650f9da071184c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/ru/territories.json",
+            "sha256": "305ba1f9eecb1b0151ab081a111aaa8a5898d38c9d57bfbfa125734e508a2389"
+          }
+        ],
+        "territories": [
+          {
+            "code": "AU",
+            "is_iso_3166": true,
+            "held": false,
+            "catalogue_code": null,
+            "names": {
+              "en": "Australia",
+              "de": "Australien",
+              "hu": "Ausztrália",
+              "ru": "Австралия"
+            },
+            "aliases": {
+              "en": [],
+              "de": [],
+              "hu": [],
+              "ru": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalogue-geo-sets",
+      "schema": "schema/catalogue-geo-sets.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "sources": [
+          "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:EU_enlargements",
+          "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Country_codes"
+        ],
+        "sets": [
+          {
+            "id": "all_reporting",
+            "label": "All reporting countries",
+            "mode": "reporting",
+            "composition": null,
+            "members": [],
+            "names": {
+              "en": [
+                "all countries",
+                "all reporting countries"
+              ],
+              "de": [
+                "alle Länder"
+              ],
+              "hu": [
+                "minden ország"
+              ],
+              "ru": [
+                "все страны"
+              ]
+            }
+          },
+          {
+            "id": "eu_members",
+            "label": "EU members (EU27_2020 composition)",
+            "mode": "reference",
+            "composition": "eu27_2020",
+            "members": [],
+            "names": {
+              "en": [
+                "EU members",
+                "EU countries"
+              ],
+              "de": [
+                "EU-Mitglieder"
+              ],
+              "hu": [
+                "EU-tagállamok"
+              ],
+              "ru": [
+                "страны ЕС"
+              ]
+            }
+          },
+          {
+            "id": "eu27_2020",
+            "label": "EU members (EU27_2020 composition)",
+            "mode": "fixed",
+            "composition": "EU27_2020",
+            "members": [
+              "AT",
+              "BE",
+              "BG",
+              "CY",
+              "CZ",
+              "DE",
+              "DK",
+              "EE",
+              "EL",
+              "ES",
+              "FI",
+              "FR",
+              "HR",
+              "HU",
+              "IE",
+              "IT",
+              "LT",
+              "LU",
+              "LV",
+              "MT",
+              "NL",
+              "PL",
+              "PT",
+              "RO",
+              "SE",
+              "SI",
+              "SK"
+            ],
+            "names": {
+              "en": [
+                "EU27_2020 members"
+              ],
+              "de": [
+                "EU27_2020 Mitglieder"
+              ],
+              "hu": [
+                "EU27_2020 tagállamok"
+              ],
+              "ru": [
+                "EU27_2020 страны"
+              ]
+            }
+          },
+          {
+            "id": "eu28",
+            "label": "EU members (EU28 composition)",
+            "mode": "fixed",
+            "composition": "EU28",
+            "members": [
+              "AT",
+              "BE",
+              "BG",
+              "CY",
+              "CZ",
+              "DE",
+              "DK",
+              "EE",
+              "EL",
+              "ES",
+              "FI",
+              "FR",
+              "HR",
+              "HU",
+              "IE",
+              "IT",
+              "LT",
+              "LU",
+              "LV",
+              "MT",
+              "NL",
+              "PL",
+              "PT",
+              "RO",
+              "SE",
+              "SI",
+              "SK",
+              "UK"
+            ],
+            "names": {
+              "en": [
+                "EU28 members"
+              ],
+              "de": [
+                "EU28 Mitglieder"
+              ],
+              "hu": [
+                "EU28 tagállamok"
+              ],
+              "ru": [
+                "EU28 страны"
+              ]
+            }
+          },
+          {
+            "id": "eu27_2007",
+            "label": "EU members (EU27_2007 composition)",
+            "mode": "fixed",
+            "composition": "EU27_2007",
+            "members": [
+              "AT",
+              "BE",
+              "BG",
+              "CY",
+              "CZ",
+              "DE",
+              "DK",
+              "EE",
+              "EL",
+              "ES",
+              "FI",
+              "FR",
+              "HU",
+              "IE",
+              "IT",
+              "LT",
+              "LU",
+              "LV",
+              "MT",
+              "NL",
+              "PL",
+              "PT",
+              "RO",
+              "SE",
+              "SI",
+              "SK",
+              "UK"
+            ],
+            "names": {
+              "en": [
+                "EU27_2007 members"
+              ],
+              "de": [
+                "EU27_2007 Mitglieder"
+              ],
+              "hu": [
+                "EU27_2007 tagállamok"
+              ],
+              "ru": [
+                "EU27_2007 страны"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalogue-search-data",
+      "schema": "schema/catalogue-search-data.schema.json",
+      "valid": true,
+      "instance": {
+        "results": [
+          {
+            "text": "x",
+            "kind": "geo",
+            "candidates": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalogue-coverage-data",
+      "schema": "schema/catalogue-coverage-data.schema.json",
+      "valid": true,
+      "instance": {
+        "metric": "rail.passenger_km",
+        "geo_set": null,
+        "composition": null,
+        "binding_id": "fixture-binding",
+        "binding_version_id": "fixture-version",
+        "publisher_id": "fixture-publisher",
+        "frequency": "A",
+        "period_from": "2025",
+        "period_to": "2025",
+        "members": [],
+        "cells_observed": 0,
+        "countries": []
+      }
     }
   ]
 }

@@ -166,7 +166,7 @@ def check_manifests(ownership):
     if actual != migration["schema_table_counts"]:
         raise ValueError("Migration schema table counts differ from writer contracts")
     profiles = read(CONTRACTS / "tools/profiles.json")
-    if len(profiles["evidence"]) != 9 or len(profiles["edit"]) != 7:
+    if len(profiles["evidence"]) != 11 or len(profiles["edit"]) != 7:
         raise ValueError("Cut tool profile size drift")
     tools = set(profiles["evidence"] + profiles["edit"])
     if set(profiles["servers"]) != tools or profiles["servers"]["render_widget"] != "rail-workspace":

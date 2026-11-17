@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/catalogue-coverage-data.schema.json",
+  "title": "CatalogueCoverageData",
+  "type": "object",
+  "properties": {
+    "metric": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "geo_set": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "composition": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "binding_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "binding_version_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "publisher_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "A",
+        "Q",
+        "M"
+      ]
+    },
+    "period_from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "period_to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240
+      },
+      "minItems": 0,
+      "maxItems": 250
+    },
+    "cells_observed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50000
+    },
+    "countries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "geo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "binding_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "has_value": {
+                  "type": "boolean"
+                },
+                "missing_reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "period",
+                "has_value",
+                "missing_reason"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 1200
+          }
+        },
+        "required": [
+          "geo",
+          "binding_id",
+          "cells"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 250
+    }
+  },
+  "required": [
+    "metric",
+    "geo_set",
+    "composition",
+    "binding_id",
+    "binding_version_id",
+    "publisher_id",
+    "frequency",
+    "period_from",
+    "period_to",
+    "members",
+    "cells_observed",
+    "countries"
+  ],
+  "additionalProperties": false
+}
