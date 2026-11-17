@@ -55,6 +55,13 @@ def test_selected_edit_needs_model_switch_but_other_routes_survive():
     assert select(request | {'message': {'text': 'What sources support this chart?'}}).route == 'sources'
 
 
+def test_typed_document_continuation_keeps_existing_selection_precedence():
+    from railway_engine.skills.selection import select
+    request = dict(message={'text': 'document:00000000-0000-4000-8000-000000000012'},
+                   selection=[{'widget_id': 'w'}], answer_to='pending-question')
+    assert select(request).route == 'edit'
+
+
 @pytest.mark.parametrize('damage,code', [('empty', 'INVALID_ARGUMENT'), ('large', 'INVALID_ARGUMENT'),
     ('extra', 'INVALID_ARGUMENT'), ('workspace', 'SCOPE_MISMATCH')])
 def test_structural_guard_runs_before_model_resources(monkeypatch, damage, code):
