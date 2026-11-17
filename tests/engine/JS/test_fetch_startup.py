@@ -23,3 +23,9 @@ def test_local_stack_supplies_fetch_worker_roles_and_preserves_backend(tmp_path)
     for key in ('FETCH','JOB','ACQ_WORKER','DOC_WORKER','ADMIN_RO'):
         assert value.get('RAIL_'+key+'_DATABASE_URL')
     assert local_environment({'RAIL_JOB_BACKEND':'pgqueuer'},state)['RAIL_JOB_BACKEND']=='pgqueuer'
+
+
+def test_api_submissions_use_the_selected_job_backend():
+    root=Path(__file__).resolve().parents[3]
+    services=yaml.safe_load((root/'compose.yaml').read_text())['services']
+    assert services['api']['environment']['RAIL_JOB_BACKEND']==services['jobs-setup']['environment']['RAIL_JOB_BACKEND']
