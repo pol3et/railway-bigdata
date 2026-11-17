@@ -3,6 +3,7 @@ from importlib import import_module
 
 
 HANDLERS = {
+    'ask.result': ('railway_engine.ask.execute', 'check_results'),
     'statistics.bind': ('railway_engine.runtime.routing.statistics', 'resolve_request'),
     'statistics.validate': ('railway_engine.runtime.routing.checks', 'validate_answer'),
     'exact_grid': ('railway_engine.runtime.loop.statistics_scope', 'check_results'),

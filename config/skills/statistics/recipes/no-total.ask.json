@@ -1,0 +1,56 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passengers",
+      "from": {
+        "heard": "rail passengers"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "EU27_2020",
+      "from": {
+        "context": "published-alternative"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2022",
+    "to": "2022",
+    "origin": {
+      "heard": "2022"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "select_point",
+      "period": "2022"
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [
+    {
+      "text": "total",
+      "why": "unsupported_operation"
+    }
+  ],
+  "assumptions": []
+}
