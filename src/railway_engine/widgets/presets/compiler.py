@@ -686,6 +686,7 @@ def compile_view(
     cell_metadata=None,
     citations=None,
     summary=None,
+    preserve_order=False,
 ):
     """Compile a trusted complete result. Callers never pass an IR from a client.
 
@@ -713,7 +714,7 @@ def compile_view(
     slots = _slots(preset, execution, source, slots)
     # Native cross-sections have a deterministic read-side order. A registry
     # ranking already carries its chosen order; never re-rank it for display.
-    if (preset in ("bar", "table") and source.value_field
+    if (not preserve_order and not source.ordered and preset in ("bar", "table") and source.value_field
             and "rank" not in {c["name"] for c in execution["columns"]}
             and len({row["values"].get(source.period_field) for row in execution["table"]}) <= 1):
         execution = deepcopy(execution)

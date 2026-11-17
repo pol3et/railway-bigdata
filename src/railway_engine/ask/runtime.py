@@ -122,15 +122,16 @@ def _selectors(ask, lookup):
     held_publishers = {b['publisher_id'] for b in lookup.cat.bindings.values()}
     publisher_selector = publisher if publisher in held_publishers else None
     for measure in ask['measures']:
+        scoped = ask | (measure.get('scope') or {})
         geos = _geos(lookup, measure['metric'], [g['id'] for g in ask['geos']],
             ask['geo_set']['id'] if ask['geo_set'] else None, [g['id'] for g in ask.get('references', [])],
-            ask['period'].get('to'), ask['frequency']['value'])
+            scoped['period'].get('to'), scoped['frequency']['value'])
         if not geos:
             # The bounded routing card has no values. Keep invalid/empty IDs in
             # the Ask so the compiler supplies its typed entity/scope diagnosis.
             return []
-        selected.append(dict(metric_id=measure['metric'], geos=geos, period_from=ask['period'].get('from'),
-            period_to=ask['period'].get('to'), frequency=ask['frequency']['value'],
+        selected.append(dict(metric_id=measure['metric'], geos=geos, period_from=scoped['period'].get('from'),
+            period_to=scoped['period'].get('to'), frequency=scoped['frequency']['value'],
             publisher_id=publisher_selector))
     return selected
 
@@ -144,7 +145,7 @@ def _cells(plan, cat):
             if len(series) != 1:
                 raise CompileError('RESULT_SCOPE: no unique native series')
             cells.extend(dict(binding_version_id=binding['id'], series_id=series[0]['id'], geo=geo, period=p)
-                         for p in periods(plan.frequency, plan.period_from, plan.period_to))
+                         for p in periods(source['frequency'], source['period_from'], source['period_to']))
     cells = list({digest(cell):cell for cell in cells}.values())
     if len(cells) > 50000:
         raise CalculationError('ROW_LIMIT_EXCEEDED', 'The request exceeds 50,000 cells; narrow the request.')

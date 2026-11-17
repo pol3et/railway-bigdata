@@ -36,7 +36,7 @@ def _operand(source, index):
                    sem['scale_to_base'], sem['geo_rollup'],
                    tuple(tuple(sem[k]) if k == 'additive_axes' else sem[k]
                          for k in ('measure_kind','time_rollup','geo_rollup','additive_axes')),
-                   source.binding_version_id, source.metric_id, source.dataset_id)
+                   source.binding_id or source.binding_version_id, source.metric_id, source.dataset_id)
 
 
 def facts_for_sources(op, inputs, *, expected_geos=(), memberships=()):
@@ -166,7 +166,9 @@ def _subset(op, source, p):
         rows=sorted(source.table,key=lambda r:tuple(str(r['values'][k]) for k in source.row_key))
         present=[r for r in rows if val(r) is not None]
         present.sort(key=val,reverse=p['order']=='desc')
-        return subset(source,present+[r for r in rows if val(r) is None]),[]
+        result=subset(source,present+[r for r in rows if val(r) is None])
+        result.ordered=True
+        return result,[]
     values=p['values']
     if not isinstance(values,list) or not 1<=len(values)<=40 or any(not isinstance(v,str) for v in values) or len(set(values))!=len(values):
         raise CalculationError('INVALID_ARGUMENT','Filter values must be unique bounded strings.')
@@ -203,6 +205,7 @@ def run(op, inputs, params, engine, *, facts=None):
     cols=[column(k) for k in keys]+[column('period','period'),template]
     result=replace(s,table=[],columns=cols,row_lineage={},cell_lineage={},series_key=keys,row_key=(*keys,'period'),
                    value_field=field,period_field='period',frequency='A' if op=='roll_up' else s.frequency,group_proofs=None)
+    result.grain='pair_series' if keys==('geo_left','geo_right') else 'scalar' if op=='aggregate' else 'cross_section' if op=='cagr' else s.grain
     if op in BINARY or op=='aggregate':
         result.metric_id='derived:'+_digest([op,[x.metric_id for x in inputs]])
         result.definition_id='derived:'+_digest([op,[x.definition_id for x in inputs],params])
@@ -251,4 +254,7 @@ def run(op, inputs, params, engine, *, facts=None):
         result.table.append(row); result.row_lineage[rid]=edges; result.cell_lineage[rid]={field:edges}
     if op=='roll_up': diagnostics.append(_diagnostic('A-CAV-1',CAVEATS['roll_up'],params['id'],[r['row_id'] for r in result.table]))
     if op=='cagr': diagnostics.append(_diagnostic('APPROXIMATE_CAGR','CAGR uses numeric exponentiation, approximated and rounded to 12 decimal places, half away from zero.',params['id'],[r['row_id'] for r in result.table]))
-    return result,diagnostics
+    result.caveats=tuple(dict.fromkeys((*s.caveats,*(d['message'] for d in diagnostics if d['code'] in ('A-CAV-1','APPROXIMATE_CAGR')))))
+    from .core import _display_groups
+    result,group_diagnostics=_display_groups(result)
+    return result,diagnostics+group_diagnostics

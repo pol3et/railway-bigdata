@@ -29,6 +29,15 @@ REGISTRY = {
     "select_point": {"formula": "exact requested period per series", "widget": False},
     "rank": {"formula": "competition rank over nonmissing values", "widget": False},
     "top_n": {"formula": "first n nonmissing rows in deterministic value order", "widget": False},
+    "geo_difference": {"formula": "same-period left country minus right country", "widget": False},
+    "ratio": {"formula": "base-scaled numerator / denominator", "widget": False},
+    "share": {"formula": "100 × native member / published aggregate", "widget": False},
+    "cagr": {"formula": "100 × ((end / start) ^ (basis / elapsed) − 1)", "widget": False},
+    "window": {"formula": "complete trailing-period mean or sum", "widget": False},
+    "roll_up": {"formula": "sum of four complete published quarters", "widget": False},
+    "filter": {"formula": "explicit typed predicate; null never matches", "widget": False},
+    "sort": {"formula": "stable typed ordering; null last", "widget": False},
+    "aggregate": {"formula": "unweighted reporting-country statistic; never a total", "widget": False},
 }
 _STATUS = (
     "observed",
@@ -140,15 +149,27 @@ class Source:
     publisher_id: str | None = None
     binding_version_id: str | None = None
     dataset_id: str | None = None
+    binding_id: str | None = None
+    grain: str = 'series'
+    ordered: bool = False
+    caveats: tuple[str, ...] = ()
 
-    def with_result(self, result, *, value_field=None):
+    def __post_init__(self):
+        self.series_key = tuple(self.series_key)
+        self.row_key = tuple(self.row_key)
+        self.caveats = tuple(self.caveats)
+
+    def with_result(self, result, *, value_field=None, shape=None):
         return replace(
             self,
             table=deepcopy(result["table"]),
             columns=deepcopy(result["columns"]),
             row_lineage=deepcopy(result["row_lineage"]),
             cell_lineage=deepcopy(result.get("cell_lineage")),
-            value_field=value_field or self.value_field,
+            value_field=shape.value_field if shape is not None else value_field or self.value_field,
+            **(dict(frequency=shape.frequency,series_key=shape.series_key,row_key=shape.row_key,
+                    metric_id=shape.metric_id,definition_id=shape.definition_id,
+                    grain=shape.grain) if shape is not None else {}),
         )
 
 
@@ -557,9 +578,18 @@ class Executor:
             raise CalculationError("INVALID_ARGUMENT", "A bounded step ID is required.")
         return self._run(op, inputs, params)
 
-    def run_op(self, op, inputs, params):
+    def run_op(self, op, inputs, params, *, facts=None):
         """Engine-neutral (table, row_lineage, cell_diagnostics) registry port."""
-        source, diagnostics, refused, _ = self._validated_run(op, inputs, params)
+        from .arithmetic import OPERATIONS, run
+        if op in OPERATIONS:
+            prepared=deepcopy(inputs)
+            for item in prepared:
+                _check_source(item)
+                item.cell_lineage={r['row_id']:_cell_inputs(item,r) for r in item.table}
+            source,diagnostics=run(op,tuple(prepared),params,self._engine,facts=facts)
+            refused=[]
+        else:
+            source, diagnostics, refused, _ = self._validated_run(op, inputs, params)
         source, display_diagnostics = _display_groups(source)
         diagnostics.extend(d for d in display_diagnostics
                            if not any(old["code"] == d["code"] and old["message"] == d["message"] for old in diagnostics))

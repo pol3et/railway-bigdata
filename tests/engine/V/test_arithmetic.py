@@ -176,3 +176,27 @@ def test_exact_rational_and_wide_difference(calc):
         q,rem=divmod(abs(f.numerator)*10**12,f.denominator)
         expected=Fraction((q+(2*rem>=f.denominator))*(-1 if f<0 else 1),10**12)
         assert Fraction(values(result)[0]) == expected
+
+
+def test_cagr_break_context_and_transitive_window_lineage(calc):
+    s=trusted([('A','2019','100'),('A','2020',cell('110',flags=['break'])),('A','2021','121')])
+    result=execute(calc,'cagr',s,**{'from':'2019','to':'2021','by':'geo','basis':'year'})
+    assert values(result)==[None]
+    assert len({e['record_id'] for e in result['row_lineage'][result['table'][0]['row_id']]})==3
+    s=trusted([('A','2019','1'),('A','2020','2'),('A','2021','3')])
+    result=execute(calc,'window',s,fn='mean',size=2,missing='complete')
+    s=s.with_result(result)
+    result=execute(calc,'window',s,fn='mean',size=2,missing='complete')
+    edges=result['cell_lineage'][result['table'][-1]['row_id']]['value']
+    assert len({e['record_id'] for e in edges})==3
+
+
+def test_aggregate_partial_has_frozen_group_proof(calc):
+    from railway_engine.calculations.arithmetic import facts_for_sources, run
+    s=trusted([('A','2020','1'),('B','2020','3'),('C','2020','5'),('D','2020',None)])
+    s.cell_lineage={r['row_id']:{'value':s.row_lineage[r['row_id']]} for r in s.table}
+    facts=facts_for_sources('aggregate',(s,),expected_geos=tuple('ABCD'))
+    output,_=run('aggregate',(s,),{'id':'a','fn':'median','across':'geo'},calc._engine,facts=facts)
+    assert output.table[0]['cells']['value']['value']=='3'
+    assert 'partial' in output.table[0]['cells']['value']['cell_flags']
+    assert output.group_proofs

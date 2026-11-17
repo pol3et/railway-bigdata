@@ -16,6 +16,9 @@ from railway_engine.catalogue.service import periods
 from railway_engine.tools.evidence.service import column
 
 from .compile import CompileError, digest
+from .arithmetic import inputs_for, arithmetic_facts, params_for
+from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS, run as run_arithmetic
+from railway_engine.calculations.operation_shapes import calculations_sha256
 
 
 def _native(plan, snapshot, binding, *, references=False):
@@ -28,7 +31,7 @@ def _native(plan, snapshot, binding, *, references=False):
     for geo in plan.reference_geos if references else binding['geos']:
         matches = [s for s in cat._series(b) if s['dimensions'][b['dimension_map']['geo']] == geo]
         if len(matches) != 1: raise CompileError('RESULT_SCOPE: no unique native series')
-        for period in periods(plan.frequency, plan.period_from, plan.period_to):
+        for period in periods(binding['frequency'], binding['period_from'], binding['period_to']):
             o = observations.get((matches[0]['id'],period))
             if o and o['has_value'] and ('value_num' not in o or o['value_num'] is None): raise CompileError('SNAPSHOT_VALUES_REQUIRED')
             rid = o['record_id'] if o else str(uuid5(NAMESPACE_URL, f'{plan.sha256}:{binding["id"]}:{geo}:{period}'))
@@ -38,7 +41,8 @@ def _native(plan, snapshot, binding, *, references=False):
             rows.append({'row_id': rid,'values': {'geo': geo,'period': period,'value': cell['value']}, 'cells': {'value':cell},
                              'evidence_ids': [o['evidence_id']] if o else []})
             lineage[rid] = [{'record_id': rid,'role': 'value','step_id': None,'decision_id': None}] if o else []
-    source = Source(rows,columns,lineage,('geo',),('geo','period'),'period','value', binding['metric_id'],binding['comparability_class'],plan.frequency)
+    source = Source(rows,columns,lineage,('geo',),('geo','period'),'period','value', binding['metric_id'],binding['comparability_class'],binding['frequency'],
+                    publisher_id=binding['publisher_id'],binding_version_id=binding['binding_version_id'],dataset_id=b['dataset_id'],binding_id=binding['binding_id'])
     source.cell_lineage = {r['row_id']:{'value':deepcopy(lineage[r['row_id']])} for r in rows}
     return source
 
@@ -75,6 +79,7 @@ def _change(executor, source, step, ident):
 
 def execute_pipeline(plan, snapshot, connection):
     if digest(snapshot) != plan.snapshot_sha256: raise CompileError('SNAPSHOT_MISMATCH')
+    if plan.calculations_sha256 != calculations_sha256(): raise CompileError('CALCULATIONS_MISMATCH')
     native = [_native(plan,snapshot,s) for s in plan.sources]
     reference = [_native(plan,snapshot,s,references=True) for s in plan.sources] if plan.reference_geos else []
     executor = Executor(connection)
@@ -82,10 +87,15 @@ def execute_pipeline(plan, snapshot, connection):
     outputs, step_sources = [], []
     for i, step in enumerate(plan.steps):
         op, ident = step['op'], 'ask:'+str(i)
-        if op in ('change.pct','change.diff'):
+        inputs=inputs_for(step,native,step_sources,reference,current)
+        current=inputs[0]
+        if op in ARITHMETIC_OPERATIONS:
+            current,diagnostics=run_arithmetic(op,inputs,params_for(step,i),executor._engine,facts=arithmetic_facts(plan,inputs,step))
+            result=_result(current,diagnostics=diagnostics)
+        elif op in ('change.pct','change.diff'):
             current, result = _change(executor,current,step,ident)
         elif op in ('select_point','rank','top_n'):
-            params = {k:v for k,v in step.items() if k != 'op'} | {'id':ident}
+            params = {k:v for k,v in step.items() if k not in ('op','input')} | {'id':ident}
             if op == 'top_n': params.update(field='rank',order='asc')
             result = executor.execute_operation(op,current,params)
             current = current.with_result(result)
@@ -110,6 +120,7 @@ def execute_pipeline(plan, snapshot, connection):
             left.columns += [c for c in right.columns if c['name']=='percent_change']
             current=left; result=_result(current)
         else: raise CompileError('OPERATION_UNAVAILABLE')
+        current.grain=plan.step_shapes[i].grain
         outputs.append(result); step_sources.append(current)
     citations = _citations(snapshot)
     claims, views = _present(plan, native, step_sources, reference, citations)
@@ -155,7 +166,25 @@ def _render(source, preset, ident, highlight, citations):
     citation_fields = ('evidence_id','kind','publisher','title','edition','known_from','locator_summary','open_route')
     view_citations = {e: {k:c[k] for k in citation_fields} for e,c in citations.items()
                       if all(k in c for k in citation_fields)}
-    view = compile_view(preset,_result(source),source,widget_id=ident,version=1,citations=view_citations)
+    cell_metadata={}
+    if source.group_proofs:
+        from railway_engine.calculations.core import _json, _digest
+        from railway_engine.calculations.verify_arithmetic import rounded
+        from fractions import Fraction
+        for row in source.table:
+            proof=source.group_proofs.get(_json({k:row['values'][k] for k in source.series_key}))
+            if proof:
+                period=row['values'][source.period_field]
+                expected=set(proof['expected_member_ids'].get(period,()))
+                observed=set(proof['observed_member_ids'].get(period,()))
+                if expected:
+                    cell_metadata[row['row_id']]={source.value_field:{'coverage':dict(
+                        scope='group:'+_digest(proof)[:32],observed=len(observed),expected=len(expected),
+                        fraction=rounded(Fraction(len(observed),len(expected))),weight_fraction=None,
+                        missing_members=sorted(expected-observed),not_applicable_members=[],
+                        observed_periods=1,expected_periods=1,method='count',floor='2/3')}}
+    view = compile_view(preset,_result(source),source,widget_id=ident,version=1,citations=view_citations,
+                        preserve_order=source.ordered,cell_metadata=cell_metadata)
     evidence_by_record = {c['record_id']: e for e,c in citations.items()}
     for row in view['render_tables']['main']:
         for field in row['cells']:
@@ -186,7 +215,7 @@ def _present(plan, native, step_sources, reference, citations):
     claims, views = [], []
     selections = []
     for i, output in enumerate(plan.outputs):
-        chosen = native if output['show']=='series' else [step_sources[output['step']]]
+        chosen = (native if output.get('source') is None else [native[output['source']]]) if output['show']=='series' else [step_sources[output['step']]]
         selections.extend((str(i), source, output['show']=='series', False, output.get('step')) for source in chosen)
     selections.extend(('reference:'+str(i),source,True,True,None) for i,source in enumerate(reference))
     for ident, source, series, is_reference, step_index in selections:
@@ -197,16 +226,18 @@ def _present(plan, native, step_sources, reference, citations):
             if ranks:
                 rank_population = sum(row['cells']['rank']['value'] is not None for row in step_sources[ranks[-1]].table)
         for row in source.table:
-            cell = row['cells'][field]; geo = row['values']['geo']; period = row['values']['period']
+            cell = row['cells'][field]; geo = row['values'].get('geo'); period = row['values']['period']
+            label=geo or row['values'].get('scope') or row['values']['geo_left']+' minus '+row['values']['geo_right']
             unit = next(c['unit_code'] for c in source.columns if c['name']==field)
             value = cell['value'] if cell['value'] is not None else 'empty: '+(cell['missing_detail'] or cell['missing_reason'])
             rank = row['cells'].get('rank',{}).get('value')
             fields = [field] + (['rank'] if rank is not None and field != 'rank' else [])
-            claims.append({'text': ('Reference — ' if is_reference else '')+f'{geo}, {period}: {value} {unit}'+
-                (f'; rank {rank} of {rank_population}' if rank is not None else '')+'.',
+            claims.append({'text': ('Reference — ' if is_reference else '')+f'{label}, {period}: {value} {unit}'+
+                (f'; rank {rank} of {rank_population}' if rank is not None else '')+'.'+(' '+' '.join(source.caveats) if source.caveats else ''),
                 'geo': geo, 'reference': is_reference, 'highlight': geo in plan.highlight,
                 'value_refs': [{'row_id': row['row_id'],'column': name} for name in fields], 'evidence_ids': row['evidence_ids']})
         presets = ['line'] if series and plan.period_from != plan.period_to else ['bar','table']
+        if source.series_key != ('geo',): presets=['table']
         for preset in presets:
             widget_id = str(uuid5(NAMESPACE_URL,plan.sha256+ident+preset+source.metric_id))
             try:
@@ -226,6 +257,7 @@ def _present(plan, native, step_sources, reference, citations):
 
 
 def _columns_for(step, current):
+    if step['op'] in ARITHMETIC_OPERATIONS and step['op'] not in ('filter','sort'): return 'value'
     return ({'change.diff':'difference','change.pct':'percent_change','rescale.index_base':'indexed'}.get(step['op'])
             or current.value_field)
 
@@ -233,7 +265,7 @@ def _columns_for(step, current):
 def _check_step_shape(step, previous, current, native):
     op = step['op']
     if op in ('select_point','rank','top_n'):
-        params = {k:v for k,v in step.items() if k!='op'} | {'id':'check'}
+        params = {k:v for k,v in step.items() if k not in ('op','input')} | {'id':'check'}
         if op=='top_n': params.update(field='rank',order='asc')
         expected = Executor(None).execute_operation(op,previous,params)
         # Step IDs carry provenance, so compare its computed cells/ordering here;
@@ -297,11 +329,16 @@ def check_results(plan, answer, snapshot):
     originals = {row['row_id']:row for source in native+reference for row in source.table}
     step_sources, current = [], native[0]
     try:
-        for step,result in zip(plan.steps,answer['steps']):
-            previous = current
-            current = previous.with_result(result,value_field='difference' if step['op']=='summary' else _columns_for(step,previous))
+        for index,(step,result) in enumerate(zip(plan.steps,answer['steps'])):
+            inputs=inputs_for(step,native,step_sources,reference,current)
+            previous = inputs[0]
+            if step['op'] in ARITHMETIC_OPERATIONS:
+                current=checked_arithmetic_source(plan,step,index,inputs,result)
+            else:
+                current = previous.with_result(result,value_field='difference' if step['op']=='summary' else _columns_for(step,previous))
+                _check_step_shape(step,previous,current,native)
+            current.grain=plan.step_shapes[index].grain
             _check_source(current)
-            _check_step_shape(step,previous,current,native)
             for row in current.table:
                 for field,cell in row['cells'].items():
                     edges = current.cell_lineage[row['row_id']][field]
@@ -325,3 +362,12 @@ def check_results(plan, answer, snapshot):
     claims, views = _present(plan,native,step_sources,reference,citations)
     if answer['claims'] != claims or answer['views'] != views: raise CompileError('RESULT_PRESENTATION')
     return True
+
+
+def checked_arithmetic_source(plan,step,index,inputs,result):
+    from railway_engine.calculations.verify_arithmetic import VerificationEngine
+    expected,diagnostics=run_arithmetic(step['op'],inputs,params_for(step,index),VerificationEngine(),facts=arithmetic_facts(plan,inputs,step))
+    wanted=_result(expected,diagnostics=diagnostics)
+    if any(result.get(k)!=wanted[k] for k in ('table','columns','row_lineage','cell_lineage','diagnostics','coverage')):
+        raise CompileError('RESULT_ARITHMETIC_VALUE_OR_LINEAGE')
+    return expected

@@ -25,6 +25,16 @@
           },
           "from": {
             "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/SourceScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -142,8 +152,12 @@
     },
     "normalization": {
       "anyOf": [
-        {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"},
-        {"type": "null"}
+        {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "steps": {
@@ -163,6 +177,18 @@
             "properties": {
               "show": {
                 "const": "series"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -262,23 +288,46 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": {"enum": ["per_capita", "per_km"]},
+        "kind": {
+          "enum": [
+            "per_capita",
+            "per_km"
+          ]
+        },
         "denominator": {
           "anyOf": [
             {
-              "type": "object", "additionalProperties": false,
+              "type": "object",
+              "additionalProperties": false,
               "properties": {
-                "metric": {"type": "string", "minLength": 1, "maxLength": 240},
-                "from": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"}
+                "metric": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "from": {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+                }
               },
-              "required": ["metric", "from"]
+              "required": [
+                "metric",
+                "from"
+              ]
             },
-            {"type": "null"}
+            {
+              "type": "null"
+            }
           ]
         },
-        "origin": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"}
+        "origin": {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+        }
       },
-      "required": ["kind", "denominator", "origin"]
+      "required": [
+        "kind",
+        "denominator",
+        "origin"
+      ]
     },
     "Origin": {
       "oneOf": [
@@ -390,6 +439,16 @@
             "period": {
               "type": "string",
               "pattern": "^[0-9]{4}(-Q[1-4])?$"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -409,6 +468,16 @@
                 "asc",
                 "desc"
               ]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -427,6 +496,16 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 40
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -454,6 +533,16 @@
             },
             "by": {
               "const": "geo"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -473,6 +562,16 @@
             "base_period": {
               "type": "string",
               "pattern": "^[0-9]{4}(-Q[1-4])?$"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -494,6 +593,16 @@
             "to": {
               "type": "string",
               "pattern": "^[0-9]{4}(-Q[1-4])?$"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -513,11 +622,338 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 1
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "op",
             "source"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "geo_difference"
+            },
+            "left": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            },
+            "right": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            }
+          },
+          "required": [
+            "op",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "ratio"
+            },
+            "left": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            },
+            "right": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            }
+          },
+          "required": [
+            "op",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "share"
+            },
+            "left": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            },
+            "right": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Operand"
+            }
+          },
+          "required": [
+            "op",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "cagr"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9]{4}(-Q[1-4])?$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[0-9]{4}(-Q[1-4])?$"
+            },
+            "by": {
+              "const": "geo"
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "year",
+                "period"
+              ]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "from",
+            "to",
+            "by",
+            "basis"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "window"
+            },
+            "fn": {
+              "type": "string",
+              "enum": [
+                "mean",
+                "sum"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "missing": {
+              "const": "complete"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "fn",
+            "size",
+            "missing"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "roll_up"
+            },
+            "to": {
+              "const": "A"
+            },
+            "fn": {
+              "const": "sum"
+            },
+            "missing": {
+              "const": "complete"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "to",
+            "fn",
+            "missing"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "filter"
+            },
+            "field": {
+              "type": "string",
+              "enum": [
+                "geo",
+                "period",
+                "value"
+              ]
+            },
+            "cmp": {
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "eq",
+                "lt",
+                "lte",
+                "gt",
+                "gte"
+              ]
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 1,
+              "maxItems": 40,
+              "uniqueItems": true
+            },
+            "origin": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "field",
+            "cmp",
+            "values",
+            "origin"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "sort"
+            },
+            "field": {
+              "type": "string",
+              "enum": [
+                "geo",
+                "period",
+                "value"
+              ]
+            },
+            "order": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "field",
+            "order"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "aggregate"
+            },
+            "fn": {
+              "type": "string",
+              "enum": [
+                "median",
+                "mean",
+                "min",
+                "max",
+                "count"
+              ]
+            },
+            "across": {
+              "const": "geo"
+            },
+            "missing": {
+              "const": "available"
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "fn",
+            "across"
           ]
         }
       ]
@@ -528,8 +964,12 @@
       "properties": {
         "normalization": {
           "anyOf": [
-            {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"},
-            {"type": "null"}
+            {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "schema": {
@@ -551,6 +991,16 @@
               },
               "from": {
                 "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+              },
+              "scope": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/SourceScope"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -683,6 +1133,18 @@
                 "properties": {
                   "show": {
                     "const": "series"
+                  },
+                  "source": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -802,6 +1264,135 @@
         "text",
         "material",
         "alternative"
+      ]
+    },
+    "Ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "native",
+            "step",
+            "reference"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "kind",
+        "index"
+      ]
+    },
+    "Operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "geo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "geo"
+      ]
+    },
+    "SourceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "enum": [
+                "A",
+                "Q"
+              ]
+            },
+            "origin": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+            }
+          },
+          "required": [
+            "value",
+            "origin"
+          ]
+        },
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "anchor": {
+              "enum": [
+                "latest",
+                "full_range"
+              ]
+            },
+            "origin": {
+              "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"
+            }
+          },
+          "required": [
+            "origin"
+          ],
+          "x-optional": [
+            "from",
+            "to",
+            "anchor"
+          ]
+        }
+      },
+      "required": [
+        "frequency",
+        "period"
       ]
     }
   }

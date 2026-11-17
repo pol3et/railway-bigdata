@@ -1,0 +1,151 @@
+"""Typed arithmetic adapters for the existing compiler and frozen runtime ports."""
+from dataclasses import replace
+from copy import deepcopy
+import json
+
+from railway_engine.calculations.arithmetic import OPERATIONS, BINARY, facts_for_sources
+from railway_engine.calculations.operation_shapes import SourceShape, infer_step
+from railway_engine.catalogue.service import periods
+from railway_engine.rules.facts import operand, cell, operation_facts as legacy_facts
+from railway_engine.rules.types import Operation, Endpoint, FieldIssue
+
+
+def frequency_issues(ask, sources=()):
+    """Validate labels at their input frequency; roll_up.to is a frequency."""
+    from railway_engine.catalogue import CatalogueError
+    issues=[]
+    for path,scope in [('',ask),*((f'/measures/{i}/scope',m['scope']) for i,m in enumerate(ask['measures']) if m.get('scope'))]:
+        for key in ('from','to'):
+            label=scope['period'].get(key)
+            if label:
+                try: periods(scope['frequency']['value'],label,label)
+                except CatalogueError: issues.append(FieldIssue(path+'/period/'+key,'Period label does not match source frequency.'))
+    native=tuple(s['frequency'] for s in sources) or (ask['frequency']['value'],)
+    refs=native if ask.get('references') else ()
+    states=[]; current=native[0]
+    for i,step in enumerate(ask['steps']):
+        try: frequency=inputs_for(step,native,states,refs,current)[0]
+        except (ValueError,KeyError,IndexError): frequency=current
+        keys=('from','to') if step['op'] in ('change.diff','change.pct','summary','cagr') else ('period',) if step['op']=='select_point' else ('base_period',) if step['op']=='rescale.index_base' else ()
+        for key in keys:
+            try: periods(frequency,step[key],step[key])
+            except CatalogueError: issues.append(FieldIssue(f'/steps/{i}/{key}','Period label does not match source frequency.'))
+        current='A' if step['op']=='roll_up' else frequency
+        states.append(current)
+    return tuple(issues)
+
+
+def resolve_ref(ref, native, steps, references, current):
+    from .compile import CompileError
+    if ref is None: return current
+    choices={'native':native,'step':steps,'reference':references}
+    items=choices[ref['kind']]
+    if ref['index']>=len(items): raise CompileError('STEP_TYPE: source reference is unavailable or forward')
+    return items[ref['index']]
+
+
+def inputs_for(step,native,steps,references,current):
+    if step['op'] in BINARY:
+        return tuple(resolve_ref(step[side].get('source'),native,steps,references,current) for side in ('left','right'))
+    inputs=(resolve_ref(step.get('input'),native,steps,references,current),)
+    return inputs+(native[step['source']],) if step['op']=='append' else inputs
+
+
+def source_shape(source,cat):
+    sem=cat.semantics[cat._binding(source['binding_id'])['semantics_id']]
+    return SourceShape('series',source['frequency'],('geo',),('geo','period'),'value',json.dumps(sem,sort_keys=True),source['metric_id'],source['comparability_class'])
+
+
+def compile_shapes(ask,sources,cat):
+    from .compile import CompileError
+    native=tuple(source_shape(s,cat) for s in sources)
+    refs=native if ask.get('references') else ()
+    shapes=[]; current=native[0]; used=set()
+    for i,step in enumerate(ask['steps']):
+        inputs=inputs_for(step,native,shapes,refs,current)
+        if step['op'] in BINARY:
+            for side in ('left','right'):
+                ref=step[side].get('source')
+                allowed=({g['id'] for g in ask.get('references',[])} if ref and ref['kind']=='reference'
+                         else set(sources[0]['geos']))
+                if step[side]['geo'] is not None and step[side]['geo'] not in allowed:
+                    raise CompileError('OPERAND_GEO_OUTSIDE_PROVED_SCOPE')
+        for item in inputs:
+            used.update(j for j,s in enumerate(native) if s==item)
+        current=infer_step(step,inputs)
+        origins=[s for s,shape in zip(sources,native) if shape in inputs]
+        axis=sorted({p for s in origins if s['frequency']==inputs[0].frequency
+                     for p in periods(s['frequency'],s['period_from'],s['period_to'])}) or None
+        for key in (('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ('period',) if step['op']=='select_point' else ('base_period',) if step['op']=='rescale.index_base' else ()):
+            if key in step and (axis is not None and step[key] not in axis):
+                raise CompileError('STEP_TYPE: endpoint is outside the input period scope')
+        if 'from' in step and step['from']>=step['to']: raise CompileError('STEP_TYPE: endpoints must be ordered')
+        if step['op']=='top_n' and not any(s['op']=='rank' for s in ask['steps'][:i]): raise CompileError('STEP_TYPE: top_n needs rank')
+        shapes.append(current)
+    for output in ask['outputs']:
+        if output['show']=='series':
+            index=output.get('source')
+            if index is not None and index>=len(native): raise CompileError('OUTPUT_SOURCE_UNAVAILABLE')
+            used.update(range(len(native)) if index is None else [index])
+    if len(native)>1 and used!=set(range(len(native))): raise CompileError('UNUSED_SOURCE')
+    return tuple(shapes)
+
+
+def operation_facts(ask,sources,cat):
+    if not sources: return legacy_facts(ask,sources,cat)
+    if not any(s['op'] in OPERATIONS or s.get('input') for s in ask['steps']):
+        return legacy_facts(ask,sources,cat)
+    native=tuple((operand(cat,s),) for s in sources)
+    refs=native if ask.get('references') else ()
+    states=[]; current=native[0]; operations=[]; endpoints=[]
+    for i,step in enumerate(ask['steps']):
+        groups=inputs_for(step,native,states,refs,current)
+        current=tuple(o for group in groups for o in group)
+        operations.append(Operation(f'/steps/{i}',step['op'],current,step.get('fn'),step.get('across')))
+        keys=('base_period',) if step['op']=='rescale.index_base' else ('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ()
+        for o in current:
+            source=next(s for s in sources if s['id']==o.source_id)
+            for geo in source['geos']:
+                for key in keys:
+                    state=cell(cat,source,geo,step[key])
+                    state['zero'] &= key in ('from','base_period') and step['op'] in ('change.pct','summary','cagr','rescale.index_base')
+                    endpoints.append(Endpoint(f'/steps/{i}/{key}',step['op'],o.source_id,geo,step[key],**state))
+        if step['op'] in ('change.pct','cagr','share','ratio','rescale.index_base'):
+            percent=step['op'] in ('change.pct','cagr','share')
+            current=tuple(replace(o,unit_code='percent' if percent else 'index' if step['op']=='rescale.index_base' else 'ratio',
+                                   unit_dimension='dimensionless',scale_to_base='0.01' if percent else '1') for o in current[:1])
+        if step['op']=='roll_up': current=tuple(replace(o,frequency='A') for o in current)
+        states.append(current)
+    return tuple(operations),tuple(endpoints)
+
+
+def origin_issues(ask,question,trusted_context):
+    issues=[]
+    for i,step in enumerate(ask['steps']):
+        if step['op']!='filter': continue
+        origin=step['origin']; kind,evidence=next(iter(origin.items()))
+        valid=(question is not None and evidence in question) if kind=='heard' else evidence in trusted_context if kind=='context' else False
+        if not valid: issues.append(FieldIssue(f'/steps/{i}/origin','Filter origin is not proved by trusted input.'))
+    return tuple(issues)
+
+
+def membership_data(reference,geos,period):
+    memberships=[]
+    for geo in geos:
+        if reference.is_aggregate(geo):
+            sets=reference.sets.get('sets',reference.sets.get('groups',[]))
+            if isinstance(sets,dict): sets=[dict(v,id=k) for k,v in sets.items()]
+            members=next((reference.members(s['id'],period) for s in sets if s.get('composition')==geo and s.get('mode')=='fixed'),())
+            memberships.append((geo,tuple(members)))
+    return tuple(memberships)
+
+
+def arithmetic_facts(plan,inputs,step):
+    return facts_for_sources(step['op'],inputs,expected_geos=tuple(plan.geos),memberships=plan.arithmetic_memberships)
+
+
+def params_for(step,index):
+    p={k:deepcopy(v) for k,v in step.items() if k not in ('op','input')}
+    for side in ('left','right'):
+        if side in p: p[side]={'geo':p[side]['geo']}
+    return p|{'id':'ask:'+str(index)}
