@@ -1,0 +1,66 @@
+"""The chip path consumes only authorized stored data, before any model setup."""
+import asyncio
+from copy import deepcopy
+from types import SimpleNamespace
+import time
+
+import pytest
+
+from railway_engine.runtime.loop.ports import TurnFailure
+from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+
+
+REF = {'ask_id': '00000000-0000-4000-8000-000000000001', 'version': 1}
+PATCH = '00000000-0000-4000-8000-000000000002'
+REQUEST = dict(report_id='00000000-0000-4000-8000-000000000003', message=None,
+               action=dict(kind='ask_patch', stored_ask_ref=REF, patch_ref=PATCH))
+
+
+def fake(monkeypatch, *, failure=None, recovery=False):
+    from railway_engine.runtime.loop import chips
+    record = dict(ask={'geos': ['AT']}, compile_context=dict(question='original words', trusted_context={'AT': ['Austria']}),
+        offers=[dict(patch_id=PATCH, validation='needs_question' if recovery else 'compiled',
+                     proof=[dict(patch={'geos': ['HU']})], patch={'geos': []})])
+    calls=[]
+
+    class Store:
+        def __init__(self, db): assert db == 'api'
+        def load(self, ref, caller):
+            calls.append(('load', ref, caller.report_id))
+            return deepcopy(failure or record)
+        def apply_patch(self, ref, patch, caller):
+            calls.append(('apply', ref, patch))
+            return {'geos': [] if recovery else ['HU']}
+    monkeypatch.setattr(chips, 'AskStore', Store)
+    raw=SimpleNamespace(api='api', check=lambda reserve=0: None)
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    return chips, BudgetedPorts(raw,turn), turn, calls
+
+
+def test_chip_loads_original_compile_context_without_model(monkeypatch):
+    chips,ports,turn,calls=fake(monkeypatch)
+    loaded=asyncio.run(chips.load_action(ports,REQUEST,{},turn=turn))
+    assert loaded.ask == {'geos': ['HU']}
+    assert loaded.question == 'original words'
+    assert loaded.trusted_context == {'AT': ['Austria']}
+    assert loaded.parent_ref == REF
+    assert loaded.recovery == []
+    assert [c[0] for c in calls] == ['load','apply']
+    assert turn.models == []
+
+
+def test_chip_error_prevents_patch_application(monkeypatch):
+    chips,ports,turn,calls=fake(monkeypatch,failure={'error':{'code':'STALE_VERSION','message':'This answer has changed.','retryable':False}})
+    with pytest.raises(TurnFailure) as error:
+        asyncio.run(chips.load_action(ports,REQUEST,{},turn=turn))
+    assert error.value.code == 'STALE_VERSION'
+    assert str(error.value) == 'This answer has changed.'
+    assert [c[0] for c in calls] == ['load'] and turn.models == []
+
+
+def test_invalid_undo_retains_recovery_proofs_for_fresh_compilation(monkeypatch):
+    chips,ports,turn,_=fake(monkeypatch,recovery=True)
+    loaded=asyncio.run(chips.load_action(ports,REQUEST,{},turn=turn))
+    assert loaded.ask == {'geos': []}
+    assert loaded.recovery == [{'patch': {'geos': ['HU']}}]
+    assert turn.models == []

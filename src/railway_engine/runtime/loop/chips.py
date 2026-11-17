@@ -1,0 +1,60 @@
+"""Model-free access to authorized, answer-local Ask versions and offers."""
+import asyncio
+from copy import deepcopy
+from dataclasses import dataclass
+
+from railway_engine.api.stream.ask_store import AskStore, Caller, PatchError
+from .ports import TurnFailure
+
+
+@dataclass(frozen=True)
+class LoadedAction:
+    ask: dict
+    base_ask: dict
+    question: str
+    trusted_context: dict
+    parent_ref: dict
+    recovery: list
+
+
+async def stored_call(ports, turn, method, *args, **kwargs):
+    """Join DB work on cancellation before the owning connection can close."""
+    async def invoke():
+        pending = asyncio.create_task(asyncio.to_thread(method, *args, **kwargs))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            turn.cancel.set()
+            try:
+                await asyncio.shield(pending)
+            except Exception:
+                pass
+            raise
+    try:
+        result = await ports.bounded(invoke)
+    except PatchError as exc:
+        raise TurnFailure(exc.code, exc.message, exc.retryable) from None
+    if isinstance(result, dict) and 'error' in result:
+        error = result['error']
+        raise TurnFailure(error['code'], error['message'], error['retryable'])
+    return result
+
+
+def caller(request, context, turn):
+    return Caller(context, request['report_id'], turn.deadline, turn.cancel)
+
+
+async def load_action(ports, request, context, *, turn):
+    owner = caller(request, context, turn)
+    store = AskStore(ports.api)
+    action = request['action']
+    ref = action['stored_ask_ref']
+    record = await stored_call(ports, turn, store.load, ref, owner)
+    patched = await stored_call(ports, turn, store.apply_patch, ref, action['patch_ref'], owner)
+    offer = next((o for o in record['offers'] if o['patch_id'] == action['patch_ref']), None)
+    if offer is None:
+        raise TurnFailure('UNAVAILABLE', 'This answer or option is unavailable.')
+    compile_context = record['compile_context']
+    return LoadedAction(deepcopy(patched), deepcopy(record['ask']), compile_context['question'],
+        deepcopy(compile_context['trusted_context']), deepcopy(ref),
+        deepcopy(offer['proof']) if offer['validation'] == 'needs_question' else [])
