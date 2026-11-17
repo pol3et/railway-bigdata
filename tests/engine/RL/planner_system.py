@@ -237,7 +237,11 @@ def inside(out):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--out',required=True,type=Path)
-    parser.add_argument('--inside',action='store_true');args=parser.parse_args()
+    parser.add_argument('--inside',action='store_true')
+    parser.add_argument('--project',choices=('b-ag2-planner','b-ag2-harden'),default='b-ag2-planner')
+    parser.add_argument('--database-port',type=int,default=55494)
+    parser.add_argument('--http-port',type=int,default=3494,help='0 keeps HTTP inside the private stack')
+    args=parser.parse_args()
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
     if args.inside:inside(out);return
     marker=Path.home()/'t9/README.md'
@@ -251,28 +255,28 @@ def main():
     pins={n:hashlib.sha256((ROOT/n).read_bytes()).hexdigest() for n in ('uv.lock','pyproject.toml')}
     assert json.loads(subprocess.check_output(command,text=True))==pins,'Runtime dependency bytes differ'
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    save(out/'identity.json',dict(image=image['id'],dependency_sha256=pins,head=head,read_only_source_overlay=True,project='b-ag2-planner'))
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-ag2-planner'/('a3-system-'+uuid4().hex);data.mkdir(parents=True)
+    save(out/'identity.json',dict(image=image['id'],dependency_sha256=pins,head=head,read_only_source_overlay=True,project=args.project))
+    data=Path.home()/'t9/<user>/data/RAILWAY'/args.project/('system-'+uuid4().hex);data.mkdir(parents=True)
     env=dict(os.environ,RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data),
         RAIL_EVAL_T9_MARKER=str(marker),RAIL_EVAL_IMAGE=image['id'])
     # Reuse the merged private-stack shape with planner-only project and ports.
     import yaml
     compose=yaml.safe_load((ROOT/'tests/engine/EA/compose.agentic.yaml').read_text())
-    compose['name']='b-ag2-planner'
-    compose['services']['database']['ports']=['127.0.0.1:55494:5432']
+    compose['name']=args.project
+    compose['services']['database']['ports']=[f'127.0.0.1:{args.database_port}:5432']
     compose['services']['database']['command']=['postgres','-c','max_parallel_workers_per_gather=0','-c','max_parallel_maintenance_workers=0']
     compose['services']['runner']['command']=['python','tests/engine/RL/planner_system.py','--inside','--out','/evidence']
-    compose['services']['runner']['ports']=['127.0.0.1:3494:3494']
+    compose['services']['runner']['ports']=[f'127.0.0.1:{args.http_port}:3494'] if args.http_port else []
     for service in ('runner','rail-evidence','rail-workspace'):
         compose['services'][service]['read_only']=True
         compose['services'][service]['tmpfs']=['/tmp:size=128m']
     config=out/'compose.planner.json';save(config,compose)
-    base=['docker','compose','--env-file',os.devnull,'-f',str(config),'-p','b-ag2-planner']
+    base=['docker','compose','--env-file',os.devnull,'-f',str(config),'-p',args.project]
     with (out/'docker.txt').open('w') as log:
         def run(*argv):subprocess.run(base+list(argv),env=env,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
         try:
             run('up','-d','--wait','--pull','never','database')
-            env['RAIL_EVAL_SOURCE_ID']=prepare('postgresql://postgres@127.0.0.1:55494/rail_agentic',data,out)
+            env['RAIL_EVAL_SOURCE_ID']=prepare(f'postgresql://postgres@127.0.0.1:{args.database_port}/rail_agentic',data,out)
             run('up','-d','--wait','--pull','never','rail-evidence','rail-workspace')
             run('run','--rm','--no-deps','--service-ports','runner')
         finally:
