@@ -60,8 +60,8 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
   </div>;
 }
 
-export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle, ...reading }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
-  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined } & Partial<InterpretationProps>) {
+export function Answer({ answer, bindings, onEvidence, onWidget, renderFetch, display, onBoundValue, widgetTitle, ...reading }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
+  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; renderFetch?: (offerId: string, label: string) => React.ReactNode; widgetTitle?: (id: string) => string | undefined } & Partial<InterpretationProps>) {
   const explanation = answer.claims.some(c => c.id.startsWith('e2-'));
   const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
   const numericDisplay = explanation ? display?.claims.filter(c => c.claim_id.startsWith('e2-value:')) ?? [] : [];
@@ -111,7 +111,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         <span aria-hidden="true">↗</span> {title ?? 'Result on the board'}{ref.version > 1 ? ` · version ${ref.version}` : ''}</button>;
     })}</div>}
     {answer.nextActions.some(a => a.kind === 'fetch_source') && <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
-      <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>}
+      <React.Fragment key={action.ref}>{renderFetch ? renderFetch(action.ref,action.label) : <button disabled>{action.label}</button>}</React.Fragment>)}</div>}
     <StatisticsSuggestions {...reading} reportId={reading.reportId ?? ''}/>
   </article>;
 }

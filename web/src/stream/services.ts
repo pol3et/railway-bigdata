@@ -11,6 +11,7 @@ import { createRendererHost } from '../widgets/host';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
+import {readFetch,requestFetch} from '../evidence/fetch';
 
 async function json(url:string, payload?:unknown, signal?:AbortSignal){
   const response=await fetch(url,payload===undefined?{signal}:{signal,method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
@@ -24,6 +25,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const starts=new Map<string,{requestId:string;boot?:{report_id:string;conversation_id:string}}>();
   const pending=new Map<string,{client_request_id:string;message:{id:string;text:string}}>();
   const chipAttempts=new Map<string,string>();
+  const fetchAttempts=new Map<string,string>();
   const admissionLocks=new Set<string>();
   const inputs=new Map<string,{action:WireChipAction|null;text:string;answerTo:string|null}>();
   const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
@@ -171,6 +173,16 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     });await submit(req.reportId,req.text,selected);},
     async onAnswer(req){if(!board)throw new Error('Report unavailable');await submit(board.getState().reportId,req.answerTo.choiceId,[],req.answerTo.questionId);},
     async onApplyAskPatch(req){await applyPatch(req.reportId,req.action);},
+    async onFetch(req,signal){
+      const report=reports.get(req.reportId);if(!report)throw new Error('Report unavailable');
+      const key=JSON.stringify([req.reportId,req.offerId]);
+      const requestId=fetchAttempts.get(key)??crypto.randomUUID();fetchAttempts.set(key,requestId);
+      return requestFetch({conversation_id:report.conversation_id,offer_id:req.offerId,request_id:requestId},signal);
+    },
+    async onFetchStatus(req,signal){
+      const report=reports.get(req.reportId);if(!report)throw new Error('Report unavailable');
+      return readFetch(report.conversation_id,req.offerId,signal);
+    },
     displayFor:run=>displays.get(run),
     onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
     onBoundValue:(segment,run)=>{if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);},
