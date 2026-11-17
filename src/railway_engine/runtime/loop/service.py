@@ -337,7 +337,9 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
     started=False
     try:
         port_factory = open_ports
-        if user_message.get('message') and select(user_message).route == 'explanation':
+        if user_message.get('action') is not None or (user_message.get('message') and select(user_message).route == 'explanation'):
+            # Chips are admitted through data-only connections before any
+            # qualification, gateway construction, or model budget setup.
             from .ports import open_explanation_ports
             port_factory = open_explanation_ports
         async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:

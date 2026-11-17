@@ -33,7 +33,9 @@ def explanation(request):
 
 def edit(request):
     from railway_engine.runtime.routing.widget_edit import classify
-    return bool(request['selection']) or bool(classify(request['message']['text'], False))
+    # M34: selected free text is planned as a follow-up, a new Ask, or an
+    # explicit wrong_skill switch. Typed continuations and undo precede this.
+    return not request['selection'] and bool(classify(request['message']['text'], False))
 
 
 def document(request):
