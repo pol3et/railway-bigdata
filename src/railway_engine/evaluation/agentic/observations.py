@@ -78,7 +78,8 @@ def check(record, ident):
 
 def visible_correction(record, entity):
     ref=entity['correction_part_id']
-    return ref is not None and any(e['part_id']==ref and e['type']=='data-corrections' for e in record['events'])
+    return ref is not None and any(e['part_id']==ref and e['type']=='data-corrections'
+        and any(item['text'].strip() for item in e['data']['items']) for e in record['events'])
 
 
 def semantics(record):

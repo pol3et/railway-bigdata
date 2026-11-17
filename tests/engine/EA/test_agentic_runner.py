@@ -68,6 +68,14 @@ def test_empty_arrays_and_unchecked_outputs_are_unmeasured():
     assert result['gate_pass'] is False
 
 
+def test_empty_correction_part_does_not_disclose_an_unexpected_country():
+    case=next(c for c in load_bank() if c['id']=='L1')
+    value=record()
+    value['entities'][1]['correction_part_id']='cr:empty'
+    value['events'].append(dict(seq=2,part_id='cr:empty',type='data-corrections',data=dict(items=[])))
+    assert score(case,observed(value))['hard_gates']['wrong_entity_without_correction'] is True
+
+
 def test_draft_narrowing_is_not_confirmed_even_when_reading_matches():
     result=score(load_bank()[0],observed())
     assert result['hard_gates']['silent_narrowing'] is None
