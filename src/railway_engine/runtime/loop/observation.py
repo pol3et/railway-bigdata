@@ -1,5 +1,6 @@
 """Build terminal observations from host evidence, never from model assertions."""
 from copy import deepcopy
+import json
 
 
 class ObservationBuilder:
@@ -18,7 +19,7 @@ class ObservationBuilder:
         self.record['events'].append(deepcopy(event))
 
     def compiled(self, pipeline):
-        self.record.update(ask=deepcopy(pipeline.ask), pipeline=pipeline.to_dict(),
+        self.record.update(ask=deepcopy(pipeline.ask), pipeline=json.loads(json.dumps(pipeline.to_dict())),
             corrections=deepcopy(list(pipeline.corrections)), assumptions=deepcopy(list(pipeline.assumptions)))
         self.record['not_applied'] = [item['text'] for item in getattr(pipeline, 'not_applied', ())]
         corrected = {item['id'] for item in pipeline.corrections if 'id' in item}

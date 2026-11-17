@@ -246,3 +246,15 @@ def test_observation_cells_keep_empty_reasons_and_exact_input_lineage():
     assert [c['value'] for c in cells]==['100','1',None,None]
     assert all(c['input_refs'] for c in cells)
     assert all(c['empty_reason']=='not_observed' for c in cells if c['value'] is None)
+
+
+def test_real_pipeline_observation_matches_foundation_schema():
+    from railway_engine.runtime.loop.observation import ObservationBuilder
+    from railway_engine.calculations.contracts import validator
+    from railway_engine.ask.compile import compile_ask
+    from railway_engine.ask.catalogue import ReferenceData
+    from tests.engine.AP.fixtures import ask,snapshot,TERRITORIES,Q1
+    turn,_=state()
+    observation=ObservationBuilder('00000000-0000-4000-8000-000000000001',turn,heard=[Q1])
+    observation.compiled(compile_ask(ask(),snapshot(),question=Q1,reference=ReferenceData(territories=TERRITORIES)))
+    validator('schema/agentic-observation.schema.json').validate(observation.finish('checked'))

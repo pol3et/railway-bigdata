@@ -198,3 +198,28 @@ def test_selected_new_ask_uses_current_question_instead_of_old_prose(monkeypatch
     outcome=asyncio.run(run())
     assert outcome.compile_context['question']=='user words'
     assert 'ORIGINAL_PRIVATE_PROSE' not in str(ports.calls)
+
+
+def test_control_flow_uses_real_foundation_wire_and_decoder(monkeypatch):
+    from railway_engine.runtime.loop import planning
+    from railway_engine.ask.wire import encode_ask,plan_tools,decode_plan_call
+    from tests.engine.AP.fixtures import ask
+    value=ask()
+    replies=[call('catalogue_search',{'lookups':[{'text':'passengers','kind':'metric'}]}),
+             call('submit_plan',dict(ask=encode_ask(value),patch=None,base_ref=None))]
+    run,ports,_,_=fixture(monkeypatch,replies)
+    monkeypatch.setattr(planning,'plan_tools',plan_tools)
+    monkeypatch.setattr(planning,'decode_plan_call',decode_plan_call)
+    outcome=asyncio.run(run())
+    assert outcome.frozen.pipeline.ask==value
+    assert all(tool['strict'] for _,definitions,_ in ports.calls for tool in definitions)
+
+
+def test_real_wire_rejects_partial_objects_before_compilation(monkeypatch):
+    from railway_engine.runtime.loop import planning
+    from railway_engine.ask.wire import decode_plan_call,plan_tools
+    run,ports,_,_=fixture(monkeypatch,[call('catalogue_search',{'lookups':[{'text':'passengers','kind':'metric'}]}),submit()])
+    monkeypatch.setattr(planning,'plan_tools',plan_tools)
+    monkeypatch.setattr(planning,'decode_plan_call',decode_plan_call)
+    with pytest.raises(TurnFailure) as error: asyncio.run(run())
+    assert error.value.code=='INVALID_MODEL_OUTPUT' and not ports.compiles
