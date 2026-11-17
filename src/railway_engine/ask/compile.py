@@ -1,7 +1,8 @@
 """Compile intent against a frozen catalogue. No word meaning is decided here."""
 from copy import deepcopy
-from dataclasses import dataclass, asdict, replace
+from dataclasses import dataclass, asdict, field, replace
 from hashlib import sha256
+from itertools import islice
 import json
 
 from jsonschema import ValidationError
@@ -9,12 +10,14 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.catalogue import Catalogue, CatalogueError
 from railway_engine.catalogue.service import periods, normalize
 from .catalogue import ReferenceData
+from railway_engine.rules.types import EXECUTABLE_OPERATIONS, SkillPolicy
+from railway_engine.rules.facts import frequency_issues, operation_facts, usable_outputs, cell
 
 def digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, default=str).encode()).hexdigest()
 
 def apply_patch(value, patch):
-    """Merge typed Ask fields; null explicitly clears a nullable contract field."""
+    """ask-field-merge/1: objects merge, arrays replace, literal null clears."""
     result = deepcopy(value)
     for key, item in patch.items():
         if isinstance(item, dict) and isinstance(result.get(key), dict): result[key] = apply_patch(result[key], item)
@@ -31,6 +34,7 @@ class Pipeline:
     ask_json: str
     snapshot_sha256: str
     rules_sha256: str
+    skill_sha256: str
     sources: tuple
     geos: tuple
     reference_geos: tuple
@@ -57,7 +61,8 @@ class Pipeline:
     def sha256(self):
         data = asdict(self); data.pop('violations')
         # Future navigation choices do not change this execution's identity.
-        for correction in data['corrections']: correction.pop('undo', None)
+        for correction in data['corrections']:
+            for key in ('undo', 'validation', 'recovery_options'): correction.pop(key, None)
         for assumption in data['assumptions']: assumption.pop('alternative', None)
         return digest(data)
 
@@ -99,7 +104,8 @@ def _types(steps, axis, source_count):
 
 def _source_chain(steps, sources, cat):
     """Reject unused operands and incompatible appends before numerical work."""
-    if len(sources) > 1 and steps and steps[0]['op'] != 'append':
+    used = {0} | {s['source'] for s in steps if s['op'] == 'append'}
+    if len(sources) > 1 and steps and used != set(range(len(sources))):
         raise CompileError('MULTI_MEASURE_REQUIRES_APPEND')
     left = sources[0]
     for step in steps:
@@ -129,23 +135,90 @@ def _operation_text(step):
     label = {'change.pct':'percent change', 'change.diff':'difference', 'summary':'change summary'}[op]
     return label+' from '+step['from']+' to '+step['to']
 
+@dataclass
+class _Compilation:
+    cat: Catalogue
+    reference: ReferenceData
+    registry: object
+    skill: SkillPolicy
+    question: str | None
+    trusted_context: dict
+    candidates: int = 0
+    proposals: int = 0
+    alternatives: dict = field(default_factory=dict)
+    checked: dict = field(default_factory=dict)
+
+    def candidate(self, ask):
+        from railway_engine.ask.execute import _native
+        from railway_engine.calculations import CalculationError
+        from railway_engine.calculations.core import _check_source
+        key = digest(ask)
+        if key in self.checked: return self.checked[key]
+        if self.candidates >= 32:
+            return None
+        self.candidates += 1
+        try:
+            plan = _compile_ask(ask, self, _options=False)
+            for source in plan.sources:
+                _check_source(_native(plan, self.cat.snapshot, source))
+                if plan.reference_geos: _check_source(_native(plan, self.cat.snapshot, source, references=True))
+            result = plan if usable_outputs(plan, self.cat) else None
+        except (CompileError, CatalogueError, CalculationError, ValueError):
+            result = None
+        self.checked[key] = result
+        return result
+
+
 def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context=None,
-                auto_repair=False, _options=True):
+                skill: SkillPolicy | None = None, auto_repair=False, _options=True):
+    """Freeze policy and inputs once, including all recursive repair compiles."""
+    from railway_engine.rules import load_registry
+    registry = load_registry()
+    policy = skill or SkillPolicy('statistics', 'executable/1', EXECUTABLE_OPERATIONS, ('plan',),
+                                 digest(dict(operations=EXECUTABLE_OPERATIONS, rule_packs=['plan'])))
+    if (not isinstance(policy, SkillPolicy) or not isinstance(ask, dict) or policy.skill_id != ask.get('skill')
+            or not policy.version or len(policy.sha256) != 64 or any(c not in '0123456789abcdef' for c in policy.sha256)
+            or not isinstance(policy.operations, tuple) or len(set(policy.operations)) != len(policy.operations)
+            or not set(policy.operations) <= set(EXECUTABLE_OPERATIONS)
+            or not isinstance(policy.rule_packs, tuple) or 'plan' not in policy.rule_packs
+            or not set(policy.rule_packs) <= set(registry.packs)):
+        raise CompileError('SKILL_POLICY_INVALID')
+    frozen = deepcopy(snapshot.snapshot if isinstance(snapshot, Catalogue) else snapshot)
+    keys = [(o['series_id'], o['period_key']) for o in frozen['observations']]
+    if len(keys) != len(set(keys)): raise CompileError('DUPLICATE_OBSERVATIONS')
+    try: cat = Catalogue(frozen)
+    except CatalogueError as exc: raise CompileError(exc.code) from exc
+    session = _Compilation(cat, deepcopy(reference or ReferenceData()), registry, policy, question,
+                           deepcopy(trusted_context or {}), alternatives={})
+    return _compile_ask(ask, session, auto_repair=auto_repair, _options=_options)
+
+
+def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     from railway_engine.rules.types import RuleContext, FieldIssue, EntityCollision, PeriodCoverage, MissingCell
-    from railway_engine.rules import evaluate, load_registry
+    from railway_engine.rules import evaluate
+    cat, reference, registry = session.cat, session.reference, session.registry
+    question, trusted_context = session.question, session.trusted_context
     a = deepcopy(ask)
     try: validator('schema/ask.schema.json').validate(a)
-    except ValidationError as exc: raise CompileError('ASK_SCHEMA: '+exc.message) from exc
+    except ValidationError as exc:
+        # Unknown operation names still receive policy diagnostics. Validate all
+        # other fields normally; malformed known operations remain schema errors.
+        probe = deepcopy(a)
+        raw_steps = a.get('steps')
+        if not isinstance(raw_steps, list): raise CompileError('ASK_SCHEMA: '+exc.message) from exc
+        unknown = [i for i, step in enumerate(raw_steps[:6]) if isinstance(step, dict)
+                   and isinstance(step.get('op'), str) and step['op'] not in (*EXECUTABLE_OPERATIONS, 'aggregate')]
+        if not unknown: raise CompileError('ASK_SCHEMA: '+exc.message) from exc
+        for i in unknown: probe['steps'][i] = {'op':'select_point', 'period':'2010'}
+        try: validator('schema/ask.schema.json').validate(probe)
+        except ValidationError as other: raise CompileError('ASK_SCHEMA: '+other.message) from other
     period = a['period']
     explicit = (period.get('from') is not None, period.get('to') is not None)
     if explicit[0] != explicit[1] or (all(explicit) and period.get('anchor')) or (not any(explicit) and not period.get('anchor')):
         raise CompileError('ASK_SCHEMA: provide both period bounds or one period anchor')
     if not a['geos'] and not a['geo_set']:
         raise CompileError('NO_COUNTRIES')
-    cat = Catalogue(deepcopy(snapshot.snapshot if isinstance(snapshot, Catalogue) else snapshot))
-    reference = reference or ReferenceData()
-    trusted_context = trusted_context or {}
-    registry = load_registry()
+    if len(a['geos']) != len({g['id'] for g in a['geos']}): raise CompileError('DUPLICATE_COUNTRIES')
     invalid_ids, invalid_origins, collisions, corrections = [], [], [], []
     held_geos = {g for b in cat.bindings.values() for g in cat._geos(b)}
     for path, ident, origin, kind in entities(a):
@@ -159,7 +232,9 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
         valid = ((question is not None and evidence in question) if origin_kind == 'heard' else
                  ident in trusted_context.get(evidence, ()) if origin_kind in ('context','set') else
                  (kind == 'frequency' and ident == 'A' and evidence == 'frequency.annual') or
-                 (kind == 'period' and ident in ('latest','full_range') and evidence == 'period.'+str(ident)))
+                 (kind == 'period' and ident in ('latest','full_range') and evidence == 'period.'+str(ident)) or
+                 (origin_kind == 'default' and kind == 'geos' and evidence == 'repair.P-GEO-1'
+                  and _aggregate_origin(a, cat, reference, ident)))
         if not valid: invalid_origins.append(FieldIssue(path, 'Origin is not proved by the trusted input.'))
         if origin_kind != 'heard' or kind not in ('geos','highlight','references','measures'): continue
         if kind != 'measures':
@@ -188,8 +263,11 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
             label = cat.metrics[ident]['label'] if kind == 'measures' and known else reference.label(ident)
             undo = {'geos':[g for g in a['geos'] if g['id'] != ident]} if kind == 'geos' else None
             corrections.append(dict(heard=evidence, id=ident, label=label, text=f"Read '{evidence}' as {label}.", undo=undo))
+    issues = frequency_issues(a)
     ctx = RuleContext(invalid_ids=tuple(invalid_ids), invalid_origins=tuple(invalid_origins), collisions=tuple(collisions),
-                      geos=tuple(g['id'] for g in a['geos']), step_count=len(a['steps']))
+                      geos=tuple(g['id'] for g in a['geos']), step_count=len(a['steps']),
+                      frequency_issues=tuple(i for i in issues if i.path.startswith('/period')),
+                      allowed_operations=session.skill.operations)
     violations = evaluate(ctx, registry=registry)
     sources, expected, missing, period_facts = [], [], [], []
     geos = tuple(g['id'] for g in a['geos'])
@@ -207,10 +285,18 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
                 metric = cat._metric(measure['metric'])
                 bindings = [b for b in cat.bindings.values() if b['metric_id'] == metric['id'] and b['frequency'] == freq
                             and (a['publisher'] is None or b['publisher_id'] == a['publisher']['id'])]
-                if not bindings: raise CompileError('BINDING_UNAVAILABLE')
+                if not bindings:
+                    if any(b['metric_id'] == metric['id'] and b['frequency'] != freq for b in cat.bindings.values()):
+                        issues += (FieldIssue('/frequency', 'No held binding supports the requested frequency.'),)
+                        break
+                    raise CompileError('BINDING_UNAVAILABLE')
                 held = sorted({o['period_key'] for b in bindings for s in cat._series(b) for o in cat.snapshot['observations']
                                if o['series_id'] == s['id']})
-                if not held: raise CompileError('NO_EVIDENCE')
+                if not held:
+                    if any(b['metric_id'] == metric['id'] and b['frequency'] != freq and cat._series(b) for b in cat.bindings.values()):
+                        issues += (FieldIssue('/frequency', 'No cells are held at the requested frequency.'),)
+                        break
+                    raise CompileError('NO_EVIDENCE')
                 if not first or not last:
                     anchor = a['period'].get('anchor')
                     if anchor not in ('latest','full_range'): raise CompileError('PERIOD_ANCHOR_REQUIRED')
@@ -278,29 +364,51 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
                     binding_id=binding['binding_key'], binding_version_id=binding['id'], publisher_id=binding['publisher_id'],
                     comparability_class=binding['comparability_class'], unit_code=chosen['unit'], frequency=freq,
                     geos=list(geos), period_from=first, period_to=last))
+                if any(g['from'].get('default') == 'repair.P-GEO-1' for g in a['geos']):
+                    if not all(cell(cat, sources[-1], g['id'], p)['published']
+                               for g in a['geos'] if g['from'].get('default') == 'repair.P-GEO-1' for p in axis):
+                        raise CompileError('P-ENT-1', [dict(rule='P-ENT-1', severity='block', path='/geos',
+                            message='The selected binding does not publish this aggregate scope.', user_sentence='This aggregate is unavailable.',
+                            detail='Aggregate provenance must match selected binding coverage.', repairs=[], caveat=None, facts={}, fix_options=[])])
+                    assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
             if len(geos) != len(set(geos)): raise CompileError('DUPLICATE_COUNTRIES')
             ctx = replace(ctx, geos=geos, periods=tuple(period_facts), missing_cells=tuple(missing),
                           aggregate_geos=tuple(g for g in geos if reference.is_aggregate(g)),
                           compares_countries=any(s['op'] in ('rank','summary') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
-            violations = evaluate(ctx, registry=registry)
         except CatalogueError as exc: raise CompileError(exc.code) from exc
+    operations, endpoints = operation_facts(a, sources, cat)
+    ctx = replace(ctx, operations=operations, endpoints=endpoints, frequency_issues=issues)
+    violations = evaluate(ctx, registry=registry)
     wire = [v.to_dict() | {'fix_options': []} for v in violations]
     if _options:
+        has_blocks = any(v['severity'] == 'block' for v in wire)
         for value in wire:
+            if has_blocks and value['severity'] != 'block': continue
             seen = set()
             for repair in value['repairs']:
-                for label, patch in _repairs(repair['generator'], value, a, cat, reference, sources):
+                if session.candidates >= 24 or session.proposals >= 32 or len(value['fix_options']) >= 4: break
+                proposals = _repairs(repair['generator'], value, a, cat, reference, sources)
+                for label, patch in islice(proposals, 32-session.proposals):
+                    session.proposals += 1
+                    if session.candidates >= 24 or len(value['fix_options']) >= 4: break
                     patch_id = digest(patch)[:16]
                     if patch_id in seen: continue
-                    repaired = apply_patch(a, patch)
-                    try:
-                        compiled = compile_ask(repaired, cat, question=question, reference=reference,
-                            trusted_context=trusted_context, _options=False)
-                    except (CompileError, ValueError): continue
-                    if compiled.coverage['observed'] == 0: continue
                     seen.add(patch_id)
+                    try: validator('schema/ask.schema.json#/$defs/Patch').validate(patch)
+                    except ValidationError: continue
+                    compiled = session.candidate(apply_patch(a, patch))
+                    if compiled is None: continue
+                    if repair['generator'] == 'use_published_aggregate' and (
+                            len(compiled.sources) != 1 or len(sources) != 1
+                            or any(compiled.sources[0][k] != sources[0][k] for k in
+                                   ('binding_version_id','metric_version_id','publisher_id','comparability_class'))):
+                        continue
                     value['fix_options'].append(dict(id=patch_id, label=label, patch=patch, safe=repair['safe'],
                                                     generator=repair['generator'], pipeline_sha256=compiled.sha256))
+                    if repair['safe']:
+                        alternative = _safe_alternative(compiled, session)
+                        value['fix_options'][-1]['safe'] = alternative is not None
+                        if alternative is not None: session.alternatives[patch_id] = alternative
     blocked = [v for v in wire if v['severity'] == 'block']
     if blocked:
         if auto_repair:
@@ -308,8 +416,8 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
             if fix:
                 repaired = apply_patch(a, fix['patch'])
                 repaired.setdefault('assumptions', []).append(dict(code='PERIOD_CLAMPED_TO_HELD' if fix['generator'] == 'clamp_period' else 'AGGREGATES_AS_REFERENCE',
-                    text=fix['label'], material=True, alternative=None))
-                return compile_ask(repaired, cat, question=question, reference=reference, trusted_context=trusted_context)
+                    text=fix['label'], material=True, alternative=session.alternatives[fix['id']]))
+                return _compile_ask(repaired, session)
         raise CompileError(', '.join(v['rule'] for v in blocked), wire)
     axis = periods(freq, first, last)
     types = _types(a['steps'], axis, len(sources))
@@ -321,26 +429,162 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
         for item, key in [(c, 'undo') for c in corrections] + [(s, 'alternative') for s in assumptions]:
             patch = item.get(key)
             if patch is None: continue
-            try:
-                candidate = compile_ask(apply_patch(a, patch), cat, question=question, reference=reference,
-                                        trusted_context=trusted_context, _options=False)
-                if candidate.coverage['observed'] == 0: item[key] = None
-            except CompileError:
-                item[key] = None
+            candidate = session.candidate(apply_patch(a, patch))
+            if candidate is None:
+                if key == 'undo':
+                    item['validation'] = 'needs_question'
+                    item['recovery_options'] = _undo_recovery(a, session, sources)
+                else: item[key] = None
     reading = [', '.join(cat.metrics[m['metric']]['label'] for m in a['measures']),
                ', '.join(reference.label(g) for g in geos), f'{first} to {last}',
                'yearly' if freq == 'A' else 'quarterly']
+    if len(sources) > 1:
+        reading.append('separate native definitions: '+', '.join(
+            s['metric_id']+' ('+s['publisher_id']+'; '+s['comparability_class']+')' for s in sources))
     if a['steps']: reading.append(' then '.join(_operation_text(step) for step in a['steps']))
     if a['highlight']: reading.append('highlight '+', '.join(reference.label(g['id']) for g in a['highlight']))
     if refs: reading.append('reference lines '+', '.join(reference.label(g) for g in refs))
     understood = 'Understood as: '+'; '.join(reading)+'.'
-    return Pipeline(json.dumps(a,sort_keys=True), digest(cat.snapshot), registry.digest, tuple(sources), geos, refs,
+    return Pipeline(json.dumps(a,sort_keys=True), digest(cat.snapshot), registry.digest, session.skill.sha256, tuple(sources), geos, refs,
         tuple(g['id'] for g in a['highlight']), first, last, freq, tuple(a['steps']), types, tuple(a['outputs']), tuple(expected),
         dict(expected=len(expected), observed=observed, missing=[asdict(m) for m in missing]), set_proof, tuple(corrections),
         tuple(assumptions), tuple(a['not_applied']), understood, tuple(wire))
 
+def _safe_alternative(plan, session):
+    """An automatic choice must leave a distinct, checked way forward."""
+    for generator in ('show_native_separately', 'common_endpoints'):
+        for _, patch in _repairs(generator, {}, plan.ask, session.cat, session.reference, plan.sources):
+            if session.candidates >= 32: return None
+            candidate = session.candidate(apply_patch(plan.ask, patch))
+            if candidate is not None and candidate.sha256 != plan.sha256:
+                return patch
+    return None
+
+
+def _undo_recovery(a, session, sources):
+    """Keep the rejected undo visible and offer bounded, compiled choices.
+
+    Choices are patches on the stored original Ask. They never claim the undo
+    succeeded, and never acquire an entity from untrusted model text.
+    """
+    choices, seen = [], set()
+    cat, reference = session.cat, session.reference
+    # Keeping the explicitly disclosed reading is itself a reversible choice.
+    candidates = [('Keep this reading', {})]
+    candidates.extend(_repairs('show_native_separately', {}, a, cat, reference, ()))
+    candidates.extend(_repairs('common_endpoints', {}, a, cat, reference, sources))
+    for label, patch in candidates:
+        candidate = session.candidate(apply_patch(a, patch))
+        if candidate is None or candidate.sha256 in seen: continue
+        seen.add(candidate.sha256)
+        choices.append(dict(id=digest(patch)[:16], label=label, patch=patch, safe=False,
+                            generator='undo_recovery', pipeline_sha256=candidate.sha256))
+    # If the original was already native, offer explicit available periods.
+    for bound in ('from', 'to'):
+        if len(choices) >= 2 or session.candidates >= 32: break
+        period = a['period'].get(bound)
+        if not period: continue
+        patch = _period_patch(a, period, period) | {'steps':[], 'outputs':[{'show':'series'}]}
+        candidate = session.candidate(apply_patch(a, patch))
+        if candidate is None or candidate.sha256 in seen: continue
+        seen.add(candidate.sha256)
+        choices.append(dict(id=digest(patch)[:16], label='Show '+period, patch=patch, safe=False,
+                            generator='undo_recovery', pipeline_sha256=candidate.sha256))
+    return choices[:4]
+
+
+def _native_patch(a):
+    removed = [dict(text=_operation_text(s) if s['op'] in EXECUTABLE_OPERATIONS else s['op'],
+                    why='unsupported_operation') for s in a['steps']]
+    return {'steps':[], 'outputs':[{'show':'series'}], 'not_applied':a['not_applied']+removed}
+
+
+def _period_patch(a, first, last):
+    # ask-field-merge/1 cannot delete a non-nullable anchor. Preserve an anchored
+    # scope; candidate compilation decides whether the selected step fits it.
+    if a['period'].get('anchor'): return {}
+    return {'period':{'from':first, 'to':last, 'origin':deepcopy(a['period']['origin'])}}
+
+
+def _period_position(label):
+    """Distance on a typed annual/quarterly period axis (never user text)."""
+    year, separator, quarter = label.partition('-Q')
+    return int(year)*4 + int(quarter)-1 if separator else int(year)*4
+
+
+def _aggregate_origin(a, cat, reference, geo):
+    """The single repair default is admitted only for covered catalogue aggregates."""
+    if not reference.is_aggregate(geo) or len(a['measures']) != 1: return False
+    metric = cat.metrics.get(a['measures'][0]['metric'])
+    if metric is None: return False
+    for binding in cat.bindings.values():
+        if binding['metric_id'] != metric['id'] or binding['frequency'] != a['frequency']['value']: continue
+        if a['publisher'] and binding['publisher_id'] != a['publisher']['id']: continue
+        source = dict(binding_id=binding['binding_key'])
+        first, last = a['period'].get('from'), a['period'].get('to')
+        if not first or not last:
+            ids = {s['id'] for s in cat._series(binding)}
+            held = sorted({o['period_key'] for o in cat.snapshot['observations'] if o['series_id'] in ids})
+            if not held: continue
+            first, last = (held[-1],held[-1]) if a['period'].get('anchor')=='latest' else (held[0],held[-1])
+        try: axis = periods(binding['frequency'], first, last)
+        except CatalogueError: return False
+        if axis and all(cell(cat, source, geo, p)['published'] for p in axis): return True
+    return False
+
+
 def _repairs(generator, violation, a, cat, reference, sources):
     """Generate patches only for names declared by the validated rule pack."""
+    if generator in ('use_published_aggregate', 'rank_members') and len(sources) == 1:
+        period = next((s['period'] for s in reversed(a['steps']) if s['op']=='select_point'), sources[0]['period_to'])
+        patch = _native_patch(a) | _period_patch(a, period, period) | {'references':[], 'highlight':[]}
+        if generator == 'rank_members':
+            patch.update(geos=[g for g in a['geos'] if not reference.is_aggregate(g['id'])],
+                         steps=[{'op':'select_point','period':period}, {'op':'rank','order':'desc'}],
+                         outputs=[{'show':'step','step':1}])
+            yield 'Show the requested countries ranked for '+period+'; no total is computed', patch
+        else:
+            binding = cat._binding(sources[0]['binding_id'])
+            for geo in cat._geos(binding):
+                if not reference.is_aggregate(geo) or not cell(cat, sources[0], geo, period)['published']: continue
+                yield 'Show '+reference.label(geo)+' as published for '+period+'; different geographic scope', patch | {
+                    'geos':[{'id':geo, 'from':{'default':'repair.P-GEO-1'}}], 'geo_set':None,
+                    'steps':[{'op':'select_point','period':period}], 'outputs':[{'show':'step','step':0}]}
+    if generator in ('show_native_separately', 'allowed_native_output'):
+        if a['steps']:
+            labels = [s['metric_id']+' ('+s['publisher_id']+'; '+s['comparability_class']+')' for s in sources]
+            yield 'Show native series separately'+(': '+', '.join(labels) if labels else ''), _native_patch(a)
+    if generator == 'annual_binding':
+        patch = {'frequency':{'value':'A', 'origin':deepcopy(a['frequency']['origin'])}, 'steps':deepcopy(a['steps']),
+                 'period':deepcopy(a['period'])}
+        for value in (patch['period'], *patch['steps']):
+            for key in ('from', 'to', 'period', 'base_period'):
+                if key in value and value[key] is not None:
+                    value[key] = value[key][:4]
+        patch['not_applied'] = a['not_applied']+[dict(text='Requested frequency or period labels; using published annual periods.', why='unsupported_operation')]
+        yield 'Use held annual values for these years', patch
+    if generator == 'common_endpoints' and sources:
+        axes = []
+        for source in sources:
+            binding = cat._binding(source['binding_id'])
+            held = {o['period_key'] for s in cat._series(binding) for o in cat.snapshot['observations'] if o['series_id']==s['id']}
+            for geo in source['geos']:
+                axes.append({p for p in held if (state := cell(cat, source, geo, p))['published']
+                             and not state['partial'] and not state['zero']})
+        common = sorted(set.intersection(*axes)) if axes else []
+        steps = deepcopy(a['steps'])
+        for step in steps:
+            if 'base_period' in step and common:
+                step['base_period'] = min(common, key=lambda p:(abs(_period_position(p)-_period_position(step['base_period'])), p))
+            if 'from' in step and 'to' in step and len(common) >= 2:
+                pairs = ((start, end) for start in common for end in common if start < end)
+                start, end = min(pairs, key=lambda pair:(abs(_period_position(pair[0])-_period_position(step['from']))+
+                                                        abs(_period_position(pair[1])-_period_position(step['to'])), pair))
+                step.update({'from':start, 'to':end})
+        if common and steps != a['steps']:
+            bounds = [s[k] for s in steps for k in ('from','to','base_period','period') if k in s]
+            last = max([sources[0]['period_to'], *bounds]) if all(s['op']=='rescale.index_base' for s in steps) else max(bounds)
+            yield 'Use nearest jointly published endpoints, '+min(bounds)+' to '+last, {'steps':steps} | _period_patch(a,min(bounds),last)
     if generator == 'choose_catalogue_id':
         for i, m in enumerate(a['measures']):
             if m['metric'] not in cat.metrics:
@@ -357,8 +601,13 @@ def _repairs(generator, violation, a, cat, reference, sources):
             if violation['path'] != '/geos/'+str(i): continue
             remaining = a['geos'][:i]+a['geos'][i+1:]
             if remaining or a['geo_set']:
-                yield 'Drop '+geo['id']+' and state it is not applied', {'geos':remaining,
+                patch = {'geos':remaining,
                     'not_applied':a['not_applied']+[{'text':geo['from'].get('heard',geo['id']),'why':'territory_not_held' if generator=='drop_not_held' else 'not_understood'}]}
+                yield 'Drop '+geo['id']+' and state it is not applied', patch
+                if a['steps']:
+                    native = _native_patch(a)
+                    yield 'Drop '+geo['id']+' and show the remaining native series', patch | native | {
+                        'not_applied':patch['not_applied']+native['not_applied'][len(a['not_applied']):]}
     if generator == 'move_aggregates_to_reference':
         aggregates = [g for g in a['geos'] if reference.is_aggregate(g['id'])]
         yield 'Show publisher aggregates separately as reference lines', {'geos':[g for g in a['geos'] if g not in aggregates],
@@ -380,7 +629,7 @@ def _repairs(generator, violation, a, cat, reference, sources):
                 if 'from' in step: step.update({'from':first,'to':last})
                 if 'period' in step: step['period'] = last
                 if 'base_period' in step: step['base_period'] = first
-            yield f'Use common published period {first} to {last}', {'period':{'from':first,'to':last},'steps':steps}
+            yield f'Use common published period {first} to {last}', _period_patch(a,first,last) | {'steps':steps}
     if generator == 'drop_missing_geos':
         missing_geos = {cell['geo'] for source in sources for cell in cat.coverage(source['binding_id'], source['geos'], source['period_from'], source['period_to'])['missing']}
         remaining = [geo for geo in a['geos'] if geo['id'] not in missing_geos]
@@ -392,11 +641,10 @@ def _repairs(generator, violation, a, cat, reference, sources):
         candidates = list({geo['id']:geo for geo in [*a['geos'], *a['highlight']]}.values())
         for geo in candidates[:4]:
             yield 'Show '+reference.label(geo['id'])+' only', {'geos':[geo], 'geo_set':None, 'highlight':[], 'steps':[], 'outputs':[{'show':'series'}],
-                'assumptions':a.get('assumptions',[])+[dict(code='NARROWED_SCOPE', text='Show '+reference.label(geo['id'])+' only; requested steps are not applied.', material=True, alternative=None)]}
+                'not_applied':_native_patch(a)['not_applied']}
     if generator == 'named_set' and a['geo_set']:
         groups = reference.sets.get('groups', reference.sets.get('sets', []))
         identifiers = sorted(groups) if isinstance(groups, dict) else sorted(g.get('id', g.get('key')) for g in groups)
         for ident in identifiers:
             if ident != a['geo_set']['id']:
-                yield 'Use country set '+ident, {'geo_set':dict(a['geo_set'], id=ident),
-                    'assumptions':a.get('assumptions',[])+[dict(code='NARROWED_SET', text='Using country set '+ident+'.', material=True, alternative=None)]}
+                yield 'Use country set '+ident, {'geo_set':dict(a['geo_set'], id=ident)}
