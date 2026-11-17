@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "d67700fdbcc1504cbe1e471646919e54630b69a368b83ae3a2dd4dff19c4a848",
+  "contract_digest": "eefda3a8d80d7a48b8f837d68ca7200fe923b507977039a081757e5a6ff63d9f",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -64,7 +64,7 @@
     "contracts/schema/agentic-label-return.schema.json": "5367aad2ec113b01689a9bed1d7ea9f2d761cb6de6b3d6c86fd13998a133fe75",
     "contracts/schema/answer.schema.json": "7c72f1c80f661ddc319767d20eecb31f92cc493dcaac32e7c2071d820a1c39cc",
     "contracts/schema/artifact.schema.json": "4d9978fd772ccb1d885c6393faaf94c531cc6b65b7973c90c62375e4d127f577",
-    "contracts/schema/ask.schema.json": "33cbc92fc339737a7d7a2c1a7d23daff790fd0252bac32c49289386384a534cb",
+    "contracts/schema/ask.schema.json": "bf035684a636703659c22612a077d435bf28be62287a0a915c7213c855f2a705",
     "contracts/schema/catalogue-coverage-data.schema.json": "bde517f4630d2b8fef802b8d5811886467ff8bfe93bfea641ee03d18bfafaf7a",
     "contracts/schema/catalogue-geo-sets.schema.json": "375170b99c54173fac389018874644ac451422789513ba864022bebf941a81c3",
     "contracts/schema/catalogue-search-data.schema.json": "7b1af9697bcfd60ab05506cf5c54ddac495d1d6f679c7211ccba50c6ae05e576",
