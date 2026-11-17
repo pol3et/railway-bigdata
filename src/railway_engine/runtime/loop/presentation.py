@@ -2,6 +2,30 @@
 from copy import deepcopy
 
 
+def cell_claim_template(result, row, field, ref='v1'):
+    """One checked persisted cell per claim, compatible with value segments."""
+    labels = {'value': '', 'rank': 'rank of ', 'difference': 'change in ',
+              'percent_change': 'percentage change in ', 'indexed': 'index of '}
+    try:
+        column = next((c for c in result['columns'] if c['name'] == field), None)
+        cell = row['cells'].get(field)
+        if (field not in labels or column is None or column['data_type'] != 'decimal'
+                or cell is None or cell['value'] is None or not row['evidence_ids']
+                or row['values'].get(field) != cell['value'] or 'partial' in cell['cell_flags']):
+            raise ValueError('A claim needs a checked, nonempty numeric cell.')
+        note = {'observed': '', 'provisional': ' Publisher status: provisional.',
+                'estimated_publisher': ' Publisher status: estimated by publisher.'}.get(cell['value_status'])
+        if note is None:
+            raise ValueError('Unknown publisher status cannot support a numeric claim.')
+        if 'break' in cell['cell_flags']:
+            note += ' Publisher marks a break in series.'
+        label = labels[field] + result['render_tables']['label']
+        unit = '' if field == 'rank' else ' ' + column['unit_code']
+        return f"{row['values']['geo']}: {label} in {row['values']['period']} was {{{ref}}}{unit}." + note
+    except (KeyError, TypeError):
+        raise ValueError('The persisted numeric claim metadata is incomplete.') from None
+
+
 def option(offer):
     return dict(id=offer['id'], label=offer['label'], consequence=offer.get('consequence', ''),
                 action=deepcopy(offer['action']))

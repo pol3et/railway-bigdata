@@ -7,6 +7,9 @@ from railway_engine.contracts.display_labels import GEO_LABELS
 
 
 def claim_template(result, row, field, ref="v1"):
+    if result['kind'] == 'analysis' and result['render_tables'].get('pipeline_sha256'):
+        from railway_engine.runtime.loop.presentation import cell_claim_template
+        return cell_claim_template(result, row, field, ref)
     if result["kind"] == "stats_query" and field == "value":
         cell = row["cells"][field]
         if cell["value"] is None or "partial" in cell["cell_flags"]:
