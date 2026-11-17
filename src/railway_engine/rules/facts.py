@@ -188,10 +188,12 @@ def output_coverage(plan, cat):
         elif op == 'rank':
             if any(state['partial'] for state in current.values()):
                 return dict(usable=False, output_cells=0, usable_output_cells=0, missing=[])
-            current = {key: state for key, state in current.items() if state['published']}
+            # Ranking retains missing inputs as visible, unranked rows.
         elif op == 'top_n':
-            # Ordering does not affect whether at least one published row exists.
-            current = dict(list(current.items())[:step['n']])
+            # top_n alone excludes missing rows. Ordering does not affect
+            # analytic cell counts or whether a published row exists.
+            current = dict([(key, state) for key, state in current.items()
+                            if state['published']][:step['n']])
         steps.append((dict(current), dict(summary) if summary is not None else None))
     count, observed, valid, missing = 0, 0, True, []
     for i, output in enumerate(plan.outputs):

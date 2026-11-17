@@ -34,6 +34,10 @@ def test_every_offered_repair_executes_with_citations_and_usable_requested_outpu
         assert answer['citations'] and answer['not_applied']
         assert offer.coverage.snapshot_sha256 == plan.snapshot_sha256
         assert offer.coverage.observed_cells == plan.coverage['observed']
+        if offer.generator == 'rank_absolute':
+            displayed = answer['steps'][-1]['table']
+            assert offer.coverage.output_cells == len(displayed)
+            assert offer.coverage.usable_output_cells == sum(row['cells']['value']['value'] is not None for row in displayed)
         for output in plan.outputs:
             results = answer['sources'] if output['show'] == 'series' else [answer['steps'][output['step']]]
             for result in results:
