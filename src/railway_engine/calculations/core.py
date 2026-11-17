@@ -137,6 +137,9 @@ class Source:
     # the task manifest. No proof is inferred from flags or coverage weights.
     group_proofs: dict[str, GroupProof] | None = None
     cell_lineage: dict | None = None
+    publisher_id: str | None = None
+    binding_version_id: str | None = None
+    dataset_id: str | None = None
 
     def with_result(self, result, *, value_field=None):
         return replace(
@@ -498,7 +501,7 @@ class Executor:
     def __init__(self, connection):
         self._engine = PostgresTemplates(connection)
 
-    def execute_operation(self, op, source, params):
+    def execute_operation(self, op, source, params, *, facts=None):
         """Execute one registry operation with columns and per-cell lineage.
 
         Cross-section operations need no database connection. Append takes two
@@ -510,7 +513,12 @@ class Executor:
         for item in inputs:
             _check_source(item)
             item.cell_lineage = {row["row_id"]: _cell_inputs(item, row) for row in item.table}
-        current, diagnostics, refused, _ = self._validated_run(op, inputs, params)
+        from .arithmetic import OPERATIONS, run
+        if op in OPERATIONS:
+            current, diagnostics = run(op, tuple(inputs), params, self._engine, facts=facts)
+            refused = []
+        else:
+            current, diagnostics, refused, _ = self._validated_run(op, inputs, params)
         current, group_diagnostics = _display_groups(current)
         diagnostics.extend(item for item in group_diagnostics if item not in diagnostics)
         diagnostics.extend(_diagnostic(item["reason"], item["detail"], params["id"], []) for item in refused)

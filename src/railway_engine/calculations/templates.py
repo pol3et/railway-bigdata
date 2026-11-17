@@ -156,3 +156,45 @@ class PostgresTemplates:
                 sql.SQL(query).format(table=table)
             ).fetchall()
         return [None if value is None else decimal_output(value) for (value,) in result]
+
+    def arithmetic(self, operation, jobs, params, *, scales, frequency):
+        """One bounded temporary relation for a batch of output dependency sets."""
+        rows=[(0,i,str(j)+':'+str(i),str(j),str(i),value)
+              for j,values in enumerate(jobs) for i,value in enumerate(values)]
+        aggregate = operation in ('window','roll_up','aggregate')
+        fn = params.get('fn') if aggregate else operation
+        expressions = {'sum':'total','mean':_ROUNDED,'median':_ROUNDED,
+                       'min':'minimum','max':'maximum','count':'amount::numeric',
+                       'geo_difference':'first_value-last_value','ratio':_ROUNDED,'share':_ROUNDED,
+                       'cagr':"round(100::numeric*(power(last_value/first_value::numeric(1000,500), %(exponent)s::numeric)-1),12)"}
+        if fn not in expressions: raise CalculationError('INVALID_ARGUMENT','Unknown arithmetic formula.')
+        n = 'total' if fn=='mean' else 'middle_sum' if fn=='median' else 'first_value*%(left_scale)s::numeric'
+        if fn=='share': n += '*100::numeric'
+        d = 'amount::numeric' if fn=='mean' else 'middle_count::numeric' if fn=='median' else 'last_value*%(right_scale)s::numeric'
+        query="""WITH ranked AS (
+          SELECT *,row_number() OVER(PARTITION BY group_key ORDER BY value,ordinal) AS position,
+                 count(*) OVER(PARTITION BY group_key) AS size FROM {table}
+        ), grouped AS (
+          SELECT group_key, sum(value) AS total, min(value) AS minimum, max(value) AS maximum,
+                 count(*) AS amount, (array_agg(value ORDER BY ordinal))[1] AS first_value,
+                 (array_agg(value ORDER BY ordinal DESC))[1] AS last_value,
+                 sum(value) FILTER(WHERE position IN ((size+1)/2,(size+2)/2)) AS middle_sum,
+                 count(*) FILTER(WHERE position IN ((size+1)/2,(size+2)/2)) AS middle_count
+          FROM ranked GROUP BY group_key
+        ), pairs AS (SELECT *, {numerator} AS n, {denominator} AS d FROM grouped)
+        SELECT group_key,{expression} FROM pairs"""
+        exponent='1'
+        if operation=='cagr':
+            from .core import _period_number
+            from decimal import localcontext
+            with localcontext() as context:
+                context.prec=100
+                factor=1 if params['basis']=='period' else {'A':1,'Q':4,'M':12}[frequency]
+                exponent=format(Decimal(factor)/Decimal(_period_number(params['to'],frequency)-_period_number(params['from'],frequency)),'f')
+        bound=dict(left_scale=scales[0],right_scale=scales[-1],exponent=exponent)
+        with self._rows(rows) as table:
+            output=self.connection.execute(sql.SQL(query).format(table=table,numerator=sql.SQL(n),
+                denominator=sql.SQL(d),expression=sql.SQL(expressions[fn])),bound).fetchall()
+        result=[None]*len(jobs)
+        for key,value in output: result[int(key)]=decimal_output(value)
+        return result
