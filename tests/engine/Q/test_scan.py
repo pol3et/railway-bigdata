@@ -89,7 +89,7 @@ def test_docling_uses_tesseract_with_three_languages(ocr_config):
     assert options.scale == 300 / 72
 
 
-def test_actual_tesseract_hungarian_scan(monkeypatch):
+def test_actual_tesseract_hungarian_scan(monkeypatch, ocr_container):
     """Real Tesseract/package test; known synthetic text, not corpus accuracy."""
     import io
     import subprocess
@@ -99,8 +99,7 @@ def test_actual_tesseract_hungarian_scan(monkeypatch):
     import railway_engine.documents.tables.scan as module
     from railway_engine.documents.tables import ScanReader
 
-    import os
-    container = os.environ.get("RAIL_TEST_OCR_CONTAINER", os.environ.get("COMPOSE_PROJECT_NAME", "eng-q") + "-ocr-1")
+    container = ocr_container
     run = subprocess.run
     font = run(
         [
