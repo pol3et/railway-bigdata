@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "17e2fa46953489694417f8fdcf6ba0e5fc3e23f30b15a5d763303e08340de33b",
+  "contract_digest": "c5260384ff3915b6133de0a4cfa0c892a7bc496c23857b914376e723a31242b4",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -9,7 +9,7 @@
     "config/rules/versions.json": "011470e08b871487bfcccf85f6648f716a0d045d444463fe55ea1208b10f8dc5",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
     "contracts/endpoints.json": "9a78daa39256d110a255481f0a23f011a7eb80330b3d2cc49fe1b93037401621",
-    "contracts/examples/manifest.json": "d055936e5c93903be6677732d79c8685611d1afa038fd8382309ac84f66f1ff0",
+    "contracts/examples/manifest.json": "53c038f557ed1657fb19b323bb6b51419371f2dbda026ed11b41c71f9c97c36b",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",
     "contracts/jobs/acq.feed_poll.payload.schema.json": "9dac34b594b4e832d678bdd28f5f22f32c1a33b6aca18eaa80337a02ee241d82",
@@ -80,6 +80,7 @@
     "contracts/schema/evaluation-run.schema.json": "1c52115ab4fbfd6c2fe91f97846346db5239f9d45fd96f858c48d55790e64bac",
     "contracts/schema/execution.schema.json": "648a2787de298dea3d0b09a92220e5d2d478600294b2e2c0d291be1b43622dda",
     "contracts/schema/feedback.schema.json": "a62d7ae552ca0940520b68520a26f83abc80d7ed70f3ecd2d2a8cdb842b81daa",
+    "contracts/schema/fetch.schema.json": "36e1cd1d4455ea0b15efe4c15130d3392e9a96c4684948781a6d9828665f958e",
     "contracts/schema/fixture.schema.json": "3e9f1ba2b249853f656a79ad2ecd995cec5660e225183b655b07a05b1a88bf9d",
     "contracts/schema/golden-bundle.schema.json": "b745bf0e648032de10e3075d83193e5cd1ebadc53d43c7fb6a09a75f20622c6d",
     "contracts/schema/golden-case-v2.schema.json": "737a22ddbe343cea6f88685e4449b630c04ebd16e41f57c30e4c36c299369b1e",

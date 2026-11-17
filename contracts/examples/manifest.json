@@ -5681,6 +5681,26 @@
       }
     },
     {
+      "name": "fetch-offered-source",
+      "schema": "schema/fetch.schema.json",
+      "valid": true,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "offer_id": "00000000-0000-4000-8000-000000000003"
+      }
+    },
+    {
+      "name": "fetch-refuses-free-url",
+      "schema": "schema/fetch.schema.json",
+      "valid": false,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "url": "https://example.invalid/source.pdf"
+      }
+    },
+    {
       "name": "catalogue-coverage-data",
       "schema": "schema/catalogue-coverage-data.schema.json",
       "valid": true,
