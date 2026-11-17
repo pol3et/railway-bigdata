@@ -1,3 +1,5 @@
+/* The shell already loads this stylesheet; keep the answer controls in their owned module. */
+@import '../conversation/agentic.css';
 .vw-root,.vw-view,.vw-controls,.vw-state {font-family:var(--font-ui,system-ui,sans-serif);color:var(--ink,#0b0b0b);font-size:13px;line-height:1.45;min-width:0;box-sizing:border-box}
 .vw-view {width:100%;min-width:0;background:var(--surface,#fcfcfb)}
 .vw-view p {margin:0}
