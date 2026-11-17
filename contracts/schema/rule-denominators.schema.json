@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/rule-denominators.schema.json",
+  "title": "RuleDenominators",
+  "type": "object", "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "denominators/1"},
+    "bindings": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "kind": {"enum": ["per_capita", "per_km"]},
+          "binding_id": {"type": "string", "minLength": 1, "maxLength": 240}
+        },
+        "required": ["kind", "binding_id"]
+      }
+    }
+  },
+  "required": ["schema_version", "bindings"]
+}

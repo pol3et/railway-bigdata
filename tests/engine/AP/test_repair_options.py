@@ -50,11 +50,11 @@ def test_repair_compilation_is_bounded_and_options_are_unique(monkeypatch):
 
 
 def test_safe_auto_fix_records_a_distinct_compiled_alternative():
-    value=ask(2); value['period']['to']='2026'
-    plan=compile_value(value,question=Q2+' 2026',auto_repair=True)
+    value=ask(2); value['period']['from']='2009'
+    plan=compile_value(value,question=Q2+' 2009',auto_repair=True)
     assumption=next(a for a in plan.assumptions if a['code']=='PERIOD_CLAMPED_TO_HELD')
     assert assumption['material'] and assumption['alternative']
-    alternative=compile_value(apply_patch(plan.ask,assumption['alternative']),question=Q2+' 2026')
+    alternative=compile_value(apply_patch(plan.ask,assumption['alternative']),question=Q2+' 2009')
     assert alternative.sha256 != plan.sha256
     assert not any(v['severity']=='block' for v in alternative.violations)
 
@@ -66,9 +66,9 @@ def test_safe_fix_without_a_distinct_usable_alternative_is_downgraded(monkeypatc
     def only_fix(generator,*args):
         if generator=='clamp_period': yield from original(generator,*args)
     monkeypatch.setattr(compiler,'_repairs',only_fix)
-    value=ask(2); value['period']['to']='2026'
+    value=ask(2); value['period']['from']='2009'
     with pytest.raises(CompileError) as exc:
-        compile_value(value,question=Q2+' 2026',auto_repair=True)
+        compile_value(value,question=Q2+' 2009',auto_repair=True)
     options=[o for v in exc.value.violations for o in v['fix_options']]
     assert options and not any(o['safe'] for o in options)
 

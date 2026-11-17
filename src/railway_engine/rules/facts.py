@@ -5,7 +5,65 @@ from decimal import Decimal, InvalidOperation
 from railway_engine.catalogue import CatalogueError
 from railway_engine.catalogue.service import periods
 from railway_engine.calculations.core import _STATUS
-from .types import Endpoint, FieldIssue, Operand, Operation
+from .types import DenominatorNeed, Endpoint, FieldIssue, MissingCell, Operand, Operation, OutputPeriod
+
+
+def published_periods(cat, binding, geos):
+    """Publication metadata at this frozen cut, scoped to the binding/cohort."""
+    series = {s['id'] for s in cat._series(binding)
+              if s['dimensions'][binding['dimension_map']['geo']] in geos}
+    held = sorted({o['period_key'] for o in cat.snapshot['observations']
+                   if o['series_id'] in series and o['has_value']})
+    for label in held:
+        periods(binding['frequency'], label, label)
+    return held
+
+
+def output_periods(ask, source_id, last_published, resolved_to):
+    requested = [('/period/to', resolved_to)]
+    requested.extend((f'/steps/{i}/{key}', step[key]) for i, step in enumerate(ask['steps'])
+                     for key in ('from', 'to', 'period', 'base_period') if key in step)
+    result = []
+    for path, label in requested:
+        try:
+            periods(ask['frequency']['value'], label, label)
+        except CatalogueError:
+            continue  # P-FREQ-1 owns malformed/mismatched labels.
+        result.append(OutputPeriod(path, source_id, label, last_published))
+    return tuple(result)
+
+
+def denominator_needs(ask, sources, cat, declarations):
+    normalization = ask.get('normalization')
+    if normalization is None:
+        return ()
+    denominator = normalization['denominator']
+    metric_key = denominator['metric'] if denominator else None
+    metric = cat.metrics.get(metric_key)
+    compatible, gaps = False, []
+    for kind, binding_id in declarations:
+        if kind != normalization['kind'] or metric is None:
+            continue
+        try:
+            binding = cat._binding(binding_id)
+        except CatalogueError:
+            continue
+        if binding['metric_id'] != metric['id'] or binding['frequency'] != ask['frequency']['value']:
+            continue
+        missing = []
+        for source in sources:
+            for geo in source['geos']:
+                for period in periods(source['frequency'], source['period_from'], source['period_to']):
+                    state = cell(cat, {'binding_id': binding_id}, geo, period)
+                    if not state['published'] or state['zero'] or state['partial']:
+                        missing.append(MissingCell('/normalization/denominator', geo, period,
+                                                   state['reason'] or ('zero denominator' if state['zero'] else 'partial denominator')))
+        if sources and not missing:
+            compatible = True
+            gaps = []
+            break
+        gaps.extend(missing)
+    return (DenominatorNeed('/normalization', normalization['kind'], metric_key, compatible, tuple(gaps)),)
 
 
 def frequency_issues(ask):
@@ -45,7 +103,8 @@ def operand(cat, source):
     return Operand('/sources/'+source['id'], source['id'], source['metric_version_id'],
                    source['publisher_id'], source['comparability_class'], source['frequency'],
                    sem.get('unit_code'), sem.get('unit_dimension'), sem.get('scale_to_base'),
-                   sem.get('geo_rollup'), definition)
+                   sem.get('geo_rollup'), definition, source['binding_id'], source['metric_id'],
+                   cat._binding(source['binding_id'])['dataset_id'])
 
 
 def operation_facts(ask, sources, cat):
@@ -86,18 +145,19 @@ def operation_facts(ask, sources, cat):
     return tuple(operations), tuple(endpoints)
 
 
-def usable_outputs(plan, cat):
-    """Each requested output needs a usable value; unrelated native cells do not count.
+def output_coverage(plan, cat):
+    """Count displayed analytic cells symbolically, including dependent gaps.
 
-    This follows availability only. All numerical values still come exclusively
-    from the registered executor. A normal partial Ask remains executable.
+    Context columns retained by the executor are not extra output measures.
+    No number or ranking is calculated here. Numerical work remains exclusively
+    in the executor; every requested output must have at least one usable cell.
     """
     native = [{(geo, period): cell(cat, source, geo, period)
                for geo in source['geos'] for period in periods(plan.frequency, plan.period_from, plan.period_to)}
               for source in plan.sources]
     if not native:
-        return False
-    current, steps = dict(native[0]), []
+        return dict(usable=False, output_cells=0, usable_output_cells=0, missing=[])
+    current, steps, summary = dict(native[0]), [], None
     for step in plan.steps:
         op = step['op']
         if op == 'append':
@@ -105,20 +165,59 @@ def usable_outputs(plan, cat):
         elif op == 'select_point':
             current = {key: state for key, state in current.items() if key[1] == step['period']}
         elif op in ('change.diff', 'change.pct', 'summary'):
-            changed = {}
+            changed, percentages = {}, {}
             for geo in plan.geos:
                 left = current.get((geo, step['from']), {})
                 right = current.get((geo, step['to']), {})
                 usable = left.get('published') and right.get('published') and not left.get('partial') and not right.get('partial')
-                if op in ('change.pct', 'summary'): usable = usable and not left.get('zero')
-                changed[(geo, step['to'])] = dict(published=bool(usable), partial=False, zero=False)
+                percentage_usable = usable and not left.get('zero')
+                if op == 'change.pct': usable = percentage_usable
+                changed[(geo, step['to'])] = dict(published=bool(usable), partial=False, zero=False,
+                                                 reason=None if usable else 'unavailable endpoint or zero base')
+                percentages[(geo, step['to'])] = dict(published=bool(percentage_usable), partial=False, zero=False,
+                                                     reason=None if percentage_usable else 'unavailable endpoint or zero base')
             current = changed
+            summary = percentages if op == 'summary' else None
+        elif op == 'rescale.index_base':
+            indexed = {}
+            for key, state in current.items():
+                base = current.get((key[0], step['base_period']), {})
+                usable = state['published'] and base.get('published') and not base.get('zero') and not base.get('partial')
+                indexed[key] = state | dict(published=bool(usable), reason=None if usable else 'unavailable index base or input')
+            current = indexed
         elif op == 'rank':
-            if any(state['partial'] for state in current.values()): return False
+            if any(state['partial'] for state in current.values()):
+                return dict(usable=False, output_cells=0, usable_output_cells=0, missing=[])
             current = {key: state for key, state in current.items() if state['published']}
         elif op == 'top_n':
             # Ordering does not affect whether at least one published row exists.
             current = dict(list(current.items())[:step['n']])
-        steps.append(any(state['published'] for state in current.values()))
-    return all(all(any(state['published'] for state in source.values()) for source in native)
-               if output['show'] == 'series' else steps[output['step']] for output in plan.outputs)
+        steps.append((dict(current), dict(summary) if summary is not None else None))
+    count, observed, valid, missing = 0, 0, True, []
+    for i, output in enumerate(plan.outputs):
+        groups = native if output['show'] == 'series' else [g for g in steps[output['step']] if g is not None]
+        for group in groups:
+            usable = sum(bool(s['published']) for s in group.values())
+            count += len(group)
+            observed += usable
+            valid &= usable > 0
+            missing.extend(dict(path=f'/outputs/{i}', geo=geo, period=period,
+                                reason=state.get('reason') or 'unavailable input')
+                           for (geo, period), state in group.items() if not state['published'])
+    # Reference lines are separately displayed outputs, never rank operands.
+    for source in plan.sources:
+        for geo in plan.reference_geos:
+            group = [(p, cell(cat, source, geo, p))
+                     for p in periods(plan.frequency, plan.period_from, plan.period_to)]
+            usable = sum(bool(state['published']) for _, state in group)
+            count += len(group)
+            observed += usable
+            valid &= usable > 0
+            missing.extend(dict(path='/references/'+source['id'], geo=geo, period=period,
+                                reason=state['reason'] or 'unavailable reference')
+                           for period, state in group if not state['published'])
+    return dict(usable=valid, output_cells=count, usable_output_cells=observed, missing=missing)
+
+
+def usable_outputs(plan, cat):
+    return output_coverage(plan, cat)['usable']
