@@ -21,7 +21,7 @@ function channel(c: Channel, tokens: ViewThemeTokens): Options | undefined {
   if (!c) return undefined;
   if ('field' in c) {
     const result: Options = {field: c.field, ...(c.type ? {type: c.type === 'geo_key' ? 'nominal' : c.type} : {})};
-    if (c.map) result.scale = {domain: Object.keys(c.map), range: Object.values(c.map).map(v =>
+    if (c.map) result.scale = {domain: Object.keys(c.map).map(placeLabel), range: Object.values(c.map).map(v =>
       v === 'solid' ? [1, 0] : v === 'dashed' ? [6, 4] : v === 'dotted' ? [2, 3] : v.startsWith('token:') ? tokens[v.slice(6)] : v)};
     return result;
   }
@@ -79,7 +79,7 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
         ...(ir.scales[axis]!.domain ? {domain: ir.scales[axis]!.domain!.map(value => typeof value === 'string' ? placeLabel(value) : value)} : {}),
         ...(ir.scales[axis]!.zero !== null ? {zero: ir.scales[axis]!.zero} : {})};
     }
-    if (encoding.color) encoding.color = {...encoding.color, scale: {domain: ir.scales.color?.domain?.map(placeLabel) ?? [],
+    if (encoding.color?.field) encoding.color = {...encoding.color, scale: encoding.color.scale ?? {domain: ir.scales.color?.domain?.map(placeLabel) ?? [],
       range: Array.from({length: 8}, (_, i) => tokens[`series_${i + 1}`])},
       legend: {title: null, orient: 'top', labelLimit: Math.max(100, size.width - 70)}};
     if (layer.mark === 'line') encoding.strokeDash = {...encoding.strokeDash, legend: null};
@@ -108,6 +108,11 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
           ...(layer.mark === 'point' ? {size: 58, shape: status === 'estimated_chart_read' ? 'diamond' : 'circle', strokeWidth: 2} : {}),
           ...(status === 'filled' ? {fillOpacity: 0, strokeWidth: 1.5} : {})},
           encoding: {...encoding, ...(status === 'filled' ? {stroke: encoding.color} : {}),
+            ...(layer.mark === 'bar' ? {
+              stroke: {...(status === 'filled' ? encoding.color : {value: null}),
+                condition: {test: {field: '_vw_highlight', equal: 'selected'}, value: tokens.ink}},
+              strokeWidth: {condition: {test: {field: '_vw_highlight', equal: 'selected'}, value: 3}, value: status === 'filled' ? 1.5 : 0},
+            } : {}),
             opacity: {field: '_vw_partial', type: 'nominal', scale: {domain: [false, true], range: [1, 0.45]}, legend: null}}});
       }
       // Supplied uncertainty endpoints only; no band is invented in the browser.
@@ -168,7 +173,9 @@ function enhance(handle: ChartHandle) {
     if (term === 'source_failed') {element.setAttribute('stroke', tokens.critical); element.setAttribute('stroke-width', '1.5');}
     if (isLine || !datum._vw_row_id) continue;
     element.setAttribute('tabindex', '0'); element.setAttribute('role', 'button');
-    element.setAttribute('aria-label', `${datum._vw_label}: ${datum._vw_display} ${unitLabel(datum._vw_unit)}; ${datum._vw_description ?? ''}. Open source`);
+    element.setAttribute('aria-label', `${datum._vw_label}: ${datum._vw_display} ${unitLabel(datum._vw_unit)}; ${datum._vw_description ?? ''}.${datum._vw_highlight === 'selected' ? ' Focus country.' : ''} Open source`);
+    if (datum._vw_highlight === 'selected') element.setAttribute('data-focus', 'true');
+    else element.removeAttribute('data-focus');
     element.setAttribute('data-row-id', datum._vw_row_id);
     element.setAttribute('data-widget-id', datum._vw_widget_id);
     element.setAttribute('data-version', String(datum._vw_version));
