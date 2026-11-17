@@ -230,3 +230,19 @@ def test_observation_retains_heard_text_as_host_owned_list():
     assert observation.finish('cancelled')['heard'] == ['hungurary', '2015']
     assert ObservationBuilder('00000000-0000-4000-8000-000000000001', turn,
                               heard='user words').finish('cancelled')['heard'] == ['user words']
+
+
+def test_observation_cells_keep_empty_reasons_and_exact_input_lineage():
+    from railway_engine.runtime.loop.observation import ObservationBuilder
+    from tests.engine.RL.test_agentic_answer import result
+    turn,_=state()
+    observation=ObservationBuilder('00000000-0000-4000-8000-000000000001',turn,heard=[])
+    source=result()
+    source['render_tables']['cell_lineage']={r['row_id']:{field:[{'record_id':r['row_id']}]
+        for field in r['cells']} for r in source['data']}
+    observation.executed([source])
+    source['data'][0]['cells']['value']['value']='999'
+    cells=observation.finish('answered')['cells']
+    assert [c['value'] for c in cells]==['100','1',None,None]
+    assert all(c['input_refs'] for c in cells)
+    assert all(c['empty_reason']=='not_observed' for c in cells if c['value'] is None)

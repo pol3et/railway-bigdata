@@ -20,8 +20,31 @@ class ObservationBuilder:
     def compiled(self, pipeline):
         self.record.update(ask=deepcopy(pipeline.ask), pipeline=pipeline.to_dict(),
             corrections=deepcopy(list(pipeline.corrections)), assumptions=deepcopy(list(pipeline.assumptions)))
+        self.record['not_applied'] = [item['text'] for item in getattr(pipeline, 'not_applied', ())]
+        corrected = {item['id'] for item in pipeline.corrections if 'id' in item}
+        self.record['entities'] = [dict(id=geo, use=use,
+            correction_part_id='cr:'+self.record['agent_run_id'] if geo in corrected else None)
+            for use, geos in (('bound', getattr(pipeline, 'geos', ())), ('highlight', getattr(pipeline, 'highlight', ())))
+            for geo in geos]
         self.record['pins'].update(snapshot=pipeline.snapshot_sha256, rules=pipeline.rules_sha256)
         self.record['compile_attempts'].append(dict(accepted=True, violations=[]))
+
+    def executed(self, results):
+        cells = []
+        for result in results:
+            extra = result['render_tables']
+            for row in result['data']:
+                for column in result['columns']:
+                    field = column['name']
+                    if field not in row['cells']:
+                        continue
+                    cell = row['cells'][field]
+                    lineage = extra.get('cell_lineage', {}).get(row['row_id'], {}).get(field, [])
+                    cells.append(dict(key=f"{result['handle']}:{row['row_id']}:{field}", value=cell['value'],
+                        unit=column['unit_code'], period=row['values']['period'],
+                        input_refs=list(dict.fromkeys(edge['record_id'] for edge in lineage)),
+                        operation=extra.get('pipeline_operation'), empty_reason=cell['missing_reason']))
+        self.record['cells'] = deepcopy(cells)
 
     def rejected(self, codes):
         self.record['compile_attempts'].append(dict(accepted=False, violations=list(codes)))
