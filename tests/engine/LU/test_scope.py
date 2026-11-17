@@ -1,7 +1,7 @@
 from copy import deepcopy
 import pytest
 from railway_engine.runtime.loop.statistics_scope import admit_call, check_results, coverage_gaps
-from railway_engine.runtime.routing.statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 from railway_engine.runtime.routing.checks import validate_answer, derived_title
 from .fixtures import scoped, draft, cell, uid
 

@@ -10,8 +10,6 @@ from uuid import UUID
 
 from railway_engine.runtime.loop.ports import TurnFailure
 from railway_engine.runtime.loop.service import Loop
-from railway_engine.runtime.loop.statistics_scope import RequestScope
-from railway_engine.runtime.routing.statistics import resolve_request
 from tests.engine.RL.test_explain import catalogue_metadata, saved, pin
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -85,12 +83,11 @@ class ReplayPorts:
         self.calls.append('freeze')
         return dict(representations=dict(documents=[ident(12)]))
 
-    async def freeze_statistics(self, context, question, **kwargs):
-        self.calls.append('freeze_statistics')
-        slots = resolve_request(question, candidates=catalogue_metadata())
-        scope = RequestScope(**asdict(slots), metric_version_id=ident(21), binding_id='eurostat.rail_pa_total.mio_pkm',
-                             binding_version_id=ident(22), unit_code='MIO_PKM', comparability_class='native', manifest_handle='h_manifest')
-        return dict(catalogue=catalogue_metadata()), scope
+    def observe(self,record):pass
+
+    async def planning_context(self,context):
+        from types import SimpleNamespace
+        return SimpleNamespace(catalogue=catalogue_metadata(),lookup_sha256='a'*64,lookup_data={})
 
     async def project_candidates(self, context, name):
         self.calls.append('project_candidates')
@@ -100,7 +97,7 @@ class ReplayPorts:
         self.calls.append('freeze_project')
         return {}
 
-    async def complete(self, messages, tools, context, step):
+    async def complete(self, messages, tools, context, step, **kwargs):
         self.calls.append('complete')
         # Pin every byte of model-visible messages and tool schemas/descriptions.
         self.prefixes.append(hashlib.sha256(json.dumps(dict(messages=messages, tools=tools), sort_keys=True).encode()).hexdigest())

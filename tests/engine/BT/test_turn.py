@@ -12,20 +12,22 @@ async def turn(db, ctx, question=QUESTION, model=None, port_type=LocalPorts):
     model = model or Scripted()
     cancel = asyncio.Event(); deadline = time.monotonic() + 60
     ports = port_type(db, db, db, model, evidence_url="", workspace_url="", cancel=cancel, deadline=deadline)
-    request = dict(conversation_id=ctx["conversation_id"], client_request_id=str(uuid4()),
-        message=dict(id=str(uuid4()), text=question), selection=[], answer_to=None, report_id=None)
-    events = [e async for e in Loop(ports).run(ctx["workspace_id"], ctx["conversation_id"], request,
-        context=ctx, cancel=cancel, deadline=deadline)]
+    from railway_engine.api.stream.store import Store
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Scoped numeric proof'))
+    request=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None)
+    ctx.update(stream.admit(request)['context'])
+    events=[e async for e in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],request,context=ctx,cancel=cancel,deadline=deadline)]
+    ports.context=ctx
     return events, ports
 
 
 class FullSpan(Scripted):
-    def complete(self, *args, **kwargs):
-        reply = super().complete(*args, **kwargs)
-        call = reply["tool_call"]
-        if call["name"] == "stats_query": call["arguments"]["period_to"] = "2023"
-        if call["name"] == "analyze": call["arguments"]["to_period"] = "2023"
-        return reply
+    def __init__(self,**kwargs):
+        super().__init__(**kwargs)
+        self.value['period']['to']='2023'
+        self.value['period']['origin']={'heard':'2010 to 2023'}
+        self.value['steps'][0]['to']='2023'
 
 
 def test_shorter_transcript_refuses_before_any_chart(db, ctx):

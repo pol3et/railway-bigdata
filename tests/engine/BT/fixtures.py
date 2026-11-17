@@ -7,7 +7,7 @@ QUESTION = "Compare annual rail passenger-kilometres in Hungary and Austria from
 
 
 def candidates():
-    from railway_engine.runtime.routing.statistics import candidate_projection
+    from railway_engine.statistics.types import candidate_projection
     seed = json.loads((ROOT / "config/catalogue/reference.json").read_text())["tables"]
     return candidate_projection({plural: [dict(row, status="accepted") for row in seed[single]]
         for plural, single in (("metrics", "metric"), ("terms", "term"), ("bindings", "metric_binding"))})
@@ -24,21 +24,13 @@ def analysis_args(handle, end="2014"):
         from_period="2010", to_period=end, base_period=None, per=["geo"])
 
 
-def frozen_results(db, ctx, end="2014"):
-    from uuid import uuid4
-    from datetime import datetime, UTC, timedelta
-    from railway_engine.tools.evidence.snapshot import freeze, load
-    from railway_engine.tools.evidence.service import EvidenceTools
-    from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection
-    from railway_engine.runtime.loop.statistics_scope import bind_scope
-    expiry = (datetime.now(UTC) + timedelta(seconds=90)).isoformat()
-    handle = freeze(db, ctx, expires_at=expiry)
-    manifest = load(db, ctx, handle)
-    slots = resolve_request(QUESTION.replace("2023", end), candidates=candidate_projection(manifest["catalogue"]))
-    scope = bind_scope(slots, manifest=manifest, manifest_handle=handle)
-    evidence = EvidenceTools(db, manifest_handle=handle, expires_at=expiry)
-    source = evidence.call("stats_query", query_args(end), ctx | {"idempotency_key": str(uuid4())})
-    assert source["ok"], source
-    analysis = evidence.call("analyze", analysis_args(source["handle"], end), ctx | {"idempotency_key": str(uuid4())})
-    assert analysis["ok"], analysis
-    return scope, evidence.result(ctx, source["handle"]), evidence.result(ctx, analysis["handle"]), manifest
+def frozen_results(db,ctx,end='2014'):
+    from tests.engine.SS.fixtures import ask_value,freeze_planned,expiry
+    from railway_engine.ask.storage import execute_statistics
+    from railway_engine.widgets.versions.storage import read_complete
+    from railway_engine.db.serving import ServingStore
+    from railway_engine.tools.evidence.snapshot import load
+    frozen=freeze_planned(db,ctx,ask_value(last=end))
+    stored=execute_statistics(db,ctx,frozen,expires_at=expiry())
+    store=ServingStore(db)
+    return frozen.pipeline,read_complete(store,ctx,stored.sources[0]['handle']),read_complete(store,ctx,stored.steps[0]['handle']),load(db,ctx,frozen.manifest_handle)

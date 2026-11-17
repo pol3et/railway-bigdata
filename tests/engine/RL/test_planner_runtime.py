@@ -134,14 +134,24 @@ def test_selected_followup_reuses_authorized_ask_and_stale_widget_stops(db,ctx):
     assert error.value.code=='STALE_VERSION'
 
 
-def test_correction_undo_retains_checked_recovery_question(db,ctx):
+def test_correction_undo_retains_checked_recovery_question(db,ctx,monkeypatch):
+    from railway_engine.runtime.loop import statistics_turn
+    original=statistics_turn.publish_reading
+    failures=[]
+    async def publish(*args,**kwargs):
+        try:return await original(*args,**kwargs)
+        except Exception as exc:
+            import traceback
+            failures.append(traceback.format_exc())
+            raise
+    monkeypatch.setattr(statistics_turn,'publish_reading',publish)
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Correction proof'))
     value=planned_ask()
     value['geos']=[{'id':'AT','from':{'heard':'austira'}}]
     question=QUESTION.replace('AT','austira')
     events,_,_,_=asyncio.run(run_request(db,stream,text_request(boot,question),plan_calls(value)))
-    assert events[-1]['data']['status']=='completed',events
+    assert events[-1]['data']['status']=='completed',(failures,repr(events))
     correction=next(e['data']['items'][0] for e in events if e['type']=='data-corrections' and e['data']['items'])
     chip=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=correction['undo'])
     undone,_,ports,_=asyncio.run(run_request(db,stream,chip))
