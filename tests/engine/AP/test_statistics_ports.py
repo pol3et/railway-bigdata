@@ -110,6 +110,8 @@ def test_frozen_identity_and_foreign_context_fail_closed(db, ctx, policy_compile
     bad['observations'][0]['value_num'] = '999999'
     with pytest.raises(CompileError, match='SNAPSHOT_MISMATCH'):
         asyncio.run(p.execute_statistics(ctx, replace(frozen, snapshot=bad)))
+    with pytest.raises(CompileError, match='PIPELINE_MISMATCH'):
+        asyncio.run(p.execute_statistics(ctx, replace(frozen, pipeline=replace(frozen.pipeline, understood_as='changed'))))
     with pytest.raises(TurnFailure):
         asyncio.run(p.execute_statistics(ctx | {'conversation_id':str(uuid4())}, frozen))
 
@@ -183,6 +185,14 @@ def test_cancel_during_result_save_rolls_back_all_outputs(db, ctx, policy_compil
     assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0] == before
 
 
+def test_unheld_publisher_gets_compiler_violation_not_database_error(db, ctx, policy_compile):
+    policy, _ = policy_compile
+    value = request() | {'publisher':{'id':'not-a-publisher', 'from':{'heard':'unheld publisher'}}}
+    with pytest.raises(CompileError, match='P-ID-1'):
+        asyncio.run(ports(db).compile_statistics(ctx, value, question=QUESTION+' unheld publisher',
+                                               trusted_context={}, skill=policy))
+
+
 def test_restricted_runtime_role_can_compile_and_reopen(db, ctx, policy_compile):
     import psycopg
     from psycopg import sql
@@ -199,3 +209,20 @@ def test_restricted_runtime_role_can_compile_and_reopen(db, ctx, policy_compile)
             assert read_complete(ServingStore(reader), ctx, result.sources[0]['handle'])['kind'] == 'stats_query'
     finally:
         db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
+
+
+def test_registration_lock_timeout_rolls_back(db, ctx, policy_compile):
+    import psycopg
+    policy, _ = policy_compile
+    with psycopg.connect(db.info.dsn, autocommit=True) as blocker, blocker.transaction():
+        blocker.execute("SELECT pg_advisory_xact_lock(hashtextextended('manifest:'||%s||%s||%s,0))",
+                        (ctx['workspace_id'], ctx['conversation_id'], ctx['task_id']))
+        p = ports(db)
+        p.deadline = time.monotonic()+0.2
+        p.expires_at = (datetime.now(UTC)+timedelta(seconds=0.2)).isoformat()
+        with pytest.raises(TurnFailure) as stopped:
+            asyncio.run(p.compile_statistics(ctx, request(), question=QUESTION, trusted_context={}, skill=policy))
+        assert stopped.value.code == 'TIMEOUT'
+    assert db.info.transaction_status == TransactionStatus.IDLE
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0] == 0

@@ -102,6 +102,7 @@ def catalogue_lookup(db, ctx, turn, name, arguments, *, expires_at, cancel=None)
         else:
             geos = _geos(lookup, arguments['metric'], arguments['geos'] or [], arguments['geo_set'], [],
                          arguments['period_to'], arguments['frequency'])
+            geos = list(dict.fromkeys(lookup.iso_codes.get(g, g) for g in geos))
             if not geos:
                 raise CompileError('NO_COUNTRIES')
             cat = _read_catalogue(db, ctx, [dict(metric_id=arguments['metric'], geos=geos,
@@ -115,16 +116,20 @@ def catalogue_lookup(db, ctx, turn, name, arguments, *, expires_at, cancel=None)
 
 def _selectors(ask, lookup):
     selected = []
+    publisher = ask['publisher']['id'] if ask['publisher'] else None
+    # Invalid IDs remain untouched in the Ask for P-ID-1. Only held publisher
+    # UUIDs may narrow SQL, so an unknown model ID cannot become a driver error.
+    held_publishers = {b['publisher_id'] for b in lookup.cat.bindings.values()}
+    publisher_selector = publisher if publisher in held_publishers else None
     for measure in ask['measures']:
         geos = _geos(lookup, measure['metric'], [g['id'] for g in ask['geos']],
             ask['geo_set']['id'] if ask['geo_set'] else None, [g['id'] for g in ask.get('references', [])],
             ask['period'].get('to'), ask['frequency']['value'])
         if not geos:
-            # The compiler supplies the typed rule failure; metadata has no values.
-            geos = [g['id'] for g in ask.get('highlight', [])] or ['__unavailable__']
+            raise CompileError('NO_COUNTRIES')
         selected.append(dict(metric_id=measure['metric'], geos=geos, period_from=ask['period'].get('from'),
             period_to=ask['period'].get('to'), frequency=ask['frequency']['value'],
-            publisher_id=ask['publisher']['id'] if ask['publisher'] else None))
+            publisher_id=publisher_selector))
     return selected
 
 
@@ -186,6 +191,7 @@ def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
             raise CompileError('COMPILE_SCOPE_CHANGED')
         manifest = _manifest(ctx, cat, read['observations'])
         extra = dict(manifest=manifest, widget_selection={}, snapshot_data=pack([cat,read['captures']], compress=True),
+                     pipeline_sha256=final.sha256,
                      task_id=ctx['task_id'], evidence_manifest_sha='0'*64)
         _guard(db, ctx, expires_at, cancel)
         # A stable per-pipeline key separates manifest and result writes.

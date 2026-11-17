@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from railway_engine.catalogue import Catalogue
 from railway_engine.db.serving import ServingStore
 from railway_engine.tools.evidence import snapshot as evidence_snapshot
-from railway_engine.widgets.versions.storage import source_metadata, project_lineage
+from railway_engine.widgets.versions.storage import source_metadata, project_lineage, read_complete
 from .compile import CompileError, digest
 from .execute import execute_pipeline, _native, _columns_for
 from .runtime import _guard, _idle
@@ -37,6 +37,9 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
         manifest = evidence_snapshot.load(db, ctx, frozen.manifest_handle)
         if digest(manifest['catalogue']) != plan.snapshot_sha256:
             raise CompileError('SNAPSHOT_MISMATCH')
+        registered = read_complete(ServingStore(db), ctx, frozen.manifest_handle)
+        if registered['render_tables'].get('pipeline_sha256') != plan.sha256:
+            raise CompileError('PIPELINE_MISMATCH')
         answer = execute_pipeline(plan, snap, db)
         cat = Catalogue(snap)
         store = ServingStore(db)
@@ -56,7 +59,8 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 cell_lineage=deepcopy(result['cell_lineage']), binding=chosen,
                 label=cat._metric(binding['metric_id'])['label'], query_ref={'tool':'stats_query','arguments':args},
                 captures=[deepcopy(captures[r]) for r in sorted(records) if r in captures],
-                citations=[{k:v for k,v in citations[e].items() if k != 'record_id'} for e in sorted(used)],
+                citations=[{k:citations[e][k] for k in ('evidence_id','kind','publisher','title','edition',
+                    'known_from','locator_summary','open_route')} for e in sorted(used)],
                 manifest_handle=frozen.manifest_handle, evidence_manifest_sha=manifest['evidence_manifest_sha'],
                 task_id=ctx['task_id'], pipeline_sha256=plan.sha256)
             if step is not None:

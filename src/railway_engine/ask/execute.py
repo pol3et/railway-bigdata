@@ -33,7 +33,7 @@ def _native(plan, snapshot, binding, *, references=False):
             if o and o['has_value'] and ('value_num' not in o or o['value_num'] is None): raise CompileError('SNAPSHOT_VALUES_REQUIRED')
             rid = o['record_id'] if o else str(uuid5(NAMESPACE_URL, f'{plan.sha256}:{binding["id"]}:{geo}:{period}'))
             cell = {'value': o.get('value_num') if o else None, 'value_status': o.get('value_status') if o else None,
-                'missing_reason': (o.get('missing_reason') or 'not_observed') if not o or not o['has_value'] else None,
+                'missing_reason': ((o.get('missing_reason') if o else None) or 'not_observed') if not o or not o['has_value'] else None,
                 'missing_detail': None, 'flags': o.get('flags',[]) if o else [], 'cell_flags': o.get('cell_flags',[]) if o else []}
             rows.append({'row_id': rid,'values': {'geo': geo,'period': period,'value': cell['value']}, 'cells': {'value':cell},
                              'evidence_ids': [o['evidence_id']] if o else []})
