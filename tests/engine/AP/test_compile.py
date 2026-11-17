@@ -63,10 +63,13 @@ def test_unknown_id_options_compile():
     assert options
     for option in options: compile(apply_patch(a, option['patch']))
 
-def test_correction_undo_is_not_offered_when_it_leaves_no_scope():
+def test_correction_undo_keeps_a_recovery_question_when_it_leaves_no_scope():
     a=ask(); a['geos']=a['geos'][:1]
     p=compile(a)
-    assert p.corrections[0]['undo'] is None
+    correction = p.corrections[0]
+    assert correction['undo'] == {'geos': []}
+    assert correction['validation'] == 'needs_question'
+    assert 2 <= len(correction['recovery_options']) <= 4
 
 def test_uncompilable_assumption_alternative_is_not_offered():
     a=ask()

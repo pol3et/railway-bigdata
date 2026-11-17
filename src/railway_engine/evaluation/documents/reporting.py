@@ -57,7 +57,7 @@ def verify_terminal(connection, publication):
     return result
 
 
-def native_control(entry):
+def native_control(entry, *, sampled=False):
     """Measure human quote locatability in the native WARC reader, separately."""
     from railway_engine.documents.news.html import read_warc, resolve_warc_region
 
@@ -79,6 +79,12 @@ def native_control(entry):
         native = read_warc(
             data, entry["source_url"], expected_sha=gold["artifact_sha256"]
         )
+        if sampled:
+            from .snippets import score_snippets
+
+            result["metrics"] = score_snippets(gold, {"regions": native["blocks"]}, native=True)
+            result["quote_locations"] = "not measured"
+            return result
         required = set(entry.get("required_quote_region_ids", []))
         if not required:
             raise ValueError("required quote regions missing")
@@ -122,6 +128,10 @@ def native_control(entry):
         )
     except Exception as exc:  # noqa: BLE001 - one measured control must retain a failed reader
         result["failure"] = type(exc).__name__
+        if sampled:
+            from .snippets import score_snippets
+
+            result["metrics"] = score_snippets(gold, {}, native=True)
     return result
 
 
@@ -133,6 +143,8 @@ def summarize(run_dir, coverage, native_controls, ocr_control, prose_retrieval):
 
     metrics = read("metrics.json", [])
     gate = read("gate.json", {})
+    mode = coverage.get("measurement_mode", gate.get("measurement_mode", "full_page"))
+    sampled = mode == "railway-snippets/1" or gate.get("measurement_mode") == "railway-snippets/1"
     retrieval = read("retrieval.json", {})
     pages = coverage.get("pages", [])
     by_id = {p["page_id"]: p for p in pages}
@@ -167,7 +179,7 @@ def summarize(run_dir, coverage, native_controls, ocr_control, prose_retrieval):
     # result when one page contains many more cells than another.
     totals = {
         kind: defaultdict(lambda: defaultdict(lambda: [0, 0]))
-        for kind in ("by_reader", "by_language", "by_kind")
+        for kind in ("by_reader", "by_language", "by_kind", "by_reader_language")
     }
     per_page = []
     for (page_id, reader), row in rows.items():
@@ -189,6 +201,7 @@ def summarize(run_dir, coverage, native_controls, ocr_control, prose_retrieval):
                     ("by_reader", reader),
                     ("by_language", page["language"]),
                     ("by_kind", page["page_kind"]),
+                    ("by_reader_language", (reader, page["language"])),
                 ):
                     for n, key in enumerate(("numerator", "denominator")):
                         totals[kind][group][name][n] += value[key]
@@ -199,6 +212,10 @@ def summarize(run_dir, coverage, native_controls, ocr_control, prose_retrieval):
         }
         for kind, groups in totals.items()
     }
+    nested = defaultdict(dict)
+    for (reader, language), values in aggregated.pop("by_reader_language").items():
+        nested[reader][language] = values
+    aggregated["by_reader_language"] = dict(nested)
     controls = {r["page_id"]: r for r in native_controls}
     native_attempted = len(controls) == 2 and all(
         controls.get(p, {}).get("attempted") is True for p in ("WEB1", "WEB2")
@@ -240,11 +257,16 @@ def summarize(run_dir, coverage, native_controls, ocr_control, prose_retrieval):
     )
     return dict(
         measurement_complete=complete,
-        release_qualified=complete
+        release_qualified=not sampled and complete
         and gate.get("answer_path_qualified") is True
         and questions_ok
         and all(r.get("located") is True for r in native_controls),
         synthetic=coverage.get("synthetic", False),
+        measurement_mode=mode,
+        complete_tables="not measured" if sampled else "measured",
+        full_page_followup={"slot": "DE1 Table 2", "status": "not supplied"},
+        limitations=["T61: year_not_applicable lacks persisted provenance; fails closed"],
+        native_control_denominator=count(sum(r.get("attempted") is True for r in controls.values()), 2),
         confirmed=count(len(confirmed & set(SLOTS)), 10),
         missing_slots=missing,
         attempted_pairs=len(attempted),
