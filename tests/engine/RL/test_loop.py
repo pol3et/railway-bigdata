@@ -51,9 +51,11 @@ def test_poisoned_final_is_replaced_by_local_partial(db,ctx):
 
 def test_public_port_has_terminal_on_configuration_failure(ctx,monkeypatch):
     from railway_engine.runtime.loop import run_turn
+    from railway_engine.runtime.loop.host import request
     monkeypatch.delenv('RAIL_API_DATABASE_URL',raising=False)
+    message=request(ctx,'Compare annual rail passenger kilometres in Austria from 2010 to 2014','configuration-probe')
     async def execute():
-        return [e async for e in run_turn(ctx['workspace_id'],ctx['conversation_id'],{},context=ctx,cancel=asyncio.Event(),deadline=time.monotonic()+45)]
+        return [e async for e in run_turn(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=asyncio.Event(),deadline=time.monotonic()+45)]
     events=asyncio.run(execute())
     assert len(events)==1 and events[0]['data']['status']=='failed'
     assert events[0]['data']['finish_reason']=='CONFIGURATION_MISSING'
