@@ -142,12 +142,13 @@ def test_timeout_and_admission_limit():
 def synthetic_window(f, data, *, locator=None, artifact_changes=None):
     """Only small synthetic malformed publishers; never course observations."""
     from railway_engine.api.evidence.statistics import decode_resolved
-    _, r = resolved(f)
+    cap = next(c for c in f.captures if c['title'] == 'rail_pa_total' and c['selector']['row_ordinal'] > 0)
+    _, r = resolved(f, cap)
     store = Storage(f.root/'raw',f.db,mount_marker=f.root/'README.md')
     row=store.put(BytesIO(data),dict(source_id=r['artifact']['source_id'],artifact_class='publisher_response',durability='original',retention_class='original',run_id=None,media_type='text/csv'))
     r['artifact']=row | (artifact_changes or {})
     r['capture']['artifact_sha']=row['sha256']
-    r['capture']['selector']=dict(selector_type='csv_cell',key={'geo':'AT'},column='OBS_VALUE',row_ordinal=1,header_digest=digest(HEADER),encoding='utf-8-sig') | (locator or {})
+    r['capture']['selector']=dict(selector_type='csv_cell',key={'freq':'A','unit':'MIO_PKM','geo':'AT','TIME_PERIOD':'2014'},column='OBS_VALUE',row_ordinal=1,header_digest=digest(HEADER),encoding='utf-8-sig') | (locator or {})
     return decode_resolved(r,dict(rows_before=50,rows_after=50,columns=[]),f.db,str(f.root/'raw'),str(f.root/'README.md'),f.context)
 
 
@@ -184,7 +185,7 @@ def test_size_limits_do_not_truncate_source(configured):
     with pytest.raises(SourceError) as error:synthetic_window(configured,csv_bytes([row]),artifact_changes={'byte_count':MAX_INPUT+1})
     assert error.value.code=='TOO_LARGE'
     rows=[['x'*1900,'x'*1900,'A','x'*1900,str(i),'x'*1900,'x'*1900,'x'*1900,'x'*1900] for i in range(101)]
-    with pytest.raises(SourceError) as error:synthetic_window(configured,csv_bytes(rows),locator={'key':{'geo':'50'},'row_ordinal':51})
+    with pytest.raises(SourceError) as error:synthetic_window(configured,csv_bytes(rows),locator={'key':{'freq':'A','unit':'x'*1900,'geo':'50','TIME_PERIOD':'x'*1900},'row_ordinal':51})
     assert error.value.code=='TOO_LARGE'
 
 
@@ -200,7 +201,7 @@ def test_unavailable_retention_and_unknown_source(configured):
     _,r=resolved(configured)
     args=(dict(rows_before=2,rows_after=2,columns=[]),None,'/missing','/missing',{})
     assert decode_resolved(r|{'retention':'metadata_only'},*args)['unavailable']['code']=='NOT_STORED'
-    r['artifact']['source_id']=str(uuid4())
+    r['statistics_binding']=None
     assert decode_resolved(r,*args)['unavailable']['code']=='FORMAT_UNSUPPORTED'
 
 
@@ -226,7 +227,8 @@ def test_authorization_cancels_before_any_worker(configured):
 def test_ksh_accents_are_preserved(configured):
     from railway_engine.acquisition.stats.parser import NATIONAL_HEADER,NATIONAL_TITLE
     from railway_engine.api.evidence.statistics import decode_resolved
-    _,r=resolved(configured)
+    cap = next(c for c in configured.captures if c['title'] == 'sza0016' and c['selector']['row_ordinal'] > 0)
+    _,r=resolved(configured, cap)
     import csv,io
     out=io.StringIO(newline='');writer=csv.writer(out,delimiter=';');writer.writerow([NATIONAL_TITLE]+['']*10);writer.writerow(NATIONAL_HEADER)
     row=['2014','Árvíztűrő tükörfúrógép']+['']*9;writer.writerow(row);data=out.getvalue().encode('iso-8859-2')

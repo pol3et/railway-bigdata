@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from railway_engine.db.time import CanonicalWriter
 from railway_engine.documents.publication.lineage import config_digest as lineage_digest
 
-from .parser import VERSION, UNITS, Batch, SchemaDrift, digest, parse_bytes
+from .parser import Batch, SchemaDrift, digest, parse_bytes
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -105,10 +105,32 @@ def publication_result(db, batch, reading_id):
 
 
 def publish_batch(
-    db, batch: Batch, *, source_id, fetch_id, input_manifest_sha, run_id=None
+    db, batch: Batch, *, source_id, fetch_id, input_manifest_sha, run_id=None, profile=None
 ):
     """No committed reading or fact can survive a failed enclosing publication."""
     from psycopg.rows import tuple_row
+    from .registry import PROFILES
+    from .binding import manifest_body, profile_from_manifest
+
+    profile = profile or PROFILES.by_digest(batch.config_digest)
+    if profile.config_digest != batch.config_digest or profile.config['dataset'] != batch.dataset:
+        raise SchemaDrift('Batch/profile identity mismatch')
+    if not profile.compatibility:
+        body = manifest_body(db, input_manifest_sha)
+        bound = profile_from_manifest(body)
+        if (bound.full_digest != profile.full_digest or
+                body['recipe']['settings']['source_id'] != str(source_id) or
+                {i['sha256'] for i in body['inputs'] if i['role'] == 'data'} != {batch.artifact_sha}):
+            raise SchemaDrift('Publication profile differs from retained input manifest')
+    units = profile.config['unit_multipliers']
+
+    def series_key(cell):
+        if profile.compatibility:
+            return cell.series_key
+        # Changed immutable series semantics get their own identity. Revisions
+        # that only change parsing can still reuse unchanged series and facts.
+        semantics = digest(dict(multiplier=units[cell.dimensions['unit']], population=cell.population_note))
+        return 'sem/1:' + semantics + ':' + cell.series_key
 
     writer = CanonicalWriter(db)
     # On a non-autocommit connection this lookup opens the caller's transaction;
@@ -153,9 +175,9 @@ def publish_batch(
                 continue
             row = cur.execute(
                 "SELECT id,dimensions,unit_code,unit_multiplier,population_note FROM stats.series WHERE dataset_id=%s AND series_key=%s",
-                (dataset_id, cell.series_key),
+                (dataset_id, series_key(cell)),
             ).fetchone()
-            multiplier = UNITS[cell.dimensions["unit"]]
+            multiplier = units[cell.dimensions["unit"]]
             if row:
                 if (
                     row[1] != cell.dimensions
@@ -169,7 +191,7 @@ def publish_batch(
                 series[cell.series_key] = writer.create_series(
                     {
                         "dataset_id": str(dataset_id),
-                        "series_key": cell.series_key,
+                        "series_key": series_key(cell),
                         "dimensions": cell.dimensions,
                         "unit_code": cell.dimensions["unit"],
                         "unit_multiplier": multiplier,
@@ -181,20 +203,22 @@ def publish_batch(
             "series_ids": sorted(str(x) for x in series.values()),
             "period_keys": sorted({c.period for c in batch.cells}),
         }
+        completeness = 'complete_scoped' if profile.compatibility or profile.config['completeness'] == 'global-period-axis' else 'partial'
+        edition_key = batch.artifact_sha if profile.compatibility else batch.artifact_sha + ':' + digest(dict(scope=scope, completeness=completeness))
         edition = writer.register_edition(
             {
                 "dataset_id": str(dataset_id),
-                "edition_key": batch.artifact_sha,
+                "edition_key": edition_key,
                 "first_fetch_id": str(fetch_id),
                 "captured_basis": "captured",
                 "scope": scope,
-                "completeness": "complete_scoped",
+                "completeness": completeness,
             }
         )
         reading = writer.start_reading(
             edition,
             "acq.stats_parse@1",
-            VERSION,
+            profile.processor_version,
             lineage_digest(batch.config_digest, input_manifest_sha),
             run_id=run_id,
         )
@@ -254,22 +278,24 @@ def publish_batch(
         return publication_result(db, batch, reading)
 
 
-def pause_source(db, source_id):
+def pause_source(db, source_id, *, hosts=()):
     from psycopg.rows import tuple_row
 
     with db.cursor(row_factory=tuple_row) as cur:
-        row = cur.execute(
-            "SELECT home_url FROM raw.source WHERE id=%s", (source_id,)
-        ).fetchone()
-        if row is None:
-            raise ValueError("Unknown source")
-        host = urlsplit(row[0]).hostname
-        cur.execute(
-            """INSERT INTO ops.host_budget(host_key,rate_per_min,burst,max_concurrent,tokens,paused_until,pause_reason)
-            VALUES (%s,60,60,2,0,'infinity','SOURCE_SCHEMA_CHANGED')
-            ON CONFLICT(host_key) DO UPDATE SET paused_until='infinity',pause_reason='SOURCE_SCHEMA_CHANGED' """,
-            (host,),
-        )
+        if not hosts:
+            row = cur.execute(
+                "SELECT home_url FROM raw.source WHERE id=%s", (source_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("Unknown source")
+            hosts = [urlsplit(row[0]).hostname]
+        for host in sorted(set(hosts)):
+            cur.execute(
+                """INSERT INTO ops.host_budget(host_key,rate_per_min,burst,max_concurrent,tokens,paused_until,pause_reason)
+                VALUES (%s,60,60,2,0,'infinity','SOURCE_SCHEMA_CHANGED')
+                ON CONFLICT(host_key) DO UPDATE SET paused_until='infinity',pause_reason='SOURCE_SCHEMA_CHANGED' """,
+                (host,),
+            )
 
 
 def parse_capture(

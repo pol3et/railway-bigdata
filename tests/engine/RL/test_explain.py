@@ -1,4 +1,4 @@
-"""E0 dispatch/binding tests: no model or live services at the boundary."""
+"""E0 subject-binding regressions, retained under the E2 dispatch."""
 import asyncio
 from copy import deepcopy
 import json
@@ -79,6 +79,11 @@ class MetadataPorts:
     async def record(self, context, *args):
         return context
 
+    async def freeze_explanation(self, context, subject):
+        from railway_engine.runtime.loop.ports import TurnFailure
+        self.subject = subject
+        raise TurnFailure('FIXTURE_BOUND', 'Metadata-only fixture stops after subject binding.')
+
     async def freeze_statistics(self, context, question, *, request=None):
         from railway_engine.runtime.loop.subject import statistics_request
         from railway_engine.runtime.routing.statistics import resolve_request
@@ -105,30 +110,30 @@ def turn(text=INCIDENT, *, widgets=None, selection=None, answer_to=None, monkeyp
 
 
 @pytest.mark.parametrize('selected', [False, True])
-def test_incident_is_honest_refusal_with_or_without_selection(selected):
+def test_incident_binds_same_frozen_subject_with_or_without_selection(selected):
     widget = saved()
     events, ports = turn(widgets=[widget], selection=[pin(widget)] if selected else [])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE', events
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND', events
     answer = next(e['data'] for e in events if e['type'] == 'data-answer')
-    text = ' '.join(answer['limitations'])
-    assert 'Austria' in text and 'freight' in text and 'cannot yet explain' in text
-    assert answer['status'] == 'refused' and answer['answer_type'] == 'refusal'
-    assert not answer['claims'] and not answer['coverage']
+    assert ports.subject.geo == 'AT' and ports.subject.metric_id == 'rail.freight_tonnes'
+    assert ports.subject.series_ref['handle'] == 'h_saved'
+    assert answer['status'] == 'partial' and answer['answer_type'] == 'passage'
+    assert not answer['claims'] and answer['coverage'][0]['state'] == 'source_failed'
     assert ports.model_calls == ports.tool_calls == ports.freezes == 0
     assert events[-1]['data']['spend_micros'] == 0
     assert not any(e['type'] == 'data-widget' for e in events)
 
 
 def test_explicit_subject_without_report_series():
-    events, _ = turn('why did freight in Austria fall in 2009')
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE', events
-    assert 'Austria' in str(events)
+    events, ports = turn('why did freight in Austria fall in 2009')
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND', events
+    assert ports.subject.geo == 'AT' and ports.subject.unit == 'THS_T'
 
 
 def test_explicit_country_overrides_saved_focus():
-    events, _ = turn('Why did freight in Hungary fall in 2009?', widgets=[saved()])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE', events
-    assert 'Hungary' in str(events) and 'Austria' not in str(events)
+    events, ports = turn('Why did freight in Hungary fall in 2009?', widgets=[saved()])
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND', events
+    assert ports.subject.geo == 'HU' and ports.subject.series_ref is None
 
 
 @pytest.mark.parametrize('widgets', [[saved(), saved('HU')], []])
@@ -214,21 +219,21 @@ def test_selected_rows_disambiguate_two_country_chart():
     widget = saved()
     widget['spec']['sources'][0]['query_ref']['arguments']['geo'] = ['AT', 'HU']
     widget['presentation']['render_tables']['main'].append(dict(row_id='hu-row', values=dict(geo='HU', period='2009')))
-    events, _ = turn(widgets=[widget], selection=[pin(widget, kind='row', row_ids=['hu-row'])])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE' and 'Hungary' in str(events)
+    events, ports = turn(widgets=[widget], selection=[pin(widget, kind='row', row_ids=['hu-row'])])
+    assert ports.subject.geo == 'HU' and ports.subject.series_ref['handle'] == 'h_saved'
 
 
 def test_explicit_country_outranks_selected_rows():
     widget = saved()
-    events, _ = turn('Why did freight in Hungary fall in 2009?', widgets=[widget],
+    events, ports = turn('Why did freight in Hungary fall in 2009?', widgets=[widget],
                      selection=[pin(widget, kind='row', row_ids=['row1'])])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE' and 'Hungary' in str(events)
+    assert ports.subject.geo == 'HU' and ports.subject.series_ref is None
 
 
 def test_known_explicit_country_never_inherits_austria():
-    events, _ = turn('Why did freight in Germany fall in 2009?', widgets=[saved()])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE'
-    assert 'Germany' in str(events) and 'Austria' not in str(events)
+    events, ports = turn('Why did freight in Germany fall in 2009?', widgets=[saved()])
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND'
+    assert ports.subject.geo == 'DE' and ports.subject.series_ref is None
 
 
 @pytest.mark.parametrize('text', [
@@ -236,8 +241,8 @@ def test_known_explicit_country_never_inherits_austria():
     'Miért csökkent Ausztriában az áruszállítás 2009-ben?',
 ])
 def test_explicit_multilingual_subject(text):
-    events, _ = turn(text)
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE' and 'Austria' in str(events), events
+    events, ports = turn(text)
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND' and ports.subject.geo == 'AT', events
 
 
 def test_stats_followup_reaches_statistics_dispatch(monkeypatch):
@@ -282,9 +287,9 @@ def test_open_ended_followup_keeps_trend_grammar():
 def test_explicit_explanation_publisher_overrides_saved_binding():
     from railway_engine.runtime.loop.subject import explanation_subject
     widget = saved('HU', metric='rail.passenger_km', binding='ksh.sza0016.mio_pkm')
-    events, _ = turn('Why did annual Eurostat passenger kilometers fall in 2009?', widgets=[widget])
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE', events
-    assert 'Hungary' in str(events)
+    events, ports = turn('Why did annual Eurostat passenger kilometers fall in 2009?', widgets=[widget])
+    assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND', events
+    assert ports.subject.geo == 'HU'
     subject = asyncio.run(explanation_subject(MetadataPorts([widget]), dict(report_id=str(uuid4()), selection=[]), {},
         'Why did annual Eurostat passenger kilometers fall in 2009?', catalogue_metadata()))
     assert subject.binding_id == 'eurostat.rail_pa_total.mio_pkm'

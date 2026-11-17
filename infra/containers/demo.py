@@ -32,17 +32,19 @@ def configuration(source):
 
 
 def verified_images(env):
-    from infra.containers.image_sets import _load_manifest, _verify, fingerprints, host_platform, inspect_image
+    from infra.containers.image_sets import KINDS, _load_manifest, _verify, fingerprints, host_platform, inspect_image
     path = Path(env.get('RAIL_IMAGES_MANIFEST', ROOT / 'output/demo-images.json'))
     if not path.is_file():
         raise ValueError('Prepared images missing: run scripts/images build --lane b-demo --output output/demo-images.json with the external raw/model roots configured')
     data = _load_manifest(path)
     platform = host_platform()
-    inputs = fingerprints(ROOT, platform, Path(env['RAIL_MODEL_CACHE_ROOT']), kinds=('runtime', 'web'))
+    inputs = fingerprints(ROOT, platform, Path(env['RAIL_MODEL_CACHE_ROOT']), kinds=KINDS)
     selected = {}
-    for kind in ('runtime', 'web'):
-        image = data['images'][kind]
-        if data['platform'] != platform or image['input_sha256'] != inputs[kind]:
+    for kind in KINDS:
+        image = data['images'].get(kind)
+        if image is None:
+            raise ValueError('Demo images are stale; rebuild with scripts/images before starting')
+        if data['platform'] != platform or image['input_sha256'] != inputs.get(kind):
             raise ValueError('Demo images are stale; rebuild with scripts/images before starting')
         _verify(inspect_image(image['ref']), kind, inputs[kind], platform, expected_id=image['id'])
         selected['RAIL_' + kind.upper() + '_IMAGE'] = image['ref']

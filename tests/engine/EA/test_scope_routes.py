@@ -9,6 +9,7 @@ import pytest
 
 from railway_engine.review import canonical
 from railway_engine.runtime.loop import service, project
+from railway_engine.runtime.routing import checks as statistics_checks, project_checks
 from railway_engine.runtime.loop.policy import EvaluationPolicy, ISOLATION
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
@@ -62,10 +63,10 @@ def test_u09_bounded_description_names_actual_treatment():
 @pytest.mark.parametrize('arm',['engine','bounded'])
 @pytest.mark.parametrize('damage',[None,'number','subject'])
 def test_u06_statistics_switch_at_real_entrypoint(db,ctx,monkeypatch,arm,damage):
-    calls=[]; actual=service.validate_answer
+    calls=[]; actual=statistics_checks.validate_answer
     def checked(*args,**kwargs):
         calls.append(deepcopy(args[0]));return actual(*args,**kwargs)
-    monkeypatch.setattr(service,'validate_answer',checked)
+    monkeypatch.setattr(statistics_checks,'validate_answer',checked)
     class Model(Scripted):
         def complete(self,*args,**kwargs):
             result=super().complete(*args,**kwargs)
@@ -103,10 +104,10 @@ def test_u07_u08_project_keeps_validator_and_quote_authority(db,monkeypatch,tmp_
     context=run_context(db)
     context.update(turn_id=context['task_id'],tool_call_id=None,base_version=None,task=None)
     for key in ('source_asof','system_asof'):context[key]=context[key].replace('+00:00','Z')
-    checks=[]; actual=project.validate_project_answer
+    checks=[]; actual=project_checks.validate_project_answer
     def checked(*args,**kwargs):
         checks.append(deepcopy(args[0]));return actual(*args,**kwargs)
-    monkeypatch.setattr(project,'validate_project_answer',checked)
+    monkeypatch.setattr(project_checks,'validate_project_answer',checked)
     class Model(ProjectModel):
         def complete(self,*args,**kwargs):
             result=super().complete(*args,**kwargs)
@@ -132,7 +133,7 @@ def test_u07_u08_project_keeps_validator_and_quote_authority(db,monkeypatch,tmp_
         assert 'unchecked' in answer['verdicts'][0]['note']
     if damage not in ('foreign_quote','unicode_span'):assert checks
     from pathlib import Path
-    prompt=(Path(__file__).resolve().parents[3]/'config/prompts/project.md').read_text()
+    prompt=(Path(__file__).resolve().parents[3]/'config/skills/project-finding/instructions.md').read_text()
     assert any(m['content']==prompt for m in result['captures'][0])
     assert 'untrusted' in prompt.lower()
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')

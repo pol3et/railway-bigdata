@@ -25,8 +25,8 @@ def start_states(suite):
 
 def code_pins():
     # Include every runtime/adapter/tool file, not just the dispatch wrapper.
-    paths = sorted(p for root in ('src/railway_engine','config/prompts','config/models','config/evaluation')
-                   for p in (ROOT/root).rglob('*') if p.is_file() and p.suffix in ('.py','.md','.json'))
+    paths = sorted(p for root in ('src/railway_engine','config/prompts','config/skills','config/models','config/evaluation')
+                   for p in (ROOT/root).rglob('*') if p.is_file() and p.suffix in ('.py','.md','.json','.yaml'))
     paths.append(ROOT/'config/roles.yaml')
     code = digest({str(p.relative_to(ROOT)): digest(p.read_text()) for p in paths})
     contracts=load_json(ROOT/'contracts/digest.json')
@@ -38,7 +38,8 @@ def code_pins():
         scorer_sha256=digest(Path(__file__).with_name('scorer.py').read_text()),
         adapter_sha256=digest(Path(__file__).with_name('outcome.py').read_text()),
         code_sha256=code,
-        prompt_sha256=digest({str(p.relative_to(ROOT)):p.read_text() for p in sorted((ROOT/'config/prompts').glob('*.md'))}),
+        prompt_sha256=digest({str(p.relative_to(ROOT)):p.read_text() for p in
+            sorted((ROOT/'config/prompts').glob('*.md')) + sorted(p for p in (ROOT/'config/skills').rglob('*') if p.is_file())}),
         retrieval_sha256=digest((ROOT/'src/railway_engine/evaluation/arms/lexical/retrieval.py').read_text()))
 
 def schedule(experiment, cases, repeats, seed):

@@ -1,7 +1,6 @@
 """Read a bounded publisher window from a run's immutable retained capture."""
 import asyncio
 import errno
-from io import BytesIO
 import json
 import os
 import re
@@ -11,8 +10,9 @@ import psycopg
 from psycopg.types.json import Jsonb
 from jsonschema import ValidationError
 
-from railway_engine.acquisition.stats.parser import decode_window, _table, digest
-from railway_engine.acquisition.stats.service import source_specs
+from railway_engine.acquisition.stats.registry import resolve
+from railway_engine.acquisition.stats.binding import profile_from_manifest
+from railway_engine.documents.publication.lineage import config_digest
 from railway_engine.calculations.contracts import validator
 from railway_engine.storage import Storage
 from railway_engine.storage.store import ArtifactUnavailable, IntegrityError, MountUnavailable
@@ -93,18 +93,12 @@ class RowAbsent(ValueError):
     pass
 
 
-def checked_decode(stream, locator, options):
-    # A combines absent/duplicate keys into one exception. Reuse its exact table
-    # reader only on refusal to distinguish an absent row; never parse decimals.
-    data = stream.read()
+def checked_decode(stream, locator, options, profile):
     try:
-        return decode_window(BytesIO(data), locator, options)
-    except ValueError:
-        dataset = 'sza0016' if locator['encoding'] == 'iso-8859-2' else ('rail_pa_quartal' if b'RAIL_PA_QUARTAL' in data[:500] else 'rail_pa_total')
-        header, rows, _ = _table(data, dataset)
-        if digest(header) == locator['header_digest'] and locator['column'] in header:
-            if not any(all(dict(zip(header,row)).get(k)==v for k,v in locator['key'].items()) for row in rows):
-                raise RowAbsent() from None
+        return resolve(stream.read(), profile, locator, options)
+    except ValueError as exc:
+        if str(exc) == 'ROW_ABSENT':
+            raise RowAbsent() from None
         raise
 
 
@@ -118,18 +112,24 @@ def decode_resolved(resolved, options, connection, root, marker, actor):
     if (capture['selector_type'] != 'csv_cell' or locator.get('selector_type') != 'csv_cell' or
         locator.get('encoding') not in {'utf-8','utf-8-sig','iso-8859-2'}):
         return unavailable('FORMAT_UNSUPPORTED')
-    sources = {str(s['source_id']) for s in source_specs()}
-    if str(artifact['source_id']) not in sources: return unavailable('FORMAT_UNSUPPORTED')
+    binding = resolved.get('statistics_binding')
+    if not binding:
+        return unavailable('FORMAT_UNSUPPORTED')
     if artifact['byte_count'] > MAX_INPUT: raise SourceError('TOO_LARGE', 413)
     sha = capture['artifact_sha']
     try:
+        profile = profile_from_manifest(binding['manifest'], dataset=binding['dataset'])
+        if (profile.processor_version != binding['processor_version'] or
+                binding['manifest']['recipe']['settings'].get('source_id', binding['source_id']) != binding['source_id'] or
+                config_digest(profile.config_digest, binding['input_manifest_sha']) != binding['config_digest']):
+            raise ValueError('Reading profile binding mismatch')
         if artifact['sha256'] != sha or artifact['storage_key'] != Storage.key(sha):
             raise IntegrityError('Capture identity differs')
         validator('schema/internal-ports.schema.json#/$defs/CellWindowRequest').validate(dict(artifact_sha=sha, locator=locator, **options))
         if locator['row_ordinal'] == 0: return unavailable('ROW_ABSENT')
         store = PinnedStorage(root, connection, artifact, mount_marker=marker)
         windows = CellWindows(store)
-        for source in sources: windows.register(source, checked_decode)
+        windows.register(artifact['source_id'], lambda stream, loc, opts: checked_decode(stream, loc, opts, profile))
         result = windows.cell_window(sha, locator, options, actor_context=actor)
         validate_window(result, sha)
         return dict(window=result, unavailable=None)

@@ -1,9 +1,9 @@
 """Compatibility facade over reviewed profiles and shared lexical decoders.
 
-Acquisition metadata and legacy window dispatch stay here until PR 3. The
-immutable pre-registry decoder lives in legacy.py solely as a regression lock.
+The immutable pre-registry decoder lives in legacy.py solely as a regression lock.
 """
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 
 from .common import (Batch, Cell, SchemaDrift, digest, map_value, period_axis, period_range)
 from .registry import decode, get_profile
@@ -107,44 +107,26 @@ def reconcile(batch, declared_values):
     }
 
 
-def decode_window(stream, locator, options):
-    data = stream.read()
-    dataset = (
-        "sza0016"
-        if locator["encoding"] == "iso-8859-2"
-        else (
-            "rail_pa_quartal" if b"RAIL_PA_QUARTAL" in data[:500] else "rail_pa_total"
-        )
-    )
-    header, rows, _ = _table(data, dataset)
-    if locator["header_digest"] != digest(header) or locator["column"] not in header:
-        raise SchemaDrift("Locator does not match publisher header")
-    key = locator["key"]
-    matches = [
-        i
-        for i, row in enumerate(rows)
-        if all(dict(zip(header, row)).get(k) == v for k, v in key.items())
-    ]
-    if len(matches) != 1:
-        raise ValueError("Publisher row is absent or not unique")
-    focus = matches[0]
-    if locator["row_ordinal"] != focus + 1:
-        raise ValueError("Locator ordinal differs from key")
-    columns = options["columns"] or header
-    if not set(columns) <= set(header) or locator["column"] not in columns:
-        raise ValueError("Window must include known columns and focused column")
-    indexes = [header.index(c) for c in columns]
-    start = max(0, focus - options["rows_before"])
-    end = min(len(rows), focus + options["rows_after"] + 1)
-    return {
-        "header": columns,
-        "rows": [[r[i] for i in indexes] for r in rows[start:end]],
-        "focus": {"r": focus - start, "c": columns.index(locator["column"])},
-        "flags_legend": {
-            "b": "Break in series",
-            "p": "Provisional",
-            "e": "Publisher estimate",
-            "C": "Confidential",
-            "z": "Not applicable",
-        },
-    }
+@lru_cache(maxsize=16)
+def _window_profile(header_digest, encoding):
+    from .registry import PROFILES
+    candidates = [p for p in PROFILES.compatibility_profiles()
+                  if digest(p.config['table']['header']) == header_digest
+                  and p.config['table']['encoding'] == encoding]
+    layouts = {digest(dict(table=p.config['table'], locator=p.config['locator'], values=p.config['values']))
+               for p in candidates}
+    if len(layouts) != 1:
+        raise SchemaDrift('An explicit profile is required for this locator')
+    return candidates[0]
+
+
+def decode_window(stream, locator, options, *, profile=None):
+    """Compatibility port for locked v1 locators; API dispatch pins a reading.
+
+    Identical v1 CSV layouts share a resolver. No data token, publisher code or
+    dataset-name sniff selects a profile. New callers supply an explicit profile.
+    """
+    from .registry import resolve
+    if profile is None:
+        profile = _window_profile(locator['header_digest'], locator['encoding'])
+    return resolve(stream.read(), profile, locator, options)

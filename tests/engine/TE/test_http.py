@@ -32,3 +32,16 @@ def test_transport_cancels_active_database_work(db, ctx):
         cancelled=client.post("/mcp",headers=HEADERS,json={"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"slow"}})
         assert cancelled.status_code == 202
         assert pending.result(timeout=2).status_code == 202
+
+
+def test_provider_close_runs_on_shutdown():
+    from railway_engine.tools.evidence.http import create_app
+    closed = []
+
+    @contextmanager
+    def provider():
+        yield None
+    provider.close = lambda: closed.append(True)
+    with TestClient(create_app(provider)):
+        assert closed == []
+    assert closed == [True]

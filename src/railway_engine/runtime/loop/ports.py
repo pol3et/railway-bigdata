@@ -57,6 +57,25 @@ class Ports:
         self.model_options=model_options
         self.manifest_handle=None
         self.manifest=None
+        self.skill_run=None
+        self.defer_model=False
+
+    @property
+    def explanation_model_enabled(self):
+        if self.defer_model:
+            return (self.model_options.profile_name if self.model_options else
+                    os.environ.get('RAIL_MODEL_PROFILE', 'hosted' if os.environ.get('RAIL_HOSTED_ENV_FILE') else 'scripted')) == 'hosted'
+        profile = getattr(self.gateway, 'profile', None)
+        return (profile is not None and profile.name == 'hosted'
+                and profile.model_id == 'gpt-6-luna' and profile.reasoning_effort == 'low')
+
+    async def select_skill(self, ctx, skill_run):
+        """Persist attribution before any model call, using the scoped writer."""
+        def write():
+            with self.api.transaction():
+                return self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
+                    (Jsonb(ctx),Jsonb(skill_run.record()))).fetchone()[0]
+        await asyncio.to_thread(write)
 
     def check(self, reserve=0):
         if self.cancel.is_set():
@@ -134,6 +153,14 @@ class Ports:
                 raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
             raise
 
+    async def freeze_explanation(self, ctx, subject):
+        from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
+        self.check()
+        self.manifest_handle = await asyncio.to_thread(freeze_explanation, self.evidence, ctx, subject,
+            expires_at=self.expires_at, cancel=self.cancel)
+        self.manifest = await asyncio.to_thread(load, self.evidence, ctx, self.manifest_handle)
+        return self.manifest
+
     async def project_candidates(self,ctx,name):
         self.check()
         def query():
@@ -200,14 +227,25 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        if self.defer_model:
+            async with open_ports(ctx, self.cancel, self.deadline, self.model_options) as ready:
+                ready.skill_run = self.skill_run
+                if not ready.explanation_model_enabled:
+                    raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
+                return await ready.complete(messages, tools, ctx, step)
+        skill_run=self.skill_run
+        if skill_run is not None and (not skill_run.limits['model_calls']
+                or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
+            raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
         try:
-            return await asyncio.to_thread(self.gateway.complete,"analyst",messages,tools,None,None,
+            return await asyncio.to_thread(self.gateway.complete,skill_run.limits['role'] if skill_run else "analyst",messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
-                **({'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
+                **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
+                   {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
         except Exception as exc:
@@ -216,6 +254,8 @@ class Ports:
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
+        if self.skill_run is not None and name not in self.skill_run.tools:
+            raise TurnFailure('INVALID_MODEL_OUTPUT','Tool exceeds the selected skill.')
         url=self.workspace_url if name in ("render_widget","step_rescale","step_append","widget_annotate") else self.evidence_url
         ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
         headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}
@@ -282,6 +322,25 @@ class Ports:
                 raise TurnFailure('SCOPE_MISMATCH', 'The saved series no longer matches its source reference.')
             return dict(binding=extra['binding'], manifest=result.get('input_manifest_digest'))
         return await asyncio.to_thread(read)
+
+
+@asynccontextmanager
+async def open_explanation_ports(context, cancel, deadline, model_options=None):
+    """E2 can bind, calculate and search without any model settings or keys."""
+    names=('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')
+    missing=[name for name in names if not os.environ.get(name)]
+    if missing: raise TurnFailure('CONFIGURATION_MISSING','Missing '+', '.join(missing))
+    options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+    with psycopg.connect(os.environ[names[0]],**options) as api, \
+         psycopg.connect(os.environ[names[1]],**options) as evidence, \
+         psycopg.connect(os.environ[names[2]],**options) as workspace:
+        for connection in (api,evidence,workspace):
+            if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+                raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
+        ports=Ports(api,evidence,workspace,None,evidence_url=os.environ.get('RAIL_EVIDENCE_URL','http://127.0.0.1:8001'),
+            workspace_url=os.environ.get('RAIL_WORKSPACE_URL','http://127.0.0.1:8002'),cancel=cancel,deadline=deadline,model_options=model_options)
+        ports.defer_model=True
+        yield ports
 
 
 @asynccontextmanager

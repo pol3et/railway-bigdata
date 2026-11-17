@@ -2463,11 +2463,39 @@ Evidence:
 Next:
 - Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.
 
+## 2026-11-17 - Source-generic PR 3 (b-sg-pr3)
 ## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
 
 Status: done locally; publication belongs to the orchestrator.
 
 Changed:
+- Added bounded acquisition recipes, immutable profile/recipe manifest binding,
+  generic import/acquire commands and profile-aware publication/job replay.
+- Evidence windows resolve the authorized reading's retained profile through the
+  registry. Appended 0046a_statistics_profile_dispatch.sql after the locked prefix
+  and regenerated contract bindings/digest.
+
+Findings:
+- The configuration-only synthetic station dataset passes real gateway/storage
+  capture, decode, publication, saved-run evidence authorization and queued/import
+  replay with no appended facts. Revised profiles preserve older readings.
+- The three passenger full byte oracles (8,406 cells/150 series) and published
+  replay remain unchanged. Retained freight independently matches the old decoder
+  exactly: 1,562 cells/71 series, canonical SHA d8e7517c29fa0f1eafa805d1a90a875fbb107c80de340802076fc9a9e8bfe0a1.
+- Review regressions cover request-host pauses, identical bytes across sources,
+  combined metadata bundles on locked-profile jobs, and scoped media exceptions.
+
+Evidence:
+- 691 passed, no skips: A 117, R 70, K 43, BS 75, TF 66, SV 59, T 66, BG 85,
+  J 46 and contracts 64. Tests used isolated databases on 55430 and cached tools;
+  the tested source snapshot stayed unchanged through the complete run.
+- Research: `.planning/coursework/research/bigdata/source-generic-pr3.md`.
+- Logs, verification snapshot, review and handoff:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+
+Next:
+- Orchestrator reviews/publishes the local branch. Scheduler/timers, document/news
+  routing, new formats and catalogue proposals remain outside this PR.
 - VW summaries expose exact endpoint/change strings, counts, frequency, unit
   code/words and series label. Backend fallback and web notes/descriptions use
   grouped numbers and signed one-decimal percentages, retaining gaps/refusals.
@@ -2530,3 +2558,149 @@ Next:
 - Restore the shared source representation/qualification, configure Andrey's
   actual reviewer ID, then resume identity/qualified worker/bundle preparation.
   Human acceptance and source-opening/restart proof remain later stages.
+## 2026-11-17 - Skills foundation and draft explanation card (b-skills-e1)
+
+Status: done locally; publication belongs to the orchestrator.
+
+Changed:
+- Added skill/1 manifests, bounded registry/version pins, named handlers, SkillRun
+  and ordered dispatch. Active prompt files moved with identical bytes; archived
+  router/final prompts remain because readers still exist.
+- Added durable selection metadata and skill model-call tags. Appended
+  0047a_skill_selection.sql and its lock entry; no tables or columns added.
+- Added the draft explain-change card; it cannot activate or run. E0 explanation
+  refusal and the pending document-choice exemption retain their precedence.
+- Registered the already integrated refresh table in the contract inventory and
+  corrected a stale acquisition-grant test to match integration migration 0043a.
+  No refresh runtime or acquisition grants changed.
+
+Findings:
+- Twenty pre-refactor boundary replays compare complete emitted events, port
+  call order and initial model-message/tool-schema hashes. Only elapsed timing
+  fields are normalized. They cover every requested route, including pending
+  precedence and document choice. Completed journeys also pass the existing
+  scripted/database suites; the frozen replay is not a full success-trace corpus.
+- Prompt bytes, tool lists/descriptions and caps equal the captured integration
+  baseline. Draft selection, unsupported authority changes, missing bundles,
+  deadlines, terminal retries and admission failure/cancellation have regressions.
+- Terminal enrichment preserves both E1 selection and legacy route-plan retries.
+
+Evidence:
+- `./scripts/check <SCOPE> -q`: RL 102, RR 79, LU 138, DV 54, DT 55, U 54,
+  BE 37, VW 57, P 140, ST 30, G 67, EA 134, BT 87, S 65, DC 35, C 66, RF 45.
+- `./scripts/check-contracts -q`: 64 passed. Web typecheck passed. These are
+  1,309 scope test passes (overlapping suites), no skips; ST has six existing
+  legacy-profile FutureWarnings. Isolated test databases used localhost:55430.
+- Research: `.planning/coursework/research/bigdata/skills-e1.md`.
+- Logs, independent review, replay method and handoff:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
+- No hosted model calls, live collectors, GitHub access or demo changes.
+
+Next:
+- Orchestrator reviews and publishes the local commit. E2 owns explanation
+  implementation and evaluation; later skill-migration steps remain deferred.
+## 2026-11-17 - Restore scoped statistics sealed-group eligibility (b-scoped-gate)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Append SS-owned `0046a_scoped_group_gate.sql` after the integrated statistics
+  profile migration. Apply BG's sealed-group gate to scoped preparation and
+  manifest capture selection, retaining series/grain limits and legacy behavior.
+- Extend migration manifest, checksum lock and ownership; regenerate contracts.
+- Add four BG/SS parity regressions for pending/returning captures, recipe
+  history, source/system cutoffs and ungrouped latest-recipe selection.
+
+Findings:
+- Baseline reproduced all three reported failures (82 passed, 3 failed).
+  Both `0040c` preparation and `0040b` admission duplicated ungated selection;
+  the four new cases failed before the migration and passed after it.
+- Integrated refresh and statistics-profile changes through `875b7d4`.
+  Refresh already supplies the BG migration-index assertion fix.
+
+Evidence:
+- Final checks: BG 89, SS 64, LU 138, RR 61, RL 69, DV 54, P 140,
+  check-contracts 64 passed; no skips or failures (679 total).
+- Additional retained replay: 1 passed, 8,490 rows, registration 0.584 s,
+  every statement below the unchanged 3 s limit, metadata below 8 MiB.
+- Scoped EXPLAIN probe returned the same 22 rows for one selected series;
+  execution 0.191 ms in this local run (old function 0.132 ms).
+- Disposable databases used localhost:55430; this lane's residual marked,
+  inactive databases were removed. No container lifecycle changes or hosted calls.
+- Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
+- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit.
+
+## 2026-11-17 - Explain changes from held evidence (b-explain-e2)
+
+Status: implemented locally; final review and verification recorded in the lane report.
+
+Changed:
+- Activated explain-change 1.2 with deterministic subject/period binding, exact
+  endpoint and calculation references, and bounded held-document search/read.
+- Preserved selected widgets' frozen statistics; explicit native series use the
+  existing scoped admission path. Missing predecessors are never substituted.
+- Added reviewed EN/DE/HU search terms and conservative reason/scope checks.
+  Only checked source quotations can become attributed explanations; ambiguous
+  clauses, questions, operator accounts and failed checks remain context.
+- Reused quotation validation and the inspector for mixed numeric/document
+  answers, with publisher, publication/event dates and coverage after claims.
+- Deferred model setup until supporting passages exist. Empty-corpus answers
+  need no model configuration. Other E1 routes retain their replayed events.
+
+Findings:
+- Synthetic fixtures cover exact change 121579→98887, −22692/−18.66%, empty
+  corpus, support/context/conflict, national/operator scope, reupload, missing
+  baseline, injection and denied rights. These are not historical evidence.
+- Real disposable-database tests cover persisted quotes, saved pins after
+  reupload/statistics publication, and model-free public runtime entry.
+- The causal gate deliberately admits only simple explicit source assertions;
+  complex or unrecognized prose remains context. Search is bounded, not exhaustive.
+
+Evidence:
+- Final scope counts, logs and hosted receipts are in the verification report:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/verification.md`.
+- Five settled gpt-6-luna/low fixture calls cost 254 USD micros ($0.000254),
+  including four qualification probes; cap $0.50. All usage is known.
+- No migrations; locked order and 90 business tables are unchanged. Isolated
+  tests use localhost:55430. No demo lifecycle changes or GitHub actions.
+- Research: `.planning/coursework/research/bigdata/explain-e2.md`.
+
+Next:
+- Orchestrator reviews and publishes the local commit. E3 corpus capture and
+  E6 course-profile/human evaluation remain separate work.
+
+## 2026-11-17 - Readable explanations and board series (b-explain-text)
+
+Status: done locally; orchestrator owns publication.
+
+Changed:
+- Reuse generated country/unit labels and the summary number formatter for E2
+  display. Keep exact claims, cells, evidence and calculation receipts attached.
+- Write human coverage notes with collapsed Search details and distinguish the
+  four missing-evidence outcomes. Keep operator context separate from national reasons.
+- Create one saved line widget for an unselected native explanation, covering
+  the available frozen years. Keep selected widgets unchanged. Pin skill 1.3.
+
+Findings:
+- Synthetic fall/rise/zero/missing/operator tests and real PostgreSQL German
+  question/replay tests pass. View/Bar/Table eligibility and source cells remain
+  available. These fixtures are not historical evidence.
+- Existing runtime annotation admission rejects reference lines, so the optional
+  questioned-period marker is omitted; renderer support alone cannot persist it.
+- The 18 other E1 route replays and all raw numeric claim values remain unchanged.
+
+Evidence:
+- Final checks: RL 157, RR 79, LU 138, U 56 plus typecheck, BE 37, VW 57,
+  P 140, EA 134, check-contracts 64: 862 passed, no skips.
+- P initially encountered an active-connection cleanup race; serial rerun passed.
+  Its one identified leftover database was safely removed. No hosted calls,
+  GitHub operations, schema migrations or container lifecycle changes.
+- Research: `.planning/coursework/research/bigdata/explain-text.md`.
+- Exact event changes, logs and report:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+
+Next:
+- Orchestrator reviews and publishes the local commit.

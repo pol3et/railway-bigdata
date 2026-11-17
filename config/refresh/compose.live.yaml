@@ -1,0 +1,57 @@
+# Explicit opt-in overlay for the orchestrator's dedicated rail-b-refresh stack.
+# This file is never loaded by scripts/dev or ordinary jobs setup.
+services:
+  refresh-timer:
+    profiles: [system]
+    image: ${RAIL_RUNTIME_IMAGE:?Reuse the provisioned runtime image}
+    init: true
+    restart: "no"
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.5
+    tmpfs: ["/tmp:size=16m"]
+    labels:
+      io.railway.repo: railway-bigdata
+      io.railway.lifecycle: lane
+      io.railway.lane: b-refresh
+    command: ["python", "-m", "railway_engine", "refresh", "run"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      RAIL_JOB_DATABASE_URL: ${RAIL_JOB_DATABASE_URL:?Supply the job_runner connection}
+      RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-thin-ledger}
+      RAIL_ADMIN_RO_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:?Supply the read-only connection}
+      RAIL_REFRESH_CONFIG: /rail/output/refresh/config.json
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    volumes:
+      - type: bind
+        source: ./src
+        target: /app/src
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./config
+        target: /app/config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./contracts
+        target: /app/contracts
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_EXTERNAL_DRIVE_MARKER:?T9 marker required}
+        target: /root/t9/README.md
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAIL_OUTPUT_ROOT:?Lane text evidence root required}
+        target: /rail/output
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-m", "railway_engine", "refresh", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

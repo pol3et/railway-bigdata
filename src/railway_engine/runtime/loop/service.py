@@ -12,8 +12,9 @@ import psycopg
 
 from railway_engine.calculations.contracts import validator
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
-from railway_engine.runtime.routing.service import ROOT, route
-from railway_engine.runtime.prompts import load_prompt
+from railway_engine.runtime.routing.service import ROOT
+from railway_engine.skills.selection import select, statistics_skill
+from railway_engine.skills.run import SkillRun, bind_run
 from railway_engine.runtime.routing.checks import validate_answer
 from .ports import TurnFailure, open_ports
 from railway_engine.runtime.routing.statistics import MissingScope, ScopeError
@@ -83,25 +84,26 @@ def literal_schema(value):
     return dict(type='boolean' if type(value) is bool else 'integer' if type(value) is int else 'string',enum=[value])
 
 
-def planning_definitions(scope, source, analysis, widgets, *, final_draft=None):
+def planning_definitions(scope, source, analysis, widgets, *, final_draft=None, skill_run=None):
+    make = skill_run.definitions if skill_run else definitions
     if widgets:
-        tools=definitions(('final_answer',))
+        tools=make(('final_answer',))
         if final_draft is not None:
             tools[0].update(parameters=strict_parameters(literal_schema(final_draft)),strict=True)
         return tools
     if source is None and scope.recipe!='lookup' and not getattr(scope, 'full_published_range', False):
-        return definitions()
+        return make()
     if source is None:
-        tools=definitions(('stats_query',))
+        tools=make(('stats_query',))
         args=dict(metric_id=scope.metric_id,binding_id=scope.binding_id,geo=list(scope.geos),frequency=scope.frequency,
             period_from=scope.period_from,period_to=scope.period_to,rollup_to=None,dim1=None,values1=[],dim2=None,
             values2=[],group_by=[],other_publishers='none',as_of=None)
     elif scope.recipe!='lookup' and analysis is None:
-        tools=definitions(('analyze',))
+        tools=make(('analyze',))
         args=dict(handle=source['handle'],recipe=scope.recipe,from_period=scope.period_from,to_period=scope.period_to,
             base_period=None,left_row_id=None,right_row_id=None,per=['geo'])
     else:
-        tools=definitions(('render_widget',))
+        tools=make(('render_widget',))
         args=dict(handle=source['handle'],preset='key_number' if scope.recipe=='lookup' else 'line',title=None)
     tools[0]['strict']=True
     tools[0]['parameters']=strict_parameters(literal_schema(args))
@@ -135,55 +137,14 @@ class Loop:
                 raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
             self.ports.check()
             question=user_message["message"]["text"]
-            from railway_engine.runtime.routing.widget_edit import classify
-            direct = classify(question, bool(user_message['selection'])) == 'undo'
-            from railway_engine.runtime.routing.document_checks import is_document_choice
-            if (user_message['answer_to'] and not is_document_choice(question)) or direct:
-                from .edit import run as run_edit
-                async for update in run_edit(self.ports,user_message,context,cancel,deadline):
-                    yield update
-                return
-            from railway_engine.runtime.routing.capabilities import describe, is_capability_question, answer as capability_answer
-            if is_capability_question(question):
-                available=describe(await self.ports.catalogue(context))
-                yield event("data-answer",capability_answer(available),"a:"+run_id)
-                yield event("data-run",dict(status="completed",finish_reason="answered",widget_ids=[],
-                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget="settled"),"r:"+run_id)
-                return
-            from .sources import is_source_question, selected_sources, source_data
-            if is_source_question(user_message['message']['text']):
-                yield event('data-progress',dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage='evidence',status='running',
-                    label='Reading the selected saved sources',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+run_id)
-                captures, lines, ref = await selected_sources(self.ports,user_message,context)
-                for capture in captures:
-                    yield event('data-source',source_data(capture),'ev:'+capture['evidence_id'])
-                answer=local_answer('completed',None,[ref],'')
-                answer.update(answer_type='coverage',limitations=lines)
-                yield event('data-answer',answer,'a:'+run_id)
-                yield event('data-run',dict(status='completed',finish_reason='sources',widget_ids=[ref['widget_id']],
-                    latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=0,budget='settled'),'r:'+run_id)
-                return
-            from railway_engine.runtime.routing.explain import is_explanation
-            explanation = is_explanation(question)
-            if explanation:
-                catalogue = await self.ports.catalogue(context)
-                subject = await explanation_subject(self.ports, user_message, context, question, catalogue)
-                raise TurnFailure('UNSUPPORTED_FEATURE', understood(subject, catalogue))
-            if user_message['selection'] or classify(question,False):
-                from .edit import run as run_edit
-                async for update in run_edit(self.ports,user_message,context,cancel,deadline):
-                    yield update
-                return
-            from railway_engine.runtime.routing.document_checks import is_document_question
-            if is_document_question(question):
-                from .document import run as run_document
-                async for update in run_document(self.ports,user_message,context,cancel,deadline):
-                    yield update
-                return
-            from railway_engine.runtime.routing.project_checks import is_project_question
-            if is_project_question(user_message['message']['text']):
-                from .project import run_project
-                async for update in run_project(self.ports,user_message,context=context,cancel=cancel,deadline=deadline):
+            from .skill_dispatch import DISPATCH
+            from railway_engine.runtime.routing.capabilities import describe
+            choice = select(user_message)
+            skill_run = await bind_run(self.ports, context, SkillRun(choice))
+            deadline = min(deadline, self.ports.deadline)
+            handler = DISPATCH.get(choice.route)
+            if handler is not None:
+                async for update in handler(self.ports, user_message, context, cancel, deadline, skill_run, event, start):
                     yield update
                 return
             yield event("data-progress",dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage="evidence",status="running",
@@ -198,12 +159,13 @@ class Loop:
                 # The first attempt stopped before numeric collection and
                 # rolled back. Resolve missing slots from checked report data.
                 manifest,scope=await self.ports.freeze_statistics(ctx,question,request=user_message)
+            skill_run = await bind_run(self.ports, context, SkillRun(statistics_skill(choice, scope)))
             available=describe(manifest["catalogue"])
             ctx=await self.ports.record(context,2,"request_scope",dict(schema_version=1,**asdict(scope)))
-            messages=[dict(role="system",content=load_prompt(ROOT/"config/prompts/analyst.md")),dict(role="user",content=question)]
+            messages=[dict(role="system",content=skill_run.instructions),dict(role="user",content=question)]
             messages.append(dict(role="system",content="Trusted request scope (fixed before tool choices): "+json.dumps(asdict(scope))+". Unmet checks: exact requested grid, native observed claim for lookup (no analyze) or per-country calculation for comparison, checked widget. Null binding means the pinned binding. Never substitute dates or countries. Use empty model coverage and limitations; the host derives them."))
-            tools=definitions(); seen=set(); claims=[]; selected=None; tool_count=0; forced_call=None
-            for step in range(20):
+            tools=skill_run.definitions(); seen=set(); claims=[]; selected=None; tool_count=0; forced_call=None
+            for step in range(skill_run.limits["model_calls"]):
                 self.ports.check(6)
                 try:
                     if forced_call:
@@ -212,7 +174,7 @@ class Loop:
                     else:
                         draft=dict(status='completed',reason=None,answer_type='key_number' if scope.recipe=='lookup' else 'comparison',
                             claims=claims,verdicts=[],coverage=[],widget_refs=widgets,limitations=[],question=None,next_actions=[])
-                        reply=await self.ports.complete(messages,planning_definitions(scope,source,analysis,widgets,final_draft=draft),ctx,step)
+                        reply=await self.ports.complete(messages,planning_definitions(scope,source,analysis,widgets,final_draft=draft,skill_run=skill_run),ctx,step)
                 except TurnFailure:
                     # Admission or provider completion may have left a reservation.
                     # Only G's ledger can reconcile it; never label it zero spend.
@@ -224,7 +186,7 @@ class Loop:
                     raise TurnFailure('USAGE_UNKNOWN','Provider usage is incomplete; the reservation is retained and exploration stops.')
                 cost+=charge or 0
                 call=reply.get("tool_call")
-                if not call or call["name"] not in TOOL_NAMES or not call.get("call_id"):
+                if not call or call["name"] not in skill_run.tools or not call.get("call_id"):
                     raise TurnFailure("INVALID_MODEL_OUTPUT","The model did not return one permitted typed call.")
                 name,args=call["name"],call["arguments"]
                 validator(f"tools/{name}.model.schema.json").validate(args)
@@ -239,16 +201,16 @@ class Loop:
                     if analysis is not None:
                         analysis=await asyncio.to_thread(self.ports.result,ctx,analysis["handle"])
                     for ref in widgets:
-                        check_chart(scope,await self.ports.widget(ctx,**ref),source,ref)
+                        skill_run.checks["checked_widget"](scope,await self.ports.widget(ctx,**ref),source,ref)
                     def guarded(draft):
-                        return validate_answer(draft,lambda h:self.ports.result(ctx,h),manifest_handle=self.ports.manifest_handle,widgets=widgets,scope=scope,source=source,analysis=analysis)
+                        return skill_run.validator(draft,lambda h:self.ports.result(ctx,h),manifest_handle=self.ports.manifest_handle,widgets=widgets,scope=scope,source=source,analysis=analysis)
                     policy=getattr(self.ports,'evaluation_policy',None)
                     checked=await asyncio.to_thread(policy.answer,args,guarded) if policy else await asyncio.to_thread(guarded,args)
                     self.ports.check()
                     yield event("data-answer",checked,"a:"+run_id)
                     status=checked["status"]; reason="PARTIAL_COVERAGE" if status=="partial" else "answered"
                     break
-                if tool_count>=16:
+                if tool_count>=skill_run.limits["tool_calls"]:
                     raise TurnFailure("BUDGET_REACHED","The tool-call limit was reached.")
                 tool_count+=1
                 admit_call(scope,name,args,source_handle=source["handle"] if source else None)
@@ -262,7 +224,7 @@ class Loop:
                     source=await asyncio.to_thread(self.ports.result,ctx,source["handle"])
                     if analysis is not None:
                         analysis=await asyncio.to_thread(self.ports.result,ctx,analysis["handle"])
-                    scope_check=check_results(scope,source,analysis)
+                    scope_check=skill_run.checks["exact_grid"](scope,source,analysis)
                     if scope.recipe == "lookup" and widgets:
                         raise TurnFailure("CHECK_FAILED", "A native lookup commits exactly one widget.")
                 ctx=await self.ports.record(context,tool_count+2,name,args)
@@ -275,7 +237,7 @@ class Loop:
                     selected=payload
                     stored=await asyncio.to_thread(self.ports.result,ctx,payload["handle"])
                     source=stored
-                    scope_check=check_results(scope,source,None)
+                    scope_check=skill_run.checks["exact_grid"](scope,source,None)
                     for c in stored["render_tables"]["captures"]:
                         selector=deepcopy(c["selector"])
                         yield event("data-source",dict(source_id=c["fetch_id"],evidence_id=c["evidence_id"],kind="table_cell",title=c["title"],
@@ -307,7 +269,7 @@ class Loop:
                     if not selected or args["handle"]!=selected["handle"]:
                         raise TurnFailure("CHECK_FAILED","Analysis must use the selected native series.")
                     analysis=await asyncio.to_thread(self.ports.result,ctx,payload["handle"])
-                    scope_check=check_results(scope,source,analysis)
+                    scope_check=skill_run.checks["exact_grid"](scope,source,analysis)
                     claims=meta.get("railway/claims",[])
                     if not scope_check.successful_countries:
                         forced_call=dict(name="render_widget",arguments=dict(handle=source["handle"],preset="line",title=None),call_id="host-partial-chart")
@@ -315,7 +277,7 @@ class Loop:
                 if name=="render_widget":
                     ref=dict(widget_id=payload["data"]["widget_id"],version=payload["data"]["version"])
                     full=await self.ports.widget(ctx,**ref)
-                    check_chart(scope,full,source,ref)
+                    skill_run.checks["checked_widget"](scope,full,source,ref)
                     packet=full["presentation"]
                     spec=deepcopy(full["spec"]); spec["view"]=packet["view"]
                     self.ports.check()
@@ -374,7 +336,11 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
     started=False
     try:
-        async with open_ports(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+        port_factory = open_ports
+        if user_message.get('message') and select(user_message).route == 'explanation':
+            from .ports import open_explanation_ports
+            port_factory = open_explanation_ports
+        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):

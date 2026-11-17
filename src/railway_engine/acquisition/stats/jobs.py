@@ -7,7 +7,9 @@ from psycopg.rows import tuple_row
 from railway_engine.jobs.worker import JobError
 from railway_engine.storage import Storage
 
-from .parser import DATASETS, VERSION, SchemaDrift, parse_bytes
+from .common import SchemaDrift
+from .registry import decode
+from .binding import job_profile, structure_bundle
 from .service import pause_source, publish_batch
 
 
@@ -53,35 +55,45 @@ def require_grouped_inputs(connection, storage, payload):
     used = {(v["sha256"], v["role"]) for v in row[0]["inputs"]}
     if (payload["artifact_sha"], "data") not in used:
         raise JobError("GROUPED_DATA_MISMATCH")
-    if payload["parser_id"] != "sza0016" and not {"structure", "codes"} <= {
+    if ('acquisition' not in row[0]['recipe']['settings'] and
+            payload["parser_version"] == "1" and payload["parser_id"] != "sza0016" and not {"structure", "codes"} <= {
         role for _, role in used
-    }:
+    }):
         raise JobError("GROUPED_METADATA_REQUIRED")
     return row[0]
 
 
 def stats_parse(ctx, payload):
-    if payload["parser_id"] not in DATASETS or payload["parser_version"] != VERSION:
-        raise JobError("UNSUPPORTED_STATISTICS_PARSER")
     with ctx.jobs.connection() as db:
         # Verification takes cleanup's graph locks and requires the canonical
         # writer role. Release both before parsing; publication verifies again.
         with db.transaction(), ctx.writer(db):
-            require_grouped_inputs(db, open_store(db), payload)
+            body = require_grouped_inputs(db, open_store(db), payload)
+        try:
+            profile = job_profile(body, payload)
+        except (ValueError, KeyError) as exc:
+            raise JobError("PARSER_CONFIGURATION_MISMATCH") from exc
         row = _resolve_capture(db, payload)
         actor = {
             "workspace_id": str(ctx.request.workspace_id),
             "user_id": str(ctx.request.user_id) if ctx.request.user_id else None,
         }
+        recipe = None
         try:
             with open_store(db).open(
                 payload["artifact_sha"],
                 {"purpose": "stats_parse", "actor_context": actor},
             ) as stream:
-                batch = parse_bytes(stream.read(), payload["parser_id"])
+                bundle = structure_bundle(open_store(db), body, profile, actor)
+                if 'acquisition' in body['recipe']['settings']:
+                    from .recipes import Recipe, decode_recipe
+                    recipe = Recipe.from_config(body['recipe']['settings']['acquisition'], profile)
+                    batch = decode_recipe(stream.read(), bundle, profile, recipe)
+                else:
+                    batch = decode(stream.read(), bundle, profile)
         except SchemaDrift as exc:
             with ctx.jobs.connection() as audit:
-                pause_source(audit, payload["source_id"])
+                pause_source(audit, payload["source_id"], hosts=recipe.hosts if recipe else ())
             raise JobError(exc.code) from exc
         from railway_engine.documents.publication.lineage import config_digest
 
@@ -111,6 +123,7 @@ def stats_parse(ctx, payload):
                 fetch_id=fetch_id,
                 run_id=ctx.claim.run["id"],
                 input_manifest_sha=payload["input_manifest_sha"],
+                profile=profile,
             )
         )
 

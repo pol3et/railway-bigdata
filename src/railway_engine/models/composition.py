@@ -81,7 +81,9 @@ def endpoint_url(value, name, allow_http=False):
 
 def prompt_digest():
     root = Path(__file__).resolve().parents[3]
-    paths = sorted((root/'config/prompts').glob('*.md')) + sorted((root/'contracts/tools').rglob('*.json'))
+    paths = (sorted((root/'config/prompts').glob('*.md'))
+             + sorted(p for p in (root/'config/skills').rglob('*') if p.is_file())
+             + sorted((root/'contracts/tools').rglob('*.json')))
     return hashlib.sha256(b''.join(str(p.relative_to(root)).encode()+b'\0'+p.read_bytes() for p in paths)).hexdigest()
 
 
