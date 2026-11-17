@@ -490,6 +490,13 @@ def _undo_recovery(a, session, sources):
         seen.add(candidate.sha256)
         choices.append(dict(id=digest(patch)[:16], label='Show '+period, patch=patch, safe=False,
                             generator='undo_recovery', pipeline_sha256=candidate.sha256))
+    if len(choices) < 2 and sources and 'select_point' in session.skill.operations:
+        period = sources[0]['period_to']
+        patch = {'steps':[{'op':'select_point', 'period':period}], 'outputs':[{'show':'step','step':0}]}
+        candidate = session.candidate(apply_patch(a, patch))
+        if candidate is not None and candidate.sha256 not in seen:
+            choices.append(dict(id=digest(patch)[:16], label='Show a value table for '+period,
+                                patch=patch, safe=False, generator='undo_recovery', pipeline_sha256=candidate.sha256))
     return choices[:4]
 
 

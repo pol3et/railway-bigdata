@@ -112,6 +112,17 @@ def test_native_only_invalid_undo_retains_two_distinct_recovery_options():
     assert len({o['pipeline_sha256'] for o in correction['recovery_options']})==len(correction['recovery_options'])
 
 
+def test_single_period_native_undo_has_two_compiled_choices():
+    value=ask(); value['geos']=[value['geos'][0]]
+    value['period'].update({'from':'2014','to':'2014'})
+    value.update(steps=[],outputs=[{'show':'series'}])
+    correction=compile_value(value).corrections[0]
+    assert correction['validation']=='needs_question'
+    assert 2<=len(correction['recovery_options'])<=4
+    for option in correction['recovery_options']:
+        compile_value(apply_patch(value,option['patch']))
+
+
 def test_repair_generators_cannot_spend_unbounded_work_on_duplicate_patches(monkeypatch):
     import importlib
     compiler=importlib.import_module('railway_engine.ask.compile')
