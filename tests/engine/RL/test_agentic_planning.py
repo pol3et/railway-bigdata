@@ -158,12 +158,13 @@ def test_planning_inputs_never_contain_observation_values_or_source_bodies(monke
 
 def test_six_model_calls_stop_before_seventh_dispatch(monkeypatch):
     replies = [call('catalogue_search', {'lookups': [{'text': f'term-{i}', 'kind': 'geo'}]}) for i in range(7)]
-    run, ports, turn, _ = fixture(monkeypatch, replies)
+    run, ports, turn, observation = fixture(monkeypatch, replies)
     with pytest.raises(TurnFailure) as error:
         asyncio.run(run())
     assert error.value.code == 'BUDGET_REACHED'
     assert len(ports.calls) == 6 and len(ports.lookups) == 6
     assert not ports.compiles
+    assert len(observation.record['phases']) == 6
 
 
 def test_duplicate_model_call_identity_cannot_dispatch_twice(monkeypatch):
