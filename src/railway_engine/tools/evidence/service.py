@@ -17,7 +17,7 @@ from railway_engine.widgets.versions.storage import load_source, project_lineage
 from .snapshot import guard, load, require_result
 
 ROOT = Path(__file__).resolve().parents[4] / "contracts"
-TOOLS = ("catalog_search", "stats_query", "record_get", "docs_search", "docs_read", "analyze")
+TOOLS = ("catalog_search", "catalogue_search", "catalogue_coverage", "stats_query", "record_get", "docs_search", "docs_read", "analyze")
 
 
 def column(name, kind="string", **kw):
@@ -132,16 +132,31 @@ class EvidenceTools:
         sha = manifest["evidence_manifest_sha"]
         extra = (extra or {}) | {"manifest_handle": self.manifest_handle,
                                 "evidence_manifest_sha": sha, "task_id": ctx["task_id"]}
-        stored_kind = {"catalog_search": "search_hits", "docs_search": "search_hits", "analyze": "analysis", "record_get": "record_detail"}.get(name, name)
+        stored_kind = {"catalog_search": "search_hits", "catalogue_search": "search_hits", "catalogue_coverage": "search_hits", "docs_search": "search_hits", "analyze": "analysis", "record_get": "record_detail"}.get(name, name)
         payload = dict(kind=stored_kind, normalised_args=args, source_time_basis="captured", engine_version="evidence/1",
             status="success", output=rows, row_count=len(rows), columns=list(columns), render_tables=extra,
             coverage=data.get("coverage", {}), warnings=[], catalog_refs=[], evidence_manifest_sha=sha)
         handle = self.store.save_result(ctx, payload, lineage or [])["handle"]
-        count = len(data.get("rows", data.get("entries", [])))
+        count = len(rows) if name in ('catalogue_search', 'catalogue_coverage') else len(data.get("rows", data.get("entries", [])))
         return dict(schema_version=1, ok=True, kind=name, handle=handle,
             handle_kind="derived" if name == "analyze" else "record_detail" if name == "record_get" else "table",
             as_of_resolved=ctx["source_asof"], row_count=len(rows), matched_count=len(rows), complete=True,
             next_cursor=None, preview_count=count, preview_truncated=count < len(rows), limitations=list(limitations), data=data)
+
+    def _catalogue_search(self, args, ctx, manifest):
+        from railway_engine.catalogue.lookup import CatalogueLookup
+        lookup = CatalogueLookup(manifest['catalogue'], require_pinned=True)
+        data = dict(results=[item | {'candidates': lookup.catalogue_search(**item)} for item in args['lookups']])
+        rows = [dict(row_id=f'{i}:{c["id"]}', values={'id': c['id']})
+            for i, result in enumerate(data['results']) for c in result['candidates']]
+        return self._save('catalogue_search', args, ctx, rows, data)
+
+    def _catalogue_coverage(self, args, ctx, manifest):
+        from railway_engine.catalogue.lookup import CatalogueLookup
+        data = CatalogueLookup(manifest['catalogue'], require_pinned=True).catalogue_coverage(**args)
+        rows = [dict(row_id=f'{g["geo"]}:{c["period"]}', values=dict(geo=g['geo'], **c))
+            for g in data['countries'] for c in g['cells']]
+        return self._save('catalogue_coverage', args, ctx, rows, data)
 
     def _catalog_search(self, args, ctx, manifest):
         # Every returned hit has its identity visible; no hidden search page.
