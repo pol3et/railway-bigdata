@@ -62,7 +62,10 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 citations=[{k:citations[e][k] for k in ('evidence_id','kind','publisher','title','edition',
                     'known_from','locator_summary','open_route')} for e in sorted(used)],
                 manifest_handle=frozen.manifest_handle, evidence_manifest_sha=manifest['evidence_manifest_sha'],
-                task_id=ctx['task_id'], pipeline_sha256=plan.sha256)
+                task_id=ctx['task_id'], pipeline_sha256=plan.sha256,
+                pipeline_highlight=list(plan.highlight),
+                pipeline_operation=plan.steps[step]['op'] if step is not None else None,
+                native_handles=[item['handle'] for item in sources] if step is not None else [])
             if step is not None:
                 extra['calculation'] = dict(step=step, pipeline_sha256=plan.sha256)
             payload = dict(kind=kind, normalised_args=args if kind == 'stats_query' else
