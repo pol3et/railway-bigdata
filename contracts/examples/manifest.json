@@ -3,6 +3,39 @@
   "description": "Synthetic wire examples only. This is validation evidence, not fetched source data. Nullable unused keys are explicit.",
   "examples": [
     {
+      "name": "rule-denominators-empty",
+      "schema": "schema/rule-denominators.schema.json", "valid": true,
+      "instance": {"schema_version": "denominators/1", "bindings": []}
+    },
+    {
+      "name": "rule-denominators-unknown-kind",
+      "schema": "schema/rule-denominators.schema.json", "valid": false,
+      "instance": {"schema_version": "denominators/1", "bindings": [{"kind":"invented","binding_id":"fixture"}]}
+    },
+    {
+      "name": "rule-ratio-pairs-empty",
+      "schema": "schema/rule-ratio-pairs.schema.json", "valid": true,
+      "instance": {"schema_version": "ratio-pairs/1", "pairs": []}
+    },
+    {
+      "name": "rule-fix-option-complete",
+      "schema": "schema/rule-fix-option.schema.json", "valid": true,
+      "instance": {
+        "id": "44136fa355b3678a", "rule": "P-MISS-1", "path": "/period",
+        "user_sentence": "Synthetic contract example.", "label": "Keep this reading",
+        "patch": {}, "safe": false, "generator": "common_period",
+        "pipeline_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "coverage": {
+          "status": "complete",
+          "snapshot_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "rules_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "skill_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "expected_cells": 1, "observed_cells": 1, "output_cells": 1, "usable_output_cells": 1,
+          "missing": []
+        }
+      }
+    },
+    {
       "name": "acq.discover.payload",
       "schema": "jobs/acq.discover.payload.schema.json",
       "valid": true,
@@ -5706,6 +5739,7 @@
       "instance": {
         "ask": {
           "schema": "ask/2",
+          "normalization": null,
           "skill": "statistics",
           "measures": [
             {
@@ -5785,6 +5819,7 @@
         "arguments": {
           "ask": {
             "schema": "ask/2",
+            "normalization": null,
             "skill": "statistics",
             "measures": [
               {
@@ -5880,6 +5915,7 @@
         "question": "Which measure?",
         "base_ask": {
           "schema": "ask/2",
+          "normalization": null,
           "skill": "statistics",
           "measures": [
             {
@@ -5984,6 +6020,7 @@
           "question": "Which measure?",
           "base_ask": {
             "schema": "ask/2",
+            "normalization": null,
             "skill": "statistics",
             "measures": [
               {
@@ -6106,6 +6143,7 @@
             "label": "Held scope",
             "ask": {
               "schema": "ask/2",
+          "normalization": null,
               "skill": "statistics",
               "measures": [
                 {
@@ -6189,6 +6227,7 @@
               "label": "Held scope",
               "ask": {
                 "schema": "ask/2",
+            "normalization": null,
                 "skill": "statistics",
                 "measures": [
                   {

@@ -140,6 +140,12 @@
         }
       ]
     },
+    "normalization": {
+      "anyOf": [
+        {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"},
+        {"type": "null"}
+      ]
+    },
     "steps": {
       "type": "array",
       "items": {
@@ -248,9 +254,32 @@
   ],
   "x-optional": [
     "references",
-    "assumptions"
+    "assumptions",
+    "normalization"
   ],
   "$defs": {
+    "Normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["per_capita", "per_km"]},
+        "denominator": {
+          "anyOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "properties": {
+                "metric": {"type": "string", "minLength": 1, "maxLength": 240},
+                "from": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"}
+              },
+              "required": ["metric", "from"]
+            },
+            {"type": "null"}
+          ]
+        },
+        "origin": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Origin"}
+      },
+      "required": ["kind", "denominator", "origin"]
+    },
     "Origin": {
       "oneOf": [
         {
@@ -497,6 +526,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "normalization": {
+          "anyOf": [
+            {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Normalization"},
+            {"type": "null"}
+          ]
+        },
         "schema": {
           "const": "ask/2"
         },
@@ -717,6 +752,7 @@
       },
       "required": [],
       "x-optional": [
+        "normalization",
         "schema",
         "skill",
         "measures",

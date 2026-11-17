@@ -2,7 +2,6 @@
 from copy import deepcopy
 from dataclasses import dataclass, asdict, field, replace
 from hashlib import sha256
-from itertools import islice
 import json
 
 from jsonschema import ValidationError
@@ -11,7 +10,10 @@ from railway_engine.catalogue import Catalogue, CatalogueError
 from railway_engine.catalogue.service import periods, normalize
 from .catalogue import ReferenceData
 from railway_engine.rules.types import EXECUTABLE_OPERATIONS, SkillPolicy
-from railway_engine.rules.facts import frequency_issues, operation_facts, usable_outputs, cell
+from railway_engine.rules.facts import (
+    frequency_issues, operation_facts, usable_outputs, cell,
+    denominator_needs, output_periods, published_periods,
+)
 
 def digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, default=str).encode()).hexdigest()
@@ -76,6 +78,11 @@ def entities(ask):
         if ask.get(key): yield '/'+key, ask[key]['id'], ask[key]['from'], key
     for key in ('period','frequency'):
         yield '/'+key, ask[key].get('value', ask[key].get('anchor')), ask[key]['origin'], key
+    if ask.get('normalization'):
+        value = ask['normalization']
+        yield '/normalization', value['kind'], value['origin'], 'normalization'
+        if value['denominator']:
+            yield '/normalization/denominator', value['denominator']['metric'], value['denominator']['from'], 'measures'
 
 def _types(steps, axis, source_count):
     kind, result = 'series', []
@@ -184,6 +191,8 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
             or not set(policy.rule_packs) <= set(registry.packs)):
         raise CompileError('SKILL_POLICY_INVALID')
     frozen = deepcopy(snapshot.snapshot if isinstance(snapshot, Catalogue) else snapshot)
+    if frozen.get('coverage_complete', True) is not True:
+        raise CompileError('COVERAGE_INCOMPLETE')
     keys = [(o['series_id'], o['period_key']) for o in frozen['observations']]
     if len(keys) != len(set(keys)): raise CompileError('DUPLICATE_OBSERVATIONS')
     try: cat = Catalogue(frozen)
@@ -269,7 +278,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                       frequency_issues=tuple(i for i in issues if i.path.startswith('/period')),
                       allowed_operations=session.skill.operations)
     violations = evaluate(ctx, registry=registry)
-    sources, expected, missing, period_facts = [], [], [], []
+    sources, expected, missing, period_facts, outputs = [], [], [], [], []
     geos = tuple(g['id'] for g in a['geos'])
     refs = tuple(g['id'] for g in a.get('references', []))
     first, last = a['period'].get('from'), a['period'].get('to')
@@ -290,8 +299,12 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                         issues += (FieldIssue('/frequency', 'No held binding supports the requested frequency.'),)
                         break
                     raise CompileError('BINDING_UNAVAILABLE')
-                held = sorted({o['period_key'] for b in bindings for s in cat._series(b) for o in cat.snapshot['observations']
-                               if o['series_id'] == s['id']})
+                historical_candidates = geos
+                if a['geo_set']:
+                    members = (tuple(sorted({g for b in bindings for g in cat._geos(b) if not reference.is_aggregate(g)}))
+                               if a['geo_set']['id'] == 'all_reporting' else reference.members(a['geo_set']['id'], last or '9999'))
+                    historical_candidates = tuple(dict.fromkeys((*geos, *members)))
+                held = sorted({p for b in bindings for p in published_periods(cat, b, historical_candidates)})
                 if not held:
                     if any(b['metric_id'] == metric['id'] and b['frequency'] != freq and cat._series(b) for b in cat.bindings.values()):
                         issues += (FieldIssue('/frequency', 'No cells are held at the requested frequency.'),)
@@ -358,8 +371,11 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 sid = f's{len(sources)+1}'
                 expected.extend((sid,g,p) for g in geos for p in axis)
                 missing.extend(MissingCell('/sources/'+sid, m['geo'], m['period'], m['missing_reason']) for m in coverage['missing'])
-                bound_held = sorted({o['period_key'] for s in cat._series(binding) for o in cat.snapshot['observations'] if o['series_id'] == s['id']})
-                period_facts.append(PeriodCoverage('/period', tuple(axis), tuple(periods(freq,bound_held[0],bound_held[-1]))))
+                bound_held = published_periods(cat, binding, historical_candidates)
+                if not bound_held:
+                    raise CompileError('NO_EVIDENCE')
+                period_facts.append(PeriodCoverage('/period', tuple(axis), tuple(periods(freq,bound_held[0],bound_held[-1])), sid))
+                outputs.extend(output_periods(a, sid, bound_held[-1], last))
                 sources.append(dict(id=sid, metric_id=measure['metric'], metric_version_id=metric['id'],
                     binding_id=binding['binding_key'], binding_version_id=binding['id'], publisher_id=binding['publisher_id'],
                     comparability_class=binding['comparability_class'], unit_code=chosen['unit'], frequency=freq,
@@ -377,38 +393,15 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                           compares_countries=any(s['op'] in ('rank','summary') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
         except CatalogueError as exc: raise CompileError(exc.code) from exc
     operations, endpoints = operation_facts(a, sources, cat)
-    ctx = replace(ctx, operations=operations, endpoints=endpoints, frequency_issues=issues)
+    needs = denominator_needs(a, sources, cat, registry.denominators)
+    ctx = replace(ctx, operations=operations, endpoints=endpoints, frequency_issues=issues,
+                  denominator_needs=needs, output_periods=tuple(outputs), ratio_pairs=registry.ratio_pairs)
     violations = evaluate(ctx, registry=registry)
     wire = [v.to_dict() | {'fix_options': []} for v in violations]
     if _options:
-        has_blocks = any(v['severity'] == 'block' for v in wire)
-        for value in wire:
-            if has_blocks and value['severity'] != 'block': continue
-            seen = set()
-            for repair in value['repairs']:
-                if session.candidates >= 24 or session.proposals >= 32 or len(value['fix_options']) >= 4: break
-                proposals = _repairs(repair['generator'], value, a, cat, reference, sources)
-                for label, patch in islice(proposals, 32-session.proposals):
-                    session.proposals += 1
-                    if session.candidates >= 24 or len(value['fix_options']) >= 4: break
-                    patch_id = digest(patch)[:16]
-                    if patch_id in seen: continue
-                    seen.add(patch_id)
-                    try: validator('schema/ask.schema.json#/$defs/Patch').validate(patch)
-                    except ValidationError: continue
-                    compiled = session.candidate(apply_patch(a, patch))
-                    if compiled is None: continue
-                    if repair['generator'] == 'use_published_aggregate' and (
-                            len(compiled.sources) != 1 or len(sources) != 1
-                            or any(compiled.sources[0][k] != sources[0][k] for k in
-                                   ('binding_version_id','metric_version_id','publisher_id','comparability_class'))):
-                        continue
-                    value['fix_options'].append(dict(id=patch_id, label=label, patch=patch, safe=repair['safe'],
-                                                    generator=repair['generator'], pipeline_sha256=compiled.sha256))
-                    if repair['safe']:
-                        alternative = _safe_alternative(compiled, session)
-                        value['fix_options'][-1]['safe'] = alternative is not None
-                        if alternative is not None: session.alternatives[patch_id] = alternative
+        from railway_engine.rules.options import populate_options
+        populate_options(a, wire, session=session, sources=sources,
+                         generate=_repairs, safe_alternative=_safe_alternative)
     blocked = [v for v in wire if v['severity'] == 'block']
     if blocked:
         if auto_repair:
@@ -542,14 +535,46 @@ def _aggregate_origin(a, cat, reference, geo):
 
 def _repairs(generator, violation, a, cat, reference, sources):
     """Generate patches only for names declared by the validated rule pack."""
-    if generator in ('use_published_aggregate', 'rank_members') and len(sources) == 1:
+    if generator in ('absolute_values', 'rank_absolute') and a.get('normalization'):
+        kind = a['normalization']['kind']
+        omission = dict(text=kind+' normalization', why='unsupported_operation')
+        patch = {'normalization': None, 'not_applied': a['not_applied']+[omission]}
+        if generator == 'absolute_values':
+            yield 'Use absolute values; '+kind+' normalization is not applied', patch
+        elif len(sources) == 1:
+            source = sources[0]
+            held = published_periods(cat, cat._binding(source['binding_id']), source['geos'])
+            within = [p for p in held if source['period_from'] <= p <= source['period_to']]
+            if within:
+                period = within[-1]
+                yield 'Rank absolute values for '+period+'; '+kind+' normalization is not applied', (
+                    _native_patch(a) | _period_patch(a, period, period) | patch |
+                    {'steps': [{'op':'select_point','period':period}, {'op':'rank','order':'desc'}],
+                     'outputs': [{'show':'step','step':1}],
+                     'not_applied': _native_patch(a)['not_applied']+[omission]})
+    if generator == 'published_series' and sources:
+        axes = [set(published_periods(cat, cat._binding(s['binding_id']), s['geos'])) for s in sources]
+        held = sorted(set.intersection(*axes)) if axes else []
+        within = [p for p in held if sources[0]['period_from'] <= p <= sources[0]['period_to']]
+        use = within or held
+        if use:
+            omitted = dict(text='Requested period '+sources[0]['period_from']+' to '+sources[0]['period_to']+
+                           '; using published history '+use[0]+' to '+use[-1]+'.', why='unsupported_operation')
+            patch = _native_patch(a) | _period_patch(a, use[0], use[-1])
+            patch['not_applied'].append(omitted)
+            yield 'Show published series '+use[0]+' to '+use[-1]+'; future values are not produced', patch
+    if generator in ('use_published_aggregate', 'rank_members', 'median_across') and len(sources) == 1:
         period = next((s['period'] for s in reversed(a['steps']) if s['op']=='select_point'), sources[0]['period_to'])
         patch = _native_patch(a) | _period_patch(a, period, period) | {'references':[], 'highlight':[]}
-        if generator == 'rank_members':
+        if generator in ('rank_members', 'median_across'):
             patch.update(geos=[g for g in a['geos'] if not reference.is_aggregate(g['id'])],
-                         steps=[{'op':'select_point','period':period}, {'op':'rank','order':'desc'}],
+                         steps=[{'op':'select_point','period':period},
+                                {'op':'rank','order':'desc'} if generator == 'rank_members'
+                                else {'op':'aggregate','fn':'median','across':'geo'}],
                          outputs=[{'show':'step','step':1}])
-            yield 'Show the requested countries ranked for '+period+'; no total is computed', patch
+            label = ('Show the requested countries ranked for ' if generator == 'rank_members'
+                     else 'Show the median across requested countries for ')
+            yield label+period+'; no total is computed', patch
         else:
             binding = cat._binding(sources[0]['binding_id'])
             for geo in cat._geos(binding):

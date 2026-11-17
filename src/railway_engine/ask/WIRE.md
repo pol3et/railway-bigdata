@@ -25,6 +25,13 @@ means explicitly clear it. This presence wrapper keeps nested assumption patches
 lossless and within ten nesting levels. Use `encode_ask` and `encode_patch` for
 host-produced examples; do not hand-maintain a second Ask schema.
 
+Normalization remains a nested, optional nullable field in canonical Ask/Patch.
+On the model wire its denominator is projected into `denominator_metric` and
+`denominator_origin`, both null together when no denominator is supplied. The
+encoder and decoder preserve the canonical shape and reject half-null pairs.
+This lossless projection keeps normalization inside nested assumption patches
+within the provider's ten-level schema limit.
+
 Planning admission requires `PLANNING_CRITICAL`, including `forced_plan`, and a
 matching `planning_schema_sha256`. `record_matches(..., planning=True)` performs
 that check; ordinary admission retains `CRITICAL`. A lone successful live

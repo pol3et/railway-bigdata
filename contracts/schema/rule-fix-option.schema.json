@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json",
+  "title": "RuleFixOption",
+  "description": "Host-produced checked option; never accepted from model or client. Counts refer to displayed analytic measures, excluding carried context columns.",
+  "type": "object", "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "rule": {"type": "string", "pattern": "^[PRA]-[A-Z]+-[1-9][0-9]*$"},
+    "path": {"type": "string", "maxLength": 2000},
+    "user_sentence": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "label": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "patch": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"},
+    "safe": {"type": "boolean"},
+    "generator": {"type": "string", "minLength": 1, "maxLength": 240},
+    "pipeline_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "coverage": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/CoverageCheck"}
+  },
+  "required": ["id", "rule", "path", "user_sentence", "label", "patch", "safe", "generator", "pipeline_sha256", "coverage"],
+  "$defs": {
+    "MissingCell": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"}, "geo": {"type": "string"},
+        "period": {"type": "string"}, "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["path", "geo", "period", "reason"]
+    },
+    "CoverageCheck": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["complete", "partial"]},
+        "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "rules_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "skill_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "expected_cells": {"type": "integer", "minimum": 0},
+        "observed_cells": {"type": "integer", "minimum": 0},
+        "output_cells": {"type": "integer", "minimum": 0},
+        "usable_output_cells": {"type": "integer", "minimum": 0},
+        "missing": {"type": "array", "items": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"}}
+      },
+      "required": ["status", "snapshot_sha256", "rules_sha256", "skill_sha256", "expected_cells", "observed_cells", "output_cells", "usable_output_cells", "missing"]
+    }
+  }
+}

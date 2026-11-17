@@ -51,8 +51,11 @@ def test_origins_and_not_held_collision():
     with pytest.raises(CompileError, match='P-ENT-2'): compile(a, Q1 + ' Australia')
 
 def test_safe_period_clamp_is_stated():
-    a = ask(2); a['period']['to'] = '2026'; a['period']['origin'] = {'heard':'2025-2026'}
-    p = compile(a, Q2 + ' 2025-2026', auto_repair=True)
+    a = ask(2); a['period']['from'] = '2009'; a['period']['origin'] = {'heard':'2009-2025'}
+    a['geo_set'] = None
+    a['geos'] = [{'id':'AT','from':{'heard':'AT'}}]
+    p = compile(a, Q2 + ' 2009-2025', auto_repair=True)
+    assert p.period_from == '2010'
     assert p.period_to == '2025'
     assert any(x['code'] == 'PERIOD_CLAMPED_TO_HELD' for x in p.assumptions)
 

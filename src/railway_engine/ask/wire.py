@@ -63,6 +63,18 @@ def _patch_schema(canonical, operations):
 def _project(node, canonical, operations):
     if set(node) - _KEYS:
         raise ValueError('Unsupported schema keywords: ' + ', '.join(sorted(set(node) - _KEYS)))
+    if node.get('$ref') == ASK_URI + '#/$defs/Normalization':
+        # Flatten just the denominator on the model wire. The canonical shape
+        # keeps its typed entity, while nested assumption alternatives fit the
+        # common ten-level limit without dropping provenance or null clearing.
+        fields = canonical['$defs']['Normalization']['properties']
+        denominator = fields['denominator']['anyOf'][0]['properties']
+        return _object({
+            'kind': _project(fields['kind'], canonical, operations),
+            'denominator_metric': _nullable(_project(denominator['metric'], canonical, operations)),
+            'denominator_origin': _nullable(_project(denominator['from'], canonical, operations)),
+            'origin': _project(fields['origin'], canonical, operations),
+        })
     if node.get('$ref') == ASK_URI + '#/$defs/Step':
         variants = []
         for branch in canonical['$defs']['Step']['oneOf']:
@@ -166,6 +178,20 @@ def planning_schema_sha256():
 
 
 def _transform(value, node, canonical, *, encode=False):
+    if node.get('$ref') == ASK_URI + '#/$defs/Normalization' and isinstance(value, dict):
+        fields = canonical['$defs']['Normalization']['properties']
+        origin_node = fields['denominator']['anyOf'][0]['properties']['from']
+        if encode:
+            denominator = value.get('denominator')
+            return dict(kind=value['kind'], denominator_metric=denominator['metric'] if denominator else None,
+                        denominator_origin=_transform(denominator['from'], origin_node, canonical, encode=True) if denominator else None,
+                        origin=_transform(value['origin'], fields['origin'], canonical, encode=True))
+        metric, origin = value['denominator_metric'], value['denominator_origin']
+        if (metric is None) != (origin is None):
+            raise ValueError('Denominator metric and origin must both be present or null')
+        denominator = None if metric is None else {'metric':metric, 'from':_transform(origin, origin_node, canonical)}
+        return dict(kind=value['kind'], denominator=denominator,
+                    origin=_transform(value['origin'], fields['origin'], canonical))
     node = _resolve(node, canonical)
     variants = node.get('oneOf', node.get('anyOf'))
     if variants:
