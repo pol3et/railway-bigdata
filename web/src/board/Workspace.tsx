@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import { Board } from './Board';
 import { CHAT_WIDTH, PanelResizer, clampChatWidth, readChatWidth, storeChatWidth } from './PanelResizer';
 import { Dock, type DockActions } from '../conversation/Dock';
+import { ThemeSwitch } from '../design/ThemeSwitch';
 import type { BoardStore } from './store';
 import type { RendererHost } from './types';
 
@@ -55,6 +56,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
     <div className="workspace-main">
       <header className="report-header"><div><span className="eyebrow">RAILWAY / REPORT</span><h1>{title}</h1></div>
         <span className="save-state" role="status" data-state={readOnly ? 'read-only' : saveState}>{readOnly ? 'Saved results · layout editing not in this version' : saveLabel}</span>
+        <ThemeSwitch />
         <button type="button" className="chat-toggle" aria-controls="conversation-panel" aria-expanded={chatOpen}
           onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? 'Close conversation' : 'Conversation'}</button>
         {['conflict','paused'].includes(saveState) && <div><button disabled={reloadingLayout} onClick={()=>void reloadLayout()}>Reload layout</button><button disabled={reloadingLayout} onClick={()=>store.getState().applyDraft()}>Apply retained draft</button></div>}

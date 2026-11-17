@@ -1,6 +1,8 @@
 import React from 'react';
 import { StreamProvider } from '../src/stream/Provider';
+import { THEME_BOOTSTRAP } from '../src/design/theme-store';
 import '../src/design/tokens.css';
+import '../src/design/theme.css';
 import '../src/design/components.css';
 import '../src/design/shell.css';
 import '../src/widgets/widgets.css';
@@ -10,5 +12,5 @@ import '../src/design/board.css';
 
 export const metadata = { title: 'Railway · Evidence workspace', description: 'Railway questions with their sources.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body><StreamProvider>{children}</StreamProvider></body></html>;
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }}/></head><body><StreamProvider>{children}</StreamProvider></body></html>;
 }

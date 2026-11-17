@@ -1,50 +1,50 @@
 /* Design tokens. One small system for the whole workspace.
    - Colour roles keep their historic names (page, surface, ink, hairline, accent, series,
      status) because widgets and the chart theme read them by name.
-   - Light is the default; dark follows the operating system (prefers-color-scheme).
+   - Light is the default; explicit choices override the operating system.
    - Motion tokens collapse to instant under prefers-reduced-motion (see the end of shell.css). */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Colour roles: light */
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --surface-2: #f1f1ee;
-  --surface-raised: #ffffff;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-3: #6f6d68;           /* 4.6:1 on --surface for small secondary text */
-  --hairline: rgba(11, 11, 11, .10);
-  --hairline-strong: rgba(11, 11, 11, .18);
-  --accent: #2a5bd7;
-  --accent-hover: #214bb8;
-  --accent-ink: #ffffff;
+  /* One palette: light-dark() selects values using the scheme selectors below. */
+  --page: light-dark(#f9f9f7, #111214);
+  --surface: light-dark(#fcfcfb, #17181b);
+  --surface-2: light-dark(#f1f1ee, #202125);
+  --surface-raised: light-dark(#ffffff, #1c1d21);
+  --ink: light-dark(#0b0b0b, #ececea);
+  --ink-2: light-dark(#52514e, #b4b2ac);
+  --ink-3: light-dark(#6f6d68, #8e8c86); /* small secondary text */
+  --hairline: light-dark(rgba(11, 11, 11, .10), rgba(255, 255, 255, .10));
+  --hairline-strong: light-dark(rgba(11, 11, 11, .18), rgba(255, 255, 255, .18));
+  --accent: light-dark(#2a5bd7, #7ea2ff);
+  --accent-hover: light-dark(#214bb8, #9ab6ff);
+  --accent-ink: light-dark(#ffffff, #0b0f1a);
   --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
-  --scrim: rgba(11, 11, 11, .28);
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
-  --good: #0a7f0a;
+  --scrim: light-dark(rgba(11, 11, 11, .28), rgba(0, 0, 0, .55));
+  --series-1: light-dark(#2a78d6, #5f9ff0);
+  --series-2: light-dark(#eb6834, #f4874f);
+  --series-3: light-dark(#12875f, #35c792);
+  --series-4: light-dark(#a66c00, #f2b739);
+  --series-5: light-dark(#bd4778, #f093b7);
+  --series-6: light-dark(#008300, #3db33d);
+  --series-7: light-dark(#6250d6, #8f80ee);
+  --series-8: light-dark(#e34948, #f06463);
+  --good: light-dark(#0a7f0a, #4cc44c);
   --warning: #fab219;
   --serious: #ec835a;
-  --critical: #c23333;
+  --critical: light-dark(#c23333, #f06a6a);
   --info: var(--accent);
   --good-soft: color-mix(in srgb, var(--good) 9%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
   --critical-soft: color-mix(in srgb, var(--critical) 8%, transparent);
-  --missing: #c3c2b7;
+  --missing: light-dark(#c3c2b7, #5d5c57);
   --missing-failed: var(--missing);
   --estimate: currentColor;
   --partial: .45;
   --pending: var(--accent);
-  --evidence: rgba(250, 178, 25, .35);
-  --evidence-edge: #c98500;
-  --evidence-ink: #172528;
+  --evidence: light-dark(rgba(250, 178, 25, .35), rgba(250, 178, 25, .22));
+  --evidence-edge: light-dark(#c98500, #e0a53a);
+  --evidence-ink: light-dark(#172528, #f6e7c8);
 
   /* Type: system UI stack, a 1.2-ish scale in px for crisp small text. */
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -76,10 +76,10 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
   --radius-tile: 10px;
-  --elevation-1: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 3px rgba(0, 0, 0, .03);
-  --elevation-2: 0 4px 16px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05);
-  --elevation-lift: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
-  --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .08);
+  --elevation-1: 0 1px 2px light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, .4)), 0 1px 3px light-dark(rgba(0, 0, 0, .03), transparent);
+  --elevation-2: 0 4px 16px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .45)), 0 1px 3px light-dark(rgba(0, 0, 0, .05), transparent);
+  --elevation-lift: 0 12px 32px light-dark(rgba(0, 0, 0, .14), rgba(0, 0, 0, .55)), 0 2px 6px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .4));
+  --elevation-overlay: 0 24px 64px light-dark(rgba(0, 0, 0, .18), rgba(0, 0, 0, .6)), 0 4px 12px light-dark(rgba(0, 0, 0, .08), transparent);
 
   /* Focus: a two-ring indicator that shows on any background. */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
@@ -107,39 +107,9 @@
   }
 }
 
-/* Colour roles: dark. Same names, so every component follows. */
+/* These selectors also set native controls/scrollbars and resolve the palette. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --page: #111214;
-    --surface: #17181b;
-    --surface-2: #202125;
-    --surface-raised: #1c1d21;
-    --ink: #ececea;
-    --ink-2: #b4b2ac;
-    --ink-3: #8e8c86;
-    --hairline: rgba(255, 255, 255, .10);
-    --hairline-strong: rgba(255, 255, 255, .18);
-    --accent: #7ea2ff;
-    --accent-hover: #9ab6ff;
-    --accent-ink: #0b0f1a;
-    --scrim: rgba(0, 0, 0, .55);
-    --series-1: #5f9ff0;
-    --series-2: #f4874f;
-    --series-3: #35c792;
-    --series-4: #f2b739;
-    --series-5: #f093b7;
-    --series-6: #3db33d;
-    --series-7: #8f80ee;
-    --series-8: #f06463;
-    --good: #4cc44c;
-    --critical: #f06a6a;
-    --missing: #5d5c57;
-    --evidence: rgba(250, 178, 25, .22);
-    --evidence-edge: #e0a53a;
-    --evidence-ink: #f6e7c8;
-    --elevation-1: 0 1px 2px rgba(0, 0, 0, .4);
-    --elevation-2: 0 4px 16px rgba(0, 0, 0, .45);
-    --elevation-lift: 0 12px 32px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
-    --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .6);
-  }
+  :root:not([data-theme="light"]) { color-scheme: dark; }
 }

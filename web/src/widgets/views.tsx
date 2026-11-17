@@ -5,6 +5,7 @@ import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
 import { markFor, selectionFor } from './selection';
 import { themeTokens } from './theme';
+import { useResolvedTheme } from '../design/useTheme';
 import { annotationText, periodLabel, placeLabel, roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
 
@@ -137,6 +138,7 @@ function chartSize(container: HTMLElement, fallback: ViewRendererProps['size']) 
 const MIN_CHART_HEIGHT = 96;
 
 export function ChartView(props: ViewRendererProps) {
+  const theme = useResolvedTheme();
   const element = useRef<HTMLDivElement>(null), current = useRef(props);
   const handle = useRef<adapter.ChartHandle | null>(null), frame = useRef(0);
   const [error, setError] = useState(''), [ready, setReady] = useState(false);
@@ -172,7 +174,7 @@ export function ChartView(props: ViewRendererProps) {
     observer?.observe(container);
     return () => {cancelled = true; observer?.disconnect(); if (frame.current) cancelAnimationFrame(frame.current); frame.current = 0;
       if (instance) adapter.dispose(instance); handle.current = null;};
-  }, [props.ir, props.tables, props.tokens]);
+  }, [props.ir, props.tables, props.tokens, theme]);
   useEffect(() => schedule.current(), [props.size.width, props.size.height]);
   useEffect(() => {if (handle.current) adapter.highlight(handle.current, props.highlight);}, [props.highlight]);
   if (!props.tables.main.length) return <Empty/>;

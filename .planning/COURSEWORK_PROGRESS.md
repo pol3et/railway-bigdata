@@ -2231,3 +2231,16 @@ Status: done locally; orchestrator owns publication.
 - Evidence and exact remaining plan:
   <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
 - Stop for the docs owner; no bundle import/verify command can be supplied yet.
+
+## 2026-11-17 - b-theme-switch complete
+
+- Added a persisted, keyboard-accessible System/Light/Dark switch in the report
+  top bar, with a synchronous Next.js head bootstrap to prevent wrong-theme paint.
+- Explicit and system colour schemes update all tokens and mounted chart SVGs;
+  inspector/code/disclosures and PDF chrome inherit the same theme.
+- U: 64 passed plus typecheck. VW: 59 passed. Contracts: 64 passed.
+- Chromium screenshots and measured chart contrast use synthetic fixtures only;
+  PDF proof checks modal chrome, not retained document rendering.
+- Research: .planning/coursework/research/bigdata/b-theme-switch.md.
+- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
+- Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
