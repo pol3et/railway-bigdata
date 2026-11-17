@@ -25,7 +25,7 @@ def submit(ask=None):
     return call('submit_plan', dict(ask=deepcopy(ask or ASK), patch=None, base_ref=None))
 
 
-def fixture(monkeypatch, replies, *, reject=0, selected=False):
+def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None):
     from railway_engine.runtime.loop import planning
     # Schema/decoder correctness has separate foundation tests; these fakes
     # isolate dispatch, retries, and explicit runtime policy propagation.
@@ -42,7 +42,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False):
 
     class Ports:
         def __init__(self):
-            self.calls, self.compiles, self.lookups = [], [], []
+            self.calls, self.compiles, self.lookups, self.compile_contexts = [], [], [], []
             self.queue = list(replies)
 
         def check(self, reserve=0): pass
@@ -69,6 +69,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False):
         async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
             assert skill.skill_id == 'statistics' and skill.operations == operations
             self.compiles.append(deepcopy(ask))
+            self.compile_contexts.append(dict(question=question, trusted_context=deepcopy(trusted_context)))
             if len(self.compiles) <= reject:
                 raise CompileError('P-GEO-1', [dict(rule='P-GEO-1', severity='block', path='/steps/0',
                     message='A cross-country sum is forbidden.', user_sentence='Use published values.',
@@ -88,7 +89,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False):
                    answer_to=None, report_id=None)
     async def run():
         return await planning.plan_statistics(ports, request, {}, turn=turn, observation=observation,
-                                             skill_run=skill_run, trusted_context={}, base=None)
+                                             skill_run=skill_run, trusted_context={}, base=base)
     return run, raw, turn, observation
 
 
@@ -174,3 +175,26 @@ def test_duplicate_model_call_identity_cannot_dispatch_twice(monkeypatch):
         asyncio.run(run())
     assert error.value.code == 'NO_PROGRESS'
     assert len(ports.lookups) == 1 and not ports.compiles
+
+
+def test_selected_patch_retains_original_provenance_without_prompting_history(monkeypatch):
+    base=dict(stored_ask_ref=dict(ask_id='saved',version=1),ask=deepcopy(ASK),
+              compile_context=dict(question='ORIGINAL_PRIVATE_PROSE',trusted_context={'saved': ['AT']}))
+    patch={'steps':[{'op':'rank','order':'desc'}]}
+    run,ports,_,_=fixture(monkeypatch,[call('catalogue_search'),call('submit_plan',
+        dict(ask=None,patch=patch,base_ref=base['stored_ask_ref']))],selected=True,base=base)
+    outcome=asyncio.run(run())
+    assert outcome.frozen.pipeline.ask['steps']==patch['steps']
+    assert ports.compile_contexts[-1]['question']=='ORIGINAL_PRIVATE_PROSE\nuser words'
+    assert ports.compile_contexts[-1]['trusted_context']=={'saved':['AT']}
+    assert outcome.compile_context==ports.compile_contexts[-1]
+    assert 'ORIGINAL_PRIVATE_PROSE' not in str(ports.calls)
+
+
+def test_selected_new_ask_uses_current_question_instead_of_old_prose(monkeypatch):
+    base=dict(stored_ask_ref=dict(ask_id='saved',version=1),ask=deepcopy(ASK),
+              compile_context=dict(question='ORIGINAL_PRIVATE_PROSE',trusted_context={'saved':['AT']}))
+    run,ports,_,_=fixture(monkeypatch,[call('catalogue_search'),submit()],selected=True,base=base)
+    outcome=asyncio.run(run())
+    assert outcome.compile_context['question']=='user words'
+    assert 'ORIGINAL_PRIVATE_PROSE' not in str(ports.calls)

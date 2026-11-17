@@ -31,6 +31,7 @@ class PlanOutcome:
     question: str | None = None
     base_ask: dict | None = None
     context: dict | None = None
+    compile_context: dict | None = None
 
 
 def policy_for(skill_run):
@@ -59,10 +60,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     observation.record['skill_id'] = policy.skill_id
     observation.record['pins'].update(catalogue=catalogue.lookup_sha256, rules=rule_digest)
     question = request['message']['text']
+    compile_context = dict(question=question, trusted_context=deepcopy(trusted_context))
+    selected = {key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')} if base else None
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
-            selected_ask=base, recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
+            selected_ask=selected, recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
     seen = set()
     last_ask = None
     violations = []
@@ -70,8 +73,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     phase = 'plan'
 
     async def compile_value(ask):
-        return await ports.compile_statistics(ctx, ask, question=question,
-            trusted_context=trusted_context, skill=policy)
+        return await ports.compile_statistics(ctx, ask, **compile_context, skill=policy)
 
     async def checked_options(ask, candidates):
         options = []
@@ -140,6 +142,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     if args['patch'] is not None:
                         if base is None or args['base_ref'] != base['stored_ask_ref']:
                             raise TurnFailure('UNAVAILABLE', 'The selected saved reading is unavailable.')
+                        original = base['compile_context']
+                        retained_question = original['question']+'\n'+question
+                        if len(retained_question) > 20000:
+                            raise TurnFailure('INVALID_ARGUMENT', 'This saved reading has reached its context limit. Start a new question.')
+                        compile_context = dict(question=retained_question,
+                            trusted_context=deepcopy(original['trusted_context']) | deepcopy(trusted_context))
                         last_ask = apply_patch(base['ask'], args['patch'])
                     else:
                         last_ask = args['ask']
@@ -159,17 +167,18 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         if len(options) < 2:
                             raise TurnFailure('NO_EVIDENCE', 'The proposed scope has fewer than two checked recovery choices.')
                         return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
-                                           base_ask=last_ask, context=ctx)
+                                           base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context))
                     observation.compiled(frozen.pipeline)
                     phase_row.update(accepted=True, snapshot_sha256=frozen.pipeline.snapshot_sha256,
                                      pipeline_sha256=frozen.pipeline.sha256)
-                    return PlanOutcome(frozen=frozen, context=ctx)
+                    return PlanOutcome(frozen=frozen, context=ctx, compile_context=deepcopy(compile_context))
                 if name == 'ask_user':
                     options = await checked_options(args['base_ask'], args['options'])
                     if len(options) < 2:
                         raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
                     phase_row['accepted'] = True
-                    return PlanOutcome(options=options, question=args['question'], base_ask=args['base_ask'], context=ctx)
+                    return PlanOutcome(options=options, question=args['question'], base_ask=args['base_ask'], context=ctx,
+                                       compile_context=deepcopy(compile_context))
                 # A decline can only expose alternatives that compile against
                 # this turn's actual held catalogue and cells.
                 options = []
@@ -184,7 +193,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if not options:
                     raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
                 phase_row['accepted'] = True
-                return PlanOutcome(options=options, question=args['reason'], context=ctx)
+                return PlanOutcome(options=options, question=args['reason'], context=ctx,
+                                   compile_context=deepcopy(compile_context))
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')
         finally:

@@ -89,3 +89,36 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
                 events.append(event)
             return ref, events
     return await stored_call(ports, turn, publish)
+
+
+async def selected_reading(ports, request, context, *, turn):
+    """Recover only the saved Ask behind the selected, still-current widgets."""
+    selected = request['selection']
+    if not selected or request['report_id'] is None:
+        return None
+    for item in selected:
+        full = await ports.bounded(ports.widget, context, item['widget_id'], None)
+        if (not full['ok'] or full['spec']['version'] != item['version']
+                or full['presentation']['render_hash'] != item['render_hash']):
+            raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version before continuing.')
+    store = AskStore(ports.api)
+    snapshot = await stored_call(ports, turn, store.sql, 'stream_snapshot', context, request['report_id'])
+    if snapshot['conversation_id'] != context['conversation_id']:
+        raise TurnFailure('SCOPE_MISMATCH', 'This report belongs to another conversation.')
+    readings = {entry['run_id']: entry['event']['data']['stored_ask_ref'] for entry in snapshot['parts']
+                if entry['event']['type'] == 'data-understood'}
+    refs = []
+    for item in selected:
+        matches = [entry for entry in snapshot['parts'] if entry['event']['type']=='data-widget'
+            and entry['event']['data']['widget_id']==item['widget_id']
+            and entry['event']['data']['version']<=item['version'] and entry['run_id'] in readings]
+        if not matches:
+            return None  # Legacy widget: new Ask or explicit edit switch only.
+        ref = readings[matches[-1]['run_id']]
+        if ref not in refs:
+            refs.append(ref)
+    if len(refs) != 1:
+        return None  # Never silently select one of several different readings.
+    record = await stored_call(ports, turn, store.load, refs[0], caller(request, context, turn))
+    return dict(stored_ask_ref=deepcopy(refs[0]), ask=deepcopy(record['ask']),
+                compile_context=deepcopy(record['compile_context']))

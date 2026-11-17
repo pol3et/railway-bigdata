@@ -97,3 +97,28 @@ def test_reading_and_actions_commit_together_before_return(monkeypatch):
     assert result[0]==REF
     assert [e['seq'] for e in result[1]]==[1,2,3,4]
     assert [e['type'] for e in result[1]]==['data-understood','data-corrections','data-assumptions','data-suggestions']
+
+
+def test_selected_reading_comes_from_authorized_widget_history(monkeypatch):
+    from railway_engine.runtime.loop import chips
+    widget_id=str(UUID(int=10)); run_id=str(UUID(int=11))
+    parts=[dict(run_id=run_id,seq=1,event=dict(type='data-understood',data=dict(stored_ask_ref=REF))),
+           dict(run_id=run_id,seq=2,event=dict(type='data-widget',data=dict(widget_id=widget_id,version=1))),
+           dict(run_id=str(UUID(int=12)),seq=1,event=dict(type='data-widget',data=dict(widget_id=widget_id,version=2)))]
+    class Store:
+        def __init__(self,db): pass
+        def sql(self,name,context,report):
+            assert name=='stream_snapshot'
+            return dict(conversation_id='conversation',parts=deepcopy(parts))
+        def load(self,ref,owner):
+            assert ref==REF
+            return dict(ask={'geos':[]},compile_context=dict(question='original words',trusted_context={}))
+    monkeypatch.setattr(chips,'AskStore',Store)
+    async def widget(*args):
+        return dict(ok=True,spec=dict(version=2),presentation=dict(render_hash='hash'))
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    ports=BudgetedPorts(SimpleNamespace(api='api',widget=widget,check=lambda reserve=0:None),turn)
+    request=REQUEST|dict(selection=[dict(widget_id=widget_id,version=2,render_hash='hash')])
+    loaded=asyncio.run(chips.selected_reading(ports,request,{'conversation_id':'conversation'},turn=turn))
+    assert loaded['stored_ask_ref']==REF and loaded['compile_context']['question']=='original words'
+    assert 'parts' not in loaded and turn.models==[]
