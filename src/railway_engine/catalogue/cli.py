@@ -4,6 +4,9 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
+
+from jsonschema import ValidationError
 
 import psycopg
 
@@ -27,7 +30,26 @@ def main(argv=None):
         "--kind", choices=["metrics", "bindings", "dimensions"], default="metrics"
     )
     search.add_argument("--limit", type=int, default=10)
+    lookup = commands.add_parser('lookup', help='Inspect agentic tools against a frozen catalogue JSON snapshot')
+    lookup.add_argument('--snapshot', type=Path, required=True)
+    lookup.add_argument('--tool', choices=['catalogue_search', 'catalogue_coverage'], required=True)
+    lookup.add_argument('--arguments', required=True, help='Strict model arguments as JSON')
     args = parser.parse_args(argv)
+    if args.command == 'lookup':
+        from railway_engine.calculations.contracts import validator
+        from .lookup import CatalogueLookup
+        try:
+            arguments = json.loads(args.arguments)
+            validator(f'tools/{args.tool}.model.schema.json').validate(arguments)
+            catalogue = CatalogueLookup(json.loads(args.snapshot.read_text()))
+            result = (dict(results=[item | {'candidates': catalogue.catalogue_search(**item)}
+                for item in arguments['lookups']]) if args.tool == 'catalogue_search'
+                else catalogue.catalogue_coverage(**arguments))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+            return 0
+        except (ValueError, ValidationError, OSError, KeyError):
+            print(json.dumps({'ok': False, 'code': 'INVALID_LOOKUP_REQUEST'}), file=sys.stderr)
+            return 2
     variable = {
         "validate": "RAIL_ADMIN_RO_DATABASE_URL",
         "accept": "RAIL_MIGRATOR_DATABASE_URL",

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Railway · Проверка вопросов / Question review</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;background:#f3f6f8;color:#172d3b;margin:auto;max-width:1050px;padding:24px}
+header,main,footer{background:white;border:1px solid #ccd8dd;border-radius:12px;padding:24px;margin-bottom:16px}
+h1{font-size:28px} h2{font-size:23px} label{display:block;margin:12px 0} input,select,textarea,button{font:inherit;padding:8px;border:1px solid #96aebc;border-radius:5px}
+input,textarea{width:95%} textarea{min-height:60px}button{cursor:pointer;background:#e8f1f5;margin:4px}button.primary{background:#174e68;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{background:#fff5d7;padding:12px}#status{font-weight:bold}small{color:#415b69}@media(max-width:700px){.grid{display:block}}
+</style>
+<header><h1>Проверка вопросов / Question review</h1>
+<p>Андрей, проверьте, правильно ли понята просьба. Это черновик, не правильный ответ. Исправьте поля, затем нажмите «Подтвердить». Если не уверены, напишите причину и нажмите «Не уверен». Ни один вопрос не подтверждён заранее.</p>
+<p>Review the proposed meaning and response. Edit any field, then confirm. If unsure, leave a note and mark unsure. Nothing is confirmed in advance. Answers will be in English. No measured values are being labelled.</p>
+<p>Пустое поле = ещё не задано / Blank = not yet specified. Списки через запятую / Separate lists with commas. Можно сохранить JSON и загрузить его, чтобы продолжить / Export and import JSON to resume. The file stays on your computer.</p>
+<p id="identity"></p><p id="status" role="status"></p>
+<button id="prev">← Назад / Previous</button><button id="next">Далее / Next →</button>
+<button id="export" class="primary">Экспорт JSON / Export JSON</button>
+<label>Продолжить из JSON / Resume JSON <input id="resume" type="file" accept=".json"></label>
+</header><main><small id="meta"></small><h2 id="question"></h2><p id="note" class="note"></p><p id="fixture"></p>
+<label>Навык / Route <select id="route"></select></label>
+<label>Ожидаемый ответ / Expected response <select id="response">
+<option value="answer">Ответить (с явными допущениями, если нужны) / Answer</option>
+<option value="ask">Уточнить / Ask a question</option>
+<option value="decline_with_alternatives">Отказать и предложить варианты / Decline with alternatives</option>
+<option value="decline">Отказать / Decline</option></select></label>
+<div class="grid" id="fields"></div>
+<label>Никогда не выбирать эти страны / Never bind these countries <input id="forbidden" list="countries"></label>
+<label>Нельзя молча игнорировать / Must acknowledge if not applied <input id="notapplied"></label>
+<p>Не выдумывать числа, не скрывать сужение вопроса, не выдавать прогноз или интерполяцию за факт.<br>No invented numbers, no undisclosed narrowing, no future or interpolated values stated as facts.</p>
+<label>Комментарий / Note <textarea id="comment"></textarea></label>
+<button id="confirm" class="primary">Подтвердить и далее / Confirm & next [C]</button>
+<button id="unsure">Не уверен / Unsure</button>
+<p id="decision"></p></main>
+<footer>Изменения сохраняются только после подтверждения или «Не уверен». Перед закрытием экспортируйте JSON.<br>Edits are saved only by Confirm or Unsure. Export JSON before closing. Shortcuts: C confirm, ←/→ navigate (outside fields).</footer>
+<datalist id="countries-choices"></datalist><datalist id="measures-choices"></datalist><datalist id="operations-choices"></datalist>
+<script>
+'use strict';
+/* ISSUED_DATA */
+let position=0, labels={};
+const $=id=>document.getElementById(id);
+choices.operations=Object.entries({select_point:'Значение за период / Value at a period',series:'Ряд за период / Series',change:'Изменение / Change',rank:'Рейтинг / Ranking',cagr:'Среднегодовой рост / Annual growth',yoy:'Изменение год к году / Year-on-year',index:'Индекс / Index',difference:'Разница / Difference',ratio:'Отношение / Ratio',share:'Доля / Share',mean:'Среднее / Mean',seasonal:'Сезонность / Seasonality',extremes:'Максимум или минимум / Extremes',outliers:'Выбросы / Outliers',correlation:'Корреляция / Correlation',trend:'Тренд / Trend',coverage:'Наличие данных / Coverage',roll_up:'Сумма полных кварталов / Complete quarter roll-up',compare:'Сравнение / Comparison'}).map(([value,label])=>({value,label}));
+const choiceKey=k=>['highlight','exclude','forbidden'].includes(k)?'countries':k;
+const show=(k,v)=>(choices[choiceKey(k)]||[]).find(o=>o.value===v)?.label||v;
+const code=(k,v)=>(choices[choiceKey(k)]||[]).find(o=>o.label===v)?.value||v;
+const canonical=x=>JSON.stringify(x, (k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+const names={measures:'Показатели / Measures',countries:'Страны / Countries',geo_set:'Группа стран / Country set',highlight:'Выделить страны / Highlight',exclude:'Исключить страны / Exclude',period_from:'Период от / Period from',period_to:'Период до / Period to',period_anchor:'Период по умолчанию / Period default',frequency:'Частота A: год, Q: квартал / Frequency',operations:'Расчёты / Operations',base_period:'Базовый период / Base period',top_n:'Первые N / Top N'};
+const listFields=['measures','countries','highlight','exclude','operations'];
+const split=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+const routes=[...new Set(bundle.cases.map(c=>c.expected.route))];
+const routeNames={'statistics':'Статистика / Statistics','explain-change':'Причины изменения / Explain change','capabilities':'Доступные данные / Available data','widget-edit':'Изменить график / Edit chart','source-inspect':'Источники / Sources','document-question':'Вопрос по документу / Document question','refusal':'Вне темы / Out of scope'};
+for(const r of routes){const o=document.createElement('option');o.value=r;o.textContent=routeNames[r]||r;$('route').append(o);}
+for(const [key,title] of Object.entries(names)) {const l=document.createElement('label');l.textContent=title;const input=document.createElement('input'); input.id=key; if(choices[key])input.setAttribute('list',key); if(key==='top_n'){input.type='number';input.min='1'}l.append(input);$('fields').append(l);}
+for(const key of ['countries','measures','operations']) for(const v of choices[key]){const o=document.createElement('option');o.value=v.label;$(key+'-choices').append(o);}
+for(const key of ['countries','measures','operations','highlight','exclude','forbidden'])$(key).setAttribute('list',choiceKey(key)+'-choices');
+$('identity').textContent='Assigned to / Назначено: '+bundle.assignee+(bundle.synthetic?' — SYNTHETIC TEST FIXTURE / ТЕСТОВЫЙ ПРИМЕР':'');
+function render(){const c=bundle.cases[position],l=labels[c.id],e=l?.expected||c.expected,m=l?.must_not||c.must_not;
+ $('meta').textContent=(position+1)+' / '+bundle.cases.length+' · '+c.id+' · '+c.language+' · '+c.class;
+ $('question').textContent=c.question;$('note').textContent=c.note||'Черновик / Draft proposal';
+ $('fixture').textContent=c.fixture?'Контекст / Required context: '+c.fixture:'Без предыдущего контекста / No prior context';
+ $('route').value=e.route;$('response').value=e.status;
+ for(const k of Object.keys(names))$(k).value=Array.isArray(e.reading[k])?e.reading[k].map(v=>show(k,v)).join(', '):(e.reading[k]??'');
+ $('forbidden').value=m.countries.map(v=>show('countries',v)).join(', ');$('notapplied').value=m.required_not_applied.join(', ');$('comment').value=l?.note||'';
+ $('decision').textContent=l?'Сохранено / Saved: '+l.decision:'Не проверено / Not reviewed';$('status').textContent=Object.keys(labels).length+' / '+bundle.cases.length+' проверено / reviewed';}
+function current(){const c=bundle.cases[position],reading={};for(const k of Object.keys(names)){const v=$(k).value.trim();reading[k]=listFields.includes(k)?(v?split(v).map(x=>code(k,x)):(Array.isArray(c.expected.reading[k])?[]:null)):(k==='top_n'?(v?Number(v):null):(v||null));}
+ if(reading.top_n!==null&&(!Number.isInteger(reading.top_n)||reading.top_n<1))throw Error('Top N must be a positive integer');
+ return {case_id:c.id,input_sha256:bundle.case_hashes[c.id],expected:{route:$('route').value,status:$('response').value,reading},must_not:{countries:split($('forbidden').value).map(x=>code('countries',x)),conditions:(labels[c.id]?.must_not||c.must_not).conditions,required_not_applied:split($('notapplied').value)},note:$('comment').value};}
+function save(unsure){try{const c=bundle.cases[position],v=current();if(unsure&&!v.note.trim())throw Error('Напишите причину / Please leave a note');
+ v.decision=unsure?'unsure':canonical(v.expected)===canonical(c.expected)&&canonical(v.must_not)===canonical(c.must_not)?'confirmed':'corrected';
+ labels[c.id]=v;position=Math.min(position+1,bundle.cases.length-1);render();}catch(e){$('status').textContent=e.message;}}
+function payload(){return {schema_version:'agentic-label-return/1',bundle_sha256:bundle.bundle_sha256,assignee:bundle.assignee,synthetic:bundle.synthetic,exported_at:new Date().toISOString(),labels:Object.values(labels)};}
+$('confirm').onclick=()=>save(false);$('unsure').onclick=()=>save(true);
+$('next').onclick=()=>{position=Math.min(position+1,bundle.cases.length-1);render()};$('prev').onclick=()=>{position=Math.max(position-1,0);render()};
+$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='question-bank.labels.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('resume').onchange=async()=>{try{const p=JSON.parse(await $('resume').files[0].text());if(p.schema_version!=='agentic-label-return/1'||p.bundle_sha256!==bundle.bundle_sha256||p.assignee!==bundle.assignee||p.synthetic!==bundle.synthetic)throw Error('Identity/hash mismatch');const next={};for(const l of p.labels){if(next[l.case_id]||bundle.case_hashes[l.case_id]!==l.input_sha256||!['confirmed','corrected','unsure'].includes(l.decision))throw Error('Invalid case');next[l.case_id]=l;}labels=next;render();}catch(e){$('status').textContent='Ошибка / Error: '+e.message;}};
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key.toLowerCase()==='c')save(false);if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+render();
+</script></html>

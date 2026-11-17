@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/catalogue-territories.schema.json",
+  "title": "CatalogueTerritories",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "cldr_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "url",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 6,
+      "maxItems": 10
+    },
+    "territories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "is_iso_3166": {
+            "type": "boolean"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "catalogue_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "names": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "hu": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "ru": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "en",
+              "de",
+              "hu",
+              "ru"
+            ],
+            "additionalProperties": false
+          },
+          "aliases": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "de": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "hu": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "ru": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "minItems": 0,
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "en",
+              "de",
+              "hu",
+              "ru"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "code",
+          "is_iso_3166",
+          "held",
+          "catalogue_code",
+          "names",
+          "aliases"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 300
+    }
+  },
+  "required": [
+    "schema_version",
+    "cldr_version",
+    "sources",
+    "territories"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,4652 @@
+{
+  "schema_version": 1,
+  "cldr_version": "48.0.0",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-core/supplemental/territoryInfo.json",
+      "sha256": "b50369a0e1f5434c942dfe45064b39f488604ca0cedac5117e993248c19f2c0a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-core/supplemental/codeMappings.json",
+      "sha256": "0d1ef50b92c1140e5847d22d96faf1a9c35543b0dedf8e9a2fcb87e4c51b9ed6"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/en/territories.json",
+      "sha256": "158c1d575308f7e46912edbeda435c8fe2ef5dad280798231f3a432e406b1807"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/de/territories.json",
+      "sha256": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/hu/territories.json",
+      "sha256": "2315359c90f44c5de51d5466bf70b4b4914924cb4bdbef80d8650f9da071184c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main/ru/territories.json",
+      "sha256": "305ba1f9eecb1b0151ab081a111aaa8a5898d38c9d57bfbfa125734e508a2389"
+    }
+  ],
+  "territories": [
+    {
+      "code": "AD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Andorra",
+        "de": "Andorra",
+        "hu": "Andorra",
+        "ru": "Андорра"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "United Arab Emirates",
+        "de": "Vereinigte Arabische Emirate",
+        "hu": "Egyesült Arab Emírségek",
+        "ru": "ОАЭ"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Afghanistan",
+        "de": "Afghanistan",
+        "hu": "Afganisztán",
+        "ru": "Афганистан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Antigua & Barbuda",
+        "de": "Antigua und Barbuda",
+        "hu": "Antigua és Barbuda",
+        "ru": "Антигуа и Барбуда"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Anguilla",
+        "de": "Anguilla",
+        "hu": "Anguilla",
+        "ru": "Ангилья"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Albania",
+        "de": "Albanien",
+        "hu": "Albánia",
+        "ru": "Албания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Armenia",
+        "de": "Armenien",
+        "hu": "Örményország",
+        "ru": "Армения"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Angola",
+        "de": "Angola",
+        "hu": "Angola",
+        "ru": "Ангола"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AQ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Antarctica",
+        "de": "Antarktis",
+        "hu": "Antarktisz",
+        "ru": "Антарктида"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Argentina",
+        "de": "Argentinien",
+        "hu": "Argentína",
+        "ru": "Аргентина"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "American Samoa",
+        "de": "Amerikanisch-Samoa",
+        "hu": "Amerikai Szamoa",
+        "ru": "Американское Самоа"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AT",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "AT",
+      "names": {
+        "en": "Austria",
+        "de": "Österreich",
+        "hu": "Ausztria",
+        "ru": "Австрия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Australia",
+        "de": "Australien",
+        "hu": "Ausztrália",
+        "ru": "Австралия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Aruba",
+        "de": "Aruba",
+        "hu": "Aruba",
+        "ru": "Аруба"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AX",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Åland Islands",
+        "de": "Ålandinseln",
+        "hu": "Åland-szigetek",
+        "ru": "Аландские о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "AZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Azerbaijan",
+        "de": "Aserbaidschan",
+        "hu": "Azerbajdzsán",
+        "ru": "Азербайджан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BA",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "BA",
+      "names": {
+        "en": "Bosnia & Herzegovina",
+        "de": "Bosnien und Herzegowina",
+        "hu": "Bosznia-Hercegovina",
+        "ru": "Босния и Герцеговина"
+      },
+      "aliases": {
+        "en": [
+          "Bosnia"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BB",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Barbados",
+        "de": "Barbados",
+        "hu": "Barbados",
+        "ru": "Барбадос"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bangladesh",
+        "de": "Bangladesch",
+        "hu": "Banglades",
+        "ru": "Бангладеш"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BE",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "BE",
+      "names": {
+        "en": "Belgium",
+        "de": "Belgien",
+        "hu": "Belgium",
+        "ru": "Бельгия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Burkina Faso",
+        "de": "Burkina Faso",
+        "hu": "Burkina Faso",
+        "ru": "Буркина-Фасо"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BG",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "BG",
+      "names": {
+        "en": "Bulgaria",
+        "de": "Bulgarien",
+        "hu": "Bulgária",
+        "ru": "Болгария"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bahrain",
+        "de": "Bahrain",
+        "hu": "Bahrein",
+        "ru": "Бахрейн"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Burundi",
+        "de": "Burundi",
+        "hu": "Burundi",
+        "ru": "Бурунди"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BJ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Benin",
+        "de": "Benin",
+        "hu": "Benin",
+        "ru": "Бенин"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Barthélemy",
+        "de": "St. Barthélemy",
+        "hu": "Saint-Barthélemy",
+        "ru": "Сен-Бартелеми"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bermuda",
+        "de": "Bermuda",
+        "hu": "Bermuda",
+        "ru": "Бермудские о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Brunei",
+        "de": "Brunei Darussalam",
+        "hu": "Brunei",
+        "ru": "Бруней"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bolivia",
+        "de": "Bolivien",
+        "hu": "Bolívia",
+        "ru": "Боливия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BQ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Caribbean Netherlands",
+        "de": "Karibische Niederlande",
+        "hu": "Holland Karib-térség",
+        "ru": "Бонэйр, Синт-Эстатиус и Саба"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Brazil",
+        "de": "Brasilien",
+        "hu": "Brazília",
+        "ru": "Бразилия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bahamas",
+        "de": "Bahamas",
+        "hu": "Bahama-szigetek",
+        "ru": "Багамы"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bhutan",
+        "de": "Bhutan",
+        "hu": "Bhután",
+        "ru": "Бутан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BV",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Bouvet Island",
+        "de": "Bouvetinsel",
+        "hu": "Bouvet-sziget",
+        "ru": "о-в Буве"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Botswana",
+        "de": "Botsuana",
+        "hu": "Botswana",
+        "ru": "Ботсвана"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Belarus",
+        "de": "Belarus",
+        "hu": "Belarusz",
+        "ru": "Беларусь"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "BZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Belize",
+        "de": "Belize",
+        "hu": "Belize",
+        "ru": "Белиз"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Canada",
+        "de": "Kanada",
+        "hu": "Kanada",
+        "ru": "Канада"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cocos (Keeling) Islands",
+        "de": "Kokosinseln",
+        "hu": "Kókusz (Keeling)-szigetek",
+        "ru": "Кокосовые о-ва"
+      },
+      "aliases": {
+        "en": [
+          "Cocos Islands"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Congo - Kinshasa",
+        "de": "Kongo-Kinshasa",
+        "hu": "Kongó – Kinshasa",
+        "ru": "Конго - Киншаса"
+      },
+      "aliases": {
+        "en": [
+          "Congo (DRC)"
+        ],
+        "de": [
+          "Kongo (Demokratische Republik)"
+        ],
+        "hu": [
+          "Kongó (KDK)"
+        ],
+        "ru": [
+          "Конго (ДРК)"
+        ]
+      }
+    },
+    {
+      "code": "CF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Central African Republic",
+        "de": "Zentralafrikanische Republik",
+        "hu": "Közép-afrikai Köztársaság",
+        "ru": "Центрально-Африканская Республика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Congo - Brazzaville",
+        "de": "Kongo-Brazzaville",
+        "hu": "Kongó – Brazzaville",
+        "ru": "Конго - Браззавиль"
+      },
+      "aliases": {
+        "en": [
+          "Congo (Republic)"
+        ],
+        "de": [
+          "Kongo (Republik)"
+        ],
+        "hu": [
+          "Kongó (Köztársaság)"
+        ],
+        "ru": [
+          "Республика Конго"
+        ]
+      }
+    },
+    {
+      "code": "CH",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "CH",
+      "names": {
+        "en": "Switzerland",
+        "de": "Schweiz",
+        "hu": "Svájc",
+        "ru": "Швейцария"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Côte d’Ivoire",
+        "de": "Côte d’Ivoire",
+        "hu": "Elefántcsontpart",
+        "ru": "Кот-д’Ивуар"
+      },
+      "aliases": {
+        "en": [
+          "Ivory Coast"
+        ],
+        "de": [
+          "Elfenbeinküste"
+        ],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cook Islands",
+        "de": "Cookinseln",
+        "hu": "Cook-szigetek",
+        "ru": "о-ва Кука"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Chile",
+        "de": "Chile",
+        "hu": "Chile",
+        "ru": "Чили"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cameroon",
+        "de": "Kamerun",
+        "hu": "Kamerun",
+        "ru": "Камерун"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "China",
+        "de": "China",
+        "hu": "Kína",
+        "ru": "Китай"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Colombia",
+        "de": "Kolumbien",
+        "hu": "Kolumbia",
+        "ru": "Колумбия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Costa Rica",
+        "de": "Costa Rica",
+        "hu": "Costa Rica",
+        "ru": "Коста-Рика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cuba",
+        "de": "Kuba",
+        "hu": "Kuba",
+        "ru": "Куба"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CV",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cape Verde",
+        "de": "Cabo Verde",
+        "hu": "Zöld-foki Köztársaság",
+        "ru": "Кабо-Верде"
+      },
+      "aliases": {
+        "en": [
+          "Cabo Verde"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Curaçao",
+        "de": "Curaçao",
+        "hu": "Curaçao",
+        "ru": "Кюрасао"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CX",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Christmas Island",
+        "de": "Weihnachtsinsel",
+        "hu": "Karácsony-sziget",
+        "ru": "о-в Рождества"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cyprus",
+        "de": "Zypern",
+        "hu": "Ciprus",
+        "ru": "Кипр"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "CZ",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "CZ",
+      "names": {
+        "en": "Czechia",
+        "de": "Tschechien",
+        "hu": "Csehország",
+        "ru": "Чехия"
+      },
+      "aliases": {
+        "en": [
+          "Czech Republic"
+        ],
+        "de": [
+          "Tschechische Republik"
+        ],
+        "hu": [
+          "Cseh Köztársaság"
+        ],
+        "ru": [
+          "Чешская Республика"
+        ]
+      }
+    },
+    {
+      "code": "DE",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "DE",
+      "names": {
+        "en": "Germany",
+        "de": "Deutschland",
+        "hu": "Németország",
+        "ru": "Германия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "DJ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Djibouti",
+        "de": "Dschibuti",
+        "hu": "Dzsibuti",
+        "ru": "Джибути"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "DK",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "DK",
+      "names": {
+        "en": "Denmark",
+        "de": "Dänemark",
+        "hu": "Dánia",
+        "ru": "Дания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "DM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Dominica",
+        "de": "Dominica",
+        "hu": "Dominika",
+        "ru": "Доминика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "DO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Dominican Republic",
+        "de": "Dominikanische Republik",
+        "hu": "Dominikai Köztársaság",
+        "ru": "Доминиканская Республика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "DZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Algeria",
+        "de": "Algerien",
+        "hu": "Algéria",
+        "ru": "Алжир"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "EC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Ecuador",
+        "de": "Ecuador",
+        "hu": "Ecuador",
+        "ru": "Эквадор"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "EE",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "EE",
+      "names": {
+        "en": "Estonia",
+        "de": "Estland",
+        "hu": "Észtország",
+        "ru": "Эстония"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "EG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Egypt",
+        "de": "Ägypten",
+        "hu": "Egyiptom",
+        "ru": "Египет"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "EH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Western Sahara",
+        "de": "Westsahara",
+        "hu": "Nyugat-Szahara",
+        "ru": "Западная Сахара"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ER",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Eritrea",
+        "de": "Eritrea",
+        "hu": "Eritrea",
+        "ru": "Эритрея"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ES",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "ES",
+      "names": {
+        "en": "Spain",
+        "de": "Spanien",
+        "hu": "Spanyolország",
+        "ru": "Испания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ET",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Ethiopia",
+        "de": "Äthiopien",
+        "hu": "Etiópia",
+        "ru": "Эфиопия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "FI",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "FI",
+      "names": {
+        "en": "Finland",
+        "de": "Finnland",
+        "hu": "Finnország",
+        "ru": "Финляндия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "FJ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Fiji",
+        "de": "Fidschi",
+        "hu": "Fidzsi",
+        "ru": "Фиджи"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "FK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Falkland Islands",
+        "de": "Falklandinseln",
+        "hu": "Falkland-szigetek",
+        "ru": "Фолклендские о-ва"
+      },
+      "aliases": {
+        "en": [
+          "Falkland Islands (Islas Malvinas)"
+        ],
+        "de": [
+          "Falklandinseln (Malwinen)"
+        ],
+        "hu": [
+          "Falkland-szigetek (Malvin-szigetek)"
+        ],
+        "ru": [
+          "Фолклендские (Мальвинские) о-ва"
+        ]
+      }
+    },
+    {
+      "code": "FM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Micronesia",
+        "de": "Mikronesien",
+        "hu": "Mikronézia",
+        "ru": "Федеративные Штаты Микронезии"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "FO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Faroe Islands",
+        "de": "Färöer",
+        "hu": "Feröer szigetek",
+        "ru": "Фарерские о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "FR",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "FR",
+      "names": {
+        "en": "France",
+        "de": "Frankreich",
+        "hu": "Franciaország",
+        "ru": "Франция"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Gabon",
+        "de": "Gabun",
+        "hu": "Gabon",
+        "ru": "Габон"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GB",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "UK",
+      "names": {
+        "en": "United Kingdom",
+        "de": "Vereinigtes Königreich",
+        "hu": "Egyesült Királyság",
+        "ru": "Великобритания"
+      },
+      "aliases": {
+        "en": [
+          "UK"
+        ],
+        "de": [
+          "UK"
+        ],
+        "hu": [
+          "UK"
+        ],
+        "ru": [
+          "Британия"
+        ]
+      }
+    },
+    {
+      "code": "GD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Grenada",
+        "de": "Grenada",
+        "hu": "Grenada",
+        "ru": "Гренада"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Georgia",
+        "de": "Georgien",
+        "hu": "Grúzia",
+        "ru": "Грузия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "French Guiana",
+        "de": "Französisch-Guayana",
+        "hu": "Francia Guyana",
+        "ru": "Французская Гвиана"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guernsey",
+        "de": "Guernsey",
+        "hu": "Guernsey",
+        "ru": "Гернси"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Ghana",
+        "de": "Ghana",
+        "hu": "Ghána",
+        "ru": "Гана"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Gibraltar",
+        "de": "Gibraltar",
+        "hu": "Gibraltár",
+        "ru": "Гибралтар"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Greenland",
+        "de": "Grönland",
+        "hu": "Grönland",
+        "ru": "Гренландия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Gambia",
+        "de": "Gambia",
+        "hu": "Gambia",
+        "ru": "Гамбия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guinea",
+        "de": "Guinea",
+        "hu": "Guinea",
+        "ru": "Гвинея"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GP",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guadeloupe",
+        "de": "Guadeloupe",
+        "hu": "Guadeloupe",
+        "ru": "Гваделупа"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GQ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Equatorial Guinea",
+        "de": "Äquatorialguinea",
+        "hu": "Egyenlítői-Guinea",
+        "ru": "Экваториальная Гвинея"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GR",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "EL",
+      "names": {
+        "en": "Greece",
+        "de": "Griechenland",
+        "hu": "Görögország",
+        "ru": "Греция"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "South Georgia & South Sandwich Islands",
+        "de": "Südgeorgien und die Südlichen Sandwichinseln",
+        "hu": "Déli-Georgia és Déli-Sandwich-szigetek",
+        "ru": "Южная Георгия и Южные Сандвичевы о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guatemala",
+        "de": "Guatemala",
+        "hu": "Guatemala",
+        "ru": "Гватемала"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guam",
+        "de": "Guam",
+        "hu": "Guam",
+        "ru": "Гуам"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guinea-Bissau",
+        "de": "Guinea-Bissau",
+        "hu": "Bissau-Guinea",
+        "ru": "Гвинея-Бисау"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "GY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Guyana",
+        "de": "Guyana",
+        "hu": "Guyana",
+        "ru": "Гайана"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "HK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Hong Kong SAR China",
+        "de": "Sonderverwaltungsregion Hongkong",
+        "hu": "Hongkong KKT",
+        "ru": "Гонконг (САР)"
+      },
+      "aliases": {
+        "en": [
+          "Hong Kong"
+        ],
+        "de": [
+          "Hongkong"
+        ],
+        "hu": [
+          "Hongkong"
+        ],
+        "ru": [
+          "Гонконг"
+        ]
+      }
+    },
+    {
+      "code": "HM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Heard & McDonald Islands",
+        "de": "Heard und McDonaldinseln",
+        "hu": "Heard-sziget és McDonald-szigetek",
+        "ru": "о-ва Херд и Макдональд"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "HN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Honduras",
+        "de": "Honduras",
+        "hu": "Honduras",
+        "ru": "Гондурас"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "HR",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "HR",
+      "names": {
+        "en": "Croatia",
+        "de": "Kroatien",
+        "hu": "Horvátország",
+        "ru": "Хорватия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "HT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Haiti",
+        "de": "Haiti",
+        "hu": "Haiti",
+        "ru": "Гаити"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "HU",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "HU",
+      "names": {
+        "en": "Hungary",
+        "de": "Ungarn",
+        "hu": "Magyarország",
+        "ru": "Венгрия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ID",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Indonesia",
+        "de": "Indonesien",
+        "hu": "Indonézia",
+        "ru": "Индонезия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IE",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "IE",
+      "names": {
+        "en": "Ireland",
+        "de": "Irland",
+        "hu": "Írország",
+        "ru": "Ирландия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Israel",
+        "de": "Israel",
+        "hu": "Izrael",
+        "ru": "Израиль"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Isle of Man",
+        "de": "Isle of Man",
+        "hu": "Man-sziget",
+        "ru": "о-в Мэн"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "India",
+        "de": "Indien",
+        "hu": "India",
+        "ru": "Индия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "British Indian Ocean Territory",
+        "de": "Britisches Territorium im Indischen Ozean",
+        "hu": "Brit Indiai-óceáni Terület",
+        "ru": "Британская территория в Индийском океане"
+      },
+      "aliases": {
+        "en": [
+          "Chagos Archipelago"
+        ],
+        "de": [
+          "Chagos-Archipel"
+        ],
+        "hu": [
+          "Chagos-szigetcsoport"
+        ],
+        "ru": [
+          "архипелаг Чагос"
+        ]
+      }
+    },
+    {
+      "code": "IQ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Iraq",
+        "de": "Irak",
+        "hu": "Irak",
+        "ru": "Ирак"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Iran",
+        "de": "Iran",
+        "hu": "Irán",
+        "ru": "Иран"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Iceland",
+        "de": "Island",
+        "hu": "Izland",
+        "ru": "Исландия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "IT",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "IT",
+      "names": {
+        "en": "Italy",
+        "de": "Italien",
+        "hu": "Olaszország",
+        "ru": "Италия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "JE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Jersey",
+        "de": "Jersey",
+        "hu": "Jersey",
+        "ru": "Джерси"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "JM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Jamaica",
+        "de": "Jamaika",
+        "hu": "Jamaica",
+        "ru": "Ямайка"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "JO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Jordan",
+        "de": "Jordanien",
+        "hu": "Jordánia",
+        "ru": "Иордания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "JP",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Japan",
+        "de": "Japan",
+        "hu": "Japán",
+        "ru": "Япония"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Kenya",
+        "de": "Kenia",
+        "hu": "Kenya",
+        "ru": "Кения"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Kyrgyzstan",
+        "de": "Kirgisistan",
+        "hu": "Kirgizisztán",
+        "ru": "Киргизия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cambodia",
+        "de": "Kambodscha",
+        "hu": "Kambodzsa",
+        "ru": "Камбоджа"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Kiribati",
+        "de": "Kiribati",
+        "hu": "Kiribati",
+        "ru": "Кирибати"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Comoros",
+        "de": "Komoren",
+        "hu": "Comore-szigetek",
+        "ru": "Коморы"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Kitts & Nevis",
+        "de": "St. Kitts und Nevis",
+        "hu": "Saint Kitts és Nevis",
+        "ru": "Сент-Китс и Невис"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KP",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "North Korea",
+        "de": "Nordkorea",
+        "hu": "Észak-Korea",
+        "ru": "КНДР"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "South Korea",
+        "de": "Südkorea",
+        "hu": "Dél-Korea",
+        "ru": "Республика Корея"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Kuwait",
+        "de": "Kuwait",
+        "hu": "Kuvait",
+        "ru": "Кувейт"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Cayman Islands",
+        "de": "Kaimaninseln",
+        "hu": "Kajmán-szigetek",
+        "ru": "о-ва Кайман"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "KZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Kazakhstan",
+        "de": "Kasachstan",
+        "hu": "Kazahsztán",
+        "ru": "Казахстан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Laos",
+        "de": "Laos",
+        "hu": "Laosz",
+        "ru": "Лаос"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LB",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Lebanon",
+        "de": "Libanon",
+        "hu": "Libanon",
+        "ru": "Ливан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Lucia",
+        "de": "St. Lucia",
+        "hu": "Saint Lucia",
+        "ru": "Сент-Люсия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LI",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "LI",
+      "names": {
+        "en": "Liechtenstein",
+        "de": "Liechtenstein",
+        "hu": "Liechtenstein",
+        "ru": "Лихтенштейн"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Sri Lanka",
+        "de": "Sri Lanka",
+        "hu": "Srí Lanka",
+        "ru": "Шри-Ланка"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Liberia",
+        "de": "Liberia",
+        "hu": "Libéria",
+        "ru": "Либерия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Lesotho",
+        "de": "Lesotho",
+        "hu": "Lesotho",
+        "ru": "Лесото"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LT",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "LT",
+      "names": {
+        "en": "Lithuania",
+        "de": "Litauen",
+        "hu": "Litvánia",
+        "ru": "Литва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LU",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "LU",
+      "names": {
+        "en": "Luxembourg",
+        "de": "Luxemburg",
+        "hu": "Luxemburg",
+        "ru": "Люксембург"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LV",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "LV",
+      "names": {
+        "en": "Latvia",
+        "de": "Lettland",
+        "hu": "Lettország",
+        "ru": "Латвия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "LY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Libya",
+        "de": "Libyen",
+        "hu": "Líbia",
+        "ru": "Ливия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Morocco",
+        "de": "Marokko",
+        "hu": "Marokkó",
+        "ru": "Марокко"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Monaco",
+        "de": "Monaco",
+        "hu": "Monaco",
+        "ru": "Монако"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MD",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "MD",
+      "names": {
+        "en": "Moldova",
+        "de": "Republik Moldau",
+        "hu": "Moldova",
+        "ru": "Молдова"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ME",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "ME",
+      "names": {
+        "en": "Montenegro",
+        "de": "Montenegro",
+        "hu": "Montenegró",
+        "ru": "Черногория"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Martin",
+        "de": "St. Martin",
+        "hu": "Saint Martin",
+        "ru": "Сен-Мартен"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Madagascar",
+        "de": "Madagaskar",
+        "hu": "Madagaszkár",
+        "ru": "Мадагаскар"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Marshall Islands",
+        "de": "Marshallinseln",
+        "hu": "Marshall-szigetek",
+        "ru": "Маршалловы о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MK",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "MK",
+      "names": {
+        "en": "North Macedonia",
+        "de": "Nordmazedonien",
+        "hu": "Észak-Macedónia",
+        "ru": "Северная Македония"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ML",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mali",
+        "de": "Mali",
+        "hu": "Mali",
+        "ru": "Мали"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Myanmar (Burma)",
+        "de": "Myanmar",
+        "hu": "Mianmar",
+        "ru": "Мьянма (Бирма)"
+      },
+      "aliases": {
+        "en": [
+          "Myanmar"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mongolia",
+        "de": "Mongolei",
+        "hu": "Mongólia",
+        "ru": "Монголия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Macao SAR China",
+        "de": "Sonderverwaltungsregion Macau",
+        "hu": "Makaó KKT",
+        "ru": "Макао (САР)"
+      },
+      "aliases": {
+        "en": [
+          "Macao"
+        ],
+        "de": [
+          "Macau"
+        ],
+        "hu": [
+          "Makaó"
+        ],
+        "ru": [
+          "Макао"
+        ]
+      }
+    },
+    {
+      "code": "MP",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Northern Mariana Islands",
+        "de": "Nördliche Marianen",
+        "hu": "Északi Mariana-szigetek",
+        "ru": "Северные Марианские о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MQ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Martinique",
+        "de": "Martinique",
+        "hu": "Martinique",
+        "ru": "Мартиника"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mauritania",
+        "de": "Mauretanien",
+        "hu": "Mauritánia",
+        "ru": "Мавритания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Montserrat",
+        "de": "Montserrat",
+        "hu": "Montserrat",
+        "ru": "Монтсеррат"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Malta",
+        "de": "Malta",
+        "hu": "Málta",
+        "ru": "Мальта"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mauritius",
+        "de": "Mauritius",
+        "hu": "Mauritius",
+        "ru": "Маврикий"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MV",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Maldives",
+        "de": "Malediven",
+        "hu": "Maldív-szigetek",
+        "ru": "Мальдивы"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Malawi",
+        "de": "Malawi",
+        "hu": "Malawi",
+        "ru": "Малави"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MX",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mexico",
+        "de": "Mexiko",
+        "hu": "Mexikó",
+        "ru": "Мексика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Malaysia",
+        "de": "Malaysia",
+        "hu": "Malajzia",
+        "ru": "Малайзия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "MZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mozambique",
+        "de": "Mosambik",
+        "hu": "Mozambik",
+        "ru": "Мозамбик"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Namibia",
+        "de": "Namibia",
+        "hu": "Namíbia",
+        "ru": "Намибия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "New Caledonia",
+        "de": "Neukaledonien",
+        "hu": "Új-Kaledónia",
+        "ru": "Новая Каледония"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Niger",
+        "de": "Niger",
+        "hu": "Niger",
+        "ru": "Нигер"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Norfolk Island",
+        "de": "Norfolkinsel",
+        "hu": "Norfolk-sziget",
+        "ru": "о-в Норфолк"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Nigeria",
+        "de": "Nigeria",
+        "hu": "Nigéria",
+        "ru": "Нигерия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Nicaragua",
+        "de": "Nicaragua",
+        "hu": "Nicaragua",
+        "ru": "Никарагуа"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NL",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "NL",
+      "names": {
+        "en": "Netherlands",
+        "de": "Niederlande",
+        "hu": "Hollandia",
+        "ru": "Нидерланды"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NO",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "NO",
+      "names": {
+        "en": "Norway",
+        "de": "Norwegen",
+        "hu": "Norvégia",
+        "ru": "Норвегия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NP",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Nepal",
+        "de": "Nepal",
+        "hu": "Nepál",
+        "ru": "Непал"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Nauru",
+        "de": "Nauru",
+        "hu": "Nauru",
+        "ru": "Науру"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Niue",
+        "de": "Niue",
+        "hu": "Niue",
+        "ru": "Ниуэ"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "NZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "New Zealand",
+        "de": "Neuseeland",
+        "hu": "Új-Zéland",
+        "ru": "Новая Зеландия"
+      },
+      "aliases": {
+        "en": [
+          "Aotearoa New Zealand"
+        ],
+        "de": [
+          "Aotearoa (Neuseeland)"
+        ],
+        "hu": [
+          "Aotearoa (Új-Zéland)"
+        ],
+        "ru": [
+          "Аотеароа (Новая Зеландия)"
+        ]
+      }
+    },
+    {
+      "code": "OM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Oman",
+        "de": "Oman",
+        "hu": "Omán",
+        "ru": "Оман"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Panama",
+        "de": "Panama",
+        "hu": "Panama",
+        "ru": "Панама"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Peru",
+        "de": "Peru",
+        "hu": "Peru",
+        "ru": "Перу"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "French Polynesia",
+        "de": "Französisch-Polynesien",
+        "hu": "Francia Polinézia",
+        "ru": "Французская Полинезия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Papua New Guinea",
+        "de": "Papua-Neuguinea",
+        "hu": "Pápua Új-Guinea",
+        "ru": "Папуа — Новая Гвинея"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Philippines",
+        "de": "Philippinen",
+        "hu": "Fülöp-szigetek",
+        "ru": "Филиппины"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Pakistan",
+        "de": "Pakistan",
+        "hu": "Pakisztán",
+        "ru": "Пакистан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PL",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "PL",
+      "names": {
+        "en": "Poland",
+        "de": "Polen",
+        "hu": "Lengyelország",
+        "ru": "Польша"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Pierre & Miquelon",
+        "de": "St. Pierre und Miquelon",
+        "hu": "Saint-Pierre és Miquelon",
+        "ru": "Сен-Пьер и Микелон"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Pitcairn Islands",
+        "de": "Pitcairninseln",
+        "hu": "Pitcairn-szigetek",
+        "ru": "о-ва Питкэрн"
+      },
+      "aliases": {
+        "en": [
+          "Pitcairn"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Puerto Rico",
+        "de": "Puerto Rico",
+        "hu": "Puerto Rico",
+        "ru": "Пуэрто-Рико"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Palestinian Territories",
+        "de": "Palästinensische Autonomiegebiete",
+        "hu": "Palesztin Autonómia",
+        "ru": "Палестинские территории"
+      },
+      "aliases": {
+        "en": [
+          "Palestine"
+        ],
+        "de": [
+          "Palästina"
+        ],
+        "hu": [
+          "Palesztina"
+        ],
+        "ru": [
+          "Палестина"
+        ]
+      }
+    },
+    {
+      "code": "PT",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "PT",
+      "names": {
+        "en": "Portugal",
+        "de": "Portugal",
+        "hu": "Portugália",
+        "ru": "Португалия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Palau",
+        "de": "Palau",
+        "hu": "Palau",
+        "ru": "Палау"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "PY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Paraguay",
+        "de": "Paraguay",
+        "hu": "Paraguay",
+        "ru": "Парагвай"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "QA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Qatar",
+        "de": "Katar",
+        "hu": "Katar",
+        "ru": "Катар"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "RE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Réunion",
+        "de": "Réunion",
+        "hu": "Réunion",
+        "ru": "Реюньон"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "RO",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "RO",
+      "names": {
+        "en": "Romania",
+        "de": "Rumänien",
+        "hu": "Románia",
+        "ru": "Румыния"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "RS",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "RS",
+      "names": {
+        "en": "Serbia",
+        "de": "Serbien",
+        "hu": "Szerbia",
+        "ru": "Сербия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "RU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Russia",
+        "de": "Russland",
+        "hu": "Oroszország",
+        "ru": "Россия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "RW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Rwanda",
+        "de": "Ruanda",
+        "hu": "Ruanda",
+        "ru": "Руанда"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Saudi Arabia",
+        "de": "Saudi-Arabien",
+        "hu": "Szaúd-Arábia",
+        "ru": "Саудовская Аравия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SB",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Solomon Islands",
+        "de": "Salomonen",
+        "hu": "Salamon-szigetek",
+        "ru": "Соломоновы о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Seychelles",
+        "de": "Seychellen",
+        "hu": "Seychelle-szigetek",
+        "ru": "Сейшельские о-ва"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Sudan",
+        "de": "Sudan",
+        "hu": "Szudán",
+        "ru": "Судан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SE",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "SE",
+      "names": {
+        "en": "Sweden",
+        "de": "Schweden",
+        "hu": "Svédország",
+        "ru": "Швеция"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Singapore",
+        "de": "Singapur",
+        "hu": "Szingapúr",
+        "ru": "Сингапур"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Helena",
+        "de": "St. Helena",
+        "hu": "Szent Ilona",
+        "ru": "о-в Св. Елены"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SI",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "SI",
+      "names": {
+        "en": "Slovenia",
+        "de": "Slowenien",
+        "hu": "Szlovénia",
+        "ru": "Словения"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SJ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Svalbard & Jan Mayen",
+        "de": "Spitzbergen und Jan Mayen",
+        "hu": "Svalbard és Jan Mayen",
+        "ru": "Шпицберген и Ян-Майен"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SK",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "SK",
+      "names": {
+        "en": "Slovakia",
+        "de": "Slowakei",
+        "hu": "Szlovákia",
+        "ru": "Словакия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Sierra Leone",
+        "de": "Sierra Leone",
+        "hu": "Sierra Leone",
+        "ru": "Сьерра-Леоне"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "San Marino",
+        "de": "San Marino",
+        "hu": "San Marino",
+        "ru": "Сан-Марино"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Senegal",
+        "de": "Senegal",
+        "hu": "Szenegál",
+        "ru": "Сенегал"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Somalia",
+        "de": "Somalia",
+        "hu": "Szomália",
+        "ru": "Сомали"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SR",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Suriname",
+        "de": "Suriname",
+        "hu": "Suriname",
+        "ru": "Суринам"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "South Sudan",
+        "de": "Südsudan",
+        "hu": "Dél-Szudán",
+        "ru": "Южный Судан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ST",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "São Tomé & Príncipe",
+        "de": "São Tomé und Príncipe",
+        "hu": "São Tomé és Príncipe",
+        "ru": "Сан-Томе и Принсипи"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SV",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "El Salvador",
+        "de": "El Salvador",
+        "hu": "Salvador",
+        "ru": "Сальвадор"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SX",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Sint Maarten",
+        "de": "Sint Maarten",
+        "hu": "Sint Maarten",
+        "ru": "Синт-Мартен"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Syria",
+        "de": "Syrien",
+        "hu": "Szíria",
+        "ru": "Сирия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "SZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Eswatini",
+        "de": "Eswatini",
+        "hu": "Szváziföld",
+        "ru": "Эсватини"
+      },
+      "aliases": {
+        "en": [
+          "Swaziland"
+        ],
+        "de": [
+          "Swasiland"
+        ],
+        "hu": [
+          "Eswatini"
+        ],
+        "ru": [
+          "Свазиленд"
+        ]
+      }
+    },
+    {
+      "code": "TC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Turks & Caicos Islands",
+        "de": "Turks- und Caicosinseln",
+        "hu": "Turks- és Caicos-szigetek",
+        "ru": "Тёркс и Кайкос"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TD",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Chad",
+        "de": "Tschad",
+        "hu": "Csád",
+        "ru": "Чад"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "French Southern Territories",
+        "de": "Französische Süd- und Antarktisgebiete",
+        "hu": "Francia Déli Területek",
+        "ru": "Французские Южные территории"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Togo",
+        "de": "Togo",
+        "hu": "Togo",
+        "ru": "Того"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TH",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Thailand",
+        "de": "Thailand",
+        "hu": "Thaiföld",
+        "ru": "Таиланд"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TJ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tajikistan",
+        "de": "Tadschikistan",
+        "hu": "Tádzsikisztán",
+        "ru": "Таджикистан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TK",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tokelau",
+        "de": "Tokelau",
+        "hu": "Tokelau",
+        "ru": "Токелау"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TL",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Timor-Leste",
+        "de": "Timor-Leste",
+        "hu": "Kelet-Timor",
+        "ru": "Восточный Тимор"
+      },
+      "aliases": {
+        "en": [
+          "East Timor"
+        ],
+        "de": [
+          "Osttimor"
+        ],
+        "hu": [
+          "Timor-Leste"
+        ],
+        "ru": [
+          "Тимор-Лесте"
+        ]
+      }
+    },
+    {
+      "code": "TM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Turkmenistan",
+        "de": "Turkmenistan",
+        "hu": "Türkmenisztán",
+        "ru": "Туркменистан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tunisia",
+        "de": "Tunesien",
+        "hu": "Tunézia",
+        "ru": "Тунис"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TO",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tonga",
+        "de": "Tonga",
+        "hu": "Tonga",
+        "ru": "Тонга"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TR",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "TR",
+      "names": {
+        "en": "Türkiye",
+        "de": "Türkei",
+        "hu": "Törökország",
+        "ru": "Турция"
+      },
+      "aliases": {
+        "en": [
+          "Turkey"
+        ],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Trinidad & Tobago",
+        "de": "Trinidad und Tobago",
+        "hu": "Trinidad és Tobago",
+        "ru": "Тринидад и Тобаго"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TV",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tuvalu",
+        "de": "Tuvalu",
+        "hu": "Tuvalu",
+        "ru": "Тувалу"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Taiwan",
+        "de": "Taiwan",
+        "hu": "Tajvan",
+        "ru": "Тайвань"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "TZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Tanzania",
+        "de": "Tansania",
+        "hu": "Tanzánia",
+        "ru": "Танзания"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "UA",
+      "is_iso_3166": true,
+      "held": true,
+      "catalogue_code": "UA",
+      "names": {
+        "en": "Ukraine",
+        "de": "Ukraine",
+        "hu": "Ukrajna",
+        "ru": "Украина"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "UG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Uganda",
+        "de": "Uganda",
+        "hu": "Uganda",
+        "ru": "Уганда"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "UM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "U.S. Outlying Islands",
+        "de": "Amerikanische Überseeinseln",
+        "hu": "Az USA lakatlan külbirtokai",
+        "ru": "Внешние малые о-ва (США)"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "US",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "United States",
+        "de": "Vereinigte Staaten",
+        "hu": "Egyesült Államok",
+        "ru": "Соединенные Штаты"
+      },
+      "aliases": {
+        "en": [
+          "US"
+        ],
+        "de": [
+          "USA"
+        ],
+        "hu": [
+          "USA"
+        ],
+        "ru": [
+          "США"
+        ]
+      }
+    },
+    {
+      "code": "UY",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Uruguay",
+        "de": "Uruguay",
+        "hu": "Uruguay",
+        "ru": "Уругвай"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "UZ",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Uzbekistan",
+        "de": "Usbekistan",
+        "hu": "Üzbegisztán",
+        "ru": "Узбекистан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Vatican City",
+        "de": "Vatikanstadt",
+        "hu": "Vatikán",
+        "ru": "Ватикан"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VC",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "St. Vincent & Grenadines",
+        "de": "St. Vincent und die Grenadinen",
+        "hu": "Saint Vincent és a Grenadine-szigetek",
+        "ru": "Сент-Винсент и Гренадины"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Venezuela",
+        "de": "Venezuela",
+        "hu": "Venezuela",
+        "ru": "Венесуэла"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VG",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "British Virgin Islands",
+        "de": "Britische Jungferninseln",
+        "hu": "Brit Virgin-szigetek",
+        "ru": "Виргинские о-ва (Великобритания)"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VI",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "U.S. Virgin Islands",
+        "de": "Amerikanische Jungferninseln",
+        "hu": "Amerikai Virgin-szigetek",
+        "ru": "Виргинские о-ва (США)"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VN",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Vietnam",
+        "de": "Vietnam",
+        "hu": "Vietnám",
+        "ru": "Вьетнам"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "VU",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Vanuatu",
+        "de": "Vanuatu",
+        "hu": "Vanuatu",
+        "ru": "Вануату"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "WF",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Wallis & Futuna",
+        "de": "Wallis und Futuna",
+        "hu": "Wallis és Futuna",
+        "ru": "Уоллис и Футуна"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "WS",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Samoa",
+        "de": "Samoa",
+        "hu": "Szamoa",
+        "ru": "Самоа"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "XK",
+      "is_iso_3166": false,
+      "held": true,
+      "catalogue_code": "XK",
+      "names": {
+        "en": "Kosovo",
+        "de": "Kosovo",
+        "hu": "Koszovó",
+        "ru": "Косово"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "YE",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Yemen",
+        "de": "Jemen",
+        "hu": "Jemen",
+        "ru": "Йемен"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "YT",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Mayotte",
+        "de": "Mayotte",
+        "hu": "Mayotte",
+        "ru": "Майотта"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ZA",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "South Africa",
+        "de": "Südafrika",
+        "hu": "Dél-afrikai Köztársaság",
+        "ru": "Южно-Африканская Республика"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ZM",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Zambia",
+        "de": "Sambia",
+        "hu": "Zambia",
+        "ru": "Замбия"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    },
+    {
+      "code": "ZW",
+      "is_iso_3166": true,
+      "held": false,
+      "catalogue_code": null,
+      "names": {
+        "en": "Zimbabwe",
+        "de": "Simbabwe",
+        "hu": "Zimbabwe",
+        "ru": "Зимбабве"
+      },
+      "aliases": {
+        "en": [],
+        "de": [],
+        "hu": [],
+        "ru": []
+      }
+    }
+  ]
+}

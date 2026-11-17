@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/catalogue_search.model.schema.json",
+  "title": "CatalogueSearchArguments",
+  "type": "object",
+  "properties": {
+    "lookups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "geo",
+              "geo_set",
+              "publisher"
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "lookups"
+  ],
+  "additionalProperties": false
+}

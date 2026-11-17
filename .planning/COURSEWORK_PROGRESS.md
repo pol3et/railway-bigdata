@@ -2257,3 +2257,30 @@ Status: done locally; orchestrator owns publication.
 - Research: .planning/coursework/research/bigdata/b-label-fast.md.
 - Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-label-fast/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
+## 2026-11-17 - b-ag-eval C1 complete
+
+- 100 draft analytic cases, closed schemas, offline bilingual labelling page,
+  verified return import, evaluation metrics and scripted/baseline arm reports.
+- Grammar baseline parses 7/100; 5/60 complete answerable readings match. There
+  are 73 answerable draft cases, including 13 with incomplete reading labels.
+- No human labels, live numeric execution or release certification claimed.
+  Synthetic browser return accepted without promotion. No hosted calls/cost.
+- AG 19, LA 50, contracts 64, G 67, RL 157, EH 199 passed (2 explicit opt-in
+  skips), U 64 passed plus typecheck.
+- Research: .planning/coursework/research/bigdata/b-ag-eval.md.
+- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
+- QA page: <data-root>/b-ag-eval/question-bank.html
+- Next: human labelling and wave-2 arm/fixture execution; orchestrator publication.
+## 2026-11-17 - b-ag-catalogue A1 complete
+
+- Added pinned CLDR territories, reviewed fixed EU compositions and dynamic
+  all_reporting membership, generic candidate retrieval and frozen cell coverage.
+- Registered two strict evidence tools and an offline catalogue lookup CLI.
+- Red-first tests retained. Green: K 74, TE 18, RL 157, contracts 68.
+- All 14 requested lookup probes rank the target first; inflected recall 4/4.
+  The 32-country 2025 coverage proof uses a synthetic fixture, not demo access.
+- Generator byte reproduction and contract audit pass. Shared-venv subprocess
+  checks explicitly set this worktree's src on PYTHONPATH.
+- Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
+- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+- No hosted-model calls or git remote operations; local commit for publication.

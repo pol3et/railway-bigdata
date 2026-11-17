@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "model": "gpt-6-luna",
+  "reasoning_effort": "low",
+  "role": "eval.case",
+  "calls_per_day": 4000,
+  "concurrency": 4,
+  "max_output_tokens": 2048,
+  "max_calls_per_turn": 6,
+  "run_cap_micro_usd": 100000,
+  "scope_cap_micro_usd": 100000,
+  "budget_scope": "b-ag-eval",
+  "overall_cap_micro_usd": 10000000
+}

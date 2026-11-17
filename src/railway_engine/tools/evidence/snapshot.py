@@ -100,6 +100,12 @@ def guard(db, context, expires_at):
 
 def _persist(db, context, manifest, rows, extra, expires_at, cancel):
     """Shared atomic admission for a new task and its claimed continuation."""
+    if 'snapshot_data' in extra:
+        catalogue, captures = unpack(extra['snapshot_data'])
+        if catalogue and 'lookup_data' not in catalogue:
+            from railway_engine.catalogue.lookup import load_lookup_data
+            catalogue['lookup_data'] = load_lookup_data()
+            extra['snapshot_data'] = pack([catalogue, captures], compress=True)
     if len(rows) > MAX_ROWS or identity_count(manifest) > MAX_IDENTITIES:
         raise CalculationError("ROW_LIMIT_EXCEEDED", "Frozen evidence exceeds its row/identity bound.")
     if len(json.dumps(extra, ensure_ascii=False).encode("utf-8")) > MAX_METADATA_BYTES:
