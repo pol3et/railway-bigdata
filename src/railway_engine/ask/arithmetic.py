@@ -68,12 +68,15 @@ def compile_shapes(ask,sources,cat):
     dependencies=[]; current_dependencies=native_dependencies[0]
     native_axes=tuple(frozenset(periods(s['frequency'],s['period_from'],s['period_to'])) for s in sources)
     axes=[]; current_axis=native_axes[0]
+    native_ranked=tuple(False for _ in sources)
+    ranked=[]; current_ranked=False
     for i,step in enumerate(ask['steps']):
         inputs=inputs_for(step,native,shapes,refs,current)
         input_dependencies=inputs_for(step,native_dependencies,dependencies,native_dependencies if refs else (),current_dependencies)
         current_dependencies=frozenset().union(*input_dependencies)
         used.update(current_dependencies)
         input_axes=inputs_for(step,native_axes,axes,native_axes if refs else (),current_axis)
+        input_ranked=inputs_for(step,native_ranked,ranked,native_ranked if refs else (),current_ranked)
         if step['op'] in BINARY:
             for side in ('left','right'):
                 ref=step[side].get('source')
@@ -91,11 +94,13 @@ def compile_shapes(ask,sources,cat):
             if key in step and step[key] not in axis:
                 raise CompileError('STEP_TYPE: endpoint is outside the input period scope')
         if 'from' in step and step['from']>=step['to']: raise CompileError('STEP_TYPE: endpoints must be ordered')
-        if step['op']=='top_n' and not any(s['op']=='rank' for s in ask['steps'][:i]): raise CompileError('STEP_TYPE: top_n needs rank')
+        if step['op']=='top_n' and not input_ranked[0]: raise CompileError('STEP_TYPE: top_n needs rank on its input branch')
         if step['op']=='select_point': axis=frozenset([step['period']])
         elif step['op'] in ('change.diff','change.pct','summary','cagr'): axis=frozenset([step['to']])
         elif step['op']=='roll_up': axis=frozenset(p[:4] for p in axis)
         current_axis=axis
+        current_ranked=step['op']=='rank' or (step['op'] in ('filter','sort','top_n') and input_ranked[0])
+        ranked.append(current_ranked)
         axes.append(axis); dependencies.append(current_dependencies)
         shapes.append(current)
     for output in ask['outputs']:

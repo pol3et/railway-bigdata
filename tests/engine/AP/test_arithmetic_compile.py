@@ -142,6 +142,13 @@ def test_append_without_second_native_source_is_compile_error():
     with pytest.raises(CompileError): compile_steps([{'op':'append','source':1}])
 
 
+def test_top_n_requires_rank_on_its_actual_input_branch():
+    steps=[{'op':'select_point','period':'2014'}, {'op':'rank','order':'desc'},
+           {'op':'summary','input':{'kind':'native','index':0},'from':'2010','to':'2014'},
+           {'op':'top_n','n':1}]
+    with pytest.raises(CompileError,match='top_n needs rank'): compile_steps(steps)
+
+
 def test_identical_shapes_do_not_hide_unused_sources_or_foreign_periods():
     from .arithmetic_fixtures import arithmetic_snapshot
     a=ask(); a['measures'].append(deepcopy(a['measures'][0])|{'scope':{
