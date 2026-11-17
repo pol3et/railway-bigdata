@@ -213,11 +213,16 @@ class Ports:
                                                  system_asof=ctx["system_asof"]).snapshot
         return await asyncio.to_thread(read)
 
-    async def freeze(self, ctx, *, widget_ref=None):
-        self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
-        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
+    async def _freeze(self, function, ctx, *args, **kwargs):
+        def prepare(connection, context, *, expires_at, cancel):
+            handle=function(connection,context,*args,expires_at=expires_at,cancel=cancel,**kwargs)
+            self.check()
+            return handle,load(connection,context,handle)
+        self.manifest_handle,self.manifest=await self._statistics_call(prepare,self.evidence,ctx)
         return self.manifest
+
+    async def freeze(self, ctx, *, widget_ref=None):
+        return await self._freeze(freeze,ctx,widget_ref=widget_ref)
 
     async def freeze_statistics(self, ctx, question, *, request=None):
         from railway_engine.calculations import CalculationError
@@ -262,11 +267,7 @@ class Ports:
 
     async def freeze_explanation(self, ctx, subject):
         from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
-        self.check()
-        self.manifest_handle = await asyncio.to_thread(freeze_explanation, self.evidence, ctx, subject,
-            expires_at=self.expires_at, cancel=self.cancel)
-        self.manifest = await asyncio.to_thread(load, self.evidence, ctx, self.manifest_handle)
-        return self.manifest
+        return await self._freeze(freeze_explanation,ctx,subject)
 
     async def project_candidates(self,ctx,name):
         self.check()
@@ -278,10 +279,7 @@ class Ports:
 
     async def freeze_project(self,ctx,project_id):
         from railway_engine.tools.evidence.project_snapshot import freeze_project
-        self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze_project,self.evidence,ctx,project_id=project_id,expires_at=self.expires_at,cancel=self.cancel)
-        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
-        return self.manifest
+        return await self._freeze(freeze_project,ctx,project_id=project_id)
 
     async def project_quote(self,ctx,ref,read_handles):
         from railway_engine.tools.evidence.quotes import resolve_quote

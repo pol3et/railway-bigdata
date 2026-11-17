@@ -112,3 +112,32 @@ def test_cancellation_joins_provider_thread_and_keeps_its_final_receipt():
             release.set()
             await asyncio.to_thread(finished.wait,.5)
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('method,module_name,function,kwargs',[
+    ('freeze','railway_engine.runtime.loop.ports','freeze',{}),
+    ('freeze_explanation','railway_engine.tools.evidence.explanation_snapshot','freeze_explanation',{'subject':{}}),
+    ('freeze_project','railway_engine.tools.evidence.project_snapshot','freeze_project',{'project_id':'project'}),
+])
+def test_cancelled_legacy_snapshot_joins_its_database_thread(monkeypatch,method,module_name,function,kwargs):
+    import importlib
+    import threading
+    value=ports();started=threading.Event();release=threading.Event();finished=threading.Event()
+    def delayed(*args,**kwargs):
+        started.set();release.wait(timeout=1);finished.set()
+        return 'handle'
+    monkeypatch.setattr(importlib.import_module(module_name),function,delayed)
+    monkeypatch.setattr('railway_engine.runtime.loop.ports.load',lambda *args:{'handle':'handle'})
+    async def run():
+        pending=asyncio.create_task(getattr(value,method)({},**kwargs))
+        assert await asyncio.to_thread(started.wait,.5)
+        pending.cancel()
+        asyncio.get_running_loop().call_later(.02,release.set)
+        try:
+            with pytest.raises(asyncio.CancelledError):await pending
+            assert finished.is_set(), 'The database thread must stop before its connection can close'
+            assert value.cancel.is_set()
+        finally:
+            release.set()
+            await asyncio.to_thread(finished.wait,.5)
+    asyncio.run(run())
