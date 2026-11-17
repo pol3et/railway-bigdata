@@ -82,10 +82,8 @@ def test_empty_and_unrepresentable_grid_refuse_before_writes(db,ctx):
     from railway_engine.ask.catalogue import ReferenceData
     data=snapshot()
     for row in data['observations']:row.update(has_value=False,value_num=None,value_status=None,missing_reason='not_observed')
-    plan=compile_ask(ask(),data,question=Q1,reference=ReferenceData(territories=TERRITORIES))
-    assert plan.coverage['observed']==0
-    empty=execute_pipeline(plan,data,db)
-    assert not empty['claims'] and not any(c['value'] is not None for source in empty['sources'] for row in source['table'] for c in row['cells'].values())
+    with pytest.raises(CompileError):
+        compile_ask(ask(),data,question=Q1,reference=ReferenceData(territories=TERRITORIES))
     value=ask_value(first='1800',last='2026')
     with pytest.raises(CompileError):freeze_planned(db,ctx,value)
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0

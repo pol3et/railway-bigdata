@@ -83,6 +83,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
 
     async def compile_value(ask):
         checked=deepcopy(ask)
+        codes={item['code'] for item in catalogue.lookup_data.get('geographies',{}).get('geographies',[])}
+        for key in ('geos','highlight','references'):
+            for entity in checked.get(key,[]):
+                heard=entity.get('from',{}).get('heard')
+                if heard in codes and entity['id']!=heard:
+                    # A canonical catalogue ID is an identity witness, not a
+                    # fuzzy label that can be silently bound to another ID.
+                    raise CompileError('P-ENT-1')
         for measure in checked.get('measures',[]):
             heard=measure.get('from',{}).get('heard')
             label=exact_labels.get(measure.get('metric'))
