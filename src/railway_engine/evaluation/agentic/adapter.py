@@ -59,7 +59,8 @@ class RuntimeArm:
                     if hasattr(self.store,'append'):self.store.append(prepared,event)
             if not records:error='observation_unavailable'
             terminal=next((event['data'] for event in reversed(events) if event['type']=='data-run'),{})
-            if terminal.get('status') in ('failed','cancelled'):
+            if terminal.get('status') in ('failed','cancelled') or (
+                    terminal.get('status')=='partial' and terminal.get('finish_reason')=='TIMEOUT'):
                 error=terminal.get('finish_reason') or terminal['status']
             if lease_errors:error=lease_errors[0]
         except asyncio.CancelledError:
