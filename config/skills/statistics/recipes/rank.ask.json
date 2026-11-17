@@ -1,0 +1,61 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passenger_km",
+      "from": {
+        "heard": "rail passenger kilometres"
+      }
+    }
+  ],
+  "geos": [],
+  "geo_set": {
+    "id": "all_reporting",
+    "from": {
+      "heard": "all countries"
+    }
+  },
+  "highlight": [
+    {
+      "id": "AT",
+      "from": {
+        "heard": "AT"
+      }
+    }
+  ],
+  "period": {
+    "from": "2025",
+    "to": "2025",
+    "origin": {
+      "heard": "2025"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "select_point",
+      "period": "2025"
+    },
+    {
+      "op": "rank",
+      "order": "desc"
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 1,
+      "highlight": true
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": []
+}

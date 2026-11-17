@@ -1,0 +1,18 @@
+{
+  "id": "not-held",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Offer a clearly named held alternative when the requested territory is not held.",
+  "question": "rail passengers in Australia in 2020",
+  "asks": [
+    "recipes/not-held.ask.json"
+  ],
+  "trusted_context": {
+    "offered": [
+      "HU",
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Australia is not Austria; state the offered country and period instead of silently substituting either."
+}

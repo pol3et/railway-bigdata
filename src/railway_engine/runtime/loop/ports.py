@@ -3,6 +3,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Literal
 from datetime import UTC, datetime, timedelta
 import json
 import os
@@ -23,6 +24,7 @@ from railway_engine.widgets.versions.storage import read_complete
 from .host import ModelStorage
 from .policy import isolate_sources
 from railway_engine.models.settings import budget_limits_from_environment
+from railway_engine.models.settings import Settings
 from railway_engine.models.composition import resolve_profile, selected_profile_name, scripted_profile
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -34,10 +36,20 @@ class ModelOptions:
     qualification_path: Path
     budget_limits: dict
     request_namespace: str
+    evaluation_settings: Settings | None = None
+    role_override: Literal['eval.case'] | None = None
+    priority_override: Literal['batch'] | None = None
 
     def __post_init__(self):
         if self.profile_name not in ('hosted','course') or not self.request_namespace:
             raise ValueError('explicit model profile and request namespace required')
+        overrides = (self.role_override, self.priority_override)
+        if overrides not in ((None, None), ('eval.case', 'batch')):
+            raise ValueError('Evaluation overrides require eval.case and batch together')
+        if self.role_override is not None and not isinstance(self.evaluation_settings, Settings):
+            raise ValueError('Evaluation overrides require explicit settings')
+        if self.evaluation_settings is not None and overrides != ('eval.case', 'batch'):
+            raise ValueError('Evaluation settings require explicit role and priority')
         object.__setattr__(self,'budget_limits',MappingProxyType(dict(self.budget_limits)))
 
 
@@ -318,18 +330,19 @@ class Ports:
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
-        role = skill_run.limits['role'] if skill_run else 'analyst'
-        if phase is not None:
-            roles = skill_run.skill.manifest.get('phase_roles', {}) if skill_run else {}
-            if phase not in roles:
-                raise TurnFailure('INVALID_ARGUMENT', 'The selected skill has no role for this phase.')
-            role = roles[phase]
-        choice = tool_choice if tool_choice is not None else tools[0]['name'] if len(tools)==1 else None
+        if skill_run is not None and skill_run.skill.manifest['schema_version'] == 'skill/2':
+            if not getattr(self.gateway, 'planning_qualified', False):
+                raise TurnFailure('MODEL_UNQUALIFIED', 'Planning requires current forced-plan qualification.')
+            if tool_choice is None: tool_choice = 'required'
+        role = skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
+        priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
+        if self.model_options and self.model_options.role_override:
+            role, priority = self.model_options.role_override, self.model_options.priority_override
         try:
             return await asyncio.to_thread(self.gateway.complete,role,messages,tools,None,None,
-                {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},"interactive",
+                {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
-                **({'tool_choice':choice} if choice is not None else {}),
+                **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
@@ -436,7 +449,7 @@ async def open_ports(context, cancel, deadline, model_options=None, observation_
     missing=[name for name in names if not os.environ.get(name)]
     if missing:
         raise TurnFailure("CONFIGURATION_MISSING","Missing "+", ".join(missing))
-    settings=load_settings()
+    settings=model_options.evaluation_settings if model_options and model_options.evaluation_settings else load_settings()
     profile_name=model_options.profile_name if model_options else selected_profile_name()
     environment=dict(os.environ)
     if model_options and profile_name=='hosted':
