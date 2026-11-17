@@ -4569,7 +4569,7 @@
           "description": "Explain a statistical change using exact observations and attributed stored passages.",
           "examples": [
             "Why did freight fall in 2009?",
-            "Warum sank der Güterverkehr 2009?"
+            "Warum sank der G\u00fcterverkehr 2009?"
           ],
           "not_for": [
             "How much did it fall? (stats-compare)",
@@ -5480,8 +5480,8 @@
             "names": {
               "en": "Australia",
               "de": "Australien",
-              "hu": "Ausztrália",
-              "ru": "Австралия"
+              "hu": "Ausztr\u00e1lia",
+              "ru": "\u0410\u0432\u0441\u0442\u0440\u0430\u043b\u0438\u044f"
             },
             "aliases": {
               "en": [],
@@ -5516,13 +5516,13 @@
                 "all reporting countries"
               ],
               "de": [
-                "alle Länder"
+                "alle L\u00e4nder"
               ],
               "hu": [
-                "minden ország"
+                "minden orsz\u00e1g"
               ],
               "ru": [
-                "все страны"
+                "\u0432\u0441\u0435 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5541,10 +5541,10 @@
                 "EU-Mitglieder"
               ],
               "hu": [
-                "EU-tagállamok"
+                "EU-tag\u00e1llamok"
               ],
               "ru": [
-                "страны ЕС"
+                "\u0441\u0442\u0440\u0430\u043d\u044b \u0415\u0421"
               ]
             }
           },
@@ -5590,10 +5590,10 @@
                 "EU27_2020 Mitglieder"
               ],
               "hu": [
-                "EU27_2020 tagállamok"
+                "EU27_2020 tag\u00e1llamok"
               ],
               "ru": [
-                "EU27_2020 страны"
+                "EU27_2020 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5640,10 +5640,10 @@
                 "EU28 Mitglieder"
               ],
               "hu": [
-                "EU28 tagállamok"
+                "EU28 tag\u00e1llamok"
               ],
               "ru": [
-                "EU28 страны"
+                "EU28 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5689,10 +5689,10 @@
                 "EU27_2007 Mitglieder"
               ],
               "hu": [
-                "EU27_2007 tagállamok"
+                "EU27_2007 tag\u00e1llamok"
               ],
               "ru": [
-                "EU27_2007 страны"
+                "EU27_2007 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           }
@@ -5731,6 +5731,64 @@
         "cells_observed": 0,
         "countries": []
       }
+    },
+    {
+      "name": "web-search.receipt",
+      "schema": "schema/web-search.schema.json",
+      "instance": {
+        "attempt_id": "00000000-0000-4000-8000-000000000001",
+        "status": "empty",
+        "leads": [],
+        "usage": {
+          "reserved_credits": 2,
+          "reported_credits": 2,
+          "usage_known": true,
+          "latency_ms": 10,
+          "provider_result_count": 0,
+          "result_count": 0,
+          "rejected_count": 0
+        },
+        "error": null
+      },
+      "valid": true
+    },
+    {
+      "name": "web-search.query",
+      "schema": "tools/web_search.model.schema.json",
+      "instance": {
+        "query": "Austria rail freight 2008 2009",
+        "preferred_domains": [
+          "ec.europa.eu"
+        ],
+        "start_date": null,
+        "end_date": null
+      },
+      "valid": true
+    },
+    {
+      "name": "web-search.host",
+      "schema": "tools/web_search.host.schema.json",
+      "instance": {
+        "arguments": {
+          "query": "Austria rail freight 2008 2009",
+          "preferred_domains": [
+            "ec.europa.eu"
+          ],
+          "start_date": null,
+          "end_date": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000001",
+          "report_id": "00000000-0000-4000-8000-000000000001",
+          "offer_id": "00000000-0000-4000-8000-000000000001",
+          "client_request_id": "00000000-0000-4000-8000-000000000001",
+          "offer_version": 1,
+          "deadline_at": "2026-11-18T00:00:00Z"
+        }
+      },
+      "valid": true
     },
     {
       "name": "planning.submit_plan.model",
