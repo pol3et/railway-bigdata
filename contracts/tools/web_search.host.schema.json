@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "arguments": {
+      "$ref": "https://railway.invalid/contracts/schema/web-search.schema.json#/$defs/WebQuery"
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/web-search.schema.json#/$defs/SearchAdmission"
+    }
+  },
+  "required": [
+    "arguments",
+    "context"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/web_search.host.schema.json",
+  "title": "WebSearchHost"
+}

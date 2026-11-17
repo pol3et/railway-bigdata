@@ -360,14 +360,18 @@
       "owner": "ST"
     },
     {
+      "file": "0048e_web_search.sql",
+      "owner": "WS"
+    },
+    {
       "file": "0048c_agentic_eval_audit.sql",
       "owner": "EA"
     }
   ],
-  "business_table_count": 94,
+  "business_table_count": 99,
   "schema_table_counts": {
     "raw": 5,
-    "acq": 5,
+    "acq": 6,
     "core": 5,
     "stats": 3,
     "entity": 8,
@@ -377,9 +381,9 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 14,
+    "conv": 16,
     "serve": 10,
-    "ops": 11
+    "ops": 13
   },
   "view_schemas": [
     "agent_v",

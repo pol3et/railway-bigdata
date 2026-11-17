@@ -3,6 +3,8 @@ import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
 import { placeLabel, unitLabel, unitTitle } from '../../widgets/format';
+import { WebSearch, type WebSearchActions } from './WebSearch';
+import {Interpretation, StatisticsSuggestions, type InterpretationProps} from '../Interpretation';
 
 const verdictLabels: Record<string, string> = { met: '✓ Met', not_met: '× Not met',
   partly_met: '◐ Partly met', too_early: '◷ Too early',
@@ -59,8 +61,8 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
   </div>;
 }
 
-export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
-  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined }) {
+export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle, reportId, ...reading }: WebSearchActions & { reportId?: string; answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
+  onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined } & Partial<InterpretationProps>) {
   const explanation = answer.claims.some(c => c.id.startsWith('e2-'));
   const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
   const numericDisplay = explanation ? display?.claims.filter(c => c.claim_id.startsWith('e2-value:')) ?? [] : [];
@@ -75,6 +77,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         : answer.answerType === 'passage' && item.scope === 'Statistics' ? 'The change could not be checked'
         : coverageLabels[item.state] ?? 'Coverage limit'}><CoverageDetail detail={item.detail} /></Note>)}</div>;
   return <article className="answer-card" aria-label="Assistant answer">
+    <Interpretation {...reading} reportId={reportId ?? ''}/>
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">
       <span className="summary-chip" data-verdict={summaryVerdict(answer.verdicts)}>{summaryVerdict(answer.verdicts)}</span>
       {answer.verdicts.map(verdict => <span key={verdict.aspect} data-aspect={verdict.aspect}
@@ -95,7 +98,8 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
       if (numericDisplay.some(c => c.claim_id === claim.id)) return null;
       const resolved = display?.claims.find(c => c.claim_id === claim.id);
       if (!resolved) return <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />;
-      return <div className="claim-row" key={claim.id}><p>{resolved.segments.map(segmentView)}</p></div>;
+      return <div className="claim-row" key={claim.id}><p>{reading.interpretation?.understood?.focusClaimIds.includes(claim.id)
+        ? <strong>{resolved.segments.map(segmentView)}</strong> : resolved.segments.map(segmentView)}</p></div>;
     })}
     {explanation && coverageNotes}
     {!!answer.limitations.length && <ul className="limitations" aria-label="Limitations">
@@ -109,5 +113,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
     })}</div>}
     {answer.nextActions.some(a => a.kind === 'fetch_source') && <div className="next-actions">{answer.nextActions.filter(a => a.kind === 'fetch_source').slice(0, 3).map(action =>
       <button key={action.ref} disabled={!onFetch} onClick={() => onFetch?.(action.ref)}>{action.label}</button>)}</div>}
+    {reportId && answer.nextActions.filter(a=>a.kind==='search_web').map(action=><WebSearch key={action.ref} reportId={reportId} offerId={action.ref} {...reading}/>)}
+    <StatisticsSuggestions {...reading} reportId={reportId ?? ''}/>
   </article>;
 }

@@ -170,7 +170,7 @@ def check_manifests(ownership):
         raise ValueError("Cut tool profile size drift")
     if set(profiles.get('planning', [])) != {'submit_plan', 'ask_user', 'decline', 'wrong_skill', 'catalogue_search', 'catalogue_coverage'}:
         raise ValueError('Planning tool profile drift')
-    tools = set(profiles["evidence"] + profiles["edit"] + profiles['planning'])
+    tools = set(profiles["evidence"] + profiles["edit"] + profiles['planning'] + profiles.get('web', []))
     if set(profiles["servers"]) != tools or profiles["servers"]["render_widget"] != "rail-workspace":
         raise ValueError("Tool hosting mismatch")
     return len(tables), len(files)

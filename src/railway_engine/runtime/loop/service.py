@@ -33,6 +33,9 @@ TOOL_DESCRIPTIONS={
 
 
 def definitions(names=TOOL_NAMES):
+    names = tuple(names)
+    if 'web_search' in names:
+        raise ValueError('Host-only web search cannot be exposed to a model')
     from railway_engine.calculations.contracts import _schemas
     schemas,_=_schemas()
     def expand(node):
@@ -45,7 +48,14 @@ def definitions(names=TOOL_NAMES):
                 for k in fragment.lstrip("/").split("/"): target=target[k]
             return expand(target)
         return {k:expand(v) for k,v in node.items() if k not in ("$schema","$id","$defs")}
-    return [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
+    tools = [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
+    for tool in tools:
+        if tool['name'] == 'final_answer':
+            # Paid actions are appended only by the checked host offer hook.
+            # Preserve the existing model wire contract and replay prefixes.
+            kind = tool['parameters']['properties']['next_actions']['items']['properties']['kind']
+            kind['enum'] = [value for value in kind['enum'] if value != 'search_web']
+    return tools
 
 
 def local_answer(status, reason, widgets, message):

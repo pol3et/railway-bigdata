@@ -840,6 +840,52 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.ask_action"
+    },
+    {
+      "table": "conv.web_offer",
+      "key": [
+        "workspace_id",
+        "offer_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.web_offer"
+    },
+    {
+      "table": "ops.external_call",
+      "key": [
+        "workspace_id",
+        "attempt_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.external_call"
+    },
+    {
+      "table": "ops.external_call_result",
+      "key": [
+        "workspace_id",
+        "attempt_id",
+        "revision"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.external_call_result"
+    },
+    {
+      "table": "conv.web_lead",
+      "key": [
+        "workspace_id",
+        "lead_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.web_lead"
+    },
+    {
+      "table": "acq.web_keep",
+      "key": [
+        "workspace_id",
+        "keep_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.web_keep"
     }
   ],
   "deferred_references": [
