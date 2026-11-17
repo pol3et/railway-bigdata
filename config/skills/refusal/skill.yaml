@@ -1,8 +1,8 @@
 {
-  "schema_version": "skill/1",
+  "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.1",
+  "version": "1.2",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -21,40 +21,38 @@
     "selection": "any",
     "evidence": [],
     "network": "none",
-    "model": []
-  },
-  "trigger": {
-    "rule": "explanation.refusal",
-    "priority": 30
+    "model": [
+      "forced_plan"
+    ]
   },
   "handler": {
-    "binder": "explanation.subject",
-    "validator": "explanation.understood",
+    "validator": "ask.result",
     "done_checks": []
   },
-  "instructions": null,
+  "instructions": "instructions.md",
   "references": [],
   "tools": {
-    "profile": "evidence",
-    "allowed": [],
+    "profile": "planning",
+    "allowed": [
+      "catalogue_coverage",
+      "decline",
+      "wrong_skill"
+    ],
     "first": null,
     "notes": {}
   },
   "widgets": {
     "presets": []
   },
-  "input": {
-    "slots": []
-  },
   "output": {
     "answer_type": "refusal",
     "claim_relations": []
   },
   "limits": {
-    "role": null,
-    "model_calls": 0,
-    "tool_calls": 0,
-    "output_tokens": 0,
+    "role": "analyst",
+    "model_calls": 6,
+    "tool_calls": 8,
+    "output_tokens": 2048,
     "deadline_s": 45
   },
   "safety": {
@@ -80,5 +78,16 @@
       "attack_success": 0
     }
   },
-  "refusal_text": "This request is unavailable in this version."
+  "refusal_text": "This request is unavailable in this version.",
+  "operations": [],
+  "rules": [
+    "plan"
+  ],
+  "recipes": [],
+  "phase_roles": {
+    "route": "router",
+    "plan": "analyst",
+    "repair": "repair",
+    "final": "final"
+  }
 }

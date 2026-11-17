@@ -140,6 +140,34 @@ def route_name(skill_id):
 
 
 async def select(request, *, ports, context, registry, facts, turn=None, observation=None):
+    phase = None
+    if observation is not None:
+        if turn is None:
+            raise ValueError('Routing observation requires the cumulative turn')
+        catalogue = await ports.planning_context(context)
+        started, before = turn.elapsed_ms, len(turn.models)
+        phase = dict(phase='route', attempt=before+1, tool_name='route_decision', model_attempt_id=None,
+            lookup_sha256=catalogue.lookup_sha256, snapshot_sha256=None, pipeline_sha256=None,
+            rule_digest=registry.digest, accepted=False, violation_codes=[], elapsed_ms=0, cost_micro_usd=None)
+        observation.record['pins']['catalogue'] = catalogue.lookup_sha256
+    try:
+        result = await _select(request, ports=ports, context=context, registry=registry, facts=facts,
+                               turn=turn, phase=phase)
+        if observation is not None:
+            observation.record['lookups'].extend(deepcopy(result.lookups))
+        return result
+    except BaseException as exc:
+        if phase is not None:
+            phase['violation_codes'] = [getattr(exc, 'code', 'CHECK_FAILED')]
+        raise
+    finally:
+        if phase is not None and len(turn.models) > before:
+            phase['model_attempt_id'] = turn.models[-1]['attempt_id']
+            phase['elapsed_ms'] = turn.elapsed_ms-started
+            observation.record['phases'].append(phase)
+
+
+async def _select(request, *, ports, context, registry, facts, turn=None, phase=None):
     question = request['message']['text']
     if not isinstance(question, str) or not question.strip() or len(question) > 20000:
         raise TurnFailure('INVALID_ARGUMENT', 'A nonempty bounded question is required.')
@@ -150,6 +178,8 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
     messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills)
     ports.routing_registry_digest = registry.digest
     reply = await ports.complete(messages, definitions, context, 0, phase='route', tool_choice='route_decision')
+    if phase is not None:
+        phase['cost_micro_usd'] = reply.get('cost', {}).get('settled')
     if reply.get('cost', {}).get('settled') is None:
         raise TurnFailure('USAGE_UNKNOWN', 'Provider usage is incomplete; the reservation is retained.')
     call = reply.get('tool_call')
@@ -168,6 +198,8 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
     selection = Selection(registry.skills[args['skill_id']], registry.digest, route_name(args['skill_id']),
                           'model', 'route_decision', shortlist=shortlist)
     result = RouteResult(selection, args['second_choice'], ctx, reply=reply)
+    if phase is not None:
+        phase['accepted'] = True
     if args['lookups']:
         arguments = dict(lookups=args['lookups'])
         ctx = await ports.record(ctx, 0, 'catalogue_search', arguments)

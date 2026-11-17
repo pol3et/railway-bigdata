@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "540ad322890b4f9327f6e5fcfc6ad9a32c8fa77f333d630d10319a24a7ddded9",
+  "contract_digest": "cb3fb9675038e3a1c1b96e8b741453a0520242c5755ea1aaa7bdc90bf14745d4",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -109,7 +109,7 @@
     "contracts/schema/rule-ratio-pairs.schema.json": "acd193d178924df006569972cc31baae64fead6e48534f508f314352465189ce",
     "contracts/schema/rule.schema.json": "059040683a64eba4c5d0a745ca3c733457a62eb45c0397aac836dd3080806e5d",
     "contracts/schema/selection.schema.json": "e1518f8ab57170ec0c0b1cc1ff9d2340fd6699e9790068e2305e297b9eadbf23",
-    "contracts/schema/skill.schema.json": "3326addf841f60d13ecedd22ea2c5782bb23b979ece304e458f881883f075eab",
+    "contracts/schema/skill.schema.json": "6e436678303c0fdf5b50b9aa70c4d07cafaab82bb07474215d6985d050098eff",
     "contracts/schema/source-viewer.schema.json": "15bcfc0b1ad61b1ff744f695b40e3a434faeb3518319590b7085405fa0022809",
     "contracts/schema/stream-client.schema.json": "17917ee4710a02748850aa8cfe036754681a2765ce4515069fc16292a946bd29",
     "contracts/schema/stream.schema.json": "2263aa149141ddc096ed4a3fbffd78cc8d71872dc3c0418af14a4a28fb8861f4",
