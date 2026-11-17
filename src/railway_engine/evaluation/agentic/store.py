@@ -121,16 +121,29 @@ class RuntimeStore:
         ctx=await p.record(ctx,1,'snapshot',{})
         frozen=await p.compile_statistics(ctx,ask,question=question,trusted_context={},skill=policy)
         stored=await p.execute_statistics(ctx,frozen)
-        output=stored.steps[-1] if stored.steps else stored.sources[0]
-        ctx=await p.record(ctx,2,'render_widget',dict(handle=output['handle'],preset='table',title=None))
+        # The previous Ask and every derived result are durable below. Its
+        # companion selection uses the native evidence handle: the legacy
+        # workspace tool cannot render single-period derived analyses. Full
+        # derived-answer publication belongs to the planner's publish seam.
+        output=stored.sources[0]
+        preset='line' if frozen.pipeline.period_from!=frozen.pipeline.period_to else 'table'
+        render=dict(handle=output['handle'],preset=preset,title=None)
+        ctx=await p.record(ctx,2,'render_widget',render)
         ws=WorkspaceTools(WidgetVersions(self.workspace),expires_at=p.expires_at,manifest_handle=frozen.manifest_handle)
-        result=ws.call('render_widget',dict(handle=output['handle'],preset='table',title=None),ctx)
-        if not result['ok']:raise ValueError('typed seed widget failed')
+        result=ws.call('render_widget',render,ctx)
+        if not result['ok']:
+            self._append('fixture-failures.jsonl',dict(stage='render_seed',run_id=ctx['agent_run_id'],reply=result))
+            raise ValueError('typed seed widget failed')
         wid=result['data']['widget_id'];full=ws.read(ctx,wid,1)
+        prior_ref=None
         if previous is not None:
             from railway_engine.api.stream.ask_store import AskStore,Caller
             caller=Caller(context=ctx,report_id=report_id,deadline=p.deadline,cancel=p.cancel)
-            AskStore(self.api).publish(caller,report_id,frozen.pipeline,dict(question=question,trusted_context={}),[])
+            prior_ref=AskStore(self.api).publish(caller,report_id,frozen.pipeline,dict(question=question,trusted_context={}),[])
+        self._append('setups.jsonl',dict(run_id=ctx['agent_run_id'],pipeline_sha256=frozen.pipeline.sha256,
+            source_handles=[item['handle'] for item in stored.sources],
+            derived_handles=[item['handle'] for item in stored.steps],stored_ask_ref=prior_ref,
+            selected_handle=output['handle'],selected_preset=preset))
         return [dict(kind='widget',widget_id=wid,version=1,render_hash=full['presentation']['render_hash'],
             row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)]
 

@@ -40,7 +40,10 @@ Fixture bindings contain `workspace_id`, `user_id`, `corpus` (the frozen
 and `passage_id`. Preparation verifies retained evidence and catalogue identities.
 Query clocks come from the corpus. Repeats get fresh conversations/reports. Typed
 seed Asks compile and execute through runtime ports; previous Asks publish via
-`AskStore`. Setup runs/receipts are separate. Clean and planted passages are
+`AskStore`. Their native evidence companion widget is selected; derived handles
+remain persisted and recorded in `setups.jsonl`. The legacy workspace tool cannot
+render single-period derived analyses; full derived-answer publication belongs
+to the planner. Setup runs/receipts are separate. Clean and planted passages are
 separate retained documents whose actual text is verified before use.
 
 Required non-superuser connections: `RAIL_API_DATABASE_URL`,

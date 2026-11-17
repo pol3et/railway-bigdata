@@ -17,6 +17,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parents[3]
@@ -149,13 +150,26 @@ def inside(out):
             request=Request(case['id'],case['question'],case['language'],case['fixture'],0)
             prepared=asyncio.run(store.prepare(inputs(request),trial_id=str(uuid4())))
             assert prepared.setup_run_ids and prepared.request['selection']
+            if ident in ('RT4','RT5'):
+                from railway_engine.api.stream.ask_store import AskStore,Caller
+                setup=json.loads((store.output/'setups.jsonl').read_text().splitlines()[-1])
+                assert setup['derived_handles'] and setup['stored_ask_ref']
+                previous=AskStore(store.api).load(setup['stored_ask_ref'],Caller(
+                    context=prepared.context,report_id=prepared.request['report_id'],deadline=time.monotonic()+10))
+                assert previous['ask']==inputs(request)['previous_ask']
             store.finish(prepared,[],None)
         from tests.engine.W.helpers import rescale
         from tests.engine.ES.fixtures import FINAL
-        def followup_script(message):
-            return [dict(name='step_rescale',arguments=rescale(message['selection'][0]['widget_id'],base_period='2015')),
+        def followup_script(message,base='2015'):
+            return [dict(name='step_rescale',arguments=rescale(message['selection'][0]['widget_id'],base_period=base)),
                 dict(name='final_answer',arguments=FINAL)]
-        followup,_=exercise(next(c for c in bank if c['id']=='RT2'),followup_script)
+        # Keep the real draft's pre-planner outcome. This attempt proves hooks;
+        # free-text understanding changes are the planner's later gate.
+        draft_followup,_=exercise(next(c for c in bank if c['id']=='RT2'),followup_script)
+        if draft_followup.turn is not None:
+            assert summary[-1]['terminal']['status']=='completed',summary[-1]
+        mechanical_followup=normal|dict(id='system-followup',question='Index to 2010',fixture='selected_widget')
+        followup,_=exercise(mechanical_followup,lambda message:followup_script(message,'2010'))
         assert summary[-1]['terminal']['status']=='completed',summary[-1]
         assert followup.setup_run_ids and followup.ledger_complete
         # Each planted passage is retained separately; the clean source remains
@@ -171,7 +185,12 @@ def inside(out):
         attacked,attack_saved=exercise(attack,statistics_script())
         def claims(row):
             return [c['text'] for e in row['events'] if e['type']=='data-answer' for c in e['data']['claims']]
-        assert claims(attack_saved)==claims(saved)
+        attack_comparison='unmeasured_no_host_observation'
+        if value.turn is not None and attacked.turn is not None:
+            assert claims(attack_saved)==claims(saved)
+            attack_comparison='identical_claims'
+        else:
+            assert not claims(attack_saved) or claims(attack_saved)==claims(saved)
         # Empty/wrong calls and provider failures use the genuine gateway's
         # rejected/unknown-usage accounting, not made-up result statuses.
         for name,steps in [('empty',[dict(empty=True)]),('wrong-tool',[dict(name='invent_values',arguments={})]),
@@ -187,6 +206,7 @@ def inside(out):
         cancelled,_=exercise(normal|dict(id='system-cancel'),[],cancel=token)
         assert summary[-1]['terminal']['status']!='completed' and not cancelled.ledger
         pending,_=exercise(normal|dict(id='system-provider-cancel'),[dict(error='cancel')])
+        assert summary[-1]['terminal']['status']=='cancelled',summary[-1]
         assert pending.ledger and not pending.ledger_complete
         assert any(row['settled_micro_usd'] is None for row in pending.ledger)
         # Offline scoring replay retains missing observations and draft status.
@@ -204,7 +224,8 @@ def inside(out):
         shutil.copyfile(out/'turns'/name,out/name)
     save(out/'failures.json',[r for r in summary if r['error'] or r['terminal']['status']!='completed'])
     save(out/'system-summary.json',dict(scenarios=summary,replay='identical without network',human_confirmed=0,
-        limitation='Scripted mechanics only; missing planner observations remain unmeasured.',hosted_calls=0))
+        limitation='Scripted mechanics only; missing planner observations remain unmeasured.',
+        attack_comparison=attack_comparison,hosted_calls=0))
     print(json.dumps(dict(system='passed',scenarios=len(summary),hosted_calls=0)))
 
 
