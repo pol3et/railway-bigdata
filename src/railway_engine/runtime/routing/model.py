@@ -180,6 +180,10 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     definitions = [dict(name='route_decision', description='Choose an available skill and optional catalogue lookups.',
                         parameters=route_schema(ids), strict=True)]
     messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills)
+    # Fail before BudgetedPorts reserves a model slot. A stale route-schema
+    # qualification made no provider attempt and must not invent a paid receipt.
+    if getattr(getattr(ports, 'gateway', None), 'routing_qualified', False) is not True:
+        raise TurnFailure('MODEL_UNQUALIFIED', 'Routing requires current forced-route qualification.')
     ports.routing_registry_digest = registry.digest
     reply = await ports.complete(messages, definitions, context, 0, phase='route', tool_choice='route_decision')
     if phase is not None:

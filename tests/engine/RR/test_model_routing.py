@@ -113,6 +113,7 @@ class RoutePorts:
     def __init__(self, value, *, name='route_decision', extra=None):
         self.value, self.name, self.extra = value, name, extra or {}
         self.records, self.lookups, self.calls = [], [], []
+        self.gateway = SimpleNamespace(routing_qualified=True)
 
     def check(self, reserve=0): pass
 
@@ -167,3 +168,15 @@ def test_empty_lookup_batch_performs_no_lookup_io():
     result = asyncio.run(api.select(dict(message=dict(text='question'),selection=[],answer_to=None),
         ports=ports, context={}, registry=registry(), facts=api.RoutingFacts()))
     assert result.lookups == [] and ports.lookups == []
+
+
+@pytest.mark.parametrize('qualification',[False,None])
+def test_unqualified_route_stops_before_model_accounting_or_dispatch(qualification):
+    api=routing()
+    ports=RoutePorts(dict(skill_id='capabilities',second_choice=None,lookups=[]))
+    ports.gateway.routing_qualified=qualification
+    with pytest.raises(TurnFailure) as caught:
+        asyncio.run(api.select(dict(message=dict(text='question'),selection=[],answer_to=None),
+            ports=ports,context={},registry=registry(),facts=api.RoutingFacts()))
+    assert caught.value.code=='MODEL_UNQUALIFIED'
+    assert ports.calls==[] and ports.records==[] and ports.lookups==[]
