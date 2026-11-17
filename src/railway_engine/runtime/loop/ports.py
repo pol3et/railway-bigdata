@@ -122,10 +122,16 @@ class Ports:
             if skill != expected:
                 raise TurnFailure('INVALID_ARGUMENT', 'Statistics policy differs from the selected skill.')
         turn = await self.planning_context(ctx)
-        frozen = await self._statistics_call(compile_statistics, self.evidence, ctx, turn, ask,
+        def prepare(*args, **kwargs):
+            frozen = compile_statistics(*args, **kwargs)
+            self.check()
+            manifest = load(self.evidence, ctx, frozen.manifest_handle)
+            self.check()
+            return frozen, manifest
+        frozen, manifest = await self._statistics_call(prepare, self.evidence, ctx, turn, ask,
             question=question, trusted_context=trusted_context, skill=skill)
         self.manifest_handle = frozen.manifest_handle
-        self.manifest = await asyncio.to_thread(load, self.evidence, ctx, frozen.manifest_handle)
+        self.manifest = manifest
         return frozen
 
     async def execute_statistics(self, ctx, frozen):

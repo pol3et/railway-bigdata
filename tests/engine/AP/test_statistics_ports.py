@@ -143,6 +143,38 @@ def test_observation_sink_called_once():
     assert records == [record]
 
 
+def test_cancellation_joins_manifest_load_before_connection_close(monkeypatch):
+    from railway_engine.ask import runtime
+    from railway_engine.runtime.loop import ports as ports_module
+    p = ports(None)
+    reached, release, finished = Event(), Event(), Event()
+    async def planning(ctx):
+        return None
+    def load(*args):
+        reached.set()
+        try:
+            assert release.wait(3)
+            return {}
+        finally:
+            finished.set()
+    p.planning_context = planning
+    monkeypatch.setattr(runtime, 'compile_statistics', lambda *a, **k: SimpleNamespace(manifest_handle='handle'))
+    monkeypatch.setattr(ports_module, 'load', load)
+    async def exercise():
+        pending = asyncio.create_task(p.compile_statistics({}, {}, question='', trusted_context={}, skill=None))
+        assert await asyncio.to_thread(reached.wait, 3)
+        pending.cancel()
+        try:
+            await asyncio.sleep(0.01)
+            assert not pending.done(), 'The connection owner must wait for the active load worker.'
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        assert finished.is_set()
+    asyncio.run(exercise())
+
+
 def test_async_cancellation_waits_for_transaction_rollback(db, ctx, policy_compile, monkeypatch):
     from railway_engine.tools.evidence import snapshot
     policy, _ = policy_compile
@@ -191,6 +223,15 @@ def test_unheld_publisher_gets_compiler_violation_not_database_error(db, ctx, po
     with pytest.raises(CompileError, match='P-ID-1'):
         asyncio.run(ports(db).compile_statistics(ctx, value, question=QUESTION+' unheld publisher',
                                                trusted_context={}, skill=policy))
+
+
+def test_index_compiles_only_after_exact_values_are_available(db, ctx, policy_compile):
+    policy, _ = policy_compile
+    value = request() | {'steps':[{'op':'rescale.index_base','base_period':'2010'}]}
+    p = ports(db)
+    frozen = asyncio.run(p.compile_statistics(ctx, value, question=QUESTION, trusted_context={}, skill=policy))
+    result = asyncio.run(p.execute_statistics(ctx, frozen))
+    assert result.steps[0]['table'][0]['values']['indexed'] == '100'
 
 
 def test_restricted_runtime_role_can_compile_and_reopen(db, ctx, policy_compile):
