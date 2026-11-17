@@ -5,7 +5,8 @@ import json
 import pytest
 
 from railway_engine.evaluation.agentic.bank import load_bank, issue, import_return
-from railway_engine.evaluation.agentic.runner import ScriptedArm, BaselineArm, run, write_report
+from railway_engine.evaluation.agentic.runner import BaselineArm, run, write_report
+from tests.engine.EA.agentic_support import ScorerArm as ScriptedArm
 
 
 def test_bank_validates_and_remains_draft():
