@@ -330,7 +330,8 @@ class Loop:
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
-                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None) -> AsyncIterator[StreamEvent]:
+                   cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None,
+                   observation_sink=None) -> AsyncIterator[StreamEvent]:
     if evaluation_policy is not None:
         from .policy import EvaluationPolicy
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
@@ -340,7 +341,8 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         if user_message.get('message') and select(user_message).route == 'explanation':
             from .ports import open_explanation_ports
             port_factory = open_explanation_ports
-        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {}),
+                                **({'observation_sink':observation_sink} if observation_sink is not None else {})) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):
