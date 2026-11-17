@@ -26,6 +26,13 @@ accounts for dependent output gaps and reference lines; each displayed output
 must contain a usable cell. Search is capped at 32 candidate compilations and
 four options per violation, including compatible combinations of repairs.
 
+The runtime reads bounded held history for the requested binding/country scope
+before compiling the original Ask. This lets future-only and normalization
+requests receive value-checked alternatives. Metadata witnesses outside that
+scope stay value-free; incomplete exact-cell reads fail closed. The same
+repeatable-read cut and existing country, cell, deadline and persistence bounds
+apply, and a blocked Ask registers no manifest.
+
 The frozen violation wire remains `{id,label,patch,safe,generator,pipeline_sha256}`.
 Certificates live in `facts.fix_option_coverage` and join exactly by option ID.
 `options_from_violation` validates that join; `checked_options` recomputes options
