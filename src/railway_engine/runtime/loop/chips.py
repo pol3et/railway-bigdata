@@ -58,3 +58,34 @@ async def load_action(ports, request, context, *, turn):
     return LoadedAction(deepcopy(patched), deepcopy(record['ask']), compile_context['question'],
         deepcopy(compile_context['trusted_context']), deepcopy(ref),
         deepcopy(offer['proof']) if offer['validation'] == 'needs_question' else [])
+
+
+async def publish_reading(ports, request, context, pipeline, offers, compile_context, *, turn,
+                          parent_ref=None, question=None, focus_claim_ids=()):
+    """The Ask and its presentation commit before any action reference escapes."""
+    from railway_engine.calculations.contracts import validator
+    from .offers import attach_actions
+    from .presentation import presentation_parts, option
+    owner = caller(request, context, turn)
+    def publish():
+        store = AskStore(ports.api)
+        with ports.api.transaction():
+            ref = store.publish(owner, request['report_id'], pipeline, compile_context,
+                [o['stored'] for o in offers], parent_ref=parent_ref,
+                mode='question' if question is not None else 'answer')
+            attached = attach_actions(offers, ref)
+            parts = presentation_parts(pipeline, ref, attached, focus_claim_ids=focus_claim_ids)
+            if question is not None:
+                parts['data-question'] = dict(kind='ask_patch', question_id=context['agent_run_id'],
+                    text=question[:200], options=[option(o) for o in attached if o['kind']=='question_option'],
+                    allow_free_text=True, target_widget_id=None)
+            prefixes = {'data-understood':'ud:', 'data-corrections':'cr:', 'data-assumptions':'as:',
+                        'data-suggestions':'sg:', 'data-question':'q:'}
+            events = []
+            for kind, data in parts.items():
+                event = turn.event(kind, data, prefixes[kind]+context['agent_run_id'])
+                validator('schema/stream.schema.json').validate(event)
+                store.sql('stream_append', context, event, None)
+                events.append(event)
+            return ref, events
+    return await stored_call(ports, turn, publish)

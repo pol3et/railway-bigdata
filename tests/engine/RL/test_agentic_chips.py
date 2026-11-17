@@ -2,6 +2,7 @@
 import asyncio
 from copy import deepcopy
 from types import SimpleNamespace
+from uuid import UUID
 import time
 
 import pytest
@@ -64,3 +65,35 @@ def test_invalid_undo_retains_recovery_proofs_for_fresh_compilation(monkeypatch)
     assert loaded.ask == {'geos': []}
     assert loaded.recovery == [{'patch': {'geos': ['HU']}}]
     assert turn.models == []
+
+
+def test_reading_and_actions_commit_together_before_return(monkeypatch):
+    from contextlib import contextmanager
+    from railway_engine.runtime.loop import chips
+    from railway_engine.calculations.contracts import validator
+    log=[]
+    class DB:
+        @contextmanager
+        def transaction(self):
+            log.append('begin')
+            yield
+            log.append('commit')
+    class Store:
+        def __init__(self,db): self.db=db
+        def publish(self,*args,**kwargs):
+            log.append('publish')
+            return deepcopy(REF)
+        def sql(self,name,context,event,display):
+            assert name=='stream_append'
+            validator('schema/stream.schema.json').validate(event)
+            log.append(event['type'])
+    monkeypatch.setattr(chips,'AskStore',Store)
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    ports=BudgetedPorts(SimpleNamespace(api=DB(),check=lambda reserve=0:None),turn)
+    pipeline=SimpleNamespace(understood_as='Annual passengers in Austria.',not_applied=(),corrections=(),assumptions=())
+    result=asyncio.run(chips.publish_reading(ports,REQUEST,{'agent_run_id':str(UUID(int=5))},
+        pipeline,[],dict(question='original words',trusted_context={}),turn=turn))
+    assert log[0]=='begin' and log[-1]=='commit'
+    assert result[0]==REF
+    assert [e['seq'] for e in result[1]]==[1,2,3,4]
+    assert [e['type'] for e in result[1]]==['data-understood','data-corrections','data-assumptions','data-suggestions']
