@@ -28,6 +28,7 @@ TOOLS = {
     "final_answer", "route_decision", "catalog_search", "stats_query", "record_get",
     "docs_search", "docs_read", "analyze", "render_widget", "step_rescale",
     "step_append", "widget_annotate",
+    "catalogue_search", "catalogue_coverage",
 }
 HOST = {
     "workspace_id", "user_id", "conversation_id", "agent_run_id", "task_id",

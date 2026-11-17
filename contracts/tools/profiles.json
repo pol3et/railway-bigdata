@@ -4,6 +4,8 @@
     "final_answer",
     "route_decision",
     "catalog_search",
+    "catalogue_search",
+    "catalogue_coverage",
     "stats_query",
     "record_get",
     "docs_search",
@@ -32,7 +34,9 @@
     "render_widget": "rail-workspace",
     "step_rescale": "rail-workspace",
     "step_append": "rail-workspace",
-    "widget_annotate": "rail-workspace"
+    "widget_annotate": "rail-workspace",
+    "catalogue_search": "rail-evidence",
+    "catalogue_coverage": "rail-evidence"
   },
   "user_only": [
     "widget_undo",

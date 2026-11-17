@@ -1863,6 +1863,192 @@
         "data"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "ok": {
+          "const": true,
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "catalogue_search",
+          "type": "string"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "handle_kind": {
+          "const": "table",
+          "type": "string"
+        },
+        "as_of_resolved": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50000
+        },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preview_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50000
+        },
+        "preview_truncated": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "data": {
+          "$ref": "https://railway.invalid/contracts/schema/catalogue-search-data.schema.json"
+        }
+      },
+      "required": [
+        "schema_version",
+        "ok",
+        "kind",
+        "handle",
+        "handle_kind",
+        "as_of_resolved",
+        "row_count",
+        "matched_count",
+        "complete",
+        "next_cursor",
+        "preview_count",
+        "preview_truncated",
+        "limitations",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "ok": {
+          "const": true,
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "catalogue_coverage",
+          "type": "string"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "handle_kind": {
+          "const": "table",
+          "type": "string"
+        },
+        "as_of_resolved": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50000
+        },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preview_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50000
+        },
+        "preview_truncated": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "data": {
+          "$ref": "https://railway.invalid/contracts/schema/catalogue-coverage-data.schema.json"
+        }
+      },
+      "required": [
+        "schema_version",
+        "ok",
+        "kind",
+        "handle",
+        "handle_kind",
+        "as_of_resolved",
+        "row_count",
+        "matched_count",
+        "complete",
+        "next_cursor",
+        "preview_count",
+        "preview_truncated",
+        "limitations",
+        "data"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
