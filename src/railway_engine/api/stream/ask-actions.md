@@ -48,6 +48,14 @@ chips remain usable unless their own Ask was replaced. Identical requests
 replay their receipt even after replacement; changed content with the same
 request identity conflicts. The caller must retain `client_request_id` on retry.
 
+Every snapshot `user_messages` entry includes `action` (the original snake_case
+`ChipAction`, or null) and `answer_to` (the original edit question ID, or null).
+The server reads both from the stored request. Restore chip retry input from
+`action` with `message=null`; its displayed label is never a text request.
+Legacy edit retries retain the original option text and `answer_to` together.
+The canonical shape is `StreamSnapshotUserMessage`; the local Snapshot schema
+references it directly.
+
 For a chip turn the planner must dispatch before `open_ports` or gateway,
 qualification, and model-budget setup. Load the stored compile context, apply
 the offered patch, freeze a **fresh** scoped snapshot, then compile, execute and

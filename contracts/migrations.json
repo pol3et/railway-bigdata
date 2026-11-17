@@ -364,7 +364,7 @@
       "owner": "RL"
     }
   ],
-  "business_table_count": 90,
+  "business_table_count": 94,
   "schema_table_counts": {
     "raw": 5,
     "acq": 5,
@@ -377,7 +377,7 @@
     "review": 8,
     "eval": 2,
     "app": 2,
-    "conv": 10,
+    "conv": 14,
     "serve": 10,
     "ops": 11
   },

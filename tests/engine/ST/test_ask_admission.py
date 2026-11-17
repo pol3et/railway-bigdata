@@ -43,6 +43,56 @@ def test_no_skill_or_gateway_during_admission_and_apply(saved,monkeypatch):
     assert store.read(admission['run_id'])['request']==request
 
 
+def test_reopened_snapshot_keeps_ask_action_and_legacy_edit_input(saved,url,quiet_maintenance):
+    from railway_engine.api.stream.store import Store
+    from railway_engine.calculations.contracts import validator
+    db,store,who,ref,off=saved
+    question=str(uuid4())
+    cases.sql(db,'edit_task_put',who.context,dict(question_id=question,
+        options=['published_eu','selected_mean'],active_ms=0,tool_count=0,model_count=0,
+        source_asof=who.context['source_asof'],system_asof=who.context['system_asof']))
+    click=cases.req(who.context,who.report_id,ref,off)
+    clicked=store.admit(click)
+    store.finish(clicked['context'],terminal(clicked['run_id'],'completed','test'))
+    edit=dict(conversation_id=who.context['conversation_id'],report_id=who.report_id,
+        client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='published_eu'),
+        selection=[],answer_to=question)
+    edited=store.admit(edit)
+    store.finish(edited['context'],terminal(edited['run_id'],'completed','test'))
+
+    reopened=Store(url,url,**store.scope)
+    with TestClient(http.create_app(reopened,origin='http://testserver')) as client:
+        response=client.get('/api/reports/'+who.report_id)
+    assert response.status_code==200
+    snapshot=response.json()
+    import json
+    from jsonschema import Draft202012Validator, FormatChecker
+    from referencing import Resource
+    from railway_engine.calculations.contracts import _schemas
+    local=json.loads((Path(http.__file__).parent/'local.schema.json').read_text())
+    registry=_schemas()[1].with_resource(local['$id'],Resource.from_contents(local))
+    Draft202012Validator({'$ref':local['$id']+'#/$defs/Snapshot'},
+        registry=registry,format_checker=FormatChecker()).validate(snapshot)
+    messages={m['run_id']:m for m in snapshot['user_messages']}
+    action_message=messages[clicked['run_id']]
+    edit_message=messages[edited['run_id']]
+    assert action_message['text']==off['label']
+    assert action_message['action']==click['action'] and action_message['answer_to'] is None
+    assert edit_message==dict(**edit['message'],run_id=edited['run_id'],action=None,answer_to=question)
+    assert messages[who.context['agent_run_id']]['action'] is None
+    assert messages[who.context['agent_run_id']]['answer_to'] is None
+    for message in snapshot['user_messages']:
+        validator('schema/stream.schema.json#/$defs/SnapshotUserMessage').validate(message)
+    for original,admitted,message in [(click,clicked,action_message),(edit,edited,edit_message)]:
+        restored=original | dict(answer_to=message['answer_to'],
+            message=None if message['action'] else dict(id=message['id'],text=message['text']))
+        if message['action'] is not None:
+            restored['action']=message['action']
+        replay=reopened.admit(restored)
+        assert replay['replayed'] and replay['run_id']==admitted['run_id']
+        assert reopened.read(admitted['run_id'])['request']==original
+
+
 @pytest.mark.parametrize('code',list(http_status := {
     'UNAVAILABLE':404,'STALE_VERSION':409,'REQUEST_CONFLICT':409,'RUN_ACTIVE':409,
     'INVALID_ARGUMENT':400,'CANCELLED':409,'TIMEOUT':504,'STORAGE_UNAVAILABLE':503,'UNSUPPORTED_ASK_VERSION':409,
