@@ -151,6 +151,37 @@ def _cells(plan, cat):
     return cells
 
 
+def _candidate_cells(cat, selectors):
+    """Hydrate held history in the requested scope before checking alternatives.
+
+    Metadata witnesses outside the requested countries remain value-free. SQL
+    supplies complete bounded history, and its exact-cell reader validates each
+    accepted binding/series pair again under the same repeatable-read cut.
+    """
+    by_series = {}
+    for observation in cat.snapshot['observations']:
+        by_series.setdefault(observation['series_id'], set()).add(observation['period_key'])
+    cells = {}
+    for selector in selectors:
+        metric = cat.metrics.get(selector['metric_id'])
+        if metric is None:
+            continue  # The original Ask still reaches P-ID-1.
+        for binding in cat.bindings.values():
+            if (binding['metric_id'] != metric['id'] or binding['frequency'] != selector['frequency']
+                    or selector['publisher_id'] is not None and binding['publisher_id'] != selector['publisher_id']):
+                continue
+            for series in cat._series(binding):
+                geo = series['dimensions'][binding['dimension_map']['geo']]
+                if geo not in selector['geos']:
+                    continue
+                for period in sorted(by_series.get(series['id'], ())):
+                    cell = dict(binding_version_id=binding['id'], series_id=series['id'], geo=geo, period=period)
+                    cells[digest(cell)] = cell
+                    if len(cells) > 50000:
+                        raise CalculationError('ROW_LIMIT_EXCEEDED', 'Repair coverage exceeds 50,000 cells; narrow the request.')
+    return [cells[key] for key in sorted(cells)]
+
+
 def _manifest(ctx, cat, rows):
     identities = {key:sorted({item['id'] for item in cat[key]})
                   for key in ('metrics','bindings','semantics','policies','terms','series')}
@@ -181,19 +212,21 @@ def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
         cat = _read_catalogue(db, ctx, selectors)
         cat['lookup_data'] = deepcopy(turn.lookup_data)
         kwargs = dict(question=question, trusted_context=trusted_context, reference=reference, skill=skill)
-        # Scope does not depend on numerical operations. Compile native sources
-        # first: endpoint guards (notably index bases) need the exact values we
-        # have not read yet. Only the original Ask is finally validated/saved.
-        scope_ask = ask | {'steps':[], 'outputs':[{'show':'series'}]}
-        provisional = compile_ask(scope_ask, cat, _options=False, **kwargs)
-        selected = _cells(provisional, Catalogue(cat))
+        # A provisional Ask can itself be rule-blocked (normalization/future
+        # period). Read bounded requested history first so the original Ask's
+        # normal compiler can issue genuinely value-checked alternatives.
+        selected = _candidate_cells(Catalogue(cat), selectors)
         _guard(db, ctx, expires_at, cancel)
         read = db.execute('SELECT agent_v.ask_cells(%s,%s)', (Jsonb(ctx), Jsonb(selected))).fetchone()[0]
         rows = {(r['series_id'],r['period_key']):r for r in read['observations']}
+        if set(rows) != {(c['series_id'],c['period']) for c in selected}:
+            raise CompileError('COVERAGE_INCOMPLETE')
         cat['observations'] = [o | rows.get((o['series_id'],o['period_key']), {}) for o in cat['observations']]
         cat['captures'] = read['captures']
         final = compile_ask(ask, cat, **kwargs)
-        if _cells(final, Catalogue(cat)) != selected:
+        known = {(o['series_id'],o['period_key']) for o in cat['observations']}
+        required = {(c['series_id'],c['period']) for c in _cells(final, Catalogue(cat))} & known
+        if not required <= set(rows):
             raise CompileError('COMPILE_SCOPE_CHANGED')
         manifest = _manifest(ctx, cat, read['observations'])
         extra = dict(manifest=manifest, widget_selection={}, snapshot_data=pack([cat,read['captures']], compress=True),

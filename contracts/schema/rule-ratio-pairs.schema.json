@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/rule-ratio-pairs.schema.json",
+  "title": "RuleRatioPairs",
+  "type": "object", "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "ratio-pairs/1"},
+    "pairs": {"type": "array", "uniqueItems": true, "items": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "numerator_binding": {"type": "string", "minLength": 1, "maxLength": 240},
+        "denominator_binding": {"type": "string", "minLength": 1, "maxLength": 240},
+        "numerator_metric": {"type": "string", "minLength": 1, "maxLength": 240},
+        "denominator_metric": {"type": "string", "minLength": 1, "maxLength": 240},
+        "dataset_id": {"type": "string", "minLength": 1, "maxLength": 240},
+        "frequency": {"enum": ["A", "Q"]}
+      },
+      "required": ["numerator_binding", "denominator_binding", "numerator_metric", "denominator_metric", "dataset_id", "frequency"]
+    }}
+  },
+  "required": ["schema_version", "pairs"]
+}

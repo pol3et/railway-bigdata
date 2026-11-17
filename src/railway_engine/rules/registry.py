@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 import yaml
 
 from .checks import REPAIRS, SAFE_REPAIRS, validate_parameters
-from .types import Repair
+from .types import Repair, RatioPair
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -46,6 +46,22 @@ class Registry:
     packs: dict
     rules: tuple[Rule, ...]
     digest: str
+    denominators: tuple = ()
+    ratio_pairs: tuple[RatioPair, ...] = ()
+
+
+def _declarations(root, folder):
+    documents, schemas = {}, {}
+    for name in ('denominators', 'ratio-pairs'):
+        path = folder / (name+'.json')
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Rule declarations must be local regular files: '+name)
+        schema = json.loads((root / 'contracts/schema' / ('rule-'+name+'.schema.json')).read_text())
+        Draft202012Validator.check_schema(schema)
+        document = json.loads(path.read_text())
+        Draft202012Validator(schema).validate(document)
+        documents[name], schemas[name] = document, schema
+    return documents, schemas
 
 
 def load_registry(root=ROOT, *, check_versions=True):
@@ -54,6 +70,7 @@ def load_registry(root=ROOT, *, check_versions=True):
     schema = json.loads((root / 'contracts/schema/rule.schema.json').read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
+    declarations, declaration_schemas = _declarations(root, folder)
     packs, rules, identifiers = {}, [], set()
     for path in sorted(folder.glob('*.yaml')):
         if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(folder.resolve()):
@@ -84,7 +101,8 @@ def load_registry(root=ROOT, *, check_versions=True):
                         MappingProxyType(overrides))
             pack_rules.append(rule)
             rules.append(rule)
-        sha = digest(dict(manifest=manifest, schema=schema))
+        sha = digest(dict(manifest=manifest, schema=schema,
+                          declarations=declarations, declaration_schemas=declaration_schemas))
         packs[ident] = Pack(ident, manifest['version'], sha, tuple(pack_rules))
     if not packs:
         raise ValueError('Empty rule registry')
@@ -98,4 +116,6 @@ def load_registry(root=ROOT, *, check_versions=True):
         for ident, pack in packs.items():
             if pins.get(ident, {}).get(pack.version) != pack.digest:
                 raise ValueError('Changed rule digest requires a new version and pin: ' + ident)
-    return Registry(MappingProxyType(packs), tuple(rules), digest({key: pack.digest for key, pack in packs.items()}))
+    return Registry(MappingProxyType(packs), tuple(rules), digest({key: pack.digest for key, pack in packs.items()}),
+                    tuple((v['kind'], v['binding_id']) for v in declarations['denominators']['bindings']),
+                    tuple(RatioPair(**v) for v in declarations['ratio-pairs']['pairs']))
