@@ -91,10 +91,15 @@ class Ports:
             # Cancelling an await does not stop a worker thread. Signal the
             # transaction guard and join rollback before its connection closes.
             self.cancel.set()
-            try:
-                await asyncio.shield(pending)
-            except Exception:
-                pass
+            while True:
+                try:
+                    await asyncio.shield(pending)
+                except asyncio.CancelledError:
+                    if not pending.cancelled():
+                        continue
+                except Exception:
+                    pass
+                break
             raise
         except CalculationError as exc:
             raise TurnFailure(exc.code, str(exc)) from None

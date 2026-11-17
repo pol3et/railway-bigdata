@@ -172,6 +172,9 @@ def test_cancellation_joins_manifest_load_before_connection_close(monkeypatch):
         try:
             await asyncio.sleep(0.01)
             assert not pending.done(), 'The connection owner must wait for the active load worker.'
+            pending.cancel()
+            await asyncio.sleep(0.01)
+            assert not pending.done(), 'Repeated cancellation must still wait for the worker.'
         finally:
             release.set()
         with pytest.raises(asyncio.CancelledError):
