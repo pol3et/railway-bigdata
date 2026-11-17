@@ -2800,7 +2800,8 @@ Evidence:
 - ./scripts/check ED: 154 passed. LA: 50 passed. check-contracts: 64 passed.
 - Chromium check of the served combined file: both tabs load, nothing
   preselected, both exports download with the right names and identities.
-- Lane report: .ship/orchestration/railway-design/lanes/b-label-fast/report.md
+- Lane folder: .ship/orchestration/railway-design/lanes/b-label-fast/ (import_return.sh,
+  dryrun-timing.json, screenshots, pr-body.md)
 
 Next:
 - Lead delivers andrey-tasks.html; import snippet-labels.json with the commands
