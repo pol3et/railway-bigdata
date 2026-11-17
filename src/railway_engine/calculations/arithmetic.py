@@ -207,8 +207,8 @@ def run(op, inputs, params, engine, *, facts=None):
                    value_field=field,period_field='period',frequency='A' if op=='roll_up' else s.frequency,group_proofs=None)
     result.grain='pair_series' if keys==('geo_left','geo_right') else 'scalar' if op=='aggregate' else 'cross_section' if op=='cagr' else s.grain
     if op in BINARY or op=='aggregate':
-        result.metric_id='derived:'+_digest([op,[x.metric_id for x in inputs]])
-        result.definition_id='derived:'+_digest([op,[x.definition_id for x in inputs],params])
+        from .operation_shapes import derived_identities
+        result.metric_id,result.definition_id=derived_identities(op,inputs,params)
     numeric_jobs=[]
     reasons=[]
     diagnostics=[]

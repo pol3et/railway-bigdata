@@ -33,6 +33,9 @@ def test_arithmetic_reopen_preserves_shape_caveat_lineage_and_order(db,ctx,steps
     assert reopened.grain==grain
     assert reopened.table==saved.steps[-1]['table']
     assert reopened.cell_lineage==saved.steps[-1]['cell_lineage']
+    shape=frozen.pipeline.step_shapes[-1]
+    for name in ('frequency','series_key','row_key','value_field','metric_id','definition_id'):
+        assert getattr(reopened,name)==getattr(shape,name)
     if grain=='scalar':
         assert reopened.series_key==['scope'] or reopened.series_key==('scope',)
         assert reopened.caveats and 'not a total' in reopened.caveats[0]

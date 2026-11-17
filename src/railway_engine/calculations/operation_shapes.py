@@ -22,8 +22,18 @@ class SourceShape:
 
 def calculations_sha256():
     root=Path(__file__).parent
-    files=('core.py','templates.py','cross_section.py','arithmetic.py','operation_shapes.py')
+    files=('core.py','templates.py','cross_section.py','arithmetic.py','operation_shapes.py','verify_arithmetic.py')
     return sha256(b''.join(name.encode()+b'\0'+(root/name).read_bytes() for name in files)).hexdigest()
+
+
+def derived_identities(op, inputs, params):
+    from .core import _digest
+    arguments={k:v for k,v in params.items() if k not in ('op','id','input')}
+    for side in ('left','right'):
+        if side in arguments: arguments[side]={'geo':arguments[side]['geo']}
+    if op=='aggregate': arguments.setdefault('missing','available')
+    return ('derived:'+_digest([op,[s.metric_id for s in inputs]]),
+            'derived:'+_digest([op,[s.definition_id for s in inputs],arguments]))
 
 
 def infer_step(step, inputs):
@@ -71,6 +81,6 @@ def infer_step(step, inputs):
     if op=='aggregate' and step['fn']=='count':
         sem.update(unit_code='count',unit_dimension='dimensionless',scale_to_base='1',measure_kind='index')
     if op in (*BINARY,'aggregate'):
-        shape=replace(shape,metric_id='derived:'+sha256(json.dumps([op,[s.metric_id for s in inputs]]).encode()).hexdigest(),
-                      definition_id='derived:'+sha256(json.dumps([op,[s.definition_id for s in inputs],step],sort_keys=True).encode()).hexdigest())
+        metric,definition=derived_identities(op,inputs,step)
+        shape=replace(shape,metric_id=metric,definition_id=definition)
     return replace(shape,semantics_json=json.dumps(sem,sort_keys=True))

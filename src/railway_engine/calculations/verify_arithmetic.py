@@ -23,6 +23,26 @@ def exact(value):
 
 
 class VerificationEngine:
+    def append(self, rows):
+        return [(r[0],r[2]) for r in sorted(rows,key=lambda r:(r[0],r[1]))]
+
+    def calculate(self,operation,rows,p):
+        groups={}
+        for row in rows: groups.setdefault(row[3],{})[row[4]]=row
+        result=[]
+        for _,group in sorted(groups.items()):
+            if operation=='rescale.index_base':
+                base=group[p['base']]
+                for row in sorted(group.values(),key=lambda r:r[1]):
+                    value=None if row[5] is None else rounded(Fraction(row[5])*Fraction(p['scale'])/Fraction(base[5]))
+                    result.append((row[2],value,[row[2],base[2]]))
+            else:
+                left,right=group[p['start']],group[p['end']]
+                difference=Fraction(right[5])-Fraction(left[5])
+                value=exact(difference) if operation=='change.diff' else rounded(100*difference/Fraction(left[5]))
+                result.append((right[2],value,[left[2],right[2]]))
+        return result
+
     def arithmetic(self,op,jobs,p,*,scales,frequency):
         results=[]
         for job in jobs:

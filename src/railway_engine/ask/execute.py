@@ -80,9 +80,24 @@ def _change(executor, source, step, ident):
 def execute_pipeline(plan, snapshot, connection):
     if digest(snapshot) != plan.snapshot_sha256: raise CompileError('SNAPSHOT_MISMATCH')
     if plan.calculations_sha256 != calculations_sha256(): raise CompileError('CALCULATIONS_MISMATCH')
+    native,reference,outputs,step_sources=execute_sources(plan,snapshot,Executor(connection))
+    citations = _citations(snapshot)
+    claims, views = _present(plan, native, step_sources, reference, citations)
+    answer={'status': _status(plan, [_result(s) for s in native]+outputs+[_result(s) for s in reference]),'pipeline_sha256': plan.sha256,
+        'understood_as': plan.understood_as,'assumptions': list(plan.assumptions),'corrections': list(plan.corrections),
+        'not_applied': list(plan.not_applied),'coverage': plan.coverage,'violations': list(plan.violations),
+        'sources': [_result(s) for s in native],'steps': outputs,'references': [_result(s) for s in reference],
+        'claims': claims,'citations': list(citations.values()),'views': views}
+    used={e for result in answer['sources']+answer['steps']+answer['references'] for r in result['table'] for e in r['evidence_ids']}
+    answer['citations']=[c for c in answer['citations'] if c['evidence_id'] in used]
+    check_results(plan,answer,snapshot)
+    return answer
+
+
+def execute_sources(plan,snapshot,executor):
+    """One source-composition path; the caller supplies the numeric engine."""
     native = [_native(plan,snapshot,s) for s in plan.sources]
     reference = [_native(plan,snapshot,s,references=True) for s in plan.sources] if plan.reference_geos else []
-    executor = Executor(connection)
     current = native[0]
     outputs, step_sources = [], []
     for i, step in enumerate(plan.steps):
@@ -122,17 +137,7 @@ def execute_pipeline(plan, snapshot, connection):
         else: raise CompileError('OPERATION_UNAVAILABLE')
         current.grain=plan.step_shapes[i].grain
         outputs.append(result); step_sources.append(current)
-    citations = _citations(snapshot)
-    claims, views = _present(plan, native, step_sources, reference, citations)
-    answer={'status': _status(plan, [_result(s) for s in native]+outputs+[_result(s) for s in reference]),'pipeline_sha256': plan.sha256,
-        'understood_as': plan.understood_as,'assumptions': list(plan.assumptions),'corrections': list(plan.corrections),
-        'not_applied': list(plan.not_applied),'coverage': plan.coverage,'violations': list(plan.violations),
-        'sources': [_result(s) for s in native],'steps': outputs,'references': [_result(s) for s in reference],
-        'claims': claims,'citations': list(citations.values()),'views': views}
-    used={e for result in answer['sources']+answer['steps']+answer['references'] for r in result['table'] for e in r['evidence_ids']}
-    answer['citations']=[c for c in answer['citations'] if c['evidence_id'] in used]
-    check_results(plan,answer,snapshot)
-    return answer
+    return native,reference,outputs,step_sources
 
 def _citations(snapshot):
     captures = {capture['record_id']: capture for capture in snapshot.get('captures', [])}

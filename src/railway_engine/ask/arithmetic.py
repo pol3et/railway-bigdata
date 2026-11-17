@@ -149,3 +149,38 @@ def params_for(step,index):
     for side in ('left','right'):
         if side in p: p[side]={'geo':p[side]['geo']}
     return p|{'id':'ask:'+str(index)}
+
+
+def output_coverage(plan,cat):
+    """Use the checked registry on frozen inputs, without a database or prose.
+
+    This numeric replay exists only for host coverage admission and result checks;
+    published arithmetic is always executed by the PostgreSQL templates.
+    """
+    from railway_engine.calculations import Executor, CalculationError
+    from railway_engine.calculations.verify_arithmetic import VerificationEngine
+    from .execute import execute_sources
+    executor=Executor(None); executor._engine=VerificationEngine()
+    try:
+        native,reference,_,steps=execute_sources(plan,cat.snapshot,executor)
+    except (CalculationError,ValueError,KeyError,ZeroDivisionError):
+        return dict(usable=False,output_cells=0,usable_output_cells=0,missing=[])
+    selections=[]
+    for i,output in enumerate(plan.outputs):
+        chosen=(native if output.get('source') is None else [native[output['source']]]) if output['show']=='series' else [steps[output['step']]]
+        selections.extend((f'/outputs/{i}',s) for s in chosen)
+    selections.extend((f'/references/{i}',s) for i,s in enumerate(reference))
+    count=observed=0; valid=True; missing=[]
+    for path,source in selections:
+        fields=('difference','percent_change') if any(s['op']=='summary' for s in plan.steps) and {'difference','percent_change'}<=set(c['name'] for c in source.columns) else (source.value_field,)
+        usable=0
+        for row in source.table:
+            for field in fields:
+                state=row['cells'][field]
+                count+=1
+                if state['value'] is not None: observed+=1; usable+=1
+                else:
+                    geo=row['values'].get('geo') or row['values'].get('scope') or row['values'].get('geo_left','')
+                    missing.append(dict(path=path,geo=geo,period=row['values'][source.period_field],reason=state['missing_reason'] or 'unavailable input'))
+        valid &= usable>0
+    return dict(usable=valid,output_cells=count,usable_output_cells=observed,missing=missing)

@@ -411,6 +411,8 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                             detail='Aggregate provenance must match selected binding coverage.', repairs=[], caveat=None, facts={}, fix_options=[])])
                     assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
             first, last, freq = root_first, root_last, root_freq
+            identities=[(s['binding_version_id'],s['frequency'],s['period_from'],s['period_to'],tuple(s['geos'])) for s in sources]
+            if len(identities)!=len(set(identities)): raise CompileError('DUPLICATE_SOURCES')
             if len(geos) != len(set(geos)): raise CompileError('DUPLICATE_COUNTRIES')
             ctx = replace(ctx, geos=geos, periods=tuple(period_facts), missing_cells=tuple(missing),
                           aggregate_geos=tuple(g for g in geos if reference.is_aggregate(g)),

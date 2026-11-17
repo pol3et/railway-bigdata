@@ -107,3 +107,26 @@ def test_per_source_scope_origin_verified(field,value):
 def test_binary_geography_must_be_in_proved_scope():
     with pytest.raises(CompileError):
         compile_steps([{'op':'geo_difference','left':{'source':None,'geo':'DE'},'right':{'source':None,'geo':'AT'}}])
+
+
+def test_duplicate_resolved_sources_rejected():
+    a=ask(); a['measures']*=2; a['steps']=[]; a['outputs']=[{'show':'series'}]
+    with pytest.raises(CompileError,match='DUPLICATE_SOURCE'):
+        compile_ask(a,snapshot(),question=Q1,reference=ReferenceData(territories=TERRITORIES),skill=POLICY)
+
+
+def test_country_sum_offers_executable_median_with_checked_output_coverage(connection):
+    from .fixtures import ask
+    from railway_engine.rules.options import options_from_violation
+    from railway_engine.ask.compile import apply_patch
+    from railway_engine.ask.execute import execute_pipeline
+    a=ask(2); a['steps']=[{'op':'aggregate','fn':'sum','across':'geo'}]; a['outputs']=[{'show':'step','step':0}]
+    with pytest.raises(CompileError) as caught:
+        compile_ask(a,snapshot(),question='rail passenger kilometres AT 2025 all countries',reference=ReferenceData(territories=TERRITORIES),skill=POLICY)
+    options=[o for v in caught.value.violations for o in options_from_violation(v)]
+    median=next(o for o in options if o.generator=='median_across')
+    p=compile_ask(apply_patch(a,median.patch),snapshot(),question='rail passenger kilometres AT 2025 all countries',reference=ReferenceData(territories=TERRITORIES),skill=POLICY)
+    answer=execute_pipeline(p,snapshot(),connection)
+    assert median.coverage.output_cells==1
+    assert median.coverage.usable_output_cells==1
+    assert any('Median of reporting country values; not a total.' in c['text'] for c in answer['claims'])
