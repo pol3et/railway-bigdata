@@ -2,6 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 import time
+from uuid import UUID
+
+import pytest
 
 
 def test_chip_dispatch_never_opens_model_ports(monkeypatch):
@@ -23,6 +26,9 @@ def test_chip_dispatch_never_opens_model_ports(monkeypatch):
         yield {'type': 'test-only'}
 
     monkeypatch.setattr(service, 'open_ports', model_ports)
+    # This phase-A test isolates port ordering; the store lane supplies the
+    # canonical ChipChatRequest schema and its admission tests in phase B.
+    monkeypatch.setattr(service, 'guard_request', lambda *args: None)
     monkeypatch.setattr(ports_module, 'open_explanation_ports', data_ports)
     monkeypatch.setattr(service.Loop, 'run', run)
     request = dict(message=None, selection=[], answer_to=None,
@@ -47,3 +53,33 @@ def test_selected_edit_needs_model_switch_but_other_routes_survive():
     request = dict(message={'text': 'index both to 2015'}, selection=[{'widget_id': 'w'}], answer_to=None)
     assert select(request).route == 'statistics'
     assert select(request | {'message': {'text': 'What sources support this chart?'}}).route == 'sources'
+
+
+@pytest.mark.parametrize('damage,code', [('empty', 'INVALID_ARGUMENT'), ('large', 'INVALID_ARGUMENT'),
+    ('extra', 'INVALID_ARGUMENT'), ('workspace', 'SCOPE_MISMATCH')])
+def test_structural_guard_runs_before_model_resources(monkeypatch, damage, code):
+    from railway_engine.runtime.loop import service
+    ident = lambda n: str(UUID(int=n))
+    context = dict(workspace_id=ident(1), user_id=ident(2), conversation_id=ident(3), agent_run_id=ident(4),
+        task_id=ident(5), turn_id=ident(5), tool_call_id=None, idempotency_key='guard', origin='chat',
+        base_version=None, task=None, source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
+    request = dict(conversation_id=ident(3), report_id=None, client_request_id='guard',
+        message=dict(id=ident(6), text='passengers in Hungary'), selection=[], answer_to=None)
+    if damage == 'empty': request['message']['text'] = '   '
+    if damage == 'large': request['message']['text'] = 'a' * 20001
+    if damage == 'extra': request['client_patch'] = {'geos': []}
+    if damage == 'workspace': context['workspace_id'] = ident(9)
+
+    @asynccontextmanager
+    async def unopened(*args, **kwargs):
+        raise AssertionError('Invalid structure must not open model resources')
+        yield
+
+    monkeypatch.setattr(service, 'open_ports', unopened)
+    async def execute():
+        return [e async for e in service.run_turn(ident(1), ident(3), request, context=context,
+            cancel=asyncio.Event(), deadline=time.monotonic()+45)]
+    events = asyncio.run(execute())
+    assert events[-1]['type'] == 'data-run'
+    assert events[-1]['data']['finish_reason'] == code
+    assert not any(e['type'] == 'data-widget' for e in events)

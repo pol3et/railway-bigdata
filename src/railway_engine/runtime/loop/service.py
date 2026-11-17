@@ -336,6 +336,7 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
     started=False
     try:
+        guard_request(workspace_id, conversation_id, user_message, context)
         port_factory = open_ports
         if user_message.get('action') is not None or (user_message.get('message') and select(user_message).route == 'explanation'):
             # Chips are admitted through data-only connections before any
@@ -353,3 +354,17 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
             finish_reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING',widget_ids=[],
             latency_ms=0,first_widget_ms=None,spend_micros=None if getattr(exc,'unresolved_attempt_id',None) else 0,
             budget='reserved' if getattr(exc,'unresolved_attempt_id',None) else 'settled'))
+
+
+def guard_request(workspace_id, conversation_id, request, context):
+    """Admission checks shape and identity only; it never interprets words."""
+    try:
+        validator('schema/request-context.schema.json').validate(context)
+        validator('schema/stream.schema.json#/$defs/ChatRequest').validate(request)
+    except ValidationError:
+        raise TurnFailure('INVALID_ARGUMENT', 'The request does not match the chat contract.') from None
+    if (context['workspace_id'] != workspace_id or context['conversation_id'] != conversation_id
+            or request['conversation_id'] != conversation_id):
+        raise TurnFailure('SCOPE_MISMATCH', 'Request scope differs from the admitted run.')
+    if request.get('message') is not None and not request['message']['text'].strip():
+        raise TurnFailure('INVALID_ARGUMENT', 'Enter a question or choose a saved action.')
