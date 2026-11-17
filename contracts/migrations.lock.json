@@ -351,6 +351,10 @@
       "sha256": "a17f2102f8e7bce1b2ef94bc460d65ded339fea1f7da528ac88c94cad12ffde9"
     },
     {
+      "file": "0048b_stored_asks.sql",
+      "sha256": "a7fa18e2a56d62518caa3766c279d49404030b1acb67445578304c4f0ecf5aaa"
+    },
+    {
       "file": "0048c_agentic_eval_audit.sql",
       "sha256": "cedd33b55217dbd7dd6bd609128acd72d5db8e5451133676fcf0bee8ac5e2ff9"
     }
