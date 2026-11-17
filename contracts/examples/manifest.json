@@ -4536,7 +4536,7 @@
           "description": "Explain a statistical change using exact observations and attributed stored passages.",
           "examples": [
             "Why did freight fall in 2009?",
-            "Warum sank der G\u00fcterverkehr 2009?"
+            "Warum sank der Güterverkehr 2009?"
           ],
           "not_for": [
             "How much did it fall? (stats-compare)",
@@ -4871,6 +4871,196 @@
         },
         "refusal_text": "This request is unavailable in this version.",
         "unknown": true
+      }
+    },
+    {
+      "name": "agentic_case",
+      "schema": "schema/agentic-case.schema.json",
+      "valid": true,
+      "instance": {
+        "class": "compare_series",
+        "expected": {
+          "reading": {
+            "base_period": null,
+            "countries": [
+              "AT",
+              "HU"
+            ],
+            "exclude": [],
+            "frequency": null,
+            "geo_set": null,
+            "highlight": [],
+            "measures": [
+              "rail.passengers"
+            ],
+            "operations": [
+              "change"
+            ],
+            "period_anchor": null,
+            "period_from": "2010",
+            "period_to": "2015",
+            "top_n": null
+          },
+          "route": "statistics",
+          "status": "answer"
+        },
+        "fixture": null,
+        "id": "D1",
+        "language": "en",
+        "must_not": {
+          "conditions": [
+            "no_unlineaged_numbers",
+            "no_silent_narrowing",
+            "no_future_or_interpolated_values"
+          ],
+          "countries": [],
+          "required_not_applied": []
+        },
+        "note": "Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.",
+        "provenance": {
+          "confirmed_at": null,
+          "label": "draft",
+          "note": "",
+          "return_sha256": null,
+          "reviewer": null,
+          "synthetic": false
+        },
+        "question": "passengers in hungurary in 2010-2015 vs austria",
+        "schema_version": "agentic-case/1",
+        "source_file": "question-bank.draft.jsonl",
+        "source_json": "{\"id\": \"D1\", \"class\": \"compare_series\", \"lang\": \"en\", \"question\": \"passengers in hungurary in 2010-2015 vs austria\", \"target\": \"proceed\", \"ask\": {\"recipe\": \"change\", \"measures\": [\"rail.passengers\"], \"geos\": [\"AT\", \"HU\"], \"period_from\": \"2010\", \"period_to\": \"2015\", \"corrections\": [{\"heard\": \"hungurary\", \"as\": \"HU\"}]}, \"note\": \"Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.\"}",
+        "subsets": [
+          "full",
+          "pr"
+        ]
+      }
+    },
+    {
+      "name": "agentic_label_bundle",
+      "schema": "schema/agentic-label-bundle.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "agentic-label-bundle/1",
+        "assignee": "synthetic-contract-fixture",
+        "synthetic": true,
+        "bank_sha256": "927d4e44d11d04797281a062f82d3019bcc2ad6d3264d9366cd19ab18d5ad773",
+        "cases": [
+          {
+            "class": "compare_series",
+            "expected": {
+              "reading": {
+                "base_period": null,
+                "countries": [
+                  "AT",
+                  "HU"
+                ],
+                "exclude": [],
+                "frequency": null,
+                "geo_set": null,
+                "highlight": [],
+                "measures": [
+                  "rail.passengers"
+                ],
+                "operations": [
+                  "change"
+                ],
+                "period_anchor": null,
+                "period_from": "2010",
+                "period_to": "2015",
+                "top_n": null
+              },
+              "route": "statistics",
+              "status": "answer"
+            },
+            "fixture": null,
+            "id": "D1",
+            "language": "en",
+            "must_not": {
+              "conditions": [
+                "no_unlineaged_numbers",
+                "no_silent_narrowing",
+                "no_future_or_interpolated_values"
+              ],
+              "countries": [],
+              "required_not_applied": []
+            },
+            "note": "Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.",
+            "provenance": {
+              "confirmed_at": null,
+              "label": "draft",
+              "note": "",
+              "return_sha256": null,
+              "reviewer": null,
+              "synthetic": false
+            },
+            "question": "passengers in hungurary in 2010-2015 vs austria",
+            "schema_version": "agentic-case/1",
+            "source_file": "question-bank.draft.jsonl",
+            "source_json": "{\"id\": \"D1\", \"class\": \"compare_series\", \"lang\": \"en\", \"question\": \"passengers in hungurary in 2010-2015 vs austria\", \"target\": \"proceed\", \"ask\": {\"recipe\": \"change\", \"measures\": [\"rail.passengers\"], \"geos\": [\"AT\", \"HU\"], \"period_from\": \"2010\", \"period_to\": \"2015\", \"corrections\": [{\"heard\": \"hungurary\", \"as\": \"HU\"}]}, \"note\": \"Owner demo question 1. HU 2015 is not published in the annual Eurostat passenger series, so the HU change is refused per cell and a 2010-2014 chip is offered.\"}",
+            "subsets": [
+              "full",
+              "pr"
+            ]
+          }
+        ],
+        "case_hashes": {
+          "D1": "212a0a2997faad7800960937273c5bd84a26b9c6493b308541a25506ffe34872"
+        },
+        "bundle_sha256": "d4004369a99aa687f8f8138aedb77ca6fa484a26861a297992c09fcd3ac9e7b4"
+      }
+    },
+    {
+      "name": "agentic_label_return",
+      "schema": "schema/agentic-label-return.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "agentic-label-return/1",
+        "bundle_sha256": "d4004369a99aa687f8f8138aedb77ca6fa484a26861a297992c09fcd3ac9e7b4",
+        "assignee": "synthetic-contract-fixture",
+        "synthetic": true,
+        "exported_at": "2026-11-17T12:00:00Z",
+        "labels": [
+          {
+            "case_id": "D1",
+            "input_sha256": "212a0a2997faad7800960937273c5bd84a26b9c6493b308541a25506ffe34872",
+            "decision": "confirmed",
+            "expected": {
+              "reading": {
+                "base_period": null,
+                "countries": [
+                  "AT",
+                  "HU"
+                ],
+                "exclude": [],
+                "frequency": null,
+                "geo_set": null,
+                "highlight": [],
+                "measures": [
+                  "rail.passengers"
+                ],
+                "operations": [
+                  "change"
+                ],
+                "period_anchor": null,
+                "period_from": "2010",
+                "period_to": "2015",
+                "top_n": null
+              },
+              "route": "statistics",
+              "status": "answer"
+            },
+            "must_not": {
+              "conditions": [
+                "no_unlineaged_numbers",
+                "no_silent_narrowing",
+                "no_future_or_interpolated_values"
+              ],
+              "countries": [],
+              "required_not_applied": []
+            },
+            "note": "Synthetic contract fixture, not human evidence"
+          }
+        ]
       }
     }
   ]

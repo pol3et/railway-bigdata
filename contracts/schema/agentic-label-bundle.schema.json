@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "agentic-label-bundle/1"
+    },
+    "assignee": {
+      "type": "string",
+      "minLength": 1
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "bank_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "case_hashes": {
+      "type": "object",
+      "x-map": true,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/agentic-case.schema.json"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "assignee",
+    "synthetic",
+    "bank_sha256",
+    "bundle_sha256",
+    "case_hashes",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/agentic-label-bundle.schema.json",
+  "title": "AgenticLabelBundle"
+}

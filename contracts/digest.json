@@ -1,11 +1,11 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "c806d740a4a849103f822ce4021a99cd8f2706607e096c4c0509e53205bacb7b",
+  "contract_digest": "0ab4eb3cc665ab08af890a83bd785a02a572d5fa1f6c08c6848f3dfdebaa720d",
   "files": {
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
     "contracts/endpoints.json": "9a78daa39256d110a255481f0a23f011a7eb80330b3d2cc49fe1b93037401621",
-    "contracts/examples/manifest.json": "9feb11c69a206b3b9e5bdf9adf87374c26a06c6661f2f9a80946845967a86ed6",
+    "contracts/examples/manifest.json": "cbc72f4a41c2b28e9f00ddb059af3e56bb3dd23980ae6060bdae431c209626cf",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",
     "contracts/jobs/acq.feed_poll.payload.schema.json": "9dac34b594b4e832d678bdd28f5f22f32c1a33b6aca18eaa80337a02ee241d82",
@@ -55,6 +55,9 @@
     "contracts/ownership.json": "47298092be2c682c0e303e029058f5653c85b63236cbb14262ffd7cb7c810804",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
     "contracts/schema/acquisition.schema.json": "b705b4988be1e39c9f878bdec36c8fae5363edd495d9a6f8f6f829e58f5c1f42",
+    "contracts/schema/agentic-case.schema.json": "2b34bd375a562fdb86165136be4ad53c1a14e7cdaff7c350fcea6165c52586df",
+    "contracts/schema/agentic-label-bundle.schema.json": "b7dce42b83531ee12f351ac7bc68196060ca0420fb9f11d33c6db62cc71701fb",
+    "contracts/schema/agentic-label-return.schema.json": "5367aad2ec113b01689a9bed1d7ea9f2d761cb6de6b3d6c86fd13998a133fe75",
     "contracts/schema/answer.schema.json": "7c72f1c80f661ddc319767d20eecb31f92cc493dcaac32e7c2071d820a1c39cc",
     "contracts/schema/artifact.schema.json": "4d9978fd772ccb1d885c6393faaf94c531cc6b65b7973c90c62375e4d127f577",
     "contracts/schema/cell-view.schema.json": "cfa5d5cbddd8313c96c6b295610eb98e1a33a49fbd8522ccfd52d0fb02d1c5ec",

@@ -2523,6 +2523,35 @@ Evidence:
 Next:
 - Orchestrator reviews the local commit and publishes it.
 
+## 2026-11-17 - b-ag-eval C1 question-bank and evaluation skeleton
+
+Status: done
+
+Changed:
+- Added 100 schema-validated draft cases in config/eval, hash-bound offline
+  bilingual QA page/intake, an arm interface, scripted and read-only grammar arms,
+  and an opt-in hosted adapter with separate evaluation limits. No agent loop.
+- Added AG acceptance tests and regenerated contract bindings/examples.
+
+Findings:
+- Baseline: 7/100 parse; 5/60 complete answerable readings match, among 73 cases
+  labelled answerable. Correct: L1, S2, C1, X8, AE10. These are grammar readings,
+  not executed numeric answers; 13 answerable labels remain structurally incomplete.
+- Zero human-confirmed labels. Synthetic browser return accepted, stays draft.
+- Unknown safety/compile checks remain unmeasured; no release claim. Hosted smoke
+  not run, cost zero. Hosted integration awaits a wave-2 skill and policy setup.
+
+Evidence:
+- AG 19 passed; LA 50; contracts 64; G 67; RL 157; EH 199 passed, 2 opt-in skips;
+  U 64 passed plus TypeScript check. All use the lane's approved test database URL.
+- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
+- QA page: <data-root>/b-ag-eval/question-bank.html
+- Page SHA-256: c96be80e9582ceaa83225d078717ecc8afa732367a4284b8307310a57fc63b61
+
+Next:
+- Andrey labels the bank; wave 2 implements the arm/fixture executor and host safety
+  observations. Orchestrator publishes the local commit.
+
 ## 2026-11-17 - T72 real project selection gate (b-project-real stage 2)
 
 Status: blocked before authentic claim/reviewer bundle.
