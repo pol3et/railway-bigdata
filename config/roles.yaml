@@ -177,5 +177,12 @@
       "max_output_tokens": 2048,
       "concurrency": 1
     }
+  },
+  "external_search": {
+    "campaign_id": "web-search-2026-11",
+    "session_searches": 3,
+    "campaign_credits": 50,
+    "call_credits": 2,
+    "concurrency": 1
   }
 }

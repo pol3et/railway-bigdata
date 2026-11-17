@@ -8,10 +8,11 @@ import { Question } from './cards/Question';
 import { Composer } from './Composer';
 import type { BoardStore } from '../board/store';
 import type { AnswerBindings, AnswerTo, SendRequest } from '../board/types';
+import type { WebSearchActions } from './cards/WebSearch';
 import {interpretation, type ApplyAskPatch} from '../stream/agentic';
 import {Interpretation, StatisticsSuggestions} from './Interpretation';
 
-export type DockActions = FeedbackActions & { onSend?: (request: SendRequest) => void | Promise<void>;
+export type DockActions = FeedbackActions & WebSearchActions & { onSend?: (request: SendRequest) => void | Promise<void>;
   onApplyAskPatch?: ApplyAskPatch;
   answerBindings?: AnswerBindings; displayFor?: (run: string) => Display | undefined;
   onStop?: (run: string) => Promise<void>; onRetry?: (run: string, report: string) => Promise<void>;
@@ -77,7 +78,7 @@ export function Dock({ store, onClose, ...actions }: { store: BoardStore; onClos
         {Object.entries(parts).filter(([, part]) => part.runId === runId).map(([key, part]) => {
         switch (part.type) {
           case 'data-answer': return <Answer key={key} answer={part.data} bindings={actions.answerBindings} {...actions} {...reading} display={actions.displayFor?.(runId)} onEvidence={id => actions.onEvidence?.(id, runId)} onBoundValue={segment => actions.onBoundValue?.(segment, runId)} onWidget={openWidget}
-            widgetTitle={id => store.getState().widgets[id]?.current.spec?.title} />;
+            widgetTitle={id => store.getState().widgets[id]?.current.spec?.title} reportId={store.getState().reportId} />;
           case 'data-question': return <Question key={key} question={part.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending} />;
           case 'data-progress': {
             const done = part.data.status === 'done' || Object.values(parts).some(p => p.runId === runId && p.type === 'data-run');

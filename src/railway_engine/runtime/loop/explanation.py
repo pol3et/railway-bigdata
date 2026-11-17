@@ -22,6 +22,13 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
     baseline, target, assumption = change_periods(request['message']['text'], subject.frequency,
         (subject.series_ref or {}).get('selected_periods', []))
     subject = replace(subject, period_from=baseline, period_to=target)
+    # Construct the public envelope before any documentary content is read.
+    # Failure to form an optional offer cannot prevent the held-evidence answer.
+    from railway_engine.tools.web.offers import offer_search, public_query
+    try:
+        web_query = public_query(country, metric_label, baseline, target)
+    except (OSError, ValueError, KeyError, TypeError):
+        web_query = None
     rid = context['agent_run_id']; seq = 0; cost = 0; known = True
     claims = []; notes = [assumption] if assumption else []; passages = []; widgets = []; first_widget = None
     state = 'source_failed'; direction = 'unchanged'; reason = 'answered'
@@ -230,6 +237,14 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
             dict(scope='Statistics', state='source_failed', detail=search_details(
                 f"We could not check the exact change in {country}'s {metric_label.lower()} from {baseline} to {target}.", scope), fetch_candidates=[])]
     answer['status'] = 'completed' if complete_numbers and state == 'covered' else 'partial'
+    # Explicit action only. Failure to save an offer never discards checked numbers.
+    try:
+        offer = await offer_search(ports, context, answer, web_query, numbers_checked=complete_numbers,
+            retrieval_ok=reason == 'answered', passage_count=len(passages), coverage_state=state) if web_query else None
+        if offer:
+            answer['next_actions'].append(dict(kind='search_web', label='Search the web', ref=offer['offer_id']))
+    except Exception:
+        pass
     yield event('data-answer', answer, 'a:'+rid)
     yield event('data-run', dict(status=answer['status'], finish_reason=reason, widget_ids=[w['widget_id'] for w in widgets],
         latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=first_widget,

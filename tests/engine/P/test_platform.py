@@ -408,7 +408,7 @@ def test_documented_seed_component_spelling():
 
 def test_first_start_selects_only_answer_path():
     from railway_engine.api.stream import bootstrap
-    assert bootstrap.SERVICES == ('rail-evidence','rail-workspace','api','web')
+    assert bootstrap.SERVICES == ('rail-evidence','rail-workspace','rail-web','api','web')
 
 
 def test_local_values_are_stable_private_and_explicit_values_win(tmp_path):

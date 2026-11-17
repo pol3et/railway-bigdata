@@ -3,12 +3,14 @@
   "model": "gpt-6-luna",
   "reasoning_effort": "low",
   "role": "eval.case",
+  "priority": "batch",
   "calls_per_day": 4000,
   "concurrency": 4,
   "max_output_tokens": 2048,
   "max_calls_per_turn": 6,
-  "run_cap_micro_usd": 100000,
-  "scope_cap_micro_usd": 100000,
+  "max_tool_calls_per_turn": 8,
+  "deadline_s": 45,
+  "caps_micro_usd": {"pr": 100000, "full": 1000000},
   "budget_scope": "b-ag-eval",
   "overall_cap_micro_usd": 10000000
 }

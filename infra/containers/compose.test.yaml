@@ -2,6 +2,7 @@
 # !override requires Docker Compose 2.24.4 or newer.
 services:
   db:
+    networks: !override [default]
     extends:
       file: ../../compose.yaml
       service: database

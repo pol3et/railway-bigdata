@@ -1,0 +1,63 @@
+name: b-ag2-eval
+x-runtime: &runtime
+  image: ${RAIL_EVAL_IMAGE}
+  working_dir: /app
+  environment:
+    PYTHONPATH: /app/src:/app
+    PYTHONDONTWRITEBYTECODE: '1'
+    RAIL_API_DATABASE_URL: postgresql://eval_api@database/rail_agentic
+    RAIL_AGENT_DATABASE_URL: postgresql://eval_api@database/rail_agentic
+    RAIL_EVIDENCE_DATABASE_URL: postgresql://eval_evidence@database/rail_agentic
+    RAIL_WORKSPACE_DATABASE_URL: postgresql://eval_workspace@database/rail_agentic
+    RAIL_EVAL_DATABASE_URL: postgresql://rail_eval_runner@database/rail_agentic
+    RAIL_EVIDENCE_URL: http://rail-evidence:8001
+    RAIL_WORKSPACE_URL: http://rail-workspace:8002
+    RAIL_RAW_ROOT: /root/t9/lane/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    RAIL_MODEL_PROFILE: scripted
+    RAIL_MODEL_QUALIFICATION: /evidence/scripted-qualification.json
+    RAIL_EVAL_BINDINGS_PATH: /root/t9/lane/fixture-bindings.json
+    RAIL_MODEL_SOURCE_ID: ${RAIL_EVAL_SOURCE_ID:-}
+  volumes:
+    - ${RAIL_EVAL_ROOT}/src:/app/src:ro
+    - ${RAIL_EVAL_ROOT}/contracts:/app/contracts:ro
+    - ${RAIL_EVAL_ROOT}/config:/app/config:ro
+    - ${RAIL_EVAL_ROOT}/infra:/app/infra:ro
+    - ${RAIL_EVAL_ROOT}/db:/app/db:ro
+    - ${RAIL_EVAL_ROOT}/tests:/app/tests:ro
+    - ${RAIL_EVAL_ROOT}/labelling:/app/labelling:ro
+    - ${RAIL_EVAL_OUT}:/evidence
+    - ${RAIL_EVAL_DATA}:/root/t9/lane
+    - ${RAIL_EVAL_T9_MARKER}:/root/t9/README.md:ro
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: rail_agentic
+    ports: ['127.0.0.1:55492:5432']
+    volumes: ['${RAIL_EVAL_DATA}/postgres:/var/lib/postgresql']
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  rail-evidence:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.evidence, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.evidence, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  rail-workspace:
+    <<: *runtime
+    command: [python, -m, railway_engine, tools.workspace, serve, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -m, railway_engine, tools.workspace, health]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  runner:
+    <<: *runtime
+    command: [python, tests/engine/EA/agentic_system.py, --inside, --out, /evidence]
