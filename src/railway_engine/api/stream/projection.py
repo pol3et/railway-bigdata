@@ -18,9 +18,20 @@ def project(value, schema, root):
             target=target[key]
         return project(value,target,root)
     if value is None: return None
-    if 'anyOf' in schema:
-        branch=next((s for s in schema['anyOf'] if s.get('type')!='null'),{})
-        return project(value,branch,root)
+    if variants := schema.get('anyOf', schema.get('oneOf')):
+        # Transport unions are tagged by kind; historical records have no tag.
+        # Resolve local refs before selecting, so an Ask question is never
+        # projected using the legacy edit-question shape.
+        branches=[]
+        for branch in variants:
+            if '$ref' in branch and branch['$ref'].startswith(root['$id']+'#/$defs/'):
+                branch=root['$defs'][branch['$ref'].rsplit('/',1)[1]]
+            if branch.get('type')!='null': branches.append(branch)
+        if isinstance(value,dict):
+            branches=[b for b in branches if b.get('properties',{}).get('kind',{}).get('const')==value.get('kind')]
+        if len(branches)!=1:
+            raise ValueError('Ambiguous stream union')
+        return project(value,branches[0],root)
     if isinstance(value,list):
         return [project(v,schema.get('items',{}),root) for v in value]
     if isinstance(value,dict):

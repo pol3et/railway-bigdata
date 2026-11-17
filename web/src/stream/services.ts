@@ -10,6 +10,7 @@ import { layoutRepository } from '../reports/repository';
 import { createRendererHost } from '../widgets/host';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
+import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
 
 async function json(url:string, payload?:unknown, signal?:AbortSignal){
   const response=await fetch(url,payload===undefined?{signal}:{signal,method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
@@ -22,6 +23,9 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const reports=new Map<string,Snapshot>();
   const starts=new Map<string,{requestId:string;boot?:{report_id:string;conversation_id:string}}>();
   const pending=new Map<string,{client_request_id:string;message:{id:string;text:string}}>();
+  const chipAttempts=new Map<string,string>();
+  const admissionLocks=new Set<string>();
+  const inputs=new Map<string,{action:WireChipAction|null;text:string;answerTo:string|null}>();
   const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
@@ -49,19 +53,56 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     if(part.type==='data-source')sourceRuns.set(part.data.evidenceId,run);
     if(part.type==='data-widget'&&part.data.version>=(widgets.get(part.data.widgetId)?.widget.version??0))widgets.set(part.data.widgetId,{widget:part.data,run});
   }
+  async function admit(reportId:string, payload:unknown){
+    if(admissionLocks.has(reportId))throw new Error('An action is already in progress. Please wait.');
+    admissionLocks.add(reportId);
+    try {
+      const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+      if(!response.ok){
+        const body=await response.json().catch(()=>null);
+        throw new Error(typeof body?.error?.message==='string'?body.error.message:`Request failed (${response.status})`);
+      }
+      void response.body?.cancel();
+      const run=response.headers.get('x-run-id');if(!run)throw new Error('Missing run');
+      return run;
+    }finally{admissionLocks.delete(reportId);}
+  }
+  function startRun(reportId:string,run:string){
+    const report=reports.get(reportId)!;
+    // An admission replay must not reset a cursor or duplicate a conversation turn.
+    if(!(run in report.cursors)){
+      report.active_run_ids.push(run);report.cursors[run]=0;sinks.get(reportId)?.start(run);
+    }
+  }
+  async function applyPatch(reportId:string,action:ChipAction){
+    const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
+    const wire=wireAction(action);
+    const key=JSON.stringify([reportId,wire]);
+    const requestId=chipAttempts.get(key)??crypto.randomUUID();chipAttempts.set(key,requestId);
+    const run=await admit(reportId,{conversation_id:report.conversation_id,report_id:reportId,client_request_id:requestId,
+      message:null,selection:[],answer_to:null,action:wire});
+    chipAttempts.delete(key);inputs.set(run,{action:wire,text:'',answerTo:null});startRun(reportId,run);
+    // Only the server supplies this turn's display text. A failed refresh cannot
+    // change an accepted action into a text request or a fabricated user message.
+    try {
+      const fresh:Snapshot=await json(`/api/reports/${reportId}`);
+      for(const message of fresh.user_messages.filter(m=>m.run_id===run)){
+        if(!report.user_messages.some(m=>m.id===message.id)){
+          report.user_messages.push(message);sinks.get(reportId)?.user({id:message.id,text:message.text,runId:run});
+        }
+      }
+    }catch{/* The admitted run still streams; reopening restores its server message. */}
+  }
   async function submit(reportId:string,text:string,selected:Selection[]=[],answerTo:string|null=null){
     const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
     const key=JSON.stringify([reportId,text,selected,answerTo]);
     const attempt=pending.get(key)??{client_request_id:crypto.randomUUID(),message:{id:crypto.randomUUID(),text}};
     pending.set(key,attempt);const message=attempt.message;
-    const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
-      conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.client_request_id,message,selection:selected,answer_to:answerTo})});
-    if(!response.ok)throw new Error('Question unavailable');
-    const run=response.headers.get('x-run-id');if(!run)throw new Error('Missing run');
-    void response.body?.cancel();pending.delete(key);
-    report.active_run_ids.push(run);report.cursors[run]=0;
-    const user={...message,run_id:run};report.user_messages.push(user);
-    sinks.get(reportId)?.user({...message,runId:run});sinks.get(reportId)?.start(run);
+    const run=await admit(reportId,{conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.client_request_id,message,selection:selected,answer_to:answerTo});
+    pending.delete(key);inputs.set(run,{action:null,text,answerTo});
+    const user={...message,run_id:run,action:null,answer_to:answerTo};
+    if(!report.user_messages.some(m=>m.run_id===run)){report.user_messages.push(user);sinks.get(reportId)?.user({...message,runId:run});}
+    startRun(reportId,run);
   }
   function mark(mark:SelectionMarkKey){
     const hit=widgets.get(mark.widget_id);
@@ -110,6 +151,10 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     rendererHost:{...renderer,attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store)board=undefined;};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
     layoutRepository:layoutRepository(),
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
+      // Older snapshots contain display text only, which may be a chip's label.
+      // Restore only explicit input metadata; never guess a text request from it.
+      for(const message of report.user_messages)if(Object.hasOwn(message,'action')&&Object.hasOwn(message,'answer_to'))
+        inputs.set(message.run_id,{action:message.action??null,text:message.text,answerTo:message.answer_to??null});
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
       for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(previous&&w.version>=previous.widget.version)widgets.set(w.widget_id,{...previous,widget:clientWidget(w)});}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
@@ -128,7 +173,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
             await readStream(response,report.cursors[run]??0,async(part,seq)=>{
               if(part.type==='data-answer')displays.set(run,await json(`/api/runs/${run}/display`));
               remember(part,run);receive({...part,seq},run);
-              if(part.type==='data-run')ended=true;
+              if(part.type==='data-run'){ended=true;report.active_run_ids=report.active_run_ids.filter(id=>id!==run);}
             },seq=>{report.cursors[run]=seq;});
           }catch{if(!controller.signal.aborted)await new Promise(r=>setTimeout(r,500));}
         }
@@ -143,10 +188,14 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       return selection??{kind:'widget' as const,widget_id:s.widgetId,version:s.version,render_hash:String(hit.widget.renderTables.main[0]?.values._vw_render_hash ?? ''),row_ids:[],keys:{},column:null,range:null,passage_id:null,char_span:null};
     });await submit(req.reportId,req.text,selected);},
     async onAnswer(req){if(!board)throw new Error('Report unavailable');await submit(board.getState().reportId,req.answerTo.choiceId,[],req.answerTo.questionId);},
+    async onApplyAskPatch(req){await applyPatch(req.reportId,req.action);},
     displayFor:run=>displays.get(run),
     onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
     onBoundValue:(segment,run)=>{if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);},
     async onStop(run){await json(`/api/runs/${run}/cancel`,{});},
-    async onRetry(run,reportId){const previous=reports.get(reportId)?.user_messages.find(m=>m.run_id===run);if(previous)await submit(reportId,previous.text);},
+    async onRetry(run,reportId){const previous=inputs.get(run);
+      if(!previous)throw new Error('This saved turn cannot be retried. Choose an offered alternative or send a new question.');
+      if(previous?.action)await applyPatch(reportId,clientAction(previous.action));
+      else if(previous)await submit(reportId,previous.text,[],previous.answerTo);},
   };
 }

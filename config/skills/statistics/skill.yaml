@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.0",
+  "version": "1.2",
   "status": "draft",
   "owner": "runtime",
   "card": {

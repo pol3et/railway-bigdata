@@ -347,6 +347,75 @@
         "data"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "type": {
+          "type": "string",
+          "const": "data-understood"
+        },
+        "data": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/Understood"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "type": {
+          "type": "string",
+          "const": "data-corrections"
+        },
+        "data": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/Corrections"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "type": {
+          "type": "string",
+          "const": "data-assumptions"
+        },
+        "data": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/Assumptions"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "data"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -1310,70 +1379,14 @@
       "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks."
     },
     "Question": {
-      "type": "object",
-      "properties": {
-        "questionId": {
-          "type": "string",
-          "format": "uuid"
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/LegacyQuestion"
         },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "options": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "label": {
-                "type": "string",
-                "maxLength": 2000
-              },
-              "consequence": {
-                "type": "string",
-                "minLength": 0,
-                "maxLength": 80
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "consequence"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 2,
-          "maxItems": 4
-        },
-        "allowFreeText": {
-          "type": "boolean"
-        },
-        "targetWidgetId": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "uuid"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/AskQuestion"
         }
-      },
-      "required": [
-        "questionId",
-        "text",
-        "options",
-        "allowFreeText",
-        "targetWidgetId"
-      ],
-      "additionalProperties": false
+      ]
     },
     "Error": {
       "type": "object",
@@ -1908,43 +1921,14 @@
       "additionalProperties": false
     },
     "Suggestions": {
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "label": {
-                "type": "string",
-                "maxLength": 2000
-              },
-              "action": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "action"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 0,
-          "maxItems": 3
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/LegacySuggestions"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/AskSuggestions"
         }
-      },
-      "required": [
-        "items"
-      ],
-      "additionalProperties": false
+      ]
     },
     "EvidenceCard": {
       "type": "object",
@@ -2081,6 +2065,395 @@
         "runId",
         "taskId",
         "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "StoredAskRef": {
+      "type": "object",
+      "properties": {
+        "askId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "askId",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "ChipAction": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ask_patch",
+          "type": "string"
+        },
+        "storedAskRef": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/StoredAskRef"
+        },
+        "patchRef": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "kind",
+        "storedAskRef",
+        "patchRef"
+      ],
+      "additionalProperties": false
+    },
+    "ChipOption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "consequence": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "action": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipAction"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "consequence",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "Understood": {
+      "type": "object",
+      "properties": {
+        "storedAskRef": {
+          "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/StoredAskRef"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "notApplied": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "why": {
+                "enum": [
+                  "no_such_breakdown",
+                  "no_such_measure",
+                  "territory_not_held",
+                  "unsupported_operation",
+                  "not_understood"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "why"
+            ]
+          },
+          "maxItems": 8
+        },
+        "focusClaimIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "storedAskRef",
+        "text",
+        "notApplied",
+        "focusClaimIds"
+      ],
+      "additionalProperties": false
+    },
+    "Corrections": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "undo": {
+                "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipAction"
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "undo"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "Assumptions": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "material": {
+                "type": "boolean"
+              },
+              "alternatives": {
+                "type": "array",
+                "items": {
+                  "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipOption"
+                },
+                "minItems": 1,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "material",
+              "alternatives"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "LegacyQuestion": {
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "consequence": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "consequence"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "allowFreeText": {
+          "type": "boolean"
+        },
+        "targetWidgetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "questionId",
+        "text",
+        "options",
+        "allowFreeText",
+        "targetWidgetId"
+      ],
+      "additionalProperties": false
+    },
+    "AskQuestion": {
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipOption"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "allowFreeText": {
+          "type": "boolean"
+        },
+        "targetWidgetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "const": "ask_patch"
+        }
+      },
+      "required": [
+        "questionId",
+        "text",
+        "options",
+        "allowFreeText",
+        "targetWidgetId",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "LegacySuggestions": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "AskSuggestions": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "ask_patch"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipOption"
+          },
+          "minItems": 0,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "kind",
+        "items"
       ],
       "additionalProperties": false
     }

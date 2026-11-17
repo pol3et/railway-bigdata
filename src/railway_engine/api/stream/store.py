@@ -62,6 +62,16 @@ class Store:
 
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
     def admit(self,request,seconds=45,*,deadline=None,cancel=None):
+        if request.get('action') is not None:
+            from .ask_store import AskStore, Caller, check, error
+            deadline=time.monotonic()+seconds if deadline is None else deadline
+            caller=Caller(self.scope | {'conversation_id':request.get('conversation_id')},request.get('report_id'),deadline,cancel)
+            try:
+                check(caller)
+                expires=datetime.now(UTC)+timedelta(seconds=min(45,deadline-time.monotonic()))
+                with self.connection(True,deadline=deadline) as db:
+                    return AskStore(db).admit(caller,request,expires)
+            except Exception as exc: return error(exc).result()
         from railway_engine.models.ledger import remaining
         deadline = time.monotonic()+seconds if deadline is None else deadline
         expires = datetime.now(UTC)+timedelta(seconds=remaining(deadline,cancel))

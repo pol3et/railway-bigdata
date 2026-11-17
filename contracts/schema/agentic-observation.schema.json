@@ -1141,7 +1141,10 @@
             "missing": {
               "type": "array",
               "items": {
-                "type": "string"
+                "anyOf": [
+                  {"type": "string"},
+                  {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"}
+                ]
               }
             },
             "aggregates": {
@@ -1202,6 +1205,29 @@
             },
             "partial": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["per_capita", "per_km"]
+            },
+            "metric": {
+              "anyOf": [{"type": "string"}, {"type": "null"}]
+            },
+            "last_published": {
+              "anyOf": [{"type": "string"}, {"type": "null"}]
+            },
+            "fix_option_coverage": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                  "coverage": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/CoverageCheck"}
+                },
+                "required": ["id", "coverage"]
+              }
             }
           },
           "additionalProperties": false,
@@ -1232,7 +1258,11 @@
             "sources",
             "published",
             "zero",
-            "partial"
+            "partial",
+            "kind",
+            "metric",
+            "last_published",
+            "fix_option_coverage"
           ]
         },
         "fix_options": {

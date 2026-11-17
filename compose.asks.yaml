@@ -1,0 +1,37 @@
+# Isolated storage proof; never joins demo or shared database networks.
+name: b-ag2-store
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ['127.0.0.1:55496:5432']
+    tmpfs: ['/var/lib/postgresql:size=512m']
+    mem_limit: 768m
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres']
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  proof:
+    image: ${RAIL_ASK_RUNTIME_IMAGE:?verified runtime image required}
+    pull_policy: never
+    profiles: [proof]
+    init: true
+    read_only: true
+    tmpfs: ['/tmp:size=64m']
+    mem_limit: 512m
+    environment:
+      PYTHONPATH: /app/src:/app
+      PYTHONDONTWRITEBYTECODE: '1'
+      RAIL_ASK_PROOF_DATABASE: postgresql://postgres@database:5432/postgres
+    volumes:
+      - ./src:/app/src:ro
+      - ./contracts:/app/contracts:ro
+      - ./config:/app/config:ro
+      - ./tests/engine/ST:/app/tests/engine/ST:ro
+      - ./tests/engine/AP/fixtures.py:/app/tests/engine/AP/fixtures.py:ro
+      - ${ASK_ATTEMPT:?attempt directory required}:/evidence
+    command: ['python', 'tests/engine/ST/ask_system.py', '--inside', '--out', '/evidence']

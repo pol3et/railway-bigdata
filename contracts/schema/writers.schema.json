@@ -15415,6 +15415,361 @@
         "job_id"
       ]
     },
+    "conv.ask_head": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ask_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "current_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "report_id",
+        "current_version"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id"
+      ]
+    },
+    "conv.ask_version": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ask_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "parent_ref": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/StoredAskRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "answer",
+            "question"
+          ]
+        },
+        "ask": {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json"
+        },
+        "compile_context": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "trusted_context": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "x-map": true
+            }
+          },
+          "required": [
+            "question",
+            "trusted_context"
+          ],
+          "additionalProperties": false
+        },
+        "pipeline_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "rules_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "contract_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "parent_ask_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version",
+        "origin_run_id",
+        "parent_ref",
+        "mode",
+        "ask",
+        "compile_context",
+        "pipeline_sha256",
+        "snapshot_sha256",
+        "rules_sha256",
+        "contract_digest",
+        "created_at",
+        "parent_ask_id",
+        "parent_version"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version"
+      ]
+    },
+    "conv.ask_patch": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ask_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "patch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "undo",
+            "alternative",
+            "suggestion",
+            "question_option"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "patch_format": {
+          "type": "string",
+          "const": "ask-field-merge/1"
+        },
+        "patch": {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+        },
+        "validation": {
+          "type": "string",
+          "enum": [
+            "compiled",
+            "needs_question"
+          ]
+        },
+        "proof": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "patch": {
+                "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Patch"
+              },
+              "pipeline_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "snapshot_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "observed_cells": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "patch",
+              "pipeline_sha256",
+              "snapshot_sha256",
+              "observed_cells"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version",
+        "patch_id",
+        "kind",
+        "label",
+        "patch_format",
+        "patch",
+        "validation",
+        "proof",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "version",
+        "patch_id"
+      ]
+    },
+    "conv.ask_action": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ask_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "client_request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "request_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "patch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "patched_ask": {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "conversation_id",
+        "ask_id",
+        "user_id",
+        "client_request_id",
+        "request_hash",
+        "version",
+        "patch_id",
+        "run_id",
+        "patched_ask",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "conversation_id",
+        "user_id",
+        "client_request_id"
+      ]
+    },
     "conv.web_offer": {
       "type": "object",
       "properties": {

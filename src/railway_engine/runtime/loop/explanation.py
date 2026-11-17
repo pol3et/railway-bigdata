@@ -82,9 +82,9 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
             group_by=[], other_publishers='none', as_of=None)
         chart_scope = None
         if not request['selection']:
-            from railway_engine.runtime.routing.statistics import RequestSlots, ScopeError
+            from railway_engine.statistics.types import StatisticsReadSpec, ScopeError
             from .statistics_scope import bind_scope
-            slots = RequestSlots(subject.metric_id, (subject.geo,), None, None, subject.frequency,
+            slots = StatisticsReadSpec(subject.metric_id, (subject.geo,), None, None, subject.frequency,
                 subject.publisher_id, 'lookup', (), request['message']['text'])
             try:
                 chart_scope = bind_scope(slots, manifest=manifest, manifest_handle=ports.manifest_handle,
