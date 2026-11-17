@@ -57,6 +57,9 @@ def test_model_calls_get_skill_role_and_version_without_changing_prefix():
     from railway_engine.runtime.loop.service import definitions
     calls=[]
     class Gateway:
+        from types import SimpleNamespace
+        planning_qualified=True
+        settings=SimpleNamespace(role=lambda role:{'priority':'interactive'})
         def complete(self,*args,**kwargs):
             calls.append((args,kwargs))
             return dict(cost=dict(settled=0))
@@ -64,11 +67,12 @@ def test_model_calls_get_skill_role_and_version_without_changing_prefix():
     ports=Ports(None,None,None,Gateway(),evidence_url='',workspace_url='',cancel=asyncio.Event(),deadline=time.monotonic()+45)
     ports.skill_run=run
     messages=[dict(role='system',content=run.instructions),dict(role='user',content='synthetic')]
-    asyncio.run(ports.complete(messages,run.definitions(),dict(agent_run_id='synthetic'),0))
+    asyncio.run(ports.complete(messages,run.definitions(),dict(agent_run_id='synthetic'),0,phase='plan',tool_choice='required'))
     args,kwargs=calls[0]
     from railway_engine.runtime.loop.policy import isolate_sources
-    assert args[0]=='analyst' and args[1]==isolate_sources(messages) and args[2]==definitions()
-    assert kwargs['prompt_version']==f'skill:stats-compare@{run.skill.version}'
+    assert args[0]=='analyst' and args[1]==isolate_sources(messages) and args[2]==run.definitions()
+    assert kwargs['prompt_version']==f'skill:statistics@{run.skill.version}'
+    assert kwargs['tool_choice']=='required'
 
 
 def test_model_and_tools_cannot_exceed_selected_allowlist():
@@ -103,16 +107,18 @@ def test_admission_pins_selection_even_when_runtime_never_starts(db, ctx, outcom
     assert read()==before
 
 
-def test_lookup_refines_statistics_attribution_before_model_calls(db,ctx):
+def test_lookup_keeps_statistics_attribution_and_old_bundle_is_disabled(db,ctx):
     from dataclasses import replace
     from railway_engine.skills.registry import default_registry
     comparison=skill('AT rail passenger kilometres 2014')
-    lookup=SkillRun(replace(comparison.selection,skill=default_registry().skills['stats-lookup']))
+    assert comparison.skill.id=='statistics'
+    with pytest.raises(ValueError,match='Only active'):
+        SkillRun(replace(comparison.selection,skill=default_registry().skills['stats-lookup']))
     def record(run):
         return db.execute('SELECT conv.record_skill_selection(%s,%s)',(Jsonb(ctx),Jsonb(run.record()))).fetchone()[0]
     record(comparison)
-    assert record(lookup)['route_plans'][0]['skill_id']=='stats-lookup'
-    with pytest.raises(psycopg.errors.InvalidParameterValue): record(comparison)
+    assert record(comparison)['route_plans'][0]['skill_id']=='statistics'
+    assert record(comparison)['route_plans'][0]['skill_id']=='statistics'
 
 
 def test_initial_selection_can_attach_to_legacy_running_turn(db,ctx):

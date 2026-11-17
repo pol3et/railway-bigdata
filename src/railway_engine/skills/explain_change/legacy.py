@@ -366,7 +366,15 @@ def check_source(scope, source):
     extra = source["render_tables"]
     if source["kind"] != "stats_query" or extra.get("manifest_handle") != scope.manifest_handle:
         mismatch()
-    admit_call(scope, "stats_query", extra["query_ref"]["arguments"], source_handle=None)
+    a=extra['query_ref']['arguments']
+    if (a['metric_id'] not in (scope.metric_id,scope.metric_version_id)
+            or len(a['geo'])!=len(scope.geos) or set(a['geo'])!=set(scope.geos)
+            or a['frequency']!=scope.frequency or a['period_from']!=scope.period_from or a['period_to']!=scope.period_to
+            or a['binding_id'] not in (None,scope.binding_id,scope.binding_version_id)
+            or a['rollup_to'] is not None or a['other_publishers']!='none' or a['as_of'] is not None
+            or a['dim1'] is not None or a['dim2'] is not None or a['values1'] or a['values2']
+            or a['group_by'] not in ([],['geo'])):
+        mismatch()
     metadata, binding = extra["source_metadata"], extra["binding"]
     if (extra["query_ref"]["tool"] != "stats_query" or metadata["metric_id"] not in (scope.metric_id, scope.metric_version_id)
         or metadata["frequency"] != scope.frequency or metadata["definition_id"] != scope.comparability_class

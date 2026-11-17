@@ -32,7 +32,7 @@ def test_missing_endpoint_refuses_and_poison_never_streams(db,ctx):
     assert answer["status"]=="partial"
     assert not any(c['relation']=='derived' for c in answer['claims'])
     assert all(c['relation']=='observed' for c in answer['claims'])
-    assert any("ENDPOINT_MISSING" in row["detail"] for row in answer["coverage"])
+    assert any('HU' in row['scope'] and '2023' in row['scope'] and 'suppressed' in row['detail'] for row in answer['coverage'])
 
 
 def test_cancel_before_admission_makes_no_model_call(db,ctx):

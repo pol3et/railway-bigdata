@@ -41,6 +41,12 @@ def test_full_range_keeps_missing_endpoints_and_interior_gaps(catalogue):
     row=next(o for o in data['observations'] if o['series_id']==sid)
     data['observations'].extend([row|dict(period_key='2008',has_value=False,value_num=None,value_status=None,missing_reason='suppressed'),
         row|dict(period_key='2013',has_value=False,value_num=None,value_status=None,missing_reason='not_observed')])
+    from uuid import uuid5,NAMESPACE_URL
+    for item in data['observations']:
+        item['record_id']=str(uuid5(NAMESPACE_URL,item['series_id']+item['period_key']))
+        item['evidence_id']=str(uuid5(NAMESPACE_URL,'evidence:'+item['record_id']))
+        item['value_num']='1' if item['has_value'] else None
+        item['value_status']='observed' if item['has_value'] else None
     value=full_ask(metric='rail.freight_tonnes')
     plan=compile_ask(value,data,question=question_for(value),trusted_context=trusted(value))
     assert (plan.period_from,plan.period_to)==('2008','2013')
@@ -73,7 +79,7 @@ def test_full_range_turn_retains_every_period_and_reports_gaps(db,ctx,metric,geo
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Full range proof'))
     events,_,_,record=asyncio.run(run_request(db,stream,text_request(boot,question_for(value)),plan_calls(value)))
-    assert events[-1]['data']['status']==status,events
+    assert events[-1]['data']['status']==status,(record['compile_attempts'],repr(events))
     widget=next(e['data'] for e in events if e['type']=='data-widget')
     assert len(widget['render_tables']['main'])==int(last)-int(first)+1
     assert (record['pipeline']['period_from'],record['pipeline']['period_to'])==(first,last)

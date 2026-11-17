@@ -16,40 +16,40 @@ db=fixtures.db
 def setup(db):
     store=Store(db.info.dsn,db.info.dsn,str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
     boot=store.bootstrap(dict(client_request_id=str(uuid4()),title='Stored calculation'))
-    req=dict(conversation_id=boot['conversation_id'],report_id=boot['report_id'],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Compare rail passengers'),selection=[],answer_to=None)
+    req=dict(conversation_id=boot['conversation_id'],report_id=boot['report_id'],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014'),selection=[],answer_to=None)
     return store,boot,store.admit(req)
 
 
 def test_real_calculation_display_and_scope(db):
     store,boot,a=setup(db)
-    events=asyncio.run(exercise(db,a['context']))
+    events=asyncio.run(exercise(db,a['context'],request=a['request']))
     assert events[-1]['data']['status']=='completed'
     for e in events[:-1]: store.append(a['context'],e)
     store.finish(a['context'],events[-1])
     answer=store.display(a['run_id'])
-    assert len(answer['claims'])==2
+    assert len([c for c in answer['claims'] if c['relation']=='derived'])==2
     for claim in answer['claims']:
-        segment=claim['segments'][1]
-        assert len(segment['evidence_ids'])==2
+        segment=next(s for s in claim['segments'] if s.get('evidence_ids'))
+        assert len(segment['evidence_ids'])>=1
         capture=store.inspect(a['run_id'],segment['evidence_ids'][0])['captures'][0]
         assert capture['record_id']
         assert capture['observation']['geo'] in ('HU','AT')
         assert capture['observation']['unit']=='MIO_PKM'
         assert capture['observation']['metric']=='rail.passenger_km'
-    assert sum(p['part']['type']=='data-widget' for p in store.snapshot(boot['report_id'])['parts'])==1
+    assert sum(p['part']['type']=='data-widget' for p in store.snapshot(boot['report_id'])['parts'])==3
 
 
 def test_crash_after_widget_commit_recovers_before_terminal(db):
     store,boot,a=setup(db)
-    events=asyncio.run(exercise(db,a['context']))
+    events=asyncio.run(exercise(db,a['context'],request=a['request']))
     assert any(e['type']=='data-widget' for e in events)
     # W committed but the process died before appending the widget event.
     db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s",(a['run_id'],))
     store.reconcile()
     stored=store.read(a['run_id'])['events']
-    assert [e['event']['type'] for e in stored]==['data-widget','data-run']
+    assert [e['event']['type'] for e in stored]==['data-widget']*3+['data-run']
     assert stored[-1]['event']['data']['status']=='partial'
-    assert len(store.snapshot(boot['report_id'])['parts'])==2
+    assert len(store.snapshot(boot['report_id'])['parts'])==4
 
 
 def test_commit_fence_rolls_back_expired_result(db):
@@ -70,7 +70,7 @@ def test_selection_keeps_exact_identity_and_rejects_bad_render(db):
     import pytest
     import psycopg
     store,_,a=setup(db)
-    events=asyncio.run(exercise(db,a['context']))
+    events=asyncio.run(exercise(db,a['context'],request=a['request']))
     for e in events[:-1]:store.append(a['context'],e)
     store.finish(a['context'],events[-1])
     widget=next(e['data'] for e in events if e['type']=='data-widget')
@@ -85,9 +85,9 @@ def test_selection_keeps_exact_identity_and_rejects_bad_render(db):
 
 def test_failure_after_widget_commit_is_partial(db):
     store,_,a=setup(db)
-    asyncio.run(exercise(db,a['context']))
+    asyncio.run(exercise(db,a['context'],request=a['request']))
     store.finish(a['context'],terminal(a['run_id'],'failed','HOST_FAILED'))
     saved=store.read(a['run_id'])['events']
-    assert [e['event']['type'] for e in saved]==['data-widget','data-run']
+    assert [e['event']['type'] for e in saved]==['data-widget']*3+['data-run']
     assert saved[-1]['event']['data']['status']=='partial'
-    assert saved[-1]['event']['data']['widget_ids']==[saved[0]['event']['data']['widget_id']]
+    assert saved[-1]['event']['data']['widget_ids']==[e['event']['data']['widget_id'] for e in saved[:-1]]

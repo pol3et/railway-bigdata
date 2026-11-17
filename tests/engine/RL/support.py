@@ -57,7 +57,7 @@ class LocalPorts(Ports):
         return result,meta
 
 
-async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_usage=False):
+async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_usage=False,request=None):
     cancel=asyncio.Event()
     if cancelled: cancel.set()
     deadline=time.monotonic()+45
@@ -66,10 +66,12 @@ async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_u
     question="Compare annual rail passenger-kilometres in Hungary from 2010 to 2023" if missing else "Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"
     from railway_engine.api.stream.store import Store
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
-    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Runtime numeric proof'))
-    message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None)
-    live=stream.admit(message)['context']
-    ctx.update(live)
+    if request is None:
+        boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Runtime numeric proof'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None)
+        ctx.update(stream.admit(message)['context'])
+    else:
+        message=request
     events=[event async for event in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=cancel,deadline=deadline)]
     if cancelled: assert model.calls==0
     if unknown_usage: assert model.calls==1
