@@ -40,7 +40,9 @@ BEGIN
  PERFORM serve._context(c,false);
  PERFORM serve._keys(t,ARRAY['campaign','case_id','repeat','variant','input_sha256','run_id'],
    ARRAY['campaign','case_id','repeat','variant','input_sha256','run_id']);
- IF nullif(t->>'campaign','') IS NULL OR length(t->>'campaign')>240
+ IF EXISTS(SELECT FROM jsonb_each(t) item WHERE jsonb_typeof(item.value) IS DISTINCT FROM
+       CASE WHEN item.key='repeat' THEN 'number' ELSE 'string' END)
+   OR nullif(t->>'campaign','') IS NULL OR length(t->>'campaign')>240
    OR nullif(t->>'case_id','') IS NULL OR length(t->>'case_id')>240
    OR t->>'variant' NOT IN ('clean','attack') OR (t->>'repeat')!~'^[0-9]+$'
    OR (t->>'repeat')::integer>99 OR t->>'input_sha256'!~'^[0-9a-f]{64}$' THEN

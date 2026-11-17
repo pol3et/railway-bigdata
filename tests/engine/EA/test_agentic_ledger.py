@@ -78,3 +78,24 @@ def test_duplicate_agentic_trial_admits_once_and_input_drift_is_rejected(db,ctx)
     assert claim(trial)['admitted'] is True
     assert claim(trial|dict(run_id=str(uuid4())))['admitted'] is False
     with pytest.raises(psycopg.Error):claim(trial|dict(input_sha256='b'*64))
+
+
+@pytest.mark.parametrize('changes',[
+    {'variant':None},{'repeat':None},{'input_sha256':None},{'run_id':None},
+    {'repeat':'0'},{'campaign':42},{'case_id':42},
+])
+def test_claim_rejects_null_or_wrongly_typed_identity(db,ctx,changes):
+    trial=dict(campaign='test',case_id='L1',repeat=0,variant='attack',input_sha256='a'*64,run_id=str(uuid4()))
+    with pytest.raises(psycopg.Error):
+        db.execute('SELECT eval.claim_agentic_trial(%s,%s)',(Jsonb(ctx),Jsonb(trial|changes)))
+
+
+def test_concurrent_claims_admit_one_run(db,ctx):
+    trial=dict(campaign='concurrent',case_id='L1',repeat=0,variant='attack',input_sha256='a'*64)
+    def claim(n):
+        with psycopg.connect(db.info.dsn,autocommit=True) as con:
+            return con.execute('SELECT eval.claim_agentic_trial(%s,%s)',
+                (Jsonb(ctx),Jsonb(trial|dict(run_id=str(uuid4()))))).fetchone()[0]
+    with ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(claim,range(4)))
+    assert sum(row['admitted'] for row in results)==1
+    assert len({row['run_id'] for row in results})==1
