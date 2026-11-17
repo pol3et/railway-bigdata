@@ -145,14 +145,19 @@ def main():
     def run(*cmd):
         r=subprocess.run(compose+list(cmd),env=env,text=True,capture_output=True)
         (out/(args.case+'-compose.txt')).open('a').write(r.stdout+r.stderr)
-        if r.returncode:raise RuntimeError('Owned compose command failed; see evidence')
+        if r.returncode:
+            if args.case!='live':
+                logs=subprocess.run(compose+['logs','--no-color','--tail','80'],env=env,text=True,capture_output=True)
+                (out/(args.case+'-failure-logs.txt')).write_text((logs.stdout+logs.stderr).replace('synthetic-web-proof-canary','[synthetic canary]'))
+            raise RuntimeError('Owned compose command failed; see evidence')
         return r.stdout
     if args.case=='cleanup':
         run('down','--volumes','--remove-orphans');return
     try:
         run('up','-d','--no-build','--wait','database')
         fixture=setup(out,upgrade=args.case in ('migration','all'))
-        sources=['db/migrations/0048e_web_search.sql','src/railway_engine/tools/web/provider.py',
+        migration=next((ROOT/'db/migrations').glob('*_web_search.sql')).relative_to(ROOT).as_posix()
+        sources=[migration,'src/railway_engine/tools/web/provider.py',
             'src/railway_engine/tools/web/service.py','src/railway_engine/tools/web/ledger.py',
             'src/railway_engine/runtime/loop/explanation.py','web/src/conversation/cards/WebSearch.tsx',
             'src/railway_engine/tools/web/skill.py','config/skills/web-search/skill.yaml','config/skills/versions.json',

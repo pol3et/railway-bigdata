@@ -76,11 +76,16 @@ def main():
         next(e for e in keys['tables'] if e['table']==table).setdefault('record_kind',None)
         next(e for e in keys['tables'] if e['table']==table).setdefault('schema',BASE+'schema/writers.schema.json#/$defs/'+table)
     write('contracts/schema/writers.schema.json',writers);write('contracts/table-keys.json',keys)
-    filename='0048e_web_search.sql'
+    candidates=list((ROOT/'db/migrations').glob('*_web_search.sql'))
+    if len(candidates)!=1:raise ValueError('Expected exactly one web-search migration')
+    filename=candidates[0].name
     if not any(e['file']==filename for e in migrations['migrations']): migrations['migrations'].append(dict(file=filename,owner='WS'))
     write('contracts/migrations.json',migrations)
-    lock=read('contracts/migrations.lock.json');lock['migrations']=[e for e in lock['migrations'] if e['file']!=filename]
-    lock['migrations'].append(dict(file=filename,sha256=hashlib.sha256((ROOT/'db/migrations'/filename).read_bytes()).hexdigest()))
+    lock=read('contracts/migrations.lock.json')
+    entry=next((e for e in lock['migrations'] if e['file']==filename),None)
+    if entry is None:
+        entry=dict(file=filename);lock['migrations'].append(entry)
+    entry['sha256']=hashlib.sha256((ROOT/'db/migrations'/filename).read_bytes()).hexdigest()
     write('contracts/migrations.lock.json',lock)
     ownership=read('contracts/ownership.json')
     for path,kind in [('src/railway_engine/tools/web','tree'),('tests/engine/WS','tree'),('tests/fixtures/WS','tree'),('db/migrations/'+filename,'file'),('config/web-search','tree')]:
