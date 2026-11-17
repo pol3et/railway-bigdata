@@ -6,6 +6,16 @@ import { JSDOM } from 'jsdom';
 import { Answer } from '../../conversation/cards/Answer';
 import { answer } from './fixtures';
 
+test('country codes in bound chips and series text use the shared display labels', () => {
+  const data = answer();
+  data.claims = [{ ...data.claims[0], id: 'e2-value:first' }];
+  const doc = new JSDOM(renderToStaticMarkup(<Answer answer={data} display={{claims: [{claim_id: 'e2-value:first', segments: [
+    {kind: 'text', text: 'AT · 2004'}, {kind: 'value', text: 'HU'}, {kind: 'value', text: 'XX'}, {kind: 'quote', text: 'AT'},
+  ]}]}}/>)).window.document;
+  assert.match(doc.body.textContent!, /Austria · 2004/);
+  assert.deepEqual([...doc.querySelectorAll('.value-chip')].map(e => e.textContent), ['Hungary', 'XX', 'AT'], 'quoted publisher text remains exact');
+});
+
 test('explanation search details are collapsed and exact chip values remain available', () => {
   const data = answer();
   data.claims = [{ ...data.claims[0], id: 'e2-value:first' }];
