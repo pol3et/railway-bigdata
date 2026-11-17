@@ -12,6 +12,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 CASES = {
+    'independent': ['tests/engine/RR/test_model_routing.py', 'tests/engine/RR/test_route_switch.py',
+                    'tests/engine/RR/test_route_contract.py', 'tests/engine/RR/test_route_observation.py',
+                    'tests/engine/RR/test_routing_cards.py', 'tests/engine/RR/test_routing_registry.py',
+                    'tests/engine/RR/test_typed_routing.py', 'tests/engine/RR/test_refusal_skill.py',
+                    'tests/engine/RL/test_routing_ports.py', 'tests/engine/G/test_routing.py'],
     'migration': ['tests/engine/RL/test_model_route_recording.py'],
     'scripted': ['tests/engine/RR/test_model_routing.py', 'tests/engine/RR/test_route_switch.py',
                  'tests/engine/RR/test_typed_routing.py', 'tests/engine/RL/test_routing_ports.py',
