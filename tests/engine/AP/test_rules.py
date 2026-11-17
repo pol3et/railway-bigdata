@@ -112,7 +112,8 @@ def rule_tree(tmp_path):
     shutil.copytree(ROOT / 'config/rules', tmp_path / 'config/rules')
     target = tmp_path / 'contracts/schema/rule.schema.json'
     target.parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / 'contracts/schema/rule.schema.json', target)
+    for schema in (ROOT / 'contracts/schema').glob('rule*.schema.json'):
+        shutil.copyfile(schema, target.parent / schema.name)
     return tmp_path
 
 

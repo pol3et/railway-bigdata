@@ -209,7 +209,17 @@ def _present(plan, native, step_sources, reference, citations):
         presets = ['line'] if series and plan.period_from != plan.period_to else ['bar','table']
         for preset in presets:
             widget_id = str(uuid5(NAMESPACE_URL,plan.sha256+ident+preset+source.metric_id))
-            view = _render(source,preset,widget_id,() if is_reference else plan.highlight,citations)
+            try:
+                view = _render(source,preset,widget_id,() if is_reference else plan.highlight,citations)
+            except CalculationError as exc:
+                # Preserve every country and cell when chart density exceeds
+                # the renderer's capability; its canonical check chooses table.
+                if exc.code != 'VIEW_INCOMPATIBLE' or 'table' not in exc.allowed_values:
+                    raise
+                if 'table' in presets:
+                    continue
+                widget_id = str(uuid5(NAMESPACE_URL,plan.sha256+ident+'table'+source.metric_id))
+                view = _render(source,'table',widget_id,() if is_reference else plan.highlight,citations)
             view['reference'] = is_reference
             views.append(view)
     return claims, views

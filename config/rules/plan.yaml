@@ -1,8 +1,22 @@
 {
   "schema_version": "rules/1",
   "id": "plan",
-  "version": "1.5",
+  "version": "1.6",
   "rules": [
+    {
+      "id": "P-DEN-1", "stage": "plan", "severity": "block",
+      "check": "missing_denominator", "params": {},
+      "model_message": "This normalization lacks a compatible published denominator; choose absolute values or a ranking.",
+      "user_sentence": "A compatible denominator is unavailable for this normalization.",
+      "repairs": ["absolute_values", "rank_absolute"], "auto_fix": "none", "caveat": null
+    },
+    {
+      "id": "P-FCST-1", "stage": "plan", "severity": "block",
+      "check": "no_future_values", "params": {},
+      "model_message": "The requested output extends beyond published values; choose the published series.",
+      "user_sentence": "Future values are not published; the historical series is available instead.",
+      "repairs": ["published_series"], "auto_fix": "none", "caveat": null
+    },
     {
       "id": "P-UNIT-1", "stage": "plan", "severity": "block",
       "check": "unit_alignment", "params": {},
@@ -38,14 +52,14 @@
       "check": "no_cross_geo_sum", "params": {},
       "model_message": "A sum across countries is not allowed; use a published aggregate or a ranked country list.",
       "user_sentence": "A total across countries is not computed here.",
-      "repairs": ["use_published_aggregate", "rank_members"], "auto_fix": "none", "caveat": null
+      "repairs": ["use_published_aggregate", "rank_members", "median_across"], "auto_fix": "none", "caveat": null
     },
     {
       "id": "P-OP-1", "stage": "plan", "severity": "block",
       "check": "allowed_operations", "params": {},
       "model_message": "Choose an operation allowed by the current skill policy.",
       "user_sentence": "This operation is not available for this analysis.",
-      "repairs": ["allowed_native_output"], "auto_fix": "none", "caveat": null
+      "repairs": ["allowed_native_output", "absolute_values", "rank_absolute"], "auto_fix": "none", "caveat": null
     },
     {
       "id": "P-ID-1", "stage": "plan", "severity": "block",

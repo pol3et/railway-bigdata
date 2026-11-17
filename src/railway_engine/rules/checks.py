@@ -23,7 +23,12 @@ def periods_held(context: RuleContext, params):
     findings = []
     for coverage in context.periods:
         held = set(coverage.held)
-        missing = [period for period in coverage.requested if period not in held]
+        # Future tails belong to P-FCST-1 and must never become a safe clamp.
+        horizons = [p.last_published for p in context.output_periods
+                    if p.source_id == coverage.source_id and p.last_published is not None]
+        horizon = min(horizons) if horizons else None
+        missing = [period for period in coverage.requested if period not in held
+                   and (horizon is None or period <= horizon)]
         if missing:
             findings.append(Finding(coverage.path, 'Requested periods are outside binding coverage.',
                                     dict(requested=list(coverage.requested), held=list(coverage.held), missing=missing)))
@@ -94,11 +99,45 @@ def comparability_alignment(context: RuleContext, params):
         invalid = any(not o.metric_version_id or not o.publisher_id or not o.comparability_class
                       or len(o.definition) != 4 or any(v is None for v in o.definition)
                       for o in op.operands)
-        if invalid or len(identities) > 1:
+        if invalid or (len(identities) > 1 and not reviewed_ratio_pair(op, context.ratio_pairs)):
             findings.append(Finding(op.path, 'Operands must have one publisher, metric definition and comparability class.',
                                     dict(sources=[o.source_id for o in op.operands])))
             break
     return findings
+
+
+def reviewed_ratio_pair(operation, pairs):
+    """Only reviewed, directional same-table pairs may cross metric classes.
+
+    Admission here does not enable an operation: policy and execution still gate
+    ratio. Publisher identity is compared at the frozen catalogue cut.
+    """
+    if operation.op != 'ratio' or len(operation.operands) != 2:
+        return False
+    left, right = operation.operands
+    if (not left.publisher_id or left.publisher_id != right.publisher_id
+            or left.definition != right.definition):
+        return False
+    return any((left.binding_id, right.binding_id, left.metric_id, right.metric_id,
+                left.dataset_id, left.frequency) ==
+               (pair.numerator_binding, pair.denominator_binding, pair.numerator_metric,
+                pair.denominator_metric, pair.dataset_id, pair.frequency)
+               and right.dataset_id == pair.dataset_id and right.frequency == pair.frequency
+               for pair in pairs)
+
+
+def missing_denominator(context: RuleContext, params):
+    return [Finding(need.path, 'No reviewed, compatible nonzero denominator covers this request.',
+                    dict(kind=need.kind, metric=need.metric,
+                         missing=[dict(path=c.path, geo=c.geo, period=c.period, reason=c.reason)
+                                  for c in need.missing_cells]))
+            for need in context.denominator_needs if not need.compatible or need.missing_cells]
+
+
+def no_future_values(context: RuleContext, params):
+    return [Finding(p.path, 'The output period exceeds the selected source publication horizon.',
+                    dict(source_id=p.source_id, period=p.period, last_published=p.last_published))
+            for p in context.output_periods if p.last_published is not None and p.period > p.last_published]
 
 
 def published_endpoints(context: RuleContext, params):
@@ -114,10 +153,14 @@ def no_cross_geo_sum(context: RuleContext, params):
 
 
 def allowed_operations(context: RuleContext, params):
-    return [Finding(op.path+'/op', 'Allowed operations: '+', '.join(context.allowed_operations)+'.',
+    findings = [Finding(op.path+'/op', 'Allowed operations: '+', '.join(context.allowed_operations)+'.',
                     dict(allowed=list(context.allowed_operations)))
             for op in context.operations if op.op not in context.allowed_operations
             and not (op.op == 'aggregate' and op.fn == 'sum' and op.across == 'geo')]
+    findings.extend(Finding(need.path, 'Normalization arithmetic is unavailable. Allowed operations: '+
+                            ', '.join(context.allowed_operations)+'.', dict(allowed=list(context.allowed_operations)))
+                    for need in context.denominator_needs if need.compatible)
+    return findings
 
 
 CHECKS = MappingProxyType(dict(
@@ -134,6 +177,8 @@ CHECKS = MappingProxyType(dict(
     published_endpoints=published_endpoints,
     no_cross_geo_sum=no_cross_geo_sum,
     allowed_operations=allowed_operations,
+    missing_denominator=missing_denominator,
+    no_future_values=no_future_values,
 ))
 
 # Repair names are requests to the compiler. Only the compiler may expose a
@@ -144,6 +189,7 @@ REPAIRS = frozenset({
     'move_aggregates_to_reference',
     'show_native_separately', 'annual_binding', 'common_endpoints',
     'use_published_aggregate', 'rank_members', 'allowed_native_output',
+    'absolute_values', 'rank_absolute', 'published_series', 'median_across',
 })
 SAFE_REPAIRS = frozenset({'clamp_period', 'move_aggregates_to_reference'})
 
