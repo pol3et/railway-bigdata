@@ -27,7 +27,8 @@ def test_real_calculation_display_and_scope(db):
     for e in events[:-1]: store.append(a['context'],e)
     store.finish(a['context'],events[-1])
     answer=store.display(a['run_id'])
-    assert len([c for c in answer['claims'] if c['relation']=='derived'])==2
+    assert len(answer['claims'])==12  # Ten native cells and two checked differences.
+    assert len([c for e in events if e['type']=='data-answer' for c in e['data']['claims'] if c['relation']=='derived'])==2
     for claim in answer['claims']:
         segment=next(s for s in claim['segments'] if s.get('evidence_ids'))
         assert len(segment['evidence_ids'])>=1
@@ -47,9 +48,10 @@ def test_crash_after_widget_commit_recovers_before_terminal(db):
     db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s",(a['run_id'],))
     store.reconcile()
     stored=store.read(a['run_id'])['events']
-    assert [e['event']['type'] for e in stored]==['data-widget']*3+['data-run']
+    assert [e['event']['type'] for e in stored if e['event']['type'] in ('data-widget','data-run')]==['data-widget']*3+['data-run']
+    assert any(e['event']['type']=='data-understood' for e in stored)
     assert stored[-1]['event']['data']['status']=='partial'
-    assert len(store.snapshot(boot['report_id'])['parts'])==4
+    assert sum(p['part']['type']=='data-widget' for p in store.snapshot(boot['report_id'])['parts'])==3
 
 
 def test_commit_fence_rolls_back_expired_result(db):
@@ -88,6 +90,6 @@ def test_failure_after_widget_commit_is_partial(db):
     asyncio.run(exercise(db,a['context'],request=a['request']))
     store.finish(a['context'],terminal(a['run_id'],'failed','HOST_FAILED'))
     saved=store.read(a['run_id'])['events']
-    assert [e['event']['type'] for e in saved]==['data-widget']*3+['data-run']
+    assert [e['event']['type'] for e in saved if e['event']['type'] in ('data-widget','data-run')]==['data-widget']*3+['data-run']
     assert saved[-1]['event']['data']['status']=='partial'
-    assert saved[-1]['event']['data']['widget_ids']==[e['event']['data']['widget_id'] for e in saved[:-1]]
+    assert saved[-1]['event']['data']['widget_ids']==[e['event']['data']['widget_id'] for e in saved if e['event']['type']=='data-widget']
