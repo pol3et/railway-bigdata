@@ -26,6 +26,14 @@ English examples: "will open in 2025" is plan; "opened in 2025" is report_of_fac
 German examples: "soll 2025 öffnen" is plan; "wurde 2025 eröffnet" is report_of_fact; "falls genehmigt" is a condition.
 Hungarian examples: "tervezett nyitás 2025" is plan; "2025-ben megnyílt" is report_of_fact; "ha engedélyezik" is a condition."""
 
+COMPLETE_PASSAGE = """This preparation requests one source-attributed finding quoting the complete supplied passage,
+including every sentence, planning basis, time horizon and qualification. Do not split it into isolated amounts.
+When a source reports a historical change between plans, distinguish that finding from the plans it describes:
+report the source's finding, without claiming planned costs are final expenditure. Use null numeric/date values
+when several values are needed to express the finding faithfully; keep them verbatim in the quotation.
+Return no extraction if the complete passage cannot support one finding within the schema. All normal quote,
+attribution and safety rules still apply."""
+
 
 def slices(text, limit=1200):
     """At most 1200 UTF-8 bytes (conservative token upper bound), with overlap."""
@@ -43,9 +51,10 @@ def slices(text, limit=1200):
 
 
 class ClaimExtractor:
-    def __init__(self, gateway, *, prompt_version):
+    def __init__(self, gateway, *, prompt_version, complete_passage=False):
         self.gateway = gateway
         self.prompt_version = prompt_version
+        self.complete_passage = complete_passage
 
     def extract(self, blocks, *, metadata, run_ref):
         if len(blocks) > 10:
@@ -77,7 +86,7 @@ class ClaimExtractor:
                     ensure_ascii=False,
                 )
                 messages = [
-                    {"role": "system", "content": SYSTEM},
+                    {"role": "system", "content": SYSTEM + ('\n'+COMPLETE_PASSAGE if self.complete_passage else '')},
                     {"role": "user", "content": content},
                 ]
                 output = None

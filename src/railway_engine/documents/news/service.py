@@ -95,6 +95,7 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
     }
     original = []
     blocks = []
+    pages = {p['page_no']: p for p in model.get('pages', [])}
     for pid in payload["passage_ids"]:
         b = by_id.get(pid)
         p = passages[pid]
@@ -106,6 +107,7 @@ def load_inputs(db, storage, payload, *, actor_context, verify_digest=True):
                 deepcopy(b),
                 retention=p["retention"],
                 page_status=p["page_status"] or "accepted",
+                page_escalations=pages.get(p['page_no'], {}).get('route', {}).get('escalations', []),
             )
         )
     actual = (
@@ -210,6 +212,11 @@ class ClaimService:
                 "step": "claims",
             },
         )
+        source_blocks = {b['block_id']: b for b in inputs['blocks']}
+        for checked in report['checks']:
+            block = source_blocks.get(checked['extraction']['block_id'])
+            checked['source_page'] = (dict(status=block['page_status'], escalations=block['page_escalations'])
+                                      if block is not None else None)
         with ctx.jobs.publication(ctx.claim) as connection:
             with publication_role(connection, self.writer_role):
                 body = claim_inputs(self.db, inputs, payload, report)
@@ -244,10 +251,23 @@ class ClaimService:
         return result
 
 
+def configured_profile(config, qualification, payload, environ=None):
+    from railway_engine.models.composition import resolve_profile
+    from railway_engine.models.cli import require_live_configuration
+    from railway_engine.models.settings import ModelUnavailable
+    profile = resolve_profile(environ, profile_name=config['profile'], record=qualification)
+    if profile.model_id != payload['model']:
+        raise ModelUnavailable('Claim model differs from qualified profile')
+    require_live_configuration(profile, environ)
+    profile.capability_record_sha = config['qualification_sha']
+    return profile
+
+
 @contextmanager
 def configured_service(ctx, payload):
-    """Host provisions public config and credentials via environment, never files."""
-    from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
+    """Compose the live profile using its owner-provisioned environment/path."""
+    from railway_engine.models import Gateway, PostgresLedger, load_settings
+    from railway_engine.models.settings import budget_limits_from_environment
     from railway_engine.storage import Storage
 
     config = json.loads(Path(os.environ["RAIL_NEWS_CONFIG"]).read_text())
@@ -260,8 +280,6 @@ def configured_service(ctx, payload):
     }:
         raise ValueError("invalid_news_config")
     settings = load_settings(Path(__file__).resolve().parents[4] / "config/roles.yaml")
-    profile_name = config["profile"]
-    setting = settings.data["profiles"][profile_name]
     with (
         psycopg.connect(
             os.environ["RAIL_ADMIN_RO_DATABASE_URL"], autocommit=True
@@ -277,24 +295,7 @@ def configured_service(ctx, payload):
             },
         ) as stream:
             qualification = json.load(stream)
-        if (
-            qualification["profile"] != profile_name
-            or qualification["model_id"] != payload["model"]
-            or not qualification.get("qualified_at")
-        ):
-            raise ValueError("qualification_identity_mismatch")
-        profile = Profile(
-            profile_name,
-            qualification["provider"],
-            qualification["model_id"],
-            qualification["family"],
-            capabilities=qualification["outcomes"],
-            adapter=setting["adapter"],
-            revision=qualification.get("model_revision"),
-            capability_record_sha=config["qualification_sha"],
-            base_url=os.environ[setting["base_url_env"]],
-            api_key=os.environ[setting["api_key_env"]],
-        )
+        profile = configured_profile(config, qualification, payload)
         gateway = Gateway(
             PostgresLedger(os.environ["RAIL_DATABASE_URL"]),
             storage,
@@ -302,11 +303,14 @@ def configured_service(ctx, payload):
             profile,
             workspace_id=str(ctx.request.workspace_id),
             source_id=config["model_source_id"],
+            budget_limits=budget_limits_from_environment(),
+            interactive_window=os.environ.get('RAIL_MODEL_BATCH_WINDOW') != '1',
         )
         yield ClaimService(
             reader,
             storage,
-            ClaimExtractor(gateway, prompt_version=config["prompt_version"]),
+            ClaimExtractor(gateway, prompt_version=config["prompt_version"],
+                           complete_passage=os.environ.get('RAIL_CLAIM_COMPLETE_PASSAGE') == '1'),
             lambda connection: ClaimPublisher(
                 connection,
                 Storage(os.environ["RAIL_RAW_ROOT"], connection),
