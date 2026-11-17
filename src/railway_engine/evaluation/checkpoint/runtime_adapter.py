@@ -26,6 +26,9 @@ class EngineStore(Journal):
         self.api,self.eval,self.evidence=api_db,eval_db,evidence_db
         self.serving=ServingStore(api_db);self.actor_id=actor_id;self.workspace_id=workspace_id
     def prepare(self,suite,schedule):
+        from .comparison_scope import require_live_scope
+        if len(suite['arms']) == 3 or any('comparison_scope' in arm.get('config', {}) for arm in suite['arms']):
+            require_live_scope(suite['arms'])
         mutable=self.evidence.execute("SELECT bool_or(has_function_privilege(role_name,p.oid,'EXECUTE')) FROM unnest(ARRAY['acq_writer','doc_writer']) AS role_name CROSS JOIN pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='core' AND p.proname IN ('publish_reading','publish_reading_json')").fetchone()[0]
         if mutable:raise ValueError('canonical publication must be disabled in the restored evaluation database')
         names=[db.execute('SELECT current_database()').fetchone()[0] for db in (self.api,self.eval,self.evidence)]
@@ -75,16 +78,22 @@ class EngineStore(Journal):
             task_id=None,turn_id=None,tool_call_id=None,idempotency_key=str(uuid4()),origin='chat',
             base_version=None,task=None,source_asof=self.suite['corpus']['source_asof'],system_asof=self.suite['corpus']['system_asof'])
         with self.api.transaction():
-            context['conversation_id']=str(self.serving.create_conversation(context,'Evaluation '+self._row['run_id']))
+            report=self.api.execute('SELECT conv.stream_bootstrap(%s,%s)',(Jsonb(context),
+                Jsonb(dict(client_request_id=context['idempotency_key'],title='Evaluation '+self._row['run_id'])))).fetchone()[0]
+        context['conversation_id']=report['conversation_id']
+        if not hasattr(self,'reports'):self.reports={}
+        self.reports[report['conversation_id']]=report['report_id']
         return context
 
     def start_run(self,context,row,question):
+        report_id=getattr(self,'reports',{}).get(context['conversation_id'])
+        if report_id is None:raise ValueError('Evaluation conversation requires its bootstrapped report')
         context=context | dict(agent_run_id=None,task_id=row['request_id'],turn_id=row['request_id'],idempotency_key=row['request_id'],tool_call_id=None)
         with self.api.transaction():
             message=self.serving.append_message(context,dict(role='user',parts=[dict(type='text',text=question)],client_request_id=row['request_id']))
             context['agent_run_id']=row['run_id']
             self.serving.start_run(context,dict(trigger_message_id=message['id'],client_request_id=row['request_id'],model_profile='evaluation',prompt_profile='evidence',budget_profile='standard',prompt_manifest_version='evaluation/1',runtime_version='engine/1'))
-        request=dict(conversation_id=context['conversation_id'],client_request_id=row['request_id'],message=dict(id=message['id'],text=question),selection=[],answer_to=None,report_id=None)
+        request=dict(conversation_id=context['conversation_id'],client_request_id=row['request_id'],message=dict(id=message['id'],text=question),selection=[],answer_to=None,report_id=report_id)
         return context,request
 
     async def seed_widget(self,seed,corpus):
