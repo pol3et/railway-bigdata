@@ -2106,6 +2106,24 @@ Status: done locally; publication belongs to the orchestrator.
 - Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
 - Tests used isolated databases on 55430; no demo writes, hosted calls or publication.
 
+## 2026-11-17 - T72 real project selection gate (b-project-real stage 2)
+
+Status: blocked before authentic claim/reviewer bundle.
+
+- Integrated `32b2fb5`; fresh own 4 GiB database published the real retained audit
+  (124 pages, 3,790 passages). Current-family selection preserves source/capture
+  identity and rejects the selected paragraph: four line passages, page 42
+  `needs_review`. The shared parser/qualification must supply the approved
+  single passage; no lane-local concatenation or forced qualification.
+- PR 40, AR 61, H 46, N 52, DL 16, DV 54, contracts 64 and synthetic smoke 28 pass.
+  No full project answer/reopen proof, identity, claim, issued authentic bundle
+  or person acceptance; model ledger empty, USD 0.00. Reviewer UUID placeholder
+  still causes S4 exit 78. Public preparation commands remain gated.
+- Research: `.planning/coursework/research/bigdata/b-project-real-stage2.md`.
+- Evidence and remaining plan:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`.
+  English/Russian notes are in adjacent `handoff/stage2.md`.
+- Own containers/network/database data removed; shared/demo lifecycle untouched.
 ## 2026-11-17 - Skills foundation E1 (b-skills-e1)
 
 Status: done locally; orchestrator owns publication.

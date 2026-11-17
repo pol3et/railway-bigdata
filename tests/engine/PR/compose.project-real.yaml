@@ -8,20 +8,35 @@ x-check: &check
     PYTHONDONTWRITEBYTECODE: "1"
     PYTEST_ADDOPTS: "-p no:cacheprovider --basetemp=/scratch/pytest"
     RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
-    RAIL_TEST_POSTGRES_PORT: "55430"
     RAIL_TEST_LANE: PR
-    PR_DATA: /scratch/home/t9
-    RAIL_EXTERNAL_DRIVE_MARKER: /scratch/home/t9/README.md
-    HOME: /scratch/home
+    PR_DATA: /root/<data-drive>/data/RAILWAY/b-project-real
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-project-real/tests
   volumes:
     - ../../..:/workspace:ro
     - ${PR_EVIDENCE:?set PR_EVIDENCE}:/evidence
     - ${PR_DATA:?set PR_DATA}:/data
     - ${PR_DATA:?set PR_DATA}/tools:/opt/pr-tools:ro
-    - ${PR_DATA:?set PR_DATA}:/scratch/home/t9
+    - ${HOME}/t9:/root/t9
     - ${HOME}/t9:${HOME}/t9:ro
     - ${HOME}/.cache/agents/project-real:/scratch
 services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
+    pull_policy: never
+    environment:
+      POSTGRES_DB: railway
+      POSTGRES_USER: rail_migrator
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ["127.0.0.1:55489:5432"]
+    mem_limit: 4g
+    volumes:
+      - ${PR_DATA:?set PR_DATA}/stage2-postgres:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -U, rail_migrator, -d, railway]
+      interval: 5s
+      timeout: 5s
+      retries: 12
   tests:
     <<: *check
   document:

@@ -71,3 +71,87 @@ def test_inventory_delegates_and_rejects_wrong_source(monkeypatch, config):
     with pytest.raises(ValueError, match='source'): module.inventory(config)
     row['sha256'] = config['source_sha256']; row['status'] = 'integrity_failed'
     with pytest.raises(ValueError): module.inventory(config)
+
+
+def test_registered_selection_from_shared_loader(db, raw_root, config, tmp_path, monkeypatch):
+    """A real synthetic PDF exercises the registered loader-to-selector interface."""
+    import hashlib
+    import io
+    from pathlib import Path
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    from railway_engine.storage import Storage
+    from railway_engine.project_real.selection import select
+    from railway_engine.documents import parse
+    from tests.engine.E.conftest import LayoutFixture
+    parser = parse.DocumentParser
+    # Explicit synthetic layout availability. R1 still extracts and verifies PDF
+    # text itself; this does not assert the real retained page is qualified.
+    monkeypatch.setattr(parse, 'DocumentParser', lambda *a, **kw:
+                        parser(*a, **kw, reader=LayoutFixture()))
+    stream = io.BytesIO()
+    pdf = PdfWriter()
+    font = pdf._add_object(DictionaryObject({NameObject('/Type'): NameObject('/Font'),
+        NameObject('/Subtype'): NameObject('/Type1'), NameObject('/BaseFont'): NameObject('/Helvetica'),
+        NameObject('/Encoding'): NameObject('/WinAnsiEncoding')}))
+    page = pdf.add_blank_page(595, 842)
+    page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'):
+        DictionaryObject({NameObject('/F1'): font})})
+    quote = config['quote_start']+' waren Kosten geplant. Dies entspricht 24 %.'
+    content = DecodedStreamObject()
+    content.set_data(('BT /F1 8 Tf 72 770 Td (Projekt Koralmbahn) Tj 0 -38 Td ('+
+                      quote+') Tj ET').encode('cp1252'))
+    page[NameObject('/Contents')] = pdf._add_object(content)
+    pdf.write(stream); data = stream.getvalue()
+    sha = hashlib.sha256(data).hexdigest()
+    original = raw_root/Storage.key(sha)
+    original.parent.mkdir(parents=True); original.write_bytes(data)
+    item = dict(id='audit', sha256=sha, byte_count=len(data), handoff=dict(
+        artifact_sha256=sha, media_type='application/pdf',
+        source_url='https://example.invalid/audit.pdf', captured_at='2026-01-01T00:00:00Z',
+        doc_type_hint='audit', language_hint='de', retention='original_bytes',
+        display='full', rights_case='R0', priority_class='scheduled', trigger='batch', pages=None))
+    manifest = tmp_path/'captures.json'; manifest.write_text(json.dumps(dict(items=[item])))
+    loader = dict(capture_manifest=str(manifest), source_root=str(raw_root),
+        raw_root=str(raw_root), capture_ids=['audit'], output_dir=str(tmp_path/'loaded'))
+    Path(config['loader_config']).write_text(json.dumps(loader))
+    config.update(capture_id='audit', source_sha256=sha, pdf_page=1, printed_page='1')
+    storage = Storage(raw_root, db)
+    selected = select(config, connection=db, storage=storage, cancel=None, deadline=time.monotonic()+90)
+    assert selected['quote']['text'] == quote
+    assert selected['quote']['start'] == 0
+    assert selected['source_sha256'] == sha
+    assert selected['captured_at'] == '2026-01-01T00:00:00Z'
+    assert db.execute('SELECT input_manifest_sha FROM core.reading WHERE id=%s',
+                      (selected['reading_id'],)).fetchone()[0] == selected['input_manifest_sha']
+    assert select(config, connection=db, storage=storage, cancel=None,
+                  deadline=time.monotonic()+90) == selected
+    from railway_engine.documents.load import service
+    read_bytes = Path.read_bytes
+    monkeypatch.setattr(Path, 'read_bytes', lambda path: read_bytes(path) +
+                        (b'\n# synthetic reparse recipe\n' if path == Path(service.__file__) else b''))
+    newer = select(config, connection=db, storage=storage, cancel=None, deadline=time.monotonic()+90)
+    assert newer['document_id'] == selected['document_id']
+    assert newer['edition_id'] == selected['edition_id']
+    assert newer['captured_at'] == selected['captured_at']
+    assert newer['passage_id'] != selected['passage_id']
+    assert newer['passages_sha'] != selected['passages_sha']
+    assert newer['input_manifest_sha'] != selected['input_manifest_sha']
+
+
+def test_split_paragraph_does_not_become_a_selection(config):
+    from railway_engine.project_real.selection import locate
+    rows = [dict(text=text, page_no=42, strength='text_layer_verified',
+                 page_status='needs_review', retention='original_bytes') for text in (
+        config['quote_start']+' waren die Kosten', 'geplant. Die Erhöhung beträgt 24 %.')]
+    with pytest.raises(ValueError, match='split across passages'):
+        locate(config, rows)
+
+
+def test_complete_quote_on_unqualified_page_stays_blocked(config):
+    from railway_engine.project_real.selection import locate
+    row = dict(text=config['quote_start']+' Kosten geplant. Erhöhung 24 %.',
+               page_no=42, strength='text_layer_verified', page_status='needs_review',
+               retention='original_bytes')
+    with pytest.raises(ValueError, match='unqualified'):
+        locate(config, [row])
