@@ -83,7 +83,7 @@ def test_observation_finalizes_once_including_failed_attempt():
     assert first == second and len(records) == 1
     assert first['terminal_reason'] == 'MODEL_UNAVAILABLE'
     assert first['wall_ms'] == 1500
-    assert first['heard'] == 'passengers'
+    assert first['heard'] == ['passengers']
     assert first['model_calls'] == [{'phase': 'plan', 'attempt_id': None, 'dispatched': True}]
     assert not first['complete']
 
@@ -219,3 +219,14 @@ def test_host_preparation_obeys_the_same_turn_deadline(method):
 
     asyncio.run(execute())
     assert stopped == [True]
+
+
+def test_observation_retains_heard_text_as_host_owned_list():
+    from railway_engine.runtime.loop.observation import ObservationBuilder
+    turn, _ = state()
+    heard = ['hungurary', '2015']
+    observation = ObservationBuilder('00000000-0000-4000-8000-000000000001', turn, heard=heard)
+    heard.append('injected-after-construction')
+    assert observation.finish('cancelled')['heard'] == ['hungurary', '2015']
+    assert ObservationBuilder('00000000-0000-4000-8000-000000000001', turn,
+                              heard='user words').finish('cancelled')['heard'] == ['user words']

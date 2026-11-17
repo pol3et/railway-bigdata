@@ -9,7 +9,8 @@ class ObservationBuilder:
             pins=dict(code=None, contracts=None, catalogue=None, rules=None, snapshot=None),
             skill_id=None, ask=None, pipeline=None, compile_attempts=[], events=[], entities=[],
             cells=[], checks=[], not_applied=[], model_calls=[], tool_calls=[], wall_ms=0,
-            terminal_reason='', complete=False, phases=[], heard=heard, lookups=[],
+            terminal_reason='', complete=False, phases=[],
+            heard=[heard] if isinstance(heard, str) else deepcopy(list(heard)), lookups=[],
             corrections=[], assumptions=[])
         self._finished = False
 
