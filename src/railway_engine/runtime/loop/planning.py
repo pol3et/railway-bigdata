@@ -40,9 +40,18 @@ def policy_for(skill_run):
 
 
 def metadata(catalogue):
-    # Closed projection: no observations, capture/source bodies or saved prose.
-    return {key: deepcopy(catalogue[key]) for key in
-            ('metrics', 'semantics', 'bindings', 'policies', 'rules', 'terms', 'series') if key in catalogue}
+    # Only identities and definitions enter the planning prompt. Internal
+    # series, review history and compiler policy rows can exceed the gateway's
+    # conservative context bound. Catalogue tools supply scoped availability.
+    columns={
+        'metrics':('id','metric_key','label','description'),
+        'semantics':('id','unit_code','unit_dimension','measure_kind','time_rollup','geo_rollup','additive_axes'),
+        'bindings':('binding_key','metric_id','frequency','publisher_id','publisher_label','semantics_id','comparability_class'),
+        'terms':('term','language','target_kind','target_key','is_default'),
+    }
+    return {key:[{field:deepcopy(row[field]) for field in fields if field in row}
+                 for row in catalogue[key] if row.get('status','accepted')=='accepted']
+            for key,fields in columns.items() if key in catalogue}
 
 
 def tool_history(messages, call, result):

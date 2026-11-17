@@ -71,13 +71,21 @@ def inside(out):
     from railway_engine.runtime.loop import ports
     from railway_engine.runtime.loop.service import run_turn
     from railway_engine.ask.wire import encode_ask
+    from psycopg.types.json import Jsonb
     from tests.engine.AP.fixtures import ask,Q1,Q2
-    from tests.engine.AP.test_statistics_ports import request as percent_ask,QUESTION
+    QUESTION='rail passenger kilometres AT 2010-2014'
+    def percent_ask():
+        value=ask(2)
+        value.update(geos=[{'id':'AT','from':{'heard':'AT'}}],geo_set=None,highlight=[],
+            period={'from':'2010','to':'2014','origin':{'heard':'2010-2014'}},
+            steps=[{'op':'change.pct','from':'2010','to':'2014','by':'geo'}],
+            outputs=[{'show':'series'},{'show':'step','step':0}])
+        return value
 
     bindings=json.loads(Path(os.environ['RAIL_EVAL_BINDINGS_PATH']).read_text())
-    store=Store(os.environ['RAIL_API_DATABASE_URL'],os.environ['RAIL_WORKSPACE_DATABASE_URL'],
+    store=Store(os.environ['RAIL_API_DATABASE_URL'],os.environ['RAIL_AGENT_DATABASE_URL'],
         bindings['workspace_id'],bindings['user_id'])
-    transcripts={};observations=[];gateway_opens=[];summary=[]
+    transcripts={};observations=[];gateway_opens=[];summary=[];contexts={}
     original=ports.Gateway
 
     @contextmanager
@@ -86,12 +94,19 @@ def inside(out):
             def __init__(self,*args,**kwargs):
                 gateway_opens.append(True)
                 super().__init__(*args,**kwargs,transport=ScriptedTransport(steps),interactive_window=False)
+            def complete(self,*args,**kwargs):
+                try:return super().complete(*args,**kwargs)
+                except BaseException:
+                    import traceback
+                    with (out/'controlled-gateway-errors.txt').open('a') as log:log.write(traceback.format_exc())
+                    raise
         ports.Gateway=FixtureGateway
         try:yield
         finally:ports.Gateway=original
 
     async def entry(workspace_id,conversation_id,message,**kwargs):
         key=message['client_request_id']
+        contexts[kwargs['context']['agent_run_id']]=kwargs['context']
         with transport(transcripts.get(key,[])):
             async for event in run_turn(workspace_id,conversation_id,message,
                     observation_sink=observations.append,**kwargs):yield event
@@ -105,7 +120,7 @@ def inside(out):
         time.sleep(.05)
 
     with httpx.Client(base_url='http://127.0.0.1:3494',headers={'origin':origin},timeout=60,trust_env=False) as client, \
-            psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True) as db:
+            psycopg.connect(os.environ['RAIL_EVAL_DATABASE_URL'],autocommit=True) as db:
         def post(path,value):
             response=client.post(path,json=value)
             assert response.status_code==200,(path,response.status_code,response.text)
@@ -126,14 +141,16 @@ def inside(out):
             response=post('/api/chat',request)
             run=response.headers['x-run-id']
             saved=store.read(run)['events'];events=[entry['event'] for entry in saved]
+            save(out/(name+'-raw.json'),dict(run_id=run,events=events,observation=observations[before:]))
             assert '[DONE]' in response.text and not store.read(run)['active']
             assert events[-1]['type']=='data-run' and events[-1]['data']['status'] in expected,(name,events)
             assert len(observations)==before+1,(name,observations[before:])
             record=observations[-1];validator('schema/agentic-observation.schema.json').validate(record)
-            rows=db.execute('SELECT id,role,status,settled_micro_usd FROM ops.model_call WHERE agent_run_id=%s ORDER BY requested_at,id',(run,)).fetchall()
+            receipts=db.execute('SELECT eval.agentic_receipts(%s)',(Jsonb(contexts[run]),)).fetchone()[0]
+            rows=receipts['attempts']
             assert len(rows)==model_calls,(name,rows)
             if model_calls:
-                assert all(row[1]=='analyst' and row[3] is not None for row in rows),(name,rows)
+                assert receipts['complete'] and all(row['role_label']=='analyst' and row['settled_micro_usd'] is not None for row in rows),(name,rows)
             else:assert len(gateway_opens)==opens,(name,'gateway initialized for data-only action')
             replay=client.get('/api/runs/'+run+'/events')
             assert replay.status_code==200 and replay.text==response.text,(name,'SSE replay differs')
@@ -185,9 +202,10 @@ def inside(out):
             outage=message(QUESTION);before=len(observations);opens=len(gateway_opens)
             response=post('/api/chat',outage);run=response.headers['x-run-id']
             unavailable=[x['event'] for x in store.read(run)['events']]
-            assert unavailable[-1]['data']['status']=='failed' and any(e['type']=='data-notice' for e in unavailable),unavailable
+            assert unavailable[-1]['data']['status']=='failed' and any(e['type']=='data-progress' and e['data']['status']=='failed'
+                and 'analysis model is unavailable' in e['data']['label'] for e in unavailable),unavailable
             assert len(observations)==before+1 and len(gateway_opens)==opens
-            assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(run,)).fetchone()[0]==0
+            assert db.execute('SELECT eval.agentic_receipts(%s)',(Jsonb(contexts[run]),)).fetchone()[0]['attempts']==[]
             save(out/'outage.json',dict(events=unavailable,observation=observations[-1]))
             execute('older-chip-during-outage',message(action=old_action),[],{'completed','partial'},0)
         finally:os.environ['RAIL_MODEL_QUALIFICATION']=qualification
@@ -209,7 +227,8 @@ def main():
     marker=Path.home()/'t9/README.md'
     assert marker.is_file(),'T9 marker missing'
     from infra.containers.image_sets import inspect_image,_verify
-    image=inspect_image('7bc8da61ef09');assert image is not None,'Verified runtime image is required'
+    image=inspect_image('b-demo-runtime:inputs-d81dd553b71a8e0b543f211e67f725bc73d9dc4da18c99c338cdd36d95d11eb6')
+    assert image is not None,'Verified runtime image is required'
     labels=image['labels'];_verify(image,'runtime',labels['io.railway.input-sha256'],labels['io.railway.platform'])
     command=['docker','run','--rm','--network','none','--entrypoint','python',image['id'],'-c',
         'import pathlib,hashlib,json;print(json.dumps({n:hashlib.sha256(pathlib.Path("/app",n).read_bytes()).hexdigest() for n in ("uv.lock","pyproject.toml")}))']

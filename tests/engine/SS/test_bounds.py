@@ -8,7 +8,7 @@ import psycopg
 import pytest
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
-from tests.engine.SS.fixtures import read_spec,ask_value,freeze_planned,policy,trusted
+from tests.engine.SS.fixtures import read_spec,ask_value,freeze_planned,policy,trusted,question_for
 from railway_engine.tools.evidence.scoped import read_statistics, routing_candidates
 from .fixtures import QUESTION, expiry
 
@@ -64,7 +64,7 @@ def test_lock_timeout_rolls_back_and_maps_without_driver_text(db, ctx):
                         (ctx['workspace_id'], ctx['conversation_id'],ctx['task_id']))
         ports = Ports(db,db,db,None,evidence_url='',workspace_url='',cancel=Event(),deadline=time.monotonic()+0.3)
         with pytest.raises(TurnFailure) as caught:
-            asyncio.run(ports.compile_statistics(ctx,ask_value(),question=QUESTION,trusted_context=trusted(ask_value()),skill=policy()))
+            asyncio.run(ports.compile_statistics(ctx,ask_value(),question=question_for(ask_value()),trusted_context=trusted(ask_value()),skill=policy()))
         assert caught.value.code == 'TIMEOUT'
         assert 'statement' not in str(caught.value) and 'SQL' not in str(caught.value)
     assert db.info.transaction_status == TransactionStatus.IDLE

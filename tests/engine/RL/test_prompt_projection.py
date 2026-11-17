@@ -59,3 +59,14 @@ def test_metadata_projection_excludes_numeric_values_and_source_bodies():
     before=deepcopy(source)
     assert metadata(source)=={'metrics':[{'id':'m'}]}
     assert source==before
+
+
+def test_planning_metadata_omits_internal_series_and_compiler_policy_rows():
+    source=dict(metrics=[dict(id='m',metric_key='rail.passengers',label='Rail passengers',
+        status='accepted',recorded_at='internal',review_action_id='internal')],
+        series=[dict(id=str(i),dimensions={'geo':'AT'},internal_payload='x'*1000) for i in range(1000)],
+        policies=[{'scope':{'compiler_only':True}}],rules=[{'conditions':{'compiler_only':True}}])
+    projected=metadata(source)
+    assert projected['metrics']==[dict(id='m',metric_key='rail.passengers',label='Rail passengers')]
+    assert not {'series','policies','rules'} & projected.keys()
+    assert len(json.dumps(projected))<200
