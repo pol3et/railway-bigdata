@@ -23,6 +23,16 @@ def test_bad_transcript_reference_fails_without_an_invented_handle():
     with pytest.raises(ValueError,match='reference'):t(None,dict(input=[]))
 
 
+def test_cancelled_provider_keeps_cancellation_visible_to_the_runtime():
+    import asyncio
+    async def exercise():
+        token=asyncio.Event()
+        t=transport().ScriptedTransport([dict(error='cancel')])
+        with pytest.raises(TimeoutError):await asyncio.to_thread(t,None,dict(input=[]),cancel=token)
+        assert token.is_set()
+    asyncio.run(exercise())
+
+
 def test_scripted_composition_keeps_gateway_deadline_choice_and_total_calls(monkeypatch):
     from railway_engine.runtime.loop import ports
     from railway_engine.models.settings import load_settings

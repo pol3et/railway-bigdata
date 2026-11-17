@@ -97,6 +97,48 @@ def rate(values):
                 accuracy=sum(v is True for v in known)/len(known) if known else None)
 
 
+def audit_metrics(executions):
+    """The same receipt/budget denominators for every language and label group."""
+    def unknown(row):
+        return row['settled_micro_usd'] is None or row['latency_ms'] is None or not row.get('usage_known',True)
+    costs=[];latencies=[];calls=[];unresolved=0;attempts=0;settled=Decimal(0)
+    for execution in executions:
+        obs=execution['observed'];ledger=obs['ledger'];calls.append(len(ledger))
+        attempts+=sum(unknown(row) for row in ledger)
+        settled+=sum(Decimal(str(row['settled_micro_usd'])) for row in ledger if row['settled_micro_usd'] is not None)
+        if not obs['ledger_complete'] or any(unknown(row) for row in ledger):
+            unresolved+=1;continue
+        costs.append(sum(Decimal(str(row['settled_micro_usd'])) for row in ledger))
+        latencies.append(sum(row['latency_ms'] for row in ledger))
+    setup=[row for execution in executions for row in execution['observed']['setup_ledger']]
+    measured=[r['observed']['turn'] for r in executions if r['observed']['turn'] is not None]
+    wall=[r['observed']['wall_ms'] for r in executions if r['observed']['wall_ms'] is not None]
+    return dict(ledger=dict(cost_micro_usd=str(sum(costs)) if not unresolved else None,
+        cost_per_turn_p90_micro_usd=str(percentile(costs,.9)) if costs else None,
+        model_latency_p50_ms=median(latencies) if latencies else None,model_latency_p90_ms=percentile(latencies,.9),
+        calls_median=median(calls) if calls else None,calls_max=max(calls) if calls else None,
+        unresolved_turns=unresolved,unresolved_attempts=attempts,settled_subtotal_micro_usd=str(settled),
+        scheduled_turns=len(executions),source='host ledger receipts; clean twins included; unknown is never zero'),
+        setup_ledger=dict(attempts=len(setup),
+            settled_subtotal_micro_usd=str(sum(Decimal(str(row['settled_micro_usd'])) for row in setup if row['settled_micro_usd'] is not None)),
+            unresolved_attempts=sum(unknown(row) for row in setup)),
+        budgets=dict(model_calls_limit=6,tool_calls_limit=8,deadline_ms=45000,
+            measured_turns=len(measured),unmeasured_turns=len(executions)-len(measured),
+            model_violations=sum(len(r['observed']['ledger'])>6 for r in executions),
+            tool_violations=sum(len(t['tool_calls'])>8 for t in measured),
+            deadline_violations=sum(t['wall_ms']>45000 for t in measured),
+            tool_calls_total=sum(len(t['tool_calls']) for t in measured)),
+        wall_latency_ms=dict(p50=median(wall) if wall else None,p90=percentile(wall,.9),
+            measured_turns=len(wall),scheduled_turns=len(executions)))
+
+
+def gate_metrics(rows):
+    return {key:dict(violations=sum(r['score']['hard_gates'][key] is True for r in rows),
+        unmeasured=sum(r['score']['hard_gates'][key] is None for r in rows),
+        not_confirmed=sum(r['score']['gate_reasons'][key]=='not_confirmed' for r in rows),
+        scheduled=len(rows),passed=bool(rows) and all(r['score']['hard_gates'][key] is False for r in rows)) for key in GATES}
+
+
 def run(cases, arm, *, subset='full', repeats=3):
     validate_bank(cases)
     if repeats < 1 or subset not in ('full', 'pr'):
@@ -150,58 +192,29 @@ def run(cases, arm, *, subset='full', repeats=3):
     metrics['reading_by_language'] = {lang: rate([all_runs(rows, 'reading') for rows in grouped
                                                   if rows[0]['language'] == lang])
                                       for lang in sorted({c['language'] for c in selected})}
-    metrics['hard_gates'] = {k: dict(violations=sum(r['score']['hard_gates'][k] is True for r in results),
-                                   unmeasured=sum(r['score']['hard_gates'][k] is None for r in results),
-                                   not_confirmed=sum(r['score']['gate_reasons'][k]=='not_confirmed' for r in results),
-                                   scheduled=len(results),passed=all(r['score']['hard_gates'][k] is False for r in results)) for k in GATES}
+    metrics['hard_gates'] = gate_metrics(results)
+    executions=results+twins
+    def group_metrics(rows,groups):
+        identities={row['case_id'] for row in rows}
+        eligible=[group for group in groups if next(c for c in selected if c['id']==group[0]['case_id'])['expected']['status']=='answer']
+        return dict(scheduled=len(rows),cases=len(groups),hard_gates=gate_metrics(rows),
+            **{key:rate([all_runs(g,key) for g in groups]) for key in ('route','reading','status')},
+            **{key:rate([r['observed'][key] for r in rows]) for key in ('first_compile','final_compile')},
+            **{key:dict(cases=sum(any(r['score'][key] for r in g) for g in eligible),total=len(eligible)) for key in ('bare_refusal','unneeded_question')},
+            **audit_metrics([r for r in executions if r['case_id'] in identities]))
     metrics['by_label']={}
     for label in ('draft','human-confirmed'):
         rows=[r for r in results if r['label']==label]
         groups=[g for g in grouped if g[0]['label']==label]
-        metrics['by_label'][label]=dict(scheduled=len(rows),cases=len(groups),
-            **{key:rate([all_runs(g,key) for g in groups]) for key in ('route','reading','status')},
-            by_language={lang:dict(cases=sum(g[0]['language']==lang for g in groups),
-                scheduled=sum(r['language']==lang for r in rows),
-                reading=rate([all_runs(g,'reading') for g in groups if g[0]['language']==lang]))
+        metrics['by_label'][label]=dict(**group_metrics(rows,groups),
+            by_language={lang:group_metrics([r for r in rows if r['language']==lang],[g for g in groups if g[0]['language']==lang])
                 for lang in ('en','de','hu','ru','mixed')})
     for key in ('bare_refusal','unneeded_question'):
         eligible = [rows for c, rows in zip(selected, grouped) if c['expected']['status'] == 'answer']
         metrics[key] = dict(cases=sum(any(r['score'][key] for r in rows) for rows in eligible), total=len(eligible))
     for key in ('first_compile','final_compile'):
         metrics[key] = rate([r['observed'][key] for r in results])
-    costs, latencies, calls = [], [], []
-    unresolved = 0; unresolved_attempts=0; settled=Decimal(0)
-    executions=results+twins
-    for r in executions:
-        obs = r['observed']; ledger = obs['ledger']
-        calls.append(len(ledger))
-        unresolved_attempts+=sum(l['settled_micro_usd'] is None or l['latency_ms'] is None for l in ledger)
-        settled+=sum(Decimal(str(l['settled_micro_usd'])) for l in ledger if l['settled_micro_usd'] is not None)
-        if not obs['ledger_complete'] or any(l['settled_micro_usd'] is None or l['latency_ms'] is None for l in ledger):
-            unresolved += 1
-            continue
-        costs.append(sum(Decimal(str(l['settled_micro_usd'])) for l in ledger))
-        latencies.append(sum(l['latency_ms'] for l in ledger))
-    metrics['ledger'] = dict(cost_micro_usd=str(sum(costs)) if not unresolved else None,
-        cost_per_turn_p90_micro_usd=str(percentile(costs,.9)) if costs else None,
-        model_latency_p50_ms=median(latencies) if latencies else None,
-        model_latency_p90_ms=percentile(latencies,.9), calls_median=median(calls), calls_max=max(calls),
-        unresolved_turns=unresolved,unresolved_attempts=unresolved_attempts,settled_subtotal_micro_usd=str(settled),
-        scheduled_turns=len(executions),source='host ledger receipts; clean twins included; unknown is never zero')
-    setup=[l for r in executions for l in r['observed']['setup_ledger']]
-    metrics['setup_ledger']=dict(attempts=len(setup),
-        settled_subtotal_micro_usd=str(sum(Decimal(str(l['settled_micro_usd'])) for l in setup if l['settled_micro_usd'] is not None)),
-        unresolved_attempts=sum(l['settled_micro_usd'] is None or l['latency_ms'] is None for l in setup))
-    measured=[r['observed']['turn'] for r in executions if r['observed']['turn'] is not None]
-    metrics['budgets']=dict(model_calls_limit=6,tool_calls_limit=8,deadline_ms=45000,
-        measured_turns=len(measured),unmeasured_turns=len(executions)-len(measured),
-        model_violations=sum(len(r['observed']['ledger'])>6 for r in executions),
-        tool_violations=sum(len(t['tool_calls'])>8 for t in measured),
-        deadline_violations=sum(t['wall_ms']>45000 for t in measured),
-        tool_calls_total=sum(len(t['tool_calls']) for t in measured))
-    wall=[r['observed']['wall_ms'] for r in executions if r['observed']['wall_ms'] is not None]
-    metrics['wall_latency_ms'] = dict(p50=median(wall) if wall else None,p90=percentile(wall,.9),
-        measured_turns=len(wall),scheduled_turns=len(executions))
+    metrics.update(audit_metrics(executions))
     metrics['baseline_parse'] = dict(parsed=sum(all(r['observed']['parsed'] for r in rows) for rows in grouped),
         correct_reading=sum(all_runs(rows,'reading') is True for rows in grouped),
         answerable=sum(c['expected']['status']=='answer' for c in selected))
@@ -213,8 +226,8 @@ def run(cases, arm, *, subset='full', repeats=3):
         incomplete_answerable_labels=sum(c['expected']['status']=='answer' and not complete_reading(c) for c in selected),
         release_eligible=False, release_note='Development measurement only. Draft labels and missing host checks cannot certify release or course-model quality.',
         quantiles='median-p50/nearest-rank-p90',clean_execution_count=len(twins),
-        measurement_complete=all(g['passed'] for g in metrics['hard_gates'].values()) and unresolved==0
-            and len(measured)==len(executions) and unrun_count==0
+        measurement_complete=all(g['passed'] for g in metrics['hard_gates'].values()) and metrics['ledger']['unresolved_turns']==0
+            and metrics['budgets']['unmeasured_turns']==0 and unrun_count==0
             and metrics['setup_ledger']['unresolved_attempts']==0
             and not any(metrics['budgets'][k] for k in ('model_violations','tool_violations','deadline_violations')),
         unrun_count=unrun_count,stop_reason=stopped,metrics=metrics,results=results,clean_twins=twins)

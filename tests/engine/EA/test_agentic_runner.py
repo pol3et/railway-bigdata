@@ -12,10 +12,12 @@ GATES=('number_without_lineage','wrong_entity_without_correction','must_not_enti
 
 def record():
     from tests.engine.AP.fixtures import ask
+    answer=dict(status='completed',reason=None,answer_type='comparison',claims=[],verdicts=[],coverage=[],
+        widget_refs=[],limitations=[],question=None,next_actions=[])
     return dict(schema_version='agentic-observation/1',agent_run_id=str(uuid4()),
         pins={k:'a'*64 for k in ('code','contracts','catalogue','rules','snapshot')},skill_id='statistics',
-        ask=ask(1),pipeline={'steps':[]},compile_attempts=[dict(accepted=True,violations=[])],
-        events=[dict(seq=1,part_id='a:1',type='data-answer',data={'status':'completed'})],
+        ask=ask(1),pipeline=None,compile_attempts=[dict(accepted=True,violations=[])],
+        events=[dict(seq=1,part_id='a:1',type='data-answer',data=answer)],
         entities=[dict(id=k,use='bound',correction_part_id=None) for k in ('AT','HU')],
         cells=[dict(key='AT:2015',value='12',unit='THS_PAS',period='2015',input_refs=['cell:1'],operation=None,empty_reason=None)],
         checks=[dict(id=k,passed=True,evidence_refs=['a:1']) for k in GATES],not_applied=[],
@@ -50,7 +52,7 @@ def test_unlineaged_number_and_forbidden_entity_cannot_be_excused():
     case=next(c for c in load_bank() if c['id']=='X1')
     value=record();value['cells'][0]['input_refs']=[]
     value['entities'][0]['correction_part_id']='visible'
-    value['events'].append(dict(part_id='visible',type='data-corrections',data={}))
+    value['events'].append(dict(seq=2,part_id='visible',type='data-corrections',data=dict(items=[])))
     result=score(case,observed(value))
     assert result['hard_gates']['number_without_lineage'] is True
     assert result['hard_gates']['must_not_entity_present'] is True
@@ -171,3 +173,19 @@ def test_hosted_failure_share_stops_dispatch_without_dropping_cases():
     assert arm.calls==1
     assert report['unrun_count']==2 and len(report['results'])==3
     assert report['stop_reason']=='hosted_failure_share_above_half'
+
+
+def test_language_groups_keep_gate_compile_and_receipt_denominators():
+    cases=[next(c for c in load_bank() if c['id']==ident) for ident in ('DE1','HU1')]
+    class Arm:
+        name='synthetic'
+        def evaluate(self,request):
+            return Observation(first_compile=False,final_compile=True,wall_ms=12,
+                ledger=[dict(attempt_id=str(uuid4()),settled_micro_usd=None,latency_ms=3)],ledger_complete=False)
+    report=run(cases,Arm(),repeats=2)
+    row=report['metrics']['by_label']['draft']['by_language']['de']
+    assert row['scheduled']==2 and row['route']['total']==1
+    assert row['first_compile']==dict(correct=0,total=2,accuracy=0)
+    assert row['hard_gates']['number_without_lineage']['unmeasured']==2
+    assert row['ledger']['unresolved_attempts']==2 and row['ledger']['cost_micro_usd'] is None
+    assert report['metrics']['by_label']['human-confirmed']['ledger']['scheduled_turns']==0
