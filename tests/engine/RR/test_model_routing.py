@@ -54,6 +54,13 @@ def test_missing_capability_and_empty_registry_fail_closed():
         api.eligible_skills(replace(reg, skills={}), api.RoutingFacts())
 
 
+def test_selected_point_keeps_general_skills_but_excludes_whole_widget_actions():
+    api=routing()
+    facts=api.RoutingFacts(widgets=({'kind':'point','widget_id':'w','version':1,'render_hash':'a'*64},),
+                           evidence=frozenset({'statistics'}))
+    assert {s.id for s in api.eligible_skills(registry(),facts)}=={'statistics','refusal','capabilities'}
+
+
 def test_route_schema_is_fresh_closed_and_narrowed():
     api = routing()
     schema = api.route_schema(('statistics', 'refusal'))

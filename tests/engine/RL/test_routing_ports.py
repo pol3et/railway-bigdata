@@ -53,7 +53,8 @@ def test_routing_cannot_skip_qualification_or_run_after_executor_binding(damage)
     assert value.gateway.calls==[]
 
 
-def test_facts_validate_current_authorized_widget_without_exposing_content():
+@pytest.mark.parametrize('kind',['widget','point'])
+def test_facts_validate_current_authorized_widget_without_exposing_content(kind):
     from railway_engine.runtime.routing.model import routing_facts
     value=ports()
     async def availability(ctx): return dict(statistics=True,documents=False)
@@ -61,7 +62,7 @@ def test_facts_validate_current_authorized_widget_without_exposing_content():
         assert version is None
         return dict(ok=True,spec=dict(widget_id=ident,version=2,title='POISON'),presentation=dict(render_hash='b'*64))
     value.routing_availability=availability;value.widget=widget
-    pin=dict(widget_id='widget',version=2,render_hash='b'*64,kind='widget',title='POISON')
+    pin=dict(widget_id='widget',version=2,render_hash='b'*64,kind=kind,title='POISON')
     result=asyncio.run(routing_facts(value,{},dict(selection=[pin])))
     assert result.widgets==({k:pin[k] for k in ('widget_id','version','render_hash','kind')},)
     assert result.evidence==frozenset({'statistics'})

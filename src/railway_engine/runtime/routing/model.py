@@ -25,14 +25,15 @@ class RoutingFacts:
 
 async def routing_facts(ports, context, request):
     widgets = []
+    kinds = json.loads((ROOT / 'contracts/schema/selection.schema.json').read_text())['properties']['kind']['enum']
     for pin in request['selection']:
         ports.check()
         full = await ports.widget(context, pin['widget_id'], None)
         if (not full.get('ok') or full['spec']['version'] != pin['version']
                 or full['presentation']['render_hash'] != pin['render_hash']):
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version.')
-        if pin.get('kind') != 'widget':
-            raise TurnFailure('INVALID_ARGUMENT', 'Routing requires a widget selection.')
+        if pin.get('kind') not in kinds:
+            raise TurnFailure('INVALID_ARGUMENT', 'The selected context has an invalid kind.')
         widgets.append({key: pin[key] for key in ('widget_id','version','render_hash','kind')})
     available = await ports.routing_availability(context)
     capabilities = getattr(getattr(ports.gateway, 'profile', None), 'capabilities', {})
@@ -57,7 +58,7 @@ def eligible_skills(registry, facts):
         selection = requires['selection']
         if selection == 'none' and facts.widgets:
             continue
-        if selection == 'widget' and len(facts.widgets) != 1:
+        if selection == 'widget' and (len(facts.widgets) != 1 or facts.widgets[0].get('kind') != 'widget'):
             continue
         if not set(requires['evidence']) <= facts.evidence:
             continue
