@@ -15,6 +15,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.ask.observations import ObservationCallback, ObservationSink
+from railway_engine.contracts.generated import TurnObservation
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
 from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
@@ -62,7 +64,7 @@ class TurnFailure(RuntimeError):
 
 class Ports:
     def __init__(self, api, evidence, workspace, gateway, *, evidence_url, workspace_url, cancel, deadline, model_options=None,
-                 observation_sink=None):
+                 observation_sink: ObservationCallback | None = None):
         self.api,self.evidence,self.workspace,self.gateway=api,evidence,workspace,gateway
         self.evidence_url,self.workspace_url=evidence_url,workspace_url
         self.cancel,self.deadline=cancel,deadline
@@ -72,12 +74,11 @@ class Ports:
         self.manifest=None
         self.skill_run=None
         self.defer_model=False
-        from railway_engine.ask.observations import ObservationSink
         self.observation_sink = ObservationSink(observation_sink)
         self._catalogue_turn = None
         self._planning_identity = None
 
-    def observe(self, record):
+    def observe(self, record: TurnObservation) -> None:
         self.observation_sink(record)
 
     async def _statistics_call(self, fn, *args, **kwargs):
@@ -424,7 +425,8 @@ class Ports:
 
 
 @asynccontextmanager
-async def open_explanation_ports(context, cancel, deadline, model_options=None, observation_sink=None):
+async def open_explanation_ports(context, cancel, deadline, model_options=None,
+                                 observation_sink: ObservationCallback | None = None):
     """E2 can bind, calculate and search without any model settings or keys."""
     names=('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')
     missing=[name for name in names if not os.environ.get(name)]
@@ -444,7 +446,8 @@ async def open_explanation_ports(context, cancel, deadline, model_options=None, 
 
 
 @asynccontextmanager
-async def open_ports(context, cancel, deadline, model_options=None, observation_sink=None):
+async def open_ports(context, cancel, deadline, model_options=None,
+                     observation_sink: ObservationCallback | None = None):
     names=("RAIL_API_DATABASE_URL","RAIL_EVIDENCE_DATABASE_URL","RAIL_WORKSPACE_DATABASE_URL", "RAIL_MODEL_SOURCE_ID", "RAIL_RAW_ROOT")
     missing=[name for name in names if not os.environ.get(name)]
     if missing:

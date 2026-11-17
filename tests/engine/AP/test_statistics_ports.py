@@ -120,6 +120,8 @@ def test_frozen_identity_and_foreign_context_fail_closed(db, ctx, policy_compile
 def test_phase_role_and_forced_choice_forwarded():
     calls = []
     class Gateway:
+        planning_qualified = True
+        settings = SimpleNamespace(role=lambda role: {'priority':'interactive'})
         def complete(self, *args, **kwargs):
             calls.append((args, kwargs))
             return {'ok':True}
@@ -127,7 +129,9 @@ def test_phase_role_and_forced_choice_forwarded():
     p.gateway = Gateway()
     p.skill_run = SimpleNamespace(limits={'model_calls':6,'role':'analyst','output_tokens':2048},
         tools=('submit_plan','ask_user'), prompt_version='test',
-        skill=SimpleNamespace(manifest={'phase_roles':{'route':'router','plan':'analyst','repair':'repair','final':'final'}}))
+        skill=SimpleNamespace(manifest={'schema_version':'skill/2',
+            'phase_roles':{'route':'router','plan':'analyst','repair':'repair','final':'final'}}))
+    p.skill_run.phase_role = lambda phase: p.skill_run.skill.manifest['phase_roles'][phase]
     for phase in ('plan','repair','final'):
         asyncio.run(p.complete([], [{'name':'submit_plan'},{'name':'ask_user'}], {'agent_run_id':'run'}, 1,
                                phase=phase, tool_choice='required'))

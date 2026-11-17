@@ -12,6 +12,7 @@ services:
       PYTEST_ADDOPTS: '-p no:cacheprovider --import-mode=importlib --basetemp=/data/pytest'
       RAIL_TEST_LANE: b-ag2-ports
       RAIL_PORTS_HEAD: ${RAIL_PORTS_HEAD:-unrecorded}
+      PGOPTIONS: '-c max_parallel_workers_per_gather=0 -c max_parallel_maintenance_workers=0'
       RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
       RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/raw
       RAIL_MOUNT_MARKER: /root/t9/README.md

@@ -11,6 +11,7 @@ import httpx
 import psycopg
 
 from railway_engine.calculations.contracts import validator
+from railway_engine.ask.observations import ObservationCallback
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.selection import select, statistics_skill
@@ -331,7 +332,7 @@ class Loop:
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
                    cancel: asyncio.Event, deadline: float, model_options=None, evaluation_policy=None,
-                   observation_sink=None) -> AsyncIterator[StreamEvent]:
+                   observation_sink: ObservationCallback | None = None) -> AsyncIterator[StreamEvent]:
     if evaluation_policy is not None:
         from .policy import EvaluationPolicy
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')

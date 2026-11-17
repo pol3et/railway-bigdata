@@ -98,7 +98,9 @@ def test_concurrent_revision_does_not_change_snapshot_or_reopened_widget(db, ctx
         evidence = dict(pipelines=frozen.pipeline.to_dict(), handles={
             'sources':[r['handle'] for r in result.sources],'steps':[r['handle'] for r in result.steps]},
             citations=result.citations, reopen={'unchanged':reopened==initial,'widget_id':widget_id},
-            pins={'lookup':p._catalogue_turn.lookup_sha256,'snapshot':frozen.pipeline.snapshot_sha256},
+            pins={'lookup':p._catalogue_turn.lookup_sha256,'snapshot':frozen.pipeline.snapshot_sha256,
+                  'rules':frozen.pipeline.rules_sha256,'skill':frozen.pipeline.skill_sha256,
+                  'source_asof':context['source_asof'],'system_asof':context['system_asof']},
             counts={'sources':len(result.sources),'steps':len(result.steps),'unrelated_passages':db.execute('SELECT count(*) FROM doc.passage').fetchone()[0]},
             checks={'old_value_frozen':True,'concurrent_revision_visible_to_new_read':True,'reopen_unchanged':True})
         evidence['query-plans'] = query_plans(db,[s['id'] for s in frozen.snapshot['series']],context)
