@@ -1207,7 +1207,11 @@
           ]
         },
         "chain_index": {
-          "const": 0
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
         },
         "first_tool_seq": {
           "anyOf": [
