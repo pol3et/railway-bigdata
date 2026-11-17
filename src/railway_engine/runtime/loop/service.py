@@ -336,7 +336,11 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         if not isinstance(evaluation_policy,EvaluationPolicy):raise ValueError('internal evaluation policy required')
     started=False
     try:
-        async with open_ports(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
+        port_factory = open_ports
+        if user_message.get('message') and select(user_message).route == 'explanation':
+            from .ports import open_explanation_ports
+            port_factory = open_explanation_ports
+        async with port_factory(context,cancel,deadline,**({'model_options':model_options} if model_options is not None else {})) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
             async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline):

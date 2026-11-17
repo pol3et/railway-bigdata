@@ -148,7 +148,16 @@ class Store:
                         first=resolve(read_handles[0])
                         with psycopg.connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'],autocommit=True,connect_timeout=3) as evidence:
                             return resolve_quote(evidence,c,first['render_tables']['manifest_handle'],pid,lo,hi,read_handles=read_handles)
-                    display=resolve_document_display(event['data'],quote,reads)
+                    if all(claim['id'].startswith(('e2-value:', 'e2-quote:', 'e2-support:')) for claim in event['data']['claims']):
+                        from .explanation_display import resolve_explanation_display
+                        def attribution(handle, pid):
+                            result = resolve(handle)
+                            with psycopg.connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'],autocommit=True,connect_timeout=3) as evidence:
+                                return evidence.execute('SELECT agent_v.document_attribution(%s,%s,%s)',
+                                    (Jsonb(c), result['evidence_manifest_sha'], pid)).fetchone()[0]
+                        display=resolve_explanation_display(event['data'],resolve,quote,reads,attribution)
+                    else:
+                        display=resolve_document_display(event['data'],quote,reads)
                 else:
                     display=resolve_display(event['data'],resolve)
         return self.call('stream_append',c,event,display,producer=True,deadline=deadline)

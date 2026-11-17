@@ -48,6 +48,7 @@ async def saved_subjects(ports, request, context):
         spec, packet = full['spec'], full['presentation']
         pin = pins.get(widget_id)
         rows = packet['render_tables']['main']
+        selected_periods = []
         if pin:
             if (spec['version'] != pin['version'] or packet['render_hash'] != pin['render_hash']
                     or not set(pin['row_ids']) <= {row['row_id'] for row in rows}):
@@ -61,6 +62,14 @@ async def saved_subjects(ports, request, context):
                 rows = [row for row in rows if all(str(row['values'].get(k)) == v for k, v in pin['keys'].items())]
                 if not rows:
                     raise TurnFailure('STALE_VERSION', 'The selected series keys are unavailable in the current widget.')
+            if pin.get('range'):
+                span = pin['range']
+                periods = {str(row['values'].get('period')) for row in rows}
+                if span['field'] != 'period' or span['from'] not in periods or span['to'] not in periods or span['from'] >= span['to']:
+                    raise SubjectChoice('Select an exact period range from the saved series.')
+                selected_periods = [span['from'], span['to']]
+            elif pin['kind'] in ('point', 'row', 'cell') and (pin['row_ids'] or pin['keys']):
+                selected_periods = sorted({str(row['values']['period']) for row in rows if row['values'].get('period')})
         geos = {row['values'].get('geo') for row in rows} if pin and (pin['row_ids'] or pin['keys']) else None
         for source in spec['sources']:
             query = source.get('query_ref', {})
@@ -77,7 +86,7 @@ async def saved_subjects(ports, request, context):
                 subjects.append(Subject(args['metric_id'], geo, binding['binding_id'], args['frequency'],
                     binding.get('publisher_id'), binding.get('unit'), args.get('period_from'), args.get('period_to'),
                     dict(widget_id=widget_id, version=spec['version'], render_hash=packet['render_hash'],
-                         handle=source['handle'], manifest=metadata.get('manifest'))))
+                         handle=source['handle'], manifest=metadata.get('manifest'), selected_periods=selected_periods)))
     return subjects
 
 
@@ -116,7 +125,9 @@ def native_subject(found, catalogue, fallback=None, frequency=None):
     if len(bindings) != 1:
         raise SubjectChoice('Which native series should I use? Name its country, measure and publisher or select a saved series.')
     binding = bindings[0]
-    return Subject(metric, geo, binding['binding_key'], binding['frequency'], binding.get('publisher_id'), binding.get('unit_code'))
+    semantics = next((s for s in catalogue.get('semantics', []) if s['id'] == binding.get('semantics_id')), {})
+    return Subject(metric, geo, binding['binding_key'], binding['frequency'], binding.get('publisher_id'),
+                   binding.get('unit_code') or semantics.get('unit_code'))
 
 
 async def explanation_subject(ports, request, context, question, catalogue):

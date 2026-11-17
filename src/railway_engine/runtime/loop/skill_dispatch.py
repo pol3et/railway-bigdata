@@ -47,10 +47,9 @@ async def sources(ports, request, context, cancel, deadline, skill_run, event, s
 
 
 async def explanation(ports, request, context, cancel, deadline, skill_run, event, start):
-    catalogue = await ports.catalogue(context)
-    subject = await skill_run.binder(ports, request, context, request['message']['text'], catalogue)
-    raise TurnFailure('UNSUPPORTED_FEATURE', skill_run.validator(subject, catalogue))
-    yield  # Make the refusal branch an async iterator, like every other branch.
+    from .explanation import run
+    async for update in run(ports, request, context, cancel, deadline, skill_run, event, start):
+        yield update
 
 
 async def unavailable(ports, request, context, cancel, deadline, skill_run, event, start):

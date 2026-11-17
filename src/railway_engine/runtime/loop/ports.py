@@ -58,6 +58,16 @@ class Ports:
         self.manifest_handle=None
         self.manifest=None
         self.skill_run=None
+        self.defer_model=False
+
+    @property
+    def explanation_model_enabled(self):
+        if self.defer_model:
+            return (self.model_options.profile_name if self.model_options else
+                    os.environ.get('RAIL_MODEL_PROFILE', 'hosted' if os.environ.get('RAIL_HOSTED_ENV_FILE') else 'scripted')) == 'hosted'
+        profile = getattr(self.gateway, 'profile', None)
+        return (profile is not None and profile.name == 'hosted'
+                and profile.model_id == 'gpt-6-luna' and profile.reasoning_effort == 'low')
 
     async def select_skill(self, ctx, skill_run):
         """Persist attribution before any model call, using the scoped writer."""
@@ -143,6 +153,14 @@ class Ports:
                 raise TurnFailure('TOOL_UNAVAILABLE', 'The evidence database is unavailable.') from None
             raise
 
+    async def freeze_explanation(self, ctx, subject):
+        from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
+        self.check()
+        self.manifest_handle = await asyncio.to_thread(freeze_explanation, self.evidence, ctx, subject,
+            expires_at=self.expires_at, cancel=self.cancel)
+        self.manifest = await asyncio.to_thread(load, self.evidence, ctx, self.manifest_handle)
+        return self.manifest
+
     async def project_candidates(self,ctx,name):
         self.check()
         def query():
@@ -209,6 +227,12 @@ class Ports:
 
     async def complete(self, messages, tools, ctx, step):
         self.check(6)
+        if self.defer_model:
+            async with open_ports(ctx, self.cancel, self.deadline, self.model_options) as ready:
+                ready.skill_run = self.skill_run
+                if not ready.explanation_model_enabled:
+                    raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
+                return await ready.complete(messages, tools, ctx, step)
         skill_run=self.skill_run
         if skill_run is not None and (not skill_run.limits['model_calls']
                 or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
@@ -298,6 +322,25 @@ class Ports:
                 raise TurnFailure('SCOPE_MISMATCH', 'The saved series no longer matches its source reference.')
             return dict(binding=extra['binding'], manifest=result.get('input_manifest_digest'))
         return await asyncio.to_thread(read)
+
+
+@asynccontextmanager
+async def open_explanation_ports(context, cancel, deadline, model_options=None):
+    """E2 can bind, calculate and search without any model settings or keys."""
+    names=('RAIL_API_DATABASE_URL','RAIL_EVIDENCE_DATABASE_URL','RAIL_WORKSPACE_DATABASE_URL')
+    missing=[name for name in names if not os.environ.get(name)]
+    if missing: raise TurnFailure('CONFIGURATION_MISSING','Missing '+', '.join(missing))
+    options=dict(autocommit=True,connect_timeout=3,options='-c statement_timeout=3000 -c lock_timeout=3000')
+    with psycopg.connect(os.environ[names[0]],**options) as api, \
+         psycopg.connect(os.environ[names[1]],**options) as evidence, \
+         psycopg.connect(os.environ[names[2]],**options) as workspace:
+        for connection in (api,evidence,workspace):
+            if connection.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+                raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
+        ports=Ports(api,evidence,workspace,None,evidence_url=os.environ.get('RAIL_EVIDENCE_URL','http://127.0.0.1:8001'),
+            workspace_url=os.environ.get('RAIL_WORKSPACE_URL','http://127.0.0.1:8002'),cancel=cancel,deadline=deadline,model_options=model_options)
+        ports.defer_model=True
+        yield ports
 
 
 @asynccontextmanager

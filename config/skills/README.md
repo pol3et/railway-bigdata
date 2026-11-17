@@ -7,16 +7,22 @@ and pins each manifest, prompt and transitive tool-schema dependency with SHA-25
 
 This implements steps 1–4 of the skills design. The ordered rules preserve the
 existing dispatch: pending edit answer (except a document choice), undo,
-capabilities, selected sources, E0 explanation refusal, edit, document, project,
+capabilities, selected sources, E2 held-evidence explanation, edit, document, project,
 statistics fallback. Statistics receives its lookup/compare id after the existing
 scope binder resolves the recipe. Both statistics bundles still contain the same
 instructions and six tools. Edit still offers `route_decision`. No classifier,
 shadow selection, trigger harness, chaining or web tools run.
 
-The draft `explain-change` card describes E2's intended interface. Its proposed
-handlers are explicitly unavailable, activation is rejected, and `SkillRun`
-rejects every non-active bundle. Live explanation requests retain the E0 refusal.
-The card's evaluation paths are reserved for that later work, not claimed tests.
+`explain-change` is active. Binding, exact native calculations, bounded held-document
+search and honest coverage run without model setup. Saved widgets preserve their
+statistical pin while admitting held documents at the new turn's clocks. Six
+searches return at most 20 candidates; reviewed EN/DE/HU aliases filter candidates
+before at most five reads. The broader publication-unbounded pass admits reuploads.
+A qualified hosted gpt-6-luna/low profile may return one quote-only answer after
+supporting passages exist; server checks and quotation insertion remain authoritative.
+Failed checks retain readable passages as context. No web search or capture runs.
+`SkillRun` still rejects every non-active bundle. The card's evaluation paths remain
+release-train targets; E2 fixture evidence is in tests/engine/RL/test_explanation*.
 Existing active skills inherit the baseline behavior; their gate thresholds are
 targets, not evidence of a new course-model qualification.
 
@@ -54,8 +60,10 @@ LEFT JOIN calls c ON c.agent_run_id=a.id
 
 Compatibility evidence lives in `tests/engine/RL/test_skills.py`, with fixtures
 captured from integration `875b7d4` before changing the loops. Twenty boundary
-replays compare complete event payloads and port call order; only elapsed timing
+replays originally compared complete event payloads and port call order; E2 retains
+the 18 other routes unchanged and replaces the two explanation-refusal cases.
+Only elapsed timing
 fields are normalized. Model-visible messages/tool definitions are hashed too.
-Registry tests compare all active tool lists, descriptions, limits and prompt
+Registry tests compare all other active tool lists, descriptions, limits and prompt
 bytes to the pre-migration snapshot. Existing RL/LU/BE/DT regressions exercise
 completed numeric, edit/undo, pending and document journeys with scripted models.

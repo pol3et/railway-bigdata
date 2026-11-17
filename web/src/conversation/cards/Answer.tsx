@@ -56,7 +56,11 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
 
 export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, display, onBoundValue, widgetTitle }: { answer: AnswerPart; bindings?: AnswerBindings; display?: Display; onBoundValue?: (segment: Segment) => void;
   onEvidence?: (id: string) => void; onWidget?: (id: string) => void; onFetch?: (linkId: string) => void; widgetTitle?: (id: string) => string | undefined }) {
-  const coverage = answer.coverage.filter(c => answer.answerType === 'coverage' || c.state !== 'covered');
+  const explanation = answer.claims.some(c => c.id.startsWith('e2-'));
+  const coverage = answer.coverage.filter(c => explanation || answer.answerType === 'coverage' || c.state !== 'covered');
+  const coverageNotes = !!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
+    <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
+      title={answer.answerType === 'coverage' ? item.scope : coverageLabels[item.state] ?? 'Coverage limit'}><p>{item.detail}</p></Note>)}</div>;
   return <article className="answer-card" aria-label="Assistant answer">
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">
       <span className="summary-chip" data-verdict={summaryVerdict(answer.verdicts)}>{summaryVerdict(answer.verdicts)}</span>
@@ -72,9 +76,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
       <p>{coverage.length ? 'See the available coverage below.' : 'This question is outside what the workspace can answer from the data it holds.'}</p></Note>}
     {answer.status !== 'refused' && answer.reason && pendingReasons[answer.reason] && <Note tone="info" icon="i" title="Answer not finished" role="status">
       <p>{pendingReasons[answer.reason]}</p></Note>}
-    {!!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
-      <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
-        title={answer.answerType === 'coverage' ? item.scope : coverageLabels[item.state] ?? 'Coverage limit'}><p>{item.detail}</p></Note>)}</div>}
+    {!explanation && coverageNotes}
     {answer.claims.map(claim => {
       const resolved = display?.claims.find(c => c.claim_id === claim.id);
       if (!resolved) return <Claim key={claim.id} claim={claim} bindings={bindings} onEvidence={onEvidence} />;
@@ -82,6 +84,7 @@ export function Answer({ answer, bindings, onEvidence, onWidget, onFetch, displa
         ? <React.Fragment key={i}>{segment.text}</React.Fragment>
         : <button key={i} className="value-chip" onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.text}</button>)}</p></div>;
     })}
+    {explanation && coverageNotes}
     {!!answer.limitations.length && <ul className="limitations" aria-label="Limitations">
       {answer.limitations.map((limit, i) => <li key={i}><span aria-hidden="true">ⓘ</span> {limit}</li>)}
     </ul>}

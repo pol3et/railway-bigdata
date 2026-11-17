@@ -2597,3 +2597,42 @@ Evidence:
 
 Next:
 - Orchestrator reviews and publishes the local commit.
+
+## 2026-11-17 - Explain changes from held evidence (b-explain-e2)
+
+Status: implemented locally; final review and verification recorded in the lane report.
+
+Changed:
+- Activated explain-change 1.2 with deterministic subject/period binding, exact
+  endpoint and calculation references, and bounded held-document search/read.
+- Preserved selected widgets' frozen statistics; explicit native series use the
+  existing scoped admission path. Missing predecessors are never substituted.
+- Added reviewed EN/DE/HU search terms and conservative reason/scope checks.
+  Only checked source quotations can become attributed explanations; ambiguous
+  clauses, questions, operator accounts and failed checks remain context.
+- Reused quotation validation and the inspector for mixed numeric/document
+  answers, with publisher, publication/event dates and coverage after claims.
+- Deferred model setup until supporting passages exist. Empty-corpus answers
+  need no model configuration. Other E1 routes retain their replayed events.
+
+Findings:
+- Synthetic fixtures cover exact change 121579→98887, −22692/−18.66%, empty
+  corpus, support/context/conflict, national/operator scope, reupload, missing
+  baseline, injection and denied rights. These are not historical evidence.
+- Real disposable-database tests cover persisted quotes, saved pins after
+  reupload/statistics publication, and model-free public runtime entry.
+- The causal gate deliberately admits only simple explicit source assertions;
+  complex or unrecognized prose remains context. Search is bounded, not exhaustive.
+
+Evidence:
+- Final scope counts, logs and hosted receipts are in the verification report:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/verification.md`.
+- Five settled gpt-6-luna/low fixture calls cost 254 USD micros ($0.000254),
+  including four qualification probes; cap $0.50. All usage is known.
+- No migrations; locked order and 90 business tables are unchanged. Isolated
+  tests use localhost:55430. No demo lifecycle changes or GitHub actions.
+- Research: `.planning/coursework/research/bigdata/explain-e2.md`.
+
+Next:
+- Orchestrator reviews and publishes the local commit. E3 corpus capture and
+  E6 course-profile/human evaluation remain separate work.

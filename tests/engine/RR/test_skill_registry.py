@@ -31,6 +31,7 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     prompts = {'stats-compare':'analyst.md', 'stats-lookup':'analyst.md', 'widget-edit':'widget-edit.md',
                'document-question':'document.md', 'project-finding':'project.md'}
     for ident, skill in registry.active.items():
+        if ident == 'explain-change': continue  # E2 replaces only the former refusal.
         assert skill.manifest['tools'] == baseline['tools'][ident]
         assert skill.manifest['limits'] == baseline['limits'][ident]
         if ident in prompts:
@@ -54,7 +55,7 @@ def test_registry_rejects_widening_unknowns_and_unversioned_edits(registry_tree,
     if damage == 'rule': manifest['trigger']['rule'] = 'not_registered'
     if damage == 'id': manifest['id'] = 'wrong-folder'
     if damage == 'escape': manifest['instructions'] = '../../roles.yaml'
-    if damage == 'draft_activation': manifest['status'] = 'active'
+    if damage == 'draft_activation': manifest['handler']['binder'] = 'explanation.not_implemented'
     if damage == 'version': manifest['card']['description'] = 'Changed without a version bump'
     path.write_text(json.dumps(manifest))
     from jsonschema import ValidationError
@@ -63,8 +64,11 @@ def test_registry_rejects_widening_unknowns_and_unversioned_edits(registry_tree,
 
 
 def test_draft_cannot_construct_executable_run():
+    from dataclasses import replace
     registry = load_registry()
-    selection = Selection(registry.skills['explain-change'], registry.digest, 'explanation', 'rule', 'explanation.change')
+    active = registry.skills['explain-change']
+    draft = replace(active, manifest=dict(active.manifest, status='draft'))
+    selection = Selection(draft, registry.digest, 'explanation', 'rule', 'explanation.change')
     with pytest.raises(ValueError, match='Only active'):
         SkillRun(selection)
 

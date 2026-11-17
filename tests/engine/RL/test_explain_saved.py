@@ -16,6 +16,7 @@ from railway_engine.tools.evidence.service import EvidenceTools
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions import WidgetVersions
 from tests.engine.RL.test_explain import INCIDENT, pin
+from tests.engine.RL.support import LocalPorts
 
 
 class NoModel:
@@ -52,7 +53,7 @@ async def save_report(db, stream):
 
 
 @pytest.mark.parametrize('selected', [False, True])
-def test_saved_report_refuses_without_models_or_versions(db, ctx, selected):
+def test_saved_report_reports_missing_predecessor_without_models_or_versions(db, ctx, selected):
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
     boot, full = asyncio.run(save_report(db, stream))
     selection = pin(full, render_hash=full['presentation']['render_hash'])
@@ -69,7 +70,7 @@ def test_saved_report_refuses_without_models_or_versions(db, ctx, selected):
         with psycopg.connect(db.info.dsn, autocommit=True) as api, psycopg.connect(db.info.dsn, autocommit=True) as workspace:
             for connection, role in zip((api, workspace), roles):
                 connection.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(role)))
-            ports = Ports(api, db, workspace, NoModel(), evidence_url='', workspace_url='', cancel=asyncio.Event(), deadline=time.monotonic()+45)
+            ports = LocalPorts(api, db, workspace, NoModel(), evidence_url='', workspace_url='', cancel=asyncio.Event(), deadline=time.monotonic()+45)
             return [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
                 context=live, cancel=ports.cancel, deadline=ports.deadline)]
     try:
@@ -77,11 +78,12 @@ def test_saved_report_refuses_without_models_or_versions(db, ctx, selected):
     finally:
         for role in roles:
             db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
-    assert events[-1]['data']['finish_reason'] == 'UNSUPPORTED_FEATURE', events
-    assert 'Austria' in str(events) and 'freight tonnes' in str(events)
+    assert events[-1]['data']['finish_reason'] == 'answered', events
+    assert 'No earlier period was substituted' in str(events)
+    assert 'AT' in str(events) and 'rail.freight_tonnes' in str(events)
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 0
-    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 2
 
 
 def test_real_report_scope_rejects_another_report(db, ctx):
