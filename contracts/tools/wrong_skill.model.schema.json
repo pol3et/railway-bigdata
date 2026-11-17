@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/wrong_skill.model.schema.json",
+  "title": "WrongSkillArguments",
+  "type": "object",
+  "properties": {
+    "skill_id": {
+      "type": "string",
+      "enum": [
+        "widget-edit"
+      ]
+    }
+  },
+  "required": [
+    "skill_id"
+  ],
+  "additionalProperties": false
+}

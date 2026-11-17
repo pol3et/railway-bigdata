@@ -12,6 +12,7 @@ COURSE_KEYS = frozenset('RAIL_COURSE_'+name for name in (
     'BASE_URL','API_KEY','MODEL','MODEL_REVISION','SERVER_REVISION','TEMPLATE_REVISION',
     'INPUT_TOKEN_UPPER_BOUND','ALLOW_HTTP'))
 CRITICAL = ('named_tool_choice','forced_final','forced_route','usage_fields')
+PLANNING_CRITICAL = CRITICAL + ('forced_plan',)
 
 
 def selected_profile_name(environ=None):
@@ -100,7 +101,7 @@ def identity_sha256(profile):
     return hashlib.sha256(json.dumps(profile_identity(profile),sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
 
-def record_matches(profile, record, *, startup=False, require_critical=True):
+def record_matches(profile, record, *, startup=False, require_critical=True, planning=False):
     from jsonschema import validate, ValidationError
     try:
         validate(record,json.loads(Path(__file__).with_name('qualification.schema.json').read_text()))
@@ -109,10 +110,14 @@ def record_matches(profile, record, *, startup=False, require_critical=True):
     if any(record.get(key)!=value for key,value in profile_identity(profile).items()): return False
     if record.get('identity_sha256') != identity_sha256(profile): return False
     if startup and (not profile.server_revision or not profile.template_revision): return False
-    return not require_critical or all(record.get('outcomes',{}).get(key) is True for key in CRITICAL)
+    if planning:
+        from railway_engine.ask.wire import planning_schema_sha256
+        if record.get('planning_schema_sha256') != planning_schema_sha256(): return False
+    critical = PLANNING_CRITICAL if planning else CRITICAL
+    return not require_critical or all(record.get('outcomes',{}).get(key) is True for key in critical)
 
 
-def resolve_profile(environ=None, *, profile_name=None, record=None):
+def resolve_profile(environ=None, *, profile_name=None, record=None, planning=False):
     name = selected_profile_name(environ) if profile_name is None else profile_name
     if name not in ('course','hosted'): raise ModelUnavailable('A live hosted or course profile is required')
     env = load_profile_environment(name,environ)
@@ -139,7 +144,7 @@ def resolve_profile(environ=None, *, profile_name=None, record=None):
         role_setting_version=load_settings().version,prompt_manifest_sha256=prompt_digest(),
         configured_limits={'input_token_upper_bound':bound,'concurrency':1,'basis':'configured; not measured'})
     if record is not None:
-        if not record_matches(profile,record): raise ModelUnavailable('Qualification identity or critical checks do not match')
+        if not record_matches(profile,record,planning=planning): raise ModelUnavailable('Qualification identity or critical checks do not match')
         profile.capabilities.update(record['outcomes'])
         # Recorded capability outcomes cannot enlarge owner-configured capacity.
         profile.capabilities.update(input_token_upper_bound=bound,concurrency=1)

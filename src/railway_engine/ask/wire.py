@@ -1,0 +1,285 @@
+"""Strict model tools derived from Ask; the canonical schema remains authoritative.
+
+Patch dialect: ask-field-merge/1. Objects merge, arrays replace, null is a value.
+Wire patches use explicit changes so omission can never accidentally clear a field.
+"""
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+
+ROOT = Path(__file__).resolve().parents[3]
+ASK_URI = 'https://railway.invalid/contracts/schema/ask.schema.json'
+OPERATIONS = ('append', 'rescale.index_base', 'change.diff', 'change.pct',
+              'summary', 'select_point', 'rank', 'top_n')
+TERMINALS = ('submit_plan', 'ask_user', 'decline')
+LOOKUPS = ('catalogue_search', 'catalogue_coverage')
+_ANNOTATIONS = {'$id', '$schema', '$defs', 'title', 'description', 'x-optional', 'uniqueItems'}
+_KEYS = {'type', 'properties', 'required', 'additionalProperties', 'items', 'anyOf',
+         'oneOf', 'const', 'enum', 'minLength', 'maxLength', 'pattern', 'format',
+         'minimum', 'maximum', 'minItems', 'maxItems', '$ref'} | _ANNOTATIONS
+
+
+def _ask(root=ROOT):
+    return json.loads((Path(root) / 'contracts/schema/ask.schema.json').read_text())
+
+
+def _resolve(node, canonical):
+    if '$ref' not in node:
+        return node
+    prefix = ASK_URI + '#/$defs/'
+    ref = node['$ref']
+    if set(node) != {'$ref'} or not ref.startswith(prefix):
+        raise ValueError('Unknown or combined schema reference')
+    key = ref.removeprefix(prefix)
+    if key not in canonical['$defs']:
+        raise ValueError('Unknown Ask definition')
+    return canonical['$defs'][key]
+
+
+def _nullable(node):
+    if Draft202012Validator(node).is_valid(None):
+        return node
+    return {'anyOf': [node, {'type': 'null'}]}
+
+
+def _object(properties):
+    return dict(type='object', properties=properties, required=list(properties), additionalProperties=False)
+
+
+def _array(items, low, high):
+    return dict(type='array', items=items, minItems=low, maxItems=high)
+
+
+def _patch_schema(canonical, operations):
+    fields = canonical['$defs']['Patch']['properties']
+    variants = [_object({'field': {'type': 'string', 'enum': [key]},
+                         'value': _project(value, canonical, operations)}) for key, value in fields.items()]
+    return _object({'changes': _array({'anyOf': variants}, 1, 15)})
+
+
+def _project(node, canonical, operations):
+    if set(node) - _KEYS:
+        raise ValueError('Unsupported schema keywords: ' + ', '.join(sorted(set(node) - _KEYS)))
+    if node.get('$ref') == ASK_URI + '#/$defs/Step':
+        variants = []
+        for branch in canonical['$defs']['Step']['oneOf']:
+            branch = deepcopy(branch)
+            op = branch['properties']['op']
+            allowed = [v for v in op.get('enum', [op.get('const')]) if v in operations]
+            if allowed:
+                branch['properties']['op'] = {'type': 'string', 'enum': allowed}
+                variants.append(_project(branch, canonical, operations))
+        if not variants:
+            # Empty operation lists are represented by an empty steps array by the caller.
+            raise ValueError('No safeguarded operations')
+        return {'anyOf': variants}
+    if '$ref' in node:
+        return _project(_resolve(node, canonical), canonical, operations)
+    result = {key: deepcopy(value) for key, value in node.items()
+              if key not in _ANNOTATIONS | {'properties', 'items', 'oneOf', 'anyOf', 'const'}}
+    if 'const' in node:
+        result['enum'] = [node['const']]
+    if 'enum' in result and 'type' not in result:
+        kinds = {type(v) for v in result['enum']}
+        if len(kinds) != 1:
+            raise ValueError('Mixed enum types are unsupported')
+        result['type'] = {str: 'string', bool: 'boolean', int: 'integer', type(None): 'null'}[next(iter(kinds))]
+    if node.get('type') == 'object':
+        if node.get('additionalProperties') is not False:
+            raise ValueError('Open objects are unsupported')
+        result['properties'] = {}
+        for name, child in node.get('properties', {}).items():
+            projected = _project(child, canonical, operations)
+            if name not in node.get('required', []):
+                # An optional nullable field needs a presence envelope: null means
+                # omitted; {value: null} means an explicit canonical clear. This
+                # keeps nested assumption patches within the ten-level bound.
+                if Draft202012Validator(projected).is_valid(None):
+                    projected = _object({'value': projected})
+                projected = _nullable(projected)
+            result['properties'][name] = projected
+        result['required'] = list(result['properties'])
+    if 'items' in node:
+        result['items'] = _project(node['items'], canonical, operations)
+    if 'oneOf' in node or 'anyOf' in node:
+        result['anyOf'] = [_project(child, canonical, operations) for child in node.get('oneOf', node.get('anyOf', []))]
+    return result
+
+
+def _check_depth(node, depth=0):
+    depth += node.get('type') in ('object', 'array')
+    if depth > 10:
+        raise ValueError('Strict schema exceeds ten nesting levels')
+    for child in node.get('properties', {}).values():
+        _check_depth(child, depth)
+    if 'items' in node:
+        _check_depth(node['items'], depth)
+    for child in node.get('anyOf', []):
+        _check_depth(child, depth)
+
+
+def strict_schema(schema, *, canonical=None, operations=OPERATIONS):
+    if not set(operations) <= set(OPERATIONS):
+        raise ValueError('Operation has no safeguards')
+    result = _project(schema, canonical or _ask(), operations)
+    _check_depth(result)
+    Draft202012Validator.check_schema(result)
+    return result
+
+
+def _schemas(operations=OPERATIONS, root=ROOT):
+    canonical = _ask(root)
+    ask = strict_schema(canonical, canonical=canonical, operations=operations)
+    patch = _patch_schema(canonical, operations)
+    text = {'type': 'string', 'minLength': 1, 'maxLength': 240}
+    ref = _object({'ask_id': {'type': 'string', 'format': 'uuid'}, 'version': {'type': 'integer', 'minimum': 1}})
+    result = {
+        'submit_plan': _object({'ask': _nullable(ask), 'patch': _nullable(patch), 'base_ref': _nullable(ref)}),
+        'ask_user': _object({'question': text, 'base_ask': ask, 'options': _array(_object({
+            'id': text, 'label': text, 'patch': patch}), 2, 4)}),
+        'decline': _object({'reason': text, 'alternatives': _array(_object({'label': text, 'ask': ask}), 1, 4)}),
+        'wrong_skill': _object({'skill_id': {'type': 'string', 'enum': ['widget-edit']}}),
+    }
+    for name in LOOKUPS:
+        result[name] = strict_schema(json.loads((Path(root) / f'contracts/tools/{name}.model.schema.json').read_text()),
+                                     canonical=canonical, operations=operations)
+    for schema in result.values():
+        _check_depth(schema)
+    return result
+
+
+def plan_tools(operations=OPERATIONS, *, phase='plan', has_selection=False):
+    """Only the first lookup phase may offer the selection-dependent edit switch."""
+    if phase not in ('lookup', 'plan', 'repair'):
+        raise ValueError('Unknown planning phase')
+    schemas = _schemas(operations)
+    names = ('catalogue_search',) + (('wrong_skill',) if has_selection else ()) if phase == 'lookup' else TERMINALS + LOOKUPS
+    return [dict(name=name, description='Typed statistics ' + name.replace('_', ' '),
+                 strict=True, parameters=schemas[name]) for name in names]
+
+
+def planning_schema_sha256():
+    return sha256(json.dumps(_schemas(), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def _transform(value, node, canonical, *, encode=False):
+    node = _resolve(node, canonical)
+    variants = node.get('oneOf', node.get('anyOf'))
+    if variants:
+        # One exact branch must explain the input; never guess from partial properties.
+        if encode:
+            matches = [child for child in variants if Draft202012Validator(
+                _project(child, canonical, OPERATIONS)).is_valid(_transform(value, child, canonical, encode=True))]
+        else:
+            matches = [child for child in variants if Draft202012Validator(_project(child, canonical, OPERATIONS)).is_valid(value)]
+        if len(matches) != 1:
+            raise ValueError('Ambiguous or invalid wire branch')
+        return _transform(value, matches[0], canonical, encode=encode)
+    if node.get('type') == 'object' and isinstance(value, dict):
+        result = {}
+        for key, child in node['properties'].items():
+            if key not in value:
+                if encode:
+                    result[key] = None
+                continue
+            item = value[key]
+            optional = key not in node['required']
+            nullable = Draft202012Validator(_project(child, canonical, OPERATIONS)).is_valid(None)
+            if optional and not encode:
+                if item is None:
+                    continue
+                if nullable:
+                    item = item['value']
+            transformed = _transform(item, child, canonical, encode=encode)
+            result[key] = {'value': transformed} if encode and optional and nullable else transformed
+        return result
+    if node.get('type') == 'array' and isinstance(value, list):
+        return [_transform(item, node['items'], canonical, encode=encode) for item in value]
+    return deepcopy(value)
+
+
+def _encode_patch(value, canonical):
+    return {'changes': [{'field': key, 'value': _transform(item, canonical['$defs']['Patch']['properties'][key], canonical, encode=True)}
+                        for key, item in value.items()]}
+
+
+def _decode_patch(value, canonical):
+    fields = [entry['field'] for entry in value['changes']]
+    if len(fields) != len(set(fields)):
+        raise ValueError('Duplicate patch fields')
+    return {entry['field']: _transform(entry['value'], canonical['$defs']['Patch']['properties'][entry['field']], canonical)
+            for entry in value['changes']}
+
+
+def encode_ask(value):
+    from railway_engine.calculations.contracts import validator
+    validator('schema/ask.schema.json').validate(value)
+    return _transform(value, _ask(), _ask(), encode=True)
+
+
+def encode_patch(value):
+    from railway_engine.calculations.contracts import validator
+    validator('schema/ask.schema.json#/$defs/Patch').validate(value)
+    canonical = _ask()
+    result = _encode_patch(value, canonical)
+    Draft202012Validator(_patch_schema(canonical, OPERATIONS)).validate(result)
+    return result
+
+
+def decode_plan_call(name, arguments):
+    """Decode one schema-valid call. Compilation/coverage/authorization are separate gates."""
+    from railway_engine.calculations.contracts import validator
+    try:
+        json.dumps(arguments, allow_nan=False)
+        schemas = _schemas()
+        if name not in schemas:
+            raise ValueError('Unknown planning tool')
+        Draft202012Validator(schemas[name], format_checker=FormatChecker()).validate(arguments)
+        canonical = _ask()
+        def ask(value):
+            result = _transform(value, canonical, canonical)
+            validator('schema/ask.schema.json').validate(result)
+            return result
+        def patch(value):
+            result = _decode_patch(value, canonical)
+            validator('schema/ask.schema.json#/$defs/Patch').validate(result)
+            return result
+        result = deepcopy(arguments)
+        if name == 'submit_plan':
+            is_patch = result['patch'] is not None
+            if (result['ask'] is not None) == is_patch or (result['base_ref'] is not None) != is_patch:
+                raise ValueError('Exactly one Ask or a patch with its base reference is required')
+            result['patch' if is_patch else 'ask'] = patch(result['patch']) if is_patch else ask(result['ask'])
+        elif name == 'ask_user':
+            ids = [option['id'] for option in result['options']]
+            if len(ids) != len(set(ids)):
+                raise ValueError('Duplicate option ids')
+            result['base_ask'] = ask(result['base_ask'])
+            for option in result['options']: option['patch'] = patch(option['patch'])
+        elif name == 'decline':
+            for alternative in result['alternatives']: alternative['ask'] = ask(alternative['ask'])
+        elif name in LOOKUPS:
+            validator(f'tools/{name}.model.schema.json').validate(result)
+        return result
+    except (ValidationError, KeyError, TypeError) as exc:
+        raise ValueError('Invalid planning tool arguments') from exc
+
+
+def generated_tools(root=ROOT):
+    """Called by contracts/generate.py for both writing and read-only drift checks."""
+    schemas = _schemas(root=root)
+    result = {}
+    for name in (*TERMINALS, 'wrong_skill'):
+        title = ''.join(part.title() for part in name.split('_'))
+        for suffix in ('model', 'host'):
+            relative = f'contracts/tools/{name}.{suffix}.schema.json'
+            uri = 'https://railway.invalid/' + relative
+            body = schemas[name] if suffix == 'model' else _object({
+                'arguments': {'$ref': f'https://railway.invalid/contracts/tools/{name}.model.schema.json'},
+                'context': {'$ref': 'https://railway.invalid/contracts/schema/request-context.schema.json'}})
+            result[relative] = json.dumps({'$schema': 'https://json-schema.org/draft/2020-12/schema',
+                '$id': uri, 'title': title + ('Arguments' if suffix == 'model' else 'Request'), **body}, indent=2) + '\n'
+    return result

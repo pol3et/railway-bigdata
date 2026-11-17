@@ -1,0 +1,22 @@
+{
+  "id": "follow-up",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Patch only the geography set of an authorized stored Ask for a follow-up.",
+  "question": "rail passenger kilometres in AT in 2025 in all countries; now only EU members",
+  "asks": [
+    "recipes/follow-up.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [
+    {
+      "geo_set": {
+        "id": "eu_members",
+        "from": {
+          "heard": "EU members"
+        }
+      }
+    }
+  ],
+  "common_mistake": "Keep the original measure, period, steps and Austria highlight; submit the patch with the stored base reference."
+}

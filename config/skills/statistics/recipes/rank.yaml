@@ -1,0 +1,13 @@
+{
+  "id": "rank",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Rank a held country set for one published period while highlighting the named country.",
+  "question": "rail passenger kilometres in AT in 2025 in all countries",
+  "asks": [
+    "recipes/rank.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Austria is a highlight, not the only selected country; omit publisher aggregates and disclose coverage."
+}
