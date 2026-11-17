@@ -100,6 +100,13 @@ class StatisticsPublisher:
             dict(pipeline_sha256=pipeline.sha256, handles=[r['handle'] for r in self.results]))
         tools = WorkspaceTools(WidgetVersions(self.ports.workspace), expires_at=self.ports.expires_at,
                                manifest_handle=frozen.manifest_handle)
+        seen = set()
+        for result in self.results:
+            for capture in result['render_tables'].get('captures', []):
+                if capture['evidence_id'] in seen:
+                    continue
+                seen.add(capture['evidence_id'])
+                self.events.append(turn.event('data-source', source_data(capture), 'ev:'+capture['evidence_id']))
         for index, result in enumerate(self.results):
             periods = {row['values']['period'] for row in result['data']}
             single = len(result['data']) == 1 and result['kind'] == 'stats_query'
@@ -126,12 +133,5 @@ class StatisticsPublisher:
                 self.widgets.append(ref)
                 if self.first_widget_ms is None:
                     self.first_widget_ms = turn.elapsed_ms
-        seen = set()
-        for result in self.results:
-            for capture in result['render_tables'].get('captures', []):
-                if capture['evidence_id'] in seen:
-                    continue
-                seen.add(capture['evidence_id'])
-                self.events.append(turn.event('data-source', source_data(capture), 'ev:'+capture['evidence_id']))
         answer, self.focus_claim_ids = answer_projection(pipeline, self.results, self.widgets, status=stored.answer['status'])
         return answer

@@ -61,6 +61,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     observation.record['pins'].update(catalogue=catalogue.lookup_sha256, rules=rule_digest)
     question = request['message']['text']
     compile_context = dict(question=question, trusted_context=deepcopy(trusted_context))
+    # The catalogue's display label is an exact identity witness. Some labels
+    # are absent from its separate term table; keep that host proof explicit
+    # rather than manufacturing a correction whose undo cannot be represented.
+    from railway_engine.catalogue.service import normalize
+    exact_labels={metric['metric_key']:metric['label'] for metric in catalogue.catalogue.get('metrics',[])
+        if metric.get('status')=='accepted' and metric.get('label') and normalize(metric['label']) in normalize(question)}
+    if exact_labels:
+        compile_context['trusted_context']['catalogue.exact_label']=list(exact_labels)
     selected = {key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')} if base else None
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
@@ -74,7 +82,13 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     phase = 'plan'
 
     async def compile_value(ask):
-        return await ports.compile_statistics(ctx, ask, **compile_context, skill=policy)
+        checked=deepcopy(ask)
+        for measure in checked.get('measures',[]):
+            heard=measure.get('from',{}).get('heard')
+            label=exact_labels.get(measure.get('metric'))
+            if heard and label and normalize(heard)==normalize(label) and heard in question:
+                measure['from']={'context':'catalogue.exact_label'}
+        return await ports.compile_statistics(ctx, checked, **compile_context, skill=policy)
 
     async def checked_options(ask, candidates, *, model_labels=False):
         options = []

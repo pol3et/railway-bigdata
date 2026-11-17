@@ -106,6 +106,21 @@ def test_lookup_then_plan_uses_required_choice_and_explicit_policy(monkeypatch):
     assert len(turn.models) == 2 and len(turn.tools) == 2
 
 
+def test_exact_display_label_is_host_proved_without_changing_measure(monkeypatch):
+    from types import MethodType
+    value=deepcopy(ASK)|{'measures':[{'metric':'rail.passenger_km','from':{'heard':'Rail passenger-kilometres'}}]}
+    run,raw,_,_=fixture(monkeypatch,[call('catalogue_search'),submit(value)],question='Rail passenger-kilometres in AT')
+    original=raw.planning_context
+    async def catalogue(self,ctx):
+        turn=await original(ctx)
+        turn.catalogue['metrics']=[{'metric_key':'rail.passenger_km','label':'Rail passenger-kilometres','status':'accepted'}]
+        return turn
+    raw.planning_context=MethodType(catalogue,raw)
+    outcome=asyncio.run(run())
+    assert raw.compiles[0]['measures']==[{'metric':'rail.passenger_km','from':{'context':'catalogue.exact_label'}}]
+    assert outcome.compile_context['trusted_context']=={'catalogue.exact_label':['rail.passenger_km']}
+
+
 def test_wrong_skill_is_offered_only_first_selected_phase(monkeypatch):
     run, ports, turn, _ = fixture(monkeypatch, [call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
     outcome = asyncio.run(run())
