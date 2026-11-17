@@ -117,3 +117,64 @@ def test_real_model_worker_drains_before_final_observation(stop, outcome):
         assert record['phases'][0]['model_attempt_id'] == ATTEMPT
         assert turn.cost == (17 if outcome == 'success' else None)
     asyncio.run(exercise())
+
+
+def test_outer_turn_keeps_ports_open_until_gateway_worker_exits(monkeypatch):
+    from contextlib import asynccontextmanager
+    from railway_engine.runtime.loop import service
+    from railway_engine.runtime.loop.host import request
+    ident = lambda n: str(UUID(int=n))
+    context = dict(workspace_id=ident(1), user_id=ident(2), conversation_id=ident(3), agent_run_id=ident(4),
+        task_id=ident(5), turn_id=ident(5), tool_call_id=None, idempotency_key='drain', origin='chat',
+        base_version=None, task=None, source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
+    release, exited = threading.Event(), threading.Event()
+    records, closed = [], []
+    async def exercise():
+        started = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        class Gateway:
+            settings = SimpleNamespace(role=lambda role: {'priority': 'interactive'})
+            def complete(self, *args, **kwargs):
+                loop.call_soon_threadsafe(started.set)
+                try:
+                    assert release.wait(3)
+                    error = ValueError('settled rejection')
+                    error.model_attempt_id = ATTEMPT
+                    raise error
+                finally:
+                    exited.set()
+        @asynccontextmanager
+        async def open_local(ctx, cancel, deadline, *, observation_sink):
+            raw = Ports(None, None, None, Gateway(), evidence_url='', workspace_url='',
+                cancel=cancel, deadline=deadline, observation_sink=observation_sink)
+            async def catalogue(ctx):
+                return SimpleNamespace(catalogue={}, lookup_data={}, lookup_sha256='b'*64)
+            raw.planning_context = catalogue
+            try:
+                yield raw
+            finally:
+                closed.append(exited.is_set())
+        async def bind(ports, context, skill_run):
+            return skill_run
+        monkeypatch.setattr(service, 'open_ports', open_local)
+        monkeypatch.setattr(service, 'bind_run', bind)
+        async def run():
+            return [event async for event in service.run_turn(context['workspace_id'], context['conversation_id'],
+                request(context, 'passengers', 'drain'), context=context, cancel=asyncio.Event(),
+                deadline=time.monotonic()+45, observation_sink=records.append)]
+        pending = asyncio.create_task(run())
+        await asyncio.wait_for(started.wait(), 1)
+        try:
+            pending.cancel()
+            await asyncio.sleep(.02)
+            pending.cancel()
+            await asyncio.sleep(.02)
+            assert not pending.done() and not closed and not records
+        finally:
+            release.set()
+            await asyncio.gather(pending, return_exceptions=True)
+        assert closed == [True] and len(records) == 1
+        assert records[0]['model_calls'][0]['attempt_id'] == ATTEMPT
+        assert records[0]['phases'][0]['model_attempt_id'] == ATTEMPT
+        assert records[0]['terminal_reason'] == 'CANCELLED'
+    asyncio.run(exercise())
