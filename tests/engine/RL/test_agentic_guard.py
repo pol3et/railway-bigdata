@@ -26,16 +26,18 @@ def test_chip_dispatch_never_opens_model_ports(monkeypatch):
         yield {'type': 'test-only'}
 
     monkeypatch.setattr(service, 'open_ports', model_ports)
-    # This phase-A test isolates port ordering; the store lane supplies the
-    # canonical ChipChatRequest schema and its admission tests in phase B.
-    monkeypatch.setattr(service, 'guard_request', lambda *args: None)
     monkeypatch.setattr(ports_module, 'open_explanation_ports', data_ports)
     monkeypatch.setattr(service.Loop, 'run', run)
-    request = dict(message=None, selection=[], answer_to=None,
-                   action=dict(kind='ask_patch', stored_ask_ref={'ask_id': 'stored', 'version': 1}, patch_ref='patch'))
+    ident = lambda n: str(UUID(int=n))
+    context = dict(workspace_id=ident(1), user_id=ident(2), conversation_id=ident(3), agent_run_id=ident(4),
+        task_id=ident(5), turn_id=ident(5), tool_call_id=None, idempotency_key='chip', origin='chat',
+        base_version=None, task=None, source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
+    request = dict(conversation_id=ident(3), report_id=ident(6), client_request_id='chip',
+                   message=None, selection=[], answer_to=None,
+                   action=dict(kind='ask_patch', stored_ask_ref={'ask_id': ident(7), 'version': 1}, patch_ref=ident(8)))
 
     async def execute():
-        return [e async for e in service.run_turn('w', 'c', request, context={'agent_run_id': 'r'},
+        return [e async for e in service.run_turn(ident(1), ident(3), request, context=context,
                 cancel=asyncio.Event(), deadline=time.monotonic()+45)]
 
     assert asyncio.run(execute()) == [{'type': 'test-only'}]
