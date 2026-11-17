@@ -27,8 +27,9 @@ class EngineStore(Journal):
         self.serving=ServingStore(api_db);self.actor_id=actor_id;self.workspace_id=workspace_id
     def prepare(self,suite,schedule):
         from .comparison_scope import require_live_scope
-        if len(suite['arms']) == 3 or any('comparison_scope' in arm.get('config', {}) for arm in suite['arms']):
-            require_live_scope(suite['arms'])
+        arms=suite.get('arms',[])
+        if len(arms) == 3 or any('comparison_scope' in arm.get('config', {}) for arm in arms):
+            require_live_scope(arms)
         mutable=self.evidence.execute("SELECT bool_or(has_function_privilege(role_name,p.oid,'EXECUTE')) FROM unnest(ARRAY['acq_writer','doc_writer']) AS role_name CROSS JOIN pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='core' AND p.proname IN ('publish_reading','publish_reading_json')").fetchone()[0]
         if mutable:raise ValueError('canonical publication must be disabled in the restored evaluation database')
         names=[db.execute('SELECT current_database()').fetchone()[0] for db in (self.api,self.eval,self.evidence)]
