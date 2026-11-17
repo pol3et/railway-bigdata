@@ -56,9 +56,11 @@ class ModelOptions:
 
 
 class TurnFailure(RuntimeError):
-    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None):
+    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None,
+                 model_attempt_id=None, model_cost=None):
         self.code,self.retryable=code,retryable
         self.unresolved_attempt_id=unresolved_attempt_id
+        self.model_attempt_id,self.model_cost=model_attempt_id,model_cost
         super().__init__(message)
 
 
@@ -330,6 +332,34 @@ class Ports:
                 return WorkspaceTools(WidgetVersions(self.workspace)).undo(direct,widget_id,scope)
         return await asyncio.to_thread(act)
 
+    async def _model_thread(self, function, *args, **kwargs):
+        pending=asyncio.create_task(asyncio.to_thread(function,*args,**kwargs))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError as stopped:
+            self.cancel.set()
+            # A cancelled await cannot stop its provider thread. Join the
+            # bounded gateway before closing connections or reporting cost.
+            while True:
+                try:
+                    await asyncio.shield(pending)
+                except asyncio.CancelledError:
+                    if not pending.cancelled():
+                        continue
+                except Exception:
+                    pass
+                break
+            try:
+                receipt=pending.result()
+            except BaseException as error:
+                for key in ('model_attempt_id','unresolved_attempt_id','model_cost'):
+                    setattr(stopped,key,getattr(error,key,None))
+            else:
+                stopped.model_attempt_id=receipt.get('attempt_id')
+                stopped.model_cost=receipt.get('cost')
+                stopped.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
+            raise stopped
+
     async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
         self.check(6)
         if self.defer_model:
@@ -360,7 +390,7 @@ class Ports:
         if self.model_options and self.model_options.role_override:
             role, priority = self.model_options.role_override, self.model_options.priority_override
         try:
-            return await asyncio.to_thread(self.gateway.complete,role,messages,tools,None,None,
+            return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
@@ -368,10 +398,16 @@ class Ports:
                    {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
         except TimeoutError as exc:
-            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
+            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",
+                unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
         except Exception as exc:
             # Never expose provider bodies/URLs or driver text to a client.
-            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
+            invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
+            raise TurnFailure('INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+                'The model response failed its contract.' if invalid else "Model admission or generation failed; no automatic retry.",
+                unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
 
     async def tool(self, name, arguments, ctx):
         self.check(6)

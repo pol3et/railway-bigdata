@@ -70,3 +70,44 @@ def test_facts_validate_current_authorized_widget_without_exposing_content():
     pin['version']=1
     with pytest.raises(TurnFailure,match='changed'):
         asyncio.run(routing_facts(value,{},dict(selection=[pin])))
+
+
+def test_rejected_route_preserves_paid_receipt_without_provider_details():
+    value=ports()
+    def reject(*args,**kwargs):
+        error=ValueError('private provider response')
+        error.model_attempt_id='00000000-0000-0000-0000-000000000011'
+        error.model_cost=dict(reserved=40,settled=7)
+        raise error
+    value.gateway.complete=reject
+    tools=[dict(name='route_decision',parameters=route_schema(('refusal',)),strict=True)]
+    with pytest.raises(TurnFailure) as caught:
+        asyncio.run(value.complete([],tools,dict(agent_run_id='run'),0,phase='route',tool_choice='route_decision'))
+    assert caught.value.code=='INVALID_MODEL_OUTPUT'
+    assert caught.value.model_cost['settled']==7
+    assert caught.value.model_attempt_id=='00000000-0000-0000-0000-000000000011'
+    assert 'private' not in str(caught.value)
+
+
+def test_cancellation_joins_provider_thread_and_keeps_its_final_receipt():
+    import threading
+    value=ports();started=threading.Event();release=threading.Event();finished=threading.Event()
+    def delayed(*args,**kwargs):
+        started.set();release.wait(timeout=1);finished.set()
+        return dict(attempt_id='00000000-0000-0000-0000-000000000011',cost=dict(reserved=40,settled=7))
+    value.gateway.complete=delayed
+    async def run():
+        tools=[dict(name='route_decision',parameters=route_schema(('refusal',)),strict=True)]
+        pending=asyncio.create_task(value.complete([],tools,dict(agent_run_id='run'),0,phase='route',tool_choice='route_decision'))
+        assert await asyncio.to_thread(started.wait,.5)
+        pending.cancel()
+        asyncio.get_running_loop().call_later(.02,release.set)
+        try:
+            with pytest.raises(asyncio.CancelledError) as caught: await pending
+            assert finished.is_set(), 'The provider thread must be joined before the turn finishes'
+            assert caught.value.model_cost['settled']==7
+            assert caught.value.model_attempt_id=='00000000-0000-0000-0000-000000000011'
+        finally:
+            release.set()
+            await asyncio.to_thread(finished.wait,.5)
+    asyncio.run(run())

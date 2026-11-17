@@ -200,6 +200,7 @@ class Gateway:
             self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
             if error:
                 error.model_attempt_id=attempt
+                error.model_cost={'reserved':reservation['reserved'],'settled':settled}
                 if settled is None: error.unresolved_attempt_id=attempt
                 raise error
             return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})
