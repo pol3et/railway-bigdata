@@ -53,6 +53,14 @@ test('start_page_waits_for_coverage_and_keeps_unconnected_send_disabled', () => 
   assert.equal(dom.window.document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
 });
 
+test('start_page_offers_the_theme_switch_in_its_top_bar', () => {
+  const dom = new JSDOM(renderToStaticMarkup(<Start />));
+  const group = dom.window.document.querySelector('.start-top [role="group"][aria-label="Colour theme"]');
+  assert.ok(group);
+  assert.deepEqual([...group.querySelectorAll('input[type="radio"]')].map(input => input.getAttribute('aria-label')),
+    ['System theme', 'Light theme', 'Dark theme']);
+});
+
 test('reopening_restores_server_messages_and_answered_question', () => {
   const store = createBoardStore({ reportId: 'reopened', choices: { 'choice-1': 'short' },
     userMessages: [{ id: 'u1', text: 'Compare the common annual period.', runId: 'r1' }] });

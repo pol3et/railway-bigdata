@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { useWorkspaceServices } from '../board/WorkspaceProvider';
+import { ThemeSwitch } from '../design/ThemeSwitch';
 
 export function Start() {
   const services = useWorkspaceServices();
@@ -24,7 +25,7 @@ export function Start() {
     catch { setFailed(true); setPending(false); }
   }
   return <main className="start-page">
-    <a href="/" className="start-brand" aria-label="Railway home"><b aria-hidden="true">R</b><span aria-hidden="true">RAILWAY</span></a>
+    <div className="start-top"><a href="/" className="start-brand" aria-label="Railway home"><b aria-hidden="true">R</b><span aria-hidden="true">RAILWAY</span></a><ThemeSwitch /></div>
     <div className="start-content"><span className="eyebrow">A QUESTION. A SOURCE. A CLEARER PICTURE.</span>
       <h1>Ask about Europe’s<br />railways</h1>
       <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>
