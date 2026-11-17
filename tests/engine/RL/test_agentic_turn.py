@@ -55,6 +55,23 @@ def test_cancel_before_planning_produces_no_model_or_execution(monkeypatch):
     assert len(records)==1 and records[0]['model_calls']==[] and records[0]['tool_calls']==[]
 
 
+def test_unexpected_port_failure_still_terminates_and_observes_once(monkeypatch):
+    from railway_engine.runtime.loop import statistics_turn
+    records=[]
+    async def fail(*args,**kwargs):raise RuntimeError('private backend detail')
+    monkeypatch.setattr(statistics_turn,'selected_reading',fail)
+    context={'agent_run_id':str(UUID(int=1))}
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    raw=SimpleNamespace(check=lambda reserve=0:None,observe=records.append)
+    skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.0',operations=(),rules=(),pins_sha256='a'*64))
+    async def run():
+        return [e async for e in statistics_turn.run_statistics(raw,dict(message={'text':'question'},selection=[],action=None),
+            context,turn=turn,skill_run=skill)]
+    events=asyncio.run(run())
+    assert events[-1]['data']['finish_reason']=='CHECK_FAILED'
+    assert len(records)==1 and 'private backend detail' not in str(events)
+
+
 def test_closing_generator_after_progress_still_observes_cancellation_once():
     from railway_engine.runtime.loop import statistics_turn
     records=[]
@@ -70,3 +87,88 @@ def test_closing_generator_after_progress_still_observes_cancellation_once():
     asyncio.run(run())
     assert len(records)==1 and records[0]['terminal_reason']=='CANCELLED'
     assert not records[0]['complete']
+
+
+def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observation(monkeypatch):
+    from railway_engine.runtime.loop import statistics_turn
+    from railway_engine.runtime.loop.publication import selected_outputs, answer_projection
+    from railway_engine.runtime.loop.presentation import presentation_parts
+    from railway_engine.runtime.loop.offers import attach_actions
+    from railway_engine.ask.compile import compile_ask
+    from railway_engine.ask.execute import execute_pipeline
+    from railway_engine.ask.catalogue import ReferenceData
+    from railway_engine.ask.wire import encode_ask
+    from railway_engine.rules.types import EXECUTABLE_OPERATIONS
+    from railway_engine.api.stream.ask_store import validate_publish
+    from railway_engine.calculations.contracts import validator
+    from tests.engine.AP.fixtures import ask, snapshot, TERRITORIES, Q2
+    data=snapshot(); reference=ReferenceData(territories=TERRITORIES)
+    records=[]; executed=[]; published=[]; sequence=iter(range(20,100))
+    async def no_base(*args,**kwargs):return None
+    monkeypatch.setattr(statistics_turn,'selected_reading',no_base)
+    class Ports:
+        def __init__(self):
+            self.replies=[dict(name='catalogue_search',arguments={'lookups':[{'text':'rail passenger kilometres','kind':'metric'}]}),
+                          dict(name='submit_plan',arguments=dict(ask=encode_ask(ask(2)),patch=None,base_ref=None))]
+            self.results={}
+        def check(self,reserve=0):pass
+        def observe(self,record):records.append(record)
+        async def record(self,ctx,seq,name,args):return ctx|{'tool_call_id':str(UUID(int=seq+100))}
+        async def planning_context(self,ctx):
+            return SimpleNamespace(catalogue=data,lookup_data={},lookup_sha256='b'*64)
+        async def complete(self,messages,tools,ctx,step,**kwargs):
+            assert kwargs==dict(phase='plan',tool_choice='required')
+            return dict(tool_call=self.replies.pop(0)|dict(call_id=str(UUID(int=next(sequence)))),
+                        model_attempt_id=str(UUID(int=next(sequence))),cost={'settled':0})
+        async def catalogue_lookup(self,ctx,name,args):
+            return dict(results=[lookup|dict(candidates=[]) for lookup in args['lookups']])
+        async def compile_statistics(self,ctx,value,**kwargs):
+            pipeline=compile_ask(value,data,reference=reference,**kwargs)
+            self.manifest={'pipeline':pipeline.sha256};self.manifest_handle=pipeline.sha256
+            return SimpleNamespace(pipeline=pipeline,snapshot=data,manifest_handle=pipeline.sha256)
+        async def execute_statistics(self,ctx,frozen):
+            assert self.manifest['pipeline']==frozen.pipeline.sha256
+            assert self.manifest_handle==frozen.manifest_handle
+            answer=execute_pipeline(frozen.pipeline,data,None)
+            executed.append(answer)
+            def save(result,kind,index):
+                handle=str(UUID(int=index+1000))
+                self.results[handle]=dict(handle=handle,kind=kind,data=result['table'],columns=result['columns'],
+                    render_tables=dict(label='Rail passenger kilometres',source_metadata={'value_field':'value'},
+                        cell_lineage=result['cell_lineage'],pipeline_sha256=frozen.pipeline.sha256))
+                return result|dict(handle=handle)
+            return SimpleNamespace(answer=answer,sources=[save(r,'stats_query',i) for i,r in enumerate(answer['sources'])],
+                steps=[save(r,'analysis',i+10) for i,r in enumerate(answer['steps'])],references=[])
+    raw=Ports()
+    class Publisher:
+        def __init__(self,ports):
+            self.events=[];self.widgets=[];self.results=[];self.first_widget_ms=None;self.focus_claim_ids=[]
+        async def publish_statistics(self,ctx,frozen,stored,*,turn):
+            self.results=[raw.results[item['handle']] for item in selected_outputs(frozen.pipeline,stored)]
+            answer,self.focus_claim_ids=answer_projection(frozen.pipeline,self.results,[],status=stored.answer['status'])
+            return answer
+    monkeypatch.setattr(statistics_turn,'StatisticsPublisher',Publisher)
+    async def reading(ports,request,ctx,pipeline,offers,compile_context,*,turn,**kwargs):
+        validate_publish(pipeline,compile_context,[o['stored'] for o in offers])
+        published.append(pipeline)
+        ref=dict(ask_id=str(UUID(int=500)),version=1)
+        parts=presentation_parts(pipeline,ref,attach_actions(offers,ref),focus_claim_ids=kwargs.get('focus_claim_ids',()))
+        prefixes={'data-understood':'ud:','data-corrections':'cr:','data-assumptions':'as:','data-suggestions':'sg:'}
+        return ref,[turn.event(kind,value,prefixes[kind]+ctx['agent_run_id']) for kind,value in parts.items()]
+    monkeypatch.setattr(statistics_turn,'publish_reading',reading)
+    context={'agent_run_id':str(UUID(int=1))}
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.1',operations=EXECUTABLE_OPERATIONS,
+        rules=('plan',),pins_sha256='a'*64,recipes=()),instructions='Use the typed statistics tools.')
+    async def run():
+        return [e async for e in statistics_turn.run_statistics(raw,dict(message={'text':Q2},selection=[],action=None),
+            context,turn=turn,skill_run=skill)]
+    events=asyncio.run(run())
+    assert events[-1]['data']['status']=='completed',events[-1]
+    assert len(executed)==1 and len(published)==1
+    assert 'EU27_2020' not in published[0].geos
+    assert len(turn.models)==2 and len(turn.tools)==4
+    assert len(records)==1 and records[0]['events']==events
+    validator('schema/agentic-observation.schema.json').validate(records[0])
+    understood=next(e for e in events if e['type']=='data-understood')
+    assert len(understood['data']['focus_claim_ids'])==2

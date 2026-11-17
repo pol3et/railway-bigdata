@@ -2,8 +2,6 @@
 import asyncio
 from copy import deepcopy
 
-import psycopg
-
 from railway_engine.ask.compile import CompileError, apply_patch
 from railway_engine.calculations.contracts import validator
 from .chips import load_action, selected_reading, publish_reading
@@ -163,7 +161,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         reason, status = 'CANCELLED', 'cancelled'
         observation.finish(reason, sink=ports.observe, complete=False)
         raise
-    except (TurnFailure, CompileError, ValueError, KeyError, TypeError, TimeoutError, psycopg.Error, asyncio.CancelledError) as exc:
+    except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, asyncio.CancelledError):
             turn.cancel.set()
         reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'
