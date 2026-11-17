@@ -387,7 +387,9 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 if not bound_held:
                     raise CompileError('NO_EVIDENCE')
                 period_facts.append(PeriodCoverage('/period', tuple(axis), tuple(periods(freq,bound_held[0],bound_held[-1])), sid))
-                outputs.extend(output_periods(a, sid, bound_held[-1], last))
+                value_periods = published_periods(cat, binding, historical_candidates, include_missing=False)
+                horizon = value_periods[-1] if value_periods else None
+                outputs.extend(output_periods(a, sid, horizon, last, metadata_horizon=bound_held[-1]))
                 sources.append(dict(id=sid, metric_id=measure['metric'], metric_version_id=metric['id'],
                     binding_id=binding['binding_key'], binding_version_id=binding['id'], publisher_id=binding['publisher_id'],
                     comparability_class=binding['comparability_class'], unit_code=chosen['unit'], frequency=freq,
@@ -424,7 +426,10 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     text=fix['label'], material=True, alternative=session.alternatives[fix['id']]))
                 return _compile_ask(repaired, session)
         raise CompileError(', '.join(v['rule'] for v in blocked), wire)
-    if observed == 0:
+    # Preserve a published missing cell within a known series, while refusing
+    # a catalogue with no numeric history at all for the selected sources.
+    if observed == 0 and not any(published_periods(cat, cat._binding(source['binding_id']),
+            source['geos'], include_missing=False) for source in sources):
         raise CompileError('NO_EVIDENCE')
     axis = periods(freq, first, last)
     types = _types(a['steps'], axis, len(sources))
