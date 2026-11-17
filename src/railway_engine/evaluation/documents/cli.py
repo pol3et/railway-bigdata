@@ -25,6 +25,20 @@ DEFAULTS = dict(
 ROOT = Path(__file__).resolve().parents[4]
 
 
+def replay_truth(truth):
+    """Replay retained inputs, preserving sampled mode in the bound digest."""
+    issued = load_json(truth["bundle_path"])
+    returned = load_json(truth["return_path"])
+    if returned.get("schema_version") == "railway-snippet-export/1":
+        from .snippets import unpack_snippet_export
+
+        return unpack_snippet_export(issued, returned)
+    if any(item["payload"]["data"].get("regions") for item in issued["items"]):
+        raise ValueError("full snippet export required; re-import the original download")
+    pages = {p.stem: load_json(p) for p in Path(truth["pages_dir"]).glob("*.json")}
+    return intake(issued, returned, pages)
+
+
 def validate_manifest(manifest):
     validate("document-quality", manifest)
     if manifest["policy_digest"] != policy_digest():
@@ -35,10 +49,7 @@ def validate_manifest(manifest):
     ):
         raise ValueError("contract changed")
     truth = manifest["truth"]
-    issued = load_json(truth["bundle_path"])
-    returned = load_json(truth["return_path"])
-    pages = {p.stem: load_json(p) for p in Path(truth["pages_dir"]).glob("*.json")}
-    accepted = intake(issued, returned, pages)
+    accepted = replay_truth(truth)
     if canonical_hash(accepted) != truth["intake_sha256"]:
         raise ValueError("truth changed")
     confirmed = {p["page_id"]: canonical_hash(p) for p in accepted["confirmed_pages"]}
@@ -76,7 +87,7 @@ def validate_manifest(manifest):
     return accepted
 
 
-def write_report(out, manifest, report, *, invalid=None, publication=None):
+def write_report(out, manifest, report, *, invalid=None, publication=None, synthetic=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -98,6 +109,9 @@ def write_report(out, manifest, report, *, invalid=None, publication=None):
             "unflagged_errors",
             "usable_languages",
             "recommendation",
+            "measurement_mode",
+            "complete_tables",
+            "full_page_followup",
         )
     }
     gate.update(
@@ -115,6 +129,7 @@ def write_report(out, manifest, report, *, invalid=None, publication=None):
         ],
     )
     write("retrieval.json", report.get("retrieval", {}))
+    write("controls.json", {"native": report.get("native_controls", [])})
     write("spend.json", dict(hosted_calls=0, hosted_micro_usd=0))
     write(
         "permissions.json",
@@ -130,11 +145,53 @@ def write_report(out, manifest, report, *, invalid=None, publication=None):
             for row in report.get("reader_cells", [])
         )
     )
+    prefix = "synthetic " if synthetic else ""
     (out / "report.md").write_text(
-        f"# Document qualification\n\nComparison executed: {bool(report.get('comparison_executed'))}. Answer path qualified: {bool(report.get('answer_path_qualified'))}.\nLabelled: {report.get('labelled', 0)}/{manifest.get('target', 10)}; paired: {report.get('paired', 0)}/{report.get('eligible', 8)}.\n\n"
+        f"# Document qualification\n\n{'SYNTHETIC — every number below is synthetic; no human truth or release evidence. ' if synthetic else ''}Comparison executed: {bool(report.get('comparison_executed'))}. Answer path qualified: {bool(report.get('answer_path_qualified'))}.\nLabelled: {prefix}{report.get('labelled', 0)}/{prefix}{manifest.get('target', 10)}; paired: {prefix}{report.get('paired', 0)}/{prefix}{report.get('eligible', 8)}.\n\n"
         + (f"Input failure: {invalid}.\n" if invalid else "")
         + "R1 cell scores are conditional on gold boxes. Native controls are unsupported by PDF readers. No automatic promotion.\n"
+        + measurement_note(report.get("measurement_mode"))
+        + f"\nReader recommendation: {report.get('recommendation', 'insufficient_support')}.\n"
+        + sampled_table(report, synthetic=synthetic)
     )
+
+
+def sampled_table(report, *, synthetic=False):
+    from collections import defaultdict
+
+    totals = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    for row in report.get("rows", []):
+        for name, value in row["metrics"].items():
+            if name.startswith("snippet") or name in ("associations", "diacritic_misses"):
+                for i, key in enumerate(("numerator", "denominator")):
+                    totals[row["reader"], row["language"]][name][i] += value[key]
+    if not totals and report.get("measurement_mode") != "railway-snippets/1":
+        return ""
+    prefix = "synthetic " if synthetic else ""
+    text = "\n| Reader | Language | Sampled metric | Hits / support |\n|---|---|---|---|\n"
+    for (reader, language), metrics in sorted(totals.items()):
+        for name, (n, d) in sorted(metrics.items()):
+            text += f"| {reader} | {language} | {name} | {prefix}{n} / {prefix}{d} |\n"
+    controls = report.get("native_controls", [])
+    text += f"\nNative controls attempted: {prefix}{sum(c.get('attempted') is True for c in controls)} / {prefix}2, separate from PDF pairs.\n"
+    for control in controls:
+        for name, value in control.get("metrics", {}).items():
+            if isinstance(value, dict):
+                text += f"\nNative {control['page_id']} {name}: {prefix}{value['numerator']} / {prefix}{value['denominator']}.\n"
+    return text
+
+
+def measurement_note(mode):
+    from .snippets import SAMPLER
+
+    note = "\nT61: year_not_applicable has no persisted provenance; numeric eligibility still fails closed.\n"
+    if mode == SAMPLER:
+        note += ("\nSampled reader comparison: snippet hits, word/number recall, diacritics and sampled header associations only. "
+                 "Recommendation uses snippet hits plus the existing per-page number-loss rule. "
+                 "Complete tables: not measured. Reading order, units and quote locations: not measured. "
+                 "Snippet-only evidence cannot qualify the document gate. "
+                 "Option (b) slot: separately frozen full-page DE1 Table 2 pass, not supplied.\n")
+    return note
 
 
 def execute(path, out, *, ctx=None, payload=None):

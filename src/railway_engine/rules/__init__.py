@@ -1,7 +1,7 @@
 """Declarative rules over typed compiler facts."""
 from .checks import CHECKS
 from .registry import Registry, load_registry
-from .types import EntityCollision, FieldIssue, MissingCell, PeriodCoverage, Repair, RuleContext, Violation
+from .types import EntityCollision, FieldIssue, MissingCell, PeriodCoverage, Repair, RuleContext, SkillPolicy, Violation
 
 
 def evaluate(context: RuleContext, *, registry: Registry | None = None) -> list[Violation]:
@@ -16,6 +16,8 @@ def evaluate(context: RuleContext, *, registry: Registry | None = None) -> list[
         if rule.stage != context.stage:
             continue
         for finding in CHECKS[rule.check](context, rule.params):
-            violations.append(Violation(rule.id, rule.severity, finding.path, rule.model_message,
+            severity = rule.severity_by_operation.get(finding.operation, rule.severity)
+            message = finding.detail if rule.check == 'allowed_operations' else rule.model_message
+            violations.append(Violation(rule.id, severity, finding.path, message,
                                         rule.user_sentence, finding.detail, rule.repairs, rule.caveat, finding.facts))
     return violations

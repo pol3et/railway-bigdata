@@ -29,7 +29,8 @@ export function sentenceCase(text: string): string {
 /** Words for a series name whose first part is a place code ("AT · reporting members"), otherwise unchanged. */
 export function placeLabel(text: string): string {
   const [head, ...rest] = text.split(' · ');
-  return placeWords[head] ? [placeWords[head], ...rest].join(' · ') : text;
+  const label = Object.hasOwn(placeWords, head) ? placeWords[head] : undefined;
+  return label ? [label, ...rest].join(' · ') : text;
 }
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** "2009-Q4" as "Q4 2009", "2009-03" as "March 2009", "2009-S1" as "H1 2009"; anything else unchanged. */
@@ -102,7 +103,7 @@ export function annotationText(values: ExecutionRow['values']): string {
       || typeof observed !== 'number' || typeof expected !== 'number'
       || !decimalOrNull(first) || !decimalOrNull(last) || !decimalOrNull(difference) || !decimalOrNull(percent)
       || typeof values._vw_series_label !== 'string' || typeof values._vw_unit_label !== 'string') return fallback;
-  const label = values._vw_series_label;
+  const label = placeLabel(values._vw_series_label);
   const unit = values._vw_unit_label;
   const period = ({ A: 'year', Q: 'quarter', M: 'month' } as Record<string, string>)[String(values._vw_frequency)] ?? 'period';
   const prefix = label ? `${label}: ` : '';

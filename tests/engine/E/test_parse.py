@@ -363,6 +363,7 @@ def test_actual_docling_rotated_cropbox_adapter():
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.document import InputDocument
     from pypdf import PdfReader
+    import pypdfium2 as pdfium
 
     from railway_engine.documents.parse.geometry import page_geometry
 
@@ -370,7 +371,26 @@ def test_actual_docling_rotated_cropbox_adapter():
         Path(__file__).resolve().parents[2]
         / "fixtures/contracts/sources/rotated-cropbox.pdf"
     )
-    geometry = page_geometry(PdfReader(path).pages[0])
+    source_page = PdfReader(path).pages[0]
+    geometry = page_geometry(source_page)
+    assert list(source_page.cropbox) == [20, 30, 220, 330]
+    assert source_page.rotation == 90
+    # This fixture uses unembedded Helvetica. PDFium's system font mapping can
+    # change tight glyph bounds (Arial on macOS, Chrom Sans OTF on Linux):
+    # the same pinned 5.15.2 / PDFium 8149 gives raw
+    # y_min=199.923004 on macOS, 199.873993 on Linux. Thus 169.923 was a
+    # platform-specific glyph measurement, not a portable geometry expectation.
+    # https://pdfium.googlesource.com/pdfium/+/refs/heads/main/public/fpdf_sysfontinfo.h
+    # https://github.com/docling-project/docling/blob/v2.150.1/docling/backend/pypdfium2_backend.py
+    # PDFium get_rect is unrotated (left,bottom,right,top) in PDF canvas units.
+    # For this /Rotate=90 crop, display top-left (x,y)=(pdf_y-30,pdf_x-20).
+    # Use independent arithmetic, not either adapter's transform, as the oracle.
+    with pdfium.PdfDocument(path) as raw_document:
+        raw_page = raw_document[0]
+        text_page = raw_page.get_textpage()
+        assert text_page.count_rects() == 1
+        left, bottom, right, top = text_page.get_rect(0)
+        expected = [bottom - 30, left - 20, top - 30, right - 20]
     document = InputDocument(
         BytesIO(path.read_bytes()),
         format=InputFormat.PDF,
@@ -391,8 +411,11 @@ def test_actual_docling_rotated_cropbox_adapter():
         )
         assert "125 EUR" in cell.text
         assert all(0 <= v <= 1 for v in normalized)
-        assert points[0] == pytest.approx(169.923, abs=0.01)
-        assert points[1] == pytest.approx(20.315, abs=0.01)
+        assert points == pytest.approx(expected, abs=0.01, rel=0)
+        assert normalized == pytest.approx(
+            [expected[0] / 300, expected[1] / 200,
+             expected[2] / 300, expected[3] / 200], abs=0.01 / 300, rel=0
+        )
     finally:
         page.unload()
         document._backend.unload()
