@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "3d824a88919b74f08c39792d95a5ce29ea7b78c645ecd27cac89537f8abdca0c",
+  "contract_digest": "c806d740a4a849103f822ce4021a99cd8f2706607e096c4c0509e53205bacb7b",
   "files": {
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
@@ -49,7 +49,7 @@
     "contracts/jobs/review.intake.payload.schema.json": "377ef7475c712175325c87d7600c3541e30a4fcfcd744661abbe69f44c7b5cae",
     "contracts/jobs/review.intake.result.schema.json": "3e8caa454e47cdeb8a6688b175113c7324b03a843a27b7e580cb8e33a37c8a2c",
     "contracts/migration-prefix.json": "f627175cd14e9e7f3a8c99ef8e83f071caa45966977bfee38560380698dfd250",
-    "contracts/migrations.json": "babfb7500c9e29336c093f8b5d38fd20754f171399bb33cebcb00af5d9365eeb",
+    "contracts/migrations.json": "af17081c463b08e87cceaf57bbac7536283bdaa24e32d8dfb072648e0a75eafd",
     "contracts/migrations.lock.json": "93220353488cfdd2fad29747a325122550fa36a89194ea7d5872b8f9e74dba4c",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
     "contracts/ownership.json": "47298092be2c682c0e303e029058f5653c85b63236cbb14262ffd7cb7c810804",
