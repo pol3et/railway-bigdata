@@ -56,7 +56,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         options, question = [], None
         ctx = context
         async def compile_value(value):
-            return await ports.compile_statistics(ctx, value, **compile_context, skill=policy)
+            return await ports.preview_statistics(ctx, value, **compile_context, skill=policy)
         if request.get('action') is not None:
             chip_index = turn.tool('apply_ask')
             try:
@@ -134,14 +134,13 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 yield capture(update)
             status, reason = 'needs_input', 'awaiting_choice'
         else:
-            # Offer compilation can set the port's current manifest. Restore the
-            # accepted identity before result loading or workspace publication.
-            manifest = deepcopy(ports.manifest)
-            accepted_handle = frozen.manifest_handle
-            try:
-                offers = await build_offers(frozen.pipeline, compile_value)
-            finally:
-                ports.manifest, ports.manifest_handle = manifest, accepted_handle
+            # Navigation and question options are previews. Only the selected
+            # executable Ask freezes this run's immutable evidence manifest.
+            offers = await build_offers(frozen.pipeline, compile_value)
+            accepted = await ports.compile_statistics(ctx, frozen.pipeline.ask, **compile_context, skill=policy)
+            if accepted.pipeline.sha256 != frozen.pipeline.sha256:
+                raise TurnFailure('CHECK_FAILED', 'The accepted reading changed after its checked preview.')
+            frozen = accepted
             stored = await ports.execute_statistics(ctx, frozen)
             answer = await ports.dispatch('publish_statistics', publisher.publish_statistics, ctx, frozen, stored, turn=turn)
             observation.executed(publisher.results)

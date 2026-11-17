@@ -132,6 +132,18 @@ class Ports:
         turn = await self.planning_context(ctx)
         return await self._statistics_call(catalogue_lookup, self.evidence, ctx, turn, name, arguments)
 
+    async def preview_statistics(self, ctx, ask, *, question, trusted_context, skill):
+        from railway_engine.ask.runtime import preview_statistics
+        if self.skill_run is not None:
+            from railway_engine.rules.types import SkillPolicy
+            bundle = self.skill_run.skill
+            expected = SkillPolicy(bundle.id, bundle.version, tuple(bundle.operations), tuple(bundle.rules), bundle.pins_sha256)
+            if skill != expected:
+                raise TurnFailure('INVALID_ARGUMENT', 'Statistics policy differs from the selected skill.')
+        turn = await self.planning_context(ctx)
+        return await self._statistics_call(preview_statistics, self.evidence, ctx, turn, ask,
+            question=question, trusted_context=trusted_context, skill=skill)
+
     async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
         from railway_engine.ask.runtime import compile_statistics
         if self.skill_run is not None:

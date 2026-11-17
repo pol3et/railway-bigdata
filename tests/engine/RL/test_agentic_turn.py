@@ -130,8 +130,11 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
                         model_attempt_id=str(UUID(int=next(sequence))),cost={'settled':0})
         async def catalogue_lookup(self,ctx,name,args):
             return dict(results=[lookup|dict(candidates=[]) for lookup in args['lookups']])
-        async def compile_statistics(self,ctx,value,**kwargs):
+        async def preview_statistics(self,ctx,value,**kwargs):
             pipeline=compile_ask(value,data,reference=reference,**kwargs)
+            return SimpleNamespace(pipeline=pipeline,snapshot=data)
+        async def compile_statistics(self,ctx,value,**kwargs):
+            pipeline=(await self.preview_statistics(ctx,value,**kwargs)).pipeline
             self.manifest={'pipeline':pipeline.sha256};self.manifest_handle=pipeline.sha256
             return SimpleNamespace(pipeline=pipeline,snapshot=data,manifest_handle=pipeline.sha256)
         async def execute_statistics(self,ctx,frozen):

@@ -186,6 +186,10 @@ def inside(out):
         assert computed['pipeline']['steps'][0]['op']=='change.pct'
         widgets=[e['data'] for e in percent if e['type']=='data-widget']
         assert widgets and computed['cells']
+        for widget in (widgets[0],widgets[-1]):
+            for evidence in widget['render_tables']['main'][0]['evidence_ids']:
+                inspected=client.get('/api/evidence/'+evidence,params={'run_id':computed['agent_run_id']})
+                assert inspected.status_code==200 and inspected.json()['captures'],inspected.text
         # Source reads and why-subject inference on each newly created native
         # and derived widget use genuine source handles and the private MCPs.
         for index,widget in enumerate((widgets[0],widgets[-1])):
@@ -195,8 +199,8 @@ def inside(out):
             data=full['widget']
             pin=dict(kind='widget',widget_id=widget['widget_id'],version=data['version'],render_hash=full['interaction']['render_hash'],
                 row_ids=[],keys={},range=None,column=None,passage_id=None,char_span=None)
-            why,why_record=execute('why-'+str(index),message('Why did this change?',selection=[pin]),[],{'completed','needs_input','partial'},0)
-            assert any(e['type'] in ('data-answer','data-question') for e in why),(why,why_record)
+            why,why_record=execute('why-'+str(index),message('Why did this change from 2010 to 2014?',selection=[pin]),[],{'completed','partial'},0)
+            assert any(e['type']=='data-answer' and e['data']['claims'] for e in why),(why,why_record)
         # The normal selected-widget controls and undo retain their version fence.
         widget=widgets[0];path='/api/widgets/'+widget['widget_id']
         full=client.get(path,params=boot).json()

@@ -191,6 +191,9 @@ class BudgetedPorts:
     async def planning_context(self, ctx):
         return await self.bounded(self._ports.planning_context, ctx)
 
+    async def preview_statistics(self, ctx, *args, **kwargs):
+        return await self.bounded(self._ports.preview_statistics, ctx, *args, **kwargs)
+
     async def compile_statistics(self, ctx, *args, **kwargs):
         return await self.bounded(self._ports.compile_statistics, ctx, *args, **kwargs)
 

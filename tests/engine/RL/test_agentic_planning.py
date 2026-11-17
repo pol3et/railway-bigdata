@@ -67,7 +67,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
         async def record(self, ctx, seq, name, arguments):
             return ctx
 
-        async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
+        async def preview_statistics(self, ctx, ask, *, question, trusted_context, skill):
             assert skill.skill_id == 'statistics' and skill.operations == operations
             self.compiles.append(deepcopy(ask))
             self.compile_contexts.append(dict(question=question, trusted_context=deepcopy(trusted_context)))
@@ -266,7 +266,7 @@ def test_held_country_alternatives_require_explicit_question_not_silent_submissi
     async def actual(ctx,proposed,**kwargs):
         pipeline=compile_ask(proposed,snapshot(),reference=ReferenceData(territories=TERRITORIES),**kwargs)
         return SimpleNamespace(pipeline=pipeline)
-    ports.compile_statistics=actual
+    ports.preview_statistics=actual
     outcome=asyncio.run(run())
     assert outcome.frozen is None and len(outcome.options)==2
     assert observation.record['compile_attempts'][0]['accepted'] is False

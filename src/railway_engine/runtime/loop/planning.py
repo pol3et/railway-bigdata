@@ -105,7 +105,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             label=exact_labels.get(measure.get('metric'))
             if heard and label and normalize(heard)==normalize(label) and heard in question:
                 measure['from']={'context':'catalogue.exact_label'}
-        return await ports.compile_statistics(ctx, checked, **compile_context, skill=policy)
+        return await ports.preview_statistics(ctx, checked, **compile_context, skill=policy)
 
     async def checked_options(ask, candidates, *, model_labels=False):
         options = []
