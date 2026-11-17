@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import type { Inspection } from './types';
 import { SourceWindow } from '../evidence/SourceWindow';
 import { PassageView } from '../evidence/PassageView';
-import { unitTitle } from '../widgets/format';
+import { placeLabel, unitTitle } from '../widgets/format';
 export function safeLink(value:string):string|undefined {
   try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;}catch{return undefined;}
 }
@@ -27,7 +27,7 @@ export function Inspector({data,onClose}:{data:Inspection;onClose:()=>void}){
       <h3>{capture.publisher} · {capture.title}</h3><p className="inspector-muted">Retained capture · local import</p>
       {capture.artifact_available === false && <div className="status-note" data-tone="neutral" role="status"><span className="status-icon" aria-hidden="true">i</span>
         <strong>Original capture unavailable</strong><p>Preserved observation metadata is shown.</p></div>}
-      <dl className="inspector-fields">{Object.entries({Metric:o.metric,Country:o.geo,Period:o.period_key,Value:o.value_num,Unit:o.unit?unitTitle(String(o.unit)):o.unit,Status:o.status??o.value_status,'Captured at':capture.captured_at}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{String(value??'Not held')}</dd></div>)}</dl>
+      <dl className="inspector-fields">{Object.entries({Metric:o.metric,Country:o.geo?placeLabel(String(o.geo)):o.geo,Period:o.period_key,Value:o.value_num,Unit:o.unit?unitTitle(String(o.unit)):o.unit,Status:o.status??o.value_status,'Captured at':capture.captured_at}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{String(value??'Not held')}</dd></div>)}</dl>
       {capture.source_target && <SourceWindow key={JSON.stringify(capture.source_target)} target={capture.source_target}/>}
       <p className="inspector-link">{safeLink(capture.requested_uri) ? <a href={safeLink(capture.requested_uri)} target="_blank" rel="noreferrer">Publisher source</a>:<span>Publisher link unavailable</span>}</p>
       <details><summary>Capture identity</summary><dl className="inspector-identity">{Object.entries({'record id':capture.record_id,'reading id':capture.reading_id,'fetch id':capture.fetch_id}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}</dl></details>

@@ -14,8 +14,15 @@ def checkpoint(deadline, cancel):
         raise TimeoutError("comparison deadline")
 
 
-def compare(manifest, readers, *, deadline, cancel):
+def compare(manifest, readers, *, deadline, cancel, sampler=None):
     checkpoint(deadline, cancel)
+    from . import snippets
+    from .preparation import measurement_mode
+
+    mode = sampler or measurement_mode(manifest)
+    if mode not in ("full_page", snippets.SAMPLER):
+        raise ValueError("unknown sampler")
+    sampled = mode == snippets.SAMPLER
     rows = []
     cells = []
     paired = []
@@ -27,6 +34,7 @@ def compare(manifest, readers, *, deadline, cancel):
     confirmed = [
         p for p in manifest.get("pages", []) if p.get("gold", {}).get("human_confirmed")
     ]
+    native_controls = []
     for entry in confirmed:
         gold = dict(entry["gold"])
         quote_ids = set(entry.get("required_quote_region_ids", []))
@@ -40,6 +48,11 @@ def compare(manifest, readers, *, deadline, cancel):
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != gold["artifact_sha256"]:
             raise ValueError("source hash mismatch")
+        if sampled and entry.get("media_type", "application/pdf") != "application/pdf":
+            from .reporting import native_control
+
+            native_controls.append(native_control(entry, sampled=True))
+            continue
         for name, reader in readers.items():
             checkpoint(deadline, cancel)
             failure = None
@@ -88,7 +101,7 @@ def compare(manifest, readers, *, deadline, cancel):
                         else "reader_failed"
                     )
                 )
-            metric = score_page(gold, prediction)
+            metric = snippets.score_snippets(gold, prediction) if sampled else score_page(gold, prediction)
             results[name] = metric
             rows.append(
                 dict(
@@ -137,7 +150,7 @@ def compare(manifest, readers, *, deadline, cancel):
                             unmatched_native=True,
                         )
                     )
-            if name == release:
+            if name == release and not sampled:
                 if metric["usable_tables"]:
                     usable_languages.add(gold["language"])
                 unflagged += metric["unflagged_errors"]
@@ -169,13 +182,18 @@ def compare(manifest, readers, *, deadline, cancel):
             )
         )
     qualified = (
-        bool(confirmed and required_facts and question_gates)
+        not sampled
+        and bool(confirmed and required_facts and question_gates)
         and required_facts <= facts
         and set(manifest.get("required_languages", ["de", "hu", "en"]))
         <= usable_languages
         and not unflagged
         and all(q["qualified"] for q in question_gates)
     )
+    supported_pairs = [
+        pair for pair in paired
+        if all(pair[r]["snippets_found"]["denominator"] for r in ("text_layer", "structural"))
+    ] if sampled else paired
     return dict(
         comparison_executed=bool(attempted),
         answer_path_qualified=qualified,
@@ -187,8 +205,12 @@ def compare(manifest, readers, *, deadline, cancel):
         reader_cells=cells,
         retrieval=retrieval,
         questions=question_gates,
-        unflagged_errors=unflagged,
+        unflagged_errors=None if sampled else unflagged,
         usable_languages=sorted(usable_languages),
-        recommendation=recommend(paired),
+        recommendation=snippets.recommend(supported_pairs) if sampled else recommend(paired),
+        measurement_mode=mode,
+        complete_tables="not measured" if sampled else "measured",
+        full_page_followup={"slot": "DE1 Table 2", "status": "not supplied"},
+        native_controls=native_controls,
         release_reader=release,
     )

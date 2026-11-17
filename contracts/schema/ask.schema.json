@@ -336,6 +336,26 @@
           "additionalProperties": false,
           "properties": {
             "op": {
+              "const": "aggregate"
+            },
+            "fn": {
+              "const": "sum"
+            },
+            "across": {
+              "const": "geo"
+            }
+          },
+          "required": [
+            "op",
+            "fn",
+            "across"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
               "const": "select_point"
             },
             "period": {

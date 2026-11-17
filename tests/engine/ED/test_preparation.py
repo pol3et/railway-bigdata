@@ -449,12 +449,56 @@ def test_u9_freeze_replays_truth_and_pins_a_consistent_primary_corpus(frozen_inp
     assert manifest["truth"]["intake_sha256"]
     assert "slot" not in manifest["pages"][0]
     assert db.commands[0] == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
-    assert (
-        preparation.freeze_manifest(
-            value, requirements, truth, connection=db, reader_revisions=revisions
-        )
-        == manifest
-    )
+    assert preparation.freeze_manifest(
+        value, requirements, truth, connection=db, reader_revisions=revisions
+    ) == manifest
+
+
+def test_snippet_freeze_and_validation_bind_sampled_mode(frozen_inputs, tmp_path):
+    import json
+    from labelling.build_pages import canonical_hash
+    from railway_engine.evaluation.documents import cli, snippets
+    from tests.engine.ED.test_snippets import typed_export
+
+    value, requirements, truth, db, revisions = frozen_inputs
+    # The reader handoff requires UTC's canonical Z spelling.
+    for entry in value["pages"]:
+        entry["captured_at"] = entry["captured_at"].replace("+00:00", "Z")
+    issued = json.loads(Path(truth["bundle_path"]).read_text())
+    for item in issued["items"]:
+        item["payload"]["data"]["regions"] = [dict(id="sample", kind="text", bbox_norm=[0, 0, .2, .2], text="")]
+        item["payload_sha256"] = canonical_hash(item["payload"])
+    issued.pop("bundle_sha256")
+    issued["bundle_sha256"] = canonical_hash(issued)
+    Path(truth["bundle_path"]).write_text(json.dumps(issued))
+    Path(truth["return_path"]).write_text(json.dumps(typed_export(issued, {})))
+    manifest = preparation.freeze_manifest(value, requirements, truth, connection=db,
+                                           reader_revisions=revisions)
+    accepted = cli.validate_manifest(manifest)
+    assert len(manifest["pages"]) == 1
+    assert accepted["sampler"] == snippets.SAMPLER
+    assert manifest["truth"]["intake_sha256"] == canonical_hash(accepted)
+    assert preparation.coverage_receipt(value, manifest, requirements)["measurement_mode"] == snippets.SAMPLER
+    from time import monotonic
+    from railway_engine.evaluation.documents import reporting, runner
+    from railway_engine.evaluation.documents.readers import TextLayerReader
+
+    class ScriptedStructural:
+        revision = "synthetic"
+        def read(self, data, selected, *, deadline):
+            return dict(cells=[], regions=manifest["pages"][0]["gold"]["regions"],
+                        status="accepted", retention="original_bytes")
+
+    report = runner.compare(manifest, {"text_layer": TextLayerReader(), "structural": ScriptedStructural()},
+                            deadline=monotonic()+10, cancel=lambda: False)
+    output = tmp_path / "snippet-system"
+    cli.write_report(output, manifest, report, synthetic=True)
+    coverage = preparation.coverage_receipt(value, manifest, requirements, synthetic=True)
+    receipt = reporting.summarize(output, coverage, [], {}, {"questions": []})
+    assert report["recommendation"] == "structural"
+    assert receipt["by_reader_language"]["structural"]["de"]["snippets_found"]["numerator"] == 1
+    assert receipt["native_control_denominator"]["denominator"] == 2
+    assert not receipt["release_qualified"] and not receipt["measurement_complete"]
 
 
 @pytest.mark.parametrize(
