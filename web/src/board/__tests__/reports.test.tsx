@@ -73,7 +73,7 @@ test('display registry and feedback capture last good version across edit and re
  await act(async()=>root.render(draw(true)));assert.deepEqual(store.getState().displayed,{w1:1});assert.equal(document.querySelector('.version')?.textContent,'Version 1');
  await act(async()=>{[...document.querySelectorAll('button')].find(b=>b.textContent==='Dislike')!.click();});assert.equal(requests[0].widget_versions_shown[0].version,1);
  await act(async()=>root.render(draw(false)));assert.deepEqual(store.getState().displayed,{w1:2});
- await act(async()=>{[...document.querySelectorAll('button')].find(b=>b.textContent==='Save explanation')!.click();[...document.querySelectorAll('button')].find(b=>b.textContent==='Dislike')!.click();});assert.equal(requests.length,1);
+ await act(async()=>{document.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!.click();[...document.querySelectorAll('button')].find(b=>b.textContent==='Dislike')!.click();});assert.equal(requests.length,1);
  const finish=()=>resolve({...requests[requests.length-1],feedback_id:String(requests.length),created_at:'2026-11-16T00:00:00Z'});
  await act(async()=>{finish();await tick();});assert.equal(requests[1].widget_versions_shown[0].version,1);
  await act(async()=>{finish();await tick();});assert.equal(requests[2].polarity,'cleared');assert.equal(requests[2].widget_versions_shown[0].version,1);
