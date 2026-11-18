@@ -1,0 +1,85 @@
+{
+  "sealed_at": "2026-11-18T17:01:52.583682+00:00",
+  "git_source_head": "31a7440",
+  "checks": {
+    "A": {
+      "passed": 134,
+      "skipped": 0,
+      "errors": 0
+    },
+    "E": {
+      "passed": 385,
+      "skipped": 0,
+      "errors": 0
+    },
+    "N": {
+      "passed": 57,
+      "skipped": 0,
+      "errors": 0
+    },
+    "F": {
+      "passed": 31,
+      "skipped": 0,
+      "errors": 0
+    },
+    "R": {
+      "passed": 76,
+      "skipped": 0,
+      "errors": 0
+    },
+    "contracts": {
+      "passed": 70,
+      "skipped": 0,
+      "errors": 0
+    },
+    "J": {
+      "passed": 46,
+      "skipped": 0,
+      "errors": 0
+    },
+    "JS": {
+      "passed": 51,
+      "skipped": 0,
+      "errors": 4
+    },
+    "Q": {
+      "passed": 58,
+      "skipped": 0,
+      "errors": 0
+    },
+    "TF": {
+      "passed": 65,
+      "skipped": 1,
+      "errors": 0
+    },
+    "K": {
+      "passed": 78,
+      "skipped": 0,
+      "errors": 0
+    }
+  },
+  "source_hashes_matched": 1799,
+  "database_stop_confirmed": true,
+  "new_changes_after_build": "Regression test and .gitattributes checked against recorded committed bytes",
+  "full_handoff_acceptance": false,
+  "production_enabled": false,
+  "failure": "Four JS setup errors: published skill pins reject altered contract line endings.",
+  "retained_hashes": {
+    "A.txt": "3fd502bb95ebe40af94250d2aa45eca81c385534c38c6b0ac05d46b5c512340b",
+    "contracts.txt": "62ede6fa39f6edc51e9e3b9eb9a2458113c1c8f2edfad2a3d0fd4fc946354cc4",
+    "E.txt": "18d7bbdac61f25817eac9798057cb9f4ec4ed00c2815c8f63e91145b7511d525",
+    "F.txt": "1fe44a56ff18e83096a35e4a7c6eb94d51bc420784670692f385680fbdf038d9",
+    "J.txt": "e033ed1f37fddc74eac3878b6a61ab219465eeb58c461d5d4eafa4334e135444",
+    "JS.txt": "dd26ab56555ccf9d8cd76bfc1b6ea403264ed06fad0211b47cdd425fff7b72d2",
+    "K.txt": "b4bdf0a5863fa461e751158d81160e5682bb26a5ada2f5d879247d12ebc52ba1",
+    "launcher.txt": "04087556b1aac482ba07b289862d1c233b9cd53625ad4f46b5e700e9b4f145e4",
+    "N.txt": "04cd1b922323e3a8205e6796c2f31d8c17eadd15745dc708a32262d912fecc88",
+    "ocr-build.json": "140bd5d1ede5e2e13ffea47a9e007412919b195889327dcccb48d5cac6bdf61c",
+    "Q.txt": "ece705a1a1a367fcc870530cbfe645698dfea39aff2028c9031819bc8336e62b",
+    "R.txt": "5d0a7985aab27e75885cfb9ce8667595badd2c5dea5466c2b85e2fe4d3ebdc0c",
+    "results-A-E-N-F-R-contracts-J-JS-Q-TF-K.json": "daeae6198886215af68250cca9df969e21e77a46e113726989c1a76972721ae4",
+    "reuse-build.json": "8865c99dd21f6025292c84649b48f59a9d7fc5a47e2f55ce479001029a44fdda",
+    "sync-build.json": "07b10320ce5375e9fb2aef932045cae0711893416acc15f18269b3d35f25d877",
+    "TF.txt": "5d49e9c2b735cccf228f16968a7f79b971a936b9d6fd1f30579eaa138747b177"
+  }
+}

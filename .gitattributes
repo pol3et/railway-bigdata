@@ -10,5 +10,9 @@
 /db/migrations/*.sql -text
 /tests/fixtures/** -text -whitespace
 
+# Published skills pin transitive contract/configuration bytes, including CRLF.
+/contracts/** -text whitespace=cr-at-eol
+/config/** -text whitespace=cr-at-eol
+
 # Executed receipts are immutable, including their original console whitespace.
 /output/evidence/** -text -whitespace

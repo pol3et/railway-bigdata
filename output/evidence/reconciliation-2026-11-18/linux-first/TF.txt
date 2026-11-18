@@ -1,0 +1,4 @@
+..............................................................s...       [100%]
+=========================== short test summary info ============================
+SKIPPED [1] db/tests/TF/test_full_statistics.py:61: Explicit retained T9 freight replay only
+65 passed, 1 skipped in 90.43s (0:01:30)

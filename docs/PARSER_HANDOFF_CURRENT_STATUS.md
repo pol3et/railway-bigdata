@@ -26,6 +26,23 @@ Applied migrations, installed processor manifests and `doc-model/1` are unchange
 Current bindings were regenerated from canonical contracts. Every upstream locked
 package entry keeps its version/source; only `odfdo==3.27.3` was added.
 
+## Latest Linux checkpoint and correction
+
+The first current-checkout run completed with **1,051 passed, four JS setup errors**,
+three model checks deselected and one retained-T9-only skip. Its test database
+stopped. [Original receipt](../output/evidence/reconciliation-2026-11-18/linux-first/verification.json).
+This is not an all-green run; full F did not start.
+
+Eleven existing transitive tool contracts had Windows-preparation line-ending
+changes, invalidating two published skill pins. Their original committed bytes
+are restored and protected; published pins remain unchanged. All 12 skill bundles
+validate. A new regression first failed, then **109 related local checks passed**.
+[Byte restoration](../output/evidence/reconciliation-2026-11-18/contract-byte-restoration.json),
+[successful checks](../output/evidence/reconciliation-2026-11-18/pinned-registry-fixed-second.txt).
+Retry E/JS/C and full F with `scripts/check-handoff-retry.cmd`. No parser runtime
+or schema semantics changed. The unaffected passing scopes will retain their
+original receipts, with explicit proof of the formatting-only input differences.
+
 ## Executed on this checkout
 
 - **375 local checks passed; four real Linux-child checks skipped on Windows.**

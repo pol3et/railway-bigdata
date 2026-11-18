@@ -1,0 +1,14 @@
+{
+  "services": {
+    "parser": {
+      "build": {
+        "args": {
+          "PARSER_TEST_OCR": "1"
+        }
+      },
+      "environment": {
+        "RAIL_TEST_OCR_LOCAL": "1"
+      }
+    }
+  }
+}

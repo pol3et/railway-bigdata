@@ -1,0 +1,11 @@
+{
+  "services": {
+    "parser": {
+      "build": {
+        "args": {
+          "PARSER_SYNC_OFFLINE": "0"
+        }
+      }
+    }
+  }
+}

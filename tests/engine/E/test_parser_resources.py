@@ -9,6 +9,14 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def test_parser_checkout_preserves_published_skill_contract_pins():
+    # Loading an ordinary conversation must still validate every published skill.
+    # This catches byte changes to existing transitive tool contracts before DB checks.
+    from railway_engine.skills.registry import load_registry
+
+    assert load_registry().active
+
+
 def script(name):
     spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / (name + ".py"))
     module = importlib.util.module_from_spec(spec)

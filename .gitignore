@@ -24,6 +24,8 @@ dist/
 
 # Runtime outputs and local services
 output/runtime/
+# Mutable local parser runs are sealed into dated evidence folders before review.
+/output/evidence/parser-checks/
 output/evidence/**/bronze/
 output/evidence/orch/run_state.json
 /silver/

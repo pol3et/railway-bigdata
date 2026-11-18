@@ -1,0 +1,62 @@
+{
+  "restored_inputs": [
+    {
+      "path": "contracts/schema/stream-client.schema.json",
+      "sha256": "723e43038a6404faf02ecc3d0a70bd02dd5c6db94c464a1ec66fdfa2052e2e03",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/ask_user.host.schema.json",
+      "sha256": "05259c3f791895a14efeda84115251e73f6ed03a4fc44d3c538ad4b210883612",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/ask_user.model.schema.json",
+      "sha256": "660e3e2681c7f8c513fdcdc90cb79909e77c8e03bcd9a9a101d66123676166e2",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/decline.host.schema.json",
+      "sha256": "9594305917fc1d324952cb0002fcd3240535f6dec26738e26456d95fadd11cbb",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/decline.model.schema.json",
+      "sha256": "6e23785c9a57ec593a4175300a33367f6649eaa1ed077cd6ab9302d25311abc8",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/report_not_held.host.schema.json",
+      "sha256": "d3cc6de9439c1814d5dca0b71d8a9ccfa211b9c3de9d2f6013c456ed4d64993c",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/report_not_held.model.schema.json",
+      "sha256": "29c2c3d649ca24404975fc3576927b5534f49965ab9ae9465b4bb86133191269",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/submit_plan.host.schema.json",
+      "sha256": "77b4b0ebd0b1bb0b9a741e4ea6b745e579bdd4c753b80e4ed85b5937501962fe",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/submit_plan.model.schema.json",
+      "sha256": "fd57af5b328df6ded90e1c946da4ae5439ca0b62a4f88ccd94c0fa6206ff6d43",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/wrong_skill.host.schema.json",
+      "sha256": "a835df8708d5cf4fff5f24a1d55a7a1fc8f0d5700621d0da6ff7ced50719365c",
+      "exact_upstream_bytes": true
+    },
+    {
+      "path": "contracts/tools/wrong_skill.model.schema.json",
+      "sha256": "91073909d7ee170ad34ee60c9599defa5890786b0973d860d99f07d5c0081c73",
+      "exact_upstream_bytes": true
+    }
+  ],
+  "published_skill_pins_changed": false,
+  "all_skills_validate": 12,
+  "generation": "Current contracts.generate.outputs('all'), UTF-8/LF output; no generated content edits."
+}

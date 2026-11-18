@@ -72,3 +72,38 @@ Next:
   Review exact source hashes, resource reports and stopped DB before the single
   PR into engine/integration. Native numeric/viewer and catalogue acceptance remain
   explicit owner gates. No push/PR/merge yet.
+
+
+## 2026-11-18 - Preserve original transitive tool-contract bytes
+
+Status: in progress; focused Linux retry and full F pending.
+
+The first reconciled Linux run completed with 1,051 passing checks, four JS setup
+errors, three explicitly deselected model checks and one retained-T9-only skip.
+Counts: A134/E385/N57/F31/R76/C70/J46/JS51+4errors/Q58/TF65+1skip/K78.
+Its 1,799 recorded input hashes were verified (the later red regression and
+attribute rule were checked against recorded commit 31a7440), and DB stop confirmed.
+The immutable original receipt is under
+output/evidence/reconciliation-2026-11-18/linux-first/. It is not an all-green run.
+
+Root cause: the Windows LF preparation had normalized 11 existing contract files
+whose original CRLF bytes participate in published skill pins. A temporary-copy
+control proved all 12 original skill bundles validate when those bytes are restored.
+No published pin was overwritten or version guessed. The existing Git blobs are
+correct; this was a working-tree byte-preservation error. Explicit contracts/config
+attributes now preserve committed bytes. Current canonical bindings were generated
+again through the generator's outputs API with UTF-8/LF output encoding.
+
+Tests first: the new lightweight registry regression failed with the same refusal
+pin error. After restoration, 109 local parser-resource, contract and skill-registry
+checks pass. The first local follow-up also exposed stale generated output and an
+inaccessible default pytest temp directory; its failed log is retained. The successful
+run uses UTF-8 and an owned workspace temp directory. No production parser code or
+schema semantics changed. Conversion controls remain source-matched.
+
+Next: scripts/check-handoff-retry.cmd runs E/JS/C at 2 GiB parser/512 MiB DB, then
+full F with existing offline weights at 6 GiB/512 MiB. Frozen dependency sync stays
+offline; no apt refresh, provider call or model download. Preserve successful
+unaffected scopes with an explicit byte-delta proof rather than repeating them.
+Final acceptance must disclose the two images and original JS errors. No push,
+PR, merge, source collection or deployment.

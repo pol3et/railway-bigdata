@@ -1,0 +1,945 @@
+..........EEEE.........................................                  [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_candidates_use_checked_lineage_and_exclude_unheld_or_late_links _
+
+db = <psycopg.Connection [IDLE] (host=db user=postgres database=rail_test_6091dcde56ec4778b7110bbdb511f68c) at 0x706763586b10>
+
+    @pytest.fixture
+    def prepared(db):
+        scope=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
+            user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
+        store=Store(db.info.dsn,db.info.dsn,**scope)
+        boot=store.bootstrap(dict(client_request_id=str(uuid4()),title='Synthetic checked source lineage'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=QUESTION),selection=[],answer_to=None)
+>       ctx=store.admit(message)['context']
+            ^^^^^^^^^^^^^^^^^^^^
+
+tests/engine/JS/test_fetch_emitter.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/railway_engine/api/stream/store.py:103: in admit
+    choice=typed_selection(request,registry=default_registry())
+                                            ^^^^^^^^^^^^^^^^^^
+src/railway_engine/skills/registry.py:198: in default_registry
+    return load_registry()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/app')
+
+    def load_registry(root=ROOT, *, check_versions=True):
+        root = Path(root)
+        folder = root / 'config/skills'
+        schema = json.loads((root / 'contracts/schema/skill.schema.json').read_text())
+        validator = Draft202012Validator(schema)
+        profiles = json.loads((root / 'contracts/tools/profiles.json').read_text())
+        policy = json.loads((root / 'config/evaluation/defense.json').read_text())['limits']
+        roles = json.loads((root / 'config/roles.yaml').read_text())['roles']
+        skills = {}
+        for child in folder.iterdir():
+            if child.is_dir() and not (child / 'skill.yaml').is_file():
+                raise ValueError('Missing skill manifest: ' + child.name)
+        for path in sorted(folder.glob('*/skill.yaml')):
+            if path.parent.is_symlink(): raise ValueError('Skill folder must be local')
+            manifest = json.loads(local_file(path.parent, path.name).read_text())
+            validator.validate(manifest)
+            ident = manifest['id']
+            if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
+            legacy = manifest['schema_version'] == 'skill/1'
+            requires = manifest['requires']
+            if (not set(requires['evidence']) <= {'statistics','documents'}
+                    or not set(requires['model']) <= {'named_tools','forced_plan'}):
+                raise ValueError('Unknown structural skill requirement')
+            names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
+            if legacy: names.insert(0, manifest['handler']['binder'])
+            if manifest['status'] != 'disabled':
+                for name in names: handlers.resolve(name)
+            if manifest['status'] == 'active' and set(names) & handlers.UNIMPLEMENTED:
+                raise ValueError('Cannot activate unimplemented draft handlers')
+            if legacy and manifest['status'] == 'active':
+                expected = handlers.E1_CONSTRAINTS.get(manifest['handler']['binder'])
+                if expected is None: raise ValueError('E1 binder has no compatibility constraints')
+                presets, source_text, writes = expected
+                if (manifest['widgets']['presets'] != presets
+                        or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='none')
+                        or manifest['tools']['first'] is not None):
+                    raise ValueError('E1 requires existing host write/preset/first-tool behavior')
+            tools = manifest['tools']
+            if not set(tools['allowed']) <= set(profiles[tools['profile']]): raise ValueError('Tool outside skill profile')
+            if tools['first'] is not None and tools['first'] not in tools['allowed']: raise ValueError('First tool is not allowed')
+            if not set(tools['notes']) <= set(tools['allowed']): raise ValueError('Notes name an unoffered tool')
+            limits = manifest['limits']
+            for key in ('model_calls', 'tool_calls', 'output_tokens', 'deadline_s'):
+                if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
+            role = limits['role']
+            if role is not None and role not in roles: raise ValueError('Unknown model role')
+            host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                        and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+            if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
+                raise ValueError('Host-only skill cannot offer model tools')
+            if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
+                raise ValueError('Skill output exceeds role cap')
+            phase_settings = {}
+            for phase, phase_role in manifest.get('phase_roles', {}).items():
+                if phase_role not in roles: raise ValueError('Unknown phase role')
+                if limits['output_tokens'] > roles[phase_role]['max_output_tokens']:
+                    raise ValueError('Skill output exceeds phase role cap')
+                phase_settings[phase] = roles[phase_role]
+            if limits.get('active_ms', 0) > limits['deadline_s'] * 1000: raise ValueError('Active budget exceeds deadline')
+            files = {}
+            def read(name, max_chars):
+                raw = local_file(path.parent, name).read_bytes()
+                text = raw.decode('utf-8')
+                if text.startswith('# UNUSED:'): raise ValueError('Unused skill instructions')
+                if len(text) > max_chars: raise ValueError('Skill instruction/reference token estimate exceeds cap')
+                files[name] = hashlib.sha256(raw).hexdigest()
+                return text
+            instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
+            if ident == 'explain-change':
+                read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+            if ident == 'statistics':
+                read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
+            for ref in manifest['references']:
+                # References are not assembled in E1; permitting them would change a prefix.
+                read(ref['file'], 600)
+            if manifest['references']: raise ValueError('Conditional references require a later migration step')
+            if sum(len(v) for v in tools['notes'].values()) > 2400: raise ValueError('Tool notes exceed token estimate cap')
+            recipes = []
+            for name in manifest.get('recipes', []):
+                card = json.loads(read(name, 12000))
+                if not isinstance(card.get('asks'), list) or not card['asks']:
+                    raise ValueError('Recipe must reference Ask files')
+                examples = []
+                for ask in card['asks']:
+                    example = json.loads(read(ask, 16000))
+                    examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+                card = card | {'examples': examples}
+                recipes.append(card)
+            inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
+            if not legacy:
+                rule_files = {pack: hashlib.sha256(local_file(root / 'config/rules', pack + '.yaml').read_bytes()).hexdigest()
+                              for pack in manifest['rules']}
+                inputs.update(rules=rule_files, phase_roles=phase_settings)
+            sha = digest(inputs)
+            skills[ident] = Skill(manifest, sha, instructions, tuple(recipes))
+        if not skills: raise ValueError('Empty skill registry')
+        for skill in skills.values():
+            if not set(skill.manifest['chain']['may_follow']) <= set(skills): raise ValueError('Unknown chained skill')
+        if check_versions:
+            pins = json.loads((folder / 'versions.json').read_text())
+            if set(pins) - set(skills): raise ValueError('Missing pinned skill bundle')
+            for ident, skill in skills.items():
+                if pins.get(ident, {}).get(skill.version) != skill.digest:
+>                   raise ValueError('Changed skill digest requires a new version and pin: ' + ident)
+E                   ValueError: Changed skill digest requires a new version and pin: refusal
+
+src/railway_engine/skills/registry.py:191: ValueError
+---------------------------- Captured stdout setup -----------------------------
+migration applied: 0001_extensions.sql
+migration applied: 0002_roles.sql
+migration applied: 0003_schemas.sql
+migration applied: 0004_app.sql
+migration applied: 0005_ops.sql
+migration applied: 0006_raw_acq.sql
+migration applied: 0007_core_tables.sql
+migration applied: 0008_stats.sql
+migration applied: 0009_entities_facts.sql
+migration applied: 0010_documents.sql
+migration applied: 0011_catalogue.sql
+migration applied: 0012_review.sql
+migration applied: 0013_evaluation.sql
+migration applied: 0014_conversation.sql
+migration applied: 0015_serving.sql
+migration applied: 0016_cross_keys.sql
+migration applied: 0016a_scoped_keys.sql
+migration applied: 0017a_time.sql
+migration applied: 0017b_read_views.sql
+migration applied: 0018a_canonical_writes.sql
+migration applied: 0018b_app_writes.sql
+migration applied: 0018c_model_ledger.sql
+migration applied: 0018d_review_apply.sql
+migration applied: 0018e_storage_register.sql
+migration applied: 0018f_storage_write_lock.sql
+migration applied: 0018g_funding_record_kind.sql
+migration applied: 0018h_json_publication.sql
+migration applied: 0019_grants.sql
+migration applied: 0019a_wave1_grants.sql
+migration applied: 0019b_document_grants.sql
+migration applied: 0019c_acquisition_grants.sql
+migration applied: 0019d_json_publication_grants.sql
+migration applied: 0019e_search_type_grants.sql
+migration applied: 0019f_statistics_read_grants.sql
+migration applied: 0021a_catalogue_reference.sql
+migration applied: 0021b_review_reference.sql
+migration applied: 0021c_model_reference.sql
+migration applied: 0021d_job_reference.sql
+migration applied: 0022_seed_import.sql
+migration applied: 0023a_live_turn.sql
+migration applied: 0023b_live_model_budget.sql
+migration applied: 0024a_stream_control.sql
+migration applied: 0025a_eval_truth.sql
+migration applied: 0026a_capture_occurrences.sql
+migration applied: 0026b_occurrence_reads.sql
+migration applied: 0026c_contribution_kind.sql
+migration applied: 0026d_evidence_manifest.sql
+migration applied: 0026e_manifest_guards.sql
+migration applied: 0026f_bounded_provenance.sql
+migration applied: 0027a_widget_actions.sql
+migration applied: 0027b_edit_tasks.sql
+migration applied: 0027c_current_run_manifest.sql
+migration applied: 0031a_document_numeric_quality.sql
+migration applied: 0031b_reader_comparison_rows.sql
+migration applied: 0033a_eval_trials.sql
+migration applied: 0034a_source_target.sql
+migration applied: 0038a_report_workspace.sql
+migration applied: 0039a_run_reconciliation.sql
+migration applied: 0035a_worker_capabilities.sql
+migration applied: 0035b_unresolved_job_guard.sql
+migration applied: 0037a_producer_registry_v2.sql
+migration applied: 0036a_project_review.sql
+migration applied: 0036b_project_manifest.sql
+migration applied: 0036c_link_label_guards.sql
+migration applied: 0042a_eval_final.sql
+migration applied: 0043a_geography_terms.sql
+migration applied: 0044a_freight_reference.sql
+migration applied: 0029a_manifest_registry.sql
+migration applied: 0029b_reading_inputs.sql
+migration applied: 0029c_document_families.sql
+migration applied: 0029d_family_reads.sql
+migration applied: 0029e_input_cleanup.sql
+migration applied: 0029f_publication_grants.sql
+migration applied: 0029g_frozen_numeric_strength.sql
+migration applied: 0029h_project_inputs.sql
+migration applied: 0029i_statistics_registry_inputs.sql
+migration applied: 0042b_legacy_case_argument.sql
+migration applied: 0045a_eval_superseded.sql
+migration applied: 0043a_stats_input_groups.sql
+migration applied: 0043b_stats_group_visibility.sql
+migration applied: 0040c_scoped_statistics.sql
+migration applied: 0040b_scoped_manifest.sql
+migration applied: 0028a_document_inspection.sql
+migration applied: 0041a_refresh_schedule.sql
+migration applied: 0046a_statistics_profile_dispatch.sql
+migration applied: 0046a_scoped_group_gate.sql
+migration applied: 0047a_skill_selection.sql
+migration applied: 0048a_agentic_statistics_ports.sql
+migration applied: 0048b_stored_asks.sql
+migration applied: 0048e_web_search.sql
+migration applied: 0048c_agentic_eval_audit.sql
+migration applied: 0048f_planner_attribution.sql
+migration applied: 0048d_fetch_offers.sql
+migration applied: 0049a_model_routing.sql
+migration applied: 0049b_web_providers.sql
+migration applied: 0050a_report_history.sql
+migration applied: 0049c_collaborative_answers.sql
+migration applied: 0050b_model_reconciliation_budget.sql
+migration applied: 0050c_unheld_measure.sql
+migrations complete
+____ ERROR at setup of test_foreign_or_missing_result_handles_are_rejected _____
+
+db = <psycopg.Connection [IDLE] (host=db user=postgres database=rail_test_af5b23d80bf9407cbae1ac5c7997a160) at 0x706760dd3d40>
+
+    @pytest.fixture
+    def prepared(db):
+        scope=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
+            user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
+        store=Store(db.info.dsn,db.info.dsn,**scope)
+        boot=store.bootstrap(dict(client_request_id=str(uuid4()),title='Synthetic checked source lineage'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=QUESTION),selection=[],answer_to=None)
+>       ctx=store.admit(message)['context']
+            ^^^^^^^^^^^^^^^^^^^^
+
+tests/engine/JS/test_fetch_emitter.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/railway_engine/api/stream/store.py:103: in admit
+    choice=typed_selection(request,registry=default_registry())
+                                            ^^^^^^^^^^^^^^^^^^
+src/railway_engine/skills/registry.py:198: in default_registry
+    return load_registry()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/app')
+
+    def load_registry(root=ROOT, *, check_versions=True):
+        root = Path(root)
+        folder = root / 'config/skills'
+        schema = json.loads((root / 'contracts/schema/skill.schema.json').read_text())
+        validator = Draft202012Validator(schema)
+        profiles = json.loads((root / 'contracts/tools/profiles.json').read_text())
+        policy = json.loads((root / 'config/evaluation/defense.json').read_text())['limits']
+        roles = json.loads((root / 'config/roles.yaml').read_text())['roles']
+        skills = {}
+        for child in folder.iterdir():
+            if child.is_dir() and not (child / 'skill.yaml').is_file():
+                raise ValueError('Missing skill manifest: ' + child.name)
+        for path in sorted(folder.glob('*/skill.yaml')):
+            if path.parent.is_symlink(): raise ValueError('Skill folder must be local')
+            manifest = json.loads(local_file(path.parent, path.name).read_text())
+            validator.validate(manifest)
+            ident = manifest['id']
+            if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
+            legacy = manifest['schema_version'] == 'skill/1'
+            requires = manifest['requires']
+            if (not set(requires['evidence']) <= {'statistics','documents'}
+                    or not set(requires['model']) <= {'named_tools','forced_plan'}):
+                raise ValueError('Unknown structural skill requirement')
+            names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
+            if legacy: names.insert(0, manifest['handler']['binder'])
+            if manifest['status'] != 'disabled':
+                for name in names: handlers.resolve(name)
+            if manifest['status'] == 'active' and set(names) & handlers.UNIMPLEMENTED:
+                raise ValueError('Cannot activate unimplemented draft handlers')
+            if legacy and manifest['status'] == 'active':
+                expected = handlers.E1_CONSTRAINTS.get(manifest['handler']['binder'])
+                if expected is None: raise ValueError('E1 binder has no compatibility constraints')
+                presets, source_text, writes = expected
+                if (manifest['widgets']['presets'] != presets
+                        or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='none')
+                        or manifest['tools']['first'] is not None):
+                    raise ValueError('E1 requires existing host write/preset/first-tool behavior')
+            tools = manifest['tools']
+            if not set(tools['allowed']) <= set(profiles[tools['profile']]): raise ValueError('Tool outside skill profile')
+            if tools['first'] is not None and tools['first'] not in tools['allowed']: raise ValueError('First tool is not allowed')
+            if not set(tools['notes']) <= set(tools['allowed']): raise ValueError('Notes name an unoffered tool')
+            limits = manifest['limits']
+            for key in ('model_calls', 'tool_calls', 'output_tokens', 'deadline_s'):
+                if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
+            role = limits['role']
+            if role is not None and role not in roles: raise ValueError('Unknown model role')
+            host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                        and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+            if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
+                raise ValueError('Host-only skill cannot offer model tools')
+            if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
+                raise ValueError('Skill output exceeds role cap')
+            phase_settings = {}
+            for phase, phase_role in manifest.get('phase_roles', {}).items():
+                if phase_role not in roles: raise ValueError('Unknown phase role')
+                if limits['output_tokens'] > roles[phase_role]['max_output_tokens']:
+                    raise ValueError('Skill output exceeds phase role cap')
+                phase_settings[phase] = roles[phase_role]
+            if limits.get('active_ms', 0) > limits['deadline_s'] * 1000: raise ValueError('Active budget exceeds deadline')
+            files = {}
+            def read(name, max_chars):
+                raw = local_file(path.parent, name).read_bytes()
+                text = raw.decode('utf-8')
+                if text.startswith('# UNUSED:'): raise ValueError('Unused skill instructions')
+                if len(text) > max_chars: raise ValueError('Skill instruction/reference token estimate exceeds cap')
+                files[name] = hashlib.sha256(raw).hexdigest()
+                return text
+            instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
+            if ident == 'explain-change':
+                read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+            if ident == 'statistics':
+                read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
+            for ref in manifest['references']:
+                # References are not assembled in E1; permitting them would change a prefix.
+                read(ref['file'], 600)
+            if manifest['references']: raise ValueError('Conditional references require a later migration step')
+            if sum(len(v) for v in tools['notes'].values()) > 2400: raise ValueError('Tool notes exceed token estimate cap')
+            recipes = []
+            for name in manifest.get('recipes', []):
+                card = json.loads(read(name, 12000))
+                if not isinstance(card.get('asks'), list) or not card['asks']:
+                    raise ValueError('Recipe must reference Ask files')
+                examples = []
+                for ask in card['asks']:
+                    example = json.loads(read(ask, 16000))
+                    examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+                card = card | {'examples': examples}
+                recipes.append(card)
+            inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
+            if not legacy:
+                rule_files = {pack: hashlib.sha256(local_file(root / 'config/rules', pack + '.yaml').read_bytes()).hexdigest()
+                              for pack in manifest['rules']}
+                inputs.update(rules=rule_files, phase_roles=phase_settings)
+            sha = digest(inputs)
+            skills[ident] = Skill(manifest, sha, instructions, tuple(recipes))
+        if not skills: raise ValueError('Empty skill registry')
+        for skill in skills.values():
+            if not set(skill.manifest['chain']['may_follow']) <= set(skills): raise ValueError('Unknown chained skill')
+        if check_versions:
+            pins = json.loads((folder / 'versions.json').read_text())
+            if set(pins) - set(skills): raise ValueError('Missing pinned skill bundle')
+            for ident, skill in skills.items():
+                if pins.get(ident, {}).get(skill.version) != skill.digest:
+>                   raise ValueError('Changed skill digest requires a new version and pin: ' + ident)
+E                   ValueError: Changed skill digest requires a new version and pin: refusal
+
+src/railway_engine/skills/registry.py:191: ValueError
+---------------------------- Captured stdout setup -----------------------------
+migration applied: 0001_extensions.sql
+migration applied: 0002_roles.sql
+migration applied: 0003_schemas.sql
+migration applied: 0004_app.sql
+migration applied: 0005_ops.sql
+migration applied: 0006_raw_acq.sql
+migration applied: 0007_core_tables.sql
+migration applied: 0008_stats.sql
+migration applied: 0009_entities_facts.sql
+migration applied: 0010_documents.sql
+migration applied: 0011_catalogue.sql
+migration applied: 0012_review.sql
+migration applied: 0013_evaluation.sql
+migration applied: 0014_conversation.sql
+migration applied: 0015_serving.sql
+migration applied: 0016_cross_keys.sql
+migration applied: 0016a_scoped_keys.sql
+migration applied: 0017a_time.sql
+migration applied: 0017b_read_views.sql
+migration applied: 0018a_canonical_writes.sql
+migration applied: 0018b_app_writes.sql
+migration applied: 0018c_model_ledger.sql
+migration applied: 0018d_review_apply.sql
+migration applied: 0018e_storage_register.sql
+migration applied: 0018f_storage_write_lock.sql
+migration applied: 0018g_funding_record_kind.sql
+migration applied: 0018h_json_publication.sql
+migration applied: 0019_grants.sql
+migration applied: 0019a_wave1_grants.sql
+migration applied: 0019b_document_grants.sql
+migration applied: 0019c_acquisition_grants.sql
+migration applied: 0019d_json_publication_grants.sql
+migration applied: 0019e_search_type_grants.sql
+migration applied: 0019f_statistics_read_grants.sql
+migration applied: 0021a_catalogue_reference.sql
+migration applied: 0021b_review_reference.sql
+migration applied: 0021c_model_reference.sql
+migration applied: 0021d_job_reference.sql
+migration applied: 0022_seed_import.sql
+migration applied: 0023a_live_turn.sql
+migration applied: 0023b_live_model_budget.sql
+migration applied: 0024a_stream_control.sql
+migration applied: 0025a_eval_truth.sql
+migration applied: 0026a_capture_occurrences.sql
+migration applied: 0026b_occurrence_reads.sql
+migration applied: 0026c_contribution_kind.sql
+migration applied: 0026d_evidence_manifest.sql
+migration applied: 0026e_manifest_guards.sql
+migration applied: 0026f_bounded_provenance.sql
+migration applied: 0027a_widget_actions.sql
+migration applied: 0027b_edit_tasks.sql
+migration applied: 0027c_current_run_manifest.sql
+migration applied: 0031a_document_numeric_quality.sql
+migration applied: 0031b_reader_comparison_rows.sql
+migration applied: 0033a_eval_trials.sql
+migration applied: 0034a_source_target.sql
+migration applied: 0038a_report_workspace.sql
+migration applied: 0039a_run_reconciliation.sql
+migration applied: 0035a_worker_capabilities.sql
+migration applied: 0035b_unresolved_job_guard.sql
+migration applied: 0037a_producer_registry_v2.sql
+migration applied: 0036a_project_review.sql
+migration applied: 0036b_project_manifest.sql
+migration applied: 0036c_link_label_guards.sql
+migration applied: 0042a_eval_final.sql
+migration applied: 0043a_geography_terms.sql
+migration applied: 0044a_freight_reference.sql
+migration applied: 0029a_manifest_registry.sql
+migration applied: 0029b_reading_inputs.sql
+migration applied: 0029c_document_families.sql
+migration applied: 0029d_family_reads.sql
+migration applied: 0029e_input_cleanup.sql
+migration applied: 0029f_publication_grants.sql
+migration applied: 0029g_frozen_numeric_strength.sql
+migration applied: 0029h_project_inputs.sql
+migration applied: 0029i_statistics_registry_inputs.sql
+migration applied: 0042b_legacy_case_argument.sql
+migration applied: 0045a_eval_superseded.sql
+migration applied: 0043a_stats_input_groups.sql
+migration applied: 0043b_stats_group_visibility.sql
+migration applied: 0040c_scoped_statistics.sql
+migration applied: 0040b_scoped_manifest.sql
+migration applied: 0028a_document_inspection.sql
+migration applied: 0041a_refresh_schedule.sql
+migration applied: 0046a_statistics_profile_dispatch.sql
+migration applied: 0046a_scoped_group_gate.sql
+migration applied: 0047a_skill_selection.sql
+migration applied: 0048a_agentic_statistics_ports.sql
+migration applied: 0048b_stored_asks.sql
+migration applied: 0048e_web_search.sql
+migration applied: 0048c_agentic_eval_audit.sql
+migration applied: 0048f_planner_attribution.sql
+migration applied: 0048d_fetch_offers.sql
+migration applied: 0049a_model_routing.sql
+migration applied: 0049b_web_providers.sql
+migration applied: 0050a_report_history.sql
+migration applied: 0049c_collaborative_answers.sql
+migration applied: 0050b_model_reconciliation_budget.sql
+migration applied: 0050c_unheld_measure.sql
+migrations complete
+_ ERROR at setup of test_checked_answer_and_fetch_offer_are_published_atomically _
+
+db = <psycopg.Connection [IDLE] (host=db user=postgres database=rail_test_9f38a3941a794b4eb57142ccffdcf8f3) at 0x706763586e40>
+
+    @pytest.fixture
+    def prepared(db):
+        scope=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
+            user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
+        store=Store(db.info.dsn,db.info.dsn,**scope)
+        boot=store.bootstrap(dict(client_request_id=str(uuid4()),title='Synthetic checked source lineage'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=QUESTION),selection=[],answer_to=None)
+>       ctx=store.admit(message)['context']
+            ^^^^^^^^^^^^^^^^^^^^
+
+tests/engine/JS/test_fetch_emitter.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/railway_engine/api/stream/store.py:103: in admit
+    choice=typed_selection(request,registry=default_registry())
+                                            ^^^^^^^^^^^^^^^^^^
+src/railway_engine/skills/registry.py:198: in default_registry
+    return load_registry()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/app')
+
+    def load_registry(root=ROOT, *, check_versions=True):
+        root = Path(root)
+        folder = root / 'config/skills'
+        schema = json.loads((root / 'contracts/schema/skill.schema.json').read_text())
+        validator = Draft202012Validator(schema)
+        profiles = json.loads((root / 'contracts/tools/profiles.json').read_text())
+        policy = json.loads((root / 'config/evaluation/defense.json').read_text())['limits']
+        roles = json.loads((root / 'config/roles.yaml').read_text())['roles']
+        skills = {}
+        for child in folder.iterdir():
+            if child.is_dir() and not (child / 'skill.yaml').is_file():
+                raise ValueError('Missing skill manifest: ' + child.name)
+        for path in sorted(folder.glob('*/skill.yaml')):
+            if path.parent.is_symlink(): raise ValueError('Skill folder must be local')
+            manifest = json.loads(local_file(path.parent, path.name).read_text())
+            validator.validate(manifest)
+            ident = manifest['id']
+            if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
+            legacy = manifest['schema_version'] == 'skill/1'
+            requires = manifest['requires']
+            if (not set(requires['evidence']) <= {'statistics','documents'}
+                    or not set(requires['model']) <= {'named_tools','forced_plan'}):
+                raise ValueError('Unknown structural skill requirement')
+            names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
+            if legacy: names.insert(0, manifest['handler']['binder'])
+            if manifest['status'] != 'disabled':
+                for name in names: handlers.resolve(name)
+            if manifest['status'] == 'active' and set(names) & handlers.UNIMPLEMENTED:
+                raise ValueError('Cannot activate unimplemented draft handlers')
+            if legacy and manifest['status'] == 'active':
+                expected = handlers.E1_CONSTRAINTS.get(manifest['handler']['binder'])
+                if expected is None: raise ValueError('E1 binder has no compatibility constraints')
+                presets, source_text, writes = expected
+                if (manifest['widgets']['presets'] != presets
+                        or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='none')
+                        or manifest['tools']['first'] is not None):
+                    raise ValueError('E1 requires existing host write/preset/first-tool behavior')
+            tools = manifest['tools']
+            if not set(tools['allowed']) <= set(profiles[tools['profile']]): raise ValueError('Tool outside skill profile')
+            if tools['first'] is not None and tools['first'] not in tools['allowed']: raise ValueError('First tool is not allowed')
+            if not set(tools['notes']) <= set(tools['allowed']): raise ValueError('Notes name an unoffered tool')
+            limits = manifest['limits']
+            for key in ('model_calls', 'tool_calls', 'output_tokens', 'deadline_s'):
+                if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
+            role = limits['role']
+            if role is not None and role not in roles: raise ValueError('Unknown model role')
+            host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                        and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+            if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
+                raise ValueError('Host-only skill cannot offer model tools')
+            if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
+                raise ValueError('Skill output exceeds role cap')
+            phase_settings = {}
+            for phase, phase_role in manifest.get('phase_roles', {}).items():
+                if phase_role not in roles: raise ValueError('Unknown phase role')
+                if limits['output_tokens'] > roles[phase_role]['max_output_tokens']:
+                    raise ValueError('Skill output exceeds phase role cap')
+                phase_settings[phase] = roles[phase_role]
+            if limits.get('active_ms', 0) > limits['deadline_s'] * 1000: raise ValueError('Active budget exceeds deadline')
+            files = {}
+            def read(name, max_chars):
+                raw = local_file(path.parent, name).read_bytes()
+                text = raw.decode('utf-8')
+                if text.startswith('# UNUSED:'): raise ValueError('Unused skill instructions')
+                if len(text) > max_chars: raise ValueError('Skill instruction/reference token estimate exceeds cap')
+                files[name] = hashlib.sha256(raw).hexdigest()
+                return text
+            instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
+            if ident == 'explain-change':
+                read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+            if ident == 'statistics':
+                read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
+            for ref in manifest['references']:
+                # References are not assembled in E1; permitting them would change a prefix.
+                read(ref['file'], 600)
+            if manifest['references']: raise ValueError('Conditional references require a later migration step')
+            if sum(len(v) for v in tools['notes'].values()) > 2400: raise ValueError('Tool notes exceed token estimate cap')
+            recipes = []
+            for name in manifest.get('recipes', []):
+                card = json.loads(read(name, 12000))
+                if not isinstance(card.get('asks'), list) or not card['asks']:
+                    raise ValueError('Recipe must reference Ask files')
+                examples = []
+                for ask in card['asks']:
+                    example = json.loads(read(ask, 16000))
+                    examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+                card = card | {'examples': examples}
+                recipes.append(card)
+            inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
+            if not legacy:
+                rule_files = {pack: hashlib.sha256(local_file(root / 'config/rules', pack + '.yaml').read_bytes()).hexdigest()
+                              for pack in manifest['rules']}
+                inputs.update(rules=rule_files, phase_roles=phase_settings)
+            sha = digest(inputs)
+            skills[ident] = Skill(manifest, sha, instructions, tuple(recipes))
+        if not skills: raise ValueError('Empty skill registry')
+        for skill in skills.values():
+            if not set(skill.manifest['chain']['may_follow']) <= set(skills): raise ValueError('Unknown chained skill')
+        if check_versions:
+            pins = json.loads((folder / 'versions.json').read_text())
+            if set(pins) - set(skills): raise ValueError('Missing pinned skill bundle')
+            for ident, skill in skills.items():
+                if pins.get(ident, {}).get(skill.version) != skill.digest:
+>                   raise ValueError('Changed skill digest requires a new version and pin: ' + ident)
+E                   ValueError: Changed skill digest requires a new version and pin: refusal
+
+src/railway_engine/skills/registry.py:191: ValueError
+---------------------------- Captured stdout setup -----------------------------
+migration applied: 0001_extensions.sql
+migration applied: 0002_roles.sql
+migration applied: 0003_schemas.sql
+migration applied: 0004_app.sql
+migration applied: 0005_ops.sql
+migration applied: 0006_raw_acq.sql
+migration applied: 0007_core_tables.sql
+migration applied: 0008_stats.sql
+migration applied: 0009_entities_facts.sql
+migration applied: 0010_documents.sql
+migration applied: 0011_catalogue.sql
+migration applied: 0012_review.sql
+migration applied: 0013_evaluation.sql
+migration applied: 0014_conversation.sql
+migration applied: 0015_serving.sql
+migration applied: 0016_cross_keys.sql
+migration applied: 0016a_scoped_keys.sql
+migration applied: 0017a_time.sql
+migration applied: 0017b_read_views.sql
+migration applied: 0018a_canonical_writes.sql
+migration applied: 0018b_app_writes.sql
+migration applied: 0018c_model_ledger.sql
+migration applied: 0018d_review_apply.sql
+migration applied: 0018e_storage_register.sql
+migration applied: 0018f_storage_write_lock.sql
+migration applied: 0018g_funding_record_kind.sql
+migration applied: 0018h_json_publication.sql
+migration applied: 0019_grants.sql
+migration applied: 0019a_wave1_grants.sql
+migration applied: 0019b_document_grants.sql
+migration applied: 0019c_acquisition_grants.sql
+migration applied: 0019d_json_publication_grants.sql
+migration applied: 0019e_search_type_grants.sql
+migration applied: 0019f_statistics_read_grants.sql
+migration applied: 0021a_catalogue_reference.sql
+migration applied: 0021b_review_reference.sql
+migration applied: 0021c_model_reference.sql
+migration applied: 0021d_job_reference.sql
+migration applied: 0022_seed_import.sql
+migration applied: 0023a_live_turn.sql
+migration applied: 0023b_live_model_budget.sql
+migration applied: 0024a_stream_control.sql
+migration applied: 0025a_eval_truth.sql
+migration applied: 0026a_capture_occurrences.sql
+migration applied: 0026b_occurrence_reads.sql
+migration applied: 0026c_contribution_kind.sql
+migration applied: 0026d_evidence_manifest.sql
+migration applied: 0026e_manifest_guards.sql
+migration applied: 0026f_bounded_provenance.sql
+migration applied: 0027a_widget_actions.sql
+migration applied: 0027b_edit_tasks.sql
+migration applied: 0027c_current_run_manifest.sql
+migration applied: 0031a_document_numeric_quality.sql
+migration applied: 0031b_reader_comparison_rows.sql
+migration applied: 0033a_eval_trials.sql
+migration applied: 0034a_source_target.sql
+migration applied: 0038a_report_workspace.sql
+migration applied: 0039a_run_reconciliation.sql
+migration applied: 0035a_worker_capabilities.sql
+migration applied: 0035b_unresolved_job_guard.sql
+migration applied: 0037a_producer_registry_v2.sql
+migration applied: 0036a_project_review.sql
+migration applied: 0036b_project_manifest.sql
+migration applied: 0036c_link_label_guards.sql
+migration applied: 0042a_eval_final.sql
+migration applied: 0043a_geography_terms.sql
+migration applied: 0044a_freight_reference.sql
+migration applied: 0029a_manifest_registry.sql
+migration applied: 0029b_reading_inputs.sql
+migration applied: 0029c_document_families.sql
+migration applied: 0029d_family_reads.sql
+migration applied: 0029e_input_cleanup.sql
+migration applied: 0029f_publication_grants.sql
+migration applied: 0029g_frozen_numeric_strength.sql
+migration applied: 0029h_project_inputs.sql
+migration applied: 0029i_statistics_registry_inputs.sql
+migration applied: 0042b_legacy_case_argument.sql
+migration applied: 0045a_eval_superseded.sql
+migration applied: 0043a_stats_input_groups.sql
+migration applied: 0043b_stats_group_visibility.sql
+migration applied: 0040c_scoped_statistics.sql
+migration applied: 0040b_scoped_manifest.sql
+migration applied: 0028a_document_inspection.sql
+migration applied: 0041a_refresh_schedule.sql
+migration applied: 0046a_statistics_profile_dispatch.sql
+migration applied: 0046a_scoped_group_gate.sql
+migration applied: 0047a_skill_selection.sql
+migration applied: 0048a_agentic_statistics_ports.sql
+migration applied: 0048b_stored_asks.sql
+migration applied: 0048e_web_search.sql
+migration applied: 0048c_agentic_eval_audit.sql
+migration applied: 0048f_planner_attribution.sql
+migration applied: 0048d_fetch_offers.sql
+migration applied: 0049a_model_routing.sql
+migration applied: 0049b_web_providers.sql
+migration applied: 0050a_report_history.sql
+migration applied: 0049c_collaborative_answers.sql
+migration applied: 0050b_model_reconciliation_budget.sql
+migration applied: 0050c_unheld_measure.sql
+migrations complete
+___ ERROR at setup of test_publication_failure_leaves_no_ask_offer_or_answer ___
+
+db = <psycopg.Connection [IDLE] (host=db user=postgres database=rail_test_87448bdf9c094901b1ef1867c0ae9501) at 0x706760a9a3f0>
+
+    @pytest.fixture
+    def prepared(db):
+        scope=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
+            user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
+        store=Store(db.info.dsn,db.info.dsn,**scope)
+        boot=store.bootstrap(dict(client_request_id=str(uuid4()),title='Synthetic checked source lineage'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=QUESTION),selection=[],answer_to=None)
+>       ctx=store.admit(message)['context']
+            ^^^^^^^^^^^^^^^^^^^^
+
+tests/engine/JS/test_fetch_emitter.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/railway_engine/api/stream/store.py:103: in admit
+    choice=typed_selection(request,registry=default_registry())
+                                            ^^^^^^^^^^^^^^^^^^
+src/railway_engine/skills/registry.py:198: in default_registry
+    return load_registry()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/app')
+
+    def load_registry(root=ROOT, *, check_versions=True):
+        root = Path(root)
+        folder = root / 'config/skills'
+        schema = json.loads((root / 'contracts/schema/skill.schema.json').read_text())
+        validator = Draft202012Validator(schema)
+        profiles = json.loads((root / 'contracts/tools/profiles.json').read_text())
+        policy = json.loads((root / 'config/evaluation/defense.json').read_text())['limits']
+        roles = json.loads((root / 'config/roles.yaml').read_text())['roles']
+        skills = {}
+        for child in folder.iterdir():
+            if child.is_dir() and not (child / 'skill.yaml').is_file():
+                raise ValueError('Missing skill manifest: ' + child.name)
+        for path in sorted(folder.glob('*/skill.yaml')):
+            if path.parent.is_symlink(): raise ValueError('Skill folder must be local')
+            manifest = json.loads(local_file(path.parent, path.name).read_text())
+            validator.validate(manifest)
+            ident = manifest['id']
+            if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
+            legacy = manifest['schema_version'] == 'skill/1'
+            requires = manifest['requires']
+            if (not set(requires['evidence']) <= {'statistics','documents'}
+                    or not set(requires['model']) <= {'named_tools','forced_plan'}):
+                raise ValueError('Unknown structural skill requirement')
+            names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
+            if legacy: names.insert(0, manifest['handler']['binder'])
+            if manifest['status'] != 'disabled':
+                for name in names: handlers.resolve(name)
+            if manifest['status'] == 'active' and set(names) & handlers.UNIMPLEMENTED:
+                raise ValueError('Cannot activate unimplemented draft handlers')
+            if legacy and manifest['status'] == 'active':
+                expected = handlers.E1_CONSTRAINTS.get(manifest['handler']['binder'])
+                if expected is None: raise ValueError('E1 binder has no compatibility constraints')
+                presets, source_text, writes = expected
+                if (manifest['widgets']['presets'] != presets
+                        or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='none')
+                        or manifest['tools']['first'] is not None):
+                    raise ValueError('E1 requires existing host write/preset/first-tool behavior')
+            tools = manifest['tools']
+            if not set(tools['allowed']) <= set(profiles[tools['profile']]): raise ValueError('Tool outside skill profile')
+            if tools['first'] is not None and tools['first'] not in tools['allowed']: raise ValueError('First tool is not allowed')
+            if not set(tools['notes']) <= set(tools['allowed']): raise ValueError('Notes name an unoffered tool')
+            limits = manifest['limits']
+            for key in ('model_calls', 'tool_calls', 'output_tokens', 'deadline_s'):
+                if limits[key] > policy[key]: raise ValueError('Skill limit exceeds global policy: ' + key)
+            role = limits['role']
+            if role is not None and role not in roles: raise ValueError('Unknown model role')
+            host_web = (not legacy and tools['profile'] == 'web' and tools['allowed'] == ['web_search']
+                        and manifest['requires']['network'] == 'web' and not manifest['requires']['model'])
+            if role is None and (limits['model_calls'] or limits['output_tokens'] or (tools['allowed'] and not host_web)):
+                raise ValueError('Host-only skill cannot offer model tools')
+            if role is not None and limits['output_tokens'] > roles[role]['max_output_tokens']:
+                raise ValueError('Skill output exceeds role cap')
+            phase_settings = {}
+            for phase, phase_role in manifest.get('phase_roles', {}).items():
+                if phase_role not in roles: raise ValueError('Unknown phase role')
+                if limits['output_tokens'] > roles[phase_role]['max_output_tokens']:
+                    raise ValueError('Skill output exceeds phase role cap')
+                phase_settings[phase] = roles[phase_role]
+            if limits.get('active_ms', 0) > limits['deadline_s'] * 1000: raise ValueError('Active budget exceeds deadline')
+            files = {}
+            def read(name, max_chars):
+                raw = local_file(path.parent, name).read_bytes()
+                text = raw.decode('utf-8')
+                if text.startswith('# UNUSED:'): raise ValueError('Unused skill instructions')
+                if len(text) > max_chars: raise ValueError('Skill instruction/reference token estimate exceeds cap')
+                files[name] = hashlib.sha256(raw).hexdigest()
+                return text
+            instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
+            if ident == 'explain-change':
+                read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+            if ident == 'statistics':
+                read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
+            for ref in manifest['references']:
+                # References are not assembled in E1; permitting them would change a prefix.
+                read(ref['file'], 600)
+            if manifest['references']: raise ValueError('Conditional references require a later migration step')
+            if sum(len(v) for v in tools['notes'].values()) > 2400: raise ValueError('Tool notes exceed token estimate cap')
+            recipes = []
+            for name in manifest.get('recipes', []):
+                card = json.loads(read(name, 12000))
+                if not isinstance(card.get('asks'), list) or not card['asks']:
+                    raise ValueError('Recipe must reference Ask files')
+                examples = []
+                for ask in card['asks']:
+                    example = json.loads(read(ask, 16000))
+                    examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+                card = card | {'examples': examples}
+                recipes.append(card)
+            inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
+            if not legacy:
+                rule_files = {pack: hashlib.sha256(local_file(root / 'config/rules', pack + '.yaml').read_bytes()).hexdigest()
+                              for pack in manifest['rules']}
+                inputs.update(rules=rule_files, phase_roles=phase_settings)
+            sha = digest(inputs)
+            skills[ident] = Skill(manifest, sha, instructions, tuple(recipes))
+        if not skills: raise ValueError('Empty skill registry')
+        for skill in skills.values():
+            if not set(skill.manifest['chain']['may_follow']) <= set(skills): raise ValueError('Unknown chained skill')
+        if check_versions:
+            pins = json.loads((folder / 'versions.json').read_text())
+            if set(pins) - set(skills): raise ValueError('Missing pinned skill bundle')
+            for ident, skill in skills.items():
+                if pins.get(ident, {}).get(skill.version) != skill.digest:
+>                   raise ValueError('Changed skill digest requires a new version and pin: ' + ident)
+E                   ValueError: Changed skill digest requires a new version and pin: refusal
+
+src/railway_engine/skills/registry.py:191: ValueError
+---------------------------- Captured stdout setup -----------------------------
+migration applied: 0001_extensions.sql
+migration applied: 0002_roles.sql
+migration applied: 0003_schemas.sql
+migration applied: 0004_app.sql
+migration applied: 0005_ops.sql
+migration applied: 0006_raw_acq.sql
+migration applied: 0007_core_tables.sql
+migration applied: 0008_stats.sql
+migration applied: 0009_entities_facts.sql
+migration applied: 0010_documents.sql
+migration applied: 0011_catalogue.sql
+migration applied: 0012_review.sql
+migration applied: 0013_evaluation.sql
+migration applied: 0014_conversation.sql
+migration applied: 0015_serving.sql
+migration applied: 0016_cross_keys.sql
+migration applied: 0016a_scoped_keys.sql
+migration applied: 0017a_time.sql
+migration applied: 0017b_read_views.sql
+migration applied: 0018a_canonical_writes.sql
+migration applied: 0018b_app_writes.sql
+migration applied: 0018c_model_ledger.sql
+migration applied: 0018d_review_apply.sql
+migration applied: 0018e_storage_register.sql
+migration applied: 0018f_storage_write_lock.sql
+migration applied: 0018g_funding_record_kind.sql
+migration applied: 0018h_json_publication.sql
+migration applied: 0019_grants.sql
+migration applied: 0019a_wave1_grants.sql
+migration applied: 0019b_document_grants.sql
+migration applied: 0019c_acquisition_grants.sql
+migration applied: 0019d_json_publication_grants.sql
+migration applied: 0019e_search_type_grants.sql
+migration applied: 0019f_statistics_read_grants.sql
+migration applied: 0021a_catalogue_reference.sql
+migration applied: 0021b_review_reference.sql
+migration applied: 0021c_model_reference.sql
+migration applied: 0021d_job_reference.sql
+migration applied: 0022_seed_import.sql
+migration applied: 0023a_live_turn.sql
+migration applied: 0023b_live_model_budget.sql
+migration applied: 0024a_stream_control.sql
+migration applied: 0025a_eval_truth.sql
+migration applied: 0026a_capture_occurrences.sql
+migration applied: 0026b_occurrence_reads.sql
+migration applied: 0026c_contribution_kind.sql
+migration applied: 0026d_evidence_manifest.sql
+migration applied: 0026e_manifest_guards.sql
+migration applied: 0026f_bounded_provenance.sql
+migration applied: 0027a_widget_actions.sql
+migration applied: 0027b_edit_tasks.sql
+migration applied: 0027c_current_run_manifest.sql
+migration applied: 0031a_document_numeric_quality.sql
+migration applied: 0031b_reader_comparison_rows.sql
+migration applied: 0033a_eval_trials.sql
+migration applied: 0034a_source_target.sql
+migration applied: 0038a_report_workspace.sql
+migration applied: 0039a_run_reconciliation.sql
+migration applied: 0035a_worker_capabilities.sql
+migration applied: 0035b_unresolved_job_guard.sql
+migration applied: 0037a_producer_registry_v2.sql
+migration applied: 0036a_project_review.sql
+migration applied: 0036b_project_manifest.sql
+migration applied: 0036c_link_label_guards.sql
+migration applied: 0042a_eval_final.sql
+migration applied: 0043a_geography_terms.sql
+migration applied: 0044a_freight_reference.sql
+migration applied: 0029a_manifest_registry.sql
+migration applied: 0029b_reading_inputs.sql
+migration applied: 0029c_document_families.sql
+migration applied: 0029d_family_reads.sql
+migration applied: 0029e_input_cleanup.sql
+migration applied: 0029f_publication_grants.sql
+migration applied: 0029g_frozen_numeric_strength.sql
+migration applied: 0029h_project_inputs.sql
+migration applied: 0029i_statistics_registry_inputs.sql
+migration applied: 0042b_legacy_case_argument.sql
+migration applied: 0045a_eval_superseded.sql
+migration applied: 0043a_stats_input_groups.sql
+migration applied: 0043b_stats_group_visibility.sql
+migration applied: 0040c_scoped_statistics.sql
+migration applied: 0040b_scoped_manifest.sql
+migration applied: 0028a_document_inspection.sql
+migration applied: 0041a_refresh_schedule.sql
+migration applied: 0046a_statistics_profile_dispatch.sql
+migration applied: 0046a_scoped_group_gate.sql
+migration applied: 0047a_skill_selection.sql
+migration applied: 0048a_agentic_statistics_ports.sql
+migration applied: 0048b_stored_asks.sql
+migration applied: 0048e_web_search.sql
+migration applied: 0048c_agentic_eval_audit.sql
+migration applied: 0048f_planner_attribution.sql
+migration applied: 0048d_fetch_offers.sql
+migration applied: 0049a_model_routing.sql
+migration applied: 0049b_web_providers.sql
+migration applied: 0050a_report_history.sql
+migration applied: 0049c_collaborative_answers.sql
+migration applied: 0050b_model_reconciliation_budget.sql
+migration applied: 0050c_unheld_measure.sql
+migrations complete
+=========================== short test summary info ============================
+ERROR tests/engine/JS/test_fetch_emitter.py::test_candidates_use_checked_lineage_and_exclude_unheld_or_late_links
+ERROR tests/engine/JS/test_fetch_emitter.py::test_foreign_or_missing_result_handles_are_rejected
+ERROR tests/engine/JS/test_fetch_emitter.py::test_checked_answer_and_fetch_offer_are_published_atomically
+ERROR tests/engine/JS/test_fetch_emitter.py::test_publication_failure_leaves_no_ask_offer_or_answer
+51 passed, 4 errors in 166.17s (0:02:46)
+platform subprocess failed
