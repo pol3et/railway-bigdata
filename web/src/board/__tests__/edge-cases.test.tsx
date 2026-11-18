@@ -53,12 +53,11 @@ test('start_page_waits_for_coverage_and_keeps_unconnected_send_disabled', () => 
   assert.equal(dom.window.document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
 });
 
-test('start_page_offers_the_theme_switch_in_its_top_bar', () => {
+test('start_page_leaves_brand_and_theme_controls_to_the_app_shell', () => {
   const dom = new JSDOM(renderToStaticMarkup(<Start />));
   const group = dom.window.document.querySelector('.start-top [role="group"][aria-label="Colour theme"]');
-  assert.ok(group);
-  assert.deepEqual([...group.querySelectorAll('input[type="radio"]')].map(input => input.getAttribute('aria-label')),
-    ['System theme', 'Light theme', 'Dark theme']);
+  assert.equal(group, null);
+  assert.equal(dom.window.document.querySelector('.start-brand'), null);
 });
 
 test('reopening_restores_server_messages_and_answered_question', () => {

@@ -7,19 +7,21 @@ import { readFileSync } from 'node:fs';
 import { Start } from '../../conversation/Start';
 import { Workspace } from '../Workspace';
 import { createBoardStore } from '../store';
+import { AppShellFrame } from '../../shell/AppShellFrame';
 
 test('the home link displays the served lockup with an accessible name', () => {
-  const doc = new JSDOM(renderToStaticMarkup(<Start />)).window.document;
+  const doc = new JSDOM(renderToStaticMarkup(<AppShellFrame pathname="/" navigate={() => {}}><Start /></AppShellFrame>)).window.document;
   const home = doc.querySelector('a[aria-label="Railway home"]')!;
   assert.ok(home.querySelector('img[src="/lockup.svg"]'));
   assert.equal(home.textContent, '', 'old text and R tile do not compete with the wordmark');
 });
 
-test('report branding uses the mark and lockup, with no uppercase eyebrow', () => {
+test('report branding lives once in the sidebar, with no uppercase eyebrow', () => {
   const store = createBoardStore({reportId:'brand'});
-  const doc = new JSDOM(renderToStaticMarkup(<Workspace store={store} />)).window.document;
-  assert.ok(doc.querySelector('.rail-logo img[src="/mark.svg"]'));
-  assert.ok(doc.querySelector('.report-header img[src="/lockup.svg"]'));
+  const doc = new JSDOM(renderToStaticMarkup(<AppShellFrame pathname="/r/brand" navigate={() => {}}><Workspace store={store} /></AppShellFrame>)).window.document;
+  assert.ok(doc.querySelector('.sidebar-brand img[src="/lockup.svg"]'));
+  assert.equal(doc.querySelectorAll('img[src="/lockup.svg"],img[src="/mark.svg"]').length, 1);
+  assert.equal(doc.querySelectorAll('.report-header img,.navigation-rail').length, 0);
   assert.doesNotMatch(doc.body.textContent!, /RAILWAY \/ REPORT/);
   store.dispose();
 });
