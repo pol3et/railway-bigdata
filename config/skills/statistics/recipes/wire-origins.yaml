@@ -62,22 +62,10 @@
           },
           "publisher": null,
           "normalization": null,
-          "steps": [
-            {
-              "op": "change.pct",
-              "from": "2010",
-              "to": "2015",
-              "by": "geo"
-            }
-          ],
+          "steps": [],
           "outputs": [
             {
               "show": "series"
-            },
-            {
-              "show": "step",
-              "step": 0,
-              "highlight": null
             }
           ],
           "missing": "keep_gaps",
@@ -162,6 +150,70 @@
         "patch": null,
         "base_ref": null
       }
+    },
+    {
+      "question": "compare rail freight in Russia and Poland 2019",
+      "arguments": {
+        "ask": {
+          "schema": "ask/2",
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.freight_tonnes",
+              "from": {
+                "heard": "rail freight"
+              }
+            }
+          ],
+          "geos": [
+            {
+              "id": "PL",
+              "from": {
+                "heard": "Poland"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": {
+              "value": "2019"
+            },
+            "to": {
+              "value": "2019"
+            },
+            "anchor": null,
+            "origin": {
+              "heard": "2019"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "default": "frequency.annual"
+            }
+          },
+          "publisher": null,
+          "normalization": null,
+          "steps": [],
+          "outputs": [
+            {
+              "show": "series"
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [
+            {
+              "text": "Russia",
+              "why": "territory_not_held"
+            }
+          ],
+          "assumptions": []
+        },
+        "patch": null,
+        "base_ref": null
+      }
     }
   ],
   "coverage_example": {
@@ -194,5 +246,7 @@
     }
   },
   "patch_note": "For a selected-Ask follow-up, copy the actual selected_ask.stored_ask_ref into base_ref; the UUID here is illustrative. Set ask=null and patch to only changed fields. Never send ask and patch together. Unchanged fields retain their original provenance through the stored base.",
-  "alternatives_note": "For an unheld territory, use decline with explicit complete alternatives whose origins cite catalogue.alternative supplied by catalogue_search. Keep requested-period literals. Offer different named held countries, never a correction to a near name. For a missing measure, lookup possible metrics, then ask_user once with 2–4 metric patches; their origins cite catalogue.alternative. An implicit period uses anchor latest, from=null, to=null, origin default period.latest; annual uses frequency.annual. Do not hard-code a guessed latest year."
+  "alternatives_note": "For an unheld territory, use decline with explicit complete alternatives whose origins cite catalogue.alternative supplied by catalogue_search. Keep requested-period literals. Offer different named held countries, never a correction to a near name. For a missing measure, lookup possible metrics, then ask_user once with 2–4 metric patches; their origins cite catalogue.alternative. An implicit period uses anchor latest, from=null, to=null, origin default period.latest; annual uses frequency.annual. Do not hard-code a guessed latest year. Prefer dissimilar held-country alternatives over near-name search candidates. A similarly spelled country is not a correction or a substitute for the unheld country.",
+  "range_scope": "Narrow Ask for a country-series comparison across a stated range: steps=[] and outputs=[{\"show\":\"series\"}]. The native series themselves answer the comparison in any language. Do not add endpoint arithmetic, summary, top_n or ranking unless requested. Keep suppressed cells as gaps; do not label an ordinary native comparison unsupported.",
+  "mixed_scope": "For a mixed held/unheld request, submit_plan for the held part with the unheld territory in not_applied, why=territory_not_held. This is a partial answer, not a decline or a request to reconfirm the held country. Use the catalogue default metric if the words have one. The concrete mixed-scope example shows this."
 }
