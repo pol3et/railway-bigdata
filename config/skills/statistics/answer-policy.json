@@ -1,0 +1,27 @@
+{
+  "version": "answer-policy/1",
+  "suggestions": [
+    {"when": "limited_ranking", "action": "full_ranking", "label": "Show the full ranking"},
+    {"when": "threshold_filter", "action": "adjacent_threshold", "label": "Adjust the threshold to {comparison} {value} {unit}"},
+    {"when": "ranking_missing", "action": "rank", "label": "Rank the countries", "wider_label": "Rank all reporting countries"},
+    {"when": "native_missing", "action": "native", "label": "Show the native series"},
+    {"when": "simple_native", "action": "related_measure", "label": "Show {metric} for the same scope"}
+  ],
+  "related_metrics": {
+    "rail.passenger_km": "rail.passengers",
+    "rail.passengers": "rail.passenger_km",
+    "rail.freight_tonnes": "rail.freight_tonne_km",
+    "rail.freight_tonne_km": "rail.freight_tonnes"
+  },
+  "context": {
+    "binding_definition": "{label}: {definition}",
+    "metric_definition": "{label}: {definition}",
+    "latest": "{period} is the latest held {frequency} period for this source and scope.",
+    "filter": "{metric}: {comparison} {value} {unit}",
+    "largest": " Largest observed value among the displayed countries in this period.",
+    "smallest": " Smallest observed value among the displayed countries in this period.",
+    "tied_largest": " Joint largest observed value among the displayed countries in this period.",
+    "tied_smallest": " Joint smallest observed value among the displayed countries in this period."
+  },
+  "comparisons": {"gt": "more than", "gte": "at least", "lt": "less than", "lte": "at most", "eq": "equal to", "in": "one of", "not_in": "excluding"}
+}

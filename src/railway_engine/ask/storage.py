@@ -3,7 +3,9 @@ from copy import deepcopy
 from dataclasses import dataclass, asdict
 
 from railway_engine.catalogue import Catalogue
+from railway_engine.catalogue.lookup import CatalogueLookup
 from railway_engine.db.serving import ServingStore
+from railway_engine.rules.answer import answer_policy
 from railway_engine.tools.evidence import snapshot as evidence_snapshot
 from railway_engine.widgets.versions.storage import source_metadata, project_lineage, read_complete
 from .compile import CompileError, digest
@@ -11,6 +13,7 @@ from .execute import execute_pipeline, _native, _columns_for, checked_arithmetic
 from .arithmetic import inputs_for
 from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS, cell_metadata
 from .runtime import _guard, _idle
+from .catalogue import ReferenceData
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,7 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
             raise CompileError('PIPELINE_MISMATCH')
         answer = execute_pipeline(plan, snap, db)
         cat = Catalogue(snap)
+        reference = ReferenceData.from_lookup(CatalogueLookup(snap))
         store = ServingStore(db)
         native = [_native(plan, snap, binding) for binding in plan.sources]
         refs = [_native(plan, snap, binding, references=True) for binding in plan.sources] if plan.reference_geos else []
@@ -70,6 +74,7 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 task_id=ctx['task_id'], pipeline_sha256=plan.sha256,
                 pipeline_highlight=list(plan.highlight),
                 pipeline_operation=plan.steps[step]['op'] if step is not None else None,
+                answer_context=answer_policy()['context'] | {'country_geos':[g for g in geos if not reference.is_aggregate(g)]},
                 native_handles=[item['handle'] for item in sources] if step is not None else [])
             extra['cell_metadata']=cell_metadata(source)
             if step is not None:

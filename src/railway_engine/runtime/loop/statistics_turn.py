@@ -9,6 +9,7 @@ from railway_engine.calculations.contracts import validator
 from .chips import load_action, selected_reading, publish_reading
 from .observation import ObservationBuilder
 from .offers import build_offers, suggestions
+from .suggestions import checked_label
 from .planning import plan_statistics, policy_for
 from .ports import TurnFailure
 from .publication import StatisticsPublisher
@@ -118,13 +119,13 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
 
         async def alternatives(anchor, label):
             choices = [dict(id='confirm', label=label, frozen=anchor)]
-            for text, patch in suggestions(anchor.pipeline):
+            for text, patch in suggestions(anchor.pipeline, anchor.snapshot, compile_context):
                 try:
                     candidate = await compile_value(apply_patch(anchor.pipeline.ask, patch))
                 except CompileError:
                     continue
                 if candidate.pipeline.coverage['observed'] and candidate.pipeline.sha256 != anchor.pipeline.sha256:
-                    choices.append(dict(id='view-'+str(len(choices)), label=text, frozen=candidate))
+                    choices.append(dict(id='view-'+str(len(choices)), label=checked_label(text,candidate), frozen=candidate))
             return choices
 
         if frozen is not None and request.get('action') is None and (
@@ -137,7 +138,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             options = await alternatives(options[0]['frozen'], options[0]['label'])
         if options or question is not None:
             anchor, choice_offers = question_offers(options)
-            offers = await build_offers(anchor, compile_value)
+            snapshot = next(o['frozen'].snapshot for o in options if o['frozen'].pipeline.sha256==anchor.sha256)
+            offers = await build_offers(anchor, compile_value, snapshot=snapshot, context=compile_context)
+            from .gap_offers import build_gap_offers
+            from .gaps import gap_coverage
+            async def compile_gap(value, cc):
+                return await ports.preview_statistics(ctx, value, **cc, skill=policy)
+            gaps = await build_gap_offers(anchor, snapshot, gap_coverage(anchor, []), compile_context, compile_gap)
+            if any('stored' in o for o in gaps):
+                offers = [o for o in offers if o['kind']!='suggestion']+[o for o in gaps if 'stored' in o]
             observation.compiled(anchor)
             index = turn.tool('publish_statistics')
             try:
@@ -155,7 +164,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 raise TurnFailure('INVALID_MODEL_OUTPUT', 'Refusal may offer checked choices only.')
             # Navigation and question options are previews. Only the selected
             # executable Ask freezes this run's immutable evidence manifest.
-            offers = await build_offers(frozen.pipeline, compile_value)
+            offers = await build_offers(frozen.pipeline, compile_value, snapshot=frozen.snapshot, context=compile_context)
             accepted = await ports.compile_statistics(ctx, frozen.pipeline.ask, **compile_context, skill=policy)
             if accepted.pipeline.sha256 != frozen.pipeline.sha256:
                 raise TurnFailure('CHECK_FAILED', 'The accepted reading changed after its checked preview.')
@@ -176,6 +185,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 return await ports.preview_statistics(ctx, value, **cc, skill=policy)
             gaps = await build_gap_offers(frozen.pipeline, frozen.snapshot, answer['coverage'], compile_context, compile_gap)
             web_gap = next((o for o in gaps if o['gap']['kind'] == 'web_discovery'), None)
+            if web_gap and web_gap.get('coverage'):
+                answer['coverage'].append(web_gap['coverage'])
             if gaps:
                 offers = [o for o in offers if o['kind'] != 'suggestion'] + [o for o in gaps if 'stored' in o]
             linked = None

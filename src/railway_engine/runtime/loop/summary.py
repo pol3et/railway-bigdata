@@ -67,6 +67,29 @@ def summary_facts(answer, results):
             values=dict(subject=GEO_LABELS.get(row['values']['geo'], row['values']['geo']), metric=label,
                 period=row['values']['period'], value=format(Decimal(cell['value']), ',f'),
                 unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
+    for result in results:
+        context = result['render_tables'].get('answer_context')
+        if not context or result['kind']!='stats_query' or len({r['values']['period'] for r in result['data']})!=1:
+            continue
+        country_rows = {r['row_id'] for r in result['data'] if r['values']['geo'] in context['country_geos']}
+        candidates = [f for f in facts.values() if f['ref']['handle']==result['handle']
+            and f['ref']['column']=='value' and f['ref']['row_id'] in country_rows]
+        if len({f['values']['subject'] for f in candidates})<2:
+            continue
+        # Claims are capped; an omitted row still belongs to the displayed
+        # table. Never name the largest value of only the retained claims.
+        observed = [Decimal(r['cells']['value']['value']) for r in result['data']
+            if r['row_id'] in country_rows and r['cells'].get('value',{}).get('value') is not None]
+        low, high = min(observed), max(observed)
+        if low == high:
+            continue
+        for direction, value in [('largest',high),('smallest',low)]:
+            matches = [f for f in candidates if Decimal(f['cell']['value'])==value]
+            if not matches:
+                continue
+            for fact in matches:
+                fact['values']['qualification'] += context[('tied_' if observed.count(value)>1 else '')+direction]
+            matches[0]['required_comparison'] = True
     return facts
 
 
@@ -74,11 +97,14 @@ def default_draft(facts):
     # Prefer the latest checked output for each subject, with derived facts
     # already ordered first by the checked answer projection. No new arithmetic.
     selected = []
-    for fact in facts.values():
-        same = next((i for i, f in enumerate(selected) if f['values']['subject'] == fact['values']['subject']), None)
+    for fact in sorted(facts.values(), key=lambda f: not f.get('required_comparison',False)):
+        same = None if fact.get('required_comparison') else next((i for i, f in enumerate(selected) if
+            (f['values']['subject'],f['values']['metric']) ==
+            (fact['values']['subject'],fact['values']['metric'])), None)
         if same is None:
             if len(selected) < 3: selected.append(fact)
-        elif selected[same]['relation'] == fact['relation'] and selected[same]['values']['period'] < fact['values']['period']:
+        elif (not selected[same].get('required_comparison') and selected[same]['relation'] == fact['relation']
+                and selected[same]['values']['period'] < fact['values']['period']):
             selected[same] = fact
     return dict(version='summary-draft/1', sentences=[dict(fact_id=f['id'], form='point', segments=form_segments('point')) for f in selected])
 
@@ -91,6 +117,9 @@ def resolve_summary(draft, facts):
     sentences, seen = [], set()
     if facts and not draft['sentences']:
         raise ValueError('A checked answer requires a summary fact')
+    required = [f['id'] for f in facts.values() if f.get('required_comparison')][:3]
+    if not set(required) <= {s['fact_id'] for s in draft['sentences']}:
+        raise ValueError('The summary must retain the checked comparison extremes')
     for sentence in draft['sentences']:
         ident = sentence['fact_id']
         if ident not in facts or ident in seen or sentence['segments'] != form_segments(sentence['form']):

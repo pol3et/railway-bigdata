@@ -155,6 +155,8 @@ def load_registry(root=ROOT, *, check_versions=True):
         instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
         if ident == 'explain-change':
             read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+        if ident == 'statistics':
+            read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
         for ref in manifest['references']:
             # References are not assembled in E1; permitting them would change a prefix.
             read(ref['file'], 600)
