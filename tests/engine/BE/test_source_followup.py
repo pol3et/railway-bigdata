@@ -12,7 +12,7 @@ from tests.engine.BE.live_fixture import publish_catalogue, saved_widget, reques
 
 
 @pytest.mark.parametrize('stale', [False,True])
-def test_selected_source_followup_is_read_only_and_has_no_model(live_database_url,tmp_path,stale):
+def test_selected_source_followup_has_only_the_route_model_call(live_database_url,tmp_path,stale):
     class NoModel:
         def complete(self,*args,**kwargs):
             raise AssertionError('Source metadata must not invoke a provider')
@@ -26,12 +26,17 @@ def test_selected_source_followup_is_read_only_and_has_no_model(live_database_ur
         async def exercise():
             cancel=asyncio.Event();deadline=time.monotonic()+45
             ports=Ports(db,db,db,NoModel(),evidence_url='',workspace_url='',cancel=cancel,deadline=deadline)
-            return [e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],req,context=context,cancel=cancel,deadline=deadline)]
+            from tests.engine.RL.routing_support import routed_ports
+            routed_ports(ports,'source-inspect')
+            events=[e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],req,context=context,cancel=cancel,deadline=deadline)]
+            assert len(ports.route_calls)==int(not stale)
+            return events
         events=asyncio.run(exercise())
-        assert events[-1]['data']['status']==('refused' if stale else 'completed'),events
-        answer=next(e['data'] for e in events if e['type']=='data-answer')
-        assert not answer['claims']
+        assert events[-1]['data']['status']==('failed' if stale else 'completed'),events
+        if stale:assert events[-1]['data']['finish_reason']=='STALE_VERSION'
         if not stale:
+            answer=next(e['data'] for e in events if e['type']=='data-answer')
+            assert not answer['claims']
             sources=[e['data'] for e in events if e['type']=='data-source']
             assert sources and all(s['publisher_url'].startswith('https://') for s in sources)
             assert any('Eurostat' in line for line in answer['limitations'])

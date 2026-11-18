@@ -31,7 +31,7 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     prompts = {'stats-compare':'analyst.md', 'stats-lookup':'analyst.md', 'widget-edit':'widget-edit.md',
                'document-question':'document.md', 'project-finding':'project.md'}
     for ident, skill in registry.active.items():
-        if ident in ('explain-change','statistics','web-search'): continue  # Separately versioned capabilities.
+        if ident in ('explain-change','statistics','web-search','refusal','widget-edit'): continue  # Separately versioned capabilities.
         assert skill.manifest['tools'] == baseline['tools'][ident]
         assert skill.manifest['limits'] == baseline['limits'][ident]
         if ident in prompts:

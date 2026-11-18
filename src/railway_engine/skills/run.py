@@ -54,7 +54,13 @@ class SkillRun:
             return []
         if self.skill.manifest['schema_version'] == 'skill/2':
             from railway_engine.ask.wire import plan_tools
-            definitions = plan_tools(self.skill.operations)
+            operations = self.skill.operations
+            if self.skill.id == 'refusal':
+                # These Asks are proposals for the destination statistics skill;
+                # refusal itself has no executable operations.
+                from .registry import default_registry
+                operations = default_registry().skills['statistics'].operations
+            definitions = [tool for tool in plan_tools(operations) if tool['name'] in self.tools]
             if names is None: return definitions
             if not set(names) <= {t['name'] for t in definitions}: raise ValueError('Tool outside planning phase')
             return [t for t in definitions if t['name'] in names]

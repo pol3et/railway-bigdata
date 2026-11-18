@@ -29,14 +29,14 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
     from railway_engine.runtime.loop import planning
     # Schema/decoder correctness has separate foundation tests; these fakes
     # isolate dispatch, retries, and explicit runtime policy propagation.
-    monkeypatch.setattr(planning, 'decode_plan_call', lambda name, args: args)
+    monkeypatch.setattr(planning, 'decode_plan_call', lambda name, args, **kwargs: args)
     monkeypatch.setattr(planning, 'plan_tools', lambda *args, **kwargs:
         [dict(name=n, parameters={}, description=n) for n in
-         ('catalogue_search', 'catalogue_coverage', 'submit_plan', 'ask_user', 'decline', 'wrong_skill')])
+         (('catalogue_search', 'catalogue_coverage', 'submit_plan', 'ask_user', 'decline') + (('wrong_skill',) if kwargs.get('second_choice') else ()))])
     operations = ('select_point', 'rank', 'top_n', 'change.pct')
     skill = SimpleNamespace(id='statistics', version='1.0', operations=operations,
                             rules=('plan',), pins_sha256='a'*64, recipes=())
-    skill_run = SimpleNamespace(skill=skill, instructions='Read the user question; use only catalogue data.')
+    skill_run = SimpleNamespace(skill=skill, tools=('catalogue_search','catalogue_coverage','submit_plan','ask_user','decline','wrong_skill'), instructions='Read the user question; use only catalogue data.')
     turn = TurnState(deadline=time.monotonic()+45, cancel=asyncio.Event())
     observation = ObservationBuilder('00000000-0000-4000-8000-000000000001', turn, heard='user words')
 
@@ -91,7 +91,7 @@ def fixture(monkeypatch, replies, *, reject=0, selected=False, base=None, safe=F
                    answer_to=None, report_id=None)
     async def run():
         return await planning.plan_statistics(ports, request, {}, turn=turn, observation=observation,
-                                             skill_run=skill_run, trusted_context={}, base=base)
+                                             skill_run=skill_run, trusted_context={}, base=base, second_choice='widget-edit' if selected else None)
     return run, raw, turn, observation
 
 
@@ -101,7 +101,7 @@ def test_lookup_then_plan_uses_required_choice_and_explicit_policy(monkeypatch):
     assert outcome.frozen.pipeline.ask == ASK
     assert len(ports.lookups) == 1 and len(ports.compiles) == 1
     assert all(c[2] == {'phase': 'plan', 'tool_choice': 'required'} for c in ports.calls)
-    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search'}
+    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search','catalogue_coverage','submit_plan','ask_user','decline'}
     assert 'wrong_skill' not in {t['name'] for t in ports.calls[1][1]}
     assert len(turn.models) == 2 and len(turn.tools) == 2
 
@@ -139,7 +139,7 @@ def test_wrong_skill_is_offered_only_first_selected_phase(monkeypatch):
     run, ports, turn, _ = fixture(monkeypatch, [call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
     outcome = asyncio.run(run())
     assert outcome.switch == 'widget-edit' and outcome.frozen is None
-    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search', 'wrong_skill'}
+    assert {t['name'] for t in ports.calls[0][1]} == {'catalogue_search','catalogue_coverage','submit_plan','ask_user','decline','wrong_skill'}
     assert not ports.compiles and len(turn.models) == 1
 
 

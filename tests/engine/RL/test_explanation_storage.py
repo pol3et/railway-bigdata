@@ -60,6 +60,11 @@ def publish_statistics(db, root, *, full_range=False):
 class HeldPorts(LocalPorts):
     explanation_model_enabled = True
     model_calls = 0
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        from .routing_support import routed_ports
+        routed_ports(self,'explain-change')
+
 
     async def tool(self, name, args, ctx):
         if name == 'render_widget': return await LocalPorts.tool(self, name, args, ctx)
@@ -171,7 +176,7 @@ def test_selected_statistics_pin_does_not_pick_up_new_publication(db, ctx, tmp_p
     assert 'No earlier period was substituted' in str(answer)
 
 
-def test_public_entry_empty_corpus_without_model_setup(db,ctx,tmp_path,monkeypatch):
+def test_public_text_explanation_requires_router_even_with_empty_document_corpus(db,ctx,tmp_path,monkeypatch):
     from psycopg import sql
     from psycopg.conninfo import make_conninfo
     from railway_engine.runtime.loop.ports import Ports
@@ -198,8 +203,8 @@ def test_public_entry_empty_corpus_without_model_setup(db,ctx,tmp_path,monkeypat
         events=asyncio.run(execute())
     finally:
         db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
-    answer=next(e['data'] for e in events if e['type']=='data-answer')
-    assert len(answer['claims'])==4 and answer['coverage'][0]['state']=='not_covered',events
-    assert '-22692' in str(answer) and '-18.66' in str(answer)
+    assert not any(e['type']=='data-answer' for e in events)
+    assert events[-1]['data']['finish_reason']=='CONFIGURATION_MISSING',events
+    assert 'analysis model is unavailable' in str(events)
     assert events[-1]['data']['spend_micros']==0
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(live['agent_run_id'],)).fetchone()[0]==0

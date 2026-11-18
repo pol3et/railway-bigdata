@@ -37,7 +37,13 @@ def validate_tool_result(result, tools, tool_choice, output_schema):
             raise ValueError('Invalid tool arguments') from exc
         if call['name'] in ('submit_plan', 'ask_user', 'decline', 'wrong_skill', 'catalogue_search', 'catalogue_coverage'):
             from railway_engine.ask.wire import decode_plan_call
-            decode_plan_call(call['name'], call['arguments'])
+            target = None
+            if call['name'] == 'wrong_skill':
+                choices = definition['parameters']['properties']['skill_id'].get('enum', [])
+                if len(choices) != 1:
+                    raise ValueError('Switch tool must name one recorded choice')
+                target = choices[0]
+            decode_plan_call(call['name'], call['arguments'], second_choice=target)
     elif tool_choice:
         raise ValueError('Forced tool not returned')
     elif output_schema:
@@ -60,6 +66,7 @@ class Gateway:
         self.last_probe = None
         self.budget_limits = dict(budget_limits or {})
         self.planning_qualified = False
+        self.routing_qualified = False
 
     def _io_config(self, *, deadline, cancel):
         from .bounded_io import connection_config
@@ -88,6 +95,7 @@ class Gateway:
         self.profile.capability_record_sha = sha
         self.profile.capabilities.update(record['outcomes'])
         self.planning_qualified = record_matches(self.profile, record, planning=True)
+        self.routing_qualified = record_matches(self.profile, record, routing=True)
         return sha
 
     def room_left(self, role):
@@ -198,6 +206,7 @@ class Gateway:
             self.health.record(ok=status=='ok',timeout=status=='timeout',ttft=result.get('ttft'))
             if error:
                 error.model_attempt_id=attempt
+                error.model_cost={'reserved':reservation['reserved'],'settled':settled}
                 if settled is None: error.unresolved_attempt_id=attempt
                 raise error
             return dict(response,cost={'reserved':reservation['reserved'],'settled':settled})

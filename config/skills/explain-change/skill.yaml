@@ -2,22 +2,24 @@
   "schema_version": "skill/1",
   "id": "explain-change",
   "label": "Explain a change",
-  "version": "1.5",
+  "version": "1.6",
   "status": "active",
   "owner": "runtime",
   "card": {
     "description": "Explain a statistical change using exact observations and attributed stored passages.",
     "examples": [
       "Why did freight fall in 2009?",
-      "Warum sank der G\u00fcterverkehr 2009?"
+      "Why did this selected series fall?",
+      "Warum sank der Güterverkehr 2009?"
     ],
     "not_for": [
-      "How much did it fall? (stats-compare)",
-      "Search online (web-search)"
+      "How much did it fall? (statistics)",
+      "Sources behind the selected chart",
+      "A new statistical comparison"
     ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [
       "statistics"
     ],

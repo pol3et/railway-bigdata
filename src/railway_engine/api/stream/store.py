@@ -89,17 +89,18 @@ class Store:
                     rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
                     if not set(selection['row_ids'])<=rows:
                         raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
-        from railway_engine.skills.selection import select
+        from railway_engine.skills.continuations import typed_selection
+        from railway_engine.skills.registry import default_registry
         from railway_engine.skills.run import SkillRun
-        skill_run=SkillRun(select(request))
-        # Admission and attribution commit together, including runs whose model
-        # setup fails or whose producer never starts. Replays keep their pins.
+        choice=typed_selection(request,registry=default_registry())
+        # Only explicit continuations have an executor before the model runs.
+        # Failed free-text setup must never fabricate a semantic route.
         with self.connection(True,deadline=deadline) as db, db.transaction():
             admission=db.execute('SELECT conv.stream_admit(%s,%s,%s)',
                 (Jsonb(self.scope),Jsonb(request),expires)).fetchone()[0]
-            if not admission['replayed']:
+            if not admission['replayed'] and choice is not None:
                 db.execute('SELECT conv.record_skill_selection(%s,%s)',
-                    (Jsonb(admission['context']),Jsonb(skill_run.record())))
+                    (Jsonb(admission['context']),Jsonb(SkillRun(choice).record())))
             return admission
     def read(self,run,after=0,*,deadline=None,cancel=None): return self.call('stream_read',self.scope,run,after,deadline=deadline)
     def snapshot(self,report):

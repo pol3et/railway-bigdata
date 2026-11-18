@@ -34,14 +34,14 @@ def assert_strict(node, depth=0):
 
 
 def test_all_tools_are_strict_and_sum_is_never_offered(wire):
-    tools = wire.plan_tools(wire.OPERATIONS, phase='plan', has_selection=True)
-    assert {t['name'] for t in tools} == {'submit_plan', 'ask_user', 'decline', 'catalogue_search', 'catalogue_coverage'}
+    tools = wire.plan_tools(wire.OPERATIONS, phase='plan', second_choice='widget-edit')
+    assert {t['name'] for t in tools} == {'submit_plan', 'ask_user', 'decline', 'catalogue_search', 'catalogue_coverage', 'wrong_skill'}
     for tool in tools:
         assert tool['strict'] is True
         assert tool['parameters']['type'] == 'object'
         assert_strict(tool['parameters'])
         assert '"aggregate"' not in json.dumps(tool['parameters'])
-    assert [t['name'] for t in wire.plan_tools(wire.OPERATIONS, phase='lookup', has_selection=True)] == ['catalogue_search', 'wrong_skill']
+    assert [t['name'] for t in wire.plan_tools(wire.OPERATIONS, phase='lookup', second_choice='widget-edit')] == ['catalogue_search', 'wrong_skill']
     assert [t['name'] for t in wire.plan_tools(wire.OPERATIONS, phase='lookup')] == ['catalogue_search']
     statistic_tools=wire.plan_tools(('aggregate',))
     for tool in statistic_tools:
@@ -126,7 +126,7 @@ def test_questions_and_declines_have_bounded_distinct_options(wire):
 
 
 def test_lookup_canonical_uniqueness_and_wrong_skill(wire):
-    assert wire.decode_plan_call('wrong_skill', {'skill_id': 'widget-edit'}) == {'skill_id': 'widget-edit'}
+    assert wire.decode_plan_call('wrong_skill', {'skill_id': 'widget-edit'}, second_choice='widget-edit') == {'skill_id': 'widget-edit'}
     with pytest.raises(ValueError): wire.decode_plan_call('wrong_skill', {'skill_id': 'anything'})
     with pytest.raises(ValueError): wire.decode_plan_call('missing', {})
     args = dict(metric='rail.passengers', geos=['AT', 'AT'], geo_set=None, period_from='2010', period_to='2015', frequency='A')

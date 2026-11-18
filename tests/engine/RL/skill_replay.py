@@ -50,6 +50,7 @@ class ReplayPorts:
         self.prefixes = []
         self.manifest_handle = 'h_manifest'
         self.deadline = time.monotonic() + 45
+        self.widget_reads=0
         self.full = saved()
         self.full['spec']['id'] = ident(11)
 
@@ -65,7 +66,8 @@ class ReplayPorts:
         self.calls.append('widget')
         # A stale pin exercises the selected edit branch before any mutation.
         full = deepcopy(self.full)
-        full['spec']['version'] = 2
+        self.widget_reads+=1
+        full['spec']['version'] = 1 if self.widget_reads==1 else 2
         return full
 
     async def saved_query(self, context, source):
@@ -107,6 +109,13 @@ class ReplayPorts:
 async def replay(name):
     question, selected, pending = CASES[name]
     ports = ReplayPorts()
+    routes={'capability':'capabilities','capability_selected':'capabilities','sources':'source-inspect',
+        'sources_missing_selection':'refusal','edit':'widget-edit','edit_missing_selection':'refusal',
+        'undo':'widget-undo','document_question':'document-question','project':'project-finding',
+        'project_narrow':'project-finding','statistics':'statistics','lookup':'statistics',
+        'explanation':'explain-change','explanation_selected':'explain-change','unsupported':'refusal'}
+    from .routing_support import routed_ports
+    routed_ports(ports,routes.get(name,'refusal'))
     context = dict(workspace_id=ident(1), user_id=ident(2), conversation_id=ident(3), agent_run_id=ident(4),
                    task_id=ident(5), turn_id=ident(5), tool_call_id=None, idempotency_key='skill-replay', origin='chat',
                    base_version=None, task=None, source_asof='2026-11-16T00:00:00Z', system_asof='2026-11-16T00:00:00Z')
@@ -114,10 +123,12 @@ async def replay(name):
                    selection=[pin(ports.full)] if selected else [], answer_to=ident(7) if pending else None, report_id=None)
     events = [e async for e in Loop(ports).run(ident(1), ident(3), request, context=context, cancel=asyncio.Event(), deadline=ports.deadline)]
     for event in events:
+        if event['type'] == 'data-progress':
+            event['data']['elapsed_ms'] = 0
         if event['type'] == 'data-run':
             event['data']['latency_ms'] = 0
             if event['data']['first_widget_ms'] is not None: event['data']['first_widget_ms'] = 0
-    return dict(events=events, calls=ports.calls, prefixes=ports.prefixes)
+    return dict(events=events, calls=ports.calls, prefixes=ports.prefixes, route_calls=len(ports.route_calls))
 
 
 def capture():

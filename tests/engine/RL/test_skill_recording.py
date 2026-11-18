@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 
 from railway_engine.api.stream.store import Store
 from railway_engine.skills.run import SkillRun
-from railway_engine.skills.selection import select
+from .routing_support import fixture_selection
 from railway_engine.runtime.loop.ports import Ports
 
 
@@ -18,8 +18,8 @@ def message(ctx, text='What can I research?'):
     return request(ctx, text, 'skills-recording')
 
 
-def skill(text='What can I research?'):
-    return SkillRun(select(dict(message=dict(text=text), selection=[], answer_to=None)))
+def skill(ident='capabilities'):
+    return SkillRun(fixture_selection(ident))
 
 
 def test_selection_write_is_scoped_idempotent_and_preserves_immutable_fields(db, ctx):
@@ -36,7 +36,7 @@ def test_selection_write_is_scoped_idempotent_and_preserves_immutable_fields(db,
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         record(ctx | dict(task_id='00000000-0000-0000-0000-000000000099'),run.record())
     with pytest.raises(psycopg.errors.InvalidParameterValue):
-        record(ctx, skill('Index to 2010').record())
+        record(ctx, skill('widget-edit').record())
 
 
 def test_finish_records_outcome_and_tool_sequence_range(db, ctx):
@@ -63,7 +63,7 @@ def test_model_calls_get_skill_role_and_version_without_changing_prefix():
         def complete(self,*args,**kwargs):
             calls.append((args,kwargs))
             return dict(cost=dict(settled=0))
-    run=skill('Compare annual railway traffic in Austria 2010 to 2014')
+    run=skill('statistics')
     ports=Ports(None,None,None,Gateway(),evidence_url='',workspace_url='',cancel=asyncio.Event(),deadline=time.monotonic()+45)
     ports.skill_run=run
     messages=[dict(role='system',content=run.instructions),dict(role='user',content='synthetic')]
@@ -77,7 +77,7 @@ def test_model_calls_get_skill_role_and_version_without_changing_prefix():
 
 def test_model_and_tools_cannot_exceed_selected_allowlist():
     ports=Ports(None,None,None,None,evidence_url='',workspace_url='',cancel=asyncio.Event(),deadline=time.monotonic()+45)
-    ports.skill_run=skill('What can I research?')
+    ports.skill_run=skill('capabilities')
     from railway_engine.runtime.loop.ports import TurnFailure
     with pytest.raises(TurnFailure,match='selected skill'):
         asyncio.run(ports.complete([], [dict(name='stats_query')], {}, 0))
@@ -86,7 +86,7 @@ def test_model_and_tools_cannot_exceed_selected_allowlist():
 
 
 @pytest.mark.parametrize('outcome', ['setup_failure', 'cancel'])
-def test_admission_pins_selection_even_when_runtime_never_starts(db, ctx, outcome):
+def test_admission_keeps_selection_empty_when_routing_never_starts(db, ctx, outcome):
     from .test_host import fresh_context
     from railway_engine.runtime.loop.host import store_for
     from railway_engine.runtime.lifecycle import terminal
@@ -98,19 +98,20 @@ def test_admission_pins_selection_even_when_runtime_never_starts(db, ctx, outcom
     def read():
         return db.execute('SELECT route_plans,prompt_manifest_version FROM conv.agent_run WHERE id=%s',(run_id,)).fetchone()
     before=read()
-    assert before[0][0]['skill_id']=='capabilities' and len(before[1])==64
+    assert before[0] == []
     if outcome=='cancel':
         store.cancel(run_id)
     else:
         store.finish(admission['context'],terminal(run_id,'failed','CONFIGURATION_MISSING'))
     assert store.admit(request)['replayed']
     assert read()==before
+    assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(run_id,)).fetchone()[0]==0
 
 
 def test_lookup_keeps_statistics_attribution_and_old_bundle_is_disabled(db,ctx):
     from dataclasses import replace
     from railway_engine.skills.registry import default_registry
-    comparison=skill('AT rail passenger kilometres 2014')
+    comparison=skill('statistics')
     assert comparison.skill.id=='statistics'
     with pytest.raises(ValueError,match='Only active'):
         SkillRun(replace(comparison.selection,skill=default_registry().skills['stats-lookup']))
@@ -125,7 +126,7 @@ def test_initial_selection_can_attach_to_legacy_running_turn(db,ctx):
     from railway_engine.db.serving import ServingStore
     ServingStore(db).record_tool_call(ctx | dict(tool_call_id=None),dict(seq=2,attempt_no=1,mcp_server='rail-workspace',
         tool_name='step_rescale',contract_version='1',args={},allowed=True,status='ok'))
-    run=skill('Index to 2010')
+    run=skill('widget-edit')
     result=db.execute('SELECT conv.record_skill_selection(%s,%s)',(Jsonb(ctx),Jsonb(run.record()))).fetchone()[0]
     assert result['route_plans']==[run.selection.entry()]
 
@@ -167,7 +168,7 @@ def test_skill_deadline_is_narrowed_once_and_never_renewed(monkeypatch):
     from railway_engine.skills import run as runs
     clock=[100.0]
     monkeypatch.setattr(runs,'time',SimpleNamespace(monotonic=lambda:clock[0]),raising=False)
-    original=skill('AT rail passenger kilometres 2014')
+    original=skill('statistics')
     manifest=deepcopy(original.skill.manifest);manifest['limits']['deadline_s']=2
     narrowed=SkillRun(replace(original.selection,skill=replace(original.skill,manifest=manifest)))
     ports=SimpleNamespace(deadline=145.)
@@ -182,7 +183,7 @@ def test_project_tool_cap_stops_before_first_tool():
     from dataclasses import replace
     from .skill_replay import ReplayPorts,ident
     from railway_engine.runtime.loop.project import run_project
-    original=skill("What do accepted sources report about Rail Link's cost?")
+    original=skill('project-finding')
     manifest=deepcopy(original.skill.manifest);manifest['limits']['tool_calls']=0
     narrowed=SkillRun(replace(original.selection,skill=replace(original.skill,manifest=manifest)))
     class ProjectPorts(ReplayPorts):

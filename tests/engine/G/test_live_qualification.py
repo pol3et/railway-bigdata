@@ -8,7 +8,8 @@ def test_minimal_qualification_runs_only_requested_checks_and_records_identity(t
     calls=[]
     def probe(case,payload):
         calls.append(case)
-        return dict(tool_call={'name':payload['name'],'arguments':{'ok':True}},usage={'input':3,'output':2},observed=True)
+        arguments = dict(skill_id='statistics',second_choice=None,lookups=[]) if case=='forced_route' else {'ok':True}
+        return dict(tool_call={'name':payload['name'],'arguments':arguments},usage={'input':3,'output':2},observed=True)
     assert main(['qualify','--profiles','hosted','--checks','named_tool_choice,forced_final,forced_route,usage_fields','--out',str(tmp_path)],
         profiles={'hosted':profile},probes={'hosted':probe})==0
     assert calls==['named_tool_choice','forced_final','forced_route','usage_fields']

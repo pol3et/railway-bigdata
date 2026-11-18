@@ -3,7 +3,7 @@ import re
 from collections import defaultdict
 from railway_engine.catalogue import Catalogue, CatalogueError
 from railway_engine.ask.compile import compile_ask, CompileError
-from railway_engine.skills.capabilities.legacy import is_capability_question, refusal
+from railway_engine.skills.capabilities.legacy import refusal
 
 
 

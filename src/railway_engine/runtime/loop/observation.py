@@ -16,10 +16,9 @@ class ObservationBuilder:
         self._finished = False
 
     def event(self, event):
-        # Statistics captures before yielding; the outer host also captures
-        # non-statistics routes. One shared builder records each delivery once.
-        if not self.record['events'] or self.record['events'][-1] != event:
-            self.record['events'].append(deepcopy(event))
+        if self.record['events'] and self.record['events'][-1] == event:
+            return
+        self.record['events'].append(deepcopy(event))
 
     def compiled(self, pipeline):
         self.record.update(ask=deepcopy(pipeline.ask), pipeline=json.loads(json.dumps(pipeline.to_dict())),

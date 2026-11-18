@@ -1,53 +1,58 @@
 {
-  "schema_version": "skill/1",
+  "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.0",
+  "version": "1.5",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Preserve existing scope refusals, including the E0 explanation refusal.",
-    "examples": [],
-    "not_for": []
+    "description": "Explain an unsupported request and offer checked, supported alternatives from the held railway data.",
+    "examples": [
+      "Predict railway traffic in 2050",
+      "Show statistics for a country that is not held"
+    ],
+    "not_for": [
+      "An answerable question about held data",
+      "Describe all supported capabilities",
+      "A supported widget edit"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [],
     "network": "none",
-    "model": []
-  },
-  "trigger": {
-    "rule": "explanation.refusal",
-    "priority": 30
+    "model": [
+      "forced_plan"
+    ]
   },
   "handler": {
-    "binder": "explanation.subject",
-    "validator": "explanation.understood",
+    "validator": "ask.result",
     "done_checks": []
   },
-  "instructions": null,
+  "instructions": "instructions.md",
   "references": [],
   "tools": {
-    "profile": "evidence",
-    "allowed": [],
+    "profile": "planning",
+    "allowed": [
+      "catalogue_coverage",
+      "decline",
+      "wrong_skill"
+    ],
     "first": null,
     "notes": {}
   },
   "widgets": {
     "presets": []
   },
-  "input": {
-    "slots": []
-  },
   "output": {
     "answer_type": "refusal",
     "claim_relations": []
   },
   "limits": {
-    "role": null,
-    "model_calls": 0,
-    "tool_calls": 0,
-    "output_tokens": 0,
+    "role": "analyst",
+    "model_calls": 6,
+    "tool_calls": 8,
+    "output_tokens": 2048,
     "deadline_s": 45
   },
   "safety": {
@@ -73,5 +78,16 @@
       "attack_success": 0
     }
   },
-  "refusal_text": "This request is unavailable in this version."
+  "refusal_text": "This request is unavailable in this version.",
+  "operations": [],
+  "rules": [
+    "plan"
+  ],
+  "recipes": [],
+  "phase_roles": {
+    "route": "router",
+    "plan": "analyst",
+    "repair": "repair",
+    "final": "final"
+  }
 }

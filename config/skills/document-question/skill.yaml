@@ -2,16 +2,23 @@
   "schema_version": "skill/1",
   "id": "document-question",
   "label": "Read stored documents",
-  "version": "1.1",
+  "version": "1.2",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Answer passage questions or an explicit stored document choice.",
-    "examples": [],
-    "not_for": []
+    "description": "Answer a question about held documents using checked verbatim quotations.",
+    "examples": [
+      "What does the stored report say about railway reliability?",
+      "Quote the audit passage about delays"
+    ],
+    "not_for": [
+      "Amounts reported for one named project",
+      "The publisher of a selected chart",
+      "A new statistical comparison"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [
       "documents"
     ],

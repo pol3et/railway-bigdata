@@ -42,6 +42,8 @@ class FixturePorts(MetadataPorts):
         self.native = make_source(points if points is not None else [('AT','2008','121579'), ('AT','2009','98887')],
                                   metric_id='rail.freight_tonnes')
         self.native.columns[-1]['unit_code'] = 'THS_T'
+        from .routing_support import routed_ports
+        routed_ports(self,'explain-change')
 
     async def freeze_explanation(self, ctx, subject):
         self.freezes += 1; self.subject = subject

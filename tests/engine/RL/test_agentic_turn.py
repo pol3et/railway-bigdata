@@ -30,7 +30,7 @@ def test_provider_failure_emits_one_terminal_observation_and_never_executes(monk
     observation=ObservationBuilder(context['agent_run_id'],turn,heard='question')
     async def run():
         return [e async for e in statistics_turn.run_statistics(Ports(),dict(message={'text':'question'},selection=[],action=None),
-            context,turn=turn,observation=observation,skill_run=SimpleNamespace(skill=SimpleNamespace(
+            context,turn=turn,skill_run=SimpleNamespace(skill=SimpleNamespace(
                 id='statistics',version='1.0',operations=(),rules=(),pins_sha256='a'*64)))]
     events=asyncio.run(run())
     assert events[-1]['type']=='data-run' and events[-1]['data']['finish_reason']=='MODEL_UNAVAILABLE'
@@ -177,7 +177,7 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     monkeypatch.setattr(statistics_turn,'publish_reading',reading)
     context={'agent_run_id':str(UUID(int=1))}
     turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
-    skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.1',operations=EXECUTABLE_OPERATIONS,
+    skill=SimpleNamespace(tools=('catalogue_search','catalogue_coverage','submit_plan','ask_user','decline','wrong_skill'),skill=SimpleNamespace(id='statistics',version='1.1',operations=EXECUTABLE_OPERATIONS,
         rules=('plan',),pins_sha256='a'*64,recipes=()),instructions='Use the typed statistics tools.')
     async def run():
         return [e async for e in statistics_turn.run_statistics(raw,dict(message=None if chip else {'text':question},selection=[],
@@ -198,35 +198,5 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     assert len(understood['data']['focus_claim_ids'])==2
 
 
-def test_edit_switch_keeps_preflight_budget_and_appends_attribution(monkeypatch):
-    from railway_engine.runtime.loop.statistics_turn import edit_switch
-    from railway_engine.runtime.loop.turn_state import BudgetedPorts
-    from railway_engine.skills import registry,run as skill_runs
-    from railway_engine.runtime.loop import edit
-    calls=[];selections=[]
-    bundle=SimpleNamespace(id='widget-edit',version='1.0',digest='a'*64,
-        manifest={'status':'active','tools':{'profile':'edit'}})
-    monkeypatch.setattr(registry,'default_registry',lambda:SimpleNamespace(skills={'widget-edit':bundle},digest='b'*64))
-    async def bind(ports,context,skill_run):
-        selections.append(skill_run.record())
-        return skill_run
-    monkeypatch.setattr(skill_runs,'bind_run',bind)
-    class Ports:
-        def check(self,reserve=0):pass
-        async def complete(self,messages,tools,ctx,step):
-            calls.append(step)
-            return {'cost':{'settled':1}}
-    async def delegated(ports,request,context,cancel,deadline,**kwargs):
-        for _ in range(5):await ports.complete([],[],context,0)
-        yield dict(seq=1,type='data-run',data={'status':'completed','finish_reason':'edited'},part_id='r:test')
-    monkeypatch.setattr(edit,'run',delegated)
-    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
-    first=turn.model('plan');turn.receipt(first,{'cost':{'settled':2}})
-    turn.sequence()
-    async def execute():
-        return [event async for event in edit_switch(BudgetedPorts(Ports(),turn),{}, {},turn)]
-    events=asyncio.run(execute())
-    assert selections[0]['selection']['chain_index']==1
-    assert selections[0]['selection']['rule']=='statistics.wrong_skill'
-    assert calls==[1,2,3,4,5] and len(turn.models)==6 and turn.switches==1
-    assert events[0]['seq']==2 and events[0]['data']['spend_micros']==7
+# W3-1 switch/attribution/budget proof now exercises the real Loop in
+# test_route_switch_turn.py, including non-widget second choices.

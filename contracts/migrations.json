@@ -374,6 +374,10 @@
     {
       "file": "0048d_fetch_offers.sql",
       "owner": "DV"
+    },
+    {
+      "file": "0049a_model_routing.sql",
+      "owner": "RL"
     }
   ],
   "business_table_count": 100,

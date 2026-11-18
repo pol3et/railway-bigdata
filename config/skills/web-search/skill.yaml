@@ -2,14 +2,16 @@
   "schema_version": "skill/2",
   "id": "web-search",
   "label": "Search the web",
-  "version": "1.0",
+  "version": "1.1",
   "status": "active",
   "owner": "web",
   "card": {
-    "description": "Run one explicitly authorized search and return untrusted leads, apart from checked evidence.",
-    "examples": [],
+    "description": "Run a saved, explicitly clicked search offer and return untrusted leads apart from checked evidence.",
+    "examples": [
+      "Click the saved search offer"
+    ],
     "not_for": [
-      "Automatic searches",
+      "Automatic searches from free text",
       "Changing a statistical answer"
     ]
   },

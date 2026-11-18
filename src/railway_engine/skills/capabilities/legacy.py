@@ -1,13 +1,6 @@
 """Capability-specific legacy triggers/guidance; deleted by PR C4."""
 import re
 
-def is_capability_question(question):
-    text = ' '.join(re.findall(r'\w+', question.casefold()))
-    return bool(re.fullmatch(
-        r'(?:please )?(?:help(?: me)?|(?:show|list) (?:your )?(?:capabilities|available data|datasets)|'
-        r'what can (?:i|we|you) (?:research|ask|do|compare)(?: here| then)?|'
-        r'what (?:data|datasets|measures|countries|sources) (?:do you have|are available|are loaded))', text))
-
 
 def refusal(reason, coverage, question=""):
     from railway_engine.catalogue.service import _contains

@@ -101,7 +101,7 @@ def identity_sha256(profile):
     return hashlib.sha256(json.dumps(profile_identity(profile),sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
 
-def record_matches(profile, record, *, startup=False, require_critical=True, planning=False):
+def record_matches(profile, record, *, startup=False, require_critical=True, planning=False, routing=False):
     from jsonschema import validate, ValidationError
     try:
         validate(record,json.loads(Path(__file__).with_name('qualification.schema.json').read_text()))
@@ -113,6 +113,9 @@ def record_matches(profile, record, *, startup=False, require_critical=True, pla
     if planning:
         from railway_engine.ask.wire import planning_schema_sha256
         if record.get('planning_schema_sha256') != planning_schema_sha256(): return False
+    if routing:
+        from railway_engine.runtime.routing.model import routing_schema_sha256
+        if record.get('routing_schema_sha256') != routing_schema_sha256(): return False
     critical = PLANNING_CRITICAL if planning else CRITICAL
     return not require_critical or all(record.get('outcomes',{}).get(key) is True for key in critical)
 
