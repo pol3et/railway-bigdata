@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -115,9 +116,24 @@ def test_worker_uses_only_duckduckgo_and_does_not_fetch_leads(monkeypatch):
         def text(self, query, **kw):
             seen.append((query, kw))
             return [dict(title='Rail', href='https://example.org/', body='text')]
+        def _get_engines(self, category, backend):
+            assert (category, backend) == ('text', 'duckduckgo')
+            return [SimpleNamespace(name='duckduckgo', search_url='https://html.duckduckgo.com/html/',
+                                    http_client=SimpleNamespace(client=SimpleNamespace(follow_redirects=True)))]
     result = worker.search_once(QUERY, 5, factory=Fake)
     assert result['status'] == 'ok'
     assert seen == [(QUERY['query'], dict(backend='duckduckgo', max_results=5, page=1, region='wt-wt', safesearch='moderate'))]
+
+
+def test_real_ddgs_adapter_disables_redirects_before_any_network(monkeypatch):
+    from ddgs.engines.duckduckgo import Duckduckgo
+    from ddgs.results import TextResult
+    from railway_engine.tools.web.ddg_worker import search_once
+    def network(engine, query, **kw):
+        assert engine.http_client.client.follow_redirects is False
+        return [TextResult(title='Rail',href='https://example.org/',body='Reference')]
+    monkeypatch.setattr(Duckduckgo,'search',network)
+    assert search_once(QUERY,5)['status']=='ok'
 
 
 @pytest.mark.parametrize('script,expected', [

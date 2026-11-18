@@ -8,6 +8,14 @@ def search_once(query, timeout_s, *, factory=None):
     from ddgs.exceptions import DDGSException, RatelimitException, TimeoutException
     try:
         client = (factory or DDGS)(timeout=timeout_s, verify=True)
+        # The pinned ddgs API does not expose redirect policy. Inspect its cached
+        # engine before text() so even an upstream fallback fails closed; only
+        # this fixed search endpoint may be contacted, never a result URL.
+        engines = client._get_engines('text', 'duckduckgo')
+        if (len(engines) != 1 or engines[0].name != 'duckduckgo'
+                or engines[0].search_url != 'https://html.duckduckgo.com/html/'):
+            return dict(status='error')
+        engines[0].http_client.client.follow_redirects = False
         results = client.text(query['query'], backend='duckduckgo', max_results=5,
                               page=1, region='wt-wt', safesearch='moderate')
         return dict(status='ok', results=results)
