@@ -29,6 +29,7 @@ async def routing_facts(ports, context, request):
     for pin in request['selection']:
         ports.check()
         full = await ports.widget(context, pin['widget_id'], None)
+        ports.check()
         if not full.get('ok'):
             raise TurnFailure('SCOPE_MISMATCH', 'The selected widget is unavailable in this request scope.')
         if (full['spec']['version'] != pin['version']

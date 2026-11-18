@@ -433,14 +433,23 @@ class Ports:
         return result
 
     async def widget(self,ctx,widget_id,version):
-        def read(connection, context, *, expires_at, cancel):
-            with connection.transaction():
-                guard(connection,context,expires_at)
-                self.check()
-                result=WorkspaceTools(WidgetVersions(connection)).read(context,widget_id,version)
-                self.check()
-                return result
-        return await self._statistics_call(read,self.workspace,ctx)
+        def read():
+            with self.workspace.transaction():
+                # Authorized widget reads also serve completed turns. Bound
+                # SQL time without applying the running-write fence here. A
+                # committed mutation still needs its receipt after cancellation.
+                timeout=str(max(1,min(3000,int((self.deadline-time.monotonic())*1000))))
+                self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (timeout,timeout))
+                return WorkspaceTools(WidgetVersions(self.workspace)).read(ctx,widget_id,version)
+        pending=asyncio.create_task(asyncio.to_thread(read))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            from .turn_state import join_stopped
+            self.cancel.set()
+            await join_stopped(pending)
+            raise
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""
