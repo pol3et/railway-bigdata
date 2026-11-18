@@ -8,6 +8,7 @@ import {CitationChips,ValueChip} from './Chips';
 import {Claims} from './Claims';
 import {Icon} from '../design/Icon';
 import {WorkingLine,type WorkingStep} from '../design/WorkingLine';
+import {isCoverageEnding} from './terminal';
 
 // Presentation of structured stages only. Failed progress labels can contain
 // the entire error; its cause belongs to the turn's single status line.
@@ -22,13 +23,15 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  const failed=terminal?.data.status==='failed';
  const cancelled=terminal?.data.status==='cancelled';
  const timedOut=terminal?.data.finishReason?.split(':',1)[0]==='TIMEOUT';
- const waiting=answer?.answerType==='clarification'||parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status);
+ const coverageEnding=isCoverageEnding(terminal?.data.finishReason,answer?.limitation);
+ const waiting=!coverageEnding&&(answer?.answerType==='clarification'||parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status));
+ const heldCoverage=answer?.answerType==='coverage'&&(answer.question||parts.some(p=>p.type==='data-question'))?answer.coverage.filter(c=>c.state==='covered'):[];
  const steps=parts.filter(p=>p.type==='data-progress');
  const stopped=failed||cancelled||timedOut||steps.some(p=>p.data.status==='failed');
  const current=steps.find(p=>p.data.status==='failed')??[...steps].reverse().find(p=>p.data.status==='running')??steps.at(-1);
  const timeline=steps.map(p=>{
    const interrupted=p.data.status==='failed'||!!terminal&&p.data.status==='running';
-   const status=interrupted?(timedOut?'timed_out':cancelled?'stopped':failed||p.data.status==='failed'?'failed':'stopped'):p.data.status;
+   const status=interrupted?(timedOut?'timed_out':cancelled?'stopped':failed||p.data.status==='failed'?'failed':coverageEnding?'done':'stopped'):p.data.status;
    return {id:p.id,label:interrupted?(stages[p.data.stage]??'the requested step'):p.data.label,status};
  });
  const values=answer?checkedValues(answer,widgets):[];
@@ -38,7 +41,7 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  useEffect(()=>{if(showChecked){personOpened.current=true;setOpen(true);setTableOpen(true);}},[showChecked]);
  const publishers=[...new Set(sources.map(s=>s.publisher))].join(', ');
  const elapsed=terminal?.type==='data-run'?terminal.data.latencyMs:current?.data.elapsedMs;
- const details=steps.length||values.length||sources.length||reading.interpretation?.understood||reading.interpretation?.corrections?.items.length||reading.interpretation?.assumptions?.items.length
+ const details=steps.length||values.length||sources.length||heldCoverage.length||reading.interpretation?.understood||reading.interpretation?.corrections?.items.length||reading.interpretation?.assumptions?.items.length
    ||answer?.coverage.some(c=>c.gap||c.detail.includes('\n\nSearch details:\n'))||answer&&answer.claims.length>3;
  if((answer||terminal)&&!details)return null;
  const checked=values.length?`Checked ${values.length} values${publishers?` from ${publishers}`:''}`:'';
@@ -53,6 +56,7 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
    </button>
    <div id={id} className="work-body" hidden={!open} aria-live="off"><ol className="work-timeline">
      <Interpretation {...reading} reportId={reading.reportId??''} timeline/>
+     {!!heldCoverage.length&&<li className="work-data"><Icon name="source"/><div><details><summary>Held coverage</summary><ul aria-label="Held coverage">{heldCoverage.map((item,i)=><li key={i}><strong>{item.scope}</strong><p>{item.detail}</p></li>)}</ul></details></div></li>}
      {timeline.map(p=><li key={p.id} data-step-status={p.status}><span className="work-step-icon" role="img" aria-label={{done:'Completed',running:'Running',failed:'Failed',stopped:'Stopped',timed_out:'Timed out',skipped:'Skipped'}[p.status]}><Icon name={p.status==='done'?'check':p.status==='failed'||p.status==='timed_out'?'alert':p.status==='stopped'?'stop':p.status==='skipped'?'pause':'source'}/></span><span>{p.label}</span></li>)}
      {!!values.length&&<li className="work-data"><Icon name="source"/><div><span>Checked {values.length} values</span>
        <details open={tableOpen} onToggle={e=>setTableOpen(e.currentTarget.open)}><summary>Checked values ({values.length})</summary><div className="checked-values-scroll">

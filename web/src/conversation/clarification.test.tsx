@@ -52,6 +52,7 @@ test('typed question takes precedence and stored alternatives remain available',
  const doc=render(parts);
  assert.equal(doc.querySelectorAll('.question-card').length,1);
  assert.ok(doc.body.textContent!.includes(question.text));
+ assert.ok(!doc.body.textContent!.includes(prompt),'typed clarification replaces the legacy question wording');
  assert.ok(doc.body.textContent!.includes(alternative.label));
  assert.doesNotMatch(doc.body.textContent!,/Request refused|Unable to answer|did not finish|Checked 0/);
 });
@@ -73,4 +74,15 @@ test('a clarification carried by a structured limitation appears once without a 
  assert.equal(doc.querySelector('.question-card strong')?.textContent,data.limitation.message);
  assert.equal(doc.body.textContent!.split(data.limitation.message).length-1,1);
  assert.doesNotMatch(doc.body.textContent!,/Statistics could not run|Analysis stopped/);
+});
+
+test('a clarification with independent answer content retains both the claim and its one question',()=>{
+ const data=answer();data.claims=[{id:'context',text:'The held series covers passenger traffic.',valueRefs:[],evidenceIds:[],
+  relation:'observed',quoteRefs:[],corroboratedBy:[],independence:null}];
+ const parts=structuredClone(recorded) as ShellPart[];parts[0]={...parts[0],type:'data-answer',data};
+ parts.splice(1,0,{type:'data-question',id:'q',data:question});
+ const doc=render(parts);
+ assert.equal(doc.querySelectorAll('.question-card').length,1);
+ assert.equal(doc.querySelector('.answer-summary')?.textContent,data.claims[0].text);
+ assert.ok(!doc.body.textContent!.includes(prompt));
 });

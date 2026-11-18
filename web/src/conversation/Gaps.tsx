@@ -1,5 +1,5 @@
 'use client';
-import React,{useId,useState} from 'react';
+import React from 'react';
 import type {AnswerPart} from '../board/types';
 import {Icon} from '../design/Icon';
 import {gapTitle} from './answer-model';
@@ -7,7 +7,7 @@ import {placeLabel} from '../widgets/format';
 import {isChipAction} from '../stream/agentic';
 import {ActionChip} from './ActionChip';
 import type {InterpretationProps} from './Interpretation';
-import {WebSearch,type WebSearchActions} from './cards/WebSearch';
+import {WebSearchOffer,type WebSearchActions} from './cards/WebSearch';
 
 type GapOffer=NonNullable<AnswerPart['gapOffers']>['items'][number];
 type Controls=WebSearchActions&Partial<InterpretationProps>;
@@ -18,27 +18,21 @@ function matches(offer:GapOffer,gap:NonNullable<AnswerPart['coverage'][number]['
  return m.kind==='common_interval'&&m.bindingId===gap.bindingId&&m.geos.includes(gap.geo);
 }
 function Offer({offer,version,...controls}:Controls&{offer:GapOffer;version:string}) {
- const [consent,setConsent]=useState(false),id=useId();
  const {metadata:m,action,webOfferId}=offer,isWeb=m.kind==='web_discovery';
  const unsupported=version!=='statistics-gap-offers/1'||m.version!=='statistics-gap-offer/1';
  const reason=unsupported?'This saved offer has changed. Reopen the report for checked choices.':
    (isWeb?!webOfferId:!isChipAction(action))?'This saved offer is unavailable. Reopen the report for checked choices.':
    !controls.reportId|| (isWeb?!controls.onReadWebSearch||!controls.onWebSearch:!controls.onApplyAskPatch)?'This action is unavailable in this view.':'';
  const disabled=!!reason||controls.actionPending;
+ if(isWeb)return <WebSearchOffer reportId={controls.reportId??''} offerId={webOfferId??''} label={m.label} consequence={m.consequence}
+   disabled={disabled} reason={reason} onReadWebSearch={controls.onReadWebSearch} onWebSearch={controls.onWebSearch} onKeepLead={controls.onKeepLead}/>;
  return <div className="gap-offer">
-   <div className="gap-offer-action"><Icon name={isWeb?'source':m.kind==='common_interval'?'locate':'arrow-right'}/>
-     {isWeb?<button type="button" className="chip ask-action" disabled={disabled} aria-expanded={consent} aria-controls={id} onClick={()=>setConsent(true)}>{m.label}</button>:
-       action?<ActionChip action={action} label={m.label} reportId={controls.reportId??''} onApplyAskPatch={controls.onApplyAskPatch} pending={disabled}/>:
+   <div className="gap-offer-action"><Icon name={m.kind==='common_interval'?'locate':'arrow-right'}/>
+     {action?<ActionChip action={action} label={m.label} reportId={controls.reportId??''} onApplyAskPatch={controls.onApplyAskPatch} pending={disabled}/>:
          <button type="button" className="chip ask-action" disabled>{m.label}</button>}
    </div>
-   {!isWeb&&<p className="gap-offer-detail">{m.publisher}: {m.definition} {m.consequence}</p>}
+   <p className="gap-offer-detail">{m.publisher}: {m.definition} {m.consequence}</p>
    {reason&&<p className="gap-offer-reason">{reason}</p>}
-   {isWeb&&consent&&webOfferId&&<div id={id} className="gap-consent" role="group" aria-label="Web search consent">
-     <p>{m.consequence}</p>
-     <WebSearch reportId={controls.reportId??''} offerId={webOfferId} onReadWebSearch={controls.onReadWebSearch}
-       onWebSearch={!disabled&&consent?controls.onWebSearch:undefined} onKeepLead={controls.onKeepLead}/>
-     <button type="button" className="chip" onClick={()=>setConsent(false)}>Close web search</button>
-   </div>}
  </div>;
 }
 export function Gaps({coverage,gapOffers,linkedView,showDetails=true,renderFetch,...controls}:Controls&{coverage:AnswerPart['coverage'];gapOffers?:AnswerPart['gapOffers'];linkedView?:AnswerPart['linkedView'];showDetails?:boolean;renderFetch?:(id:string,label:string)=>React.ReactNode}) {
