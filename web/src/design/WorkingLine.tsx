@@ -14,7 +14,8 @@ export function WorkingLine({ steps }: { steps: readonly WorkingStep[] }) {
   const running = failed < 0 ? steps.findIndex(step => step.status === 'running') : -1;
   const current = steps[failed >= 0 ? failed : running >= 0 ? running : steps.length - 1];
   const x = (index: number) => 6 + index * 30;
-  const previous = steps.slice(0, running).findLastIndex(step => step.status === 'done');
+  // ES2022 target: no Array.prototype.findLastIndex.
+  const previous = steps.slice(0, Math.max(running, 0)).map(step => step.status).lastIndexOf('done');
   const label = failed >= 0 ? `Stopped at: ${current.label}`
     : running >= 0 && !current.label.endsWith('…') ? `${current.label}…` : current.label;
   return <div className="working-line" role="group" aria-label="Work progress" data-state={failed >= 0 ? 'failed' : running >= 0 ? 'running' : 'rest'}>

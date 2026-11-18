@@ -10,7 +10,7 @@ import { createBoardStore } from '../store';
 
 test('the home link displays the served lockup with an accessible name', () => {
   const doc = new JSDOM(renderToStaticMarkup(<Start />)).window.document;
-  const home = doc.querySelector('a[aria-label="Railway home"]')!;
+  const home = doc.querySelector('[aria-label="Railway home"]')!;
   assert.ok(home.querySelector('img[src="/lockup.svg"]'));
   assert.equal(home.textContent, '', 'old text and R tile do not compete with the wordmark');
 });

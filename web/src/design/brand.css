@@ -16,3 +16,4 @@ table, .tile { font-variant-numeric: tabular-nums; }
 .rail-logo { background: transparent; border-radius: 0; }
 .rail-logo, .rail-logo:active { transform: none; transition: none; }
 .rail-logo img, .start-brand img, .report-lockup { display: block; }
+button.start-brand { border: 0; background: none; padding: 0; cursor: pointer; }
