@@ -2,6 +2,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {SourceViewerSourceTarget as SourceTarget, SourceWindowResponse} from '../generated/contracts';
 import {headerLabel} from './format';
+import {UNIT_LABELS} from '../generated/display-labels';
 export type {SourceViewerSourceTarget as SourceTarget, SourceWindowResponse} from '../generated/contracts';
 
 type Loader=(target:SourceTarget,signal:AbortSignal)=>Promise<SourceWindowResponse>;
@@ -60,12 +61,16 @@ export function SourceWindow({target,load=loadWindow,showIdentity=true}:{target:
      <thead><tr>{window.header.map((heading,i)=><th scope="col" title={heading} key={i}>{headerLabel(heading)}</th>)}</tr></thead>
      <tbody>{window.rows.map((row,r)=><tr key={r}>{row.map((value,c)=>{
       const focused=r===window.focus.r&&c===window.focus.c;
+      const heading=window.header[c];
+      const vocabulary=heading==='unit'||heading==='UNIT'?UNIT_LABELS:heading==='OBS_FLAG'||heading==='OBS_STATUS'?window.flags_legend:undefined;
+      const word=value&&vocabulary&&Object.hasOwn(vocabulary,value)?vocabulary[value]:value;
       return <td key={c} ref={focused?cell:undefined} tabIndex={focused?-1:undefined} aria-label={focused?'Cited cell':undefined}
-       className={focused?'cited':undefined}>{value}</td>;
+       title={word!==value?value:undefined} aria-description={word!==value?`Publisher code: ${value}`:undefined}
+       className={focused?'cited':undefined}>{word}</td>;
      })}</tr>)}</tbody>
     </table>
    </div>
-   <p>Publisher text is shown exactly; an empty cell remains empty.</p>
+   <p>Units and flags use publisher vocabulary where available; their codes are in tooltips. Other source text and empty cells are preserved.</p>
    <details><summary>Publisher flags</summary><dl>{Object.entries(window.flags_legend).map(([flag,text])=><React.Fragment key={flag}><dt>{flag}</dt><dd>{text}</dd></React.Fragment>)}</dl></details>
   </>}
   {showIdentity&&<details><summary>Technical details</summary><dl className="source-window-identity">{Object.entries(target).map(([name,value])=><React.Fragment key={name}><dt>{name.replaceAll('_',' ')}</dt><dd>{value}</dd></React.Fragment>)}</dl></details>}

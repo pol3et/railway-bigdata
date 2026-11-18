@@ -36,6 +36,21 @@ test('P6 stored cell centres in both axes and publisher column codes stay in too
  }finally{await ui.close();}
 });
 
+test('P9 words use generated units and the response flag vocabulary; codes remain descriptions and tooltips',async()=>{
+ const ui=setup();const data=response();data.window!.header=['unit','OBS_FLAG','OBS_STATUS','OBS_VALUE'];
+ data.window!.rows=[['MIO_PKM','p','p','001.2300'],['UNKNOWN','x','',''],['__proto__','constructor','toString','p']];
+ data.window!.flags_legend={p:'provisional from this publisher'};data.window!.focus={r:0,c:3};
+ try{await act(async()=>ui.root.render(<SourceWindow target={target} load={async()=>data}/>));await click(ui.node,'Open stored copy');
+ const rows=ui.node.querySelectorAll('tbody tr');const cells=rows[0].querySelectorAll('td');
+ assert.equal(cells[0].textContent,'million passenger-km');assert.equal(cells[0].title,'MIO_PKM');assert.match(cells[0].getAttribute('aria-description')??'',/MIO_PKM/);
+ assert.equal(cells[1].textContent,'provisional from this publisher');assert.equal(cells[1].title,'p');assert.match(cells[1].getAttribute('aria-description')??'',/p/);
+ assert.equal(cells[2].textContent,'provisional from this publisher');assert.equal(cells[3].textContent,'001.2300');
+ assert.deepEqual([...rows[1].querySelectorAll('td')].map(c=>c.textContent),['UNKNOWN','x','','']);
+ assert.deepEqual([...rows[2].querySelectorAll('td')].map(c=>c.textContent),['__proto__','constructor','toString','p']);
+ assert.equal(data.window!.rows[0][0],'MIO_PKM','retained source data is immutable');
+ }finally{await ui.close();}
+});
+
 test('late response A cannot replace B even when transport ignores abort',async()=>{
  const ui=setup();const a=deferred<SourceWindowResponse>();const b=deferred<SourceWindowResponse>();const other={...target,evidence_id:'00000000-0000-4000-8000-000000000099'};const signals:AbortSignal[]=[];
  const load=(t:SourceTarget,s:AbortSignal)=>{signals.push(s);return t.evidence_id===target.evidence_id?a.promise:b.promise;};
