@@ -78,9 +78,10 @@ class ReportService:
     @staticmethod
     def _board(state):
         from railway_engine.api.stream.projection import client_part
+        from railway_engine.api.stream.labels import widget_labels
         result=dict(state['conversation'])
         result.update({k:state[k] for k in ('schema_version','conversation_id','title','report_version','undo_to','redo_to')})
-        result.update(layout=geometry(state['items']),widgets=state['widgets'],feedback=[event(f) for f in state['feedback']])
+        result.update(layout=geometry(state['items']),widgets=[widget_labels(w) for w in state['widgets']],feedback=[event(f) for f in state['feedback']])
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
         return result
 
