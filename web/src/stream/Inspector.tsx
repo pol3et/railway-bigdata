@@ -4,6 +4,7 @@ import type { Inspection } from './types';
 import { SourceWindow } from '../evidence/SourceWindow';
 import { PassageView } from '../evidence/PassageView';
 import { placeLabel, unitTitle } from '../widgets/format';
+import {Icon} from '../design/Icon';
 export function safeLink(value:string):string|undefined {
   try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;}catch{return undefined;}
 }
@@ -29,7 +30,7 @@ export function Inspector({data,onClose}:{data:Inspection;onClose:()=>void}){
         <strong>Original capture unavailable</strong><p>Preserved observation metadata is shown.</p></div>}
       <dl className="inspector-fields">{Object.entries({Metric:o.metric,Country:o.geo?placeLabel(String(o.geo)):o.geo,Period:o.period_key,Value:o.value_num,Unit:o.unit?unitTitle(String(o.unit)):o.unit,Status:o.status??o.value_status,'Captured at':capture.captured_at}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{String(value??'Not held')}</dd></div>)}</dl>
       {capture.source_target && <SourceWindow key={JSON.stringify(capture.source_target)} target={capture.source_target}/>}
-      <p className="inspector-link">{safeLink(capture.requested_uri) ? <a href={safeLink(capture.requested_uri)} target="_blank" rel="noreferrer">Publisher source</a>:<span>Publisher link unavailable</span>}</p>
+      <p className="inspector-link">{safeLink(capture.requested_uri) ? <a className="chip external-chip" href={safeLink(capture.requested_uri)} target="_blank" rel="noreferrer">Publisher source<Icon name="external"/></a>:<span>Publisher link unavailable</span>}</p>
       <details><summary>Capture identity</summary><dl className="inspector-identity">{Object.entries({'record id':capture.record_id,'reading id':capture.reading_id,'fetch id':capture.fetch_id}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}</dl></details>
     </section>;})}
   </aside></>;

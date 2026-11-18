@@ -221,8 +221,10 @@ test('composer_keeps_draft_and_pins_selection_while_a_run_is_active', async () =
     status: 'running', label: 'Reading', elapsedMs: 1 }, 'op:read'), 'r1');
   const root = createRoot(document.getElementById('root')!);
   await act(async () => root.render(<Composer store={store} onSend={() => { throw new Error('offline'); }} />));
-  assert.equal(document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
-  assert.match(document.body.textContent!, /whole widget · v1/);
+  assert.equal(document.querySelector<HTMLButtonElement>('button[aria-label="Stop"]')?.disabled, true);
+  assert.match(document.body.textContent!, /About: Synthetic comparison/);
+  assert.doesNotMatch(document.body.textContent!, /whole widget · v1/);
+  assert.equal(store.getState().selection?.version, 1);
   await act(async () => root.unmount());
   dom.window.close();
 });

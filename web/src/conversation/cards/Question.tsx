@@ -21,8 +21,8 @@ export function Question({ question, store, onAnswer, onApplyAskPatch, actionPen
     finally { lock.current = false; setPending(false); }
   }
   return <article className="question-card" aria-label="Assistant question">
-    <strong>ⓘ {question.text}</strong>
-    {choice ? <p className="chosen-choice">You chose: <strong>{choice.label}</strong></p>
+    <strong>{question.text}</strong>
+    {choice ? <p className="chosen-choice">You chose: <strong className="reading-chip">{choice.label}</strong></p>
       : <div className="question-options">{'kind' in question && question.kind === 'ask_patch'
         ? question.options.map(option => <ActionChip key={option.id} {...option} reportId={store.getState().reportId}
           onApplyAskPatch={onApplyAskPatch} pending={actionPending} onAccepted={() => store.getState().choose(question.questionId, option.id)}/>)
@@ -30,7 +30,8 @@ export function Question({ question, store, onAnswer, onApplyAskPatch, actionPen
         disabled={!onAnswer || pending || actionPending} onClick={() => void pick(option.id)}>
         <strong>{option.label}</strong><small>{option.consequence}</small>
       </button>)}</div>}
-    {pending && <p role="status">Sending choice…</p>}
+    {!choice&&<button type="button" className="chip" onClick={()=>document.getElementById('followup')?.focus()}>Answer in my own words</button>}
+    {pending && <p>Sending choice…</p>}
     {error && <p role="alert">{error}</p>}
   </article>;
 }

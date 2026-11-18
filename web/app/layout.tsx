@@ -10,6 +10,8 @@ import '../src/widgets/widgets.css';
 // The grid's base rules and motion live in src/design/board.css. The library
 // stylesheets are not imported: they transition width and height on every item.
 import '../src/design/board.css';
+import '../src/conversation/work.css';
+import '../src/design/chips.css';
 import '../src/board/tile.css';
 import '../src/design/brand.css';
 import '../src/design/working-line.css';
