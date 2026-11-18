@@ -34,6 +34,59 @@ class CompileError(ValueError):
         self.code, self.violations = code, list(violations)
         super().__init__(code)
 
+
+class InvalidProposal(CompileError):
+    """An invalid typed Ask, repairable without querying candidate evidence."""
+
+
+def validate_proposal(ask):
+    """Check structure and SQL period domains before any candidate reads.
+
+    Coverage, entity identity, frequency compatibility and other semantic rules
+    still need the hydrated catalogue and remain in the full compiler.
+    """
+    try:
+        validator('schema/ask.schema.json').validate(ask)
+    except ValidationError as exc:
+        # Preserve the compiler's policy diagnostics for unknown operations.
+        # All remaining fields, including malformed known operations, are typed.
+        raw_steps = ask.get('steps') if isinstance(ask, dict) else None
+        if not isinstance(raw_steps, list):
+            raise InvalidProposal('ASK_SCHEMA: '+exc.message) from exc
+        unknown = [i for i, step in enumerate(raw_steps[:6]) if isinstance(step, dict)
+                   and isinstance(step.get('op'), str)
+                   and step['op'] not in (*EXECUTABLE_OPERATIONS, *ARITHMETIC_OPERATIONS)]
+        if not unknown:
+            raise InvalidProposal('ASK_SCHEMA: '+exc.message) from exc
+        probe = deepcopy(ask)
+        for i in unknown:
+            probe['steps'][i] = {'op':'select_point', 'period':'2010'}
+        try:
+            validator('schema/ask.schema.json').validate(probe)
+        except ValidationError as other:
+            raise InvalidProposal('ASK_SCHEMA: '+other.message) from other
+    scopes = [('/period', ask['period'])]
+    scopes.extend((f'/measures/{i}/scope/period', measure['scope']['period'])
+                  for i, measure in enumerate(ask['measures']) if measure.get('scope'))
+    for path, period in scopes:
+        first, last = period.get('from'), period.get('to')
+        explicit = (first is not None, last is not None)
+        if (explicit[0] != explicit[1] or (all(explicit) and period.get('anchor'))
+                or (not any(explicit) and not period.get('anchor'))):
+            raise InvalidProposal('ASK_SCHEMA: '+path+' needs both period bounds or one period anchor')
+        if not all(explicit):
+            continue
+        for key, value in (('from', first), ('to', last)):
+            try:
+                # SQL accepts either native period domain here. Requested
+                # frequency mismatches retain the compiler's P-FREQ-1 repairs.
+                periods('A' if len(value) == 4 else 'Q', value, value)
+            except CatalogueError as exc:
+                raise InvalidProposal('ASK_SCHEMA: '+path+'/'+key+' '+exc.code) from exc
+        if first > last:
+            raise InvalidProposal('ASK_SCHEMA: '+path+' bounds are reversed')
+
+
 @dataclass(frozen=True)
 class Pipeline:
     ask_json: str
@@ -195,23 +248,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     cat, reference, registry = session.cat, session.reference, session.registry
     question, trusted_context = session.question, session.trusted_context
     a = deepcopy(ask)
-    try: validator('schema/ask.schema.json').validate(a)
-    except ValidationError as exc:
-        # Unknown operation names still receive policy diagnostics. Validate all
-        # other fields normally; malformed known operations remain schema errors.
-        probe = deepcopy(a)
-        raw_steps = a.get('steps')
-        if not isinstance(raw_steps, list): raise CompileError('ASK_SCHEMA: '+exc.message) from exc
-        unknown = [i for i, step in enumerate(raw_steps[:6]) if isinstance(step, dict)
-                   and isinstance(step.get('op'), str) and step['op'] not in (*EXECUTABLE_OPERATIONS, *ARITHMETIC_OPERATIONS)]
-        if not unknown: raise CompileError('ASK_SCHEMA: '+exc.message) from exc
-        for i in unknown: probe['steps'][i] = {'op':'select_point', 'period':'2010'}
-        try: validator('schema/ask.schema.json').validate(probe)
-        except ValidationError as other: raise CompileError('ASK_SCHEMA: '+other.message) from other
-    period = a['period']
-    explicit = (period.get('from') is not None, period.get('to') is not None)
-    if explicit[0] != explicit[1] or (all(explicit) and period.get('anchor')) or (not any(explicit) and not period.get('anchor')):
-        raise CompileError('ASK_SCHEMA: provide both period bounds or one period anchor')
+    validate_proposal(a)
     if not a['geos'] and not a['geo_set']:
         raise CompileError('NO_COUNTRIES')
     if len(a['geos']) != len({g['id'] for g in a['geos']}): raise CompileError('DUPLICATE_COUNTRIES')
@@ -289,8 +326,6 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 freq = scoped['frequency']['value']
                 first, last = scoped['period'].get('from'), scoped['period'].get('to')
                 source_explicit = bool(first)
-                if bool(first) != bool(last) or (first and scoped['period'].get('anchor')) or (not first and not scoped['period'].get('anchor')):
-                    raise CompileError('ASK_SCHEMA: source scope needs two bounds or one anchor')
                 if measure.get('scope') is None:
                     first, last = root_first, root_last
                 metric = cat._metric(measure['metric'])

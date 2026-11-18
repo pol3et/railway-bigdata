@@ -166,7 +166,7 @@ def test_cancellation_joins_manifest_load_before_connection_close(monkeypatch):
     monkeypatch.setattr(runtime, 'compile_statistics', lambda *a, **k: SimpleNamespace(manifest_handle='handle'))
     monkeypatch.setattr(ports_module, 'load', load)
     async def exercise():
-        pending = asyncio.create_task(p.compile_statistics({}, {}, question='', trusted_context={}, skill=None))
+        pending = asyncio.create_task(p.compile_statistics({}, request(), question=QUESTION, trusted_context={}, skill=None))
         assert await asyncio.to_thread(reached.wait, 3)
         pending.cancel()
         try:

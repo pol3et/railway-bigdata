@@ -136,6 +136,8 @@ class Ports:
 
     async def preview_statistics(self, ctx, ask, *, question, trusted_context, skill):
         from railway_engine.ask.runtime import preview_statistics
+        from railway_engine.ask.compile import validate_proposal
+        validate_proposal(ask)
         if self.skill_run is not None:
             from railway_engine.rules.types import SkillPolicy
             bundle = self.skill_run.skill
@@ -153,6 +155,8 @@ class Ports:
 
     async def compile_statistics(self, ctx, ask, *, question, trusted_context, skill):
         from railway_engine.ask.runtime import compile_statistics
+        from railway_engine.ask.compile import validate_proposal
+        validate_proposal(ask)
         if self.skill_run is not None:
             from railway_engine.rules.types import SkillPolicy
             bundle = self.skill_run.skill

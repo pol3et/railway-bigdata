@@ -16,7 +16,7 @@ from railway_engine.catalogue.service import periods
 from railway_engine.tools.evidence import snapshot as evidence_snapshot
 from railway_engine.tools.evidence.capture_refs import pack
 from .catalogue import ReferenceData
-from .compile import CompileError, Pipeline, compile_ask, digest
+from .compile import CompileError, Pipeline, compile_ask, digest, validate_proposal
 
 if TYPE_CHECKING:
     from railway_engine.rules.types import SkillPolicy
@@ -209,7 +209,6 @@ def _prepare_statistics(db, ctx, turn, ask, *, question, trusted_context, skill:
                        expires_at, cancel=None):
     if skill is None or skill.skill_id != ask.get('skill'):
         raise CompileError('SKILL_POLICY_MISMATCH')
-    validator('schema/ask.schema.json').validate(ask)
     lookup = _lookup(turn, ctx)
     reference = ReferenceData.from_lookup(lookup)
     selectors = _selectors(ask, lookup)
@@ -238,6 +237,7 @@ def _prepare_statistics(db, ctx, turn, ask, *, question, trusted_context, skill:
 
 def preview_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
                        expires_at, cancel=None):
+    validate_proposal(ask)
     _idle(db)
     with db.transaction():
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -248,6 +248,7 @@ def preview_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
 
 def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
                        expires_at, cancel=None):
+    validate_proposal(ask)
     _idle(db)
     with db.transaction():
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
