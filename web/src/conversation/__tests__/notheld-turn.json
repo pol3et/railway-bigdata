@@ -1,0 +1,201 @@
+[
+  {
+    "id": "op:2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+    "type": "data-progress",
+    "data": {
+      "label": "Checking the requested statistics",
+      "stage": "evidence",
+      "total": null,
+      "status": "running",
+      "slotId": null,
+      "completed": null,
+      "placement": null,
+      "elapsedMs": 4199,
+      "operationId": "2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+      "toolCallId": null
+    },
+    "seq": 1
+  },
+  {
+    "id": "ud:2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+    "type": "data-understood",
+    "data": {
+      "text": "kilometres of railway track for Austria is not held in the current data.",
+      "notApplied": [],
+      "storedAskRef": {
+        "askId": "630f772a-7acb-4a52-9f27-143c2b2e9639",
+        "version": 1
+      },
+      "focusClaimIds": []
+    },
+    "seq": 2
+  },
+  {
+    "id": "q:2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+    "type": "data-question",
+    "data": {
+      "kind": "ask_patch",
+      "text": "Choose a held series instead, or search for the missing measure.",
+      "options": [
+        {
+          "id": "d41a4f94-2313-4eee-986e-1be7ed6b475b",
+          "label": "Show Rail freight tonne-kilometres for Austria (annual, 2004\u20132025)",
+          "action": {
+            "kind": "ask_patch",
+            "patchRef": "d41a4f94-2313-4eee-986e-1be7ed6b475b",
+            "storedAskRef": {
+              "askId": "630f772a-7acb-4a52-9f27-143c2b2e9639",
+              "version": 1
+            }
+          },
+          "consequence": ""
+        },
+        {
+          "id": "503f0e9a-8a0f-4708-90c5-a86a21608e93",
+          "label": "Show Rail freight tonnes for Austria (annual, 2004\u20132025)",
+          "action": {
+            "kind": "ask_patch",
+            "patchRef": "503f0e9a-8a0f-4708-90c5-a86a21608e93",
+            "storedAskRef": {
+              "askId": "630f772a-7acb-4a52-9f27-143c2b2e9639",
+              "version": 1
+            }
+          },
+          "consequence": ""
+        },
+        {
+          "id": "e0c1e810-e95b-4559-a9f0-2b5c7453bb50",
+          "label": "Show Rail passenger-kilometres for Austria (annual, 2004\u20132025)",
+          "action": {
+            "kind": "ask_patch",
+            "patchRef": "e0c1e810-e95b-4559-a9f0-2b5c7453bb50",
+            "storedAskRef": {
+              "askId": "630f772a-7acb-4a52-9f27-143c2b2e9639",
+              "version": 1
+            }
+          },
+          "consequence": ""
+        },
+        {
+          "id": "e974de5a-b812-4ed6-ab46-68058a8bec1e",
+          "label": "Show Rail passengers for Austria (annual, 2004\u20132025)",
+          "action": {
+            "kind": "ask_patch",
+            "patchRef": "e974de5a-b812-4ed6-ab46-68058a8bec1e",
+            "storedAskRef": {
+              "askId": "630f772a-7acb-4a52-9f27-143c2b2e9639",
+              "version": 1
+            }
+          },
+          "consequence": ""
+        }
+      ],
+      "questionId": "2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+      "allowFreeText": true,
+      "targetWidgetId": null
+    },
+    "seq": 3
+  },
+  {
+    "id": "a:2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+    "type": "data-answer",
+    "data": {
+      "claims": [],
+      "reason": null,
+      "status": "partial",
+      "coverage": [
+        {
+          "scope": "kilometres of railway track",
+          "state": "not_covered",
+          "detail": "kilometres of railway track for Austria is not held in the current data.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail freight tonne-kilometres",
+          "state": "covered",
+          "detail": "Austria: annual, 2004\u20132025; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail freight tonnes",
+          "state": "covered",
+          "detail": "Austria: annual, 2004\u20132025; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail passenger-kilometres",
+          "state": "covered",
+          "detail": "Austria: annual, 2004\u20132025; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail passengers",
+          "state": "covered",
+          "detail": "Austria: annual, 2004\u20132025; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail passenger-kilometres",
+          "state": "covered",
+          "detail": "Austria: quarterly, 2004-Q1\u20132009-Q4; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        },
+        {
+          "scope": "Rail passengers",
+          "state": "covered",
+          "detail": "Austria: quarterly, 2004-Q1\u20132009-Q4; Eurostat. Held span may contain gaps.",
+          "fetchCandidates": []
+        }
+      ],
+      "question": null,
+      "verdicts": [],
+      "gapOffers": {
+        "items": [],
+        "version": "statistics-gap-offers/1"
+      },
+      "answerType": "coverage",
+      "limitations": [
+        "kilometres of railway track for Austria is not held in the current data.",
+        "Held statistics cannot establish causes. Explanations need checked documents or web sources; no cause is asserted."
+      ],
+      "widgetRefs": [],
+      "nextActions": [
+        {
+          "ref": "13161570-13ee-5a26-923c-b67c9a95d02e",
+          "kind": "search_web",
+          "label": "Search the web for kilometres of railway track in Austria and explanations"
+        }
+      ],
+      "unheldMeasure": {
+        "geo": "AT",
+        "kind": "unheld_measure",
+        "heard": "Km of rails",
+        "measure": "kilometres of railway track",
+        "version": "statistics-gap-admission/2",
+        "geo_heard": "austria",
+        "metric_versions": [
+          "5f4bd805-9856-445f-8e2c-2f9b8b73dc59",
+          "b4529e39-81a8-442e-96c7-f5086bf82d06",
+          "b9fd7f75-f21b-4021-bf6c-ffc7a3fd3730",
+          "c6e6f5e6-3186-469b-b436-8d6382276345"
+        ],
+        "wants_explanation": true
+      }
+    },
+    "seq": 4
+  },
+  {
+    "id": "r:2af1c1d0-50df-4a75-8318-6178b1c6ea7f",
+    "type": "data-run",
+    "data": {
+      "budget": "settled",
+      "status": "partial",
+      "latencyMs": 10644,
+      "widgetIds": [],
+      "spendMicros": 1958,
+      "finishReason": "MEASURE_NOT_HELD",
+      "firstWidgetMs": null
+    },
+    "seq": 5
+  }
+]
