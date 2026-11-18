@@ -13,6 +13,7 @@ def selected_outputs(pipeline, stored):
         selected.extend((stored.sources if output.get('source') is None else [stored.sources[output['source']]])
                         if output['show'] == 'series' else [stored.steps[output['step']]])
     selected.extend(stored.references)
+    selected = [display for item in selected for display in item.get('display_outputs', [item])]
     return list({item['handle']: item for item in selected}.values())
 
 
@@ -25,8 +26,6 @@ def answer_projection(pipeline, results, widgets, *, status):
         primary = result['render_tables']['source_metadata']['value_field']
         fields = [primary]
         names = {column['name'] for column in result['columns']}
-        if primary == 'difference' and 'percent_change' in names:
-            fields.append('percent_change')
         if 'rank' in names and primary != 'rank':
             fields.append('rank')
         for row_index, row in enumerate(result['data']):
@@ -63,11 +62,59 @@ def answer_projection(pipeline, results, widgets, *, status):
     return answer, [item[2]['id'] for item in chosen if item[0]]
 
 
+def check_claim_widgets(answer, widgets):
+    """Bind numeric claims to the measure actually shown, before publication."""
+    from decimal import Decimal, InvalidOperation
+    from railway_engine.calculations import CalculationError
+
+    def fail():
+        raise CalculationError('CHECK_FAILED:widget_claim:value_mismatch',
+                               'The displayed widget measure differs from its linked claim.')
+
+    for claim in answer['claims']:
+        for ref in claim['value_refs']:
+            linked = [w for w in widgets if any(s['handle']==ref['handle'] for s in w['spec']['sources'])]
+            if not linked:
+                fail()
+            shown = False
+            for widget in linked:
+                field = ref['column']
+                primary = widget['spec']['view']['slots']['y'] or widget['spec']['view']['slots']['value']
+                # Rank accompanies its ranked measure and is visible as a
+                # separate table column, never as that measure's bar height.
+                if field == 'rank' and field != primary:
+                    if widget['spec']['view']['preset'] != 'table':
+                        continue
+                    if field not in widget['spec']['view']['slots']['columns']:
+                        fail()
+                elif field != primary:
+                    fail()
+                row = next((r for r in widget['presentation']['render_tables']['main'] if r['row_id']==ref['row_id']), None)
+                source = next((r for r in widget['execution']['table'] if r['row_id']==ref['row_id']), None)
+                if row is None or source is None:
+                    fail()
+                try:
+                    value = Decimal(source['cells'][field]['value'])
+                    if Decimal(row['cells'][field]['value']) != value:
+                        fail()
+                    if field == primary and (row['values']['_vw_column'] != field
+                            or row['values']['_vw_unit'] != next(c['unit_code'] for c in widget['execution']['columns'] if c['name']==field)
+                            or Decimal(row['values']['_vw_y']) != value
+                            or Decimal(row['values']['_vw_display'].replace(',', '')) != value):
+                        fail()
+                except (KeyError, TypeError, InvalidOperation):
+                    fail()
+                shown = True
+            if not shown:
+                fail()
+
+
 class StatisticsPublisher:
     """Publish a checked batch through W; retain committed work on later failure."""
     def __init__(self, ports):
         self.ports = ports
         self.events, self.widgets, self.results, self.focus_claim_ids = [], [], [], []
+        self.receipts = []
         self.first_widget_ms = None
 
     async def publish_widget(self, tools, result, preset, ctx, subcontext, turn):
@@ -99,6 +146,7 @@ class StatisticsPublisher:
                 raise TurnFailure('CHECK_FAILED:widget_receipt:identity_mismatch','The saved widget differs from its committed receipt.')
             await asyncio.to_thread(self.ports.receipt_read, check_widget,
                 full, result, WidgetVersions(self.ports.workspace), ctx)
+            self.receipts.append(full)
             packet = stream_widget(full)
             packet['placement']['mode'] = 'append'
             return ref, packet
@@ -120,7 +168,8 @@ class StatisticsPublisher:
         from .sources import source_data
         pipeline = frozen.pipeline
         selected = selected_outputs(pipeline, stored)
-        derived_handles = {result['handle'] for result in stored.steps}
+        derived_handles = {display['handle'] for result in stored.steps
+                           for display in result.get('display_outputs', [result])}
         for selected_result in selected:
             full = await stored_call(self.ports, turn, self.ports.result, ctx, selected_result['handle'])
             extra = full['render_tables']
@@ -147,6 +196,8 @@ class StatisticsPublisher:
             cell = result['data'][0]['cells'].get('value') if single else None
             key_number = cell and cell['value'] is not None and 'partial' not in cell['cell_flags']
             presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
+            if result['render_tables'].get('pipeline_operation') == 'summary':
+                presets = ['bar']
             if tuple(result['render_tables']['source_metadata'].get('series_key', ('geo',))) != ('geo',):
                 presets = ['table']
             for preset in presets:
@@ -158,4 +209,5 @@ class StatisticsPublisher:
                     self.first_widget_ms = turn.elapsed_ms
                 turn.check()
         answer, self.focus_claim_ids = answer_projection(pipeline, self.results, self.widgets, status=stored.answer['status'])
+        check_claim_widgets(answer, self.receipts)
         return answer
