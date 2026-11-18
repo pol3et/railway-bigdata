@@ -1,0 +1,55 @@
+/* Quiet arrivals. Loading geometry stays static; progress belongs to the line. */
+[data-live] > .tile { animation: widget-arrive var(--motion-enter) var(--ease-spring); }
+@keyframes widget-arrive { from { opacity: 0; transform: translateY(var(--enter-distance)); } to { opacity: 1; transform: none; } }
+@keyframes text-arrive { from { opacity: 0; } to { opacity: 1; } }
+.slot { margin: 0; height: 100%; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--space-4); padding: 20px 24px; overflow: hidden; }
+.slot header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.slot time { white-space: nowrap; font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.slot-shape { flex: 1; min-height: 80px; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); opacity: .65; }
+.slot-shape svg { width: 100%; height: 100%; min-height: 100px; }
+.skeleton-axis { fill: none; stroke: var(--hairline-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.skeleton-series { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.slot-shape circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.slot-shape circle[data-state=done] { fill: var(--accent); }
+.slot-shape rect { fill: var(--hairline); }
+.slot-shape i, .report-opening i { display: block; height: 10px; background: var(--hairline); border-radius: 3px; }
+.slot-shape .skeleton-number { height: 48px; width: 42%; }
+.slot-shape[data-skeleton=key_number] > i:last-child { width: 65%; }
+.skeleton-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); border-bottom: 1px solid var(--hairline); padding: var(--space-3) 0; }
+.slot-shape[data-skeleton=source_comparison] { display: grid; grid-template-columns: 1fr 1fr; }
+.skeleton-source { display: flex; flex-direction: column; gap: var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: var(--space-4); }
+.skeleton-source i:nth-child(2) { width: 80%; }
+.slot-work { flex: none; border-top: 1px solid var(--hairline); padding-top: var(--space-3); }
+/* One runner: in the conversation while visible, in the pending tile otherwise. */
+.workspace-shell[data-chat-collapsed=false] .slot .working-line-runner,
+.workspace-shell[data-chat-collapsed=true] .dock-slot .working-line-runner { animation: none; display: none; }
+@media (max-width: 1023px) {
+  .workspace-shell:not([data-chat-open]) .dock-slot .working-line-runner { animation: none; display: none; }
+  .workspace-shell:not([data-chat-open]) .slot .working-line-runner { display: initial; animation: line-running var(--motion-loop) var(--ease-track) infinite; }
+  .workspace-shell[data-chat-open] .slot .working-line-runner { animation: none; display: none; }
+}
+.report-opening { height: 100%; background: var(--page); }
+.report-opening-header { min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 24px; border-bottom: 1px solid var(--hairline); background: var(--surface); }
+.report-opening-header i:first-child { width: 36%; height: 20px; }
+.report-opening-header i:last-child { width: 70px; }
+.report-opening-content { display: grid; grid-template-columns: minmax(0,1fr) minmax(240px,32%); gap: 24px; padding: 24px; }
+.report-opening-content > div { min-height: 350px; padding: 24px; border: 1px solid var(--hairline); border-radius: var(--radius-tile); background: var(--surface); }
+.report-opening-content i { width: 78%; margin-bottom: 24px; }
+.report-opening-content i:nth-child(even) { width: 55%; }
+.skeleton-plot { height: 240px; margin-top: 36px; border-left: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.report-opening-content [data-skeleton=turn] { min-height: 180px; align-self: start; }
+.route-notice button { margin: 16px; }
+.shell-menu-panel, .tile-menu-panel:not([hidden]), .history-menu:not([hidden]) { animation: enter-fade var(--motion-quick) var(--ease-out); }
+.shell-toast, .history-toast { animation: enter-fade var(--motion-enter) var(--ease-out); }
+.report-row, .report-row > .shell-menu > button { transition: background-color var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); }
+.chip:not(button) { transition: background-color var(--motion-quick) var(--ease-out), transform var(--motion-instant) var(--ease-out); }
+.chip:not(button):active:not(:focus-visible) { transform: scale(.97); }
+@media (max-width: 699px) { .report-opening-content { grid-template-columns: minmax(0,1fr); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-live] > .tile, .conversation-turn[data-live] > *, .slot .working-line-runner,
+  .shell-menu-panel, .tile-menu-panel, .history-menu, .shell-toast, .history-toast { animation: none !important; }
+  .slot .working-line-runner { display: none !important; }
+  .chip:active { transform: none; }
+}
+:root[data-reduce-motion=true] .working-line-runner { display: none !important; }
+:root[data-reduce-motion=true] button:active:not(:disabled), :root[data-reduce-motion=true] .chip:active { transform: none; }
