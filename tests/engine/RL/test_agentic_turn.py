@@ -194,7 +194,8 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     assert len(records)==1 and records[0]['events']==events
     if unheld:
         answer=next(e['data'] for e in events if e['type']=='data-answer')
-        assert answer['claims'] and any(c['scope']=='Russia' and c['state']=='not_covered' for c in answer['coverage'])
+        # not_applied is a planner disclosure, not a catalogue absence witness.
+        assert answer['claims'] and any(c['scope']=='Russia' and c['state']=='refused' for c in answer['coverage'])
         assert not any(e['type']=='data-question' for e in events)
     validator('schema/agentic-observation.schema.json').validate(records[0])
     understood=next(e for e in events if e['type']=='data-understood')

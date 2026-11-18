@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from railway_engine.catalogue.service import CatalogueError, periods
 from railway_engine.contracts.display_labels import GEO_LABELS
+from .measures import subject as result_subject, measure
 
 
 def period_ranges(values, frequency):
@@ -26,10 +27,11 @@ def gap_coverage(pipeline, results):
     sources = {s['id']: s for s in getattr(pipeline, 'sources', ())}
     groups = OrderedDict()
 
-    def metadata(source, result=None):
+    def metadata(source, result=None, *, native=False):
         extra = result['render_tables'] if result else {}
+        label = extra.get('base_label', extra.get('label', source.get('metric_id', 'Statistics')))
         return dict(metric_id=source.get('metric_id', extra.get('label', 'Statistics')),
-            metric_label=extra.get('label', source.get('metric_id', 'Statistics')),
+            metric_label=measure(result)['label'] if result and not native else label,
             binding_id=source.get('binding_id'), binding_version_id=source.get('binding_version_id'),
             publisher=extra.get('binding', {}).get('publisher_label') or source.get('publisher_id') or 'The publisher',
             frequency=source.get('frequency', getattr(pipeline, 'frequency', None)))
@@ -37,7 +39,7 @@ def gap_coverage(pipeline, results):
     def add(meta, geo, period, field, reason, detail=None, flags=(), handle=None, row_id=None):
         # Partial is a typed cell flag. Free-text detail is never classified.
         group_reason = reason or ('incomplete_period' if 'partial' in flags else 'not_observed')
-        key = (meta['metric_id'], geo, meta['binding_id'], meta['binding_version_id'], meta['frequency'], group_reason)
+        key = (meta['metric_id'], geo, meta['binding_id'], meta['binding_version_id'], meta['frequency'], group_reason, meta['metric_label'])
         group = groups.setdefault(key, dict(version='statistics-gap/1', **meta, geo=geo,
             missing_reason=group_reason, ranges=[], cells=[]))
         group['cells'].append(dict(period=period, field=field, handle=handle, row_id=row_id,
@@ -49,7 +51,7 @@ def gap_coverage(pipeline, results):
         source = sources.get(gap['path'].removeprefix('/sources/'), {})
         result = next((r for r in results if source.get('binding_id') is not None
             and r['render_tables']['source_metadata'].get('binding_id') == source['binding_id']), None)
-        add(metadata(source, result), gap['geo'], gap['period'], 'value', gap['reason'])
+        add(metadata(source, result, native=True), gap['geo'], gap['period'], 'value', gap['reason'])
     for result in results:
         extra = result['render_tables']
         meta = metadata(extra['source_metadata'], result)
@@ -63,7 +65,7 @@ def gap_coverage(pipeline, results):
                     continue
                 if cell['value'] is not None and 'partial' not in cell['cell_flags']:
                     continue
-                geo, period = row['values']['geo'], row['values']['period']
+                geo, period = row['values'].get('geo', result_subject(row['values'])), row['values']['period']
                 # Replace only the corresponding native compiler placeholder;
                 # distinct output cells and fields always remain inspectable.
                 if result['kind'] == 'stats_query':
@@ -98,6 +100,13 @@ def gap_coverage(pipeline, results):
             'below_coverage_floor': f"{subject} do not meet the required coverage",
             'incomplete_period': f"{subject} cover incomplete publisher periods",
         }[reason]
+        if reason == 'suppressed' and any(r['kind'] == 'analysis'
+                and any(c['handle'] == r['handle'] for c in group['cells']) for r in results):
+            detail = f"{subject} could not be calculated because {group['publisher']} withheld (suppressed) input values"
+        if reason == 'incomplete_period' and any(
+                measure(r)['timing'] == 'window'
+                and any(c['handle'] == r['handle'] for c in group['cells']) for r in results):
+            detail = f"{subject} have incomplete rolling windows; the calculation needs all periods in each window"
         # The full ranges/cells are retained even if a very disjoint summary
         # exceeds the prose contract. Nothing is silently dropped.
         sentence = detail + ' for ' + span + '.'

@@ -1982,7 +1982,7 @@
           "items": {
             "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipOption"
           },
-          "minItems": 2,
+          "minItems": 1,
           "maxItems": 4
         },
         "allow_free_text": {
@@ -2002,6 +2002,10 @@
         "kind": {
           "type": "string",
           "const": "ask_patch"
+        },
+        "explanations": {
+          "type": "array", "minItems": 0, "maxItems": 8,
+          "items": {"type": "string", "minLength": 1, "maxLength": 2000}
         }
       },
       "required": [
@@ -2012,7 +2016,8 @@
         "target_widget_id",
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": ["explanations"]
     },
     "LegacySuggestions": {
       "type": "object",

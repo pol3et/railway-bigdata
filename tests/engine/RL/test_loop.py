@@ -34,8 +34,10 @@ def test_missing_endpoint_refuses_and_poison_never_streams(db,ctx):
     assert all(c['relation']=='observed' for c in answer['claims'])
     suppressed=[row for row in answer['coverage'] if row.get('gap',{}).get('geo')=='HU'
                 and row['gap']['missing_reason']=='suppressed']
-    assert len(suppressed)==1
-    assert 'Hungary' in suppressed[0]['scope'] and 'withheld (suppressed)' in suppressed[0]['detail']
+    # Native gaps and an uncomputable derived change retain separate measures.
+    assert len(suppressed)==2
+    assert {row['gap']['metric_label'] for row in suppressed}=={'Rail passenger-kilometres','change in Rail passenger-kilometres'}
+    assert all('Hungary' in row['scope'] and 'withheld (suppressed)' in row['detail'] for row in suppressed)
     assert any(cell['period']=='2023' and cell['missing_reason']=='suppressed'
                for cell in suppressed[0]['gap']['cells'])
 

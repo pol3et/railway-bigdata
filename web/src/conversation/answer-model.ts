@@ -132,6 +132,9 @@ export function boundSegment(value:CheckedValue,cell:CellView):Segment {
 export function gapTitle(item:AnswerPart['coverage'][number]):string {
   const gap=item.gap;if(!gap){const labels:Record<string,string>={not_covered:'Not in the data held',not_observed:'Searched; nothing matched',source_failed:'The source could not be read',not_known_at_date:'Nothing captured before that date',pending_fetch:'Fetch pending',insufficient_evidence:'Insufficient evidence',refused:'Operation refused'};return labels[item.state]??item.scope;}
   const periods=gap.ranges.map(r=>r.from===r.to?r.from:`${r.from}–${r.to}`).join(', ');
+  // Keep exact disjoint ranges, while the host distinguishes calculation inputs,
+  // rolling windows and publisher periods.
+  if(['incomplete_period','suppressed'].includes(gap.missingReason)&&item.detail)return `${placeLabel(gap.geo)}, ${periods}: ${item.detail}`;
   const reasons:Record<string,string>={suppressed:`${gap.publisher} suppressed these values.`,not_observed:'These values were not reported.',not_covered:'These values are not in the data held.',source_failed:'The source could not be read.',not_applicable:'These values do not apply.',not_yet_published:'These values have not been published yet.',outside_span:'These periods are outside the available range.',not_known_at_date:'These values were not known at that date.',undefined_calculation:'This calculation is undefined.',undefined_precision:'The available precision cannot support this calculation.',below_coverage_floor:'Too few values were reported.',incomplete_period:'These periods are incomplete.'};
   return `${placeLabel(gap.geo)}, ${periods}: ${reasons[gap.missingReason]??item.detail}`;
 }

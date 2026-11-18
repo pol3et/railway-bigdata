@@ -14,6 +14,7 @@ from railway_engine.ask.compile import digest
 from railway_engine.calculations.contracts import validator
 from railway_engine.contracts.display_labels import GEO_LABELS, UNIT_LABELS
 from railway_engine.runtime.routing.checks import claim_template
+from .measures import measure, period_text, subject, display_value
 
 
 def summary_tool():
@@ -28,21 +29,21 @@ def summary_schema_sha256():
     return digest(summary_tool())
 
 
-def form_segments(form):
+def form_segments(form, *, legacy=False):
     def text(value): return dict(kind='text', text=value, ref=None)
     def ref(name): return dict(kind='value_ref', text=None, ref=name)
     if form == 'point':
-        parts = [ref('subject'), text(': '), ref('metric'), text(' in '), ref('period'),
+        parts = [ref('subject'), text(': ' if legacy else ': the value of '), ref('metric'), text(' in ' if legacy else ' '), ref('period'),
                  text(' was '), ref('value'), text(' '), ref('unit'), text('.')]
     elif form == 'value_first':
-        parts = [text('For '), ref('subject'), text(', '), ref('metric'), text(' was '),
-                 ref('value'), text(' '), ref('unit'), text(' in '), ref('period'), text('.')]
+        parts = [text('For '), ref('subject'), text(', ' if legacy else ', the value of '), ref('metric'), text(' was '),
+                 ref('value'), text(' '), ref('unit'), text(' in ' if legacy else ' '), ref('period'), text('.')]
     else:
         raise ValueError('Unsupported summary form')
     return parts + [ref('qualification'), dict(kind='citation_ref', text=None, ref='evidence')]
 
 
-def summary_facts(answer, results):
+def summary_facts(answer, results, *, legacy=False):
     sources = {r['handle']: r for r in results}
     facts = {}
     for claim in answer['claims']:
@@ -57,15 +58,17 @@ def summary_facts(answer, results):
                 or set(claim['evidence_ids']) != set(row['evidence_ids'])):
             raise ValueError('Unchecked summary fact')
         unit = next(c['unit_code'] for c in result['columns'] if c['name'] == field)
-        label = {'difference': 'change in ', 'percent_change': 'percentage change in ',
-                 'rank': 'rank of ', 'indexed': 'index of '}.get(field, '') + result['render_tables']['label']
+        description = measure(result, field)
+        label = ({'difference': 'change in ', 'percent_change': 'percentage change in ',
+                 'rank': 'rank of ', 'indexed': 'index of '}.get(field, '') + result['render_tables']['label']) if legacy else description['label']
         note = {'observed': '', 'provisional': ' Publisher status: provisional.',
                 'estimated_publisher': ' Publisher status: estimated by publisher.'}[cell['value_status']]
         if 'break' in cell['cell_flags']: note += ' Publisher marks a break in series.'
         facts[claim['id']] = dict(id=claim['id'], relation=claim['relation'], ref=deepcopy(ref),
             evidence_ids=deepcopy(row['evidence_ids']), cell=deepcopy(cell), unit_code=unit,
-            values=dict(subject=GEO_LABELS.get(row['values']['geo'], row['values']['geo']), metric=label,
-                period=row['values']['period'], value=format(Decimal(cell['value']), ',f'),
+            values=dict(subject=subject(row['values']), metric=label,
+                period=row['values']['period'] if legacy else period_text(description,row['values']['period']),
+                value=format(Decimal(cell['value']), ',f') if legacy else display_value(cell['value'], decimals=description.get('decimals', 1)),
                 unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
     return facts
 
@@ -83,7 +86,7 @@ def default_draft(facts):
     return dict(version='summary-draft/1', sentences=[dict(fact_id=f['id'], form='point', segments=form_segments('point')) for f in selected])
 
 
-def resolve_summary(draft, facts):
+def resolve_summary(draft, facts, *, legacy=False):
     try:
         validator('tools/summary_draft.model.schema.json').validate(draft)
     except Exception as exc:
@@ -93,7 +96,7 @@ def resolve_summary(draft, facts):
         raise ValueError('A checked answer requires a summary fact')
     for sentence in draft['sentences']:
         ident = sentence['fact_id']
-        if ident not in facts or ident in seen or sentence['segments'] != form_segments(sentence['form']):
+        if ident not in facts or ident in seen or sentence['segments'] != form_segments(sentence['form'], legacy=legacy):
             raise ValueError('Unsupported summary text or fact reference')
         seen.add(ident); fact = facts[ident]; segments = []
         for segment in sentence['segments']:
@@ -141,7 +144,7 @@ async def summarize(ports, context, answer, results, *, turn, chip=False):
             # A valid checked result remains useful after a narrator outage.
             if turn.cancel.is_set():
                 turn.check()
-    return dict(version='statistics-summary/1', source=source, draft=deepcopy(draft), sentences=resolve_summary(draft, facts))
+    return dict(version='statistics-summary/2', source=source, draft=deepcopy(draft), sentences=resolve_summary(draft, facts))
 
 
 def qualification_facts():

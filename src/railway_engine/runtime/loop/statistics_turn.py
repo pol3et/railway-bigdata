@@ -54,6 +54,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         compile_context = dict(question=request['message']['text'] if request.get('message') else '', trusted_context={})
         parent_ref = None
         options, question = [], None
+        explanations = []
         ctx = context
         gap_proof = None
         async def compile_value(value):
@@ -113,6 +114,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                     raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
                 return
             frozen, options, question = outcome.frozen, outcome.options, outcome.question
+            explanations = outcome.explanations
             compile_context = outcome.compile_context or compile_context
             parent_ref = base['stored_ask_ref'] if base and outcome.frozen and outcome.compile_context['question'] != request['message']['text'] else None
 
@@ -133,8 +135,6 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             options = await alternatives(frozen, 'Proceed with this supported reading')
             question = 'Review the disclosed assumptions and unsupported qualifiers, then choose a checked reading.'
             frozen = None
-        if len(options) == 1:
-            options = await alternatives(options[0]['frozen'], options[0]['label'])
         if options or question is not None:
             anchor, choice_offers = question_offers(options)
             offers = await build_offers(anchor, compile_value)
@@ -142,7 +142,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             index = turn.tool('publish_statistics')
             try:
                 _, parts = await publish_reading(ports, request, ctx, anchor, offers+choice_offers,
-                    compile_context, turn=turn, parent_ref=parent_ref, question=question)
+                    compile_context, turn=turn, parent_ref=parent_ref, question=question, explanations=explanations)
             except BaseException:
                 turn.tool_result(index, 'failed')
                 raise
@@ -229,7 +229,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 completed=None, total=None, placement=None), 'op:')
         limitation = statistics_limitation(reason, planning=True,
             unsupported=skill_run.skill.id == 'refusal' and not getattr(ports, 'statistics_limitation', None))
-        if limitation and status != 'cancelled':
+        if limitation:
             yield event('data-answer', limitation_answer(limitation, status=status, widgets=publisher.widgets), 'a:')
         elif status in ('partial','refused'):
             from .service import local_answer

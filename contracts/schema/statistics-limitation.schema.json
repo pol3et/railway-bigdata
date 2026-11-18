@@ -2,14 +2,16 @@
   "type": "object",
   "properties": {
     "version": {
-      "const": "statistics-limitation/1"
+      "enum": ["statistics-limitation/1", "statistics-limitation/2"]
     },
     "reason": {
       "enum": [
         "no_accepted_statistics",
         "model_not_qualified",
         "service_unavailable",
-        "unsupported_request"
+        "unsupported_request",
+        "deadline_reached", "budget_reached", "cancelled", "checks_failed",
+        "planning_failed", "no_progress", "usage_unknown", "saved_reading_changed"
       ]
     },
     "code": {
