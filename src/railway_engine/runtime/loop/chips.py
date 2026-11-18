@@ -63,7 +63,7 @@ async def load_action(ports, request, context, *, turn):
 
 
 async def publish_reading(ports, request, context, pipeline, offers, compile_context, *, turn,
-                          parent_ref=None, question=None, focus_claim_ids=(), answer=None, fetch_handles=(), web_gap=None, linked=None):
+                          parent_ref=None, question=None, explanations=(), focus_claim_ids=(), answer=None, fetch_handles=(), web_gap=None, linked=None):
     """The Ask and its presentation commit before any action reference escapes."""
     from railway_engine.calculations.contracts import validator
     from .offers import attach_actions
@@ -84,6 +84,8 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
                 parts['data-question'] = dict(kind='ask_patch', question_id=context['agent_run_id'],
                     text=question[:200], options=[option(o) for o in attached if o['kind']=='question_option'],
                     allow_free_text=True, target_widget_id=None)
+                if explanations:
+                    parts['data-question']['explanations'] = list(explanations)
             prefixes = {'data-understood':'ud:', 'data-corrections':'cr:', 'data-assumptions':'as:',
                         'data-suggestions':'sg:', 'data-question':'q:'}
             if answer is not None:

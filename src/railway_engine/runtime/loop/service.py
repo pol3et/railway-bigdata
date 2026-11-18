@@ -188,7 +188,7 @@ class Loop:
                 status='partial' if reason in ('TIMEOUT','BUDGET_REACHED') else 'refused'
             from railway_engine.skills.explain_change.legacy import SubjectChoice
             limitation=statistics_limitation(reason)
-            if limitation and status != 'cancelled':
+            if limitation:
                 notice=turn.event('data-answer',limitation_answer(limitation,status=status),'a:'+context['agent_run_id'])
                 observation.event(notice)
                 yield notice

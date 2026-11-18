@@ -80,11 +80,27 @@ Statistics presentation adds optional, versioned host-owned fields. A coverage
 entry's `gap` (`statistics-gap/1`) groups only matching metric, geography, binding,
 frequency and typed missing reason; `ranges` never bridge missing periods, and
 `cells` retain every inspected missing cell. An answer's `limitation`
-(`statistics-limitation/1`) distinguishes unavailable data, model qualification,
-service failure and unsupported requests. Legacy answers omit both fields and
+(`statistics-limitation/2`) preserves the terminal code and distinguishes deadlines,
+budgets, cancellations, failed checks/plans, unavailable data, model qualification,
+service failure and unsupported requests. Version 1 remains readable. Legacy answers omit both fields and
 remain valid. These fields are excluded from model answer tools.
+
+Stream protocol 7 allows one to four checked question options, with free text
+always available. Optional `explanations` contain host rule rejection sentences.
+The host states the choice from compiled alternatives; unchecked planner questions
+and labels remain trace data. A single usable alternative is not discarded or
+expanded into invented choices.
 
 ST's local `statistics-display/1` formats validated decimal strings and unit
 labels without changing scale. Each value segment keeps its exact source cell
 and `unit_code`; raw claims are still checked before display formatting. Saved
 displays without a version remain readable.
+
+New persisted statistics results carry `presentation_version: 2`. Calculation
+metadata retains the checked step parameters and operand measure descriptions;
+claims, summaries and widget annotations use these to name growth rates, windows,
+shares, ratios and differences. `statistics-summary/2` uses neutral grammatical
+templates and display rounding (at most one decimal, two for ratios, and no added
+native precision for means/differences). Raw cells and lineage stay exact. Summary
+version 1 is validated with its original templates for replay. Numerical widget
+annotations cite the input evidence of their own series.

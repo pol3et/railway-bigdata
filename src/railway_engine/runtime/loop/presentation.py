@@ -1,5 +1,6 @@
 """Project a compiled reading onto durable chip actions; no model prose."""
 from copy import deepcopy
+from .measures import measure, period_text, subject
 
 
 def cell_claim_template(result, row, field, ref='v1'):
@@ -19,9 +20,12 @@ def cell_claim_template(result, row, field, ref='v1'):
             raise ValueError('Unknown publisher status cannot support a numeric claim.')
         if 'break' in cell['cell_flags']:
             note += ' Publisher marks a break in series.'
-        label = labels[field] + result['render_tables']['label']
+        description = measure(result, field)
+        label = description['label']
         unit = '' if field == 'rank' else ' ' + column['unit_code']
-        return f"{row['values']['geo']}: {label} in {row['values']['period']} was {{{ref}}}{unit}." + note
+        if not result['render_tables'].get('presentation_version') and 'parameters' not in (result['render_tables'].get('calculation') or {}):
+            return f"{row['values']['geo']}: {labels[field] + result['render_tables']['label']} in {row['values']['period']} was {{{ref}}}{unit}." + note
+        return f"{subject(row['values'])}: the value of {label} {period_text(description, row['values']['period'])} was {{{ref}}}{unit}." + note
     except (KeyError, TypeError):
         raise ValueError('The persisted numeric claim metadata is incomplete.') from None
 

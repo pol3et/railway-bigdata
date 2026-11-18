@@ -21,6 +21,9 @@ def claim_template(result, row, field, ref="v1"):
             raise ValueError("Only native publisher values support observed claims.")
         if "break" in cell["cell_flags"]:
             note += " Publisher marks a break in series."
+        if result['render_tables'].get('presentation_version') == 2:
+            from railway_engine.runtime.loop.measures import subject
+            return f"{subject(row['values'])}: the value of {result['render_tables']['label']} in {row['values']['period']} was {{{ref}}} {unit}." + note
         return f"{row['values']['geo']}: {result['render_tables']['label']} in {row['values']['period']} was {{{ref}}} {unit}." + note
     calc = result["render_tables"].get("calculation")
     if result["kind"] != "analysis" or not calc or field != calc["arguments"]["recipe"]:
@@ -42,12 +45,13 @@ def claim_template(result, row, field, ref="v1"):
 
 def derived_title(result, *, legacy=False):
     rows = result["data"]
-    geos = sorted({r["values"]["geo"] for r in rows})
+    from railway_engine.runtime.loop.measures import subject, measure
+    geos = sorted({r['values'].get('geo', subject(r['values'])) for r in rows})
     periods = sorted({r["values"]["period"] for r in rows})
     if not periods:
         raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
     span = periods[0] if len(periods) == 1 else f"{periods[0]}–{periods[-1]}"
-    label = result['render_tables'].get('label', 'Rail statistics')
+    label = measure(result)['label'] if result['render_tables'].get('presentation_version') == 2 else result['render_tables'].get('label', 'Rail statistics')
     if legacy:
         return f"{label}: {', '.join(geos)} ({span})"[:120]
     names = ', '.join(GEO_LABELS.get(geo, geo) for geo in geos)

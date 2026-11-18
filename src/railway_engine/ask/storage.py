@@ -1,6 +1,7 @@
 """Persist checked Pipeline outputs with native source and cell lineage metadata."""
 from copy import deepcopy
 from dataclasses import dataclass, asdict
+from decimal import Decimal
 
 from railway_engine.catalogue import Catalogue
 from railway_engine.db.serving import ServingStore
@@ -49,6 +50,7 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
         refs = [_native(plan, snap, binding, references=True) for binding in plan.sources] if plan.reference_geos else []
         citations = {c['evidence_id']:c for c in answer['citations']}
         captures = {c['record_id']:c for c in snap['captures']}
+        descriptions = {}
 
         def save(result, source, binding, kind, key, *, step=None, inputs=()):
             used = {e for row in result['table'] for e in row['evidence_ids']}
@@ -67,16 +69,27 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 citations=[{k:citations[e][k] for k in ('evidence_id','kind','publisher','title','edition',
                     'known_from','locator_summary','open_route')} for e in sorted(used)],
                 manifest_handle=frozen.manifest_handle, evidence_manifest_sha=manifest['evidence_manifest_sha'],
-                task_id=ctx['task_id'], pipeline_sha256=plan.sha256,
+                task_id=ctx['task_id'], pipeline_sha256=plan.sha256, presentation_version=2,
                 pipeline_highlight=list(plan.highlight),
                 pipeline_operation=plan.steps[step]['op'] if step is not None else None,
                 native_handles=[item['handle'] for item in sources] if step is not None else [])
             extra['cell_metadata']=cell_metadata(source)
+            if step is None:
+                # A display must not gain decimals from later division/averaging.
+                # The native decimal strings are the retained publisher precision.
+                extra['display_decimals'] = min(1, min((max(0, -Decimal(row['cells'][source.value_field]['value']).as_tuple().exponent)
+                    for row in source.table if row['cells'][source.value_field]['value'] is not None), default=1))
             if step is not None:
                 extra['calculation'] = dict(step=step,pipeline_sha256=plan.sha256,operation=plan.steps[step]['op'],
+                    parameters=deepcopy(plan.steps[step]),
                     output_shape=asdict(plan.step_shapes[step]),operands=[{
-                        k:getattr(item,k) for k in ('metric_id','definition_id','publisher_id','binding_id','binding_version_id','dataset_id','frequency','value_field')}
+                        **{k:getattr(item,k) for k in ('metric_id','definition_id','publisher_id','binding_id','binding_version_id','dataset_id','frequency','value_field')},
+                        'measure':deepcopy(descriptions[id(item)])}
                         for item in inputs])
+            from railway_engine.runtime.loop.measures import measure
+            extra['base_label'] = extra['label']
+            descriptions[id(source)] = measure({'render_tables':extra})
+            extra['label'] = descriptions[id(source)]['label']
             payload = dict(kind=kind, normalised_args=args if kind == 'stats_query' else
                 {'pipeline_sha256':plan.sha256,'step':step}, source_time_basis='captured', engine_version='ask/2',
                 status='success', output=result['table'], row_count=len(result['table']), columns=result['columns'],

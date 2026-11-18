@@ -29,7 +29,7 @@ def answer_projection(pipeline, results, widgets, *, status):
         if 'rank' in names and primary != 'rank':
             fields.append('rank')
         for row_index, row in enumerate(result['data']):
-            geo, period = row['values']['geo'], row['values']['period']
+            places = {row['values'].get(k) for k in ('geo', 'geo_left', 'geo_right')}
             for field in fields:
                 key = (result['handle'], row['row_id'], field)
                 if key in seen:
@@ -45,13 +45,14 @@ def answer_projection(pipeline, results, widgets, *, status):
                     evidence_ids=deepcopy(row['evidence_ids']),
                     value_refs=[dict(ref='v1', handle=result['handle'], row_id=row['row_id'], column=field)],
                     quote_refs=[], corroborated_by=[], independence=None)
-                candidates.append((geo in pipeline.highlight, result['kind']=='analysis', claim))
+                candidates.append((bool(places.intersection(pipeline.highlight)), result['kind']=='analysis', claim))
     candidates.sort(key=lambda item: (not item[0], not item[1]))
     if len(candidates) > 100:
         limitations.append('The answer lists up to 100 checked values. All remaining values are retained in the saved widgets.')
     chosen = candidates[:100]
     for item in pipeline.not_applied:
-        coverage.append(dict(scope=item['text'], state='not_covered',
+        # An omitted qualifier is not catalogue proof of absent source data.
+        coverage.append(dict(scope=item['text'], state='refused',
             detail='Requested qualifier not applied: '+item['why'].replace('_', ' ')+'.', fetch_candidates=[]))
     claims = [item[2] for item in chosen]
     answer_type = 'comparison' if any(r['kind']=='analysis' for r in results) else 'key_number' if len(claims)==1 else 'series'

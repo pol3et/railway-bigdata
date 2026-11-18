@@ -30,12 +30,20 @@ def summary_text(fields):
     label = fields["_vw_series_label"]
     period = {"A": "year", "Q": "quarter", "M": "month"}.get(fields["_vw_frequency"], "period")
     prefix = f"{label}: " if label else ""
-    first_text = _number(first) if first is not None else fields["_vw_first_missing_label"]
-    last_text = _number(last) if last is not None else fields["_vw_last_missing_label"]
+    from railway_engine.runtime.loop.measures import display_value
+    number = (lambda value: display_value(value, decimals=fields.get('_vw_decimals',1))) if fields.get('_vw_measure_label') else _number
+    first_text = number(first) if first is not None else fields["_vw_first_missing_label"]
+    last_text = number(last) if last is not None else fields["_vw_last_missing_label"]
     first_text += f" {unit}" if unit and first is not None else ""
     if start == end:
         coverage = f"Only one {period} observed" if observed else f"No {period} observed"
+        if fields.get('_vw_measure_label'):
+            return f"{prefix}{fields['_vw_measure_label']} {fields['_vw_period_text']}: {first_text}."
         return f"{prefix}{first_text} in {start}. {coverage}; change unavailable."
+    if fields.get('_vw_measure_label'):
+        prefix += fields['_vw_measure_label'] + ': '
+        if fields.get('_vw_timing') == 'window':
+            return f"{prefix}{first_text} ending in {start}; {last_text} {unit} ending in {end}. {observed} of {expected} windows complete."
     text = f"{prefix}From {first_text} in {start} to {last_text} in {end}"
     # If the first endpoint is missing, attach the unit to the available endpoint.
     if first is None and last is not None and unit:
@@ -43,7 +51,8 @@ def summary_text(fields):
     difference, percent = fields["_vw_difference"], fields["_vw_percent_change"]
     if difference is not None:
         change = f"{_number(percent, signed=True, percent=True)}%" if percent is not None else "percentage unavailable"
-        text += f": {_number(difference, signed=True)} ({change})."
+        difference_text = (('' if difference.startswith('-') else '+')+number(difference)) if fields.get('_vw_measure_label') else _number(difference, signed=True)
+        text += f": {difference_text} ({change})."
     else:
         reason = fields["_vw_change_unavailable"] or "endpoints unavailable"
         text += f". Change unavailable: {reason.rstrip('.')}" + "."
@@ -53,7 +62,7 @@ def summary_text(fields):
     return text + f" {observed} of {expected} {plural} observed; {expected - observed} missing."
 
 
-def summary_fields(item, summary, source, unit_code):
+def summary_fields(item, summary, source, unit_code, *, measure_description=None):
     first, last = item["first"], item["last"]
     label = " / ".join(
         GEO_LABELS.get(str(value), str(value)) if key == "geo" else str(value)
@@ -80,6 +89,11 @@ def summary_fields(item, summary, source, unit_code):
         "_vw_first_missing_label": missing_label(first), "_vw_last_missing_label": missing_label(last),
         "_vw_change_unavailable": refusal["detail"] if refusal else None,
     }
+    if measure_description:
+        from railway_engine.runtime.loop.measures import period_text
+        fields.update(_vw_measure_label=measure_description['label'],
+            _vw_period_text=period_text(measure_description, last['period']), _vw_timing=measure_description['timing'],
+            _vw_decimals=measure_description.get('decimals',1))
     return fields | {"_vw_text": summary_text(fields)}
 
 

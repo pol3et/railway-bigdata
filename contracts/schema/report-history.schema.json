@@ -570,6 +570,7 @@
         "operation": {
           "type": "string"
         },
+        "parameters": {"$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Step"},
         "output_shape": {
           "type": "object",
           "properties": {
@@ -644,6 +645,19 @@
               },
               "value_field": {
                 "type": "string"
+              },
+              "measure": {
+                "type": "object",
+                "properties": {
+                  "label": {"type":"string"},
+                  "timing": {"enum":["point","span","window"]},
+                  "decimals": {"type":"integer","minimum":0,"maximum":12},
+                  "start": {"type":["string","null"]},
+                  "end": {"type":["string","null"]}
+                },
+                "required": ["label","timing","decimals"],
+                "additionalProperties": false,
+                "x-optional": ["start","end"]
               }
             },
             "required": [
@@ -656,7 +670,8 @@
               "frequency",
               "value_field"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-optional": ["measure"]
           }
         }
       },
@@ -667,7 +682,8 @@
         "output_shape",
         "operands"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": ["parameters"]
     }
   }
 }

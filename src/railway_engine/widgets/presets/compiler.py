@@ -686,6 +686,7 @@ def compile_view(
     cell_metadata=None,
     citations=None,
     summary=None,
+    measure_description=None,
     preserve_order=False,
 ):
     """Compile a trusted complete result. Callers never pass an IR from a client.
@@ -763,9 +764,11 @@ def compile_view(
             tables["annotations"].append(
                 {
                     "row_id": f"summary-{i}",
-                    "values": summary_fields(item, summary, source, unit),
+                    "values": summary_fields(item, summary, source, unit, measure_description=measure_description),
                     "cells": {},
-                    "evidence_ids": [],
+                    "evidence_ids": sorted({e for row in execution['table']
+                        if all(row['values'].get(key) == value for key, value in item['series'].items())
+                        for e in row['evidence_ids']}),
                 }
             )
     for index,caveat in enumerate(source.caveats):
@@ -840,7 +843,7 @@ def validate_spec(spec, *, client=False):
 
 
 def materialize_snapshot(
-    spec, execution, source, *, executor=None, citations=None, cell_metadata=None
+    spec, execution, source, *, executor=None, citations=None, cell_metadata=None, measure_description=None
 ):
     """Read-side composition port for a committed W snapshot; never writes a version."""
     validate_spec(spec)
@@ -868,4 +871,5 @@ def materialize_snapshot(
         citations=citations,
         cell_metadata=cell_metadata,
         summary=summary,
+        measure_description=measure_description,
     )

@@ -32,6 +32,7 @@ class PlanOutcome:
     base_ask: dict | None = None
     context: dict | None = None
     compile_context: dict | None = None
+    explanations: list = field(default_factory=list)
     qualification: str | None = None
 
 
@@ -125,6 +126,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 measure['from']={'context':'catalogue.exact_label'}
         return await ports.preview_statistics(ctx, checked, **compile_context, skill=policy)
 
+    option_explanations = []
+
+    def explain_rejection(exc):
+        for violation in exc.violations:
+            sentence = violation.get('user_sentence')
+            if sentence and sentence not in option_explanations:
+                option_explanations.append(sentence)
+
     async def checked_options(ask, candidates, *, model_labels=False, invalid_proposals=None):
         options = []
         signatures = set()
@@ -140,7 +149,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if invalid_proposals is not None:
                     invalid_proposals.append(exc)
                 continue
-            except CompileError:
+            except CompileError as exc:
+                explain_rejection(exc)
                 continue
             if frozen.pipeline.coverage['observed'] < 1:
                 continue
@@ -156,10 +166,10 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         options = await checked_options(last_ask, candidates) if last_ask is not None else []
         qualification = ('There is not enough time for another model repair. Showing only checked recovery choices.'
                          if deadline_limited else None)
-        if not options or (len(options) < 2 and not deadline_limited):
-            raise TurnFailure('TIMEOUT' if deadline_limited else 'NO_EVIDENCE',
+        if not options:
+            raise TurnFailure('TIMEOUT' if deadline_limited else 'PLANNING_FAILED',
                 'No checked recovery is available within the remaining time.' if deadline_limited else
-                'The proposed scope has fewer than two checked recovery choices.')
+                'The proposed scope has no checked recovery choices.')
         from .questions import exact_patch
         for safe in (option for option in options if option['safe']):
             alternatives = [option for option in options if option is not safe]
@@ -275,13 +285,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         'catalogue.alternative': list(alternative_ids)}
                     options = await checked_options(args['base_ask'], args['options'], model_labels=True,
                                                     invalid_proposals=invalid_proposals)
-                    if len(options) < 2:
+                    if not options:
                         if invalid_proposals:
                             raise invalid_proposals[0]
-                        raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
+                        raise TurnFailure('NO_VALID_OPTIONS', 'The question has no checked choices.')
                     phase_row['accepted'] = True
-                    return PlanOutcome(options=options, question='Choose a checked reading for this question.', base_ask=args['base_ask'], context=ctx,
-                                       compile_context=deepcopy(compile_context))
+                    from .questions import clarification_question
+                    return PlanOutcome(options=options, question=clarification_question(options), base_ask=args['base_ask'], context=ctx,
+                                       compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
                 # A decline can only expose alternatives that compile against
                 # this turn's actual held catalogue and cells.
                 compile_context['trusted_context'] = compile_context['trusted_context'] | {
@@ -293,7 +304,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     except InvalidProposal as exc:
                         invalid_proposals.append(exc)
                         continue
-                    except CompileError:
+                    except CompileError as exc:
+                        explain_rejection(exc)
                         continue
                     if frozen.pipeline.coverage['observed']:
                         options.append(dict(id=f'alternative-{index}', label='Use: '+frozen.pipeline.understood_as,
@@ -301,11 +313,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if not options:
                     if invalid_proposals:
                         raise invalid_proposals[0]
-                    raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
+                    raise TurnFailure('NO_VALID_OPTIONS', 'No proposed alternative could be validated with usable cells.')
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
                 return PlanOutcome(options=options, question=(disclosure+' ' if disclosure else '')+'Choose a supported alternative.', context=ctx,
-                                   compile_context=deepcopy(compile_context))
+                                   compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
             except InvalidProposal as exc:
                 observation.rejected([exc.code])
                 phase_row['violation_codes'] = [exc.code]
@@ -314,7 +326,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     proposal_repairs += 1
                     phase = 'repair'
                     continue
-                raise TurnFailure('NO_EVIDENCE', 'The proposed scope is invalid and no checked alternative is available.') from exc
+                raise TurnFailure('PLANNING_FAILED', 'The proposed scope is invalid and no checked alternative is available.') from exc
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')
         except BaseException as exc:
