@@ -1,4 +1,5 @@
 import asyncio
+import time
 from uuid import uuid4
 
 import psycopg
@@ -64,33 +65,73 @@ def test_active_duplicate_and_changed_identity_refuse(db, ctx):
 
 
 def test_recovery_preserves_committed_widget_once(db, ctx):
-    from tests.engine.RL.support import exercise
+    from contextlib import aclosing
+    from tests.engine.RL.support import LocalPorts, Scripted
+    from tests.engine.RL.routing_support import routed_ports
+    from railway_engine.runtime.loop.service import Loop
     ctx = fresh_context(db, ctx)
     client = str(uuid4())
-    c, _, _ = host.admit(db, ctx, 'Compare passengers', client)
-    events = asyncio.run(exercise(db, c))
-    widget = next(e for e in events if e['type'] == 'data-widget')
-    db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s", (c['agent_run_id'],))
-    result = asyncio.run(host.ask(db, ctx, 'Compare passengers', client))
+    question = 'Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014'
+    c, message, _ = host.admit(db, ctx, question, client)
+    run = c['agent_run_id']
+    async def commit_first_widget():
+        cancel = asyncio.Event()
+        deadline = time.monotonic()+45
+        model = Scripted()
+        # One native-series output makes the single-widget recovery invariant
+        # independent of the planner's default derived comparison outputs.
+        model.value['steps'] = []
+        model.value['outputs'] = [{'show': 'series'}]
+        ports = LocalPorts(db,db,db,model,evidence_url='',workspace_url='',cancel=cancel,deadline=deadline)
+        routed_ports(ports,'statistics')
+        # Simulate interruption after exactly one commit, before the host
+        # persists stream events.
+        async with aclosing(Loop(ports).run(c['workspace_id'],c['conversation_id'],message,
+                context=c,cancel=cancel,deadline=deadline)) as stream:
+            async for event in stream:
+                if event['type'] == 'data-widget':
+                    return event
+        pytest.fail('The real planner did not commit a widget')
+    widget = asyncio.run(commit_first_widget())
+    assert c['agent_run_id'] == run
+    db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s", (run,))
+    async def forbidden(*args, **kwargs):
+        pytest.fail('Recovery repeated generation')
+        yield
+    result = asyncio.run(host.ask(db, ctx, question, client, entry=forbidden))
+    assert result['run_id'] == run and result['replayed']
     recovered = [e for e in result['events'] if e['type'] == 'data-widget']
     assert len(recovered) == 1
     assert recovered[0]['data']['version'] == widget['data']['version']
+    assert recovered[0]['data']['widget_id'] == widget['data']['widget_id']
     assert result['events'][-1]['data']['status'] == 'partial'
-    assert asyncio.run(host.ask(db, ctx, 'Compare passengers', client))['events'] == result['events']
+    assert result['events'][-1]['data']['widget_ids'] == [widget['data']['widget_id']]
+    assert db.execute('SELECT active FROM conv.run_control WHERE run_id=%s', (run,)).fetchone() == (False,)
+    assert db.execute("SELECT count(*) FROM conv.stream_event WHERE run_id=%s AND event->>'type'='data-widget'", (run,)).fetchone() == (1,)
+    assert asyncio.run(host.ask(db, ctx, question, client, entry=forbidden))['events'] == result['events']
 
 
-def test_setup_failure_preserves_unknown_spend(monkeypatch):
+def test_setup_failure_preserves_unknown_spend(monkeypatch, ctx):
     from contextlib import asynccontextmanager
     from railway_engine.runtime.loop import service
     from railway_engine.runtime.loop.ports import TurnFailure
+    context = ctx | {'agent_run_id': str(uuid4())}
+    message = host.request(context, 'Compare passengers', str(uuid4()))
+    opened = []
     @asynccontextmanager
-    async def unavailable(*args):
+    async def unavailable(admitted, *args, **kwargs):
+        opened.append(admitted)
         raise TurnFailure('TIMEOUT','Uncertain paid attempt',unresolved_attempt_id=str(uuid4()))
         yield
     monkeypatch.setattr(service,'open_ports',unavailable)
     async def run():
-        return [event async for event in service.run_turn('w','c',{},context={'agent_run_id':str(uuid4())},cancel=asyncio.Event(),deadline=123)]
+        return [event async for event in service.run_turn(context['workspace_id'],context['conversation_id'],message,
+            context=context,cancel=asyncio.Event(),deadline=time.monotonic()+45)]
     events=asyncio.run(run())
+    assert opened == [context]
+    assert events[-1]['type'] == 'data-run'
+    assert events[-1]['data']['status'] == 'failed'
+    assert events[-1]['data']['finish_reason'] == 'TIMEOUT'
     assert events[-1]['data']['spend_micros'] is None
     assert events[-1]['data']['budget']=='reserved'
 
