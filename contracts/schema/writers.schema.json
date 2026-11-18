@@ -15924,6 +15924,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 2048
+        },
+        "provider": {
+          "enum": [
+            "tavily",
+            "duckduckgo"
+          ]
         }
       },
       "required": [
@@ -15936,7 +15942,8 @@
         "request_hash",
         "campaign_id",
         "reserved_credits",
-        "dispatch_commit_at"
+        "dispatch_commit_at",
+        "provider"
       ],
       "additionalProperties": false,
       "x-key": [

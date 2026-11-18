@@ -8,7 +8,7 @@ export type WebSearchActions={
   onWebSearch?:(reportId:string,offerId:string,offerVersion:number)=>Promise<WebSearchReceipt>;
   onKeepLead?:(reportId:string,leadId:string)=>Promise<WebSearchKeepReceipt>;
 };
-const unavailable={key_missing:'Web search is not configured.',budget_reached:'Web search spending limit reached.',unavailable:'Web search unavailable.'};
+const unavailable={key_missing:'Web search is not configured.',budget_reached:'Web search limit reached.',unavailable:'Web search unavailable.'};
 
 export function WebSearch({reportId,offerId,onReadWebSearch,onWebSearch,onKeepLead}:WebSearchActions & {reportId:string;offerId:string}){
   const [view,setView]=useState<WebSearchView>();const [receipt,setReceipt]=useState<WebSearchReceipt>();
@@ -35,7 +35,7 @@ export function WebSearch({reportId,offerId,onReadWebSearch,onWebSearch,onKeepLe
   }
   return <section className="web-search-panel" aria-label="Web search">
     {!receipt&&<><button disabled={busy||!onWebSearch||!view||view.availability!=='available'} onClick={()=>void search()}>{busy?'Searching…':'Search the web'}</button>
-      {view?.availability==='available'&&<small> Uses up to 2 credits · {view.budget.session_remaining} searches left in this conversation · {view.budget.campaign_remaining} campaign credits left</small>}
+      {view?.availability==='available'&&<small>{view.budget.provider==='duckduckgo'?'DuckDuckGo · Free':`Tavily · Uses up to ${view.budget.call_credits} credits`} · {view.budget.session_remaining} searches left in this conversation · {view.budget.campaign_searches_remaining} campaign searches left{view.budget.provider==='tavily'&&` · ${view.budget.campaign_remaining} campaign credits left`}</small>}
       {view&&view.availability!=='available'&&<p role="status">{unavailable[view.availability]}</p>}</>}
     {error&&<p role="alert">{error}</p>}
     {receipt&&<><h4>Live web leads — not stored evidence</h4>

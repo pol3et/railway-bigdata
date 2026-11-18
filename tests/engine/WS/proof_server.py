@@ -27,6 +27,7 @@ def main():
                 if query=='fixture:empty':fixture['results']=[]
                 return httpx.Response(200,json=fixture)
             provider=TavilyProvider(None if mode=='missing-key' else load_key(),client=httpx.AsyncClient(transport=httpx.MockTransport(recorded)))
+        provider.settings=json.loads(Path('/app/config/roles.yaml').read_text())['external_search']['providers']['tavily']
         app=create_app(WebSearch(Ledger(os.environ['RAIL_WEB_SEARCH_DATABASE_URL']),provider));port=8003
     else:
         from fastapi.responses import HTMLResponse,FileResponse
