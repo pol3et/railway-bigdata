@@ -22,7 +22,7 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  const failed=terminal?.data.status==='failed';
  const cancelled=terminal?.data.status==='cancelled';
  const timedOut=terminal?.data.finishReason?.split(':',1)[0]==='TIMEOUT';
- const waiting=parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status);
+ const waiting=answer?.answerType==='clarification'||parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status);
  const steps=parts.filter(p=>p.type==='data-progress');
  const stopped=failed||cancelled||timedOut||steps.some(p=>p.data.status==='failed');
  const current=steps.find(p=>p.data.status==='failed')??[...steps].reverse().find(p=>p.data.status==='running')??steps.at(-1);
@@ -38,10 +38,15 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  useEffect(()=>{if(showChecked){personOpened.current=true;setOpen(true);setTableOpen(true);}},[showChecked]);
  const publishers=[...new Set(sources.map(s=>s.publisher))].join(', ');
  const elapsed=terminal?.type==='data-run'?terminal.data.latencyMs:current?.data.elapsedMs;
- const label=stopped?`Stopped at: ${stages[current?.data.stage??'']??'the requested step'}`:waiting?'Waiting for your choice':answer?`Checked ${values.length} values${publishers?` from ${publishers}`:''}${steps.length?` · ${steps.length} ${steps.length===1?'step':'steps'}`:''}${elapsed&&elapsed>=5000?` · ${Math.round(elapsed/1000)} s`:''}`:current?.data.label??(running?'Working on your question…':'Work details');
+ const details=steps.length||values.length||sources.length||reading.interpretation?.understood||reading.interpretation?.corrections?.items.length||reading.interpretation?.assumptions?.items.length
+   ||answer?.coverage.some(c=>c.gap||c.detail.includes('\n\nSearch details:\n'))||answer&&answer.claims.length>3;
+ if((answer||terminal)&&!details)return null;
+ const checked=values.length?`Checked ${values.length} values${publishers?` from ${publishers}`:''}`:'';
+ const summary=[checked,steps.length?`${steps.length} ${steps.length===1?'step':'steps'}`:'',elapsed&&elapsed>=5000?`${Math.round(elapsed/1000)} s`:''].filter(Boolean).join(' · ');
+ const label=stopped?`Stopped at: ${stages[current?.data.stage??'']??'the requested step'}`:waiting?'Waiting for your choice':answer?summary||'Work details':current?.data.label??(running?'Working on your question…':'Work details');
  return <section className="work" aria-label="Work details">
    <button className="work-trigger" type="button" aria-expanded={open} aria-controls={id} onClick={()=>{if(!open)personOpened.current=true;setOpen(!open);}}>
-     <Icon name="chevron" className="work-chevron"/><Icon name={stopped?(cancelled?'stop':'alert'):waiting?'pause':answer?'check':'source'}/>
+     <Icon name="chevron" className="work-chevron"/><Icon name={stopped?(cancelled?'stop':'alert'):waiting?'pause':values.length?'check':'source'}/>
      {((running&&!answer)||stopped)&&steps.length
        ?<WorkingLine steps={timeline.map(p=>({...p,status:p.status==='skipped'?'pending':p.status as WorkingStep['status']}))}/>
        :<span>{label}</span>}{running&&elapsed&&elapsed>=5000?<small>{Math.round(elapsed/1000)} s</small>:null}

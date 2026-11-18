@@ -7,7 +7,7 @@ import {StatisticsSuggestions,type InterpretationProps} from '../Interpretation'
 import {Summary} from '../Summary';
 import {Gaps} from '../Gaps';
 import {Claims} from '../Claims';
-import {answerBindings,groupSources,summaryFromNotes,type SourceGroup} from '../answer-model';
+import {answerBindings,clarificationText,groupSources,summaryFromNotes,type SourceGroup} from '../answer-model';
 import {Icon} from '../../design/Icon';
 import {BoardHistoryContext,useWidgetLink} from '../../board/WidgetLink';
 import type {BoardStore} from '../../board/store';
@@ -30,15 +30,19 @@ export type AnswerProps=WebSearchActions&Partial<InterpretationProps>&{answer:An
 export function Answer({answer,bindings:provided,display,onEvidence,onBoundValue,onWidget,renderFetch,widgetTitle,widgets=[],sources:providedSources,inTurn=false,reportId='',...reading}:AnswerProps) {
  const sources=providedSources??groupSources([],answer,widgets),bindings=answerBindings(widgets,display,provided);
  const sentences=answer.summary?[]:summaryFromNotes(answer,widgets,bindings);
+ const question=answer.answerType==='clarification'?clarificationText(answer):undefined;
+ const limitations=[...new Set([...answer.limitations,...(question&&answer.limitation?[answer.limitation.message]:[])])].filter(text=>text!==question);
  const coverage=answer.coverage.filter(c=>answer.answerType==='coverage'||answer.claims.some(c=>c.id.startsWith('e2-'))||c.state!=='covered');
  return <article className="answer-card" aria-label="Assistant answer">
    {!!answer.verdicts.length&&<div className="verdicts" aria-label="Verdicts"><span className="summary-chip" data-verdict={summaryVerdict(answer.verdicts)}>{summaryVerdict(answer.verdicts)}</span>{answer.verdicts.map(v=><span key={v.aspect} data-aspect={v.aspect} className={`verdict verdict-${v.label}`}><strong>{v.aspect}</strong>{verdictLabels[v.label]}{v.basis==='excerpts'&&<small>excerpt-based</small>}{(v.provisionalLabel||v.blockedByLinks.length>0)&&<small>provisional</small>}{v.note&&<small>{v.note}</small>}</span>)}</div>}
-   {answer.limitation&&!inTurn&&<div className="status-note" data-tone="warning" role="status"><Icon name="alert"/><strong>{['model_not_qualified','service_unavailable','no_accepted_statistics'].includes(answer.limitation.reason)?'Statistics could not run':'Analysis stopped'}</strong><p>{answer.limitation.message}</p></div>}
-   {answer.status==='refused'&&!answer.limitation&&<p>Request refused. See the available coverage and alternatives below.</p>}
-   {answer.summary||sentences.length?<Summary summary={answer.summary} sentences={sentences} bindings={bindings} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue}/>:
+   {answer.limitation&&!inTurn&&!question&&<div className="status-note" data-tone="warning" role="status"><Icon name="alert"/><strong>{['model_not_qualified','service_unavailable','no_accepted_statistics'].includes(answer.limitation.reason)?'Statistics could not run':'Analysis stopped'}</strong><p>{answer.limitation.message}</p></div>}
+   {question?<div className="question-card" aria-label="Assistant question"><strong>{question}</strong>
+     {!!answer.question?.options.length&&<ul className="question-options">{answer.question.options.map(option=><li key={option.id}><strong>{option.label}</strong><p>{option.consequence}</p></li>)}</ul>}
+     <button type="button" className="chip" onClick={()=>document.getElementById('followup')?.focus()}>Answer in my own words</button>
+   </div>:answer.summary||sentences.length?<Summary summary={answer.summary} sentences={sentences} bindings={bindings} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue}/>:
      <div className="answer-summary"><Claims claims={widgets.length?answer.claims.filter(c=>!c.valueRefs.length).slice(0,3):answer.claims.slice(0,3)} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue} focus={reading.interpretation?.understood?.focusClaimIds}/></div>}
    {(!!coverage.length||answer.linkedView)&&<Gaps coverage={coverage} gapOffers={answer.gapOffers} linkedView={answer.linkedView} reportId={reportId} {...reading} showDetails={!inTurn} renderFetch={renderFetch}/>}
-   {!!answer.limitations.length&&<ul className="limitations" aria-label="Limitations">{answer.limitations.map((s,i)=><li key={i}>{s}</li>)}</ul>}
+   {!!limitations.length&&<ul className="limitations" aria-label="Limitations">{limitations.map((s,i)=><li key={i}>{s}</li>)}</ul>}
    {!inTurn&&<StatisticsSuggestions {...reading} reportId={reportId}/>}
    {!!answer.widgetRefs.length&&<div className="widget-links">{answer.widgetRefs.map(ref=><BoardLink key={ref.widgetId} widgetId={ref.widgetId} version={ref.version} title={widgetTitle?.(ref.widgetId)} onWidget={onWidget}/>)}</div>}
    {answer.nextActions.filter(a=>a.kind==='fetch_source'&&!coverage.some(c=>c.fetchCandidates.includes(a.ref))).slice(0,3).map(a=><React.Fragment key={a.ref}>{renderFetch?renderFetch(a.ref,a.label):<button disabled>{a.label}</button>}</React.Fragment>)}
