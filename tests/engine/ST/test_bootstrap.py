@@ -126,6 +126,7 @@ def test_scripted_startup_qualification_admits_current_routing_and_planning(tmp_
     gateway.install_qualification(record, {'kind': 'agent', 'agent_run_id': str(uuid4())})
     assert gateway.routing_qualified, 'Real scripted startup must admit the forced route'
     assert gateway.planning_qualified, 'The scripted statistics executor must remain eligible'
+    assert gateway.summary_qualified, 'The scripted final narrator must use its qualified schema'
     assert record['measurements'] == []
     assert 'SYNTHETIC' in record['limitation']
     assert any('--force-recreate' in command for command in commands)
@@ -137,6 +138,7 @@ def test_live_startup_qualifies_every_model_capability_active_skills_require():
     from railway_engine.models.composition import PLANNING_CRITICAL
     checks = set(getattr(bootstrap, 'LIVE_QUALIFICATION_CHECKS', ()))
     assert set(PLANNING_CRITICAL) <= checks
+    assert 'forced_summary' in checks
     probe_for = {'forced_plan': 'forced_plan', 'named_tools': 'named_tool_choice'}
     root = Path(bootstrap.__file__).resolve().parents[4]
     for manifest in sorted((root / 'config/skills').glob('*/skill.yaml')):

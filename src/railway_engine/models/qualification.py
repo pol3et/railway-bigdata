@@ -4,7 +4,7 @@ import json
 
 CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set',
          'mid_system','repeat_prefix','context_overflow','cancellation','usage_fields',
-         'json_schema','image_input','allowed_tools','thinking_switch','log_probabilities','forced_plan')
+         'json_schema','image_input','allowed_tools','thinking_switch','log_probabilities','forced_plan','forced_summary')
 
 
 def planning_payload():
@@ -27,7 +27,11 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
             name = {'forced_final':'final_answer','forced_route':'route_decision'}.get(case,'qualification_check')
             payload = {'name':name,'schema':{'type':'object','properties':{'ok':{'type':'boolean'}},
                                            'required':['ok'],'additionalProperties':False}}
-            if case == 'forced_plan':
+            if case == 'forced_summary':
+                from railway_engine.runtime.loop.summary import summary_tool
+                tool = summary_tool()
+                payload = dict(name=tool['name'], schema=tool['parameters'], tool_choice=tool['name'])
+            elif case == 'forced_plan':
                 payload = planning_payload()
             elif case == 'forced_route':
                 from railway_engine.runtime.routing.model import route_schema
@@ -40,7 +44,13 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                 if fail_fast and (reply.get('cost') or {}).get('settled') is None:
                     outcomes[case] = False
                     break
-                if case == 'forced_plan':
+                if case == 'forced_summary':
+                    from .gateway import validate_tool_result
+                    from railway_engine.runtime.loop.summary import summary_tool, resolve_summary, qualification_facts
+                    validate_tool_result(reply, [summary_tool()], 'summary_draft', None)
+                    resolve_summary(reply['tool_call']['arguments'], qualification_facts())
+                    outcomes[case] = True
+                elif case == 'forced_plan':
                     from .gateway import validate_tool_result
                     from railway_engine.ask.wire import decode_plan_call
                     validate_tool_result(reply, payload['tools'], 'required', None)
@@ -79,6 +89,9 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
             if fail_fast and outcomes[case] is not True: break
         outcomes['tool_calling'] = outcomes['named_tool_choice']
     extra = {}
+    if cases is None or 'forced_summary' in cases:
+        from railway_engine.runtime.loop.summary import summary_schema_sha256
+        extra['summary_schema_sha256'] = summary_schema_sha256()
     if cases is None or 'forced_plan' in cases:
         from railway_engine.ask.wire import planning_schema_sha256
         extra['planning_schema_sha256'] = planning_schema_sha256()
@@ -126,12 +139,16 @@ class GatewayProbe:
                 'annual frequency with default frequency.annual. No geo_set or publisher. '
                 'No calculations, show series, missing keep_gaps, empty highlight, references, '
                 'not_applied and assumptions. Use the required schema, including nullable optional fields.')
-        elif case in ('named_tool_choice','forced_final','forced_route'):
+        elif case in ('named_tool_choice','forced_final','forced_route','forced_summary'):
             tools = [{'name':payload['name'],'description':'Qualification output','parameters':payload['schema'],'strict':True}]
             kwargs['tool_choice'] = payload['name']
             if case == 'forced_route':
                 messages[-1]['content'] = ('Choose statistics for rail passengers in Hungary, 2010 to 2014. '
                     'Call route_decision with skill_id statistics, second_choice null, and a geo lookup for Hungary.')
+            elif case == 'forced_summary':
+                from railway_engine.runtime.loop.summary import qualification_facts, model_input
+                messages[-1]['content'] = ('Call summary_draft. Select the supplied checked fact and copy a sentence form exactly. '
+                    'All quantities and factual content must remain references. ' + json.dumps(model_input(qualification_facts())))
         elif case == 'json_schema':
             schema = payload['schema']
         elif case == 'mid_system':

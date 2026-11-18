@@ -67,6 +67,7 @@ class Gateway:
         self.budget_limits = dict(budget_limits or {})
         self.planning_qualified = False
         self.routing_qualified = False
+        self.summary_qualified = False
 
     def _io_config(self, *, deadline, cancel):
         from .bounded_io import connection_config
@@ -96,6 +97,9 @@ class Gateway:
         self.profile.capabilities.update(record['outcomes'])
         self.planning_qualified = record_matches(self.profile, record, planning=True)
         self.routing_qualified = record_matches(self.profile, record, routing=True)
+        from railway_engine.runtime.loop.summary import summary_schema_sha256
+        self.summary_qualified = (record_matches(self.profile, record) and record['outcomes'].get('forced_summary') is True
+                                  and record.get('summary_schema_sha256') == summary_schema_sha256())
         return sha
 
     def room_left(self, role):
