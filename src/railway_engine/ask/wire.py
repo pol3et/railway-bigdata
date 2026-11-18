@@ -203,7 +203,9 @@ def plan_tools(operations=OPERATIONS, *, phase='plan', second_choice=None):
 
 
 def planning_schema_sha256():
-    return sha256(json.dumps(_schemas(SUPPORTED_OPERATIONS), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    from railway_engine.models.schema import compact_schema
+    schemas = {name: compact_schema(schema) for name, schema in _schemas(SUPPORTED_OPERATIONS).items()}
+    return sha256(json.dumps(schemas, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def _transform(value, node, canonical, *, encode=False):
