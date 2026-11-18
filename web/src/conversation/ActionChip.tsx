@@ -17,8 +17,7 @@ export function ActionChip({action, label, consequence, reportId, onApplyAskPatc
   }
   return <span className="ask-chip-control">
     <button type="button" className="chip ask-action" disabled={!onApplyAskPatch || pending || sending || !isChipAction(action)}
-      onClick={() => void apply()}><span>{label}</span>{consequence && <small>{consequence}</small>}</button>
-    {sending && <span role="status">Applying…</span>}
+      onClick={() => void apply()}>{sending&&<span className="chip-pending" aria-hidden="true">…</span>}<span>{label}</span>{consequence && <small>{consequence}</small>}</button>
     {error && <span className="ask-action-error" role="alert">{error}</span>}
   </span>;
 }

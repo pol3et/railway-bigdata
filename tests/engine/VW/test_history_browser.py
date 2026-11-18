@@ -122,7 +122,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
         expect(page.locator('.react-grid-item[data-widget-id]')).to_have_count(2)
         expect(page.locator('.history-toast')).to_contain_text('Removed')
         assert {'moment':'tile-exit','animation':'tile-exit'} in page.evaluate('window.historyMotions')
-        expect(page.get_by_role('button', name='Removed from the board · Restore', exact=True)).to_be_visible()
+        expect(page.get_by_role('button', name='Removed from the board · Restore', exact=True).first).to_be_visible()
         for head in (6, 7, 8):
             page.locator('.history-controls').get_by_role('button', name='Back', exact=True).click()
             wait_head(head)

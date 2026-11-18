@@ -33,6 +33,7 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
         "web/src/design/tokens.css", "web/src/design/components.css", "web/src/design/shell.css",
         "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css", "web/src/board/tile.css",
         "web/src/design/brand.css",
+        "web/src/shell/sidebar.css", "web/src/shell/report-header.css",
     ))
     # Actual bootstrap runs during HTML parsing. React bundle can be withheld to
     # verify the first-paint colours independently from the application's effects.
@@ -68,6 +69,7 @@ def mount(page, fixtures):
     page.add_script_tag(path=str(SCRATCH / "theme.js"))
     page.evaluate("f => window.screen_('report', f)", fixtures)
     expect(page.locator('.vw-chart[data-ready="true"]')).to_have_count(2)
+    page.get_by_role('button', name='Settings', exact=True).click()
 
 
 def check_chart(page, expected):
@@ -117,6 +119,9 @@ def test_prepaint_and_keyboard_theme_switch(theme_page):
     mount(page, fixtures)
     expect(page.get_by_role("radio", name="Dark theme")).to_be_checked()
     page.set_viewport_size({"width": 390, "height": 844})
+    page.get_by_role('button', name='Open reports', exact=True).click()
+    if page.get_by_role('button', name='Settings', exact=True).get_attribute('aria-expanded') == 'false':
+        page.get_by_role('button', name='Settings', exact=True).click()
     expect(page.get_by_role("group", name="Colour theme")).to_be_visible()
     assert page.locator('.report-header').evaluate("el => el.scrollWidth <= el.clientWidth"), "Theme control overflows the narrow top bar"
     page.locator('.report-header').screenshot(path=str(SHOTS / "dark-narrow-header.png"))
@@ -128,6 +133,8 @@ def test_theme_charts_inspector_and_pdf_chrome(theme_page):
     evidence = {}
     for theme, media, resolved in (("Light", "dark", "light"), ("Dark", "light", "dark"), ("System", "dark", "dark")):
         page.emulate_media(color_scheme=media)
+        if page.get_by_role('button', name='Settings', exact=True).get_attribute('aria-expanded') == 'false':
+            page.get_by_role('button', name='Settings', exact=True).click()
         page.get_by_role("radio", name=f"{theme} theme").check()
         proof = check_chart(page, resolved)
         assert proof["textContrast"] >= 4.5, proof

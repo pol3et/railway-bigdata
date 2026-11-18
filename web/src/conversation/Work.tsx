@@ -1,0 +1,50 @@
+'use client';
+import React,{useEffect,useId,useRef,useState} from 'react';
+import type {AnswerBindings,AnswerPart,ShellPart,WidgetPart} from '../board/types';
+import type {Display,Segment} from '../stream/types';
+import {Interpretation,type InterpretationProps} from './Interpretation';
+import {checkedValues,gapTitle,type SourceGroup} from './answer-model';
+import {CitationChips,ValueChip} from './Chips';
+import {Claims} from './Claims';
+import {Icon} from '../design/Icon';
+import {WorkingLine} from '../design/WorkingLine';
+
+export type WorkProps=Partial<InterpretationProps>&{parts:ShellPart[];answer?:AnswerPart;running:boolean;widgets:WidgetPart[];bindings:AnswerBindings;display?:Display;sources:SourceGroup[];onEvidence?:(id:string)=>void;onBoundValue?:(s:Segment)=>void;showChecked?:number};
+export function Work({parts,answer,running,widgets,bindings,display,sources,onEvidence,onBoundValue,showChecked=0,...reading}:WorkProps) {
+ const id=useId(),[open,setOpen]=useState(running&&!answer),[tableOpen,setTableOpen]=useState(false);
+ const sawRunning=useRef(running&&!answer),personOpened=useRef(false);
+ const terminal=parts.find(p=>p.type==='data-run');
+ const failed=terminal?.type==='data-run'&&terminal.data.status==='failed';
+ const waiting=parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status);
+ const steps=parts.filter(p=>p.type==='data-progress');
+ const current=[...steps].reverse().find(p=>p.data.status==='running')??steps.at(-1);
+ const values=answer?checkedValues(answer,widgets):[];
+ useEffect(()=>{if(running&&!answer){sawRunning.current=true;setOpen(true);}},[running,answer]);
+ useEffect(()=>{if(!answer||!sawRunning.current||personOpened.current)return;const timer=setTimeout(()=>{if(!personOpened.current)setOpen(false);},600);return()=>clearTimeout(timer);},[answer]);
+ useEffect(()=>{if(failed&&sawRunning.current)setOpen(true);},[failed]);
+ useEffect(()=>{if(showChecked){personOpened.current=true;setOpen(true);setTableOpen(true);}},[showChecked]);
+ const publishers=[...new Set(sources.map(s=>s.publisher))].join(', ');
+ const elapsed=terminal?.type==='data-run'?terminal.data.latencyMs:current?.data.elapsedMs;
+ const label=failed?`Stopped at: ${current?.data.label??'the requested step'}`:waiting?'Waiting for your choice':answer?`Checked ${values.length} values${publishers?` from ${publishers}`:''}${steps.length?` · ${steps.length} ${steps.length===1?'step':'steps'}`:''}${elapsed&&elapsed>=5000?` · ${Math.round(elapsed/1000)} s`:''}`:current?.data.label??(running?'Working on your question…':'Work details');
+ return <section className="work" aria-label="Work details">
+   <button className="work-trigger" type="button" aria-expanded={open} aria-controls={id} onClick={()=>{if(!open)personOpened.current=true;setOpen(!open);}}>
+     <Icon name="chevron" className="work-chevron"/><Icon name={failed?'alert':waiting?'pause':answer?'check':'source'}/>
+     {((running&&!answer)||failed)&&steps.length
+       ?<WorkingLine steps={steps.map(p=>({id:p.id,label:p.data.label,status:p.data.status==='skipped'?'done':p.data.status}))}/>
+       :<span>{label}</span>}{running&&elapsed&&elapsed>=5000?<small>{Math.round(elapsed/1000)} s</small>:null}
+   </button>
+   <div id={id} className="work-body" hidden={!open} aria-live="off"><ol className="work-timeline">
+     <Interpretation {...reading} reportId={reading.reportId??''} timeline/>
+     {steps.map(p=><li key={p.id}><Icon name="check"/><span>{p.data.label}</span></li>)}
+     {!!values.length&&<li className="work-data"><Icon name="source"/><div><span>Checked {values.length} values</span>
+       <details open={tableOpen} onToggle={e=>setTableOpen(e.currentTarget.open)}><summary>Checked values ({values.length})</summary><div className="checked-values-scroll">
+         <table className="checked-values"><caption className="sr-only">Every checked value and its source</caption><thead><tr><th>Series</th><th>Period</th><th>Value</th><th>Source</th></tr></thead><tbody>{values.map(v=>{const cell=bindings.value(v.ref);return <tr key={v.key}><th scope="row">{v.series||'Stored result'}</th><td>{v.period||'—'}</td><td>{cell?<ValueChip value={v} cell={cell} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue}/>:<span className="notice">Value unavailable</span>}</td><td><CitationChips ids={v.evidenceIds} sources={sources} onEvidence={onEvidence}/></td></tr>;})}</tbody></table>
+       </div></details>
+     </div></li>}
+     {answer?.coverage.map((item,i)=>(item.gap||item.detail.includes('\n\nSearch details:\n'))&&<li key={`coverage-${i}`} className="work-data"><Icon name="source"/><div>{item.gap&&<details><summary>{gapTitle(item)}</summary><p>{item.gap.metricLabel} · {item.gap.publisher}</p><table><thead><tr><th>Period</th><th>Reason</th></tr></thead><tbody>{item.gap.cells.map((c,n)=><tr key={n}><td>{c.period}</td><td>{c.missingDetail??c.missingReason}</td></tr>)}</tbody></table></details>}{item.detail.includes('\n\nSearch details:\n')&&<details><summary>Search details</summary><p>{item.detail.split('\n\nSearch details:\n').slice(1).join('\n\n')}</p></details>}</div></li>)}
+     {sources.map(s=><li key={s.number}><Icon name="source"/><button className="chip source-chip" onClick={()=>onEvidence?.(s.evidenceIds[0])} disabled={!onEvidence}>{s.publisher} · {s.title} · {s.evidenceIds.length} values</button></li>)}
+     {widgets.flatMap(w=>w.renderTables.annotations).filter(a=>a.values._vw_kind==='summary'&&a.values._vw_first_period).map((a,i)=><li key={`calc-${i}`}><Icon name="check"/><span>Checked change {String(a.values._vw_first_period)}–{String(a.values._vw_last_period)}<small>{a.values._vw_change_unavailable?String(a.values._vw_change_unavailable):'Last value minus first value; change divided by first value for the percentage.'}</small></span></li>)}
+     {answer&&<li className="work-claims"><Claims claims={widgets.length?answer.claims.filter(c=>!c.valueRefs.length):answer.claims.slice(3)} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue}/></li>}
+   </ol></div>
+ </section>;
+}

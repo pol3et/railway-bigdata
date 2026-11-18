@@ -54,12 +54,11 @@ test('start_page_waits_for_coverage_and_keeps_unconnected_send_disabled', () => 
   assert.equal(dom.window.document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
 });
 
-test('start_page_offers_the_theme_switch_in_its_top_bar', () => {
+test('start_page_leaves_brand_and_theme_controls_to_the_app_shell', () => {
   const dom = new JSDOM(renderToStaticMarkup(<Start />));
   const group = dom.window.document.querySelector('.start-top [role="group"][aria-label="Colour theme"]');
-  assert.ok(group);
-  assert.deepEqual([...group.querySelectorAll('input[type="radio"]')].map(input => input.getAttribute('aria-label')),
-    ['System theme', 'Light theme', 'Dark theme']);
+  assert.equal(group, null);
+  assert.equal(dom.window.document.querySelector('.start-brand'), null);
 });
 
 test('reopening_restores_server_messages_and_answered_question', () => {
@@ -226,8 +225,10 @@ test('composer_keeps_draft_and_pins_selection_while_a_run_is_active', async () =
     status: 'running', label: 'Reading', elapsedMs: 1 }, 'op:read'), 'r1');
   const root = createRoot(document.getElementById('root')!);
   await act(async () => root.render(<Composer store={store} onSend={() => { throw new Error('offline'); }} />));
-  assert.equal(document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled, true);
-  assert.match(document.body.textContent!, /whole widget · v1/);
+  assert.equal(document.querySelector<HTMLButtonElement>('button[aria-label="Stop"]')?.disabled, true);
+  assert.match(document.body.textContent!, /About: Synthetic comparison/);
+  assert.doesNotMatch(document.body.textContent!, /whole widget · v1/);
+  assert.equal(store.getState().selection?.version, 1);
   await act(async () => root.unmount());
   dom.window.close();
 });

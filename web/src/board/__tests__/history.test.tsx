@@ -91,6 +91,17 @@ test('P4.5 board-owned conversation link restores the newest containing version'
   assert.equal(f.fixture.calls.at(-1)!.body.to_version,1);
 });
 
+test('P4.5b the chat answer chip for a removed widget offers Restore through board history',async t=>{
+  const f=await setup(t);await f.remove();
+  const {BoardHistoryContext}=await import('../WidgetLink');
+  const {Answer}=await import('../../conversation/cards/Answer');
+  const {chatFixture}=await import('../../conversation/__tests__/fixture');
+  const chat=chatFixture(),answer={...chat.answer,widgetRefs:[{widgetId:'w1',version:1}]};
+  await act(async()=>f.root.render(<BoardHistoryContext.Provider value={f.store}><Workspace store={f.store}/><Answer answer={answer} bindings={chat.bindings} onWidget={()=>{}} widgetTitle={()=>'Rail passengers'}/></BoardHistoryContext.Provider>));
+  assert.ok(f.button('Removed from the board · Restore'),'removed widget chip offers Restore');
+  await f.click('Removed from the board · Restore');assert.equal(f.store.getState().layout.length,1);
+});
+
 test('P4.6 Back announces the destination note politely; keyboard swaps do not animate',async t=>{
   const f=await setup(t);await f.remove();await f.key('z',{ctrlKey:true});
   assert.equal(document.querySelector('.history-announcement[aria-live="polite"]')?.textContent,'Back to version 1: Added Rail passengers');
