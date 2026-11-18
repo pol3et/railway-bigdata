@@ -66,18 +66,22 @@ def test_registered_search_read_quote_and_widget(active, db, search_args):
 
 
 @pytest.mark.parametrize('selected',[False,True])
-def test_document_cost_route_precedes_project(window, stored, hit, draft, search_args,selected):
+def test_document_route_uses_model_or_explicit_document_token(window, stored, hit, draft, search_args,selected):
     from tests.engine.DT.test_runtime import Ports
     from railway_engine.runtime.loop.service import Loop
     async def invoke():
         p = Ports(window,stored,hit,draft,search_args,'normal')
+        from tests.engine.RL.routing_support import routed_ports
+        routed_ports(p,'document-question')
         ids = {k:str(uuid4()) for k in ('workspace_id','user_id','conversation_id','agent_run_id','task_id')}
         c = dict(**ids,turn_id=ids['task_id'],tool_call_id=None,idempotency_key='route',origin='chat',
                  source_asof='2026-11-17T00:00:00Z',system_asof='2026-11-17T00:00:00Z',base_version=None,task=None)
         request = dict(conversation_id=c['conversation_id'],client_request_id=str(uuid4()),
             message=dict(id=str(uuid4()),text='What does the audit report say about cost overruns?'),selection=[],answer_to=None,report_id=None)
         if selected:request.update(message=dict(id=str(uuid4()),text='document:'+window['document_id']),answer_to=str(uuid4()))
-        return [e async for e in Loop(p).run(c['workspace_id'],c['conversation_id'],request,context=c,cancel=asyncio.Event(),deadline=time.monotonic()+30)]
+        events=[e async for e in Loop(p).run(c['workspace_id'],c['conversation_id'],request,context=c,cancel=asyncio.Event(),deadline=time.monotonic()+30)]
+        assert len(p.route_calls)==int(not selected)
+        return events
     events=asyncio.run(invoke())
     assert events[-1]['data']['status']=='completed',events
     assert next(e['data'] for e in events if e['type']=='data-answer')['answer_type']=='passage'

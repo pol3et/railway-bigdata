@@ -2,16 +2,23 @@
   "schema_version": "skill/1",
   "id": "widget-undo",
   "label": "Undo a widget edit",
-  "version": "1.0",
+  "version": "1.1",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Restore the selected saved widget using the existing direct undo action.",
-    "examples": [],
-    "not_for": []
+    "description": "Restore the previous saved version of the selected widget.",
+    "examples": [
+      "Undo the last edit",
+      "Restore the previous version of this chart"
+    ],
+    "not_for": [
+      "A new analysis",
+      "Change the index base",
+      "Undo a saved Ask correction chip"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "widget",
     "evidence": [],
     "network": "none",
     "model": []

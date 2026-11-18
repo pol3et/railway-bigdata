@@ -2,16 +2,22 @@
   "schema_version": "skill/1",
   "id": "capabilities",
   "label": "Available evidence",
-  "version": "1.0",
+  "version": "1.1",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Describe held native measures and example questions.",
-    "examples": [],
-    "not_for": []
+    "description": "Describe held railway data, supported analyses and example questions.",
+    "examples": [
+      "What can I research here?",
+      "Which railway measures are available?"
+    ],
+    "not_for": [
+      "Sources of the selected answer",
+      "Calculate a new comparison"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [],
     "network": "none",
     "model": []

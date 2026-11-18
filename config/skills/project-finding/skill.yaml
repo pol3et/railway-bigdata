@@ -2,16 +2,23 @@
   "schema_version": "skill/1",
   "id": "project-finding",
   "label": "Read project findings",
-  "version": "1.1",
+  "version": "1.2",
   "status": "active",
   "owner": "runtime",
   "card": {
     "description": "Find individual reported amounts or quotations for one named project cost question.",
-    "examples": [],
-    "not_for": []
+    "examples": [
+      "What do accepted sources report about Rail Link's cost?",
+      "Was the named rail link on budget?"
+    ],
+    "not_for": [
+      "Compare national railway statistics",
+      "Explain a change in traffic",
+      "Quote a general report passage"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "any",
     "evidence": [
       "documents"
     ],

@@ -2,12 +2,17 @@
 import os
 import sys
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from psycopg.conninfo import conninfo_to_dict
+import yaml
+
+from infra.containers.environment import shared_container, validate_lane
 
 ROOT = Path(__file__).resolve().parents[3]
 ORIGIN = 'http://eng-ad.internal'
@@ -15,15 +20,36 @@ ORIGIN = 'http://eng-ad.internal'
 
 @pytest.fixture(scope='session')
 def browser_page(database):
-    env = dict(os.environ, RAIL_AD_TEST_DATABASE=conninfo_to_dict(database['url'])['dbname'])
-    command = ['docker','compose','--env-file',os.devnull,'-p','eng-ad-scope-test',
-               '-f',str(ROOT/'db/tests/AD/compose.yaml'),
-               '-f',str(ROOT/'infra/admin/compose.yaml')]
+    project = validate_lane(os.environ.get('COMPOSE_PROJECT_NAME', 'b-ad-test'))
+    if project == 'b-demo':
+        raise ValueError('protected demo project')
+    options = conninfo_to_dict(database['url'])
+    assert options['host'] in ('127.0.0.1', 'localhost') and options['port'] == '55430', (
+        'AD browser requires the shared test database')
+    shared = shared_container('rail-shared', 55430, allow_legacy=True)
+    container = project + '-ad-' + uuid4().hex[:12]
     # P owns the pinned image, base service and /queries mount; AD only adds its query flags.
     assert (ROOT/'infra/admin/compose.yaml').is_file(), 'AD pgweb query wiring is missing'
+    image = yaml.safe_load((ROOT/'compose.yaml').read_text())['services']['admin']['image']
+    flags = yaml.safe_load((ROOT/'infra/admin/compose.yaml').read_text())['services']['admin']['command']
+    url = 'postgresql://admin_ro@' + shared['name'].lstrip('/') + ':5432/' + options['dbname'] + '?sslmode=disable'
+    command = ['docker', 'run', '--detach', '--rm', '--pull', 'never', '--name', container,
+               '--label', 'com.docker.compose.project=' + project,
+               '--label', 'io.railway.lane=' + project,
+               '--network', next(iter(shared['networks'])), '--read-only', '--tmpfs', '/tmp:size=32m',
+               '--mount', f'type=bind,src={ROOT / "infra/admin"},dst=/queries,readonly',
+               '--env', 'PGWEB_DATABASE_URL=' + url, '--entrypoint', '/usr/bin/pgweb', image, *flags]
     try:
-        subprocess.run(command+['up','-d','--wait','admin'],env=env,check=True,capture_output=True)
-        container=subprocess.check_output(command+['ps','-q','admin'],env=env,text=True).strip()
+        subprocess.run(command, check=True, capture_output=True)
+        deadline = time.monotonic() + 30
+        while True:
+            ready = subprocess.run(['docker', 'exec', container, 'curl', '--fail', '--silent',
+                                    '--max-time', '2', 'http://127.0.0.1:8080/'], capture_output=True)
+            if ready.returncode == 0:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('owned pgweb helper did not become ready')
+            time.sleep(.2)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=os.environ.get('RAIL_TEST_CHROMIUM_EXECUTABLE'))
             page = browser.new_page()
@@ -57,7 +83,7 @@ def browser_page(database):
             yield page
             browser.close()
     finally:
-        subprocess.run(command+['rm','-s','-f','admin'],env=env,check=True,capture_output=True)
+        subprocess.run(['docker', 'rm', '-f', container], check=True, capture_output=True)
 
 
 def test_browser_loads_saved_queries_and_current_results(browser_page, saved_queries, database):

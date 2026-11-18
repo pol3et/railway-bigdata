@@ -158,10 +158,6 @@ def check_append_source(scope, source, handle):
 
 def admit_edit_call(scope: EditScope, outcomes: dict, name: str, arguments: dict, *, source: dict | None) -> Admission:
     a = arguments
-    if name == 'route_decision':
-        if a['target_widget'] not in (None, scope.widget_id):
-            raise ScopeError('SCOPE_MISMATCH', 'The edit target cannot change.')
-        return Admission(None, deepcopy(a), name)
     kind = {'step_rescale': 'index', 'step_append': 'append', 'stats_query': 'append',
             'catalog_search': 'append', 'widget_annotate': 'status'}.get(name)
     pending = [o for o in scope.operations if o.kind == kind and outcomes[o.id]['state'] == 'pending']

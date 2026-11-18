@@ -4,25 +4,35 @@ from uuid import uuid4
 from railway_engine.ask.wire import encode_ask
 
 
-class SelectedModel:
-    """One ledgered wrong_skill preflight, followed by the original edit script."""
+class RoutedModel:
+    """One explicit scripted route, followed by the original executor script."""
     planning_qualified=True
+    routing_qualified=True
+    profile=SimpleNamespace(capabilities=dict(named_tool_choice=True,tool_calling=True))
     settings=SimpleNamespace(role=lambda role:{'priority':'interactive'})
-    def __init__(self,model,db,context):
-        self.model,self.db,self.context=model,db,context
+    def __init__(self,model,skill_id,*,db=None,context=None):
+        self.model,self.skill_id=model,skill_id
+        self.db,self.context=db,context
         self.preflights=0
 
     def complete(self,role,messages,tools,*args,**kwargs):
-        if 'wrong_skill' in {tool['name'] for tool in tools}:
+        if kwargs.get('tool_choice')=='route_decision':
             self.preflights+=1
-            assert self.preflights==1 and kwargs['tool_choice']=='required'
-            receipt=self.db.execute("INSERT INTO ops.model_call(workspace_id,agent_run_id,role_label,model_profile,provider,model_id,"
-                "prompt_version,input_digest,status,usage_known,role_setting_version) "
-                "VALUES (%s,%s,%s,'synthetic','scripted','scripted',%s,%s,'ok',true,'test') RETURNING id",
-                (self.context['workspace_id'],self.context['agent_run_id'],role,kwargs['prompt_version'],'a'*64)).fetchone()[0]
-            return dict(model_attempt_id=str(receipt),cost={'settled':0},tool_call=dict(call_id=str(uuid4()),
-                name='wrong_skill',arguments={'skill_id':'widget-edit'}))
+            assert self.preflights==1
+            receipt=str(uuid4())
+            if self.db is not None:
+                receipt=str(self.db.execute("INSERT INTO ops.model_call(workspace_id,agent_run_id,role_label,model_profile,provider,model_id,"
+                    "prompt_version,input_digest,status,usage_known,role_setting_version) "
+                    "VALUES (%s,%s,%s,'synthetic','scripted','scripted',%s,%s,'ok',true,'test') RETURNING id",
+                    (self.context['workspace_id'],self.context['agent_run_id'],role,kwargs['prompt_version'],'a'*64)).fetchone()[0])
+            return dict(model_attempt_id=receipt,cost={'settled':0},tool_call=dict(call_id=str(uuid4()),
+                name='route_decision',arguments=dict(skill_id=self.skill_id,second_choice=None,lookups=[])))
         return self.model.complete(role,messages,tools,*args,**kwargs)
+
+
+class SelectedModel(RoutedModel):
+    def __init__(self,model,db,context):
+        super().__init__(model,'widget-edit',db=db,context=context)
 
 
 class PlannedModel:

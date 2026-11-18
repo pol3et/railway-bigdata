@@ -63,6 +63,8 @@ async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_u
     deadline=time.monotonic()+45
     model=Scripted(missing=missing,poison=poison,unknown_usage=unknown_usage)
     ports=LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
+    from .routing_support import routed_ports
+    routed_ports(ports,'statistics')
     question="Compare annual rail passenger-kilometres in Hungary from 2010 to 2023" if missing else "Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"
     from railway_engine.api.stream.store import Store
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])

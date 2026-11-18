@@ -57,7 +57,11 @@ class MetadataPorts:
         return [w['spec']['id'] for w in self.widgets]
 
     async def widget(self, context, widget_id, version):
-        return deepcopy(next(w for w in self.widgets if w['spec']['id'] == widget_id))
+        from railway_engine.runtime.loop.ports import TurnFailure
+        matches=[w for w in self.widgets if w['spec']['id']==widget_id]
+        if not matches:
+            raise TurnFailure('SCOPE_MISMATCH','The selected widget is outside this fixture scope.')
+        return deepcopy(matches[0])
 
     async def saved_query(self, context, source):
         args = source['query_ref']['arguments']
@@ -86,8 +90,10 @@ class MetadataPorts:
 
 
 
-def turn(text=INCIDENT, *, widgets=None, selection=None, answer_to=None, monkeypatch=None):
+def turn(text=INCIDENT, *, widgets=None, selection=None, answer_to=None, monkeypatch=None, route='explain-change'):
     ports = MetadataPorts(widgets or [])
+    from .routing_support import routed_ports
+    routed_ports(ports,route)
     context = dict(workspace_id=str(uuid4()), user_id=str(uuid4()), conversation_id=str(uuid4()), agent_run_id=str(uuid4()),
         task_id=str(uuid4()), turn_id=str(uuid4()), tool_call_id=None, idempotency_key='explain-test',
         origin='chat', base_version=None, task=None, source_asof='2026-11-17T00:00:00Z', system_asof='2026-11-17T00:00:00Z')
@@ -158,7 +164,7 @@ def test_edit_and_pending_continuation_keep_priority(monkeypatch, text, answer_t
         called.append(True)
         if False: yield None
     monkeypatch.setattr('railway_engine.runtime.loop.edit.run', edit)
-    turn(text, widgets=[widget], selection=[pin(widget)], answer_to=answer_to)
+    turn(text, widgets=[widget], selection=[pin(widget)], answer_to=answer_to,route='widget-undo')
     assert called == [True]
 
 

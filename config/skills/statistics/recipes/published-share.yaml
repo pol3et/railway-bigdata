@@ -1,0 +1,23 @@
+{
+  "id": "published-share",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Divide a member by the publisher aggregate cell.",
+  "question": "Hungary's share of EU27_2020 passenger km in 2019",
+  "asks": [
+    "recipes/published-share.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passenger_km"
+    ],
+    "cohort": [
+      "HU"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Never compute a denominator by adding countries; use the same table and a proved membership."
+}

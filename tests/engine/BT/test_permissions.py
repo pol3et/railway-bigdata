@@ -26,7 +26,9 @@ def test_cancellation_and_timeout_boundaries(db, ctx, stage):
             return full
     events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Cancel))
     assert events[-1]["data"]["status"] == "cancelled"
-    assert not any(e["type"] == "data-widget" for e in events)
+    widgets = [e for e in events if e["type"] == "data-widget"]
+    assert len(widgets) == (0 if stage == "before_render" else 1)
+    assert events[-1]['data']['widget_ids'] == [e['data']['widget_id'] for e in widgets]
     assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == (0 if stage == "before_render" else 1)
 
 
@@ -55,8 +57,10 @@ def test_provider_transport_failure_reserves_usage_without_retry(db, ctx):
 def test_reader_cannot_record_scope_or_mutate_widget(db, ctx):
     db.execute("SET ROLE rail_result_reader")
     try:
-        events, _ = asyncio.run(turn(db, ctx))
-        assert events[-1]["data"]["status"] == "refused"
+        events, ports = asyncio.run(turn(db, ctx))
+        assert events[-1]["data"]["status"] == "failed"
+        assert events[-1]['data']['finish_reason']=='SCOPE_MISMATCH'
+        assert not ports.route_calls, 'A result reader cannot start paid routing'
         assert not any(e["type"] == "data-widget" for e in events)
     finally:
         db.execute("RESET ROLE")
@@ -76,6 +80,8 @@ def test_actual_loop_replay_has_no_new_generation_or_version(db, ctx):
     model = FullSpan()
     async def entry(workspace, conversation, message, *, context, cancel, deadline):
         ports = LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
+        from tests.engine.RL.routing_support import routed_ports
+        routed_ports(ports,'statistics')
         async for event in Loop(ports).run(workspace,conversation,message,context=context,cancel=cancel,deadline=deadline): yield event
     client = str(uuid4())
     first = asyncio.run(ask(db,c,QUESTION,client,entry=entry,seconds=60))
@@ -112,6 +118,8 @@ def test_concurrent_scopes_remain_independent(db, ctx):
             c.update(Store(connection.info.dsn,connection.info.dsn,c['workspace_id'],c['user_id']).bootstrap(dict(client_request_id=str(uuid4()),title='Concurrent BT scope')))
             async def entry(workspace, conversation, message, *, context, cancel, deadline):
                 p=LocalPorts(connection,connection,connection,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
+                from tests.engine.RL.routing_support import routed_ports
+                routed_ports(p,'statistics')
                 async for e in Loop(p).run(workspace,conversation,message,context=context,cancel=cancel,deadline=deadline): yield e
             return await ask(connection,c,question,str(uuid4()),entry=entry,seconds=60)
     async def both():

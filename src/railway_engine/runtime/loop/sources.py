@@ -7,9 +7,6 @@ import re
 from .ports import TurnFailure
 
 
-def is_source_question(text):
-    return bool(re.fullmatch(r'(?:what|which) sources? (?:support|supports) (?:this|the) (?:comparison|chart|widget)\??', text.strip(), re.I))
-
 
 def source_data(capture):
     return dict(source_id=capture['fetch_id'], evidence_id=capture['evidence_id'], kind='table_cell',

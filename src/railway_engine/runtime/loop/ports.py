@@ -56,9 +56,11 @@ class ModelOptions:
 
 
 class TurnFailure(RuntimeError):
-    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None):
+    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None,
+                 model_attempt_id=None, model_cost=None):
         self.code,self.retryable=code,retryable
         self.unresolved_attempt_id=unresolved_attempt_id
+        self.model_attempt_id,self.model_cost=model_attempt_id,model_cost
         super().__init__(message)
 
 
@@ -137,6 +139,11 @@ class Ports:
         if self.skill_run is not None:
             from railway_engine.rules.types import SkillPolicy
             bundle = self.skill_run.skill
+            if bundle.id == 'refusal':
+                # Refusal can preview checked destination choices, never freeze
+                # or execute a statistics pipeline under its own empty policy.
+                from railway_engine.skills.registry import default_registry
+                bundle = default_registry().active['statistics']
             expected = SkillPolicy(bundle.id, bundle.version, tuple(bundle.operations), tuple(bundle.rules), bundle.pins_sha256)
             if skill != expected:
                 raise TurnFailure('INVALID_ARGUMENT', 'Statistics policy differs from the selected skill.')
@@ -180,12 +187,24 @@ class Ports:
                 and profile.model_id == 'gpt-6-luna' and profile.reasoning_effort == 'low')
 
     async def select_skill(self, ctx, skill_run):
-        """Persist attribution before any model call, using the scoped writer."""
-        def write():
-            with self.api.transaction():
-                return self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
+        """Persist the checked route before binding any executor, using the scoped writer."""
+        def write(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection,context,expires_at)
+                self.check()
+                result=connection.execute('SELECT conv.record_skill_selection(%s,%s)',
                     (Jsonb(ctx),Jsonb(skill_run.record()))).fetchone()[0]
-        await asyncio.to_thread(write)
+                self.check()
+                return result
+        await self._statistics_call(write,self.api,ctx)
+
+    async def routing_availability(self, ctx):
+        """Only scoped, clock-bound family presence; no corpus or source text."""
+        def read(conn, context, *, expires_at, cancel):
+            with conn.transaction():
+                guard(conn, context, expires_at)
+                return conn.execute('SELECT agent_v.routing_availability(%s)', (Jsonb(context),)).fetchone()[0]
+        return await self._statistics_call(read, self.evidence, ctx)
 
     def check(self, reserve=0):
         if self.cancel.is_set():
@@ -195,40 +214,45 @@ class Ports:
 
     async def record(self, ctx, seq, name, arguments):
         self.check()
-        def write():
-            with self.api.transaction():
-                guard(self.api,ctx,self.expires_at)
-                row=ServingStore(self.api).record_tool_call(ctx | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
+        def write(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection,context,expires_at)
+                self.check()
+                row=ServingStore(connection).record_tool_call(context | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
                     mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate") else "rail-evidence",
                     tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
                 self.check()
                 return row
-        row=await asyncio.to_thread(write)
+        row=await self._statistics_call(write,self.api,ctx)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
     async def catalogue(self, ctx):
         """Read published capability metadata at the admitted clocks, without values."""
         from railway_engine.catalogue import Catalogue
-        def read():
-            with self.evidence.transaction():
-                guard(self.evidence, ctx, self.expires_at)
-                return Catalogue.from_connection(self.evidence, source_asof=ctx["source_asof"],
-                                                 system_asof=ctx["system_asof"]).snapshot
-        return await asyncio.to_thread(read)
+        def read(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection, context, expires_at)
+                self.check()
+                result=Catalogue.from_connection(connection, source_asof=context["source_asof"],
+                                                 system_asof=context["system_asof"]).snapshot
+                self.check()
+                return result
+        return await self._statistics_call(read,self.evidence,ctx)
+
+    async def _freeze(self, function, ctx, *args, **kwargs):
+        def prepare(connection, context, *, expires_at, cancel):
+            handle=function(connection,context,*args,expires_at=expires_at,cancel=cancel,**kwargs)
+            self.check()
+            return handle,load(connection,context,handle)
+        self.manifest_handle,self.manifest=await self._statistics_call(prepare,self.evidence,ctx)
+        return self.manifest
 
     async def freeze(self, ctx, *, widget_ref=None):
-        self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze,self.evidence,ctx,expires_at=self.expires_at,cancel=self.cancel,widget_ref=widget_ref)
-        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
-        return self.manifest
+        return await self._freeze(freeze,ctx,widget_ref=widget_ref)
 
     async def freeze_explanation(self, ctx, subject):
         from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
-        self.check()
-        self.manifest_handle = await asyncio.to_thread(freeze_explanation, self.evidence, ctx, subject,
-            expires_at=self.expires_at, cancel=self.cancel)
-        self.manifest = await asyncio.to_thread(load, self.evidence, ctx, self.manifest_handle)
-        return self.manifest
+        return await self._freeze(freeze_explanation,ctx,subject)
 
     async def project_candidates(self,ctx,name):
         self.check()
@@ -240,10 +264,7 @@ class Ports:
 
     async def freeze_project(self,ctx,project_id):
         from railway_engine.tools.evidence.project_snapshot import freeze_project
-        self.check()
-        self.manifest_handle=await asyncio.to_thread(freeze_project,self.evidence,ctx,project_id=project_id,expires_at=self.expires_at,cancel=self.cancel)
-        self.manifest=await asyncio.to_thread(load,self.evidence,ctx,self.manifest_handle)
-        return self.manifest
+        return await self._freeze(freeze_project,ctx,project_id=project_id)
 
     async def project_quote(self,ctx,ref,read_handles):
         from railway_engine.tools.evidence.quotes import resolve_quote
@@ -294,6 +315,44 @@ class Ports:
                 return WorkspaceTools(WidgetVersions(self.workspace)).undo(direct,widget_id,scope)
         return await asyncio.to_thread(act)
 
+    async def _model_thread(self, function, *args, **kwargs):
+        def invoke():
+            # Convert in the worker before asyncio reconstructs TimeoutError
+            # and drops the gateway's ledger receipt attributes.
+            try:
+                return function(*args,**kwargs)
+            except TimeoutError as exc:
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT','The model call stopped.',
+                    unresolved_attempt_id=getattr(exc,'unresolved_attempt_id',None),
+                    model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
+        pending=asyncio.create_task(asyncio.to_thread(invoke))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError as stopped:
+            self.cancel.set()
+            # A cancelled await cannot stop its provider thread. Join the
+            # bounded gateway before closing connections or reporting cost.
+            while True:
+                try:
+                    await asyncio.shield(pending)
+                except asyncio.CancelledError:
+                    if not pending.cancelled():
+                        continue
+                except Exception:
+                    pass
+                break
+            try:
+                receipt=pending.result()
+            except BaseException as error:
+                for key in ('model_attempt_id','unresolved_attempt_id','model_cost'):
+                    setattr(stopped,key,getattr(error,key,None))
+            else:
+                stopped.model_attempt_id=receipt.get('attempt_id') or receipt.get('model_attempt_id')
+                stopped.model_cost=receipt.get('cost')
+                stopped.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
+                stopped.model_receipt=receipt
+            raise stopped
+
     async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
         self.check(6)
         if self.defer_model:
@@ -303,6 +362,13 @@ class Ports:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
                 return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
         skill_run=self.skill_run
+        routing = phase == 'route'
+        if routing:
+            if (skill_run is not None or len(tools) != 1 or tools[0]['name'] != 'route_decision'
+                    or tool_choice != 'route_decision'):
+                raise TurnFailure('INVALID_MODEL_OUTPUT', 'Routing must precede executor binding and force route_decision.')
+            if not getattr(self.gateway, 'routing_qualified', False):
+                raise TurnFailure('MODEL_UNQUALIFIED', 'Routing requires current forced-route qualification.')
         if skill_run is not None and (not skill_run.limits['model_calls']
                 or not {tool['name'] for tool in tools} <= set(skill_run.tools)):
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
@@ -312,22 +378,31 @@ class Ports:
             if not getattr(self.gateway, 'planning_qualified', False):
                 raise TurnFailure('MODEL_UNQUALIFIED', 'Planning requires current forced-plan qualification.')
             if tool_choice is None: tool_choice = 'required'
-        role = skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
+        role = 'router' if routing else skill_run.phase_role('plan' if phase == 'lookup' else phase) if skill_run else 'analyst'
         priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
         if self.model_options and self.model_options.role_override:
             role, priority = self.model_options.role_override, self.model_options.priority_override
         try:
-            return await asyncio.to_thread(self.gateway.complete,role,messages,tools,None,None,
+            return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
-                **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
+                **({'prompt_version':'routing/1:'+self.routing_registry_digest,'max_output_tokens':2048} if routing else
+                   {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
+        except TurnFailure:
+            raise
         except TimeoutError as exc:
-            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
+            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",
+                unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
         except Exception as exc:
             # Never expose provider bodies/URLs or driver text to a client.
-            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
+            invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
+            raise TurnFailure('INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+                'The model response failed its contract.' if invalid else "Model admission or generation failed; no automatic retry.",
+                unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
@@ -370,7 +445,37 @@ class Ports:
         return result
 
     async def widget(self,ctx,widget_id,version):
-        return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+        def read():
+            with self.workspace.transaction():
+                # Authorized widget reads also serve completed turns. Bound
+                # SQL time without applying the running-write fence here. A
+                # committed mutation still needs its receipt after cancellation.
+                # The admitted SQL expiry retains the finishing reserve when
+                # an executor stops further work immediately after a commit.
+                remaining=(datetime.fromisoformat(self.expires_at)-datetime.now(UTC)).total_seconds()
+                timeout=str(max(1,min(3000,int(remaining*1000))))
+                self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (timeout,timeout))
+                return WorkspaceTools(WidgetVersions(self.workspace)).read(ctx,widget_id,version)
+        pending=asyncio.create_task(asyncio.to_thread(read))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            from .turn_state import join_stopped
+            self.cancel.set()
+            await join_stopped(pending)
+            raise
+
+    def receipt_read(self, method, *args):
+        """Bound committed-publication checks within the admitted SQL expiry."""
+        remaining=(datetime.fromisoformat(self.expires_at)-datetime.now(UTC)).total_seconds()
+        if remaining<=0:
+            raise TurnFailure('TIMEOUT','The receipt deadline was reached.')
+        with self.workspace.transaction():
+            milliseconds=str(max(1,int(min(3,remaining)*1000)))
+            self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (milliseconds,milliseconds))
+            return method(*args)
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit,urlunsplit
 import psycopg
 from psycopg import sql
 
-SERVICES=('rail-evidence','rail-workspace','rail-web','api','web')
+SERVICES=('rail-evidence','rail-workspace','rail-web','worker-net-express','worker-doc-express','reaper','api','web')
 from railway_engine.models.composition import selected_profile_name, CRITICAL
 
 
@@ -67,9 +67,12 @@ def local_environment(env,state=None):
     stored=dict(line.split('=',1) for line in state.read_text().splitlines() if '=' in line)
     result={**stored,**env}
     password=result['RAIL_POSTGRES_PASSWORD']
-    for key,user in [('MIGRATOR','rail_migrator'),('API','lane_api'),('AGENT','lane_agent'),('EVIDENCE','lane_evidence'),('WORKSPACE','lane_workspace'),('WEB_SEARCH','lane_web'),('DEMO_ACQ','acq_writer')]:
+    for key,user in [('MIGRATOR','rail_migrator'),('API','lane_api'),('AGENT','lane_agent'),('EVIDENCE','lane_evidence'),('WORKSPACE','lane_workspace'),('WEB_SEARCH','lane_web'),('DEMO_ACQ','acq_writer'),
+                     ('FETCH','lane_fetch'),('JOB','lane_jobs'),('ACQ_WORKER','lane_acquisition'),('DOC_WORKER','lane_documents'),('ADMIN_RO','lane_metadata')]:
         if not result.get('RAIL_'+key+'_DATABASE_URL'):
             result['RAIL_'+key+'_DATABASE_URL']=f'postgresql://{user}:{password}@database:5432/railway'
+    if not result.get('RAIL_JOB_BACKEND'):
+        result['RAIL_JOB_BACKEND']='thin-ledger'
     return result
 
 
@@ -83,7 +86,9 @@ def provision(env):
     with psycopg.connect(env['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:
         roles={'lane_api':['app_rw','rail_result_reader','rail_agent_writer'], 'lane_agent':['rail_agent_writer','rail_result_reader'],
           'lane_evidence':['rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_document_reader','rail_result_reader','rail_result_writer','rail_step_runner'],
-          'lane_workspace':['rail_widget_writer','rail_result_reader','rail_step_runner'], 'lane_web':['rail_web_executor']}
+          'lane_workspace':['rail_widget_writer','rail_result_reader','rail_step_runner'], 'lane_web':['rail_web_executor'],
+          'lane_fetch':['rail_fetch_host'],'lane_jobs':['job_runner'],
+          'lane_acquisition':['rail_worker_acq'],'lane_documents':['rail_worker_doc'],'lane_metadata':['admin_ro']}
         for name,members in roles.items():
             if not db.execute('SELECT 1 FROM pg_roles WHERE rolname=%s',(name,)).fetchone():
                 db.execute(sql.SQL('CREATE ROLE {} LOGIN INHERIT PASSWORD {}').format(sql.Identifier(name),sql.Literal(env['RAIL_POSTGRES_PASSWORD'])))
@@ -208,6 +213,7 @@ def start(root):
     run(['run','--rm','--no-deps','migrate'])
     local={k:host_url(v,env['RAIL_POSTGRES_PORT']) if k.endswith('_DATABASE_URL') else v for k,v in env.items()}
     provision(local)
+    run(['run','--rm','--no-deps','jobs-setup'])
     subprocess.run([sys.executable,'-m','railway_engine','bootstrap','load'],env=local,cwd=root,check=True)
     loaded=json.loads(Path(env['RAIL_DEMO_RESULT']).read_text())
     with psycopg.connect(local['RAIL_MIGRATOR_DATABASE_URL'],autocommit=True) as db:

@@ -24,13 +24,15 @@ def quiet_maintenance(monkeypatch):
 
 
 def test_no_skill_or_gateway_during_admission_and_apply(saved,monkeypatch):
-    from railway_engine.skills import selection
+    from railway_engine.skills import continuations
+    from railway_engine.runtime.routing import model
     from railway_engine.models import gateway
     calls=[]
     def unavailable(*args,**kwargs):
         calls.append(True)
         raise AssertionError('Model/skill initialization is unavailable')
-    monkeypatch.setattr(selection,'select',unavailable)
+    monkeypatch.setattr(continuations,'typed_selection',unavailable)
+    monkeypatch.setattr(model,'select',unavailable)
     monkeypatch.setattr(gateway,'Gateway',unavailable)
     db,store,who,ref,off=saved
     before=db.execute('SELECT count(*) FROM ops.model_call').fetchone()[0]

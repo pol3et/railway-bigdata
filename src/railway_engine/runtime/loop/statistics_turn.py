@@ -1,5 +1,6 @@
 """One cumulative statistics turn: interpret, check, execute, publish, observe."""
 import asyncio
+from contextlib import aclosing
 from copy import deepcopy
 
 from railway_engine.ask.compile import CompileError, apply_patch
@@ -14,31 +15,20 @@ from .questions import question_offers
 from .turn_state import BudgetedPorts
 
 
-async def edit_switch(ports, request, context, turn):
-    from railway_engine.skills.registry import default_registry
-    from railway_engine.skills.selection import Selection
-    from railway_engine.skills.run import SkillRun, bind_run
-    from .edit import run
-    turn.switch('widget-edit')
-    registry = default_registry()
-    selection = Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'statistics.wrong_skill', chain_index=1)
-    skill_run = await bind_run(ports, context, SkillRun(selection))
-    offset_ms = turn.elapsed_ms
-    async for event in run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run):
-        yield turn.delegated_event(event, offset_ms=offset_ms)
-
-
-async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None):
+async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None,
+                         second_choice=None, route_lookups=(), switch=None):
     ports = ports if isinstance(ports, BudgetedPorts) else BudgetedPorts(ports, turn)
     skill_run = skill_run or ports.skill_run
     run_id = context['agent_run_id']
+    owns_observation = observation is None
     observation = observation or ObservationBuilder(run_id, turn,
         heard=request['message']['text'] if request.get('message') else [])
-    observation.record['skill_id'] = 'statistics'
+    observation.record['skill_id'] = observation.record['skill_id'] or skill_run.skill.id
     publisher = StatisticsPublisher(ports)
     reason, status = 'INTERNAL_ERROR', 'failed'
     emitted = 0
     terminal_emitted = False
+    closing = False
     def capture(event):
         validator('schema/stream.schema.json').validate(event)
         observation.event(event)
@@ -48,6 +38,12 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     try:
         turn.check()
         policy = policy_for(skill_run)
+        if skill_run.skill.id == 'refusal':
+            from railway_engine.skills.registry import default_registry
+            from railway_engine.rules.types import SkillPolicy
+            destination = default_registry().active['statistics']
+            policy = SkillPolicy(destination.id, destination.version, tuple(destination.operations),
+                                 tuple(destination.rules), destination.pins_sha256)
         yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='evidence',
             status='running', label='Checking the requested statistics', elapsed_ms=turn.elapsed_ms,
             completed=None, total=None, placement=None), 'op:')
@@ -83,16 +79,21 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         else:
             base = await selected_reading(ports, request, ctx, turn=turn)
             outcome = await plan_statistics(ports, request, ctx, turn=turn, observation=observation,
-                                           skill_run=skill_run, trusted_context={}, base=base)
+                                           skill_run=skill_run, trusted_context={}, base=base,
+                                           second_choice=second_choice, route_lookups=route_lookups)
             ctx = outcome.context or ctx
             if outcome.switch:
-                async for update in edit_switch(ports, request, ctx, turn):
-                    update = capture(update)
-                    if update['type']=='data-run':
-                        reason, status = update['data']['finish_reason'], update['data']['status']
-                        observation.finish(reason, sink=ports.observe, complete=True)
-                        terminal_emitted = True
-                    yield update
+                if switch is None:
+                    raise TurnFailure('INVALID_MODEL_OUTPUT', 'No recorded route permits a switch.')
+                async with aclosing(switch(outcome.switch, ctx)) as stream:
+                    async for update in stream:
+                        update = capture(update)
+                        if update['type']=='data-run':
+                            reason, status = update['data']['finish_reason'], update['data']['status']
+                            if owns_observation:
+                                observation.finish(reason, sink=ports.observe, complete=True)
+                            terminal_emitted = True
+                        yield update
                 if not terminal_emitted:
                     raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
                 return
@@ -134,6 +135,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 yield capture(update)
             status, reason = 'needs_input', 'awaiting_choice'
         else:
+            if skill_run.skill.id == 'refusal':
+                raise TurnFailure('INVALID_MODEL_OUTPUT', 'Refusal may offer checked choices only.')
             # Navigation and question options are previews. Only the selected
             # executable Ask freezes this run's immutable evidence manifest.
             offers = await build_offers(frozen.pipeline, compile_value)
@@ -151,15 +154,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 emitted += 1
                 yield capture(update)
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
-                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids)
+                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
+                answer=answer, fetch_handles=[r['handle'] for r in publisher.results])
             for update in parts:
                 yield capture(update)
-            yield event('data-answer', answer, 'a:')
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
     except GeneratorExit:
         turn.cancel.set()
         reason, status = 'CANCELLED', 'cancelled'
-        observation.finish(reason, sink=ports.observe, complete=False)
+        closing = True
         raise
     except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, asyncio.CancelledError):
@@ -168,6 +171,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         status = 'cancelled' if reason=='CANCELLED' else 'partial' if publisher.widgets else 'failed' if reason in (
             'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
         for update in publisher.events[emitted:]:
+            emitted += 1
             yield capture(update)
         if status == 'failed':
             label = ('The analysis model is unavailable. Saved options do not need the model.'
@@ -177,18 +181,30 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='analysis',
                 status='failed', label=label, elapsed_ms=turn.elapsed_ms,
                 completed=None, total=None, placement=None), 'op:')
-        if status in ('partial','refused'):
+        if reason == 'NO_EVIDENCE' and skill_run.skill.id == 'refusal':
+            from railway_engine.runtime.routing.capabilities import describe, answer
+            coverage = answer(describe(await ports.catalogue(ctx)))
+            yield event('data-answer', coverage, 'a:')
+            status, reason = 'completed', 'supported_coverage'
+        elif status in ('partial','refused'):
             from .service import local_answer
             text = str(exc) if isinstance(exc, TurnFailure) else 'The requested reading failed its checks. Please narrow the scope or choose a saved option.'
             yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
                                                    publisher.widgets, text[:200]), 'a:')
     finally:
-        if terminal_emitted:
-            observation.finish(reason, sink=ports.observe, complete=True)
+        # A switched destination owns its checked cells. The primary's empty
+        # publisher must not erase them while its generator unwinds.
+        if publisher.results:
+            observation.executed(publisher.results)
+        for update in publisher.events[emitted:]:
+            capture(update)
+        if (terminal_emitted or closing) and owns_observation:
+            observation.finish(reason, sink=ports.observe, complete=terminal_emitted)
     if not terminal_emitted:
         terminal = event('data-run', dict(status=status, finish_reason=reason,
             widget_ids=list(dict.fromkeys(ref['widget_id'] for ref in publisher.widgets)), latency_ms=turn.elapsed_ms,
             first_widget_ms=publisher.first_widget_ms, spend_micros=turn.cost,
             budget='reserved' if turn.cost is None else 'settled'), 'r:')
-        observation.finish(reason, sink=ports.observe, complete=True)
+        if owns_observation:
+            observation.finish(reason, sink=ports.observe, complete=True)
         yield terminal

@@ -89,17 +89,18 @@ class Store:
                     rows={r['row_id'] for r in full['presentation']['render_tables']['main']}
                     if not set(selection['row_ids'])<=rows:
                         raise psycopg.errors.SerializationFailure('Selected rows are unavailable')
-        from railway_engine.skills.selection import select
+        from railway_engine.skills.continuations import typed_selection
+        from railway_engine.skills.registry import default_registry
         from railway_engine.skills.run import SkillRun
-        skill_run=SkillRun(select(request))
-        # Admission and attribution commit together, including runs whose model
-        # setup fails or whose producer never starts. Replays keep their pins.
+        choice=typed_selection(request,registry=default_registry())
+        # Only explicit continuations have an executor before the model runs.
+        # Failed free-text setup must never fabricate a semantic route.
         with self.connection(True,deadline=deadline) as db, db.transaction():
             admission=db.execute('SELECT conv.stream_admit(%s,%s,%s)',
                 (Jsonb(self.scope),Jsonb(request),expires)).fetchone()[0]
-            if not admission['replayed']:
+            if not admission['replayed'] and choice is not None:
                 db.execute('SELECT conv.record_skill_selection(%s,%s)',
-                    (Jsonb(admission['context']),Jsonb(skill_run.record())))
+                    (Jsonb(admission['context']),Jsonb(SkillRun(choice).record())))
             return admission
     def read(self,run,after=0,*,deadline=None,cancel=None): return self.call('stream_read',self.scope,run,after,deadline=deadline)
     def snapshot(self,report):
@@ -240,27 +241,17 @@ class Store:
         events=self.read(run)['events']
         return next((e['display'] for e in reversed(events) if e['display'] is not None),{'claims':[]})
 
-    def _fetch_service(self,conversation_id,request_id):
-        from uuid import UUID
-        from railway_engine.jobs import Jobs,JobContext
-        from railway_engine.jobs.bootstrap import verify_fetch
-        from railway_engine.acquisition.requests import FetchService
-        self.call('stream_fetch_scope',self.scope,conversation_id)
-        url=os.environ.get('RAIL_FETCH_DATABASE_URL')
-        jobs=Jobs(url) if url else None
-        service=FetchService(jobs,runner_verified=bool(jobs and verify_fetch(jobs)))
-        ctx=JobContext(UUID(self.scope['workspace_id']),UUID(request_id),UUID(self.scope['user_id']),UUID(conversation_id))
-        return service,ctx
-
     def fetch_request(self,payload):
-        service,ctx=self._fetch_service(payload['conversation_id'],payload['request_id'])
-        return service.request_fetch(payload['link_id'],payload['purpose'],context=ctx,page_hint=payload['page_hint'],reason=payload['reason'])
+        from railway_engine.api.evidence.fetch_store import FetchStore
+        return FetchStore(self).request(payload)
 
     def fetch_status(self,request_id,conversation_id):
-        service,ctx=self._fetch_service(conversation_id,request_id)
-        if service.jobs is None:return dict(status='refused',error_code='RUNNER_NOT_VERIFIED')
-        return service.fetch_status(request_id,context=ctx)
+        from railway_engine.api.evidence.fetch_store import FetchStore
+        return FetchStore(self).status(request_id,conversation_id)
 
+    def fetch_by_offer(self,offer_id,conversation_id):
+        from railway_engine.api.evidence.fetch_store import FetchStore
+        return FetchStore(self).by_offer(offer_id,conversation_id)
     def web_read(self,payload):
         return self.call('web_search_read',self.scope,payload)
 

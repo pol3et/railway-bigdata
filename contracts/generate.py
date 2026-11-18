@@ -78,6 +78,8 @@ class Generator:
                 return "Literal[" + ", ".join(repr(v) for v in values) + "]"
             return " | ".join(json.dumps(v) for v in values)
         variants = node.get("oneOf") or node.get("anyOf")
+        if isinstance(node.get('type'), list):
+            variants = [{**node, 'type': kind} for kind in node['type']]
         # An object with oneOf constraints is still its declared object type.
         if variants and "properties" not in node:
             rendered = [self.type_expr(v, name + f"Variant{i + 1}", language) for i, v in enumerate(variants)]

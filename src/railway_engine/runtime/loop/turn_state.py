@@ -20,13 +20,18 @@ async def join_stopped(pending):
 
 
 class TurnState:
-    def __init__(self, *, deadline, cancel, clock=time.monotonic):
+    def __init__(self, *, deadline, cancel, clock=time.monotonic, model_limit=6, tool_limit=8):
         self.clock, self.cancel = clock, cancel
         self.started = clock()
         self.deadline = min(deadline, self.started + 45)
         self.models, self.tools = [], []
         self.repairs = self.switches = self._sequence = self._record_sequence = 0
         self.cost = 0
+        self.model_limit, self.tool_limit = model_limit, tool_limit
+
+    def narrow_limits(self, models, tools):
+        self.model_limit = min(self.model_limit, models)
+        self.tool_limit = min(self.tool_limit, tools)
 
     @property
     def elapsed_ms(self):
@@ -40,7 +45,7 @@ class TurnState:
 
     def model(self, phase):
         self.check()
-        if len(self.models) >= 6 or (phase == 'repair' and self.repairs >= 2):
+        if len(self.models) >= self.model_limit or (phase == 'repair' and self.repairs >= 2):
             raise TurnFailure('BUDGET_REACHED', 'The model-call limit was reached.')
         if phase == 'repair':
             self.repairs += 1
@@ -48,9 +53,10 @@ class TurnState:
         return len(self.models) - 1
 
     def receipt(self, index, reply):
+        reply = reply if isinstance(reply, dict) else {}
         row = self.models[index]
         row['attempt_id'] = reply.get('attempt_id') or reply.get('model_attempt_id') or reply.get('unresolved_attempt_id')
-        charge = reply.get('cost', {}).get('settled')
+        charge = (reply.get('cost') or {}).get('settled')
         if charge is None:
             self.cost = None
         elif self.cost is not None:
@@ -58,7 +64,7 @@ class TurnState:
 
     def tool(self, name):
         self.check()
-        if len(self.tools) >= 8:
+        if len(self.tools) >= self.tool_limit:
             raise TurnFailure('BUDGET_REACHED', 'The tool-call limit was reached.')
         ident = str(len(self.tools) + 1)
         self.tools.append(dict(id=ident, name=name, status='dispatched'))
@@ -69,8 +75,8 @@ class TurnState:
 
     def switch(self, skill_id):
         self.check()
-        if skill_id != 'widget-edit' or self.switches:
-            raise TurnFailure('BUDGET_REACHED', 'Only one switch to widget editing is allowed.')
+        if not skill_id or self.switches:
+            raise TurnFailure('BUDGET_REACHED', 'Only one switch to the recorded second choice is allowed.')
         self.switches += 1
 
     def sequence(self):
@@ -109,7 +115,14 @@ class BudgetedPorts:
         ports.deadline = min(getattr(ports, 'deadline', turn.deadline), turn.deadline)
 
     def __getattr__(self, key):
-        return getattr(self._ports, key)
+        value=getattr(self._ports, key)
+        if key=='select_skill':
+            # Preserve the optional attribution seam of executor-only doubles;
+            # the real Ports always supplies the durable writer.
+            async def select_skill(ctx, skill_run):
+                return await self.bounded(value, ctx, skill_run)
+            return select_skill
+        return value
 
     def __setattr__(self, key, value):
         if key == 'deadline':
@@ -140,20 +153,36 @@ class BudgetedPorts:
             await join_stopped(asyncio.gather(pending, cancelled, return_exceptions=True))
 
     async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
-        index = self.turn.model(phase or ('edit' if self.turn.switches else 'plan'))
+        label = phase or ('final' if len(tools)==1 and tools[0]['name']=='final_answer' else 'execute')
+        observation = getattr(self._ports, 'turn_observation', None) if phase is None else None
+        catalogue = await self.planning_context(ctx) if observation is not None else None
+        started = self.turn.elapsed_ms
+        index = self.turn.model(label)
         kwargs = {}
         if phase is not None:
             kwargs['phase'] = phase
         if tool_choice is not None:
             kwargs['tool_choice'] = tool_choice
         receipt = None
+        def legacy_phase(reply, error=None):
+            if observation is None:
+                return
+            reply=reply or {}
+            observation.record['phases'].append(dict(phase=label,attempt=index+1,
+                tool_name=(reply.get('tool_call') or {}).get('name',''),
+                model_attempt_id=self.turn.models[index]['attempt_id'],lookup_sha256=catalogue.lookup_sha256,
+                snapshot_sha256=observation.record['pins']['snapshot'],pipeline_sha256=None,
+                rule_digest=self._ports.skill_run.selection.registry_digest,
+                accepted=False,violation_codes=[getattr(error,'code','CHECK_FAILED')] if error else [],
+                elapsed_ms=self.turn.elapsed_ms-started,cost_micro_usd=(reply.get('cost') or {}).get('settled')))
         async def complete_once():
             nonlocal receipt
             try:
                 receipt = await self._ports.complete(messages, tools, ctx, index, **kwargs)
             except BaseException as exc:
-                receipt = dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
-                               unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None))
+                receipt = getattr(exc,'model_receipt',None) or dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                               unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
+                               cost=getattr(exc, 'model_cost', {}))
                 raise
             return receipt
         try:
@@ -163,9 +192,20 @@ class BudgetedPorts:
             # bounded await joins the provider task, so retain its final receipt.
             self.turn.receipt(index, receipt if receipt is not None else dict(
                 model_attempt_id=getattr(exc, 'model_attempt_id', None),
-                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
+                cost=getattr(exc, 'model_cost', {})))
+            if isinstance(receipt,dict):
+                # A deadline/cancel exception can replace the provider result;
+                # phase observers still need the joined provider's receipt.
+                exc.model_attempt_id=self.turn.models[index]['attempt_id']
+                exc.model_cost=receipt.get('cost')
+                exc.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
+            legacy_phase(receipt,exc)
             raise
         self.turn.receipt(index, reply)
+        legacy_phase(reply)
+        if not isinstance(reply, dict):
+            raise TurnFailure('INVALID_MODEL_OUTPUT','The model returned no structured receipt.')
         return reply
 
     async def record(self, ctx, seq, name, arguments):
@@ -191,6 +231,12 @@ class BudgetedPorts:
     async def planning_context(self, ctx):
         return await self.bounded(self._ports.planning_context, ctx)
 
+    async def routing_availability(self, ctx):
+        return await self.bounded(self._ports.routing_availability, ctx)
+
+    async def catalogue(self, ctx):
+        return await self.bounded(self._ports.catalogue, ctx)
+
     async def preview_statistics(self, ctx, *args, **kwargs):
         return await self.bounded(self._ports.preview_statistics, ctx, *args, **kwargs)
 
@@ -202,3 +248,12 @@ class BudgetedPorts:
 
     async def direct_undo(self, ctx, widget_id, scope):
         return await self.dispatch('widget_undo', self._ports.direct_undo, ctx, widget_id, scope)
+
+    async def freeze(self, *args, **kwargs):
+        return await self.dispatch('freeze', self._ports.freeze, *args, **kwargs)
+
+    async def freeze_explanation(self, *args, **kwargs):
+        return await self.dispatch('freeze_explanation', self._ports.freeze_explanation, *args, **kwargs)
+
+    async def freeze_project(self, *args, **kwargs):
+        return await self.dispatch('freeze_project', self._ports.freeze_project, *args, **kwargs)

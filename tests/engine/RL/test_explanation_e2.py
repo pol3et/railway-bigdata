@@ -3,13 +3,12 @@ import pytest
 import asyncio
 
 from railway_engine.skills.registry import load_registry
-from railway_engine.skills.selection import select
+from .routing_support import fixture_selection
 
 
 def test_e2_activates_the_explanation_route():
     registry = load_registry()
-    choice = select(dict(message=dict(text='Why did freight in Austria fall in 2009?'),
-                         selection=[], answer_to=None), registry=registry)
+    choice = fixture_selection('explain-change')
     assert choice.skill.id == 'explain-change'
     assert choice.entry()['decision'] == 'proceed'
 

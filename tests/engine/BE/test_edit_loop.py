@@ -5,15 +5,9 @@ from tests.engine.W.helpers import annotation,create
 from railway_engine.widgets.versions import WidgetVersions
 
 
-def test_edit_router_refuses_deferred_operations():
-    name='railway_engine.runtime.routing.widget_edit'
-    assert importlib.util.find_spec(name), 'Selected edit router missing'
-    from railway_engine.runtime.routing.widget_edit import classify
-    for text in ('show it per capita','only 2015 to 2020','filter dates to 2020'):
-        assert classify(text,True)=='unavailable'
-    assert classify('index to 2010',True)=='edit'
-    assert classify('undo',True)=='undo'
-    assert classify('index to 2010',False)=='select'
+def test_edit_router_has_been_removed():
+    assert importlib.util.find_spec('railway_engine.runtime.routing.widget_edit') is None
+
 
 
 def test_model_status_text_is_derived_and_note_refused(h):
@@ -93,16 +87,15 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url
 
 
 def test_unsupported_edit_is_local_refusal():
-    import asyncio,time
     from uuid import uuid4
-    from railway_engine.runtime.loop.edit import run
-    class Local:
-        def check(self,*args): pass
-    async def exercise():
-        return [e async for e in run(Local(),dict(message={'text':'show it per capita'},selection=[{}],answer_to=None),{'agent_run_id':str(uuid4())},asyncio.Event(),time.monotonic()+15)]
-    result=asyncio.run(exercise())
-    assert result[-1]['data']['status']=='refused'
-    assert 'not available in this version' in result[0]['data']['limitations'][0]
+    from railway_engine.runtime.routing.edit_request import resolve_edit_request
+    from railway_engine.runtime.loop.edit_scope import initial_outcomes
+    selected=dict(kind='widget',widget_id=str(uuid4()),version=1,render_hash='a'*64)
+    slots=resolve_edit_request('show it per capita',selection=[selected])
+    assert len(slots.operations)==1 and slots.operations[0].kind=='unsupported'
+    result=initial_outcomes(slots)
+    assert result[slots.operations[0].id]['state']=='refused'
+    assert result[slots.operations[0].id]['code']=='UNSUPPORTED_FEATURE'
 
 
 def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
@@ -116,7 +109,7 @@ def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
 
 
 @pytest.mark.parametrize('text',['Undo','Undo turn'])
-def test_chat_undo_uses_no_model_and_restores_saved_values(database_url,text):
+def test_chat_undo_uses_only_route_model_and_restores_saved_values(database_url,text):
     import asyncio,time
     from uuid import uuid4
     import psycopg
@@ -129,13 +122,19 @@ def test_chat_undo_uses_no_model_and_restores_saved_values(database_url,text):
             raise AssertionError('Undo must not invoke a model')
     async def exercise(db,h,full):
         signal=asyncio.Event();ports=Ports(db,db,db,NoModel(),evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        from tests.engine.RL.routing_support import routed_ports
+        routed_ports(ports,'widget-undo')
         request=dict(conversation_id=h.context['conversation_id'],report_id=None,client_request_id=uuid4().hex,message=dict(id=str(uuid4()),text=text),selection=[dict(kind='widget',widget_id=full['spec']['id'],version=2,render_hash=full['presentation']['render_hash'],row_ids=[],keys={},column=None,range=None,passage_id=None,char_span=None)],answer_to=None)
         context=h.context|dict(origin='chat',task_id=h.turn,turn_id=h.turn,agent_run_id=h.run)
-        return [e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
+        events=[e async for e in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,context=context,cancel=signal,deadline=ports.deadline)]
+        assert len(ports.route_calls)==1
+        return events
     with psycopg.connect(database_url,autocommit=True) as db:
         h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
         v=WidgetVersions(db);first=create(v,h);wid=first['spec']['id']
         assert v.call('step_rescale',rescale(wid),h.ctx(1))['ok']
+        h.store.finish_run(h.context|dict(agent_run_id=h.run,task_id=h.turn),h.run,dict(status='completed',terminal_reason='fixture'))
+        h.turn=str(uuid4());h.run=h.new_run(h.turn);h.seq=0
         events=asyncio.run(exercise(db,h,WorkspaceTools(v).read(h.context,wid)))
         assert events[-1]['data']['status']=='completed'
         assert events[-1]['data']['spend_micros']==0

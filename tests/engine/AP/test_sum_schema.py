@@ -17,7 +17,7 @@ def test_forbidden_sum_is_representable_but_not_executable():
 
 @pytest.mark.parametrize('step', [
     {'op': 'aggregate', 'fn': 'sum'},
-    {'op': 'aggregate', 'fn': 'median', 'across': 'geo'},
+    {'op': 'aggregate', 'fn': 'median', 'across': 'geo', 'missing': 'complete'},
     {'op': 'aggregate', 'fn': 'sum', 'across': 'period'},
     {'op': 'aggregate', 'fn': 'sum', 'across': 'geo', 'value': 100},
 ])

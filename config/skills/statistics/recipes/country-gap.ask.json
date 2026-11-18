@@ -1,0 +1,65 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passengers",
+      "from": {
+        "context": "held-metric"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "context": "cohort"
+      }
+    },
+    {
+      "id": "AT",
+      "from": {
+        "context": "cohort"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2014",
+    "to": "2014",
+    "origin": {
+      "heard": "2014"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "geo_difference",
+      "left": {
+        "source": null,
+        "geo": "HU"
+      },
+      "right": {
+        "source": null,
+        "geo": "AT"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "references": []
+}

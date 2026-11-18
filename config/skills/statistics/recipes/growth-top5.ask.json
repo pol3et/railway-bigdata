@@ -1,0 +1,60 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passengers",
+      "from": {
+        "context": "held-metric"
+      }
+    }
+  ],
+  "geos": [],
+  "geo_set": {
+    "id": "all_reporting",
+    "from": {
+      "context": "cohort"
+    }
+  },
+  "highlight": [],
+  "period": {
+    "from": "2019",
+    "to": "2025",
+    "origin": {
+      "heard": "2019"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "change.pct",
+      "from": "2019",
+      "to": "2025",
+      "by": "geo"
+    },
+    {
+      "op": "rank",
+      "order": "desc"
+    },
+    {
+      "op": "top_n",
+      "n": 5
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 2
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "references": []
+}

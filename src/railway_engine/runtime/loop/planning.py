@@ -18,9 +18,9 @@ def plan_tools(*args, **kwargs):
     return definitions(*args, **kwargs)
 
 
-def decode_plan_call(name, arguments):
+def decode_plan_call(name, arguments, **kwargs):
     from railway_engine.ask.wire import decode_plan_call as decode
-    return decode(name, arguments)
+    return decode(name, arguments, **kwargs)
 
 
 @dataclass
@@ -62,11 +62,17 @@ def tool_history(messages, call, result):
     ])
 
 
-async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, trusted_context, base=None):
+async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, trusted_context, base=None,
+                          second_choice=None, route_lookups=()):
     catalogue = await ports.planning_context(ctx)
     policy = policy_for(skill_run)
+    if skill_run.skill.id == 'refusal':
+        from railway_engine.skills.registry import default_registry
+        from railway_engine.skills.run import SkillRun
+        from dataclasses import replace
+        policy = policy_for(SkillRun(replace(skill_run.selection, skill=default_registry().active['statistics'])))
     rule_digest = load_registry().digest
-    observation.record['skill_id'] = policy.skill_id
+    observation.record['skill_id'] = observation.record['skill_id'] or skill_run.skill.id
     observation.record['pins'].update(catalogue=catalogue.lookup_sha256, rules=rule_digest)
     question = request['message']['text']
     compile_context = dict(question=question, trusted_context=deepcopy(trusted_context))
@@ -87,6 +93,15 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     last_ask = None
     violations = []
     alternative_ids = []
+    for lookup in route_lookups:
+        for result in lookup['result'].get('results', []):
+            for candidate in result.get('candidates', []):
+                if candidate.get('held') is True and candidate['id'] not in alternative_ids:
+                    alternative_ids.append(candidate['id'])
+    if route_lookups:
+        messages.append(dict(role='system', content=json.dumps(dict(route_lookups=route_lookups,
+            alternative_context={'catalogue.alternative':alternative_ids},
+            instruction='Alternative context is only for explicit ask_user or decline alternatives; never silently substitute a submitted plan.'), default=str)))
     first = True
     phase = 'plan'
 
@@ -131,11 +146,10 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
 
     while True:
         turn.check()
-        definitions = plan_tools(policy.operations, phase='lookup' if first else phase,
-                                 has_selection=bool(request['selection']) and first)
-        names = {'catalogue_search'} | ({'wrong_skill'} if request['selection'] else set()) if first else {
-            'submit_plan', 'ask_user', 'decline', 'catalogue_search', 'catalogue_coverage'}
-        definitions = [tool for tool in definitions if tool['name'] in names]
+        allowed_second = second_choice if first and not turn.switches else None
+        definitions = [tool for tool in plan_tools(policy.operations, phase=phase, second_choice=allowed_second)
+                       if tool['name'] in skill_run.tools]
+        names = {tool['name'] for tool in definitions}
         started = turn.elapsed_ms
         phase_row = dict(phase=phase, attempt=len(turn.models)+1, tool_name='', model_attempt_id=None,
             lookup_sha256=catalogue.lookup_sha256, snapshot_sha256=None, pipeline_sha256=None,
@@ -156,7 +170,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             name = call['name']
             phase_row['tool_name'] = name
             try:
-                args = decode_plan_call(name, call.get('arguments'))
+                args = decode_plan_call(name, call.get('arguments'), second_choice=allowed_second)
             except (ValueError, TypeError, KeyError):
                 raise TurnFailure('INVALID_MODEL_OUTPUT', 'The planning call does not match its contract.') from None
             first = False
@@ -178,7 +192,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             try:
                 if name == 'wrong_skill':
                     phase_row['accepted'] = True
-                    return PlanOutcome(switch='widget-edit', context=ctx)
+                    return PlanOutcome(switch=args['skill_id'], context=ctx)
                 if name == 'submit_plan':
                     if args['patch'] is not None:
                         if base is None or args['base_ref'] != base['stored_ask_ref']:
@@ -257,6 +271,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                                    compile_context=deepcopy(compile_context))
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')
+        except BaseException as exc:
+            receipt = getattr(exc, 'model_cost', None)
+            if receipt is not None:
+                phase_row['cost_micro_usd'] = receipt.get('settled')
+            raise
         finally:
             if len(turn.models) > model_before:
                 phase_row['model_attempt_id'] = turn.models[-1]['attempt_id']

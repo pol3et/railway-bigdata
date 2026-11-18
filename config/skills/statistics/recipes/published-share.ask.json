@@ -1,0 +1,69 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passenger_km",
+      "from": {
+        "context": "held-metric"
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "context": "cohort"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2019",
+    "to": "2019",
+    "origin": {
+      "heard": "2019"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "share",
+      "left": {
+        "source": null,
+        "geo": "HU"
+      },
+      "right": {
+        "source": {
+          "kind": "reference",
+          "index": 0
+        },
+        "geo": "EU27_2020"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "references": [
+    {
+      "id": "EU27_2020",
+      "from": {
+        "heard": "EU27_2020"
+      }
+    }
+  ]
+}

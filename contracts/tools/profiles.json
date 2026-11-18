@@ -2,7 +2,6 @@
   "schema_version": 1,
   "evidence": [
     "final_answer",
-    "route_decision",
     "catalog_search",
     "catalogue_search",
     "catalogue_coverage",
@@ -15,7 +14,6 @@
   ],
   "edit": [
     "final_answer",
-    "route_decision",
     "catalog_search",
     "stats_query",
     "step_rescale",
@@ -85,5 +83,8 @@
     "catalogue_search",
     "catalogue_coverage",
     "wrong_skill"
+  ],
+  "routing": [
+    "route_decision"
   ]
 }

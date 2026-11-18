@@ -160,6 +160,12 @@ def output_coverage(plan, cat):
     No number or ranking is calculated here. Numerical work remains exclusively
     in the executor; every requested output must have at least one usable cell.
     """
+    from railway_engine.calculations.arithmetic import OPERATIONS
+    if (any(step['op'] in OPERATIONS or step.get('input') for step in plan.steps)
+            or any(m.get('scope') for m in plan.ask['measures'])
+            or any(output.get('source') is not None for output in plan.outputs)):
+        from railway_engine.ask.arithmetic import output_coverage as arithmetic_coverage
+        return arithmetic_coverage(plan,cat)
     native = [{(geo, period): cell(cat, source, geo, period)
                for geo in source['geos'] for period in periods(plan.frequency, plan.period_from, plan.period_to)}
               for source in plan.sources]

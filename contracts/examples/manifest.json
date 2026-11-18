@@ -4,33 +4,59 @@
   "examples": [
     {
       "name": "rule-denominators-empty",
-      "schema": "schema/rule-denominators.schema.json", "valid": true,
-      "instance": {"schema_version": "denominators/1", "bindings": []}
+      "schema": "schema/rule-denominators.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "denominators/1",
+        "bindings": []
+      }
     },
     {
       "name": "rule-denominators-unknown-kind",
-      "schema": "schema/rule-denominators.schema.json", "valid": false,
-      "instance": {"schema_version": "denominators/1", "bindings": [{"kind":"invented","binding_id":"fixture"}]}
+      "schema": "schema/rule-denominators.schema.json",
+      "valid": false,
+      "instance": {
+        "schema_version": "denominators/1",
+        "bindings": [
+          {
+            "kind": "invented",
+            "binding_id": "fixture"
+          }
+        ]
+      }
     },
     {
       "name": "rule-ratio-pairs-empty",
-      "schema": "schema/rule-ratio-pairs.schema.json", "valid": true,
-      "instance": {"schema_version": "ratio-pairs/1", "pairs": []}
+      "schema": "schema/rule-ratio-pairs.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "ratio-pairs/1",
+        "pairs": []
+      }
     },
     {
       "name": "rule-fix-option-complete",
-      "schema": "schema/rule-fix-option.schema.json", "valid": true,
+      "schema": "schema/rule-fix-option.schema.json",
+      "valid": true,
       "instance": {
-        "id": "44136fa355b3678a", "rule": "P-MISS-1", "path": "/period",
-        "user_sentence": "Synthetic contract example.", "label": "Keep this reading",
-        "patch": {}, "safe": false, "generator": "common_period",
+        "id": "44136fa355b3678a",
+        "rule": "P-MISS-1",
+        "path": "/period",
+        "user_sentence": "Synthetic contract example.",
+        "label": "Keep this reading",
+        "patch": {},
+        "safe": false,
+        "generator": "common_period",
         "pipeline_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "coverage": {
           "status": "complete",
           "snapshot_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "rules_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "skill_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-          "expected_cells": 1, "observed_cells": 1, "output_cells": 1, "usable_output_cells": 1,
+          "expected_cells": 1,
+          "observed_cells": 1,
+          "output_cells": 1,
+          "usable_output_cells": 1,
           "missing": []
         }
       }
@@ -1640,18 +1666,14 @@
       "schema": "tools/route_decision.model.schema.json",
       "valid": true,
       "instance": {
-        "intent": "discovery",
-        "answer_type": "coverage",
-        "target_widget": null,
-        "metric_text": null,
-        "project_text": null,
-        "document_text": null,
-        "publisher_text": null,
-        "geos": [],
-        "period_from": null,
-        "period_to": null,
-        "ambiguity": "none",
-        "question_for_user": null
+        "skill_id": "statistics",
+        "second_choice": "refusal",
+        "lookups": [
+          {
+            "text": "Hungary",
+            "kind": "geo"
+          }
+        ]
       }
     },
     {
@@ -1763,18 +1785,14 @@
       "valid": true,
       "instance": {
         "arguments": {
-          "intent": "discovery",
-          "answer_type": "coverage",
-          "target_widget": null,
-          "metric_text": null,
-          "project_text": null,
-          "document_text": null,
-          "publisher_text": null,
-          "geos": [],
-          "period_from": null,
-          "period_to": null,
-          "ambiguity": "none",
-          "question_for_user": null
+          "skill_id": "statistics",
+          "second_choice": "refusal",
+          "lookups": [
+            {
+              "text": "Hungary",
+              "kind": "geo"
+            }
+          ]
         },
         "context": {
           "workspace_id": "00000000-0000-4000-8000-000000000001",
@@ -5804,7 +5822,9 @@
               "metric": "rail.passengers",
               "from": {
                 "heard": "passengers"
-              }
+              },
+              "scope": null,
+              "scope_present": false
             }
           ],
           "geos": [
@@ -5848,12 +5868,14 @@
               "op": "change.pct",
               "from": "2010",
               "to": "2015",
-              "by": "geo"
+              "by": "geo",
+              "input": null
             }
           ],
           "outputs": [
             {
-              "show": "series"
+              "show": "series",
+              "source": null
             },
             {
               "show": "step",
@@ -5884,7 +5906,9 @@
                 "metric": "rail.passengers",
                 "from": {
                   "heard": "passengers"
-                }
+                },
+                "scope": null,
+                "scope_present": false
               }
             ],
             "geos": [
@@ -5928,12 +5952,14 @@
                 "op": "change.pct",
                 "from": "2010",
                 "to": "2015",
-                "by": "geo"
+                "by": "geo",
+                "input": null
               }
             ],
             "outputs": [
               {
-                "show": "series"
+                "show": "series",
+                "source": null
               },
               {
                 "show": "step",
@@ -5980,7 +6006,9 @@
               "metric": "rail.passengers",
               "from": {
                 "heard": "passengers"
-              }
+              },
+              "scope": null,
+              "scope_present": false
             }
           ],
           "geos": [
@@ -6024,12 +6052,14 @@
               "op": "change.pct",
               "from": "2010",
               "to": "2015",
-              "by": "geo"
+              "by": "geo",
+              "input": null
             }
           ],
           "outputs": [
             {
-              "show": "series"
+              "show": "series",
+              "source": null
             },
             {
               "show": "step",
@@ -6085,7 +6115,9 @@
                 "metric": "rail.passengers",
                 "from": {
                   "heard": "passengers"
-                }
+                },
+                "scope": null,
+                "scope_present": false
               }
             ],
             "geos": [
@@ -6129,12 +6161,14 @@
                 "op": "change.pct",
                 "from": "2010",
                 "to": "2015",
-                "by": "geo"
+                "by": "geo",
+                "input": null
               }
             ],
             "outputs": [
               {
-                "show": "series"
+                "show": "series",
+                "source": null
               },
               {
                 "show": "step",
@@ -6201,14 +6235,16 @@
             "label": "Held scope",
             "ask": {
               "schema": "ask/2",
-          "normalization": null,
+              "normalization": null,
               "skill": "statistics",
               "measures": [
                 {
                   "metric": "rail.passengers",
                   "from": {
                     "heard": "passengers"
-                  }
+                  },
+                  "scope": null,
+                  "scope_present": false
                 }
               ],
               "geos": [
@@ -6252,12 +6288,14 @@
                   "op": "change.pct",
                   "from": "2010",
                   "to": "2015",
-                  "by": "geo"
+                  "by": "geo",
+                  "input": null
                 }
               ],
               "outputs": [
                 {
-                  "show": "series"
+                  "show": "series",
+                  "source": null
                 },
                 {
                   "show": "step",
@@ -6285,14 +6323,16 @@
               "label": "Held scope",
               "ask": {
                 "schema": "ask/2",
-            "normalization": null,
+                "normalization": null,
                 "skill": "statistics",
                 "measures": [
                   {
                     "metric": "rail.passengers",
                     "from": {
                       "heard": "passengers"
-                    }
+                    },
+                    "scope": null,
+                    "scope_present": false
                   }
                 ],
                 "geos": [
@@ -6336,12 +6376,14 @@
                     "op": "change.pct",
                     "from": "2010",
                     "to": "2015",
-                    "by": "geo"
+                    "by": "geo",
+                    "input": null
                   }
                 ],
                 "outputs": [
                   {
-                    "show": "series"
+                    "show": "series",
+                    "source": null
                   },
                   {
                     "show": "step",
@@ -6567,6 +6609,47 @@
         "lookups": [],
         "corrections": [],
         "assumptions": []
+      }
+    },
+    {
+      "name": "fetch-offered-source",
+      "schema": "schema/fetch.schema.json",
+      "valid": true,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "offer_id": "00000000-0000-4000-8000-000000000003"
+      }
+    },
+    {
+      "name": "fetch-refuses-free-url",
+      "schema": "schema/fetch.schema.json",
+      "valid": false,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "url": "https://example.invalid/source.pdf"
+      }
+    },
+    {
+      "name": "fetch-offer-row",
+      "schema": "schema/writers.schema.json",
+      "valid": true,
+      "instance": {
+        "table": "acq.fetch_offer",
+        "record": null,
+        "row": {
+          "offer_id": "00000000-0000-4000-8000-000000000001",
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000001",
+          "origin_run_id": "00000000-0000-4000-8000-000000000001",
+          "link_id": "00000000-0000-4000-8000-000000000001",
+          "ask_id": "00000000-0000-4000-8000-000000000001",
+          "patch_ref": "00000000-0000-4000-8000-000000000001",
+          "snapshot_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ask_version": 1,
+          "created_at": "2026-11-17T20:00:00Z"
+        }
       }
     }
   ]

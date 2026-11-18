@@ -1,69 +1,44 @@
-# Runtime skills — E1 compatibility foundation
+# Runtime skills
 
-`skill.yaml` is JSON-compatible YAML validated against
-`contracts/schema/skill.schema.json`. The registry loads repository files only,
-resolves handlers through the closed Python table, validates tools and budgets,
-and pins each manifest, prompt and transitive tool-schema dependency with SHA-256.
+The registry validates repository-owned skill manifests, handler identities,
+operation policies, budgets, cards, instructions and transitive tool contracts.
+Published versions have immutable SHA-256 pins in `versions.json`.
 
-This implements steps 1–4 of the skills design. The ordered rules preserve the
-existing dispatch: pending edit answer (except a document choice), undo,
-capabilities, selected sources, E2 held-evidence explanation, edit, document, project,
-statistics fallback. Statistics receives its lookup/compare id after the existing
-scope binder resolves the recipe. Both statistics bundles still contain the same
-instructions and six tools. Edit still offers `route_decision`. No classifier,
-shadow selection, trigger harness, chaining or web tools run.
+Every ordinary text turn starts with one forced `route_decision` over active
+registry cards. The host removes skills only for unmet structural requirements:
+selected-widget shape, scoped held evidence, qualified model tools and authorized
+network access. Selection alone never forces an edit. Source text and arbitrary
+conversation history do not enter the router prompt.
 
-`explain-change` is active. Binding, exact native calculations, bounded held-document
-search and honest coverage run without model setup. Saved widgets preserve their
-statistical pin while admitting held documents at the new turn's clocks. Six
-searches return at most 20 candidates; reviewed EN/DE/HU aliases filter candidates
-before at most five reads. The broader publication-unbounded pass admits reuploads.
-A qualified hosted gpt-6-luna/low profile may return one quote-only answer after
-supporting passages exist; server checks and quotation insertion remain authoritative.
-Failed checks retain readable passages as context. No web search or capture runs.
-`SkillRun` still rejects every non-active bundle. The card's evaluation paths remain
-release-train targets; E2 fixture evidence is in tests/engine/RL/test_explanation*.
-Existing active skills inherit the baseline behavior; their gate thresholds are
-targets, not evidence of a new course-model qualification.
+The route records a primary skill, an optional distinct second choice, and at
+most eight catalogue lookups. A first planning call may return `wrong_skill`
+only when its schema names that recorded second choice. There is one switch,
+with the same deadline, accumulated cost, model/tool counters and observation.
+The global 20-model/16-tool bounds remain; entering statistics or refusal narrows
+the whole turn to six model calls and eight tool calls, including routing.
 
-Active prompts moved byte-for-byte from `config/prompts/`. Archived `router.md`
-and `final.md` remain there because archived-prompt checks and `router_messages`
-still read them. They cannot be loaded as live instructions.
+Saved Ask actions, pending typed choices and document tokens remain explicit
+continuations. Saved Ask actions open data-only ports and do not require a model.
+All other text, including help and undo, requires a qualified route call.
 
-Run `PYTHONPATH=src python scripts/pin-skills.py` to pin a new version. It refuses
-to overwrite an existing version's digest. Changed contract dependencies also
-require new affected skill versions. Restart the service after changing config;
+Refusal proposes alternatives checked under the destination statistics policy.
+It cannot execute a numeric pipeline. When proposed alternatives have no held
+cells, the host shows truthful held coverage and checked native examples.
+
+The old lexical routing predicates are deleted. Explanation subject binding and
+capability example matching remain inside their skills until A4/C4. Existing
+widget edit and project scope binders remain bounded executor checks pending
+their owning redesigns; they never select the skill.
+
+`conv.record_skill_selection` stores an append-only model choice matched against
+the recorded control calls. A switch preserves the primary attribution and
+terminal tool ranges. Gateway calls retain phase roles, receipts and pinned
+prompt versions. One host observation covers routing and the final executor.
+
+Run `PYTHONPATH=src python scripts/pin-skills.py` after assigning a new version.
+The command refuses to overwrite a published digest. Changed tool dependencies
+also require new affected bundle versions. Restart after configuration changes;
 the process uses one validated registry snapshot.
 
-Admission stores the selection in `conv.agent_run.route_plans`, the registry
-digest in `prompt_manifest_version`, and the existing profile fields. Migration
-`0047a_skill_selection.sql` adds the scoped write function and permits only those
-metadata fields to change during a running run. It adds no tables or columns.
-The shared terminal writer fills actual tool sequence ranges and outcome.
-Gateway calls carry `skill:<id>@<version>` in `ops.model_call.prompt_version`.
-
-An owner/admin query for attribution (aggregate calls before joining to avoid
-multiplying turns):
-
-```sql
-WITH calls AS (
-  SELECT agent_run_id, prompt_version, count(*) AS model_calls
-  FROM ops.model_call GROUP BY agent_run_id, prompt_version
-)
-SELECT a.id, a.status, p->>'skill_id' AS skill_id,
-       p->>'skill_version' AS skill_version, p->>'decision' AS decision,
-       coalesce(c.model_calls, 0) AS model_calls
-FROM conv.agent_run a CROSS JOIN LATERAL jsonb_array_elements(a.route_plans) p
-LEFT JOIN calls c ON c.agent_run_id=a.id
-  AND c.prompt_version='skill:'||(p->>'skill_id')||'@'||(p->>'skill_version');
-```
-
-Compatibility evidence lives in `tests/engine/RL/test_skills.py`, with fixtures
-captured from integration `875b7d4` before changing the loops. Twenty boundary
-replays originally compared complete event payloads and port call order; E2 retains
-the 18 other routes unchanged and replaces the two explanation-refusal cases.
-Only elapsed timing
-fields are normalized. Model-visible messages/tool definitions are hashed too.
-Registry tests compare all other active tool lists, descriptions, limits and prompt
-bytes to the pre-migration snapshot. Existing RL/LU/BE/DT regressions exercise
-completed numeric, edit/undo, pending and document journeys with scripted models.
+Scripted tests prove mechanics and checked outputs. They do not establish live
+routing quality, course-model qualification, or confirmed evaluation labels.

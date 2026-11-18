@@ -1,0 +1,6 @@
+{
+  "schema_version": "arithmetic-caveats/1",
+  "roll_up": "Sum of four published quarters; coverage may differ from the published annual series.",
+  "aggregate": "Unweighted statistic of the reporting country values; not a regional total.",
+  "median": "Median of reporting country values; not a total."
+}

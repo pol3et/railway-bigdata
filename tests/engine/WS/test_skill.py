@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from railway_engine.skills.registry import load_registry
 from railway_engine.skills.registry import ROOT
 from railway_engine.skills.run import SkillRun
-from railway_engine.skills.selection import Selection, select
+from railway_engine.skills.selection import Selection
 
 
 def test_host_skill_is_pinned_and_never_exposes_a_model_tool():
@@ -27,8 +27,9 @@ def test_host_skill_is_pinned_and_never_exposes_a_model_tool():
 
 def test_text_does_not_grant_network_search():
     request = dict(message=dict(text='Search the web for Austria rail freight'), selection=[], answer_to=None)
-    chosen = select(request)
-    assert chosen.skill.manifest['requires']['network'] == 'none'
+    from railway_engine.runtime.routing.model import RoutingFacts,eligible_skills
+    choices=eligible_skills(load_registry(),RoutingFacts(model=frozenset({'forced_plan','named_tools'})))
+    assert choices and all(skill.manifest['requires']['network']=='none' for skill in choices)
 
 
 @pytest.mark.parametrize('field,patch',[

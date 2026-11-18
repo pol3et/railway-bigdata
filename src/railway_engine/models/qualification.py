@@ -10,7 +10,7 @@ CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set'
 def planning_payload():
     from railway_engine.ask.wire import plan_tools
     tools = plan_tools()
-    tools += [t for t in plan_tools(phase='lookup', has_selection=True) if t['name'] == 'wrong_skill']
+    tools += [t for t in plan_tools(phase='lookup', second_choice='widget-edit') if t['name'] == 'wrong_skill']
     return {'name': 'submit_plan', 'tools': tools, 'tool_choice': 'required'}
 
 
@@ -29,6 +29,10 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                                            'required':['ok'],'additionalProperties':False}}
             if case == 'forced_plan':
                 payload = planning_payload()
+            elif case == 'forced_route':
+                from railway_engine.runtime.routing.model import route_schema
+                payload = dict(name='route_decision', schema=route_schema(('statistics','refusal')),
+                               tool_choice='route_decision')
             try:
                 reply = probe(case,payload)
                 if reply.get('unverified'): continue
@@ -43,7 +47,14 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
                     call = reply['tool_call']
                     outcomes[case] = (call['name'] == 'submit_plan' and
                         decode_plan_call(call['name'], call['arguments'])['ask'] is not None)
-                elif case in ('named_tool_choice','forced_final','forced_route'):
+                elif case == 'forced_route':
+                    from railway_engine.runtime.routing.model import decode_route
+                    call = reply.get('tool_call', {})
+                    if reply.get('validation_error') or reply.get('tool_calls') or call.get('name') != name:
+                        raise ValueError('One forced route required')
+                    decision = decode_route(call.get('arguments'), ('statistics','refusal'))
+                    outcomes[case] = decision['skill_id'] == 'statistics'
+                elif case in ('named_tool_choice','forced_final'):
                     outcomes[case] = (reply.get('tool_call',{}).get('name') == name
                                       and reply['tool_call'].get('arguments') == {'ok':True})
                 elif case == 'repeat_prefix':
@@ -71,6 +82,9 @@ def qualify(profile, probe=None, *, cases=None, fail_fast=False):
     if cases is None or 'forced_plan' in cases:
         from railway_engine.ask.wire import planning_schema_sha256
         extra['planning_schema_sha256'] = planning_schema_sha256()
+    if cases is None or 'forced_route' in cases:
+        from railway_engine.runtime.routing.model import routing_schema_sha256
+        extra['routing_schema_sha256'] = routing_schema_sha256()
     return {'schema_version':2,**profile_identity(profile),'identity_sha256':identity_sha256(profile), **extra,
             'qualified_at':datetime.now(timezone.utc).isoformat(),'outcomes':outcomes,
             'measurements':measurements,'limitation':'Text/tool qualification only; untested capabilities remain null' if probe else
@@ -113,8 +127,11 @@ class GatewayProbe:
                 'No calculations, show series, missing keep_gaps, empty highlight, references, '
                 'not_applied and assumptions. Use the required schema, including nullable optional fields.')
         elif case in ('named_tool_choice','forced_final','forced_route'):
-            tools = [{'name':payload['name'],'description':'Qualification output','parameters':payload['schema']}]
+            tools = [{'name':payload['name'],'description':'Qualification output','parameters':payload['schema'],'strict':True}]
             kwargs['tool_choice'] = payload['name']
+            if case == 'forced_route':
+                messages[-1]['content'] = ('Choose statistics for rail passengers in Hungary, 2010 to 2014. '
+                    'Call route_decision with skill_id statistics, second_choice null, and a geo lookup for Hungary.')
         elif case == 'json_schema':
             schema = payload['schema']
         elif case == 'mid_system':
