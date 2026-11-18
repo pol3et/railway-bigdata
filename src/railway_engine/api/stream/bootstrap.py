@@ -179,6 +179,20 @@ def qualify_model():
         print('Selected model text/tool qualification passed through the shared gateway',flush=True)
 
 
+def scripted_qualification():
+    """Current schema pins for the explicit synthetic demo transport only."""
+    from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
+    from railway_engine.runtime.routing.model import routing_schema_sha256
+    from railway_engine.ask.wire import planning_schema_sha256
+    profile = scripted_profile()
+    return dict(schema_version=2, **profile_identity(profile), identity_sha256=identity_sha256(profile),
+        routing_schema_sha256=routing_schema_sha256(), planning_schema_sha256=planning_schema_sha256(),
+        qualified_at=datetime.now(UTC).isoformat(), outcomes=dict(tool_calling=True, named_tool_choice=True,
+        forced_final=True, forced_route=True, forced_plan=True, usage_fields=True,
+        input_token_upper_bound=262144, concurrency=1), measurements=[],
+        limitation='SYNTHETIC scripted transport only; no real model call')
+
+
 def start(root):
     marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',str(Path.home()/'t9/README.md'))).expanduser()
     if not marker.is_file(): raise ValueError('external drive marker missing; mount the external drive before starting')
@@ -224,12 +238,7 @@ def start(root):
     env.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])
     local.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])
     if scripted:
-        from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
-        profile=scripted_profile()
-        qualification=dict(schema_version=2,**profile_identity(profile),identity_sha256=identity_sha256(profile),
-          qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,
-          forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1),
-          measurements=[],limitation='SYNTHETIC scripted transport only; no real model call')
+        qualification=scripted_qualification()
         (output/'scripted-qualification.json').write_text(json.dumps(qualification)+'\n')
         print('No real model call: synthetic smoke provider.',flush=True)
     else:

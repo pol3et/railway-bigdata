@@ -13,6 +13,7 @@ from railway_engine.api.stream.display import resolve_display
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import read_complete
 from tests.engine.RL.support import LocalPorts
+from tests.engine.RL.routing_support import routed_ports
 from tests.engine.AR.fixtures import project_fixture, accept_bundle
 from railway_engine.review.project.service import prepare, verify
 
@@ -94,6 +95,7 @@ async def exercise(db, f, *, fault=None, cancelled=False, timeout=False):
             cancel=cancel,
             deadline=deadline,
         )
+        routed_ports(ports, "project-finding")
         message = dict(
             conversation_id=c["conversation_id"],
             client_request_id=str(uuid4()),
@@ -127,6 +129,7 @@ async def exercise(db, f, *, fault=None, cancelled=False, timeout=False):
             events=events,
             display=display,
             model_calls=model.calls,
+            route_calls=len(ports.route_calls),
             manifest_handle=ports.manifest_handle,
             manifest=ports.manifest,
         )
@@ -198,7 +201,9 @@ def main(argv=None):
                 "ledger.json": dict(
                     provider="scripted",
                     hosted_spend_micros=0,
-                    model_calls=result["model_calls"] + control["model_calls"],
+                    model_calls=sum(r["model_calls"] + r["route_calls"] for r in (result, control)),
+                    executor_calls=result["model_calls"] + control["model_calls"],
+                    route_calls=result["route_calls"] + control["route_calls"],
                 ),
                 "counts.json": dict(synthetic_behavior_paths=2, real_tasks_completed=0),
             }
