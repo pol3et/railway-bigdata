@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import sys
+from uuid import uuid4
 
 from railway_engine.models import Gateway
 from railway_engine.runtime.loop import ports
@@ -21,7 +22,13 @@ class ScriptedTransport:
         for item in payload['input']:
             if item.get('type')=='function_call_output':
                 messages.append({'role':'tool','content':item['output']})
-        reply=self.model.complete('analyst',messages,None,None,None,None,None)
+        if payload.get('tool_choice') == {'type':'function','name':'route_decision'}:
+            # This explicit statistics scenario scripts the provider boundary;
+            # it never classifies question text or bypasses host route checks.
+            reply=dict(tool_call=dict(name='route_decision',call_id=str(uuid4()),
+                arguments=dict(skill_id='statistics',second_choice=None,lookups=[])),cost=dict(settled=0))
+        else:
+            reply=self.model.complete('analyst',messages,None,None,None,None,None)
         return reply | dict(output=None,usage={'input':1,'output':1,'cached':0,'cache_write':0,'reasoning':0},
             provider_request_id='scripted-test',ttft=None)
 

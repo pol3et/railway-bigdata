@@ -77,3 +77,55 @@ def test_evidence_runtime_receives_all_frozen_manifest_reader_capabilities(monke
         RAIL_POSTGRES_PASSWORD='synthetic-only',RAIL_DEMO_SCRIPTED_PROVIDER='1'))
     for capability in ('rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_document_reader'):
         assert f'GRANT "{capability}" TO "lane_evidence" WITH INHERIT TRUE' in statements
+
+
+def test_scripted_startup_qualification_admits_current_routing_and_planning(tmp_path, monkeypatch):
+    """Catch startup claiming forced tools without the schema pins they require."""
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    from uuid import uuid4
+    from railway_engine.models import Gateway
+    from railway_engine.models.composition import scripted_profile
+    from railway_engine.models.settings import load_settings
+
+    for key in tuple(os.environ):
+        if key.startswith(('RAIL_', 'COMPOSE_')):
+            monkeypatch.delenv(key)
+    marker = tmp_path / 'README.md'
+    marker.touch()
+    raw = tmp_path / 'raw'
+    raw.mkdir()
+    output = tmp_path / 'output'
+    for key, value in dict(RAIL_MODEL_PROFILE='scripted', RAIL_RUNTIME_IMAGE='synthetic:test',
+                           RAIL_EXTERNAL_DRIVE_MARKER=str(marker), RAIL_RAW_ROOT=str(raw),
+                           RAIL_OUTPUT_ROOT=str(output)).items():
+        monkeypatch.setenv(key, value)
+    loaded = dict(workspace_id=str(uuid4()), actor_id=str(uuid4()), counts={})
+
+    # Only external startup effects are replaced; start writes the real record.
+    monkeypatch.setattr(bootstrap, 'local_environment', lambda env: env | {
+        'RAIL_MIGRATOR_DATABASE_URL': 'postgresql://synthetic.invalid/test'})
+    monkeypatch.setattr(bootstrap, 'provision', lambda env: None)
+    class Database:
+        def execute(self, *args):
+            return SimpleNamespace(fetchone=lambda: (str(uuid4()),))
+    monkeypatch.setattr(bootstrap.psycopg, 'connect', lambda *a, **kw: nullcontext(Database()))
+    commands = []
+    def run(command, **kwargs):
+        commands.append(command)
+        if command[-2:] == ['bootstrap', 'load']:
+            Path(kwargs['env']['RAIL_DEMO_RESULT']).write_text(json.dumps(loaded))
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(bootstrap.subprocess, 'run', run)
+    bootstrap.start(ROOT)
+
+    record = json.loads((output / 'checkpoint/stream/scripted-qualification.json').read_text())
+    gateway = Gateway(None, None, load_settings(), scripted_profile(),
+                      workspace_id=loaded['workspace_id'], source_id=str(uuid4()))
+    monkeypatch.setattr(gateway, '_store', lambda *a, **kw: 'a' * 64)
+    gateway.install_qualification(record, {'kind': 'agent', 'agent_run_id': str(uuid4())})
+    assert gateway.routing_qualified, 'Real scripted startup must admit the forced route'
+    assert gateway.planning_qualified, 'The scripted statistics executor must remain eligible'
+    assert record['measurements'] == []
+    assert 'SYNTHETIC' in record['limitation']
+    assert any('--force-recreate' in command for command in commands)

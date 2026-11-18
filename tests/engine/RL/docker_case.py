@@ -1,6 +1,5 @@
 """Real-data Docker rehearsal. Model scripting exists only in this test package."""
 import asyncio
-from datetime import UTC, datetime
 import importlib.util
 import json
 import os
@@ -81,12 +80,8 @@ def context():
 
 
 def scripted_qualification():
-    from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
-    profile=scripted_profile()
-    record=dict(schema_version=2,**profile_identity(profile),identity_sha256=identity_sha256(profile),
-        qualified_at=datetime.now(UTC).isoformat(),outcomes=dict(tool_calling=True,named_tool_choice=True,
-        forced_final=True,forced_route=True,usage_fields=True,input_token_upper_bound=262144,concurrency=1),
-        measurements=[],limitation='SYNTHETIC transport; no real model call')
+    from railway_engine.api.stream.bootstrap import scripted_qualification as startup_qualification
+    record=startup_qualification()
     os.environ['RAIL_MODEL_PROFILE']='scripted'
     (OUT/'scripted-qualification.json').write_text(json.dumps(record,indent=2)+'\n')
     os.environ.update(RAIL_MODEL_QUALIFICATION='/evidence/scripted-qualification.json',RAIL_HOSTED_MODEL='scripted-test')
