@@ -1,4 +1,6 @@
-* text=auto eol=lf
+# Source, recipe and evidence hashes are protocol identities on every platform.
+# Store committed bytes verbatim; generators choose their explicit UTF-8/LF output.
+* -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 *.gz binary
 *.ods binary

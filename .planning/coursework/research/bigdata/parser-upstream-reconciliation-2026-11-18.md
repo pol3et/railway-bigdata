@@ -160,3 +160,17 @@ Next: publish codex/parser-handoff as one PR into engine/integration. GitHub CLI
 and verified checksums. Agent CLI authentication is unavailable; Git wincredman
 also remains inaccessible. Normal desktop publication may still be required.
 No push, PR or merge is claimed at this checkpoint.
+
+
+## 2026-11-18 - Carry tested source bytes into the PR
+
+After successful checks, Git storage was aligned with the exact tested working
+bytes. The new global byte-preservation attribute prevents automatic newline
+conversion of source/recipe/evidence identities. No executable input changed;
+all 1,800 other recorded inputs remain byte-identical to the successful run.
+Only .gitattributes changed after testing, as a checkout/storage policy. The
+publication proof records its old/new hashes and verifies all tracked working
+bytes match staged Git blobs. All 55 stored differences are EOL-only except that
+attribute policy. No untouched upstream file was altered and no tests repeated.
+Proof: output/evidence/reconciliation-2026-11-18/git-byte-publication.json.
+Native/legacy/canonical held-data boundaries remain unchanged. One PR pending.
