@@ -98,11 +98,18 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     last_failure_code = 'PLANNING_FAILED'
     alternative_ids = []
     unheld_labels = []
-    for lookup in route_lookups:
-        for result in lookup['result'].get('results', []):
-            for candidate in result.get('candidates', []):
+    def remember_lookup(result):
+        for lookup in result.get('results', []):
+            for candidate in lookup.get('candidates', []):
                 if candidate.get('held') is True and candidate['id'] not in alternative_ids:
                     alternative_ids.append(candidate['id'])
+                if (lookup.get('kind') == 'geo' and candidate.get('held') is False
+                        and candidate.get('evidence', {}).get('match') in ('exact_name', 'exact_code')
+                        and candidate['label'] not in unheld_labels):
+                    unheld_labels.append(candidate['label'])
+                    compile_context['trusted_context'].setdefault('catalogue.unheld', []).append(candidate['id'])
+    for lookup in route_lookups:
+        remember_lookup(lookup['result'])
     if route_lookups:
         messages.append(dict(role='system', content=json.dumps(dict(route_lookups=route_lookups,
             alternative_context={'catalogue.alternative':alternative_ids},
@@ -276,14 +283,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 observation.record['lookups'].append(dict(tool_name=name, arguments=deepcopy(args), result=deepcopy(result)))
                 phase_row['accepted'] = True
                 if name == 'catalogue_search':
-                    for lookup in result.get('results', []):
-                        for candidate in lookup.get('candidates', []):
-                            if candidate.get('held') is True and candidate['id'] not in alternative_ids:
-                                alternative_ids.append(candidate['id'])
-                            if (lookup.get('kind') == 'geo' and candidate.get('held') is False
-                                    and candidate.get('evidence', {}).get('match') in ('exact_name', 'exact_code')
-                                    and candidate['label'] not in unheld_labels):
-                                unheld_labels.append(candidate['label'])
+                    remember_lookup(result)
                 tool_history(messages, call, dict(result=result,
                     alternative_context={'catalogue.alternative': alternative_ids},
                     instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
@@ -365,7 +365,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 options = []
                 for index, alternative in enumerate(args['alternatives']):
                     try:
-                        frozen = await compile_value(alternative['ask'])
+                        from railway_engine.rules.answer import alternative_defaults
+                        frozen = await compile_value(alternative_defaults(alternative['ask']))
                     except InvalidProposal as exc:
                         invalid_proposals.append(exc)
                         continue

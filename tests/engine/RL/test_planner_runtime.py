@@ -56,12 +56,23 @@ async def run_request(db,stream,request,calls=(),*,route='statistics',second_cho
     from .routing_support import routed_ports
     routed_ports(ports,route,second_choice=second_choice)
     events=[]
-    async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
-            context=context,cancel=ports.cancel,deadline=ports.deadline):
-        validator('schema/stream.schema.json').validate(event)
-        events.append(event)
-        if event['type']!='data-run':stream.append(context,event)
-    stream.finish(context,events[-1])
+    # Direct Loop tests bypass the HTTP producer, so retain its real lease
+    # heartbeat while checked views compile. Keep the same 15s lease and 45s
+    # deadline; a long valid turn must not impersonate a dead producer.
+    from railway_engine.runtime.lifecycle import heartbeat_loop
+    lifecycle=SimpleNamespace(call=lambda operation,payload: stream.heartbeat(**payload), close=lambda: None)
+    beat=asyncio.create_task(heartbeat_loop(lifecycle,context,admission['lease_token'],ports.cancel,
+        last_alive=time.monotonic()))
+    try:
+        async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
+                context=context,cancel=ports.cancel,deadline=ports.deadline):
+            validator('schema/stream.schema.json').validate(event)
+            events.append(event)
+            if event['type']!='data-run':stream.append(context,event)
+        stream.finish(context,events[-1])
+    finally:
+        beat.cancel()
+        await asyncio.gather(beat,return_exceptions=True)
     assert len(records)==1 and records[0]['events']==events,events
     validator('schema/agentic-observation.schema.json').validate(records[0])
     return events,context,ports,records[0]

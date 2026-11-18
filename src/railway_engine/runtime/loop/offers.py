@@ -3,6 +3,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 from railway_engine.ask.compile import CompileError, apply_patch
+from .suggestions import suggestions, visible_cells, checked_label
 
 
 def proof(patch, pipeline):
@@ -38,22 +39,7 @@ def confirmation(pipeline, item):
     return 'Keep this reading', {'outputs': deepcopy(pipeline.ask['outputs'])}
 
 
-def suggestions(pipeline):
-    ask = pipeline.ask
-    if ask['outputs'] != [{'show': 'series'}]:
-        yield 'Show the native series', {'outputs': [{'show': 'series'}]}
-    steps = deepcopy(ask['steps'])
-    if not steps:
-        steps = [dict(op='select_point', period=pipeline.period_to)]
-    if steps[-1]['op'] in ('select_point', 'change.pct', 'change.diff'):
-        steps.append(dict(op='rank', order='desc'))
-        yield 'Rank the countries', dict(steps=steps, outputs=[dict(show='step', step=len(steps)-1)])
-    elif steps[-1]['op'] == 'rank':
-        steps.append(dict(op='top_n', n=5))
-        yield 'Show the top five', dict(steps=steps, outputs=[dict(show='step', step=len(steps)-1)])
-
-
-async def build_offers(pipeline, compile_value):
+async def build_offers(pipeline, compile_value, *, snapshot=None, context=None):
     """compile_value receives a complete Ask under the original trusted context."""
     offers = []
     async def checked(patch):
@@ -84,14 +70,21 @@ async def build_offers(pipeline, compile_value):
         if patch is None:
             label, patch = confirmation(pipeline, assumption)
         offers.append(offer('alternative', label, patch, [await checked(patch)], assumption_index=index))
-    for label, patch in suggestions(pipeline):
+    shown = visible_cells(pipeline, snapshot)
+    for label, patch in suggestions(pipeline, snapshot, context):
         try:
-            checked_proof = await checked(patch)
+            frozen = await compile_value(apply_patch(pipeline.ask, patch))
+            checked_proof = proof(patch, frozen.pipeline)
         except CompileError:
+            continue
+        if 'rank' in [s['op'] for s in patch.get('steps', [])] and len(frozen.pipeline.geos)<2:
+            continue
+        proposed = visible_cells(frozen.pipeline, getattr(frozen, 'snapshot', None))
+        if shown is not None and proposed is not None and proposed <= shown:
             continue
         if any(o['patch'] == patch for o in offers):
             continue
-        offers.append(offer('suggestion', label, patch, [checked_proof]))
+        offers.append(offer('suggestion', checked_label(label, frozen), patch, [checked_proof]))
         if sum(o['kind'] == 'suggestion' for o in offers) == 3:
             break
     return offers

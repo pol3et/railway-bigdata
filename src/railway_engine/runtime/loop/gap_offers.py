@@ -84,6 +84,19 @@ def replay_context(context, value):
 async def build_gap_offers(pipeline, snapshot, coverage, context, compile_value):
     lookup = CatalogueLookup(snapshot)
     groups = [c['gap'] for c in coverage if c.get('gap') and c['gap']['binding_id']]
+    if any(item['why']=='territory_not_held' for item in pipeline.not_applied):
+        for geo in context['trusted_context'].get('catalogue.unheld', []):
+            if geo in pipeline.geos or geo not in lookup.territories or lookup.territories[geo]['held']:
+                continue
+            for source in pipeline.sources:
+                binding = lookup.cat._binding(source['binding_id'])
+                groups.append(dict(version='statistics-gap/1', metric_id=source['metric_id'],
+                    metric_label=lookup.cat.metrics[source['metric_id']]['label'],
+                    geo=geo, binding_id=source['binding_id'],binding_version_id=source['binding_version_id'],
+                    frequency=source['frequency'], publisher=binding['publisher_label'],
+                    missing_reason='not_covered', ranges=[{'from':source['period_from'],'to':source['period_to']}],
+                    cells=[dict(period=p,field='value',handle=None,row_id=None,missing_reason='not_covered',
+                        missing_detail=None,cell_flags=[]) for p in periods(source['frequency'],source['period_from'],source['period_to'])]))
     if not groups: return []
     offers, uncovered, seen = [], [], set()
     for gap in groups:
@@ -123,19 +136,24 @@ async def build_gap_offers(pipeline, snapshot, coverage, context, compile_value)
     # geography. Consecutive ranges only; never bridge an interior hole.
     if len({s['frequency'] for s in pipeline.sources}) == 1 and len({s['publisher_id'] for s in pipeline.sources}) == 1:
         frequency = pipeline.sources[0]['frequency']
-        common = set.intersection(*(set(periods(s['frequency'],s['period_from'],s['period_to'])) for s in pipeline.sources))
+        requested = set.intersection(*(set(periods(s['frequency'],s['period_from'],s['period_to'])) for s in pipeline.sources))
+        common = None
         for source in pipeline.sources:
             b = lookup.cat._binding(source['binding_id'])
-            for geo in pipeline.geos:
+            for geo in source['geos']:
                 series = [s for s in lookup.cat._series(b) if s['dimensions'][b['dimension_map']['geo']] == geo]
                 observed = set()
                 if len(series) == 1:
-                    observed = {p for p in common if (o := lookup.cat.observations.get((series[0]['id'],p)))
-                        and o.get('has_value') and o.get('value_num') is not None and 'partial' not in o.get('cell_flags',[])}
-                common &= observed
-        ranges = period_ranges(common, frequency)
+                    observed = {p for (sid,p),o in lookup.cat.observations.items() if sid==series[0]['id']
+                        and p <= source['period_to'] and o.get('has_value') and o.get('value_num') is not None
+                        and 'partial' not in o.get('cell_flags',[])}
+                common = observed if common is None else common & observed
+        # Prefer a complete part of the request. If none exists, offer a
+        # genuinely earlier common interval from hydrated history.
+        common = common or set()
+        ranges = period_ranges(common & requested or common, frequency)
         ranges.sort(key=lambda r: (-len(periods(frequency,r['from'],r['to'])),r['from']))
-        if ranges and len(offers) < 3:
+        if ranges and len(offers) < 3 and pipeline.coverage['missing']:
             span = ranges[0]; b = lookup.cat._binding(pipeline.sources[0]['binding_id'])
             value = native_ask(pipeline, first=span['from'], last=span['to'], geos=list(pipeline.geos), publisher=b['publisher_id'], frequency=frequency)
             cc = replay_context(context, value)
@@ -155,11 +173,16 @@ async def build_gap_offers(pipeline, snapshot, coverage, context, compile_value)
         admission = dict(version='statistics-gap-admission/1', metric_id=gap['metric_id'], geo=gap['geo'],
             binding_id=gap['binding_id'], frequency=gap['frequency'], period_from=span['from'], period_to=span['to'],
             periods=periods(gap['frequency'], span['from'], span['to']))
-        metadata = dict(version='statistics-gap-offer/1', kind='web_discovery', label='Search the web for this gap',
+        place = lookup.territories.get(gap['geo'], {}).get('names', {}).get('en',gap['geo'])
+        metadata = dict(version='statistics-gap-offer/1', kind='web_discovery', label=f"Search for {place} data for {span['from']}–{span['to']}",
             consequence='Search public sources with your consent. Results are untrusted leads, not chart values.',
             publisher=gap['publisher'], definition='No held alternative covers this gap.', binding_id=gap['binding_id'],
             geos=[gap['geo']], frequency=gap['frequency'], ranges=[span], addresses=[
                 dict(metric_id=gap['metric_id'], geo=gap['geo'], binding_id=gap['binding_id'], period=c['period'], field=c['field'])
                 for c in gap['cells'] if span['from'] <= c['period'] <= span['to']])
-        offers.append(dict(gap=metadata, admission=admission, label=metadata['label']))
+        item = dict(gap=metadata, admission=admission, label=metadata['label'])
+        if gap['geo'] not in pipeline.geos:
+            item['coverage'] = dict(scope=place, state='not_covered', detail=f'{place} is not held for this measure.',
+                fetch_candidates=[], gap=deepcopy(gap))
+        offers.append(item)
     return offers[:3]
