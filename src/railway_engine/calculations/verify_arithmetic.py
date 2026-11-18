@@ -49,6 +49,9 @@ class VerificationEngine:
             if not job: results.append(None); continue
             values=[Fraction(v) for v in job]
             if op=='geo_difference': value=exact(values[0]-values[1])
+            elif op=='unit_scale':
+                from .unit_scales import UNITS
+                value=exact(values[0]*Fraction(scales[0])/Fraction(UNITS[p['unit']]['scale']))
             elif op in ('ratio','share'):
                 value=rounded(values[0]*Fraction(scales[0])/values[1]/Fraction(scales[-1])*(100 if op=='share' else 1))
             elif op=='cagr':

@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 from uuid import uuid4
 
-from railway_engine.ask.wire import encode_ask
+from tests.engine.RL.planner_support import encode_ask
 from railway_engine.runtime.loop.observation import ObservationBuilder
 from railway_engine.runtime.loop.planning import plan_statistics
 from railway_engine.runtime.loop.ports import Ports, TurnFailure
@@ -83,11 +83,15 @@ def test_twelve_draft_arithmetic_asks_through_scripted_planner(db, ctx):
         if ident in ('AR2','AR3','AR4','AR6','AF2','AF5'):
             assert outcome is not None and outcome.frozen is not None,(ident,error,codes)
         else:
-            assert (codes or raw.calls[-1]['name']=='decline') and (error is not None or outcome.options),(ident,error,codes)
+            assert (codes or raw.calls[-1]['name']=='decline') and (error is not None or outcome.options or outcome.partial_reason),(ident,error,codes)
+            if outcome and outcome.partial_reason:
+                assert set(outcome.partial_reason.split(', ')) <= set(codes)
+                assert outcome.frozen.pipeline.ask['steps']==[]
+                assert outcome.frozen.pipeline.ask['not_applied'][-1]['why']=='unsupported_operation'
         if ident=='AR5': assert 'P-UNIT-1' in codes
         rows.append(dict(id=ident,question=case['question'],ask=deepcopy(value),draft=True,confirmed=False,
             mode='scripted intent through plan_statistics and production scoped preview ports',
-            outcome='accepted' if outcome and outcome.frozen else 'checked_choices' if outcome else 'blocked',
+            outcome='checked_partial' if outcome and outcome.partial_reason else 'accepted' if outcome and outcome.frozen else 'checked_choices' if outcome else 'blocked',
             error=error,violations=codes,calls=deepcopy(raw.calls),
             pipeline=outcome.frozen.pipeline.to_dict() if outcome and outcome.frozen else None,
             option_count=len(outcome.options) if outcome else 0,

@@ -1,0 +1,2007 @@
+{
+  "provenance": {
+    "base": "4dcc5a5",
+    "skill": "statistics@1.11",
+    "run_id": "b5a909dd-eeea-4337-9ea0-0a8106e4f110",
+    "captured_at": "2026-11-18",
+    "description": "Public catalogue metadata and routing lookups captured from the failed demo request; no cells, credentials, or provider response."
+  },
+  "question": "How did rail passenger numbers in Hungary change from 2010 to 2020?",
+  "catalogue": {
+    "metrics": [
+      {
+        "id": "5f4bd805-9856-445f-8e2c-2f9b8b73dc59",
+        "metric_key": "rail.passengers",
+        "label": "Rail passengers"
+      },
+      {
+        "id": "b4529e39-81a8-442e-96c7-f5086bf82d06",
+        "metric_key": "rail.freight_tonne_km",
+        "label": "Rail freight tonne-kilometres"
+      },
+      {
+        "id": "b9fd7f75-f21b-4021-bf6c-ffc7a3fd3730",
+        "metric_key": "rail.freight_tonnes",
+        "label": "Rail freight tonnes"
+      },
+      {
+        "id": "c6e6f5e6-3186-469b-b436-8d6382276345",
+        "metric_key": "rail.passenger_km",
+        "label": "Rail passenger-kilometres"
+      }
+    ],
+    "semantics": [
+      {
+        "id": "afdca20e-4049-4a57-b601-33b7ece29889",
+        "unit_code": "MIO_PKM",
+        "unit_dimension": "passenger_distance",
+        "measure_kind": "flow",
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "additive_axes": [
+          "time"
+        ]
+      },
+      {
+        "id": "bdd0971e-11b2-4d67-8da8-1d88d766c23b",
+        "unit_code": "THS_T",
+        "unit_dimension": "mass",
+        "measure_kind": "flow",
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "additive_axes": [
+          "time"
+        ]
+      },
+      {
+        "id": "d4ba213f-a4e0-499a-a9e9-71f81a268dc3",
+        "unit_code": "MIO_TKM",
+        "unit_dimension": "mass_distance",
+        "measure_kind": "flow",
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "additive_axes": [
+          "time"
+        ]
+      },
+      {
+        "id": "f64dab0c-207f-426b-9b84-b160cc67faa8",
+        "unit_code": "THS_PAS",
+        "unit_dimension": "passenger_count",
+        "measure_kind": "flow",
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "additive_axes": [
+          "time"
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "binding_key": "eurostat.rail_go_total.mio_tkm",
+        "metric_id": "b4529e39-81a8-442e-96c7-f5086bf82d06",
+        "frequency": "A",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "d4ba213f-a4e0-499a-a9e9-71f81a268dc3",
+        "comparability_class": "rail.freight_tonne_km.annual"
+      },
+      {
+        "binding_key": "eurostat.rail_pa_total.ths_pas",
+        "metric_id": "5f4bd805-9856-445f-8e2c-2f9b8b73dc59",
+        "frequency": "A",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "f64dab0c-207f-426b-9b84-b160cc67faa8",
+        "comparability_class": "rail.passengers.annual"
+      },
+      {
+        "binding_key": "eurostat.rail_pa_quartal.ths_pas",
+        "metric_id": "5f4bd805-9856-445f-8e2c-2f9b8b73dc59",
+        "frequency": "Q",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "f64dab0c-207f-426b-9b84-b160cc67faa8",
+        "comparability_class": "rail.passengers.detailed_quarterly"
+      },
+      {
+        "binding_key": "ksh.sza0016.mio_pkm",
+        "metric_id": "c6e6f5e6-3186-469b-b436-8d6382276345",
+        "frequency": "A",
+        "publisher_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+        "publisher_label": "Hungarian Central Statistical Office",
+        "semantics_id": "afdca20e-4049-4a57-b601-33b7ece29889",
+        "comparability_class": "rail.passenger_km.interurban"
+      },
+      {
+        "binding_key": "ksh.sza0016.mio_pas",
+        "metric_id": "5f4bd805-9856-445f-8e2c-2f9b8b73dc59",
+        "frequency": "A",
+        "publisher_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+        "publisher_label": "Hungarian Central Statistical Office",
+        "semantics_id": "f64dab0c-207f-426b-9b84-b160cc67faa8",
+        "comparability_class": "rail.passengers.interurban"
+      },
+      {
+        "binding_key": "eurostat.rail_go_total.ths_t",
+        "metric_id": "b9fd7f75-f21b-4021-bf6c-ffc7a3fd3730",
+        "frequency": "A",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "bdd0971e-11b2-4d67-8da8-1d88d766c23b",
+        "comparability_class": "rail.freight_tonnes.annual"
+      },
+      {
+        "binding_key": "eurostat.rail_pa_total.mio_pkm",
+        "metric_id": "c6e6f5e6-3186-469b-b436-8d6382276345",
+        "frequency": "A",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "afdca20e-4049-4a57-b601-33b7ece29889",
+        "comparability_class": "rail.passenger_km.annual"
+      },
+      {
+        "binding_key": "eurostat.rail_pa_quartal.mio_pkm",
+        "metric_id": "c6e6f5e6-3186-469b-b436-8d6382276345",
+        "frequency": "Q",
+        "publisher_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+        "publisher_label": "Eurostat",
+        "semantics_id": "afdca20e-4049-4a57-b601-33b7ece29889",
+        "comparability_class": "rail.passenger_km.detailed_quarterly"
+      }
+    ],
+    "terms": [
+      {
+        "term": "Germany",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "DE",
+        "is_default": true
+      },
+      {
+        "term": "Europäische Union",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true
+      },
+      {
+        "term": "Luxembourg",
+        "language": "fr",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Hungary",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true
+      },
+      {
+        "term": "ES",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "ES",
+        "is_default": true
+      },
+      {
+        "term": "Luxemburg",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Kosovë",
+        "language": "sq",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "Moldova",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "MD",
+        "is_default": true
+      },
+      {
+        "term": "Koszovó",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "France",
+        "language": "fr",
+        "target_kind": "code",
+        "target_key": "FR",
+        "is_default": true
+      },
+      {
+        "term": "Franciaország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "FR",
+        "is_default": true
+      },
+      {
+        "term": "IE",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "IE",
+        "is_default": true
+      },
+      {
+        "term": "passenger traffic",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true
+      },
+      {
+        "term": "Szlovénia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "SI",
+        "is_default": true
+      },
+      {
+        "term": "Suisse",
+        "language": "fr",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "goods transport",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Litauen",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "LT",
+        "is_default": true
+      },
+      {
+        "term": "tonne-km",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "Hrvatska",
+        "language": "hr",
+        "target_kind": "code",
+        "target_key": "HR",
+        "is_default": true
+      },
+      {
+        "term": "Schweiz",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "North Macedonia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "MK",
+        "is_default": true
+      },
+      {
+        "term": "RO",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "RO",
+        "is_default": true
+      },
+      {
+        "term": "Gütertonnen",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Csehország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Törökország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "Bulgaria",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BG",
+        "is_default": true
+      },
+      {
+        "term": "Griechenland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "EL",
+        "is_default": true
+      },
+      {
+        "term": "rail freight tonne-kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "Slowenien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "SI",
+        "is_default": true
+      },
+      {
+        "term": "Kosovo",
+        "language": "sr-Latn",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "személyforgalom",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true
+      },
+      {
+        "term": "Lettország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "LV",
+        "is_default": true
+      },
+      {
+        "term": "CH",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "Bosnia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Türkiye",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "Észtország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "EE",
+        "is_default": true
+      },
+      {
+        "term": "Republica Moldova",
+        "language": "ro",
+        "target_kind": "code",
+        "target_key": "MD",
+        "is_default": true
+      },
+      {
+        "term": "Deutschland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "DE",
+        "is_default": true
+      },
+      {
+        "term": "Ukrajna",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "EL",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EL",
+        "is_default": true
+      },
+      {
+        "term": "Észak-Macedónia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "MK",
+        "is_default": true
+      },
+      {
+        "term": "PL",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "PL",
+        "is_default": true
+      },
+      {
+        "term": "Slowakei",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "SK",
+        "is_default": true
+      },
+      {
+        "term": "Horvátország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "HR",
+        "is_default": true
+      },
+      {
+        "term": "Portugal",
+        "language": "pt",
+        "target_kind": "code",
+        "target_key": "PT",
+        "is_default": true
+      },
+      {
+        "term": "Personenkilometer",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true
+      },
+      {
+        "term": "Éire",
+        "language": "ga",
+        "target_kind": "code",
+        "target_key": "IE",
+        "is_default": true
+      },
+      {
+        "term": "Finland",
+        "language": "sv",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "Finnland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "Lëtzebuerg",
+        "language": "lb",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Írország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "IE",
+        "is_default": true
+      },
+      {
+        "term": "Norwegen",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "European Union",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true
+      },
+      {
+        "term": "Slovensko",
+        "language": "sk",
+        "target_kind": "code",
+        "target_key": "SK",
+        "is_default": true
+      },
+      {
+        "term": "Portugal",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "PT",
+        "is_default": true
+      },
+      {
+        "term": "Україна",
+        "language": "uk",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "Cseh Köztársaság",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Irland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "IE",
+        "is_default": true
+      },
+      {
+        "term": "Liechtenstein",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "LI",
+        "is_default": true
+      },
+      {
+        "term": "Luxemburg",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Danmark",
+        "language": "da",
+        "target_kind": "code",
+        "target_key": "DK",
+        "is_default": true
+      },
+      {
+        "term": "Nederland",
+        "language": "nl",
+        "target_kind": "code",
+        "target_key": "NL",
+        "is_default": true
+      },
+      {
+        "term": "Szlovákia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "SK",
+        "is_default": true
+      },
+      {
+        "term": "Česko",
+        "language": "cs",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Latvia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LV",
+        "is_default": true
+      },
+      {
+        "term": "Greece",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EL",
+        "is_default": true
+      },
+      {
+        "term": "Európai Unió",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true
+      },
+      {
+        "term": "utaskilométer",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true
+      },
+      {
+        "term": "Tschechische Republik",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Lettland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "LV",
+        "is_default": true
+      },
+      {
+        "term": "Česká republika",
+        "language": "cs",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Босна и Херцеговина",
+        "language": "bs-Cyrl",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Egyesült Királyság",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "Liächteschtäi",
+        "language": "gsw",
+        "target_kind": "code",
+        "target_key": "LI",
+        "is_default": true
+      },
+      {
+        "term": "BG",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BG",
+        "is_default": true
+      },
+      {
+        "term": "Olaszország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "IT",
+        "is_default": true
+      },
+      {
+        "term": "Noreg",
+        "language": "nn",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "Norway",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "freight tonne-km",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "Украина",
+        "language": "ru",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "Estland",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "EE",
+        "is_default": true
+      },
+      {
+        "term": "DK",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "DK",
+        "is_default": true
+      },
+      {
+        "term": "Dánia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "DK",
+        "is_default": true
+      },
+      {
+        "term": "Denmark",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "DK",
+        "is_default": true
+      },
+      {
+        "term": "España",
+        "language": "es",
+        "target_kind": "code",
+        "target_key": "ES",
+        "is_default": true
+      },
+      {
+        "term": "Italien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "IT",
+        "is_default": true
+      },
+      {
+        "term": "Croatia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "HR",
+        "is_default": true
+      },
+      {
+        "term": "Bosna i Hercegovina",
+        "language": "sr-Latn",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Ukraine",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "FR",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "FR",
+        "is_default": true
+      },
+      {
+        "term": "Kosovo",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "Polska",
+        "language": "pl",
+        "target_kind": "code",
+        "target_key": "PL",
+        "is_default": true
+      },
+      {
+        "term": "LT",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LT",
+        "is_default": true
+      },
+      {
+        "term": "European Union (27 countries, 2020 composition)",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true
+      },
+      {
+        "term": "RS",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "Montenegro",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "ME",
+        "is_default": true
+      },
+      {
+        "term": "Austria",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true
+      },
+      {
+        "term": "Norge",
+        "language": "nb",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "ME",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "ME",
+        "is_default": true
+      },
+      {
+        "term": "Sweden",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SE",
+        "is_default": true
+      },
+      {
+        "term": "Hollandia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "NL",
+        "is_default": true
+      },
+      {
+        "term": "Србија",
+        "language": "sr",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "Estonia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EE",
+        "is_default": true
+      },
+      {
+        "term": "Polen",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "PL",
+        "is_default": true
+      },
+      {
+        "term": "BE",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "SI",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SI",
+        "is_default": true
+      },
+      {
+        "term": "Ungarn",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true
+      },
+      {
+        "term": "EU27_2020",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2020",
+        "is_default": true
+      },
+      {
+        "term": "Slovenija",
+        "language": "sl",
+        "target_kind": "code",
+        "target_key": "SI",
+        "is_default": true
+      },
+      {
+        "term": "Bosna i Hercegovina",
+        "language": "hr",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Montenegró",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "ME",
+        "is_default": true
+      },
+      {
+        "term": "Bosnia & Herzegovina",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Serbia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "IT",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "IT",
+        "is_default": true
+      },
+      {
+        "term": "France",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "FR",
+        "is_default": true
+      },
+      {
+        "term": "Switzerland",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "Босна и Херцеговина",
+        "language": "sr",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Liechtenstein",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "LI",
+        "is_default": true
+      },
+      {
+        "term": "Österreich",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true
+      },
+      {
+        "term": "Personenverkehr",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": true
+      },
+      {
+        "term": "freight tonne-kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "United Kingdom",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "Kosovo",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "Lietuva",
+        "language": "lt",
+        "target_kind": "code",
+        "target_key": "LT",
+        "is_default": true
+      },
+      {
+        "term": "Turkey",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "áruszállítás",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Schweden",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "SE",
+        "is_default": true
+      },
+      {
+        "term": "LI",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LI",
+        "is_default": true
+      },
+      {
+        "term": "Svizzera",
+        "language": "it",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "Republik Moldau",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "MD",
+        "is_default": true
+      },
+      {
+        "term": "Türkiye",
+        "language": "tr",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "FI",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "Belgium",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "UA",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "Rumänien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "RO",
+        "is_default": true
+      },
+      {
+        "term": "Bulgária",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "BG",
+        "is_default": true
+      },
+      {
+        "term": "Románia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "RO",
+        "is_default": true
+      },
+      {
+        "term": "TR",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "Niederlande",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "NL",
+        "is_default": true
+      },
+      {
+        "term": "България",
+        "language": "bg",
+        "target_kind": "code",
+        "target_key": "BG",
+        "is_default": true
+      },
+      {
+        "term": "Romania",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "RO",
+        "is_default": true
+      },
+      {
+        "term": "Crna Gora",
+        "language": "sr-Latn",
+        "target_kind": "code",
+        "target_key": "ME",
+        "is_default": true
+      },
+      {
+        "term": "Belgien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "Finland",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "XK",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "Косово",
+        "language": "sr",
+        "target_kind": "code",
+        "target_key": "XK",
+        "is_default": true
+      },
+      {
+        "term": "Srbija",
+        "language": "sr-Latn",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "Spain",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "ES",
+        "is_default": true
+      },
+      {
+        "term": "Nordmazedonien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "MK",
+        "is_default": true
+      },
+      {
+        "term": "Szerbia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "UK",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "Liechtenstein",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LI",
+        "is_default": true
+      },
+      {
+        "term": "PT",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "PT",
+        "is_default": true
+      },
+      {
+        "term": "UK",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "Dänemark",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "DK",
+        "is_default": true
+      },
+      {
+        "term": "Lengyelország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "PL",
+        "is_default": true
+      },
+      {
+        "term": "România",
+        "language": "ro",
+        "target_kind": "code",
+        "target_key": "RO",
+        "is_default": true
+      },
+      {
+        "term": "Güterverkehr",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Belgique",
+        "language": "fr",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "HU",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true
+      },
+      {
+        "term": "Portugália",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "PT",
+        "is_default": true
+      },
+      {
+        "term": "Italy",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "IT",
+        "is_default": true
+      },
+      {
+        "term": "Czech Republic",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "European Union (27 countries, 2007 composition)",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2007",
+        "is_default": true
+      },
+      {
+        "term": "Северна Македонија",
+        "language": "mk",
+        "target_kind": "code",
+        "target_key": "MK",
+        "is_default": true
+      },
+      {
+        "term": "Slovenia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SI",
+        "is_default": true
+      },
+      {
+        "term": "árutonna-kilométer",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "Belgium",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "Italia",
+        "language": "it",
+        "target_kind": "code",
+        "target_key": "IT",
+        "is_default": true
+      },
+      {
+        "term": "UK",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "Kroatien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "HR",
+        "is_default": true
+      },
+      {
+        "term": "MK",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "MK",
+        "is_default": true
+      },
+      {
+        "term": "Norvégia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "CZ",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "SE",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SE",
+        "is_default": true
+      },
+      {
+        "term": "Litvánia",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "LT",
+        "is_default": true
+      },
+      {
+        "term": "Bulgarien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "BG",
+        "is_default": true
+      },
+      {
+        "term": "Lithuania",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LT",
+        "is_default": true
+      },
+      {
+        "term": "Eesti",
+        "language": "et",
+        "target_kind": "code",
+        "target_key": "EE",
+        "is_default": true
+      },
+      {
+        "term": "België",
+        "language": "nl",
+        "target_kind": "code",
+        "target_key": "BE",
+        "is_default": true
+      },
+      {
+        "term": "Vereinigtes Königreich",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "UK",
+        "is_default": true
+      },
+      {
+        "term": "rail passenger kilometres",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passenger_km",
+        "is_default": false
+      },
+      {
+        "term": "Fahrgäste",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true
+      },
+      {
+        "term": "freight tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Magyarország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "HU",
+        "is_default": true
+      },
+      {
+        "term": "MD",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "MD",
+        "is_default": true
+      },
+      {
+        "term": "EE",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EE",
+        "is_default": true
+      },
+      {
+        "term": "Bosnien und Herzegowina",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Latvija",
+        "language": "lv",
+        "target_kind": "code",
+        "target_key": "LV",
+        "is_default": true
+      },
+      {
+        "term": "utasok",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true
+      },
+      {
+        "term": "EU28",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU28",
+        "is_default": true
+      },
+      {
+        "term": "Tschechien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "EU27_2007",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU27_2007",
+        "is_default": true
+      },
+      {
+        "term": "Netherlands",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "NL",
+        "is_default": true
+      },
+      {
+        "term": "Czechia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "CZ",
+        "is_default": true
+      },
+      {
+        "term": "Németország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "DE",
+        "is_default": true
+      },
+      {
+        "term": "rail freight tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Tonnen",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "European Union (28 countries)",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "EU28",
+        "is_default": true
+      },
+      {
+        "term": "tonnes",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Svédország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "SE",
+        "is_default": true
+      },
+      {
+        "term": "Norge",
+        "language": "no",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "Portugal",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "PT",
+        "is_default": true
+      },
+      {
+        "term": "DE",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "DE",
+        "is_default": true
+      },
+      {
+        "term": "Ausztria",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true
+      },
+      {
+        "term": "Schwiiz",
+        "language": "gsw",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "Slovakia",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SK",
+        "is_default": true
+      },
+      {
+        "term": "LV",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LV",
+        "is_default": true
+      },
+      {
+        "term": "Poland",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "PL",
+        "is_default": true
+      },
+      {
+        "term": "LU",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Serbien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "RS",
+        "is_default": true
+      },
+      {
+        "term": "NO",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "NO",
+        "is_default": true
+      },
+      {
+        "term": "passenger counts",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true
+      },
+      {
+        "term": "BA",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Finnország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "Görögország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "EL",
+        "is_default": true
+      },
+      {
+        "term": "Bosna i Hercegovina",
+        "language": "bs",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "Suomi",
+        "language": "fi",
+        "target_kind": "code",
+        "target_key": "FI",
+        "is_default": true
+      },
+      {
+        "term": "AT",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "AT",
+        "is_default": true
+      },
+      {
+        "term": "Spanyolország",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "ES",
+        "is_default": true
+      },
+      {
+        "term": "Tonnenkilometer",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonne_km",
+        "is_default": true
+      },
+      {
+        "term": "Bosznia-Hercegovina",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "BA",
+        "is_default": true
+      },
+      {
+        "term": "SK",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "SK",
+        "is_default": true
+      },
+      {
+        "term": "Moldova",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "MD",
+        "is_default": true
+      },
+      {
+        "term": "HR",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "HR",
+        "is_default": true
+      },
+      {
+        "term": "Sverige",
+        "language": "sv",
+        "target_kind": "code",
+        "target_key": "SE",
+        "is_default": true
+      },
+      {
+        "term": "NL",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "NL",
+        "is_default": true
+      },
+      {
+        "term": "Montenegro",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "ME",
+        "is_default": true
+      },
+      {
+        "term": "Türkei",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "TR",
+        "is_default": true
+      },
+      {
+        "term": "Luxembourg",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "LU",
+        "is_default": true
+      },
+      {
+        "term": "Ελλάδα",
+        "language": "el",
+        "target_kind": "code",
+        "target_key": "EL",
+        "is_default": true
+      },
+      {
+        "term": "Ukraine",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "UA",
+        "is_default": true
+      },
+      {
+        "term": "freight",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Ireland",
+        "language": "en",
+        "target_kind": "code",
+        "target_key": "IE",
+        "is_default": true
+      },
+      {
+        "term": "árutonna",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.freight_tonnes",
+        "is_default": true
+      },
+      {
+        "term": "Svájc",
+        "language": "hu",
+        "target_kind": "code",
+        "target_key": "CH",
+        "is_default": true
+      },
+      {
+        "term": "passengers",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.passengers",
+        "is_default": true
+      },
+      {
+        "term": "Frankreich",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "FR",
+        "is_default": true
+      },
+      {
+        "term": "Spanien",
+        "language": "de",
+        "target_kind": "code",
+        "target_key": "ES",
+        "is_default": true
+      }
+    ]
+  },
+  "lookup_sha256": "3d52d2946a00fb1b274adf83a2f4c8ebb355813a5e2b2aca9422128d85a2214a",
+  "route_lookups": [
+    {
+      "tool_name": "catalogue_search",
+      "arguments": {
+        "lookups": [
+          {
+            "text": "rail passenger numbers",
+            "kind": "metric"
+          },
+          {
+            "text": "Hungary",
+            "kind": "geo"
+          }
+        ]
+      },
+      "result": {
+        "results": [
+          {
+            "text": "rail passenger numbers",
+            "kind": "metric",
+            "candidates": [
+              {
+                "id": "rail.passengers",
+                "label": "Rail passengers",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "Rail passengers",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.820513
+                }
+              },
+              {
+                "id": "rail.passenger_km",
+                "label": "Rail passenger-kilometres",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "rail passenger kilometres",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.612245
+                }
+              },
+              {
+                "id": "rail.freight_tonnes",
+                "label": "Rail freight tonnes",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "Rail freight tonnes",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.232558
+                }
+              },
+              {
+                "id": "rail.freight_tonne_km",
+                "label": "Rail freight tonne-kilometres",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "Rail freight tonne-kilometres",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.188679
+                }
+              }
+            ]
+          },
+          {
+            "text": "Hungary",
+            "kind": "geo",
+            "candidates": [
+              {
+                "id": "HU",
+                "label": "Hungary",
+                "held": true,
+                "evidence": {
+                  "match": "exact_name",
+                  "term": "Hungary",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": null
+                }
+              },
+              {
+                "id": "HK",
+                "label": "Hong Kong SAR China",
+                "held": false,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "HK",
+                  "lang": "und",
+                  "source": "cldr",
+                  "similarity": 0.181818
+                }
+              },
+              {
+                "id": "HM",
+                "label": "Heard & McDonald Islands",
+                "held": false,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "HM",
+                  "lang": "und",
+                  "source": "cldr",
+                  "similarity": 0.181818
+                }
+              },
+              {
+                "id": "HN",
+                "label": "Honduras",
+                "held": false,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "HN",
+                  "lang": "und",
+                  "source": "cldr",
+                  "similarity": 0.181818
+                }
+              },
+              {
+                "id": "HR",
+                "label": "Croatia",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "HR",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.181818
+                }
+              },
+              {
+                "id": "HT",
+                "label": "Haiti",
+                "held": false,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "HT",
+                  "lang": "und",
+                  "source": "cldr",
+                  "similarity": 0.181818
+                }
+              },
+              {
+                "id": "TO",
+                "label": "Tonga",
+                "held": false,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "Tonga",
+                  "lang": "de",
+                  "source": "cldr",
+                  "similarity": 0.142857
+                }
+              },
+              {
+                "id": "BG",
+                "label": "Bulgaria",
+                "held": true,
+                "evidence": {
+                  "match": "inflected_or_similar",
+                  "term": "Bulgaria",
+                  "lang": "en",
+                  "source": "catalogue",
+                  "similarity": 0.117647
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

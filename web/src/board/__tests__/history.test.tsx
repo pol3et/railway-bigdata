@@ -23,7 +23,7 @@ async function setup(t:TestContext, fixture=historyFixture()) {
   await act(async()=>root.render(<Workspace store={store}/>));
   t.after(async()=>{store.dispose();await act(async()=>root.unmount());dom.window.close();});
   const tick=async(ms:number)=>act(async()=>{t.mock.timers.tick(ms);});
-  const button=(label:string)=>[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===label||b.textContent===label||(label==='Report versions'&&/^Report versions: v\d+ of \d+$/.test(b.getAttribute('aria-label')??'')));
+  const button=(label:string)=>[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===label||b.textContent===label||(label==='Report versions'&&/^Report versions: (Version \d+|No changes yet|Initial report|Loading history…|History unavailable)$/.test(b.getAttribute('aria-label')??'')));
   const click=async(label:string)=>{const target=button(label);assert.ok(target,`Missing ${label} control`);await act(async()=>target.click());};
   const key=async(key:string,options:KeyboardEventInit={},target:EventTarget=document)=>act(async()=>target.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...options})));
   const remove=async()=>{await click('Widget menu');await click('Remove from report');await tick(160);};
@@ -65,7 +65,7 @@ test('P4.3 newest-first actor notes; preview is read-only, exit does not write, 
   assert.match(rows[0].textContent!,/Removed Rail passengers/);assert.ok(rows[0].querySelector('[aria-label="Person"]'));
   assert.ok(rows[1].querySelector('[aria-label="Assistant"]'));assert.ok(rows[1].querySelector('time'));
   const writes=f.fixture.calls.length;await act(async()=>rows[1].click());
-  assert.match(document.body.textContent!,/Viewing v1/);assert.equal(document.querySelectorAll('[data-widget-id]').length,1);
+  assert.match(document.body.textContent!,/Viewing version 1/);assert.equal(document.querySelectorAll('[data-widget-id]').length,1);
   assert.equal(f.button('Remove from report')!.disabled,true);
   await f.click('Back to latest');assert.equal(f.fixture.calls.length,writes);assert.equal(f.store.getState().layout.length,0);
   await f.click('Report versions');await act(async()=>document.querySelector<HTMLButtonElement>('[data-history-version="1"]')!.click());

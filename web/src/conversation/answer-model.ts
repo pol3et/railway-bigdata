@@ -40,11 +40,16 @@ export function answerBindings(widgets:WidgetPart[],display?:Display,provided?:A
     // Explicit bindings remain authoritative, including an unavailable result.
     if(provided)return provided.value(ref);
     const segment=display?.claims.flatMap(c=>c.segments).find(s=>s.kind==='value'&&sameRef(s.ref,ref));
-    if(segment?.cell)return segment.cell;
+    // The display endpoint may carry an unformatted Value rather than CellView.
+    // Use the matching widget's checked presentation in that case.
+    if(segment?.cell&&typeof segment.cell.display==='string')return segment.cell;
     const matches=widgets.filter(w=>w.spec?.sources.some(s=>s.handle===ref.handle)).flatMap(w=>w.renderTables.main.filter(r=>r.row_id===ref.rowId).map(row=>({w,row})))
       .filter(({row})=>typeof row.values['_vw_cell_'+ref.column]==='number');
-    if(matches.length!==1)return undefined;
-    const {w,row}=matches[0];return w.cells[Number(row.values['_vw_cell_'+ref.column])];
+    const cells=matches.map(({w,row})=>w.cells[Number(row.values['_vw_cell_'+ref.column])]);
+    const first=cells[0];
+    // A chart and a table can present the same frozen result. Accept identical
+    // checked cells across views; never choose between conflicting values.
+    return first&&cells.every(cell=>JSON.stringify(cell)===JSON.stringify(first))?first:undefined;
   }};
 }
 export function checkedValues(answer:AnswerPart,widgets:WidgetPart[]):CheckedValue[] {
@@ -112,6 +117,9 @@ export function summaryText(sentences:SummarySegment[][],bindings:AnswerBindings
   return text+(cited.size?'\n\n'+sources.filter(s=>cited.has(s.number)).map(s=>`[${s.number}] ${s.publisher} · ${s.title}${s.edition?` · ${s.edition}`:''}${s.url?` · ${s.url}`:''}`).join('\n'):'');
 }
 export function claimsText(answer:AnswerPart,bindings:AnswerBindings,sources:SourceGroup[],display?:Display):string {
+  if(answer.answerType==='clarification')return [...new Set([clarificationText(answer),
+    ...(answer.question?.options.map(option=>[option.label,option.consequence].filter(Boolean).join(': '))??[]),
+    ...answer.limitations,answer.limitation?.message])].filter(Boolean).join('\n\n');
   if(answer.summary)return summaryText(resolvedSummary(answer.summary),bindings,sources);
   const cited=new Set<number>();
   const body=answer.claims.slice(0,3).flatMap(claim=>{
@@ -126,12 +134,19 @@ export function claimsText(answer:AnswerPart,bindings:AnswerBindings,sources:Sou
   }).join(' ');
   return body+(cited.size?'\n\n'+sources.filter(s=>cited.has(s.number)).map(s=>`[${s.number}] ${s.publisher} · ${s.title}${s.edition?` · ${s.edition}`:''}${s.url?` · ${s.url}`:''}`).join('\n'):'');
 }
+/** Historical clarification events carry their question in limitations. */
+export function clarificationText(answer:AnswerPart):string|undefined {
+  return answer.question?.text||answer.limitations[0]||answer.limitation?.message;
+}
 export function boundSegment(value:CheckedValue,cell:CellView):Segment {
   return {kind:'value',text:cellText(cell),ref:{handle:value.ref.handle,row_id:value.ref.rowId,column:value.ref.column},cell,evidence_ids:value.evidenceIds};
 }
 export function gapTitle(item:AnswerPart['coverage'][number]):string {
   const gap=item.gap;if(!gap){const labels:Record<string,string>={not_covered:'Not in the data held',not_observed:'Searched; nothing matched',source_failed:'The source could not be read',not_known_at_date:'Nothing captured before that date',pending_fetch:'Fetch pending',insufficient_evidence:'Insufficient evidence',refused:'Operation refused'};return labels[item.state]??item.scope;}
   const periods=gap.ranges.map(r=>r.from===r.to?r.from:`${r.from}–${r.to}`).join(', ');
+  // Keep exact disjoint ranges, while the host distinguishes calculation inputs,
+  // rolling windows and publisher periods.
+  if(['incomplete_period','suppressed'].includes(gap.missingReason)&&item.detail)return `${placeLabel(gap.geo)}, ${periods}: ${item.detail}`;
   const reasons:Record<string,string>={suppressed:`${gap.publisher} suppressed these values.`,not_observed:'These values were not reported.',not_covered:'These values are not in the data held.',source_failed:'The source could not be read.',not_applicable:'These values do not apply.',not_yet_published:'These values have not been published yet.',outside_span:'These periods are outside the available range.',not_known_at_date:'These values were not known at that date.',undefined_calculation:'This calculation is undefined.',undefined_precision:'The available precision cannot support this calculation.',below_coverage_floor:'Too few values were reported.',incomplete_period:'These periods are incomplete.'};
   return `${placeLabel(gap.geo)}, ${periods}: ${reasons[gap.missingReason]??item.detail}`;
 }

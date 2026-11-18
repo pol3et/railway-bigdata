@@ -21,6 +21,9 @@ def claim_template(result, row, field, ref="v1"):
             raise ValueError("Only native publisher values support observed claims.")
         if "break" in cell["cell_flags"]:
             note += " Publisher marks a break in series."
+        if result['render_tables'].get('presentation_version') == 2:
+            from railway_engine.runtime.loop.measures import subject
+            return f"{subject(row['values'])}: the value of {result['render_tables']['label']} in {row['values']['period']} was {{{ref}}} {unit}." + note
         return f"{row['values']['geo']}: {result['render_tables']['label']} in {row['values']['period']} was {{{ref}}} {unit}." + note
     calc = result["render_tables"].get("calculation")
     if result["kind"] != "analysis" or not calc or field != calc["arguments"]["recipe"]:
@@ -41,16 +44,18 @@ def claim_template(result, row, field, ref="v1"):
 
 
 def derived_title(result, *, legacy=False):
+    from railway_engine.runtime.loop.statistics_subject import subject
     rows = result["data"]
-    geos = sorted({r["values"]["geo"] for r in rows})
+    geos = sorted({subject(result, r) for r in rows})
     periods = sorted({r["values"]["period"] for r in rows})
     if not periods:
         raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
     span = periods[0] if len(periods) == 1 else f"{periods[0]}–{periods[-1]}"
-    label = result['render_tables'].get('label', 'Rail statistics')
+    from railway_engine.runtime.loop.measures import measure
+    label = measure(result)['label'] if result['render_tables'].get('presentation_version') == 2 else result['render_tables'].get('label', 'Rail statistics')
     if legacy:
         return f"{label}: {', '.join(geos)} ({span})"[:120]
-    names = ', '.join(GEO_LABELS.get(geo, geo) for geo in geos)
+    names = ', '.join(sorted({subject(result, r, display=True) for r in rows}))
     return f"{label}: {names}, {span}"[:120]
 
 
@@ -64,14 +69,14 @@ def check_widget(full, source_result, versions, context):
     if not full["ok"]:
         return
     if not is_derived_title(full["spec"]["title"], source_result):
-        raise CalculationError("INVALID_ARGUMENT", "Widget title is not derived from the selected evidence.")
+        raise CalculationError("CHECK_FAILED:widget_title:source_mismatch", "Widget title is not derived from the selected evidence.")
     expected = {r["row_id"]: r for r in source_result["data"]}
     rows = full["execution"]["table"]
     if len(rows) != len(expected) or any(r != expected.get(r["row_id"]) for r in rows):
-        raise CalculationError("INVALID_ARGUMENT", "Chart values differ from frozen observations.")
+        raise CalculationError("CHECK_FAILED:widget_values:source_mismatch", "Chart values differ from frozen observations.")
     # Re-materialize from the immutable version and source; this also checks
     # calculated summary text, cell values and country labels before commit.
     from railway_engine.tools.workspace.rendering import materialize
     checked = materialize(versions, versions.read(context, full["spec"]["id"], full["version"]["version"]), context)
     if checked["presentation"] != full["presentation"]:
-        raise CalculationError("INVALID_ARGUMENT", "Widget presentation differs from the checked version.")
+        raise CalculationError("CHECK_FAILED:widget_presentation:version_mismatch", "Widget presentation differs from the checked version.")

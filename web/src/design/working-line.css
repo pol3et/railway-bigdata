@@ -6,9 +6,9 @@
 .working-line [data-station] { fill: var(--surface); stroke: var(--hairline-strong); stroke-width: 1.5; }
 .working-line [data-state=done] { fill: var(--accent); stroke: var(--accent); }
 .working-line [data-state=running] { stroke: var(--accent); }
-.working-line [data-state=failed], .working-line-cross { stroke: var(--critical); }
+.working-line :is([data-state=failed], [data-state=stopped], [data-state=timed_out]), .working-line-cross { stroke: var(--critical); }
 .working-line-cross { stroke-width: 1.2; fill: none; }
-.working-line-runner { animation: line-running var(--motion-loop) var(--ease-track) both; }
+.working-line-runner { animation: line-running var(--motion-loop) var(--ease-track) infinite; }
 @keyframes line-running {
   0% { transform: translateX(0); opacity: 0; }
   15%, 80% { opacity: 1; }

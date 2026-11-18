@@ -50,8 +50,8 @@ test('tile_edges_are_resize_grips_and_the_footer_exposes_version_actions', async
   const footer = document.querySelector('.tile-footer')!;
   assert.equal(footer.querySelector('button[aria-label^="Show values and sources"]'),null,'no values panel for empty fixture rows');
   assert.doesNotMatch(footer.textContent!, /Built from/);
-  const version = footer.querySelector<HTMLButtonElement>('[aria-label="Version 1 actions: v1"]')!;
-  assert.match(version.textContent!, /v1/);
+  const version = footer.querySelector<HTMLButtonElement>('[aria-label="History: version 1 actions"]')!;
+  assert.match(version.textContent!, /History/);
   await act(async()=>version.click());
   assert.equal(version.getAttribute('aria-expanded'),'true');
   await act(async () => root.unmount());

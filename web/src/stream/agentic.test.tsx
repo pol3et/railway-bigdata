@@ -132,6 +132,22 @@ test('U05: legacy question keeps answer_to and records the choice after admissio
   }); store.dispose();
 });
 
+test('one checked clarification option shows its explanation and sends the same report action', async () => {
+  const store=board(),sent:unknown[]=[];
+  const single={...question,options:question.options.slice(0,1),explanations:['A compatible denominator is unavailable for this normalization.']};
+  store.getState().applyPart({type:'data-question',id:'q:one',data:single},'question-run');
+  await mounted(async(host,render)=>{
+    await render(<Dock store={store} onApplyAskPatch={async request=>{sent.push(request);}}/>);
+    const card=host.querySelector<HTMLElement>('.question-card')!;
+    assert.match(card.textContent!,/compatible denominator/);
+    assert.equal(card.querySelectorAll('.ask-action').length,1);
+    await act(async()=>button(card,'EU members only').click());
+    assert.deepEqual(sent,[{reportId,action}]);
+    assert.equal(store.getState().choices[question.questionId],single.options[0].id);
+  });
+  store.dispose();
+});
+
 test('U08/U09/U21: empty offers and legacy suggestions cannot dispatch; untrusted labels remain text', async () => {
   const store = createBoardStore({reportId});
   for (const part of parts()) {

@@ -5,18 +5,20 @@ import { createHistoryState, type HistoryRepository, type HistoryState } from '.
 
 type StoredPart = ShellPart & { runId: string };
 type Slot = { runId: string; label: string; elapsedMs: number; status: string;
+  placement?: {mode: 'append'|'after'|'replace'; anchorWidgetId: string|null}|null;
   completed?: number | null; total?: number | null };
 export type BoardState = HistoryState & {
   reportId: string; widgets: Record<string, WidgetEntry>; slots: Record<string, Slot>;
   parts: Record<string, StoredPart>; layout: LayoutItem[]; choices: Record<string, string>;
   userMessages: Record<string, UserMessage>;
   selection: Selection | null; activeRuns: Record<string, boolean>;
+  liveRuns: Record<string, boolean>; liveWidgets: Record<string, number>;
   saveState: 'saved' | 'saving' | 'retrying' | 'unavailable' | 'conflict' | 'paused';
   reportVersion: number; storageFailed: boolean; displayed: Record<string, number>;
   setDisplayed(id: string, version?: number): void;
   reloadLayout(): Promise<void>; applyDraft(): void;
   applyWidget(widget: WidgetPart): void;
-  applyPart(part: ShellPart, runId: string): void;
+  applyPart(part: ShellPart, runId: string, origin?: 'live' | 'replay'): void;
   applyUserMessage(message: UserMessage): void;
   choose(questionId: string, choiceId: string): void;
   select(selection: Selection | null): void;
@@ -107,7 +109,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
       ...history.state,
       reportId: options.reportId, widgets: {}, slots: {}, parts: {}, layout: [], choices: { ...options.choices },
       userMessages: Object.fromEntries((options.userMessages ?? []).map(message => [message.id, message])),
-      selection: null, activeRuns: {}, reportVersion:0, storageFailed:options.draftStorageUnavailable??false, displayed:{}, saveState: repository ? 'saved' : 'unavailable',
+      selection: null, activeRuns: {}, liveRuns: {}, liveWidgets: {}, reportVersion:0, storageFailed:options.draftStorageUnavailable??false, displayed:{}, saveState: repository ? 'saved' : 'unavailable',
       applyWidget(widget) {
         if (disposed) return;
         if(get().historyPreview!==null){void get().loadHistory();return;}
@@ -119,7 +121,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
           layout:existing?state.layout.map(i=>i.item_id===widget.widgetId?constrain({...i,widget_version:widget.version},widget):i):[...state.layout,appendItem(state.layout,widget)]});
         if(options.historyRepository)void get().loadHistory();
       },
-      applyPart(part, runId) {
+      applyPart(part, runId, origin = 'live') {
         if (disposed) return;
         const state = get();
         const partKey = `${runId}:${part.id}`;
@@ -133,25 +135,34 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         seenPayloads.set(partKey, seen);
         const parts = { ...state.parts, [partKey]: { ...part, runId } };
         const patch: Partial<BoardState> = { parts };
+        // A saved run stays still even when its transport subsequently replays events.
+        if (!(runId in state.liveRuns)) patch.liveRuns = {...state.liveRuns, [runId]: origin === 'live'};
         if (part.type === 'data-widget') {
           const widget = part.data;
           const old = state.widgets[widget.widgetId];
           if (state.historyPreview===null&&(!old || widget.version >= old.current.version)) {
             const lastGood = old?.current.state === 'ready' ? old.current : old?.lastGood;
             patch.widgets = { ...state.widgets, [widget.widgetId]: { current: widget, lastGood } };
+            if (origin === 'live' && (state.liveRuns[runId] ?? true) && !old?.lastGood
+              && (!old || old.current.state === 'loading') && widget.state === 'ready') {
+              patch.liveWidgets = {...state.liveWidgets, [widget.widgetId]: widget.version};
+            }
             const existing = state.layout.find(item => item.item_id === widget.widgetId);
             patch.layout = existing ? state.layout.map(item => item.item_id === widget.widgetId
               ? constrain({ ...item, widget_version: widget.version }, widget) : item)
               : [...state.layout, appendItem(state.layout, widget)];
-            patch.slots = Object.fromEntries(Object.entries(state.slots).filter(([id]) => id !== `${runId}:${widget.slotId}`));
+            patch.slots = Object.fromEntries(Object.entries(state.slots).filter(([id]) => id !== `${runId}:${widget.slotId}` && id !== `${runId}:pending`));
           }
         } else if (part.type === 'data-progress') {
           if (Object.values(state.parts).some(p => p.runId === runId && p.type === 'data-run')) {
             set({ parts });
             return;
           }
-          if (part.data.slotId && !Object.values(state.widgets).some(w => w.current.slotId === part.data.slotId)) {
-            patch.slots = { ...state.slots, [`${runId}:${part.data.slotId}`]: { ...part.data, runId } };
+          const concreteSlot = Object.keys(state.slots).some(id=>id.startsWith(`${runId}:`) && id!==`${runId}:pending`);
+          if ((part.data.slotId || !concreteSlot) && !Object.values(state.parts).some(p => p.runId === runId && p.type === 'data-widget'
+            && (!part.data.slotId || p.data.slotId === part.data.slotId))) {
+            const slots = part.data.slotId ? Object.fromEntries(Object.entries(state.slots).filter(([id])=>id!==`${runId}:pending`)) : state.slots;
+            patch.slots = { ...slots, [`${runId}:${part.data.slotId ?? 'pending'}`]: { ...part.data, runId } };
           }
           patch.activeRuns = { ...state.activeRuns, [runId]: true };
         } else if (part.type === 'data-question') {

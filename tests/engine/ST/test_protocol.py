@@ -23,6 +23,15 @@ def test_invalid_event_never_projects():
     with pytest.raises(Exception): module('projection').client_part(dict(seq=1,part_id='x',type='data-answer',data={}))
 
 
+def test_safe_terminal_failure_detail_projects_without_changing_old_events():
+    detail = dict(exception_class='ModelUnavailable', message='Request exceeds conservative input capacity')
+    event = dict(seq=1, part_id='r:run', type='data-run', data=dict(status='failed',
+        finish_reason='MODEL_UNAVAILABLE', widget_ids=[], latency_ms=1,
+        first_widget_ms=None, spend_micros=0, budget='settled', failure_detail=detail))
+    part = module('projection').client_part(event)
+    assert part['data']['failureDetail'] == dict(exceptionClass=detail['exception_class'], message=detail['message'])
+
+
 def test_unicode_quote_is_resolved_on_server():
     fn=module('display').resolve_quote
     assert fn(dict(passage_id='p',text='A😀BC',start=10,end=14,display='full'),dict(passage_id='p',start=11,end=13))=='😀B'

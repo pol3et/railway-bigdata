@@ -1,0 +1,4279 @@
+{
+  "source": "b-qa100/run2/results.jsonl; cases/cases.jsonl (draft expectations)",
+  "draft": true,
+  "human_confirmed": false,
+  "mode": "Recorded tool submissions and public input cells replayed through scripted providers in disposable databases",
+  "cases": [
+    {
+      "id": "QA003",
+      "question": "Austria: rail freight tonnes in 2025, in millions of tonnes.",
+      "terminal": "answered",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "Austria 2025 freight",
+          "value": "96.162",
+          "unit": "million tonnes",
+          "role": "required_output",
+          "formula": "96162/1000",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2025",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f2c-7168-962d-ad2dab00b348",
+              "evidence_id": "739cf68b-a7b8-5a35-8d08-038939b3ba7a"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2025",
+          "value": "96162",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA014",
+      "question": "Show Austria and Hungary alongside the published EU-27 rail passenger-km total in 2022.",
+      "terminal": "PARTIAL_COVERAGE",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [],
+              "period": {
+                "to": "2022",
+                "from": "2022",
+                "origin": {
+                  "heard": "2022"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [
+                {
+                  "code": "eu_published_aggregate",
+                  "text": "Interpreted the requested published EU-27 total as the EU27_2020 aggregate; using the publisher-reported total, not a sum of country values.",
+                  "material": true,
+                  "alternative": null
+                }
+              ],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "rail_pa_total AT 2022 MIO_PKM",
+          "value": "12855",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02c1-75b0-abd4-55b80b5d3348",
+              "evidence_id": "4febfe74-0653-5fd0-a040-468d5d4ead65"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_pa_total EU27_2020 2022 MIO_PKM",
+          "value": "386741",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019b-7df4-8d6a-e4199770b46b",
+              "geo": "EU27_2020",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02f3-70f7-9a10-2d83d8c9a06b",
+              "evidence_id": "8a466df6-3196-5eeb-9195-9f81d67379e1"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_pa_total HU 2022 MIO_PKM",
+          "value": null,
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0308-7587-90d7-a44736e4b278",
+              "evidence_id": "1d1465dc-4904-584c-bd74-e0ed5aa6b8b9"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": "suppressed",
+          "flags": []
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2022",
+          "value": "12855",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2020",
+          "period_key": "2022",
+          "value": "386741",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2022",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "sza0016",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2022",
+          "value": "7817",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA021",
+      "question": "Which five countries had the greatest percentage growth in annual rail passenger-km from 2019 to 2025?",
+      "terminal": "NO_EVIDENCE",
+      "calls": [
+        {
+          "seq": 2,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "select_point",
+                  "period": "2019"
+                },
+                {
+                  "op": "select_point",
+                  "period": "2025"
+                },
+                {
+                  "op": "append",
+                  "input": {
+                    "kind": "step",
+                    "index": 0
+                  },
+                  "source": 1
+                },
+                {
+                  "op": "append",
+                  "input": {
+                    "kind": "step",
+                    "index": 1
+                  },
+                  "source": 1
+                },
+                {
+                  "op": "filter",
+                  "cmp": "in",
+                  "field": "period",
+                  "input": {
+                    "kind": "step",
+                    "index": 2
+                  },
+                  "origin": {
+                    "heard": "from 2019 to 2025"
+                  },
+                  "values": [
+                    "2019",
+                    "2025"
+                  ]
+                },
+                {
+                  "op": "rank",
+                  "input": {
+                    "kind": "step",
+                    "index": 4
+                  },
+                  "order": "desc"
+                },
+                {
+                  "n": 5,
+                  "op": "top_n",
+                  "input": {
+                    "kind": "step",
+                    "index": 5
+                  }
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2019",
+                "origin": {
+                  "heard": "from 2019 to 2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": {
+                "id": "all_reporting",
+                "from": {
+                  "heard": "countries"
+                }
+              },
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 5
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "annual rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "heard": "annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 3,
+          "name": "ask_user",
+          "arguments": {
+            "options": [
+              {
+                "id": "endpoint_2025",
+                "label": "Rank countries by annual rail passenger-km in 2025 (not growth).",
+                "patch": {
+                  "steps": [
+                    {
+                      "op": "rank",
+                      "order": "desc"
+                    },
+                    {
+                      "n": 5,
+                      "op": "top_n",
+                      "input": {
+                        "kind": "step",
+                        "index": 0
+                      }
+                    }
+                  ],
+                  "period": {
+                    "to": "2025",
+                    "from": "2025",
+                    "origin": {
+                      "heard": "2025"
+                    }
+                  },
+                  "outputs": [
+                    {
+                      "show": "step",
+                      "step": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "endpoint_2019",
+                "label": "Rank countries by annual rail passenger-km in 2019 (not growth).",
+                "patch": {
+                  "steps": [
+                    {
+                      "op": "rank",
+                      "order": "desc"
+                    },
+                    {
+                      "n": 5,
+                      "op": "top_n",
+                      "input": {
+                        "kind": "step",
+                        "index": 0
+                      }
+                    }
+                  ],
+                  "period": {
+                    "to": "2019",
+                    "from": "2019",
+                    "origin": {
+                      "heard": "2019"
+                    }
+                  },
+                  "outputs": [
+                    {
+                      "show": "step",
+                      "step": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "base_ask": {
+              "geos": [],
+              "skill": "statistics",
+              "steps": [],
+              "period": {
+                "to": "2025",
+                "from": "2019",
+                "origin": {
+                  "heard": "from 2019 to 2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": {
+                "id": "all_reporting",
+                "from": {
+                  "heard": "countries"
+                }
+              },
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "annual rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "heard": "annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "question": "The requested ranking exceeds the analysis operation limit. Which supported alternative would you prefer?"
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "LI change 2019 to 2025",
+          "value": "72.222222222222",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2025-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01a2-7c04-8205-970d71dbb54f",
+              "geo": "LI",
+              "period": "2019",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0315-79c2-93f7-eca8239f2612",
+              "evidence_id": "3bbb5789-6908-5000-857a-3395a38999a4"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01a2-7c04-8205-970d71dbb54f",
+              "geo": "LI",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0316-7e41-9963-1eab262d4af6",
+              "evidence_id": "bba1b959-144e-5efd-a493-47e0e1ea2a6c"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign.",
+          "geo": "LI",
+          "rank": 1
+        },
+        {
+          "label": "HR change 2019 to 2025",
+          "value": "69.75138121547",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2025-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7002-b6e1-5f46f84c9c3e",
+              "geo": "HR",
+              "period": "2019",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0303-7232-a359-77158e69c63c",
+              "evidence_id": "369e289f-fc5a-5f8d-9593-ce2fe9273621"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7002-b6e1-5f46f84c9c3e",
+              "geo": "HR",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0304-765f-92bd-dafabd69a822",
+              "evidence_id": "b5b7655e-8ac9-5b18-b8bf-8d2593365bff"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign.",
+          "geo": "HR",
+          "rank": 2
+        },
+        {
+          "label": "SI change 2019 to 2025",
+          "value": "60.48951048951",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2025-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01ad-76fa-a93b-0c1233d36946",
+              "geo": "SI",
+              "period": "2019",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-034a-704c-98db-a7dafdc05e42",
+              "evidence_id": "f0281465-f3c5-5c4a-b298-730b8c4f6477"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01ad-76fa-a93b-0c1233d36946",
+              "geo": "SI",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-034b-73be-93af-78f6e9051ee8",
+              "evidence_id": "86a5b429-f740-5ffe-8401-52aaf3687c80"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign.",
+          "geo": "SI",
+          "rank": 3
+        },
+        {
+          "label": "PT change 2019 to 2025",
+          "value": "35.469831849654",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2025-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01aa-7aed-ae52-724a03038e52",
+              "geo": "PT",
+              "period": "2019",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-033c-7124-ad0e-d1f239761fac",
+              "evidence_id": "e97c6e7b-a2c0-587f-ac4e-17a92eeeff97"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01aa-7aed-ae52-724a03038e52",
+              "geo": "PT",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-033d-74e6-a712-fd89cff93d68",
+              "evidence_id": "d337e9ce-9bf6-5e32-b44c-343a6998e467"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign.",
+          "geo": "PT",
+          "rank": 4
+        },
+        {
+          "label": "ES change 2019 to 2025",
+          "value": "32.67930807363",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2025-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019a-7492-a091-5f0469c83592",
+              "geo": "ES",
+              "period": "2019",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02eb-7c1f-ac70-d4d9256f68ae",
+              "evidence_id": "f50881bd-b39e-570a-aff8-7d1a75c97ae7"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019a-7492-a091-5f0469c83592",
+              "geo": "ES",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02ec-7ff5-bf25-bf144ab38ac9",
+              "evidence_id": "0dd48309-926c-503e-ba3f-464bb58100d5"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign.",
+          "geo": "ES",
+          "rank": 5
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2019",
+          "value": "13252",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2025",
+          "value": "14978",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BA",
+          "period_key": "2019",
+          "value": "56",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BA",
+          "period_key": "2025",
+          "value": "34",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BE",
+          "period_key": "2019",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BE",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BG",
+          "period_key": "2019",
+          "value": "1520",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "BG",
+          "period_key": "2025",
+          "value": "1456",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "CH",
+          "period_key": "2019",
+          "value": "21559",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "CH",
+          "period_key": "2025",
+          "value": "23522",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "CZ",
+          "period_key": "2019",
+          "value": "10856",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "CZ",
+          "period_key": "2025",
+          "value": "10569",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DE",
+          "period_key": "2019",
+          "value": "100252",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DE",
+          "period_key": "2025",
+          "value": "111764",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DK",
+          "period_key": "2019",
+          "value": "6174",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DK",
+          "period_key": "2025",
+          "value": "6752",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EE",
+          "period_key": "2019",
+          "value": "392",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EE",
+          "period_key": "2025",
+          "value": "343",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EL",
+          "period_key": "2019",
+          "value": "1252",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EL",
+          "period_key": "2025",
+          "value": "718",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "ES",
+          "period_key": "2019",
+          "value": "28847",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "ES",
+          "period_key": "2025",
+          "value": "38274",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2007",
+          "period_key": "2019",
+          "value": "483301",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2007",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2020",
+          "period_key": "2019",
+          "value": "412202",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2020",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU28",
+          "period_key": "2019",
+          "value": "484025",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU28",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FI",
+          "period_key": "2019",
+          "value": "4924",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FI",
+          "period_key": "2025",
+          "value": "5428",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FR",
+          "period_key": "2019",
+          "value": "93504",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FR",
+          "period_key": "2025",
+          "value": "110618",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HR",
+          "period_key": "2019",
+          "value": "724",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HR",
+          "period_key": "2025",
+          "value": "1229",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2019",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025",
+          "value": "16145",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "IE",
+          "period_key": "2019",
+          "value": "2399",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "IE",
+          "period_key": "2025",
+          "value": "2812",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "IT",
+          "period_key": "2019",
+          "value": "56586",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "IT",
+          "period_key": "2025",
+          "value": "55566",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LI",
+          "period_key": "2019",
+          "value": "18",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LI",
+          "period_key": "2025",
+          "value": "31",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LT",
+          "period_key": "2019",
+          "value": "359",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LT",
+          "period_key": "2025",
+          "value": "475",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LU",
+          "period_key": "2019",
+          "value": "463",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LU",
+          "period_key": "2025",
+          "value": "547",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LV",
+          "period_key": "2019",
+          "value": "643",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "LV",
+          "period_key": "2025",
+          "value": "746",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "ME",
+          "period_key": "2019",
+          "value": "66",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "ME",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "MK",
+          "period_key": "2019",
+          "value": "62",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "MK",
+          "period_key": "2025",
+          "value": "19",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "NL",
+          "period_key": "2019",
+          "value": "19353",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "NL",
+          "period_key": "2025",
+          "value": "17729",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "NO",
+          "period_key": "2019",
+          "value": "3715",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "NO",
+          "period_key": "2025",
+          "value": "3968",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PL",
+          "period_key": "2019",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "suppressed",
+          "flags": [
+            "C"
+          ],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PL",
+          "period_key": "2025",
+          "value": "30649",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PT",
+          "period_key": "2019",
+          "value": "5055",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PT",
+          "period_key": "2025",
+          "value": "6848",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "RO",
+          "period_key": "2019",
+          "value": "5906",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "RO",
+          "period_key": "2025",
+          "value": "5329",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SE",
+          "period_key": "2019",
+          "value": "14617",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SE",
+          "period_key": "2025",
+          "value": "13897",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SI",
+          "period_key": "2019",
+          "value": "572",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SI",
+          "period_key": "2025",
+          "value": "918",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SK",
+          "period_key": "2019",
+          "value": "3957",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "SK",
+          "period_key": "2025",
+          "value": "3599",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "TR",
+          "period_key": "2019",
+          "value": "4912",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "TR",
+          "period_key": "2025",
+          "value": "5860",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "UA",
+          "period_key": "2019",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "UA",
+          "period_key": "2025",
+          "value": "16571",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "UK",
+          "period_key": "2019",
+          "value": "71823",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "UK",
+          "period_key": "2025",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "XK",
+          "period_key": "2019",
+          "value": null,
+          "value_status": null,
+          "missing_reason": "not_observed",
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "XK",
+          "period_key": "2025",
+          "value": "3",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": null,
+          "unit_code": "THS_T",
+          "geo": "LU",
+          "period_key": "2020",
+          "value": "7783",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": null,
+          "unit_code": "MIO_TKM",
+          "geo": "LU",
+          "period_key": "2020",
+          "value": "218",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": null,
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2023-Q2",
+          "value": "2607",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": null,
+          "unit_code": "THS_PAS",
+          "geo": "HU",
+          "period_key": "2023-Q2",
+          "value": "46398",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": null,
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2024-Q1",
+          "value": "2971",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": null,
+          "unit_code": "THS_PAS",
+          "geo": "HU",
+          "period_key": "2024-Q1",
+          "value": "60388",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": null,
+          "unit_code": "THS_PAS",
+          "geo": "HU",
+          "period_key": "2024",
+          "value": "304902",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": null,
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2024",
+          "value": "14988",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": null,
+          "unit_code": "THS_PAS",
+          "geo": "NL",
+          "period_key": "2024",
+          "value": "382406",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": null,
+          "unit_code": "MIO_PKM",
+          "geo": "NL",
+          "period_key": "2024",
+          "value": "17552",
+          "value_status": null,
+          "missing_reason": null,
+          "flags": [
+            "b"
+          ],
+          "cell_flags": [
+            "break"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA024",
+      "question": "In 2014, how many more million rail passenger-km did Austria have than Hungary?",
+      "terminal": "CHECK_FAILED",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "geo_difference",
+                  "left": {
+                    "geo": "AT",
+                    "source": {
+                      "kind": "native",
+                      "index": 0
+                    }
+                  },
+                  "right": {
+                    "geo": "HU",
+                    "source": {
+                      "kind": "native",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "period": {
+                "to": "2014",
+                "from": "2014",
+                "origin": {
+                  "heard": "In 2014"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "Austria minus Hungary",
+          "value": "4271",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "11981-7710",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2014",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02bf-79e7-9b13-569c8919117e",
+              "evidence_id": "8aaaf1c1-e09e-5bb9-b828-9979b4e2f34e"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2014",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0306-7b0d-9951-fcbe0578d11e",
+              "evidence_id": "78a447f8-a5ae-5fc1-987d-e27ecf0a1cce"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA025",
+      "question": "How many times Hungary\u2019s rail passenger-km did Austria have in 2014?",
+      "terminal": "CHECK_FAILED",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "ratio",
+                  "left": {
+                    "geo": "AT",
+                    "source": {
+                      "kind": "native",
+                      "index": 0
+                    }
+                  },
+                  "right": {
+                    "geo": "HU",
+                    "source": {
+                      "kind": "native",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "period": {
+                "to": "2014",
+                "from": "2014",
+                "origin": {
+                  "heard": "2014"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "AT/HU",
+          "value": "1.553955901427",
+          "unit": "times",
+          "role": "required_output",
+          "formula": "11981/7710",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2014",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02bf-79e7-9b13-569c8919117e",
+              "evidence_id": "8aaaf1c1-e09e-5bb9-b828-9979b4e2f34e"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2014",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0306-7b0d-9951-fcbe0578d11e",
+              "evidence_id": "78a447f8-a5ae-5fc1-987d-e27ecf0a1cce"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA026",
+      "question": "What share of the published EU-27 rail passenger-km total was Austria in 2022?",
+      "terminal": "CHECK_FAILED",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "share",
+                  "left": {
+                    "geo": "AT",
+                    "source": {
+                      "kind": "native",
+                      "index": 0
+                    }
+                  },
+                  "right": {
+                    "geo": "EU27_2020",
+                    "source": {
+                      "kind": "reference",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "period": {
+                "to": "2022",
+                "from": "2022",
+                "origin": {
+                  "heard": "2022"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "references": [
+                {
+                  "id": "EU27_2020",
+                  "from": {
+                    "heard": "EU-27"
+                  }
+                }
+              ],
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "Austria share of EU27_2020",
+          "value": "3.323929968635",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "AT_2022/EU27_2020_2022*100",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02c1-75b0-abd4-55b80b5d3348",
+              "evidence_id": "4febfe74-0653-5fd0-a040-468d5d4ead65"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019b-7df4-8d6a-e4199770b46b",
+              "geo": "EU27_2020",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02f3-70f7-9a10-2d83d8c9a06b",
+              "evidence_id": "8a466df6-3196-5eeb-9195-9f81d67379e1"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2022",
+          "value": "12855",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "EU27_2020",
+          "period_key": "2022",
+          "value": "386741",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA027",
+      "question": "What was the percentage change in Hungary\u2019s rail freight tonnes from 2019 to 2020?",
+      "terminal": "NO_EVIDENCE",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "select_point",
+                  "period": "2019"
+                },
+                {
+                  "op": "select_point",
+                  "period": "2020"
+                },
+                {
+                  "op": "append",
+                  "source": 1
+                },
+                {
+                  "op": "rank",
+                  "input": {
+                    "kind": "step",
+                    "index": 2
+                  },
+                  "order": "desc"
+                }
+              ],
+              "period": {
+                "to": "2020",
+                "from": "2019",
+                "origin": {
+                  "heard": "from 2019 to 2020"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                },
+                {
+                  "show": "step",
+                  "step": 2
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 4,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "select_point",
+                  "period": "2019"
+                },
+                {
+                  "op": "select_point",
+                  "period": "2020"
+                },
+                {
+                  "op": "append",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "source": 1
+                },
+                {
+                  "op": "rank",
+                  "input": {
+                    "kind": "step",
+                    "index": 2
+                  },
+                  "order": "desc"
+                },
+                {
+                  "n": 1,
+                  "op": "top_n",
+                  "input": {
+                    "kind": "step",
+                    "index": 0
+                  }
+                },
+                {
+                  "op": "filter",
+                  "cmp": "eq",
+                  "field": "period",
+                  "input": {
+                    "kind": "step",
+                    "index": 0
+                  },
+                  "origin": {
+                    "heard": "2020"
+                  },
+                  "values": [
+                    "2020"
+                  ]
+                }
+              ],
+              "period": {
+                "to": "2020",
+                "from": "2019",
+                "origin": {
+                  "heard": "from 2019 to 2020"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 5,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2019"
+                },
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2020"
+                },
+                {
+                  "op": "append",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "source": 1
+                },
+                {
+                  "op": "rank",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "order": "desc"
+                }
+              ],
+              "period": {
+                "to": "2020",
+                "from": "2019",
+                "origin": {
+                  "heard": "from 2019 to 2020"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                },
+                {
+                  "show": "step",
+                  "step": 2
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "HU change 2019 to 2020",
+          "value": "-0.723168165296",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2020-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f67-750b-981a-f8e04c9a4953",
+              "evidence_id": "68936c78-86a4-5516-8553-09fd8be62905"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+              "geo": "HU",
+              "period": "2020",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f67-7863-9782-af5b42e0063c",
+              "evidence_id": "2dbe0b98-a754-5e59-bc56-c60c6d2c12e1"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "HU",
+          "period_key": "2019",
+          "value": "52270",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "HU",
+          "period_key": "2020",
+          "value": "51892",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA030",
+      "question": "Add Austria\u2019s rail freight tonnes for 2010, 2011 and 2012 into a three-year total.",
+      "terminal": "answered",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "summary",
+                  "to": "2012",
+                  "from": "2010"
+                }
+              ],
+              "period": {
+                "to": "2012",
+                "from": "2010",
+                "origin": {
+                  "heard": "2010, 2011 and 2012"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series"
+                },
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "Austria 2010\u20132012 cumulative freight",
+          "value": "315709",
+          "unit": "THS_T",
+          "role": "required_output",
+          "formula": "AT_2010+AT_2011+AT_2012",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2010",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f28-7df5-bb50-cd66be48472f",
+              "evidence_id": "67ed3b12-d790-529a-9499-811ea76df643"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2011",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-71d3-8940-6f83813a96eb",
+              "evidence_id": "c9439f75-f26d-5a3a-adb0-77a48c08761a"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2012",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-7561-9caa-1a5631f042aa",
+              "evidence_id": "a7177360-9955-5ca3-9434-16444c1a0ac1"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "107670",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "107587",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "100452",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA031",
+      "question": "What is the unweighted average of 2025 rail passenger-km for Austria, Hungary, Germany, France and Poland?",
+      "terminal": "TIMEOUT",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "catalogue_coverage",
+          "arguments": {
+            "geos": [
+              "AT",
+              "HU",
+              "DE",
+              "FR",
+              "PL"
+            ],
+            "metric": "rail.passenger_km",
+            "geo_set": null,
+            "frequency": "A",
+            "period_to": "2025",
+            "period_from": "2025"
+          }
+        },
+        {
+          "seq": 4,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                },
+                {
+                  "id": "DE",
+                  "from": {
+                    "heard": "Germany"
+                  }
+                },
+                {
+                  "id": "FR",
+                  "from": {
+                    "heard": "France"
+                  }
+                },
+                {
+                  "id": "PL",
+                  "from": {
+                    "heard": "Poland"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "mean",
+                  "op": "aggregate",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "across": "geo",
+                  "missing": "available"
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 5,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                },
+                {
+                  "id": "DE",
+                  "from": {
+                    "heard": "Germany"
+                  }
+                },
+                {
+                  "id": "FR",
+                  "from": {
+                    "heard": "France"
+                  }
+                },
+                {
+                  "id": "PL",
+                  "from": {
+                    "heard": "Poland"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "mean",
+                  "op": "aggregate",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "across": "geo",
+                  "missing": "available"
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "five-country unweighted mean",
+          "value": "56830.8",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "sum(AT,HU,DE,FR,PL)/5",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02c2-7039-8c2f-9e91479cc451",
+              "evidence_id": "c6fb3aac-9fe6-517a-a313-8a7d383e2dbd"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0196-7db1-a149-d00ef1e271bf",
+              "geo": "DE",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02da-78b5-9387-df0e9c6366df",
+              "evidence_id": "7b95421b-90ae-5b44-a2b5-0b090385e1ce"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019e-727b-a709-66918e19cf07",
+              "geo": "FR",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02ff-7c5e-b209-d4e287172586",
+              "evidence_id": "1ca5f4b5-a629-57bf-9f33-f96b8db413e1"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0308-7fa9-aff8-b470ad27c724",
+              "evidence_id": "4a58b02c-3557-5df6-a987-25696a4dd83f"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01a9-7d8d-b8b5-bf9da2ffcdb2",
+              "geo": "PL",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0338-7a44-b009-0e6d16d094f4",
+              "evidence_id": "f00bba71-85f8-5846-b7ae-d961717d1ec6"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2025",
+          "value": "14978",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DE",
+          "period_key": "2025",
+          "value": "111764",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FR",
+          "period_key": "2025",
+          "value": "110618",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025",
+          "value": "16145",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PL",
+          "period_key": "2025",
+          "value": "30649",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA032",
+      "question": "Find the median 2025 annual rail passenger-km among Austria, Hungary, Germany, France and Poland.",
+      "terminal": "TIMEOUT",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                },
+                {
+                  "id": "DE",
+                  "from": {
+                    "heard": "Germany"
+                  }
+                },
+                {
+                  "id": "FR",
+                  "from": {
+                    "heard": "France"
+                  }
+                },
+                {
+                  "id": "PL",
+                  "from": {
+                    "heard": "Poland"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "median",
+                  "op": "aggregate",
+                  "across": "geo",
+                  "missing": "available"
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 4,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                },
+                {
+                  "id": "DE",
+                  "from": {
+                    "heard": "Germany"
+                  }
+                },
+                {
+                  "id": "FR",
+                  "from": {
+                    "heard": "France"
+                  }
+                },
+                {
+                  "id": "PL",
+                  "from": {
+                    "heard": "Poland"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "median",
+                  "op": "aggregate",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "across": "geo",
+                  "missing": "available"
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "median of five countries",
+          "value": "30649",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "third value of five sorted values",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0191-7f70-ac7d-b0c58098cd62",
+              "geo": "AT",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02c2-7039-8c2f-9e91479cc451",
+              "evidence_id": "c6fb3aac-9fe6-517a-a313-8a7d383e2dbd"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-0196-7db1-a149-d00ef1e271bf",
+              "geo": "DE",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02da-78b5-9387-df0e9c6366df",
+              "evidence_id": "7b95421b-90ae-5b44-a2b5-0b090385e1ce"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019e-727b-a709-66918e19cf07",
+              "geo": "FR",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02ff-7c5e-b209-d4e287172586",
+              "evidence_id": "1ca5f4b5-a629-57bf-9f33-f96b8db413e1"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0308-7fa9-aff8-b470ad27c724",
+              "evidence_id": "4a58b02c-3557-5df6-a987-25696a4dd83f"
+            },
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-01a9-7d8d-b8b5-bf9da2ffcdb2",
+              "geo": "PL",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0338-7a44-b009-0e6d16d094f4",
+              "evidence_id": "f00bba71-85f8-5846-b7ae-d961717d1ec6"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "AT",
+          "period_key": "2025",
+          "value": "14978",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "DE",
+          "period_key": "2025",
+          "value": "111764",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "FR",
+          "period_key": "2025",
+          "value": "110618",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025",
+          "value": "16145",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "PL",
+          "period_key": "2025",
+          "value": "30649",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA033",
+      "question": "Summarise Austria\u2019s rail freight tonnes from 2010 through 2014: number of observations, minimum and maximum, with their years.",
+      "terminal": "answered",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "summary",
+                  "to": "2014",
+                  "from": "2010"
+                }
+              ],
+              "period": {
+                "to": "2014",
+                "from": "2010",
+                "origin": {
+                  "heard": "2010 through 2014"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonnes"
+                  },
+                  "metric": "rail.freight_tonnes"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "observed count",
+          "value": "5",
+          "unit": "observations",
+          "role": "required_output",
+          "formula": "count(non-null values)",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2010",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f28-7df5-bb50-cd66be48472f",
+              "evidence_id": "67ed3b12-d790-529a-9499-811ea76df643"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2011",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-71d3-8940-6f83813a96eb",
+              "evidence_id": "c9439f75-f26d-5a3a-adb0-77a48c08761a"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2012",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-7561-9caa-1a5631f042aa",
+              "evidence_id": "a7177360-9955-5ca3-9434-16444c1a0ac1"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2013",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-7893-8a40-c022d30815b6",
+              "evidence_id": "b6883601-c950-55e3-b36d-a265ac5cfc79"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2014",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-7bd9-acdf-f221c860247c",
+              "evidence_id": "41184f32-47d9-5dab-9c9e-63c691dd47c3"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "minimum 2013",
+          "value": "96449",
+          "unit": "THS_T",
+          "role": "required_output",
+          "formula": "min(values)",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2013",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f29-7893-8a40-c022d30815b6",
+              "evidence_id": "b6883601-c950-55e3-b36d-a265ac5cfc79"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "maximum 2010",
+          "value": "107670",
+          "unit": "THS_T",
+          "role": "required_output",
+          "formula": "max(values)",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d98-7ac1-b0ba-a210f6894d3b",
+              "geo": "AT",
+              "period": "2010",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f28-7df5-bb50-cd66be48472f",
+              "evidence_id": "67ed3b12-d790-529a-9499-811ea76df643"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "107670",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "107587",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "100452",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "96449",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "THS_T",
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "100267",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA036",
+      "question": "For Austria and Hungary, show annual rail freight tonne-km in 2019\u20132021 and the year-on-year percentage change for 2020 and 2021. Which country grew faster in each year?",
+      "terminal": "answered",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "AT",
+                  "from": {
+                    "heard": "Austria"
+                  }
+                },
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2020"
+                },
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2019"
+                },
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2021"
+                },
+                {
+                  "op": "select_point",
+                  "input": {
+                    "kind": "native",
+                    "index": 0
+                  },
+                  "period": "2020"
+                },
+                {
+                  "op": "sort",
+                  "field": "geo",
+                  "input": {
+                    "kind": "step",
+                    "index": 0
+                  },
+                  "order": "asc"
+                },
+                {
+                  "op": "sort",
+                  "field": "geo",
+                  "input": {
+                    "kind": "step",
+                    "index": 2
+                  },
+                  "order": "asc"
+                }
+              ],
+              "period": {
+                "to": "2021",
+                "from": "2019",
+                "origin": {
+                  "heard": "2019\u20132021"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "series",
+                  "source": 0
+                },
+                {
+                  "show": "step",
+                  "step": 3,
+                  "highlight": true
+                },
+                {
+                  "show": "step",
+                  "step": 5,
+                  "highlight": true
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail freight tonne-km"
+                  },
+                  "metric": "rail.freight_tonne_km"
+                }
+              ],
+              "frequency": {
+                "value": "A",
+                "origin": {
+                  "default": "frequency.annual"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "rail_go_total AT 2019 MIO_TKM",
+          "value": "21736",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2019",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-78a8-bd1b-ca2f30d81e8d",
+              "evidence_id": "d35a17e6-e9d8-50f8-8ade-57bb330800dc"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_go_total AT 2020 MIO_TKM",
+          "value": "20498",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-7bdb-ab9e-84ea277d1bb5",
+              "evidence_id": "7f738039-a21b-5d4c-939f-ed9ee7b1b45c"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_go_total AT 2021 MIO_TKM",
+          "value": "21980",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2021",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-7ef1-9a4f-1979fbc5b596",
+              "evidence_id": "53697f1b-047c-5aa9-8242-8ba4ddbe50d4"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_go_total HU 2019 MIO_TKM",
+          "value": "10625",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ecf-7fa0-8f37-714b5446262b",
+              "evidence_id": "589e5464-e19a-5aa9-83a6-afa1c001b7a9"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_go_total HU 2020 MIO_TKM",
+          "value": "11595",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ed0-73b0-8c31-5ecb91ccedfa",
+              "evidence_id": "9a0df026-f257-504c-aa08-0d234d61d8dc"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "rail_go_total HU 2021 MIO_TKM",
+          "value": "11347",
+          "unit": "MIO_TKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2021",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ed0-77d8-bd5a-ca6333275e11",
+              "evidence_id": "03d77b7c-8a4f-57d5-a74e-f811de21658a"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "AT change 2019 to 2020",
+          "value": "-5.695620169304",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2020-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2019",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-78a8-bd1b-ca2f30d81e8d",
+              "evidence_id": "d35a17e6-e9d8-50f8-8ade-57bb330800dc"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-7bdb-ab9e-84ea277d1bb5",
+              "evidence_id": "7f738039-a21b-5d4c-939f-ed9ee7b1b45c"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "HU change 2019 to 2020",
+          "value": "9.129411764706",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2020-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ecf-7fa0-8f37-714b5446262b",
+              "evidence_id": "589e5464-e19a-5aa9-83a6-afa1c001b7a9"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ed0-73b0-8c31-5ecb91ccedfa",
+              "evidence_id": "9a0df026-f257-504c-aa08-0d234d61d8dc"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "AT change 2020 to 2021",
+          "value": "7.229973655966",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2021-2020)/2020*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-7bdb-ab9e-84ea277d1bb5",
+              "evidence_id": "7f738039-a21b-5d4c-939f-ed9ee7b1b45c"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d80-7158-b798-a3497a46ee5b",
+              "geo": "AT",
+              "period": "2021",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9e85-7ef1-9a4f-1979fbc5b596",
+              "evidence_id": "53697f1b-047c-5aa9-8242-8ba4ddbe50d4"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "HU change 2020 to 2021",
+          "value": "-2.138852953859",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2021-2020)/2020*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2020",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ed0-73b0-8c31-5ecb91ccedfa",
+              "evidence_id": "9a0df026-f257-504c-aa08-0d234d61d8dc"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9d8c-76cc-9e0e-d632cbec3473",
+              "geo": "HU",
+              "period": "2021",
+              "unit": "MIO_TKM",
+              "record_id": "01a1e5fd-9ed0-77d8-bd5a-ca6333275e11",
+              "evidence_id": "03d77b7c-8a4f-57d5-a74e-f811de21658a"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "AT",
+          "period_key": "2019",
+          "value": "21736",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "AT",
+          "period_key": "2020",
+          "value": "20498",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "AT",
+          "period_key": "2021",
+          "value": "21980",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "HU",
+          "period_key": "2019",
+          "value": "10625",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "HU",
+          "period_key": "2020",
+          "value": "11595",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "unit_code": "MIO_TKM",
+          "geo": "HU",
+          "period_key": "2021",
+          "value": "11347",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    },
+    {
+      "id": "QA038",
+      "question": "Sum Hungary\u2019s four quarterly rail passenger-km values for 2025, and show the native annual value separately.",
+      "terminal": "answered",
+      "calls": [
+        {
+          "seq": 3,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "sum",
+                  "op": "roll_up",
+                  "to": "A",
+                  "missing": "complete"
+                }
+              ],
+              "period": {
+                "to": "2025",
+                "from": "2025",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                },
+                {
+                  "show": "series",
+                  "source": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "Q",
+                "origin": {
+                  "heard": "quarterly"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        },
+        {
+          "seq": 4,
+          "name": "submit_plan",
+          "arguments": {
+            "ask": {
+              "geos": [
+                {
+                  "id": "HU",
+                  "from": {
+                    "heard": "Hungary"
+                  }
+                }
+              ],
+              "skill": "statistics",
+              "steps": [
+                {
+                  "fn": "sum",
+                  "op": "roll_up",
+                  "to": "A",
+                  "missing": "complete"
+                }
+              ],
+              "period": {
+                "to": "2025-Q4",
+                "from": "2025-Q1",
+                "origin": {
+                  "heard": "2025"
+                }
+              },
+              "schema": "ask/2",
+              "geo_set": null,
+              "missing": "keep_gaps",
+              "outputs": [
+                {
+                  "show": "step",
+                  "step": 0
+                },
+                {
+                  "show": "series",
+                  "source": 0
+                }
+              ],
+              "measures": [
+                {
+                  "from": {
+                    "heard": "rail passenger-km"
+                  },
+                  "metric": "rail.passenger_km"
+                }
+              ],
+              "frequency": {
+                "value": "Q",
+                "origin": {
+                  "heard": "quarterly"
+                }
+              },
+              "highlight": [],
+              "publisher": null,
+              "assumptions": [],
+              "not_applied": []
+            },
+            "patch": null,
+            "base_ref": null
+          }
+        }
+      ],
+      "numbers": [
+        {
+          "label": "quarterly sum 2025",
+          "value": "16160",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "3703+4200+4179+4078",
+          "source": [
+            {
+              "dataset": "rail_pa_quartal",
+              "series_id": "01a1e425-f82b-71f2-ace7-1d6a8321c689",
+              "geo": "HU",
+              "period": "2025-Q1",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e425-fcd3-7f2b-957f-6b002405b4a1",
+              "evidence_id": "94bf957c-bf18-5771-9223-b5cda9880a7c"
+            },
+            {
+              "dataset": "rail_pa_quartal",
+              "series_id": "01a1e425-f82b-71f2-ace7-1d6a8321c689",
+              "geo": "HU",
+              "period": "2025-Q2",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e425-fcd4-7286-81d5-6eb771fb1b7d",
+              "evidence_id": "f566d81d-3eb8-5888-9aa3-e2d650ae3957"
+            },
+            {
+              "dataset": "rail_pa_quartal",
+              "series_id": "01a1e425-f82b-71f2-ace7-1d6a8321c689",
+              "geo": "HU",
+              "period": "2025-Q3",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e425-fcd4-760b-a310-c03bf1100806",
+              "evidence_id": "12fc20ab-bbc1-57d7-b49d-1f7227ef12c1"
+            },
+            {
+              "dataset": "rail_pa_quartal",
+              "series_id": "01a1e425-f82b-71f2-ace7-1d6a8321c689",
+              "geo": "HU",
+              "period": "2025-Q4",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e425-fcd4-7998-a326-f1c1a3005a31",
+              "evidence_id": "3c0b9952-f45d-5e58-bd89-204696b1ca32"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        },
+        {
+          "label": "rail_pa_total HU 2025 MIO_PKM",
+          "value": "16145",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019f-7f06-a74a-5ef666bbb5d6",
+              "geo": "HU",
+              "period": "2025",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-0308-7fa9-aff8-b470ad27c724",
+              "evidence_id": "4a58b02c-3557-5df6-a987-25696a4dd83f"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        }
+      ],
+      "cells": [
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": "Q",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025-Q1",
+          "value": "3703",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": "Q",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025-Q2",
+          "value": "4200",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": "Q",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025-Q3",
+          "value": "4179",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_quartal",
+          "frequency": "Q",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025-Q4",
+          "value": "4078",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        },
+        {
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "geo": "HU",
+          "period_key": "2025",
+          "value": "16145",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": []
+        }
+      ]
+    }
+  ]
+}

@@ -47,4 +47,5 @@ test('one real step renders finite coordinates', () => {
   const markup = renderToStaticMarkup(<WorkingLine steps={[{id:'one',label:'Read',status:'running'}]} />);
   assert.doesNotMatch(markup, /NaN|Infinity/);
   assert.equal(new JSDOM(markup).window.document.querySelectorAll('[data-station]').length, 1);
+  assert.ok(new JSDOM(markup).window.document.querySelector('.working-line-runner'),'the first running step also has a runner');
 });

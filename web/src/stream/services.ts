@@ -10,6 +10,7 @@ import { layoutRepository } from '../reports/repository';
 import { createRendererHost, type HostOptions } from '../widgets/host';
 import {boundMark} from './bound-values';
 import {markFor} from '../widgets/selection';
+import {presetLabel} from '../widgets/format';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
@@ -149,7 +150,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const common={conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.id,base_version:action.base_version,render_hash:attempt.hash};
     const reply=await mutateWidget(action.widget_id,action.scope?{...common,scope:action.scope}:{...common,kind:action.kind!,preset:action.preset??null,base_period:action.base_period??null},!!action.scope);
     attempts.delete(key);
-    if(!reply.ok)throw new Error(reply.error.message+(reply.error.allowed_values.length?' Available: '+reply.error.allowed_values.join(', '):''));
+    if(!reply.ok)throw new Error(reply.error.message+(reply.error.allowed_values.length?' Available: '+reply.error.allowed_values.map(presetLabel).join(', '):''));
     const next=clientWidget(reply.widget);board.getState().applyWidget(next);
     const previous=widgets.get(next.widgetId);if(previous&&next.version>=previous.widget.version)widgets.set(next.widgetId,{...previous,widget:next});
     selections.delete(next.widgetId);
@@ -193,6 +194,9 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       await submit(boot.report_id,question);starts.delete(question);return boot.report_id;},
     subscribe(reportId,receive,receiveUserMessage){
       const report=reports.get(reportId)!;const controller=new AbortController();const following=new Set<string>();
+      // A subscription can be replaced after the previous one consumed a run.
+      // Replay the retained journal before continuing from its delivered cursor.
+      for(const entry of report.parts)receive({...entry.part,seq:entry.seq},entry.run_id);
       async function follow(run:string){
         if(following.has(run))return;following.add(run);
         let ended=false;
@@ -200,16 +204,26 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
           try{
             const response=await fetch(`/api/runs/${run}/events?after_seq=${report.cursors[run]??0}`,{signal:controller.signal});
             await readStream(response,report.cursors[run]??0,async(part,seq)=>{
-              if(part.type==='data-answer')displays.set(run,await json(`/api/runs/${run}/display`));
+              controller.signal.throwIfAborted();
+              // Clarifications/refusals with no claims are complete in the event.
+              // Display is optional enrichment, never a prerequisite for terminal delivery.
+              if(part.type==='data-answer'&&part.data.claims.length){
+                try{displays.set(run,await request<Display>(`/api/runs/${run}/display`));}
+                catch{/* Unresolved claims keep the existing unavailable-value presentation. */}
+              }
+              controller.signal.throwIfAborted();
               remember(part,run);receive({...part,seq},run);
+              report.parts.push({run_id:run,seq,part,display:part.type==='data-answer'?displays.get(run)??null:null});
               if(part.type==='data-run'){ended=true;report.active_run_ids=report.active_run_ids.filter(id=>id!==run);}
             },seq=>{report.cursors[run]=seq;});
+            if(!ended)throw new Error('Stream ended before its terminal event');
           }catch{if(!controller.signal.aborted)await new Promise(r=>setTimeout(r,500));}
         }
       }
-      sinks.set(reportId,{part:receive,user:receiveUserMessage,start:run=>void follow(run)});
+      const sink={part:receive,user:receiveUserMessage,start:(run:string)=>void follow(run)};
+      sinks.set(reportId,sink);
       report.active_run_ids.forEach(run=>void follow(run));
-      return ()=>{controller.abort();sinks.delete(reportId);};
+      return ()=>{controller.abort();if(sinks.get(reportId)===sink)sinks.delete(reportId);};
     },
     async onSend(req){const selected=req.selection.map(s=>{
       const hit=widgets.get(s.widgetId);if(!hit||hit.widget.version!==s.version)throw new Error('Stale selection');

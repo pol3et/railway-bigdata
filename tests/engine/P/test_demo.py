@@ -24,6 +24,18 @@ def test_demo_preserves_key_path_without_opening_and_sets_hosted_defaults():
     assert env['RAIL_WEB_PORT'] == '3000'
 
 
+def test_demo_budget_scope_and_caps_can_be_set_for_a_new_session_but_model_stays_fixed():
+    env = demo().configuration({'RAIL_HOSTED_ENV_FILE': '/not-readable/owner.env',
+                                'RAIL_MODEL_BUDGET_SCOPE': 'demo-2026-11-18',
+                                'RAIL_MODEL_SCOPE_CAP_MICRO_USD': '1200000',
+                                'RAIL_MODEL_RUN_CAP_MICRO_USD': '30000',
+                                'RAIL_HOSTED_MODEL': 'something-else'})
+    assert env['RAIL_MODEL_BUDGET_SCOPE'] == 'demo-2026-11-18'
+    assert env['RAIL_MODEL_SCOPE_CAP_MICRO_USD'] == '1200000'
+    assert env['RAIL_MODEL_RUN_CAP_MICRO_USD'] == '30000'
+    assert env['RAIL_HOSTED_MODEL'] == 'gpt-6-luna'
+
+
 def test_stop_refuses_foreign_container_before_mutation(monkeypatch):
     mod = demo()
     monkeypatch.setattr(mod, 'project_containers', lambda _: [

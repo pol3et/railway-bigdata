@@ -44,7 +44,7 @@ export function ReportRow({ item, current, collapsed = false, tabIndex = 0 }: {
         : <a href={`/r/${encodeURIComponent(item.report_id)}`} aria-label={collapsed ? item.title : undefined}
           title={`${item.title} · ${updatedLabel(item.updated_at)}`} aria-current={current ? 'page' : undefined} tabIndex={tabIndex}
           onClick={e => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); shell.navigate(e.currentTarget.getAttribute('href')!); } }}>
-          {collapsed ? <span aria-hidden="true" className="report-monogram">{Array.from(item.title.trim())[0]?.toLocaleUpperCase() || 'R'}</span> : <span className="report-row-title">{item.title}</span>}
+          {collapsed && <span aria-hidden="true" className="report-monogram">{Array.from(item.title.trim())[0]?.toLocaleUpperCase() || 'R'}</span>}<span className="report-row-title sidebar-label" aria-hidden={collapsed||undefined}>{item.title}</span>
         </a>}
       {item.running && <span className="report-running" role="img" aria-label="Working" title="Working" />}
       {!collapsed && (item.status === 'trashed' ? <button type="button" disabled={pending} aria-label={`Restore ${item.title}`} onClick={() => void lifecycle()}>Restore</button>
@@ -83,7 +83,7 @@ export function Sidebar({ shell, pathname, width, collapsed, onWidth, onToggle, 
         title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl/⌘ B)`} aria-expanded={!collapsed} aria-controls="sidebar" onClick={onToggle}><ShellIcon name="sidebar" /></button>
     </div>
     <button type="button" className="sidebar-new primary" aria-label="New report" title="New report (Ctrl/⌘ Shift O)" onClick={actions.newReport}>
-      <ShellIcon name="plus" />{!collapsed && <span>New report</span>}</button>
+      <ShellIcon name="plus" /><span className="sidebar-label" aria-hidden={collapsed||undefined}>New report</span></button>
     {collapsed ? <button className="shell-icon-button sidebar-search-button" aria-label="Search reports" title="Search reports" onClick={expandSearch}><ShellIcon name="search" /></button>
       : <div className="sidebar-search"><ShellIcon name="search" /><input type="search" ref={searchRef} aria-label="Search reports" placeholder="Search reports" value={search} onInput={e => setSearch(e.currentTarget.value)} /></div>}
     <div className="sidebar-scroll" onKeyDown={event => {
@@ -105,7 +105,7 @@ export function Sidebar({ shell, pathname, width, collapsed, onWidth, onToggle, 
       {!collapsed && reports.list.hasNextPage && <button className="sidebar-load-more" disabled={reports.list.isFetching} onClick={() => void reports.list.fetchNextPage()}>Load more reports</button>}
     </div>
     <footer className="sidebar-footer">
-      <button type="button" className="sidebar-trash" aria-label="Trash" title="Trash" onClick={() => { onExpand(); reports.setView('trashed'); setSearch(''); }}><ShellIcon name="trash" />{!collapsed && <span>Trash</span>}</button>
+      <button type="button" className="sidebar-trash" aria-label="Trash" title="Trash" onClick={() => { onExpand(); reports.setView('trashed'); setSearch(''); }}><ShellIcon name="trash" /><span className="sidebar-label" aria-hidden={collapsed||undefined}>Trash</span></button>
       <ShellMenu label="Settings" icon={<ShellIcon name="settings" />} dialog><h2>Settings</h2><p>Colour theme</p><ThemeSwitch />
         <label className="settings-motion">Motion<select aria-label="Motion" value={motion.motion} onChange={e => motion.update(e.currentTarget.value)}>
           <option value="system">Follow system</option><option value="reduce">Reduce motion</option></select></label>

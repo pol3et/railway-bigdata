@@ -99,8 +99,8 @@ test('tile_version_undo_restores_assistant_content_and_keeps_one_tile_per_widget
   const root = createRoot(document.getElementById('root')!);
   await act(async () => root.render(<Workspace store={store}/>));
   assert.equal(document.querySelector('.undo-toast'),null);
-  await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="Version 4 actions: v4"]')!.click());
-  const button = document.querySelector<HTMLButtonElement>('[aria-label="Version 4 actions: v4"]')!.nextElementSibling!.querySelector('button')!;
+  await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="History: version 4 actions"]')!.click());
+  const button = document.querySelector<HTMLButtonElement>('[aria-label="History: version 4 actions"]')!.nextElementSibling!.querySelector('button')!;
   await act(async () => button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   assert.equal(fixture.calls.at(-1)!.body.mode,'undo');
   assert.equal(store.getState().widgets.w1.current.version, 1);
@@ -122,7 +122,9 @@ test('aspect_summary_and_distinct_coverage_refusals', () => {
     nextActions: [{ kind: 'fetch_source', ref: 'held-link-1', label: 'Fetch report' }] }} />));
   assert.match(dom.window.document.body.textContent!, /Not in the data held/);
   assert.match(dom.window.document.body.textContent!, /Searched; nothing matched/);
-  assert.match(dom.window.document.body.textContent!, /Request refused/);
+  assert.match(dom.window.document.body.textContent!, /The report has not been collected/);
+  assert.match(dom.window.document.body.textContent!, /The held report was searched/);
+  assert.doesNotMatch(dom.window.document.body.textContent!, /Request refused.*below/);
 });
 
 test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {

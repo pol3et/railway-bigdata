@@ -1,5 +1,5 @@
 {
-  "ui_message_protocol": 6,
+  "ui_message_protocol": 7,
   "server_schema": "schema/stream.schema.json",
   "client_schema": "schema/stream-client.schema.json",
   "wire_id": "part_id",
@@ -50,6 +50,9 @@
     "option": "ChipOption",
     "consumer": "b-ag2-web",
     "versioning": "answer-local; clicks branch, only explicit replacement stales offers",
-    "legacy_suggestions": "read-only replay"
+    "legacy_suggestions": "read-only replay",
+    "checked_question_options": "one to four executable choices; free text remains available; optional host-checked rejection explanations",
+    "pipeline_calculation_presentation": "version 2 adds optional checked parameters and operand measure descriptions to history display",
+    "terminal_limitation": "statistics-limitation/2; finish_reason preserves the originating code"
   }
 }

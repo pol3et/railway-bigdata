@@ -97,7 +97,7 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, hist
         : widget.state === 'error' ? <div className="status-note tile-state" data-tone="critical" role="alert"><span className="status-icon" aria-hidden="true">!</span>
           <strong>This view could not be read.</strong>
           {widget.diagnostics?.map((d, i) => <p key={i}>{d.message}</p>)}
-          {entry.lastGood && <div className="status-actions"><button onClick={() => setShowPrevious(!showPrevious)}>Last good: v{entry.lastGood.version} · {showPrevious ? 'Hide' : 'Show'}</button></div>}
+          {entry.lastGood && <div className="status-actions"><button title={`Version ${entry.lastGood.version}`} onClick={() => setShowPrevious(!showPrevious)}>Last available result · {showPrevious ? 'Hide' : 'Show'}</button></div>}
           {entry.lastGood && showPrevious && <div className="previous-render">{render()}</div>}</div>
         : render()}
     </div>
@@ -109,7 +109,7 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, hist
       <Provenance widget={shown} host={rendererHost}/>
       {chart?<button type="button" className="tile-chip" aria-label={`Show values and sources: ${cells.length} value${cells.length===1?'':'s'}`} aria-expanded={valuesOpen} onClick={()=>setValuesOpen(!valuesOpen)}>{cells.length} value{cells.length===1?'':'s'}</button>
         :<span className="tile-chip">{cells.length} value{cells.length===1?'':'s'}</span>}
-      <TileMenu label={`Version ${shown.version} actions: v${shown.version}`} trigger={<>v{shown.version} <span aria-hidden="true">⌄</span></>}>
+      <TileMenu label={`History: version ${shown.version} actions`} trigger={<>History <span aria-hidden="true">⌄</span></>}>
         <p>Current version: {shown.version}</p>{historyItems??history}
       </TileMenu>
     </footer>

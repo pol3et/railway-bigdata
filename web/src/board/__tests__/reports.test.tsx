@@ -70,7 +70,7 @@ test('display registry and feedback capture last good version across edit and re
  const store=createBoardStore({reportId:'r'});const root=createRoot(document.getElementById('root')!);const requests:ReportWorkspaceFeedbackPost[]=[];let resolve!:(x:any)=>void;
  const send=async(req:ReportWorkspaceFeedbackPost)=>{requests.push(req);return new Promise<any>(r=>{resolve=r;});};
  const draw=(loading:boolean)=><><Tile entry={{current:widget('w1',2,loading?'loading':'ready'),lastGood:widget('w1',1)}} rendererHost={{supports:()=>true,render:w=><div>drawn {w.version}</div>}} onDisplay={store.getState().setDisplayed}/><Feedback store={store} run="run" send={send}/></>;
- await act(async()=>root.render(draw(true)));assert.deepEqual(store.getState().displayed,{w1:1});assert.ok(document.querySelector('[aria-label="Version 1 actions: v1"]'));
+ await act(async()=>root.render(draw(true)));assert.deepEqual(store.getState().displayed,{w1:1});assert.ok(document.querySelector('[aria-label="History: version 1 actions"]'));
  await act(async()=>{[...document.querySelectorAll('button')].find(b=>b.textContent==='Dislike')!.click();});assert.equal(requests[0].widget_versions_shown[0].version,1);
  await act(async()=>root.render(draw(false)));assert.deepEqual(store.getState().displayed,{w1:2});
  await act(async()=>{document.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!.click();[...document.querySelectorAll('button')].find(b=>b.textContent==='Dislike')!.click();});assert.equal(requests.length,1);

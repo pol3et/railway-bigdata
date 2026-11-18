@@ -9,7 +9,7 @@ import pytest
 
 from railway_engine.api.stream.store import Store
 from railway_engine.api.stream.http import terminal
-from railway_engine.ask.wire import encode_ask
+from .planner_support import encode_ask
 from railway_engine.ask.wire import encode_patch
 from railway_engine.calculations.contracts import validator
 from railway_engine.runtime.loop.ports import Ports
@@ -56,12 +56,23 @@ async def run_request(db,stream,request,calls=(),*,route='statistics',second_cho
     from .routing_support import routed_ports
     routed_ports(ports,route,second_choice=second_choice)
     events=[]
-    async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
-            context=context,cancel=ports.cancel,deadline=ports.deadline):
-        validator('schema/stream.schema.json').validate(event)
-        events.append(event)
-        if event['type']!='data-run':stream.append(context,event)
-    stream.finish(context,events[-1])
+    # Direct Loop tests bypass the HTTP producer, so retain its real lease
+    # heartbeat while checked views compile. Keep the same 15s lease and 45s
+    # deadline; a long valid turn must not impersonate a dead producer.
+    from railway_engine.runtime.lifecycle import heartbeat_loop
+    lifecycle=SimpleNamespace(call=lambda operation,payload: stream.heartbeat(**payload), close=lambda: None)
+    beat=asyncio.create_task(heartbeat_loop(lifecycle,context,admission['lease_token'],ports.cancel,
+        last_alive=time.monotonic()))
+    try:
+        async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
+                context=context,cancel=ports.cancel,deadline=ports.deadline):
+            validator('schema/stream.schema.json').validate(event)
+            events.append(event)
+            if event['type']!='data-run':stream.append(context,event)
+        stream.finish(context,events[-1])
+    finally:
+        beat.cancel()
+        await asyncio.gather(beat,return_exceptions=True)
     assert len(records)==1 and records[0]['events']==events,events
     validator('schema/agentic-observation.schema.json').validate(records[0])
     return events,context,ports,records[0]
@@ -102,7 +113,7 @@ def test_refusal_offers_checked_choices_without_numeric_execution(db,ctx):
     assert not any(event['type']=='data-widget' for event in events)
     assert '999999' not in str(events) and '888888' not in str(events)
     choices=next(event['data']['options'] for event in events if event['type']=='data-question')
-    assert len(choices)>=2 and observation['skill_id']=='refusal'
+    assert len(choices)==1 and observation['skill_id']=='refusal'
     assert not observation['cells']
     chip=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=choices[0]['action'])
     answered,_,chip_ports,_=asyncio.run(run_request(db,stream,chip))
@@ -170,8 +181,9 @@ def test_selected_followup_reuses_authorized_ask_and_stale_widget_stops(db,ctx):
     pin=dict(kind='widget',widget_id=data['widget_id'],version=full['spec']['version'],
         render_hash=full['presentation']['render_hash'],row_ids=[],keys={},range=None,column=None,passage_id=None,char_span=None)
     ref=next(e['data']['stored_ask_ref'] for e in events if e['type']=='data-understood')
+    from .intent_fixtures import requirement
     calls=plan_calls(planned_ask())[:1]+[dict(name='submit_plan',arguments=dict(ask=None,
-        patch=encode_patch({'outputs':[{'show':'series'}]}),base_ref=ref))]
+        patch=encode_patch({'outputs':[{'show':'series'}], 'requested':[requirement('series')]}),base_ref=ref))]
     follow,_,_,record=asyncio.run(run_request(db,stream,text_request(boot,'keep the original series',[pin]),calls))
     assert follow[-1]['data']['status']=='completed',follow
     assert record['ask']['measures']==planned_ask()['measures']

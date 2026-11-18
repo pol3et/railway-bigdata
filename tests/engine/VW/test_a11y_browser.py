@@ -57,7 +57,7 @@ def a11y_app():
         rows=[['AT','2010','100','p','MIO_PKM'],['AT','2011','200','unknown','UNKNOWN']],focus=dict(r=0,c=2),source_hash='a'*64,flags_legend={'p':'provisional'}))
     css_paths=['design/tokens.css','design/theme.css','design/components.css','design/shell.css','design/board.css','widgets/widgets.css',
         'board/tile.css','conversation/work.css','design/chips.css','design/brand.css','design/working-line.css','board/history.css',
-        'design/toast.css','shell/sidebar.css','shell/report-header.css','evidence/evidence-panel.css','shell/shortcuts.css','board/keyboard-layout.css']
+        'design/toast.css','shell/sidebar.css','shell/report-header.css','design/motion-states.css','evidence/evidence-panel.css','shell/shortcuts.css','board/keyboard-layout.css']
     css='\n'.join((ROOT/'web/src'/path).read_text() for path in css_paths if (ROOT/'web/src'/path).is_file())
     html='<!doctype html><html lang="en"><head><title>Railway accessibility check</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style></head><body><div id="root"></div><script src="/a11y.js"></script></body></html>'
     with sync_playwright() as p:

@@ -22,6 +22,7 @@ export function Question({ question, store, onAnswer, onApplyAskPatch, actionPen
   }
   return <article className="question-card" aria-label="Assistant question">
     <strong>{question.text}</strong>
+    {'explanations' in question&&question.explanations?.map((text,i)=><p className="question-explanation" key={i}>{text}</p>)}
     {choice ? <p className="chosen-choice">You chose: <strong className="reading-chip">{choice.label}</strong></p>
       : <div className="question-options">{'kind' in question && question.kind === 'ask_patch'
         ? question.options.map(option => <ActionChip key={option.id} {...option} reportId={store.getState().reportId}

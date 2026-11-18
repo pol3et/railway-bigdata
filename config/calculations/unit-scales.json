@@ -1,0 +1,8 @@
+{
+  "version": "unit-scales/1",
+  "units": {
+    "T": {"dimension": "mass", "scale": "1"},
+    "THS_T": {"dimension": "mass", "scale": "1000"},
+    "MIO_T": {"dimension": "mass", "scale": "1000000"}
+  }
+}

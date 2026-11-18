@@ -57,10 +57,11 @@ class ModelOptions:
 
 class TurnFailure(RuntimeError):
     def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None,
-                 model_attempt_id=None, model_cost=None):
+                 model_attempt_id=None, model_cost=None, failure_detail=None):
         self.code,self.retryable=code,retryable
         self.unresolved_attempt_id=unresolved_attempt_id
         self.model_attempt_id,self.model_cost=model_attempt_id,model_cost
+        self.failure_detail = dict(failure_detail) if failure_detail is not None else None
         super().__init__(message)
 
 
@@ -393,7 +394,8 @@ class Ports:
         try:
             return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
-                reuse=False,deadline=min(self.deadline-8,time.monotonic()+5) if summary else self.deadline-6,cancel=self.cancel,
+                reuse=False,deadline=min(self.deadline-8,time.monotonic()+5) if summary else
+                    self.deadline-(12 if phase == 'repair' else 6),cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'routing/1:'+self.routing_registry_digest,'max_output_tokens':2048} if routing else
                    {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
@@ -401,14 +403,20 @@ class Ports:
         except TurnFailure:
             raise
         except TimeoutError as exc:
+            from railway_engine.models.diagnostics import log_model_failure
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",
+                failure_detail=log_model_failure(exc),
                 unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
                 model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
         except Exception as exc:
+            from railway_engine.models.diagnostics import log_model_failure
             # Never expose provider bodies/URLs or driver text to a client.
             invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
-            raise TurnFailure('INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+            exhausted=getattr(exc,'code',None)=='BUDGET_EXHAUSTED'
+            raise TurnFailure('BUDGET_EXHAUSTED' if exhausted else 'INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+                'The session model budget is used up.' if exhausted else
                 'The model response failed its contract.' if invalid else "Model admission or generation failed; no automatic retry.",
+                failure_detail=log_model_failure(exc),
                 unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
                 model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
 

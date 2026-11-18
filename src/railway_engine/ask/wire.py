@@ -18,7 +18,7 @@ from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPER
 SUPPORTED_OPERATIONS = OPERATIONS + ARITHMETIC_OPERATIONS
 TERMINALS = ('submit_plan', 'ask_user', 'decline')
 LOOKUPS = ('catalogue_search', 'catalogue_coverage')
-_ANNOTATIONS = {'$id', '$schema', '$defs', 'title', 'description', 'x-optional', 'uniqueItems'}
+_ANNOTATIONS = {'$id', '$schema', '$defs', 'title', 'description', 'x-optional', 'x-version', 'uniqueItems'}
 _KEYS = {'type', 'properties', 'required', 'additionalProperties', 'items', 'anyOf',
          'oneOf', 'const', 'enum', 'minLength', 'maxLength', 'pattern', 'format',
          'minimum', 'maximum', 'minItems', 'maxItems', '$ref'} | _ANNOTATIONS
@@ -101,7 +101,7 @@ def _project(node, canonical, operations):
         variants = []
         for branch in canonical['$defs']['Step']['oneOf']:
             branch = deepcopy(branch)
-            if branch['properties']['op'].get('const') == 'aggregate' and branch['properties'].get('fn',{}).get('const') == 'sum':
+            if branch['properties']['op'].get('const') == 'aggregate' and branch['properties'].get('fn',{}).get('const') == 'sum' and branch['properties']['across'].get('const')=='geo':
                 continue
             op = branch['properties']['op']
             allowed = [v for v in op.get('enum', [op.get('const')]) if v in operations]
@@ -203,7 +203,9 @@ def plan_tools(operations=OPERATIONS, *, phase='plan', second_choice=None):
 
 
 def planning_schema_sha256():
-    return sha256(json.dumps(_schemas(SUPPORTED_OPERATIONS), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    from railway_engine.models.schema import compact_schema
+    schemas = {name: compact_schema(schema) for name, schema in _schemas(SUPPORTED_OPERATIONS).items()}
+    return sha256(json.dumps(schemas, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def _transform(value, node, canonical, *, encode=False):

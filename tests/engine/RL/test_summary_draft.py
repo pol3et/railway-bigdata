@@ -58,7 +58,7 @@ def test_summary_fallback_and_model_free_chips(mode):
     if mode == 'budget': turn.model_limit = 0
     ports = BudgetedPorts(SimpleNamespace(complete=complete, check=lambda reserve=0: None), turn)
     summary = asyncio.run(summarize(ports, {}, answer, [source], turn=turn, chip=mode == 'chip'))
-    assert summary['version'] == 'statistics-summary/1'
+    assert summary['version'] == 'statistics-summary/2'
     assert summary['source'] == ('model' if mode == 'success' else 'fallback')
     assert len(calls) == (0 if mode in ('budget', 'chip') else 1)
     assert 1 <= len(summary['sentences']) <= 3

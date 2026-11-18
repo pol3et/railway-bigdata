@@ -70,4 +70,4 @@ def test_hungary_answer_separate_source_return_and_reopen(db,ctx,monkeypatch,out
     back=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=child_answer['linked_view']['return_action'])
     returned,_,back_ports,back_obs=asyncio.run(harness.run_request(db,stream,back))
     assert returned[-1]['data']['status']=='partial' and back_ports.model_calls==0
-    assert back_obs['ask']==p.ask
+    assert back_obs['ask']==observation['ask']

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/schema/stream.schema.json",
   "title": "StreamEvent",
+  "x-version": "1.1",
   "oneOf": [
     {
       "type": "object",
@@ -1093,6 +1094,15 @@
     "Run": {
       "type": "object",
       "properties": {
+        "failure_detail": {
+          "type": "object",
+          "properties": {
+            "exception_class": {"type": "string", "minLength": 1, "maxLength": 80},
+            "message": {"type": "string", "minLength": 1, "maxLength": 240}
+          },
+          "required": ["exception_class", "message"],
+          "additionalProperties": false
+        },
         "status": {
           "type": "string",
           "enum": [
@@ -1163,6 +1173,7 @@
         "spend_micros",
         "budget"
       ],
+      "x-optional": ["failure_detail"],
       "additionalProperties": false
     },
     "Coverage": {
@@ -1982,7 +1993,7 @@
           "items": {
             "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipOption"
           },
-          "minItems": 2,
+          "minItems": 1,
           "maxItems": 4
         },
         "allow_free_text": {
@@ -2002,6 +2013,10 @@
         "kind": {
           "type": "string",
           "const": "ask_patch"
+        },
+        "explanations": {
+          "type": "array", "minItems": 0, "maxItems": 8,
+          "items": {"type": "string", "minLength": 1, "maxLength": 2000}
         }
       },
       "required": [
@@ -2012,7 +2027,8 @@
         "target_widget_id",
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": ["explanations"]
     },
     "LegacySuggestions": {
       "type": "object",

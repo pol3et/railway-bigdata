@@ -18,10 +18,14 @@ def configuration(source):
     if not env.get('RAIL_HOSTED_ENV_FILE'):
         raise ValueError('Set RAIL_HOSTED_ENV_FILE to your owner-managed key file path before running scripts/demo')
     env.update(RAIL_MODEL_PROFILE='hosted', RAIL_HOSTED_MODEL='gpt-6-luna',
-               RAIL_HOSTED_REASONING_EFFORT='low', RAIL_MODEL_BUDGET_SCOPE='demo-2026-11-16',
-               RAIL_MODEL_SCOPE_CAP_MICRO_USD='500000', RAIL_MODEL_RUN_CAP_MICRO_USD='40000',
+               RAIL_HOSTED_REASONING_EFFORT='low',
                RAIL_WEB_PORT='3000', RAIL_POSTGRES_PORT='55411',
                RAIL_PUBLIC_ORIGIN='http://localhost:3000')
+    # A new demo session may open a new budget scope; the ledger still enforces both caps.
+    for key, value in (('RAIL_MODEL_BUDGET_SCOPE', 'demo-2026-11-16'),
+                       ('RAIL_MODEL_SCOPE_CAP_MICRO_USD', '500000'),
+                       ('RAIL_MODEL_RUN_CAP_MICRO_USD', '40000')):
+        env.setdefault(key, value)
     for key, relative in (
         ('RAIL_RAW_ROOT', 't9/<user>/data/RAILWAY/raw'),
         ('RAIL_MODEL_CACHE_ROOT', 't9/<user>/models/hf/railway-17nov'),

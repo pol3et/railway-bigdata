@@ -50,7 +50,8 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
     folder = ROOT / 'config/skills/statistics'
     cards = sorted((folder / 'recipes').glob('*.yaml'))
     assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total',
-        'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins'}
+        'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins',
+        'time-statistics','requested-unit','yearly-growth'}
     counts = {}
     for path in cards:
         card = json.loads(path.read_text())

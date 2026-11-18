@@ -28,7 +28,7 @@ test('board_replays_each_example', () => {
       assert.equal(dom.window.document.querySelectorAll('[data-aspect]').length, 3);
       assert.match(markup, /excerpt-based/);
     }
-    if (example.name === 'widget-followup') assert.match(markup, /Version 4/);
+    if (example.name === 'widget-followup') assert.match(markup, /History: version 4 actions/);
     if (example.name === 'document-question') assert.match(markup, /Synthetic document/);
   }
 });
@@ -73,7 +73,7 @@ test('all_tile_states_visible', () => {
   store.getState().applyPart(examples[1].parts[0], 'r1');
   let markup = html(<Workspace store={store} rendererHost={host} />);
   assert.match(markup, /Reading the annual table/);
-  assert.match(markup, /1\.2 s/);
+  assert.doesNotMatch(markup, /1\.2 s/, 'elapsed time appears only after five seconds');
   store.getState().applyPart(part('question', question, 'q:choice-1', 2), 'r1');
   markup = html(<Workspace store={store} rendererHost={host} />);
   assert.match(markup, /Waiting for your choice/);

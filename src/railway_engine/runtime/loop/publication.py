@@ -10,7 +10,8 @@ from .gaps import gap_coverage
 def selected_outputs(pipeline, stored):
     selected = []
     for output in pipeline.outputs:
-        selected.extend(stored.sources if output['show'] == 'series' else [stored.steps[output['step']]])
+        selected.extend((stored.sources if output.get('source') is None else [stored.sources[output['source']]])
+                        if output['show'] == 'series' else [stored.steps[output['step']]])
     selected.extend(stored.references)
     return list({item['handle']: item for item in selected}.values())
 
@@ -29,7 +30,7 @@ def answer_projection(pipeline, results, widgets, *, status):
         if 'rank' in names and primary != 'rank':
             fields.append('rank')
         for row_index, row in enumerate(result['data']):
-            geo, period = row['values']['geo'], row['values']['period']
+            places = {row['values'].get(k) for k in ('geo', 'geo_left', 'geo_right')}
             for field in fields:
                 key = (result['handle'], row['row_id'], field)
                 if key in seen:
@@ -45,13 +46,14 @@ def answer_projection(pipeline, results, widgets, *, status):
                     evidence_ids=deepcopy(row['evidence_ids']),
                     value_refs=[dict(ref='v1', handle=result['handle'], row_id=row['row_id'], column=field)],
                     quote_refs=[], corroborated_by=[], independence=None)
-                candidates.append((geo in pipeline.highlight, result['kind']=='analysis', claim))
+                candidates.append((bool(places.intersection(pipeline.highlight)), result['kind']=='analysis', claim))
     candidates.sort(key=lambda item: (not item[0], not item[1]))
     if len(candidates) > 100:
         limitations.append('The answer lists up to 100 checked values. All remaining values are retained in the saved widgets.')
     chosen = candidates[:100]
     for item in pipeline.not_applied:
-        coverage.append(dict(scope=item['text'], state='not_covered',
+        # An omitted qualifier is not catalogue proof of absent source data.
+        coverage.append(dict(scope=item['text'], state='refused',
             detail='Requested qualifier not applied: '+item['why'].replace('_', ' ')+'.', fetch_candidates=[]))
     claims = [item[2] for item in chosen]
     answer_type = 'comparison' if any(r['kind']=='analysis' for r in results) else 'key_number' if len(claims)==1 else 'series'
@@ -94,7 +96,7 @@ class StatisticsPublisher:
             if (full['spec']['id']!=ref['widget_id'] or full['spec']['version']!=ref['version']
                     or full['version']['version']!=ref['version']
                     or full['spec']['sources'][0]['handle']!=result['handle']):
-                raise TurnFailure('CHECK_FAILED','The saved widget differs from its committed receipt.')
+                raise TurnFailure('CHECK_FAILED:widget_receipt:identity_mismatch','The saved widget differs from its committed receipt.')
             await asyncio.to_thread(self.ports.receipt_read, check_widget,
                 full, result, WidgetVersions(self.ports.workspace), ctx)
             packet = stream_widget(full)
@@ -126,7 +128,7 @@ class StatisticsPublisher:
                     or full['kind'] != ('analysis' if selected_result['handle'] in derived_handles else 'stats_query')
                     or extra.get('manifest_handle') != frozen.manifest_handle
                     or full['data'] != selected_result['table'] or full['columns'] != selected_result['columns']):
-                raise TurnFailure('CHECK_FAILED', 'The persisted output differs from the compiled result.')
+                raise TurnFailure('CHECK_FAILED:persisted_output:result_mismatch', 'The persisted output differs from the compiled result.')
             self.results.append(full)
         ctx = await self.ports.record(ctx, 0, 'publish_statistics',
             dict(pipeline_sha256=pipeline.sha256, handles=[r['handle'] for r in self.results]))
@@ -145,6 +147,8 @@ class StatisticsPublisher:
             cell = result['data'][0]['cells'].get('value') if single else None
             key_number = cell and cell['value'] is not None and 'partial' not in cell['cell_flags']
             presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
+            if tuple(result['render_tables']['source_metadata'].get('series_key', ('geo',))) != ('geo',):
+                presets = ['table']
             for preset in presets:
                 subcontext = ctx | {'idempotency_key':f"{ctx['idempotency_key']}:{index}:{preset}"}
                 ref, packet = await self.publish_widget(tools, result, preset, ctx, subcontext, turn)

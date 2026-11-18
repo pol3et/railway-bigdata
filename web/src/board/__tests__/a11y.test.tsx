@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Tile} from '../Tile';
 import {createBoardStore} from '../store';
-import {widget,part,progress,run} from './fixtures';
+import {widget,part,progress,run,question} from './fixtures';
 import {Dock} from '../../conversation/Dock';
 import {hungaryAnswer} from '../../conversation/__tests__/summary-fixture';
 import {StreamProvider} from '../../stream/Provider';
@@ -77,6 +77,15 @@ test('P9 resize respects minimums, moves neighbours without overlaps, and stale 
  });}finally{s.dispose();}
 });
 
+test('keyboard layout remains locked for an input-waiting slot after activeRuns becomes idle',async()=>{
+ const {s,saves,w}=setup();s.setState({slots:{waiting:{runId:'r',label:'Choose a period',elapsedMs:500,status:'waiting'}},activeRuns:{r:false}});
+ try{await mount(async(host,render)=>{
+  await render(<Tile entry={{current:w}} store={s}/>);const handle=host.querySelector<HTMLElement>('.tile-drag')!;
+  await key(handle,'Enter');await key(handle,'ArrowRight');await key(handle,'Enter');
+  assert.equal(s.getState().layout[0].col,0);assert.equal(saves.length,0);
+ });}finally{s.dispose();}
+});
+
 test('P9 tile menu provides Move up/down single-click alternatives',async()=>{
  const {s,w}=setup();s.getState().applyWidget(widget('w2'));
  try{await mount(async(host,render)=>{
@@ -122,6 +131,23 @@ test('P9 no empty alerts at rest, including the stream provider',async()=>{
  const s=createBoardStore({reportId:'rest'});try{await mount(async(host,render)=>{
   await render(<StreamProvider><Dock store={s}/></StreamProvider>);
   assert.deepEqual([...host.querySelectorAll('[role="alert"]')].filter(el=>!el.textContent?.trim()),[]);
+ });}finally{s.dispose();}
+});
+
+test('a live clarification clears queued progress and announces the question once',async t=>{
+ const s=createBoardStore({reportId:'question-live'});
+ try{await mount(async(host,render)=>{
+  await render(<Dock store={s}/>);t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
+  const live=()=>host.querySelector<HTMLElement>('[role="status"]')!;
+  await act(async()=>s.getState().applyPart(part('progress',progress),'r'));
+  await act(async()=>t.mock.timers.tick(250));
+  await act(async()=>s.getState().applyPart(part('progress',{...progress,label:'Queued lookup'},'progress',2),'r'));
+  await act(async()=>s.getState().applyPart(part('question',question),'r'));
+  assert.equal(live().textContent,`Waiting: ${question.text}`);
+  await act(async()=>s.getState().applyPart(part('run',{...run,status:'needs_input'}),'r'));
+  await act(async()=>t.mock.timers.tick(5000));
+  assert.equal(live().textContent,`Waiting: ${question.text}`);assert.equal(s.getState().activeRuns.r,false);
+  assert.equal(host.querySelectorAll('.question-card').length,1);assert.equal(host.querySelector('.working-line-runner'),null);
  });}finally{s.dispose();}
 });
 

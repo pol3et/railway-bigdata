@@ -45,8 +45,12 @@ def resolve_display(answer, resolve):
         suffix=f' {unit}.'
         if after.startswith(suffix):
             after=' '+UNIT_LABELS.get(unit,unit)+'.'+after[len(suffix):]
+        text = format(Decimal(value), ',f')
+        if result['render_tables'].get('presentation_version') == 2:
+            from railway_engine.runtime.loop.measures import display_value, measure
+            text = display_value(value, decimals=measure(result, ref['column']).get('decimals',1))
         claims.append(dict(claim_id=claim['id'],segments=[dict(kind='text',text=before),
-            dict(kind='value',text=format(Decimal(value), ',f'),ref=ref,cell=row['cells'][ref['column']],
+            dict(kind='value',text=text,ref=ref,cell=row['cells'][ref['column']],
                  unit_code=unit,evidence_ids=row['evidence_ids'],
                  **({'calculation':result['render_tables']['calculation']} if 'calculation' in result['render_tables'] else {})),dict(kind='text',text=after)]))
     display = dict(version='statistics-display/1',claims=claims)
@@ -54,8 +58,9 @@ def resolve_display(answer, resolve):
         from railway_engine.runtime.loop.summary import summary_facts, resolve_summary
         results = {ref['handle']: resolve(ref['handle']) for claim in answer['claims'] for ref in claim['value_refs']}
         summary = answer['summary']
-        sentences = resolve_summary(summary['draft'], summary_facts(answer, list(results.values())))
-        if summary['version'] != 'statistics-summary/1' or sentences != summary['sentences']:
+        legacy = summary['version'] == 'statistics-summary/1'
+        sentences = resolve_summary(summary['draft'], summary_facts(answer, list(results.values()), legacy=legacy), legacy=legacy)
+        if summary['version'] not in ('statistics-summary/1','statistics-summary/2') or sentences != summary['sentences']:
             raise ValueError('Unchecked summary display')
         display['summary'] = summary
     return display

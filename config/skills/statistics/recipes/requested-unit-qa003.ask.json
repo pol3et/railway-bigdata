@@ -1,0 +1,70 @@
+{
+  "geos": [
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Austria"
+      }
+    }
+  ],
+  "skill": "statistics",
+  "steps": [
+    {
+      "op": "unit_scale",
+      "unit": "MIO_T"
+    }
+  ],
+  "period": {
+    "to": "2025",
+    "from": "2025",
+    "origin": {
+      "heard": "2025"
+    }
+  },
+  "schema": "ask/2",
+  "geo_set": null,
+  "missing": "keep_gaps",
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "measures": [
+    {
+      "from": {
+        "heard": "rail freight tonnes"
+      },
+      "metric": "rail.freight_tonnes"
+    }
+  ],
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "highlight": [],
+  "publisher": null,
+  "assumptions": [],
+  "not_applied": [],
+  "requested": [
+    {
+      "operation": "unit_scale",
+      "source": 0,
+      "geos": [
+        "AT"
+      ],
+      "references": [],
+      "start": "2025",
+      "end": "2025",
+      "frequency": null,
+      "unit": "MIO_T",
+      "fn": null,
+      "across": null,
+      "order": null,
+      "n": null,
+      "input_operation": null
+    }
+  ]
+}

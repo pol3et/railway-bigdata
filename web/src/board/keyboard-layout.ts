@@ -15,7 +15,7 @@ function place(layout:LayoutItem[], moved:LayoutItem):LayoutItem[]{
  }
  return layout.map(i=>result.get(i.item_id)!);
 }
-function locked(store:BoardStore){const s=store.getState();return s.historyBusy||s.historyLoading||s.historyPreview!==null||Object.values(s.activeRuns).some(Boolean);}
+function locked(store:BoardStore){const s=store.getState();return s.historyBusy||s.historyLoading||s.historyPreview!==null||Object.values(s.activeRuns).some(Boolean)||Object.keys(s.slots).length>0;}
 
 export function useKeyboardLayout(store:BoardStore|undefined,widget:WidgetPart,readOnly:boolean|undefined,controlRows:number){
  const draft=useRef<{before:LayoutItem[];preview:LayoutItem[]}|undefined>(undefined);

@@ -70,8 +70,30 @@ def test_unexpected_port_failure_still_terminates_and_observes_once(monkeypatch)
         return [e async for e in statistics_turn.run_statistics(raw,dict(message={'text':'question'},selection=[],action=None),
             context,turn=turn,skill_run=skill)]
     events=asyncio.run(run())
-    assert events[-1]['data']['finish_reason']=='CHECK_FAILED'
+    assert events[-1]['data']['finish_reason']=='CHECK_FAILED:selected_reading:RuntimeError'
     assert len(records)==1 and 'private backend detail' not in str(events)
+    assert records[0]['checks'][-1]['id']=='selected_reading'
+    assert records[0]['checks'][-1]['passed'] is False
+    assert 'RuntimeError' in records[0]['checks'][-1]['reason']
+
+
+def test_named_check_reason_survives_terminal_and_trace(monkeypatch):
+    from railway_engine.runtime.loop import statistics_turn
+    records=[]
+    async def fail(*args,**kwargs):
+        raise TurnFailure('CHECK_FAILED:persisted_output:value_mismatch','Persisted values differ from the checked result.')
+    monkeypatch.setattr(statistics_turn,'selected_reading',fail)
+    context={'agent_run_id':str(UUID(int=1))}
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    raw=SimpleNamespace(check=lambda reserve=0:None,observe=records.append)
+    skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.0',operations=(),rules=(),pins_sha256='a'*64))
+    async def run():
+        return [e async for e in statistics_turn.run_statistics(raw,dict(message={'text':'question'},selection=[],action=None),
+            context,turn=turn,skill_run=skill)]
+    events=asyncio.run(run())
+    assert events[-1]['data']['finish_reason']=='CHECK_FAILED:persisted_output:value_mismatch'
+    assert records[0]['checks'][-1]==dict(id='persisted_output',passed=False,
+        reason='Persisted values differ from the checked result.',evidence_refs=[])
 
 
 def test_closing_generator_after_progress_still_observes_cancellation_once():
@@ -101,7 +123,7 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     from railway_engine.ask.compile import compile_ask
     from railway_engine.ask.execute import execute_pipeline
     from railway_engine.ask.catalogue import ReferenceData
-    from railway_engine.ask.wire import encode_ask
+    from .planner_support import encode_ask
     from railway_engine.rules.types import EXECUTABLE_OPERATIONS
     from railway_engine.api.stream.ask_store import validate_publish
     from railway_engine.runtime.loop.chips import LoadedAction
@@ -194,7 +216,8 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     assert len(records)==1 and records[0]['events']==events
     if unheld:
         answer=next(e['data'] for e in events if e['type']=='data-answer')
-        assert answer['claims'] and any(c['scope']=='Russia' and c['state']=='not_covered' for c in answer['coverage'])
+        # not_applied is a planner disclosure, not a catalogue absence witness.
+        assert answer['claims'] and any(c['scope']=='Russia' and c['state']=='refused' for c in answer['coverage'])
         assert not any(e['type']=='data-question' for e in events)
     validator('schema/agentic-observation.schema.json').validate(records[0])
     understood=next(e for e in events if e['type']=='data-understood')

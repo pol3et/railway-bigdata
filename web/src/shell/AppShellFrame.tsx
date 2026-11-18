@@ -24,11 +24,13 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
   const reports = useReports(repository);
   const [sidebar, setSidebar] = usePanelPreference('railway.sidebar', SIDEBAR_WIDTH);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quietSidebar, setQuietSidebar] = useState(false);
   const [toast, setToast] = useState<{ item: ReportListItem; error: string; busy: boolean }>();
   const [online, setOnline] = useState(true);
   const shell = useRef<HTMLDivElement>(null), mobileTrigger = useRef<HTMLButtonElement>(null);
   const closeSidebar = () => { setMobileOpen(false); requestAnimationFrame(() => mobileTrigger.current?.focus()); };
-  const toggleSidebar = () => {
+  const toggleSidebar = (quiet = false) => {
+    setQuietSidebar(quiet);
     if (window.innerWidth < 1024) setMobileOpen(open => !open);
     else setSidebar(s => ({ ...s, collapsed: !s.collapsed }));
   };
@@ -37,7 +39,7 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextEntry(e.target)) return;
-      if (e.key.toLowerCase() === 'b' && !e.shiftKey) { e.preventDefault(); toggleSidebar(); }
+      if (e.key.toLowerCase() === 'b' && !e.shiftKey) { e.preventDefault(); toggleSidebar(true); }
       if (e.key.toLowerCase() === 'o' && e.shiftKey) { e.preventDefault(); newReport(); }
     };
     window.addEventListener('keydown', handle);
@@ -80,11 +82,11 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
     try { await reports.restore(toast.item); setToast(undefined); }
     catch (e) { setToast({ ...toast, busy: false, error: mutationError(e, 'Restore failed. Try Undo again.') }); }
   }
-  return <ReportsContext.Provider value={reports}><ShellContext.Provider value={{ navigate: go, newReport, toggleSidebar, trash, collapsed: sidebar.collapsed }}>
-    <div className="app-shell" ref={shell} data-sidebar-collapsed={sidebar.collapsed} data-sidebar-open={mobileOpen || undefined}
+  return <ReportsContext.Provider value={reports}><ShellContext.Provider value={{ navigate: go, newReport, toggleSidebar:()=>toggleSidebar(), trash, collapsed: sidebar.collapsed }}>
+    <div className="app-shell" ref={shell} data-motion-quiet={quietSidebar||undefined} data-sidebar-collapsed={sidebar.collapsed} data-sidebar-open={mobileOpen || undefined}
       style={{ '--sidebar-width': `${sidebar.collapsed ? 56 : sidebar.width}px` } as React.CSSProperties}>
       <Sidebar shell={shell} pathname={pathname} width={sidebar.width} collapsed={sidebar.collapsed && !mobileOpen}
-        onWidth={width => setSidebar({ width })} onToggle={mobileOpen ? closeSidebar : toggleSidebar}
+        onWidth={width => setSidebar({ width })} onToggle={mobileOpen ? closeSidebar : () => toggleSidebar()}
         onExpand={() => setSidebar({ collapsed: false })} online={online} />
       {mobileOpen && <button className="sidebar-scrim" aria-label="Close reports" tabIndex={-1} onClick={closeSidebar} />}
       <div className="app-outlet" inert={mobileOpen || undefined}>

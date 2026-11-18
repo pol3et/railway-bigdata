@@ -29,6 +29,21 @@ class TurnState:
         self.cost = 0
         self.model_limit, self.tool_limit = model_limit, tool_limit
         self.summary_reserved = False
+        self.model_durations = []
+        self.model_failure = None
+
+    def model_fits(self, phase):
+        """Leave execution/receipt time after an optional provider call.
+
+        Floors cover a cold provider; recent turn measurements can only raise
+        the estimate. They are scheduling estimates, never monetary receipts.
+        """
+        self.check()
+        samples = [seconds for label, seconds in self.model_durations
+                   if label == phase or (phase == 'repair' and label == 'plan')]
+        expected = max([3 if phase == 'final' else 10, *(s * 1.25 for s in samples)])
+        reserve = 8 if phase == 'final' else 12
+        return (phase != 'final' or expected <= 5) and self.deadline-self.clock() > expected+reserve
 
     def reserve_summary(self):
         self.summary_reserved = True
@@ -93,7 +108,14 @@ class TurnState:
         return self._record_sequence
 
     def event(self, kind, data, part_id):
-        return dict(seq=self.sequence(), type=kind, data=deepcopy(data), part_id=part_id)
+        result = dict(seq=self.sequence(), type=kind, data=deepcopy(data), part_id=part_id)
+        self._failure_detail(result)
+        return result
+
+    def _failure_detail(self, event):
+        if (event['type'] == 'data-run' and self.model_failure is not None
+                and event['data']['finish_reason'] == self.model_failure[0]):
+            event['data']['failure_detail'] = deepcopy(self.model_failure[1])
 
     def delegated_event(self, event, *, offset_ms=0):
         result = deepcopy(event)
@@ -105,6 +127,7 @@ class TurnState:
                 result['data']['first_widget_ms'] += offset_ms
         elif result['type'] == 'data-progress':
             result['data']['elapsed_ms'] += offset_ms
+        self._failure_detail(result)
         return result
 
 
@@ -199,6 +222,8 @@ class BudgetedPorts:
                 model_attempt_id=getattr(exc, 'model_attempt_id', None),
                 unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
                 cost=getattr(exc, 'model_cost', {})))
+            if getattr(exc, 'failure_detail', None) is not None:
+                self.turn.model_failure = (exc.code, deepcopy(exc.failure_detail))
             if isinstance(receipt,dict):
                 # A deadline/cancel exception can replace the provider result;
                 # phase observers still need the joined provider's receipt.
@@ -207,6 +232,8 @@ class BudgetedPorts:
                 exc.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
             legacy_phase(receipt,exc)
             raise
+        finally:
+            self.turn.model_durations.append((label, max(0, self.turn.elapsed_ms-started)/1000))
         self.turn.receipt(index, reply)
         legacy_phase(reply)
         if not isinstance(reply, dict):

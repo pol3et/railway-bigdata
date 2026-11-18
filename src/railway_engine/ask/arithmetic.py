@@ -78,6 +78,8 @@ def compile_shapes(ask,sources,cat):
         used.update(current_dependencies)
         input_axes=inputs_for(step,native_axes,axes,native_axes if refs else (),current_axis)
         input_ranked=inputs_for(step,native_ranked,ranked,native_ranked if refs else (),current_ranked)
+        if step['op']=='aggregate' and step['across']=='geo' and len(input_axes[0]) != 1:
+            raise CompileError('STEP_TYPE: country aggregate needs one period; select_point first')
         if step['op'] in BINARY:
             for side in ('left','right'):
                 ref=step[side].get('source')
@@ -123,7 +125,7 @@ def comparison_geos(ask,sources):
     for step in ask['steps']:
         groups=inputs_for(step,native,states,refs,current)
         current=frozenset().union(*groups)
-        if step['op'] in ('rank','summary','aggregate') or (step['op']=='sort' and step['field']=='value'):
+        if step['op'] in ('rank','summary') or (step['op']=='aggregate' and step['across']=='geo') or (step['op']=='sort' and step['field']=='value'):
             compared.update(current)
         if step['op']=='filter' and step['field']=='geo':
             values=set(step['values'])
@@ -145,7 +147,7 @@ def operation_facts(ask,sources,cat,reference=None,*,allowed_operations=()):
     try: shapes=compile_shapes(ask,sources,cat)
     except CompileError: shapes=()
     preview=(_preview_sources(ask,sources,cat,reference) if
-             all(s['op'] in allowed_operations and not (s['op']=='aggregate' and s['fn']=='sum') for s in ask['steps'])
+             all(s['op'] in allowed_operations and not (s['op']=='aggregate' and s['fn']=='sum' and s['across']=='geo') for s in ask['steps'])
              else None)
     for i,step in enumerate(ask['steps']):
         groups=inputs_for(step,native,states,refs,current)

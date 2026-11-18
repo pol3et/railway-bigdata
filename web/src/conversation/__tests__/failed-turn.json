@@ -1,0 +1,73 @@
+[
+  {
+    "id": "op:50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+    "type": "data-progress",
+    "data": {
+      "label": "Checking the requested statistics",
+      "stage": "evidence",
+      "total": null,
+      "status": "running",
+      "slotId": null,
+      "completed": null,
+      "placement": null,
+      "elapsedMs": 3350,
+      "operationId": "50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+      "toolCallId": null
+    },
+    "seq": 1
+  },
+  {
+    "id": "op:50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+    "type": "data-progress",
+    "data": {
+      "label": "The analysis model is unavailable. Saved options do not need the model.",
+      "stage": "analysis",
+      "total": null,
+      "status": "failed",
+      "slotId": null,
+      "completed": null,
+      "placement": null,
+      "elapsedMs": 3520,
+      "operationId": "50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+      "toolCallId": null
+    },
+    "seq": 2
+  },
+  {
+    "id": "a:50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+    "type": "data-answer",
+    "data": {
+      "claims": [],
+      "reason": null,
+      "status": "refused",
+      "coverage": [],
+      "question": null,
+      "verdicts": [],
+      "limitation": {
+        "code": "MODEL_UNAVAILABLE",
+        "reason": "service_unavailable",
+        "message": "The analysis model is unavailable. Saved options do not need the model.",
+        "version": "statistics-limitation/2"
+      },
+      "answerType": "refusal",
+      "limitations": [],
+      "widgetRefs": [],
+      "nextActions": []
+    },
+    "seq": 3
+  },
+  {
+    "id": "r:50680471-f4d7-48e4-a9f4-eb83f02d95f7",
+    "type": "data-run",
+    "data": {
+      "budget": "reserved",
+      "status": "failed",
+      "latencyMs": 3540,
+      "widgetIds": [],
+      "spendMicros": null,
+      "finishReason": "MODEL_UNAVAILABLE",
+      "firstWidgetMs": null
+    },
+    "seq": 4
+  }
+]

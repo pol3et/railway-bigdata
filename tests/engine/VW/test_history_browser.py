@@ -81,7 +81,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
         def mount():
             page.add_script_tag(path=str(SCRATCH / 'history.js'))
             page.evaluate('(id) => window.historyProof.mount(id)', rid)
-            expect(page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$'))).to_be_visible()
+            expect(page.get_by_role('button', name=re.compile(r'^Report versions: (Version \d+|No changes yet|Initial report|Loading history…|History unavailable)$'))).to_be_visible()
 
         def wait_head(head):
             try:
@@ -90,7 +90,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
                 page.screenshot(path=str(SHOTS / 'history-failure.png'))
                 print(json.dumps({'wanted_head':head,'state':page.evaluate('window.historyProof.state()'),'writes':writes,'errors':errors}))
                 raise
-            expect(page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$'))).to_be_enabled()
+            expect(page.get_by_role('button', name=re.compile(r'^Report versions: Version \d+$'))).to_be_enabled()
 
         page.goto('https://history.test')
         mount()
@@ -143,15 +143,15 @@ def test_history_add_resize_remove_back_forward_reload(db):
         expect(page.locator('.history-controls').get_by_role('button', name='Forward', exact=True)).to_be_enabled()
         for theme in ('light', 'dark'):
             page.evaluate('(theme) => window.historyProof.theme(theme)', theme)
-            page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$')).click()
+            page.get_by_role('button', name=re.compile(r'^Report versions: Version \d+$')).click()
             expect(page.locator('.history-menu')).to_be_visible()
             page.screenshot(path=str(SHOTS / f'history-{theme}-1280x800.png'))
             page.keyboard.press('Escape')
         # Preview is non-mutating and remains visibly marked until explicitly restored.
         count = len(writes)
-        page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$')).click()
+        page.get_by_role('button', name=re.compile(r'^Report versions: Version \d+$')).click()
         page.locator('[data-history-version="3"]').click()
-        expect(page.get_by_role('region', name='Version preview')).to_contain_text('Viewing v3')
+        expect(page.get_by_role('region', name='Version preview')).to_contain_text('Viewing version 3')
         page.screenshot(path=str(SHOTS / 'history-preview-dark-1280x800.png'))
         page.get_by_role('button', name='Back to latest', exact=True).click()
         expect(page.get_by_role('region', name='Version preview')).to_have_count(0)

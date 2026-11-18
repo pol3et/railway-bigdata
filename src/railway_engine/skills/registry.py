@@ -155,6 +155,8 @@ def load_registry(root=ROOT, *, check_versions=True):
         instructions = read(manifest['instructions'], 1600) if manifest['instructions'] else ''
         if ident == 'explain-change':
             read('terms.json', 12000)  # Reviewed search/relevance terms are version-pinned, never prompt instructions.
+        if ident == 'statistics':
+            read('answer-policy.json', 12000)  # Host-only navigation and context declarations.
         for ref in manifest['references']:
             # References are not assembled in E1; permitting them would change a prefix.
             read(ref['file'], 600)
@@ -165,8 +167,11 @@ def load_registry(root=ROOT, *, check_versions=True):
             card = json.loads(read(name, 12000))
             if not isinstance(card.get('asks'), list) or not card['asks']:
                 raise ValueError('Recipe must reference Ask files')
+            examples = []
             for ask in card['asks']:
-                read(ask, 16000)
+                example = json.loads(read(ask, 16000))
+                examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+            card = card | {'examples': examples}
             recipes.append(card)
         inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
         if not legacy:
