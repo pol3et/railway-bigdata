@@ -1,0 +1,88 @@
+Profile: light. Local model tests excluded; parser limit 2 GiB, database 512 MiB.
+Checking Docker access...
+29.9.3
+Reusing local environment sha256:fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928; locked synchronization is offline. Dependencies will not be downloaded.
+ Image rail-parser-tests-parser Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 825B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from parser-reuse.Dockerfile
+#2 transferring dockerfile: 1.67kB 0.0s done
+#2 WARN: InvalidDefaultArgInFrom: Default value for ARG ${PARSER_BASE_IMAGE} results in empty or invalid base image name (line 4)
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/rail-parser-test-base:sha256-fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928
+#3 DONE 0.1s
+
+#4 [retained_environment 1/1] FROM docker.io/library/rail-parser-test-base:sha256-fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928@sha256:fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928
+#4 resolve docker.io/library/rail-parser-test-base:sha256-fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928@sha256:fff769fd140819372256f8e14b16d1111522def60e22f204812adc1e4dd77928 0.0s done
+#4 DONE 0.3s
+
+#5 [stage-1 1/6] WORKDIR /app
+#5 DONE 0.1s
+
+#6 [internal] load build context
+#6 transferring context: 714.82kB 0.3s
+#6 transferring context: 3.47MB 0.5s done
+#6 DONE 0.6s
+
+#7 [stage-1 2/6] RUN if [ "0" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends     tesseract-ocr=5.3.0-2 tesseract-ocr-hun=1:4.1.0-2     tesseract-ocr-deu=1:4.1.0-2 tesseract-ocr-eng=1:4.1.0-2 fonts-dejavu-core=2.37-6     && rm -rf /var/lib/apt/lists/*; fi
+#7 DONE 0.3s
+
+#8 [stage-1 3/6] RUN python -c "from pathlib import Path; import shutil; root=Path('/app'); assert root.resolve()==Path('/app'); [(shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()) for p in root.iterdir() if p.name!='.venv']"
+#8 DONE 0.5s
+
+#9 [stage-1 4/6] COPY . .
+#9 DONE 0.9s
+
+#10 [stage-1 5/6] COPY --from=retained_environment /app/tests/engine/C/.tools /app/tests/engine/C/.tools
+#10 DONE 0.1s
+
+#11 [stage-1 6/6] RUN if [ "1" = "1" ]; then uv sync --offline --frozen --extra documents --group dev;     else uv sync --frozen --extra documents --group dev; fi
+#11 0.380    Building railway-engine @ file:///app
+#11 3.284       Built railway-engine @ file:///app
+#11 3.287 Prepared 1 package in 2.91s
+#11 3.291 Uninstalled 1 package in 3ms
+#11 3.292 Installed 1 package in 1ms
+#11 3.292  ~ railway-engine==0.1.0 (from file:///app)
+#11 DONE 3.5s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 3.6s done
+#12 exporting manifest sha256:9981757347a3453ccae92535bc0d79fbd39727deec10ce45bf8575eaa128b261 0.1s done
+#12 exporting config sha256:f8ab4984c31ce18fbea182c0e938bb020e9f3bfac66d12a20795e6431990ab32
+#12 exporting config sha256:f8ab4984c31ce18fbea182c0e938bb020e9f3bfac66d12a20795e6431990ab32 0.1s done
+#12 exporting attestation manifest sha256:fbf2214e3aaef413d416e793a68ddd13e0a1359796101cc65c87d37b12e5cad8
+#12 exporting attestation manifest sha256:fbf2214e3aaef413d416e793a68ddd13e0a1359796101cc65c87d37b12e5cad8 0.1s done
+#12 exporting manifest list sha256:9d49b3f1a05c1b31145dbcd61995ce8a11037fbeba991f68007e787a9e1b1407
+#12 exporting manifest list sha256:9d49b3f1a05c1b31145dbcd61995ce8a11037fbeba991f68007e787a9e1b1407 0.1s done
+#12 naming to docker.io/library/rail-parser-tests-parser:latest 0.0s done
+#12 unpacking to docker.io/library/rail-parser-tests-parser:latest
+#12 unpacking to docker.io/library/rail-parser-tests-parser:latest 0.9s done
+#12 DONE 5.2s
+
+#13 resolving provenance for metadata file
+#13 DONE 0.2s
+ Image rail-parser-tests-parser Built 
+ Container rail-parser-tests-db-1 Starting 
+ Container rail-parser-tests-db-1 Started 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+Running E, JS, contracts. Each scope writes a separate log.
+ Container rail-parser-tests-db-1 Running 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+ Container rail-parser-tests-parser-run-0c6cd1cd3a45 Creating 
+ Container rail-parser-tests-parser-run-0c6cd1cd3a45 Created 
+Running E; output: /app/output/evidence/parser-checks/light/E.txt
+E: exit 0
+Running JS; output: /app/output/evidence/parser-checks/light/JS.txt
+JS: exit 0
+Running contracts; output: /app/output/evidence/parser-checks/light/contracts.txt
+contracts: exit 0
+Checks exited with code 0. Results: C:\Users\<user>\Documents\ChatGPT\Railway Analyzer\work\engine-checkout\output\evidence\parser-checks\light
+Stopping the isolated test database; retaining evidence and its volume.
+ Container rail-parser-tests-db-1 Stopping 
+ Container rail-parser-tests-db-1 Stopped 

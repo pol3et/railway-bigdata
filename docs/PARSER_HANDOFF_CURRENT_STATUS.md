@@ -1,91 +1,89 @@
-# Parser handoff — reconciled checkout, 18 November 2026
+# Parser handoff — verified implementation, 18 November 2026
 
-Implementation is on `codex/parser-handoff`, based on genuine integration commit
-`defc84e88d005f6dfaa50e0b33a0afd0be2558fb`. The archive implementation and original
-study snapshots remain intact. The single combined PR is pending final checks.
+The implementation is ready for one combined PR into `engine/integration`.
+Branch `codex/parser-handoff` is based on genuine integration `defc84e`. The original
+archive implementation, study snapshots and demo remain intact. No PR or merge yet.
 
 ## Implemented
 
-- WARC news uses the existing reader/publisher through a closed ParseResult
-  adapter. PDF keeps its reader and page-image path. Browser fetch v2 retains its
-  zero-vision policy and empty parser continuation graph for news and native files.
-- Eleven native formats use bounded readers, original-member Unicode offsets,
-  exact quotation replay and unpaginated publication. Native and legacy intake
-  stay off by default. Search uses retained source-mapped projections.
+- Saved WARC news dispatches through the existing news reader/publisher and a
+  closed ParseResult adapter. PDF keeps its reader/page-image path. Browser fetch
+  v2 keeps zero vision and no enrichment continuations for news/native inputs.
+- Eleven native formats have bounded readers, original-member Unicode offsets,
+  exact quote replay, unpaginated publication and retained source-mapped search
+  projections. No pages, geometry, dates or publisher captures are invented.
 - DOC/XLS/PPT conversion is an explicit isolated operator action. Jobs consume
-  retained packets; they never start Docker or LibreOffice. Native-reader failure
-  is required and recorded before PDF fallback. Both artifact hashes are retained.
-  Converted passages remain weak transcriptions and converted numbers stay held.
-- The generic Eurostat `rail_if_line_tr` profile covers 210 annual HU/AT network
-  stocks, 1990–2024, with explicit units and 21 Austrian imputation flags. The
-  catalogue is proposed only; no production import or schedule was enabled.
+  retained packets and never launch Docker/LibreOffice. Native-reader failure is
+  required and recorded before PDF fallback. Both hashes are retained. Converted
+  passages remain weak transcriptions; converted numeric cells remain held.
+- Generic `publisher-flags/2` and a declarative Eurostat `rail_if_line_tr` profile
+  cover 210 annual HU/AT network stocks, 1990–2024, with units and 21 Austrian
+  receiving-agency imputation flags. Catalogue entries are proposed only.
+- The contract generator explicitly reads UTF-8 and writes UTF-8/LF, preserving
+  byte-based published skill pins on Windows. Frozen inputs retain their bytes.
 
-Upstream claim source-page metadata, exact PDF quotation checks, v2 policy,
-independent PDF geometry oracles and default OCR-helper lifecycle are preserved.
-Applied migrations, installed processor manifests and `doc-model/1` are unchanged.
-Current bindings were regenerated from canonical contracts. Every upstream locked
-package entry keeps its version/source; only `odfdo==3.27.3` was added.
+Upstream source-page metadata, exact PDF quotes, independent geometry oracles and
+default OCR-helper lifecycle are preserved. Applied migrations, installed processor
+manifests and `doc-model/1` are unchanged. Current canonical bindings are generated.
+Every upstream locked package entry keeps its version/source; only odfdo 3.27.3
+was added. Existing source metadata is never silently rewritten by seeding.
 
-## Latest Linux checkpoint and correction
+## Executed validation
 
-The first current-checkout run completed with **1,051 passed, four JS setup errors**,
-three model checks deselected and one retained-T9-only skip. Its test database
-stopped. [Original receipt](../output/evidence/reconciliation-2026-11-18/linux-first/verification.json).
-This is not an all-green run; full F did not start.
+| Scope | Passing checks |
+|---|---:|
+| A statistics | 134 |
+| E parsers/publication/queue | 386 |
+| N news | 57 |
+| F full search, including all three real-model cases | 34 |
+| R capture/storage | 76 |
+| C contracts | 71 |
+| J jobs | 46 |
+| JS scheduling/fetch offers | 55 |
+| Q tables/real pinned Hungarian OCR | 58 |
+| TF statistics tools | 65 |
+| K catalogue | 78 |
 
-The contract generator wrote Windows CRLF in eleven existing LF contracts,
-invalidating two published skill pins. Their original committed LF bytes
-are restored and protected; published pins remain unchanged. All 12 skill bundles
-validate. A new regression first failed, then **110 related local checks passed**.
-[Byte restoration](../output/evidence/reconciliation-2026-11-18/contract-byte-restoration.json),
-[successful checks](../output/evidence/reconciliation-2026-11-18/generator-byte-fixed.txt).
-Retry E/JS/C and full F with `scripts/check-handoff-retry.cmd`. No parser runtime
-or schema semantics changed. The unaffected passing scopes will retain their
-original receipts, with explicit proof of the formatting-only input differences.
+**1,060 passing scope checks across retained runs, not one all-green invocation.**
+One TF case explicitly requires retained original T9 data and remains skipped.
+The first current-checkout run retained four JS setup errors. Windows generation
+had written CRLF into eleven existing LF contracts, invalidating two skill pins.
+Original LF bytes were restored; the generator was fixed rather than replacing
+published pins. E/JS/C passed on retry, followed by all 34 F tests with existing
+verified offline weights. Both retry phases used the same 1,801 recorded inputs.
 
-## Executed on this checkout
+The successful unaffected scopes are retained with explicit compatibility proof:
+sixteen prior input differences are line endings only; the other differences are
+checkout attributes, the generator's encoding keywords and two regression tests/
+their launcher. AST checks confirm no existing resource assertions were weakened
+and no generator behavior changed beyond text encoding. Production runtime/parser
+code is unchanged; four generated Python files differ only in line endings.
 
-- **375 local checks passed; four real Linux-child checks skipped on Windows.**
-- **71 contract/source-metadata checks passed**, including generated Python and
-  TypeScript bindings and frozen migration/source-byte verification.
-- Tests first: four v2 graph regressions failed before the merge fix, then passed.
-  Initial source-intake failures and intermediate environment failures are retained.
+- [Sealed final receipt and compatibility proof](../output/evidence/reconciliation-2026-11-18/final-linux/verification.json)
+- [Original run, including four setup errors](../output/evidence/reconciliation-2026-11-18/linux-first/verification.json)
+- [Generator byte regression — failing](../output/evidence/reconciliation-2026-11-18/generator-byte-red.txt)
+- [110 related local checks — passing](../output/evidence/reconciliation-2026-11-18/generator-byte-fixed.txt)
+- [Normal generator check without Python UTF-8 mode](../output/evidence/reconciliation-2026-11-18/generator-default-locale-check.txt)
 
-Evidence: [local results](../output/evidence/reconciliation-2026-11-18/local-final.txt),
-[contracts](../output/evidence/reconciliation-2026-11-18/contracts-second.txt),
-[v2 failures](../output/evidence/reconciliation-2026-11-18/v2-graph-red.txt),
-[v2 correction](../output/evidence/reconciliation-2026-11-18/v2-graph-fixed.txt),
-[lock comparison](../output/evidence/reconciliation-2026-11-18/locked-dependencies.json).
-The contract run is a separate check, not added to the 375 as a unique-test total.
+Earlier isolated converter qualification passed three actual PDF exports/replays
+and five safeguards. All 37 recorded converter/safeguard source inputs still match.
+The native-reader failure is deliberately injected in the owned PDF control, not a
+naturally failing publisher corpus. Quote replay remains exact; only the independent
+text-presence oracle tolerates layout whitespace. This is not exhaustive hostile
+Office corpus qualification. [Converter receipts](../output/evidence/legacy-integration-2026-11-18/installed-converter-final/verification.json),
+[current source matching](../output/evidence/reconciliation-2026-11-18/converter-source-compatibility.json).
 
-## Historical executed qualification
+## Resources and release boundaries
 
-The archive implementation passed 804 affected-scope checks across two images,
-including real native/PDF children, publication transactions and pinned Hungarian
-OCR. Its maximum measured parser memory was 1,283.14 MiB inside a 2 GiB cap; test
-databases stopped. These receipts qualify their recorded hashes, not this newer
-checkout automatically. Three real embedding checks were excluded there.
+Runtime limits remain 2 GiB parser / 512 MiB DB for light checks and 6 GiB / 512 MiB
+for the separate full-search phase. Measured parser peaks were 1,371.14 MiB on the
+retry and 2,550.11 MiB on full F; both DB stops are verified. The original first run
+peaked at 1,512.32 MiB. Cgroup peaks include file cache and exclude Docker VM/builds.
+No model weights were downloaded, provider called, production import scheduled,
+service deployed or unrelated WSL workload stopped.
 
-Three actual isolated legacy PDF exports passed exact PDF-span replay and an
-independent multilingual text oracle. The test deliberately injected native-reader
-failure; it is not a naturally failing publisher corpus. Five isolation controls
-passed, including an owned positive macro marker and blocked-macro control.
-Stored text/offsets were never repaired; only the reference comparison tolerates
-layout whitespace. Earlier failed runs remain preserved and are not relabelled.
-
-Retained immutable receipts: [scopes](../output/evidence/legacy-integration-2026-11-18/linux-fallback-first/verification.json),
-[OCR retry](../output/evidence/legacy-integration-2026-11-18/linux-fallback-ocr/verification.json),
-[converter controls](../output/evidence/legacy-integration-2026-11-18/installed-converter-final/verification.json).
-
-## Remaining gates
-
-- Run affected Linux/PostgreSQL scopes on this reconciled checkout, then full F
-  against the existing verified offline cache. Docker access is denied to this
-  agent process; a normal desktop launcher is prepared. Normal parser/DB limits
-  are 2 GiB/512 MiB; the separate embedding phase allows 6 GiB/512 MiB. Checks run
-  sequentially and stop their test database. No model downloads/provider calls.
-- Native numeric serving and visual inspection need their owners' support for
-  unpaginated evidence. Keep numbers held and gates off until separately qualified.
-  Production catalogue acceptance remains the lead's audited action.
-- Open one combined PR into `engine/integration` after applicable checks pass.
-  No push, PR, merge, production service or deployment has occurred.
+Native/legacy gates remain off. Native numeric serving and visual source inspection
+still need their owners' support for unpaginated evidence. Converted numbers stay
+held. Production catalogue acceptance remains the lead's audited action. Previously
+seeded press rows retain their old classification and require review before rollout.
+The lead's orchestrator reviews the combined PR, runs release checks and merges.

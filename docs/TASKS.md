@@ -4,14 +4,14 @@ Updated 2026-11-18. This board covers code merged through PR #130
 (`2179f89`). `railway_engine` is the default runtime. GitHub Pages publication
 follows the orchestrator's update of `main`, after the release receipt is green.
 
-## Parser handoff branch — final checks pending
+## Parser handoff branch — verified; PR pending
 
-`codex/parser-handoff` adds news routing, native/isolated legacy intake and a
-proposed Eurostat electrification profile on integration `defc84e`. 375 local
-checks pass (four Linux-only skips). The first Linux run has 1,051 passes and
-four JS setup errors. Original pinned contract bytes are restored; 110 related
-local checks pass. Focused Linux retry and full embedding checks remain pending. Native/legacy gates remain off. This is not merged runtime status.
-[Current parser checkpoint](PARSER_HANDOFF_CURRENT_STATUS.md).
+`codex/parser-handoff` adds news routing, native/isolated legacy intake and proposed
+Eurostat electrification configuration on integration `defc84e`. 1,060 scope checks
+pass across source-checked runs, including full local-model F34. The original four
+JS setup errors are retained with the generator fix and successful retry. One
+retained-T9-only TF case skips. Native/legacy gates remain off; this is not merged
+runtime status. [Current parser checkpoint](PARSER_HANDOFF_CURRENT_STATUS.md).
 
 ## What a person can do today
 

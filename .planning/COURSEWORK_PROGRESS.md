@@ -2455,3 +2455,32 @@ The focused desktop retry is scripts/check-handoff-retry.cmd. It uses frozen
 offline dependencies, no apt refresh, no model download and sequential E/JS/C
 then full F with the verified local cache. Keep the earlier successful scopes
 and original four JS setup errors as a multi-image evidence trail. No PR yet.
+
+
+## 2026-11-18 - Parser handoff checks verified; combined PR ready
+
+Status: implementation and affected-scope verification done; publication pending.
+
+Final retained scope counts: A134/E386/N57/full-F34/R76/C71/J46/JS55/Q58/TF65/K78,
+1,060 passing scope checks across the original run and focused retries. One TF
+retained-original-T9-only case skips. This is not one all-green invocation. Original
+four JS setup errors are preserved. The standard generator now reads UTF-8 and
+writes UTF-8/LF; published skill pins remain intact. 110 related local tests pass;
+normal generation check/new byte test also pass with UTF-8 mode disabled.
+
+Sealed evidence: output/evidence/reconciliation-2026-11-18/final-linux/verification.json.
+Both current retry phases match all 1,801 recorded input hashes and each other.
+Compatibility with unaffected prior scopes is checked explicitly: sixteen EOL-only
+differences, checkout policy, encoding-only generator AST change, added regression
+guards/launcher. No production parser/runtime change or weakened existing assertion.
+All 37 converter-control source inputs still match the earlier real qualification.
+
+Retry parser peak 1,371.14 MiB; full F 2,550.11 MiB, within 2/6 GiB limits. Both
+test DB stops confirmed. No model download/provider call/deployment/production
+import. Native numeric/viewer/catalogue rollout gates remain with owners.
+
+Next: publish codex/parser-handoff as one PR into engine/integration. GitHub CLI
+2.105.0 is now installed only under the outer workspace from the official release
+and verified checksums. Agent CLI authentication is unavailable; Git wincredman
+also remains inaccessible. Normal desktop publication may still be required.
+No push, PR or merge is claimed at this checkpoint.

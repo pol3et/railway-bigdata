@@ -1,0 +1,130 @@
+{
+  "sealed_at": "2026-11-18T17:21:33.103507+00:00",
+  "git_head": "2c399df5d2b151a49cb515c491f589f49536cfbd",
+  "checks": {
+    "A": {
+      "passed": 134,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "N": {
+      "passed": 57,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "R": {
+      "passed": 76,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "J": {
+      "passed": 46,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "Q": {
+      "passed": 58,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "TF": {
+      "passed": 65,
+      "skipped": 1,
+      "deselected": 0,
+      "errors": 0
+    },
+    "K": {
+      "passed": 78,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "E": {
+      "passed": 386,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "JS": {
+      "passed": 55,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "contracts": {
+      "passed": 71,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    },
+    "F": {
+      "passed": 34,
+      "skipped": 0,
+      "deselected": 0,
+      "errors": 0
+    }
+  },
+  "unique_scope_passes": 1060,
+  "affected_scope_acceptance": true,
+  "one_combined_all_green_run": false,
+  "original_js_setup_errors": 4,
+  "original_failed_run": "../linux-first/verification.json",
+  "source_compatibility": {
+    "current_recorded_inputs": 1801,
+    "prior_recorded_inputs": 1799,
+    "changed": {
+      "contracts/digest.json": "line endings only",
+      "contracts/generate.py": "reviewed checkout/generator/regression correction",
+      "contracts/schema/stream-client.schema.json": "line endings only",
+      "contracts/tools/ask_user.host.schema.json": "line endings only",
+      "contracts/tools/ask_user.model.schema.json": "line endings only",
+      "contracts/tools/decline.host.schema.json": "line endings only",
+      "contracts/tools/decline.model.schema.json": "line endings only",
+      "contracts/tools/report_not_held.host.schema.json": "line endings only",
+      "contracts/tools/report_not_held.model.schema.json": "line endings only",
+      "contracts/tools/submit_plan.host.schema.json": "line endings only",
+      "contracts/tools/submit_plan.model.schema.json": "line endings only",
+      "contracts/tools/wrong_skill.host.schema.json": "line endings only",
+      "contracts/tools/wrong_skill.model.schema.json": "line endings only",
+      "src/railway_engine/contracts/__init__.py": "line endings only",
+      "src/railway_engine/contracts/display_labels.py": "line endings only",
+      "src/railway_engine/contracts/generated.py": "line endings only",
+      "src/railway_engine/contracts/ports.py": "line endings only",
+      "tests/engine/E/test_parser_resources.py": "reviewed checkout/generator/regression correction",
+      ".gitattributes": "reviewed checkout/generator/regression correction"
+    },
+    "added": [
+      "scripts/check-handoff-retry.cmd",
+      "tests/engine/C/test_generator_bytes.py"
+    ],
+    "published_skill_pins_unchanged": true,
+    "production_runtime_changes": "None; four generated Python files differ only in line endings.",
+    "generator_change": "Only explicit UTF-8 reads and UTF-8/LF writes; AST verified."
+  },
+  "retry_and_full_sources_equal": true,
+  "both_retry_databases_stopped": true,
+  "parser_peak_mib": {
+    "light": 1371.14,
+    "full": 2550.11
+  },
+  "applied_migration_changes": false,
+  "production_enabled": false,
+  "limitation": "Native numeric/viewer/catalogue production acceptance remains with owners.",
+  "retained_hashes": {
+    "full/F.txt": "f413393515000a221ad2c71b122508a5b7b638f5978383ebd6169ded2f1dbf36",
+    "full/launcher.txt": "bc8a4a969008c035ab11ebd91294c5f031dfa565c3df9ec6973b5c9cba4dd054",
+    "full/results-F.json": "838bd0468a9823444ba5b699de10efa7734184476d8b70ff8c23125602483696",
+    "full/reuse-build.json": "510e4d1e1628be2b66c53750e90d09f50a8aa0d53075aea6cf232ab53dde90cc",
+    "light/contracts.txt": "c9ea84c566e87f68177db2b04f8dc130dddc1cd2d5df771e22d7443da6263caa",
+    "light/E.txt": "6201a0784640ab39213059501a1ffe302d52e52a87c733d0b562a4594de763f9",
+    "light/JS.txt": "575c2c5f14cbeffcd45977185230c1428e974978ae7f8be968b0fa4a4f69380e",
+    "light/launcher.txt": "ad3e6bd3a0dde83f30ba7e678a27d5197538320b6e7424d46f08cae7e0bdc091",
+    "light/results-E-JS-contracts.json": "4654c25f5df96ed8bd7214ed73f4958534096d73e7597390e09c396309f5a877",
+    "light/reuse-build.json": "8ab19749ef4a15485c18f1623b0a5376f9726094f140058f0c4ac2c1108fd166"
+  }
+}
