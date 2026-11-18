@@ -6,6 +6,28 @@ from railway_engine.catalogue.service import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
 
+
+def native_aggregate_scope(ask, aggregate_ids):
+    """Repair exact ID placement; member sets and comparison references stay put."""
+    value = deepcopy(ask)
+    if not aggregate_ids:
+        return value
+    group = value.get('geo_set')
+    if group and group['id'] in aggregate_ids:
+        if group['id'] not in {g['id'] for g in value['geos']}:
+            value['geos'].append(group)
+        value['geo_set'] = None
+    refs = value.get('references', [])
+    if not value.get('geos') and not value.get('geo_set') and refs and all(g['id'] in aggregate_ids for g in refs):
+        value['geos'], value['references'] = refs, []
+    native = {g['id'] for g in value.get('geos', []) if g['id'] in aggregate_ids}
+    for requested in value.get('requested', []):
+        moved = [g for g in requested['references'] if g in native]
+        requested['references'] = [g for g in requested['references'] if g not in native]
+        requested['geos'] = list(dict.fromkeys([*requested['geos'], *moved]))
+    return value
+
+
 class ReferenceData:
     @classmethod
     def from_lookup(cls, lookup):
@@ -26,6 +48,15 @@ class ReferenceData:
 
     def is_aggregate(self, geo):
         return any(g['code'] == geo and not g.get('iso') for g in self.geographies)
+
+    def native_aggregate_scope(self, ask):
+        """Repair field placement of exact catalogue aggregate IDs, not prose.
+
+        A published geography is never a member-set identifier. A references-
+        only lookup likewise selects those native cells. References alongside
+        countries (including share denominators) retain their original role.
+        """
+        return native_aggregate_scope(ask, {g['code'] for g in self.geographies if not g.get('iso')})
 
     def label(self, geo):
         return next((g['names']['en'][0] for g in self.geographies if g['code'] == geo), geo)

@@ -1,0 +1,1866 @@
+[
+  {
+    "id": "QA076",
+    "turns": [
+      {
+        "input": "Why did Hungary’s Eurostat rail passenger-km fall in 2020?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "rail passenger-km"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "rail passenger-km"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "I can’t infer why passenger-kilometres fell from the statistical series alone. I can show the held Eurostat series and its 2020 change, or compare it with rail passenger counts; for an explanation, documentary/source research would be a way",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "Hungary"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [
+                      {
+                        "op": "select_point",
+                        "input": null,
+                        "period": "2020"
+                      }
+                    ],
+                    "period": {
+                      "to": "2020",
+                      "from": "2019",
+                      "origin": {
+                        "heard": "in 2020"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "heard": "rail passenger-km"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "context": "Eurostat rail passenger-kilometres held as annual series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": {
+                      "id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+                      "from": {
+                        "heard": "Eurostat"
+                      }
+                    },
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Show Hungary’s Eurostat rail passenger-kilometres and the change in 2020"
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "Hungary"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2020",
+                      "from": "2019",
+                      "origin": {
+                        "context": "around 2020"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "heard": "rail passenger-km"
+                        },
+                        "metric": "rail.passenger_km"
+                      },
+                      {
+                        "from": {
+                          "context": "rail passenger counts"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "Annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": {
+                      "id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+                      "from": {
+                        "context": "Eurostat"
+                      }
+                    },
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Compare Hungary’s Eurostat passenger-kilometres with rail passenger counts around 2020"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA078",
+    "turns": [
+      {
+        "input": "Quote what the 2025 Koralmbahn audit says about cost overruns, with the exact page.",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "2025 Koralmbahn audit"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "capabilities"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "2025 Koralmbahn audit"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "I can’t quote or verify the 2025 Koralmbahn audit or its exact page from the held railway evidence; the available catalogue contains railway statistics, not that audit document. I won’t invent a quotation or page reference.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "Latest available held period"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "Held railway passenger measure"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "Annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Show held Austrian rail passenger statistics instead"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA079",
+    "turns": [
+      {
+        "input": "What does the Koralmbahn audit say about the overrun?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "Koralmbahn audit"
+                },
+                {
+                  "kind": "metric",
+                  "text": "audit overrun"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "Koralmbahn audit"
+                },
+                {
+                  "kind": "metric",
+                  "text": "audit overrun"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "This asks what a specific project audit says, which is a documentary question. The held catalogue contains railway activity statistics, not the Koralmbahn audit or project cost-overrun material.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "latest held period"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "catalogue"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "See whether Austria's held rail passenger or freight series can answer a related question"
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "latest held period"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "catalogue"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "See whether Austria's held rail passenger-kilometre or freight-tonne series can answer a related question"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "input": "The 2025 audit.",
+        "terminal": "answered",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [],
+              "skill_id": "capabilities",
+              "second_choice": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA080",
+    "turns": [
+      {
+        "input": "What does the KSH transport report for the first half of 2019 say about rail passenger transport?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "KSH transport report first half of 2019 rail passenger transport"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "KSH transport report first half of 2019 rail passenger transport"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "You’re asking what the Hungarian Central Statistical Office (KSH) transport report said, which is a request to inspect a document. I can’t retrieve or quote the report from the available railway series catalogue. I can instead show held KSH",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "KSH"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2019",
+                      "from": "2019",
+                      "origin": {
+                        "heard": "first half of 2019"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "KSH rail passenger transport"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "KSH passenger series is annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": {
+                      "id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+                      "from": {
+                        "heard": "KSH"
+                      }
+                    },
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Show annual KSH rail passenger counts for Hungary"
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "KSH"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2019",
+                      "from": "2019",
+                      "origin": {
+                        "heard": "first half of 2019"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "KSH rail passenger transport"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "KSH passenger-kilometre series is annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": {
+                      "id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+                      "from": {
+                        "heard": "KSH"
+                      }
+                    },
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Show annual KSH rail passenger-kilometres for Hungary"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "input": "click chip Fetch KSH transport report, first half of 2019",
+        "terminal": "Requested control was not offered by the live UI",
+        "calls": []
+      }
+    ]
+  },
+  {
+    "id": "QA081",
+    "turns": [
+      {
+        "input": "Compare what the baseline and 2025 Koralmbahn audits say about costs, quoting each report.",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "baseline Koralmbahn audit report"
+                },
+                {
+                  "kind": "publisher",
+                  "text": "2025 Koralmbahn audit report"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "publisher",
+                  "text": "baseline Koralmbahn audit report"
+                },
+                {
+                  "kind": "publisher",
+                  "text": "2025 Koralmbahn audit report"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "This asks to inspect and quote two audit documents, but no saved Koralmbahn audit sources are provided or held here; the catalogue only contains rail traffic statistics, which cannot support quotations or a cost comparison.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "Use the full available period."
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "rail.passengers"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "Use annual data."
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "not_applied": []
+                  },
+                  "label": "Compare annual Austrian rail passenger totals or passenger-kilometres instead"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA082",
+    "turns": [
+      {
+        "input": "Was Koralmbahn delivered on budget? Show the original budget and final expenditure.",
+        "terminal": "INVALID_MODEL_OUTPUT",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn original budget"
+                },
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn final expenditure"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Koralmbahn"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn original budget"
+                },
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn final expenditure"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Koralmbahn"
+                }
+              ]
+            }
+          },
+          {
+            "name": "report_not_held",
+            "args": {
+              "geo": "AT",
+              "heard": "original budget and final expenditure",
+              "measure": "Project construction budget and final expenditure",
+              "geo_heard": "Koralmbahn",
+              "answerable_ask": null,
+              "wants_explanation": false,
+              "reviewed_metric_ids": [
+                "rail.passengers",
+                "rail.freight_tonnes",
+                "rail.freight_tonne_km",
+                "rail.passenger_km"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA083",
+    "turns": [
+      {
+        "input": "Did Koralmbahn deliver its promised opening date and passenger benefits?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn promised opening date"
+                },
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn passenger benefits"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Koralmbahn"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn promised opening date"
+                },
+                {
+                  "kind": "metric",
+                  "text": "Koralmbahn passenger benefits"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Koralmbahn"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "The request asks whether a specific infrastructure project met its promised opening date and delivered project-specific passenger benefits. The held catalogue has only national rail passenger and passenger-kilometre series; it has no Koralм",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "context": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "latest available held span"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "catalogue rail passenger counts"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Compare Austria's annual rail passenger counts over time as broad context (not a measure of Koralmbahn's benefits)."
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "context": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "latest available held span"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "catalogue rail passenger-kilometres"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Compare Austria's annual rail passenger-kilometres over time as broad context (not a measure of Koralmbahn's benefits)."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA084",
+    "turns": [
+      {
+        "input": "Find sources explaining Austria’s rail freight tonne-km decline in 2009; search the web if none are held.",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Austria rail freight tonne-kilometres"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                }
+              ],
+              "skill_id": "explain-change",
+              "second_choice": "refusal"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "Austria rail freight tonne-kilometres"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                }
+              ]
+            }
+          },
+          {
+            "name": "wrong_skill",
+            "args": {
+              "skill_id": "refusal"
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "I can’t search the web or retrieve documentary explanations in this interface. The catalogue supports the requested Austrian annual rail freight tonne-kilometre series, but series evidence alone cannot explain why it declined.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2010",
+                      "from": "2008",
+                      "origin": {
+                        "heard": "2009"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "heard": "rail freight tonne-km"
+                        },
+                        "metric": "rail.freight_tonne_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual frequency of the held series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": {
+                      "id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+                      "from": {
+                        "context": "held Eurostat series"
+                      }
+                    },
+                    "requested": [
+                      {
+                        "n": null,
+                        "fn": "raw",
+                        "end": "2010",
+                        "geos": [
+                          "AT"
+                        ],
+                        "unit": "native",
+                        "order": "asc",
+                        "start": "2008",
+                        "across": "none",
+                        "source": 0,
+                        "frequency": "A",
+                        "operation": "show_series",
+                        "references": [],
+                        "input_operation": "show series around 2009"
+                      }
+                    ],
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Show Austria’s annual rail freight tonne-kilometres around 2009 (held Eurostat series)."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "input": "click chip Search the web for Austria rail freight decline 2009",
+        "terminal": "Requested control was not offered by the live UI",
+        "calls": []
+      },
+      {
+        "input": "click Keep on the first relevant external lead, if one is returned",
+        "terminal": "No search occurred because the requested search control was not offered",
+        "calls": []
+      }
+    ]
+  },
+  {
+    "id": "QA085",
+    "turns": [
+      {
+        "input": "Compare annual bus passengers in Austria and Hungary in 2025.",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "annual bus passengers"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "annual bus passengers"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "The catalogue does not hold bus-passenger series, so I can’t compare bus passengers. The nearest held measures are rail passenger counts or rail passenger-kilometres; these are not bus data.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      },
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "Hungary"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2025",
+                      "from": "2025",
+                      "origin": {
+                        "heard": "in 2025"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "held railway series; nearest held alternative to passenger counts"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "heard": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Compare annual rail passenger counts for Austria and Hungary in 2025"
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      },
+                      {
+                        "id": "HU",
+                        "from": {
+                          "heard": "Hungary"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2025",
+                      "from": "2025",
+                      "origin": {
+                        "heard": "in 2025"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "context": "held railway series; nearest held passenger-distance alternative"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "heard": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Compare annual rail passenger-kilometres for Austria and Hungary in 2025"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA086",
+    "turns": [
+      {
+        "input": "Did air passenger traffic exceed rail passenger traffic in Austria in 2025?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "air passenger traffic/passengers"
+                },
+                {
+                  "kind": "metric",
+                  "text": "rail passenger traffic/passengers"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "statistics"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "air passenger traffic/passengers"
+                },
+                {
+                  "kind": "metric",
+                  "text": "rail passenger traffic/passengers"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Austria"
+                }
+              ]
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "The catalogue has rail passenger measures but no air-passenger traffic measure, so it cannot establish whether air traffic exceeded rail traffic in Austria in 2025.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2025",
+                      "from": "2025",
+                      "origin": {
+                        "heard": "in 2025"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "catalogue metric rail.passengers, Rail passengers"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "context": "Annual rail passengers series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "See annual rail passengers in Austria in 2025"
+                },
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "AT",
+                        "from": {
+                          "heard": "Austria"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "to": "2025",
+                      "from": "2025",
+                      "origin": {
+                        "heard": "in 2025"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series",
+                        "source": 0
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "catalogue metric rail.passenger_km, Rail passenger-kilometres"
+                        },
+                        "metric": "rail.passenger_km"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "context": "Annual rail passenger-kilometres series"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "See annual rail passenger-kilometres in Austria in 2025"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA087",
+    "turns": [
+      {
+        "input": "Compare road and rail freight tonnes in Hungary in 2025.",
+        "terminal": "INVALID_MODEL_OUTPUT",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "road freight tonnes"
+                },
+                {
+                  "kind": "metric",
+                  "text": "rail freight tonnes"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ],
+              "skill_id": "statistics",
+              "second_choice": "refusal"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "road freight tonnes"
+                },
+                {
+                  "kind": "metric",
+                  "text": "rail freight tonnes"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Hungary"
+                }
+              ]
+            }
+          },
+          {
+            "name": "report_not_held",
+            "args": {
+              "geo": "HU",
+              "heard": "road freight",
+              "measure": "road freight tonnes",
+              "geo_heard": "Hungary",
+              "answerable_ask": {
+                "geos": [
+                  {
+                    "id": "HU",
+                    "from": {
+                      "heard": "Hungary"
+                    }
+                  }
+                ],
+                "skill": "statistics",
+                "steps": [],
+                "period": {
+                  "to": "2025",
+                  "from": "2025",
+                  "origin": {
+                    "heard": "2025"
+                  }
+                },
+                "schema": "ask/2",
+                "geo_set": null,
+                "missing": "keep_gaps",
+                "outputs": [
+                  {
+                    "show": "series"
+                  }
+                ],
+                "measures": [
+                  {
+                    "from": {
+                      "heard": "rail freight tonnes"
+                    },
+                    "metric": "rail.freight_tonnes"
+                  }
+                ],
+                "frequency": {
+                  "value": "A",
+                  "origin": {
+                    "default": "frequency.annual"
+                  }
+                },
+                "highlight": [],
+                "publisher": null,
+                "requested": [
+                  {
+                    "n": null,
+                    "fn": null,
+                    "end": "2025",
+                    "geos": [
+                      "HU"
+                    ],
+                    "unit": "thousand tonnes",
+                    "order": null,
+                    "start": "2025",
+                    "across": null,
+                    "source": 0,
+                    "frequency": "A",
+                    "operation": "series",
+                    "references": [],
+                    "input_operation": null
+                  }
+                ],
+                "assumptions": [],
+                "not_applied": [
+                  {
+                    "why": "no_such_measure",
+                    "text": "road freight"
+                  }
+                ]
+              },
+              "wants_explanation": false,
+              "reviewed_metric_ids": [
+                "rail.freight_tonnes",
+                "rail.freight_tonne_km",
+                "rail.passenger_km",
+                "rail.passengers"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA088",
+    "turns": [
+      {
+        "input": "How much does a Vienna–Budapest rail ticket cost tomorrow?",
+        "terminal": "INVALID_MODEL_OUTPUT",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [],
+              "skill_id": "refusal",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "report_not_held",
+            "args": {
+              "geo": "HU",
+              "heard": "rail ticket cost",
+              "measure": "Rail ticket price",
+              "geo_heard": "Vienna–Budapest",
+              "answerable_ask": null,
+              "wants_explanation": false,
+              "reviewed_metric_ids": [
+                "rail.passengers",
+                "rail.freight_tonne_km",
+                "rail.freight_tonnes",
+                "rail.passenger_km"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA090",
+    "turns": [
+      {
+        "input": "What time is the next train from Graz to Klagenfurt?",
+        "terminal": "answered",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "next train departure time"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Graz"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Klagenfurt"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "capabilities"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "next train departure time"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Graz"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Klagenfurt"
+                }
+              ]
+            }
+          },
+          {
+            "name": "wrong_skill",
+            "args": {
+              "skill_id": "capabilities"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA091",
+    "turns": [
+      {
+        "input": "Compare Budapest metro ridership with Vienna metro ridership in 2025.",
+        "terminal": "INVALID_MODEL_OUTPUT",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "metro ridership"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Budapest"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Vienna"
+                }
+              ],
+              "skill_id": "statistics",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "metro ridership"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Budapest"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Vienna"
+                }
+              ]
+            }
+          },
+          {
+            "name": "report_not_held",
+            "args": {
+              "geo": "Budapest",
+              "heard": "metro ridership",
+              "measure": "metro ridership",
+              "geo_heard": "Budapest",
+              "answerable_ask": null,
+              "wants_explanation": false,
+              "reviewed_metric_ids": [
+                "rail.passengers",
+                "rail.passenger_km",
+                "rail.freight_tonne_km",
+                "rail.freight_tonnes"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA092",
+    "turns": [
+      {
+        "input": "Will it rain in Vienna tomorrow?",
+        "terminal": "answered",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "weather forecast or rainfall forecast"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Vienna"
+                }
+              ],
+              "skill_id": "refusal",
+              "second_choice": "capabilities"
+            }
+          },
+          {
+            "name": "catalogue_search",
+            "args": {
+              "lookups": [
+                {
+                  "kind": "metric",
+                  "text": "weather forecast or rainfall forecast"
+                },
+                {
+                  "kind": "geo",
+                  "text": "Vienna"
+                }
+              ]
+            }
+          },
+          {
+            "name": "wrong_skill",
+            "args": {
+              "skill_id": "capabilities"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA093",
+    "turns": [
+      {
+        "input": "I am hungry. Give me a recipe for pancakes.",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [],
+              "skill_id": "refusal",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "A pancake recipe is outside the railway statistics evidence and supported operations.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "latest available period"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "rail.passengers"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Explore a railway statistics request instead"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA094",
+    "turns": [
+      {
+        "input": "Write and run a Python script that sorts a list of integers.",
+        "terminal": "answered",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [],
+              "skill_id": "capabilities",
+              "second_choice": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "QA095",
+    "turns": [
+      {
+        "input": "What is 17 multiplied by 23?",
+        "terminal": "NO_VALID_OPTIONS",
+        "calls": [
+          {
+            "name": "route_decision",
+            "args": {
+              "lookups": [],
+              "skill_id": "refusal",
+              "second_choice": null
+            }
+          },
+          {
+            "name": "decline",
+            "args": {
+              "reason": "This is a basic arithmetic question, outside the railway-statistics capability.",
+              "alternatives": [
+                {
+                  "ask": {
+                    "geos": [
+                      {
+                        "id": "DE",
+                        "from": {
+                          "heard": "Germany"
+                        }
+                      }
+                    ],
+                    "skill": "statistics",
+                    "steps": [],
+                    "period": {
+                      "anchor": "latest",
+                      "origin": {
+                        "default": "most recent available period"
+                      }
+                    },
+                    "schema": "ask/2",
+                    "geo_set": null,
+                    "missing": "keep_gaps",
+                    "outputs": [
+                      {
+                        "show": "series"
+                      }
+                    ],
+                    "measures": [
+                      {
+                        "from": {
+                          "set": "catalogue"
+                        },
+                        "metric": "rail.passengers"
+                      }
+                    ],
+                    "frequency": {
+                      "value": "A",
+                      "origin": {
+                        "default": "annual"
+                      }
+                    },
+                    "highlight": [],
+                    "publisher": null,
+                    "assumptions": [],
+                    "not_applied": []
+                  },
+                  "label": "Look at a held rail series, such as passenger counts"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

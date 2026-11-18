@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.12",
+  "version": "1.14",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -13,9 +13,9 @@
       "How long is the railway network in a named country over time, and why?"
     ],
     "not_for": [
-      "An answerable question about held data",
+      "An answerable question about held data or a supported widget edit",
       "Describe all supported capabilities",
-      "A supported widget edit"
+      "Named reports, audits, quotations, project evidence and document follow-ups (document-question)"
     ]
   },
   "requires": {

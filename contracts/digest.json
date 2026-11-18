@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "a1c16762592ee2c41313a064da12795e168ff3627f0d592dce6927529404fc89",
+  "contract_digest": "5476cf836beadca6008bd104f97b27a810817aaa9e5d0325e39177e7800e4b67",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -143,7 +143,7 @@
     "contracts/tools/catalogue_search.host.schema.json": "b1ad0a4956093a70c37ed4f1905d9efdc53c623316bce25205564116fa6ea6bd",
     "contracts/tools/catalogue_search.model.schema.json": "549422122fbea21d31c3fb5d12d56bd78c7f9517cfc3a02fa65570eab4dfd579",
     "contracts/tools/decline.host.schema.json": "9594305917fc1d324952cb0002fcd3240535f6dec26738e26456d95fadd11cbb",
-    "contracts/tools/decline.model.schema.json": "6e23785c9a57ec593a4175300a33367f6649eaa1ed077cd6ab9302d25311abc8",
+    "contracts/tools/decline.model.schema.json": "4cb6df96a2b9040988e4a990a0e9cecba991120398ec3ea58bab3628f07d1e1d",
     "contracts/tools/docs_read.host.schema.json": "4aaa0ae254f45269e247ec7784939a60f90a7c94a37414238cc2a4443a3a3b89",
     "contracts/tools/docs_read.model.schema.json": "c06c254632a65a203a5c266f81cdd90b86d03f1f9cbd8ea88888ff0ac7c0c9c5",
     "contracts/tools/docs_search.host.schema.json": "ee36530c7f612be9566a60f624afb7a7eae6a3db20a39f74a512dea709f4f753",

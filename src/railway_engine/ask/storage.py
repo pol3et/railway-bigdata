@@ -134,6 +134,12 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
             step_sources.append(current)
             binding=next((s for s in plan.sources if s['binding_version_id']==current.binding_version_id),plan.sources[0])
             steps.append(save(result, current, binding, 'analysis', f'step:{i}', step=i, inputs=inputs))
+            if step['op'] == 'summary':
+                # Distinct immutable handles bind each claim to its displayed
+                # measure. Values and lineage remain the checked summary cells.
+                percentage = current.with_result(result, value_field='percent_change')
+                steps[-1]['display_outputs'] = [deepcopy(steps[-1]),
+                    save(result, percentage, binding, 'analysis', f'step:{i}:percent_change', step=i, inputs=inputs)]
         _guard(db, ctx, expires_at, cancel)
     answer = answer | dict(sources=sources, steps=steps, references=references)
     return StoredAnalysis(answer, sources, steps, references, answer['citations'])

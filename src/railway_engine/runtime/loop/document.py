@@ -60,9 +60,13 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         candidates=manifest.get('representations',{}).get('documents',[])
         text=user_message['message']['text']
         explicit=[x for x in candidates if x in text]
-        document_id=skill_run.binder(candidates, explicit[0] if len(explicit)==1 else None)
+        # Empty or multi-document collections remain searchable. Binding an
+        # arbitrary sole report before semantic lookup can quote the wrong audit.
+        document_id=explicit[0] if len(explicit)==1 else None
+        allowed_documents = [document_id] if document_id else candidates
         messages=[dict(role='system',content=skill_run.instructions),dict(role='user',content=text),
-                  dict(role='system',content='Trusted selected report ID: '+document_id)]
+                  dict(role='system',content=json.dumps(dict(selected_document_id=document_id,
+                      collection_empty=not allowed_documents)))]
         tools=skill_run.definitions()
         seen=set(); calls={}; searched=set(); selected_handle=None
         for step in range(skill_run.limits["model_calls"]):
@@ -90,13 +94,14 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
                 policy=getattr(ports,'evaluation_policy',None)
                 checked=(deepcopy(args) if policy is not None and not policy.claim_checks else
-                    await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=document_id))
+                    await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=allowed_documents))
                 check()
                 yield event('data-answer',checked,'a:'+rid)
                 status,reason=checked['status'],'answered'; break
             if step>=skill_run.limits["tool_calls"]: raise TurnFailure('BUDGET_REACHED','Tool limit reached')
             if name in ('docs_search','docs_read'): validate_arguments(name,args)
-            if name=='docs_search' and args['document_id'] != document_id: raise ValueError('Wrong report')
+            if name=='docs_search' and (args['document_id'] is not None and args['document_id'] not in allowed_documents
+                    or document_id is not None and args['document_id'] != document_id): raise ValueError('Wrong report')
             if name=='docs_read' and args['passage_id'] not in searched: raise ValueError('Read a selected search hit first')
             if name=='render_widget' and (args['handle'] not in reads or args['preset']!='table' or args['title'] is not None):
                 raise ValueError('Draw only a checked read')
@@ -105,12 +110,17 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             if not payload['ok']: raise TurnFailure(payload['code'],'Document tool refused')
             if name=='docs_search':
                 hits=payload['data']['hits']
-                if any(h['document_id']!=document_id for h in hits): raise ValueError('Foreign search hit')
-                if not hits: raise TurnFailure('NO_EVIDENCE','No matching passages')
+                if any(h['document_id'] not in allowed_documents for h in hits): raise ValueError('Foreign search hit')
+                if not hits:
+                    from .document_gap import answer_for_empty_search
+                    answer = await answer_for_empty_search(ports, ctx, args, widgets)
+                    yield event('data-answer',answer,'a:'+rid)
+                    status,reason='partial','DOCUMENT_NOT_HELD'
+                    break
                 searched.update(h['passage_id'] for h in hits)
                 yield event('data-coverage',dict(scope_key='documents',gaps=[]),'cov:'+rid+':documents')
             if name=='docs_read':
-                window=checked_window(payload['data'],document_id)
+                window=checked_window(payload['data'],allowed_documents)
                 if not window['text']: raise TurnFailure('NO_EVIDENCE','Empty text window')
                 if window['passage_id']!=args['passage_id']: raise ValueError('Unexpected passage')
                 sources=meta.get('railway/sources',[])

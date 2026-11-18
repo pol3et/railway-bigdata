@@ -16,5 +16,5 @@ def test_refusal_is_an_instructed_planning_skill_with_checked_alternatives():
     assert definitions['report_not_held']['strict'] is True
     assert 'answerable_ask' in definitions['report_not_held']['parameters']['required']
     assert definitions['decline']['strict'] is True
-    assert definitions['decline']['parameters']['properties']['alternatives']['minItems']==1
+    assert definitions['decline']['parameters']['properties']['alternatives']['minItems']==0
     assert run.phase_role('plan')=='analyst'

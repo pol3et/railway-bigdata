@@ -22,18 +22,23 @@ def planning(gateway, *, deadline_window=None):
     raw = Ports(None, None, None, gateway, evidence_url='', workspace_url='',
                 cancel=turn.cancel, deadline=turn.deadline)
     async def catalogue(ctx):
-        if deadline_window is not None:
-            # Exercise the outer absolute deadline while leaving the real
-            # gateway's six-second I/O reserve available for worker cleanup.
-            turn.clock = lambda: time.monotonic()+45-deadline_window
         return SimpleNamespace(catalogue={}, lookup_data={}, lookup_sha256='b'*64)
     raw.planning_context = catalogue
+    class ModelDeadlinePorts(BudgetedPorts):
+        async def complete(self,*args,**kwargs):
+            if deadline_window is not None:
+                # This tests draining an in-flight worker, not schema-building
+                # speed. Arm its short window at dispatch, after plan setup;
+                # leave the raw gateway's I/O reserve available for cleanup.
+                offset=turn.deadline-time.monotonic()-deadline_window
+                turn.clock=lambda:time.monotonic()+offset
+            return await super().complete(*args,**kwargs)
     observation = ObservationBuilder(CONTEXT['agent_run_id'], turn, heard='passengers')
     skill = SimpleNamespace(skill=SimpleNamespace(id='statistics', version='1.3',
         operations=('select_point',), rules=('plan',), pins_sha256='a'*64, recipes=()), instructions='Use typed tools.',
         tools=('catalogue_search','catalogue_coverage','submit_plan','ask_user','decline'))
     async def run():
-        return await plan_statistics(BudgetedPorts(raw, turn),
+        return await plan_statistics(ModelDeadlinePorts(raw, turn),
             {'message': {'text': 'passengers'}, 'selection': []}, CONTEXT,
             turn=turn, observation=observation, skill_run=skill, trusted_context={})
     return run, turn, observation

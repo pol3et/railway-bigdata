@@ -88,13 +88,15 @@ def test_document_journey_quotes_after_read_and_table(window,stored,hit,draft,se
     assert next(e['data'] for e in events if e['type']=='data-answer')['claims'][0]['text']==window['text']
 
 
-@pytest.mark.parametrize('mode,status',[('ambiguous','needs_input'),('empty','refused'),('cancel','cancelled'),('timeout','partial'),('provider','failed'),('usage','failed'),('wrong_report','refused'),('eof','refused'),('poison','partial'),('repeat_widget','partial'),('injection','refused'),('late_model','partial')])
+@pytest.mark.parametrize('mode,status',[('ambiguous','completed'),('empty','refused'),('cancel','cancelled'),('timeout','partial'),('provider','failed'),('usage','failed'),('wrong_report','refused'),('eof','refused'),('poison','partial'),('repeat_widget','partial'),('injection','refused'),('late_model','partial')])
 def test_refusals_and_terminal_safety(window,stored,hit,draft,search_args,mode,status):
     p,events=exercise(window,stored,hit,draft,search_args,mode)
     assert events[-1]['data']['status']==status,events
     assert len([e for e in events if e['type']=='data-run'])==1
     assert 'private provider details' not in json.dumps(events) and 'unchecked verdict' not in json.dumps(events)
-    if mode in ('ambiguous','empty','cancel','timeout'): assert p.model_calls==0 and not p.calls
+    if mode in ('cancel','timeout'): assert p.model_calls==0 and not p.calls
+    if mode=='empty': assert p.model_calls==1 and not p.calls  # foreign report ID rejected before lookup
+    if mode=='ambiguous': assert p.calls==['docs_search','docs_read','render_widget']
     if mode in ('provider','usage'): assert p.model_calls==1 and not p.calls and events[-1]['data']['spend_micros'] is None
     if mode=='repeat_widget': assert p.calls.count('render_widget')==1
 
