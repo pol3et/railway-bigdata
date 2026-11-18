@@ -24,7 +24,7 @@
       "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
       "publisher_code": "rail_pa_total",
       "release_lineage": "1",
-      "title": "rail_pa_total",
+      "title": "Passengers transported",
       "domain": "stats"
     },
     {
@@ -32,7 +32,7 @@
       "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
       "publisher_code": "rail_pa_quartal",
       "release_lineage": "1",
-      "title": "rail_pa_quartal",
+      "title": "Passengers transported (detailed reporting only) — quarterly data",
       "domain": "stats"
     },
     {
@@ -40,7 +40,7 @@
       "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
       "publisher_code": "sza0016",
       "release_lineage": "1",
-      "title": "sza0016",
+      "title": "Interurban passenger transport by mode of transport",
       "domain": "stats"
     },
     {

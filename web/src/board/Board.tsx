@@ -141,7 +141,7 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
       readOnly={locked} onRemove={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}
       historyItems={<UndoNotice history={{canUndo:!locked&&state.history?.undo_to!=null,onBack:()=>state.restore('undo')}}/>}
       menuItems={<button type="button" data-tile-action disabled={locked||!state.history} onClick={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}>Remove from report</button>}
-      onSelect={widget => state.select({ widgetId: widget.widgetId, version: widget.version })} onDisplay={state.setDisplayed} /> : <article role="status">Saved result {item.item_id} · v{item.widget_version} unavailable</article>}</ArrivalContext.Provider>
+      onSelect={widget => state.select({ widgetId: widget.widgetId, version: widget.version })} onDisplay={state.setDisplayed} /> : <article role="status" title={`Widget ${item.item_id} · version ${item.widget_version}`}>Saved result unavailable</article>}</ArrivalContext.Provider>
     {state.historyMotion?.changed.includes(item.item_id)&&state.historyMotion.before[item.item_id]&&<div className="history-previous" aria-hidden="true" inert>
       <Tile entry={state.historyMotion.before[item.item_id]} rendererHost={rendererHost?{supports:rendererHost.supports,render:rendererHost.render}:undefined} readOnly/>
     </div>}

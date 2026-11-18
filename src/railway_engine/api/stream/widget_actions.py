@@ -7,6 +7,7 @@ from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
+from .labels import widget_labels
 
 
 def stream_widget(full):
@@ -16,7 +17,7 @@ def stream_widget(full):
                 render_tables=packet['render_tables'],cells=packet['cells'],layout_hints=packet['layout_hints'],
                 placement=dict(mode='replace',anchor_widget_id=None),diagnostics=full['execution']['diagnostics'])
     validator('schema/stream.schema.json#/$defs/Widget').validate(widget)
-    return widget
+    return widget_labels(widget)
 
 
 def failure(code,message,interaction=None):
@@ -55,7 +56,10 @@ class WidgetActions:
                 # before that insert so two actions cannot deadlock on upgrade.
                 self.versions._lock(context,'widget:'+widget_id)
                 receipt=self.sql('widget_action_begin',context,request|dict(widget_id=widget_id,action='undo' if undo else 'edit'))
-                if receipt['reply'] is not None: return receipt['reply']
+                if receipt['reply'] is not None:
+                    reply=deepcopy(receipt['reply'])
+                    if reply.get('widget'): reply['widget']=widget_labels(reply['widget'])
+                    return reply
                 context=receipt['context']
                 full=self.tools.read(context,widget_id)
                 if not full['ok']: result=self.reply(full)
