@@ -6,11 +6,14 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from .test_provider import QUERY
+
+ROOT = Path(__file__).resolve().parents[3]
 
 SETTINGS = dict(session_searches=3, campaign_searches=50, campaign_credits=0,
                 call_credits=0, timeout_s=5, max_attempts=2, backoff_s=1)
@@ -201,6 +204,14 @@ def test_config_selection_is_explicit_and_ddg_never_reads_tavily_key(monkeypatch
     policy = dict(provider='duckduckgo', providers=dict(duckduckgo=SETTINGS))
     assert settings.configured_provider(policy).name == 'duckduckgo'
     with pytest.raises(ValueError): settings.configured_provider(policy|dict(provider='auto'))
+
+
+def test_shipped_default_stays_tavily_until_duckduckgo_passes_live():
+    # The DuckDuckGo HTML endpoint answered this host with an HTTP 202 challenge on
+    # 18 Nov 2026, so the shipped default stays on the qualified provider (decision M50).
+    policy = json.loads((ROOT/'config/roles.yaml').read_text())['external_search']
+    assert policy['provider'] == 'tavily'
+    assert set(policy['providers']) == {'tavily', 'duckduckgo'}
 
 
 @pytest.mark.live

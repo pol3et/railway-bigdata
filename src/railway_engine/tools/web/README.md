@@ -22,8 +22,8 @@ disables Tavily. Health reports local configuration, not upstream reachability.
 
 ## Provider configuration
 
-`config/roles.yaml` → `external_search.provider` selects exactly `duckduckgo`
-(default) or `tavily`. There is no automatic fallback between providers. The
+`config/roles.yaml` → `external_search.provider` selects exactly `tavily`
+(default) or `duckduckgo`. There is no automatic fallback between providers. The
 normal bootstrap installs this policy through `ops.web_policy_set`; apply the
 appended migration, rebuild the runtime with the lockfile, and restart `rail-web`
 when changing provider or execution settings. A changed policy invalidates old
@@ -100,3 +100,8 @@ Statistics-gap discovery offers are not added here. Current offers originate
 from checked explain-change answers after successful empty held-document search.
 The Hungary investigation recommends compiled held-source alternatives first,
 then explicit discovery when those cannot meet the requested scope.
+
+DuckDuckGo stays opt-in: on 18 November 2026 its HTML endpoint answered this
+development host with an HTTP 202 challenge page, so live success is not
+qualified. Switch the default only after `RAIL_DDG_LIVE_SMOKE=1` passes on the
+host that will serve it.
