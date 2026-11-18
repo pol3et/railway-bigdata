@@ -61,6 +61,8 @@ test('merged Dock keeps interpretation chips and explicit web actions on the sam
     await act(async () => button(host, 'EU members only').click());
     assert.deepEqual(patches, [{reportId, action}]);
     await act(async () => button(host, 'Search the web').click());
+    assert.equal(searches.length, 0, 'opening the saved offer only reads consent details');
+    await act(async () => button(host.querySelector<HTMLElement>('.web-search-panel')!, 'Search the web').click());
     assert.deepEqual(searches, [{report: reportId, offer: 'offer', version: 1}]);
     assert.match(host.textContent!, /Live web leads/);
     assert.match(host.textContent!, /Understood as/);
@@ -316,7 +318,8 @@ test('U10: repeated admitted run id retains stream cursor and server-resolved us
 
 test('U16: Retry on a failed chip turn renders the server error instead of an unhandled rejection', async () => {
   const store = board();
-  store.getState().applyPart({type: 'data-run', id: 'r:failed', data: {status: 'failed'}} as never, 'failed-chip');
+  store.getState().applyPart({type: 'data-run', id: 'r:failed', data: {status: 'failed', finishReason:'MODEL_UNAVAILABLE',
+    widgetIds:[],latencyMs:1,firstWidgetMs:null,spendMicros:null,budget:'settled'}}, 'failed-chip');
   await mounted(async (host, render) => {
     await render(<Dock store={store} onRetry={async () => {throw new Error('This answer has changed.');}}/>);
     await act(async () => button(host, 'Retry').click());

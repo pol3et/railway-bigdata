@@ -14,7 +14,7 @@ import type {AnswerBindings,AnswerTo,SendRequest,ShellPart} from '../board/types
 import {clientAction,interpretation,type ApplyAskPatch} from '../stream/agentic';
 import type {WebSearchActions} from './cards/WebSearch';
 import {StatisticsSuggestions,NotApplied} from './Interpretation';
-import {terminalMessages} from './terminal';
+import {canRetryEnding,isCoverageEnding,terminalMessages} from './terminal';
 import {FetchControl} from '../evidence/FetchStatus';
 import type {FetchStatus} from '../generated/contracts';
 import {Icon} from '../design/Icon';
@@ -37,32 +37,36 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  const onBoundValue=actions.onBoundValue?(s:Segment)=>actions.onBoundValue!(s,runId):undefined;
  const terminal=parts.find(p=>p.type==='data-run'),status=terminal?.data.status??(answer?.limitation?answer.status:undefined);
  const errors=parts.filter(p=>p.type==='data-error');
+ const coverageEnding=isCoverageEnding(terminal?.data.finishReason,answer?.limitation);
+ const retryable=!coverageEnding&&(canRetryEnding(terminal?.data.finishReason??answer?.limitation?.code)||errors.some(p=>p.data.retryable));
  const count=answer?.coverage.flatMap(c=>c.gap?.cells??[]).length??0;
  const suppressed=answer?.coverage.every(c=>!c.gap||c.gap.missingReason==='suppressed');
  const reasons:Record<string,string>={budget_reached:'The answer stopped at its spending limit.',no_progress:'The answer stopped because it was not making progress.',pending_fetch:'Part of the answer waits for a source to be fetched.',awaiting_choice:'Choose an option below.'};
  const cause=answer?.limitation?.message??(terminal?terminalMessages[terminal.data.finishReason?.split(':',1)[0]??'']:undefined);
  const partial=cause??(answer?.reason?reasons[answer.reason]:count?`${count} values ${suppressed?'suppressed by the publisher':'missing'}.`:answer?.coverage.find(c=>c.state!=='covered')?.detail.split('\n\n')[0]??'The requested step did not finish. Retry or narrow the question.');
  const refusalShown=question||answer?.answerType==='clarification'||answer?.limitations.length||answer?.coverage.length||answer?.claims.length;
- const statusText=status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${cause??errors.at(-1)?.data.message??'The requested step could not finish. Retry or narrow the question.'}`:status==='cancelled'?`Stopped: ${cause??'The run was cancelled. Ask again to continue.'}`:status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'&&!refusalShown&&cause?`Unable to answer: ${cause}`:'';
+ const statusText=coverageEnding?(!answer?cause??'':''):status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${cause??errors.at(-1)?.data.message??'The requested step could not finish. Retry or narrow the question.'}`:status==='cancelled'?`Stopped: ${cause??'The run was cancelled. Ask again to continue.'}`:status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'&&!refusalShown&&cause?`Unable to answer: ${cause}`:'';
  const sentences=answer?summaryFromNotes(answer,widgets,bindings):[];
  // Display is server-validated. Copy the same short non-statistical summary as shown.
  const copy=sentences.length?summaryText(sentences,bindings,sources):answer?claimsText({...answer,claims:widgets.length?answer.claims.filter(c=>!c.valueRefs.length):answer.claims},bindings,sources,display):'';
- const lived=React.useRef(running&&!answer),announced=React.useRef(false);
- React.useEffect(()=>{if(running&&!answer)lived.current=true;if(lived.current&&!announced.current&&(answer||terminal||question)){announced.current=true;
+ const lived=React.useRef(running&&!answer),announced=React.useRef('');
+ React.useEffect(()=>{if(running&&!answer)lived.current=true;if(lived.current&&(answer||terminal||question)){
   // Intl segments decimals and abbreviations without cutting an exact value in half.
   const first=[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(copy.split('\n\n')[0])][0]?.segment.trim()??'';
-  onComplete(question?`Waiting: ${question.data.text}`:answer?`Answer ready.${first?` ${first}`:''}`:statusText);
- }},[running,answer,terminal,question,copy,statusText,onComplete]);
+  const message=question&&!coverageEnding?`Waiting: ${question.data.text}`:answer?`Answer ready.${first?` ${first}`:''}`:statusText;
+  // The question can arrive before its coverage answer and terminal cause.
+  if((!announced.current||coverageEnding)&&announced.current!==message){announced.current=message;onComplete(message);}
+ }},[running,answer,terminal,question,copy,statusText,coverageEnding,onComplete]);
  const title=(id:string)=>widgets.find(w=>w.widgetId===id)?.spec?.title??store.getState().widgets[id]?.current.spec?.title;
  function openWidget(id:string){const tile=document.getElementById(`widget-${id}`);tile?.scrollIntoView({block:'nearest',behavior:'auto'});tile?.classList.remove('tile-highlight');requestAnimationFrame(()=>tile?.classList.add('tile-highlight'));}
+ const questionContent=question?<Question question={question.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending}/>:undefined;
  return <>
    <Work parts={parts} answer={answer} running={running} widgets={widgets} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue} showChecked={showChecked} {...reading}/>
    <NotApplied interpretation={reading.interpretation}/>
-   {question?<Question question={question.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending}/>:
-     answer&&<Answer answer={answer} bindings={bindings} {...actions} {...reading} display={display} sources={sources} widgets={widgets} inTurn onEvidence={onEvidence} onBoundValue={onBoundValue} onWidget={openWidget} widgetTitle={title}
-       renderFetch={actions.onFetch&&actions.onFetchStatus?(offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending} read={(_,s)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},s)} request={(_,s)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},s)} onAskAgain={apply?async a=>{await apply({reportId:reading.reportId,action:clientAction(a)});}:undefined}/>:undefined}/>}
+   {answer?<Answer answer={answer} questionContent={questionContent} coverageEnding={coverageEnding} bindings={bindings} {...actions} {...reading} display={display} sources={sources} widgets={widgets} inTurn onEvidence={onEvidence} onBoundValue={onBoundValue} onWidget={openWidget} widgetTitle={title}
+       renderFetch={actions.onFetch&&actions.onFetchStatus?(offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending} read={(_,s)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},s)} request={(_,s)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},s)} onAskAgain={apply?async a=>{await apply({reportId:reading.reportId,action:clientAction(a)});}:undefined}/>:undefined}/>:questionContent}
    {parts.filter(p=>p.type==='data-coverage').filter(()=>!answer?.coverage.length).map(p=>!!p.data.gaps.length&&<div className="status-note" key={p.id}>{p.data.gaps.map((g,i)=><p key={i}>{g.subject}: {g.needed}</p>)}</div>)}
-   {!!statusText&&<div className="run-status" data-status={status}><Icon name={status==='cancelled'?'stop':['needs_input','awaiting_approval'].includes(status??'')?'pause':'alert'}/><span>{statusText}</span>{['failed','partial','cancelled'].includes(status??'')&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}<StatisticsSuggestions {...reading}/></div>}
+   {!!statusText&&<div className="run-status" data-status={status}><Icon name={status==='cancelled'?'stop':['needs_input','awaiting_approval'].includes(status??'')?'pause':'alert'}/><span>{statusText}</span>{['failed','partial','cancelled'].includes(status??'')&&retryable&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}<StatisticsSuggestions {...reading}/></div>}
    {!terminal&&errors.map(p=><p key={p.id} role="alert">{p.data.message}</p>)}
    {!!errors.length&&<details><summary>Technical details</summary>{errors.map(p=><p key={p.id}>Reference for support: {p.data.traceRef}</p>)}</details>}
    {!statusText&&<StatisticsSuggestions {...reading}/>}
