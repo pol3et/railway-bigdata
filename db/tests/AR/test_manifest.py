@@ -279,6 +279,7 @@ def test_scripted_project_turn_and_reload(db, tmp_path):
     result = asyncio.run(exercise(db, f))
     assert result["events"][-1]["data"]["status"] == "completed", result["events"]
     assert result["model_calls"] == 4
+    assert result["route_calls"] == 1
     assert result["display"]["claims"]
     assert any(e["type"] == "data-source" for e in result["events"])
     assert any(e["type"] == "data-coverage" for e in result["events"])
@@ -295,6 +296,7 @@ def test_unreviewed_turn_requests_review_without_factual_answer(db, tmp_path):
     result = asyncio.run(exercise(db, f))
     assert result["events"][-1]["data"]["finish_reason"] == "NO_EVIDENCE"
     assert result["model_calls"] == 1
+    assert result["route_calls"] == 1
     assert not any(e["type"] == "data-widget" for e in result["events"])
     answers = [e["data"] for e in result["events"] if e["type"] == "data-answer"]
     assert answers and not answers[0]["claims"]
@@ -328,6 +330,7 @@ def test_stops_without_retry_or_late_work(db, tmp_path, case):
     )
     assert result["events"][-1]["data"]["status"] in ("failed", "cancelled", "partial")
     assert result["model_calls"] == (1 if case in ("provider", "unknown") else 0)
+    assert result["route_calls"] == (1 if case in ("provider", "unknown") else 0)
     assert not any(e["type"] == "data-widget" for e in result["events"])
     if case == "unknown":
         assert result["events"][-1]["data"]["budget"] == "reserved"
