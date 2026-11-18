@@ -96,7 +96,8 @@ def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tm
             packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
         assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 0
         return
-    result = packet(selected, identity, {'status':'succeeded','claim_ids':[cid], 'run_id':str(uuid4())}, **args)
+    claims = {'status':'succeeded','claim_ids':[cid], 'run_id':str(uuid4())}
+    result = packet(selected, identity, claims, **args)
     bundle = json.loads((tmp_path/'packet/bundle.json').read_text())
     label = bundle['items'][0]['payload']['data']['subject_label']
     assert selected['quote']['text'] in label
@@ -105,7 +106,7 @@ def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tm
     html = (tmp_path/'packet/review.html').read_text()
     assert 'This page has other blocks that need review' in html
     assert len(result['pages']) == 2
-    assert packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args) == result
+    assert packet(selected, identity, claims, **args) == result
     assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 1
     assert db.execute('SELECT count(*) FROM review.decision').fetchone()[0] == 0
 
