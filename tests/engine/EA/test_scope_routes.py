@@ -9,7 +9,8 @@ import pytest
 
 from railway_engine.review import canonical
 from railway_engine.runtime.loop import service, project
-from railway_engine.runtime.routing import checks as statistics_checks, project_checks
+from railway_engine.runtime.routing import project_checks
+from railway_engine.runtime.loop import publication
 from railway_engine.runtime.loop.policy import EvaluationPolicy, ISOLATION
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
@@ -30,6 +31,18 @@ class ScopePorts(LocalPorts):
 async def drive(db, context, model, arm, monkeypatch, *, text=None, selection=None, cancel=None, deadline=None):
     cancel = cancel or asyncio.Event()
     deadline = deadline or time.monotonic()+45
+    message=request(context,text or 'Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014',selection=selection)
+    from railway_engine.skills.selection import select
+    if select(message).route=='statistics':
+        if not message['selection']:
+            from railway_engine.api.stream.store import Store
+            stream=Store(db.info.dsn,db.info.dsn,context['workspace_id'],context['user_id'])
+            boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Checkpoint planner treatment'))
+            message.update(boot)
+            context=stream.admit(message)['context']
+        elif not getattr(model,'planning_qualified',False):
+            from tests.engine.RL.planner_support import SelectedModel
+            model=SelectedModel(model,db,context)
     captures=[]; opened=[]
     original_complete=model.complete
     def complete(role,messages,*args,**kwargs):
@@ -44,7 +57,6 @@ async def drive(db, context, model, arm, monkeypatch, *, text=None, selection=No
             yield selected
     monkeypatch.setattr(service,'open_ports',ports)
     policy=EvaluationPolicy(arm,arm=='engine',arm=='engine','a'*64)
-    message=request(context,text or 'Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014',selection=selection)
     events=[e async for e in service.run_turn(context['workspace_id'],context['conversation_id'],message,
         context=context,cancel=cancel,deadline=deadline,evaluation_policy=policy)]
     return dict(events=events,captures=captures,ports=opened[0],context=context)
@@ -63,21 +75,21 @@ def test_u09_bounded_description_names_actual_treatment():
 @pytest.mark.parametrize('arm',['engine','bounded'])
 @pytest.mark.parametrize('damage',[None,'number','subject'])
 def test_u06_statistics_switch_at_real_entrypoint(db,ctx,monkeypatch,arm,damage):
-    calls=[]; actual=statistics_checks.validate_answer
+    calls=[]; actual=publication.answer_projection
     def checked(*args,**kwargs):
         calls.append(deepcopy(args[0]));return actual(*args,**kwargs)
-    monkeypatch.setattr(statistics_checks,'validate_answer',checked)
+    monkeypatch.setattr(publication,'answer_projection',checked)
     class Model(Scripted):
         def complete(self,*args,**kwargs):
             result=super().complete(*args,**kwargs)
-            if damage and result['tool_call']['name']=='final_answer':
-                draft=result['tool_call']['arguments']
-                draft['claims'][0]['text']='The value is 999999.' if damage=='number' else 'Germany changed by {v1}.'
+            if damage and result['tool_call']['name']=='submit_plan':
+                result['tool_call']=dict(name='final_answer',call_id=result['tool_call']['call_id'],arguments=dict(
+                    claims=[dict(text='The value is 999999.' if damage=='number' else 'Germany changed by {v1}.')]))
             return result
     result=asyncio.run(drive(db,ctx,Model(),arm,monkeypatch))
-    assert bool(calls)==(arm=='engine')
+    assert bool(calls)==(damage is None)  # Both arms share host projection; malformed calls never reach it.
     terminal=result['events'][-1]['data']
-    if damage and arm=='engine':
+    if damage:
         assert terminal['status']!='completed'
         assert not final(result)['claims']
     else:
@@ -86,8 +98,9 @@ def test_u06_statistics_switch_at_real_entrypoint(db,ctx,monkeypatch,arm,damage)
     assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
     from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
     observed=(['isolation_prefix'] if result['captures'][0][0]['content']==ISOLATION else [])
-    if calls:observed.append('statistics_finalizer')
-    assert sorted(observed)==sorted(_canonical_scope()['route_checks']['statistics'][arm])
+    if calls:observed.append('statistics_host_projection')
+    if damage is None:
+        assert sorted(observed)==sorted(_canonical_scope()['route_checks']['statistics'][arm])
 
 
 @pytest.mark.parametrize('arm',['engine','bounded'])
@@ -218,16 +231,17 @@ def test_u08_statistics_foreign_quote_has_no_text_or_provenance_credit(db,ctx,mo
     class Model(Scripted):
         def complete(self,*args,**kwargs):
             result=super().complete(*args,**kwargs)
-            if result['tool_call']['name']=='final_answer':
-                result['tool_call']['arguments']['claims']=[dict(id='forged',text='{q1}',relation='quoted',
+            if result['tool_call']['name']=='submit_plan':
+                result['tool_call']['name']='final_answer'
+                result['tool_call']['arguments']=dict(claims=[dict(id='forged',text='{q1}',relation='quoted',
                     evidence_ids=[foreign],value_refs=[],quote_refs=[dict(ref='q1',passage_id=foreign,start=0,end=20)],
-                    corroborated_by=[],independence=None)]
+                    corroborated_by=[],independence=None)])
             return result
     result=asyncio.run(drive(db,ctx,Model(),arm,monkeypatch))
     assert foreign not in canonical(result['captures'])
     answer=final(result)
-    if arm=='engine':assert not answer['claims']
-    else:assert answer['claims'][0]['text']=='{q1}'
+    assert not answer['claims']
+    assert foreign not in canonical(answer) and '{q1}' not in canonical(answer)
     actual=row(suite)|dict(arm=arm,answer=answer)
     normalized=normalize_outcome(actual,resolver=ReplayResolver(actual),capability=True)
     assert normalized['facts']==[] and normalized['resolved_evidence']=={}
@@ -239,7 +253,9 @@ def test_u08_statistics_foreign_quote_has_no_text_or_provenance_credit(db,ctx,mo
 
 @pytest.mark.parametrize('arm',['engine','bounded'])
 def test_u11_partial_statistics_does_not_invent_missing_endpoint(db,ctx,monkeypatch,arm):
-    result=asyncio.run(drive(db,ctx,Scripted(missing=True),arm,monkeypatch,
+    model=Scripted(missing=True)
+    model.value['outputs']=[{'show':'step','step':0}]  # Ask only for the missing derived endpoint, not native values.
+    result=asyncio.run(drive(db,ctx,model,arm,monkeypatch,
         text='Compare annual rail passenger-kilometres in Hungary from 2010 to 2023'))
     # A missing requested endpoint never becomes a complete bound calculation.
     answer=final(result)
@@ -273,6 +289,7 @@ def test_widget_route_inventory_matches_executed_checks(db,monkeypatch,arm):
     # draft. This declaration describes checks applied to the visible answer.
     visible=final(result)
     assert completions
+    assert result['ports'].gateway.preflights==1
     if visible['limitations']==list(completions[-1].limitations):seen.append('server_edit_summary')
     if result['captures'][0][0]['content']==ISOLATION:seen.append('isolation_prefix')
     assert sorted(set(seen))==sorted(_canonical_scope()['route_checks']['widget_edit'][arm])

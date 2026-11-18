@@ -63,7 +63,7 @@ def test_operator_context_and_search_scope_are_readable(db):
 ])
 def test_four_coverage_outcomes_keep_distinct_meanings(state, words):
     from railway_engine.runtime.loop.explanation_checks import honest_coverage
-    from railway_engine.runtime.loop.subject import Subject
+    from railway_engine.skills.explain_change.legacy import Subject
     subject = Subject('rail.freight_tonnes', 'AT', 'native', 'A', None, 'THS_T')
     coverage = honest_coverage('fall', state, 'Scope: AT', subject=subject,
                                baseline='2008', target='2009', label='Rail freight tonnes')

@@ -33,7 +33,12 @@ def explanation(request):
 
 def edit(request):
     from railway_engine.runtime.routing.widget_edit import classify
-    return bool(request['selection']) or bool(classify(request['message']['text'], False))
+    from railway_engine.runtime.routing.document_checks import is_document_choice
+    # M34: selected free text is planned as a follow-up, a new Ask, or an
+    # explicit wrong_skill switch. Typed continuations and undo precede this.
+    if request['selection']:
+        return is_document_choice(request['message']['text'])
+    return bool(classify(request['message']['text'], False))
 
 
 def document(request):
@@ -87,13 +92,5 @@ def select(request, *, registry=None):
             if ident not in registry.active:
                 return Selection(registry.skills['refusal'], registry.digest, 'unavailable', selected_by, name)
             return Selection(registry.skills[ident], registry.digest, route, selected_by, name)
-    ident = 'stats-compare' if 'stats-compare' in registry.active else 'refusal'
-    return Selection(registry.skills[ident], registry.digest, 'statistics' if ident == 'stats-compare' else 'unavailable', 'rule', 'statistics.fallback')
-
-
-def statistics_skill(selection, scope, *, registry=None):
-    from .registry import default_registry
-    registry = registry or default_registry()
-    ident = 'stats-lookup' if scope.recipe == 'lookup' else 'stats-compare'
-    if ident not in registry.active: raise ValueError('Statistics skill is not active')
-    return replace(selection, skill=registry.skills[ident])
+    ident = 'statistics' if 'statistics' in registry.active else 'refusal'
+    return Selection(registry.skills[ident], registry.digest, 'statistics' if ident == 'statistics' else 'unavailable', 'rule', 'statistics.fallback')

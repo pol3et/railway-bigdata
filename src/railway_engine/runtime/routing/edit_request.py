@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 import re
 
-from .statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 
 
 @dataclass(frozen=True)

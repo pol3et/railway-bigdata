@@ -17,6 +17,7 @@ def main(argv=None):
     parser.add_argument('command',choices=['ask','replay','reconcile'])
     parser.add_argument('--workspace-id')
     parser.add_argument('--conversation-id')
+    parser.add_argument('--report-id')
     parser.add_argument('--user-id',default=os.environ.get('RAIL_USER_ID'))
     parser.add_argument('--client-request-id',default=str(uuid4()))
     parser.add_argument('--question')
@@ -39,8 +40,10 @@ def main(argv=None):
         for event in result['events']: validator('schema/stream.schema.json').validate(event)
         result['replayed']=True
     else:
-        for name in ('workspace_id','conversation_id','user_id','question'):
+        for name in ('workspace_id','user_id','question'):
             if not getattr(args,name): parser.error('--'+name.replace('_','-')+' required')
+        if bool(args.conversation_id) != bool(args.report_id):
+            parser.error('--conversation-id and --report-id must be supplied together')
         if not os.environ.get('RAIL_API_DATABASE_URL'): parser.error('RAIL_API_DATABASE_URL required')
         async def execute():
             cancel=asyncio.Event()
@@ -48,10 +51,15 @@ def main(argv=None):
             for sig in (signal.SIGINT,signal.SIGTERM): loop.add_signal_handler(sig,cancel.set)
             context=dict(workspace_id=args.workspace_id,user_id=args.user_id,conversation_id=args.conversation_id,agent_run_id=None,
                 task_id=None,turn_id=None,tool_call_id=None,idempotency_key=args.client_request_id,origin='chat',base_version=None,
-                task=None,source_asof=None,system_asof=None)
+                task=None,source_asof=None,system_asof=None,report_id=args.report_id)
             with psycopg.connect(os.environ['RAIL_API_DATABASE_URL'],autocommit=True,connect_timeout=3) as db:
                 if db.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
                     raise RuntimeError('Runtime must use a provisioned non-superuser role')
+                if context['conversation_id'] is None:
+                    from .host import store_for
+                    boot=await asyncio.to_thread(store_for(db,context).bootstrap,
+                        dict(client_request_id='cli:'+args.client_request_id,title='Statistics analysis'))
+                    context.update(boot)
                 return await ask(db,context,args.question,args.client_request_id,cancel=cancel)
         try:
             result=asyncio.run(execute())

@@ -29,7 +29,7 @@ def test_exact_period_binding(text, frequency, expected):
     ('Why from 2009 to 2008?', 'A'), ('Why in 2008, 2009 and 2010?', 'A')])
 def test_ambiguous_periods_need_input(text, frequency):
     from railway_engine.runtime.loop.explanation_checks import change_periods
-    from railway_engine.runtime.loop.subject import SubjectChoice
+    from railway_engine.skills.explain_change.legacy import SubjectChoice
     with pytest.raises(SubjectChoice):
         change_periods(text, frequency)
 
@@ -94,7 +94,7 @@ def test_zero_baseline_keeps_absolute_change_without_percentage(db):
 def test_six_searches_include_unbounded_reupload_queries():
     from .test_explain import catalogue_metadata
     from railway_engine.runtime.loop.explanation_checks import search_plan
-    from railway_engine.runtime.loop.subject import Subject
+    from railway_engine.skills.explain_change.legacy import Subject
     plan, terms = search_plan(Subject('rail.freight_tonnes','AT','native','A',None,'THS_T'), '2008','2009')
     assert sum(q['limit'] for q in plan)==20
     assert {q['language'] for q in plan if q['date_to'] is None} == {'en','de','hu'}
@@ -118,7 +118,7 @@ def test_six_searches_include_unbounded_reupload_queries():
 def test_wrong_causal_clause_or_measure_is_only_context(text):
     from .explanation_fixtures import document
     from railway_engine.runtime.loop.explanation_checks import search_plan, relevant_attribution
-    from railway_engine.runtime.loop.subject import Subject
+    from railway_engine.skills.explain_change.legacy import Subject
     subject=Subject('rail.freight_tonnes','AT','native','A',None,'THS_T')
     _,terms=search_plan(subject,'2008','2009')
     assert relevant_attribution(document(text)['window'],subject,'2009','fall',terms)=='context'
@@ -126,7 +126,7 @@ def test_wrong_causal_clause_or_measure_is_only_context(text):
 
 def test_alias_filter_accepts_inflections_but_rejects_wrong_country():
     from railway_engine.runtime.loop.explanation_checks import search_plan, scoped_hit
-    from railway_engine.runtime.loop.subject import Subject
+    from railway_engine.skills.explain_change.legacy import Subject
     subject=Subject('rail.freight_tonnes','AT','native','A',None,'THS_T')
     _,terms=search_plan(subject,'2008','2009')
     assert scoped_hit(dict(language='en',snippet='Austrian freight in 2009'),subject,'2009',terms)

@@ -5,7 +5,7 @@ from decimal import Decimal
 from railway_engine.contracts.display_labels import GEO_LABELS, UNIT_LABELS
 from railway_engine.widgets.presets.summary import format_number
 from railway_engine.runtime.loop.explanation_checks import checked_quote, relevant_attribution, search_plan
-from railway_engine.runtime.loop.subject import Subject
+from railway_engine.skills.explain_change.legacy import Subject
 
 
 def resolve_explanation_display(answer, resolve, quote, reads, attribution):

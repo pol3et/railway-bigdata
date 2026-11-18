@@ -9,7 +9,7 @@ from railway_engine.api.stream.store import Store
 from railway_engine.api.stream.widget_actions import stream_widget
 from railway_engine.db.serving import ServingStore
 from railway_engine.runtime.loop.explanation_checks import exact_change
-from railway_engine.runtime.loop.subject import saved_subjects
+from railway_engine.skills.explain_change.legacy import saved_subjects
 from railway_engine.runtime.loop.sources import selected_sources
 from railway_engine.runtime.loop.ports import TurnFailure
 from railway_engine.tools.workspace.service import WorkspaceTools

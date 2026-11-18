@@ -33,6 +33,9 @@ def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, fin
     async def go():
         model=Script(calls); signal=asyncio.Event()
         ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        if message['selection'] and not message['answer_to'] and not text.lower().startswith('undo'):
+            from tests.engine.RL.planner_support import SelectedModel
+            ports.gateway=SelectedModel(model,db,ctx)
         dispatched=[]
         async def direct(name,args,context):
             dispatched.append((name,args))
