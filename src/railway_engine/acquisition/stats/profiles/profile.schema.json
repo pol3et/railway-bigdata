@@ -249,8 +249,26 @@
     "flag_policy": {
       "enum": [
         "legacy-flags/1",
-        "publisher-flags/1"
+        "publisher-flags/1",
+        "publisher-flags/2"
       ]
+    },
+    "flag_rules": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 256,
+      "propertyNames": {"pattern": "^[A-Za-z:][A-Za-z0-9_.:-]{0,31}$"},
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "value_status": {"enum": [null, "observed", "provisional", "estimated_publisher"]},
+          "missing_reason": {"enum": [null, "not_observed", "suppressed", "not_applicable", "not_yet_published"]},
+          "label": {"type": "string", "minLength": 1, "maxLength": 2000},
+          "cell_flags": {"type": "array", "items": {"enum": ["break"]}, "uniqueItems": true}
+        },
+        "required": ["value_status", "missing_reason", "cell_flags"],
+        "additionalProperties": false
+      }
     },
     "completeness": {
       "enum": [

@@ -1,0 +1,57 @@
+{
+  "qualification": "Actual isolated PDF export and bounded extraction of three owned controls; native reader failure injected, not naturally observed",
+  "passed": true,
+  "full_acceptance": false,
+  "production_enabled": false,
+  "source_hashes_matched": true,
+  "results": [
+    {
+      "format": "doc",
+      "passed": true,
+      "stage": "complete",
+      "model_calls": 0,
+      "original_sha": "4de1f0418884f569bd5fd0b4d4101a4639f3365d3e8cc9a4b2caded35b0840e6",
+      "pdf_sha": "86b0b90e9dc3fc16762779bb51b5cc873b6067aa09106eb1e73e595a7fc405aa",
+      "native_sha": "d8732a73ab60d63c0e34d20f7d2106c96bba69df99c824f30d65592a6d5ce53d",
+      "observed_quotes": [
+        "Rail plan\nDie Bahn soll 2028 öffnen; a vasút fejlődik.\nDie Bahn soll 2028 öffnen; a vasút fejlődik.\nÉvÖsszeg EUR20251 234,50"
+      ],
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "exact_quote_replayed": true,
+      "reader": "pypdf/7.1.0",
+      "converted_pages": 1
+    },
+    {
+      "format": "xls",
+      "passed": true,
+      "stage": "complete",
+      "model_calls": 0,
+      "original_sha": "3b3f2861b2a171e297f954c2bb3c0ad994d7eddcd49bb0c1caf3d61a6b521e2f",
+      "pdf_sha": "9b2ac77b9f3ba4dc989f27000254f4595d54266f216e704e76ec8c33341ec2d2",
+      "native_sha": "9ad02bfe33b043220a6390cb33ae107a8c89270f80572a7fa98c96e614494c80",
+      "observed_quotes": [
+        "Év Összeg EUR\n2025 1 234,50\nFormula 3\nDie Bahn soll 2028 öffnen; a vasút fejlődik."
+      ],
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "exact_quote_replayed": true,
+      "reader": "pypdf/7.1.0",
+      "converted_pages": 1
+    },
+    {
+      "format": "ppt",
+      "passed": true,
+      "stage": "complete",
+      "model_calls": 0,
+      "original_sha": "5e146f72e368a005b56c9afc17cf47f4b847ebebc738ef9163b70a1d47d0105c",
+      "pdf_sha": "72b064074f687b414a08bf13968fd450c90d0c8185fe7ef4d677845f2ca5f183",
+      "native_sha": "ddb4282fca5f9f756a1ce486a023e2a85dbc70635b7fe2e96238ffc7ccb63dc9",
+      "observed_quotes": [
+        "Rail plan\n• Die Bahn soll 2028 öffnen; a vasút \nfejlődik.\nÉv Összeg EUR\n2025 1 234,50"
+      ],
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "exact_quote_replayed": true,
+      "reader": "pypdf/7.1.0",
+      "converted_pages": 1
+    }
+  ]
+}

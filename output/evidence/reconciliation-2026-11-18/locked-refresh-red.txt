@@ -1,0 +1,19 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_ test_locked_environment_refresh_is_explicit_and_keeps_small_runtime_limits __
+
+tmp_path = WindowsPath('C:/Users/<user>/Documents/ChatGPT/Railway Analyzer/work/engine-checkout/output/tmp/locked-refresh-red/test_locked_environment_refres0')
+
+    def test_locked_environment_refresh_is_explicit_and_keeps_small_runtime_limits(tmp_path):
+        import json
+        calls=[]
+        image="sha256:"+"a"*64
+>       assert script("launch_parser_checks").launch(tmp_path,scopes=["E"],reuse_environment=True,
+            refresh_locked_environment=True,read_image=lambda name:image,
+            invoke=lambda command,log:calls.append(command) or 0)==0
+E       TypeError: launch() got an unexpected keyword argument 'refresh_locked_environment'
+
+tests\engine\E\test_parser_resources.py:122: TypeError
+=========================== short test summary info ===========================
+FAILED tests/engine/E/test_parser_resources.py::test_locked_environment_refresh_is_explicit_and_keeps_small_runtime_limits
+1 failed, 16 deselected in 0.21s

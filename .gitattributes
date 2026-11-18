@@ -1,5 +1,14 @@
+* text=auto eol=lf
+
 *.gz binary
 *.ods binary
 *.parquet binary
 *.pdf binary
 *.xlsx binary
+
+# Hash-locked SQL and source fixtures must retain their committed bytes on Windows.
+/db/migrations/*.sql -text
+/tests/fixtures/** -text -whitespace
+
+# Executed receipts are immutable, including their original console whitespace.
+/output/evidence/** -text -whitespace

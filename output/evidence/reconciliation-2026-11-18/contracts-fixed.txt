@@ -1,0 +1,74 @@
+..............................FF..............F........................  [100%]
+================================== FAILURES ===================================
+__________________ test_generated_python_types_match_schema ___________________
+
+    def test_generated_python_types_match_schema():
+        assert (CONTRACTS / "generate.py").exists(), "Binding generator is missing"
+>       run("contracts/generate.py", "--check", "--target", "python")
+
+tests\engine\C\test_contracts.py:112: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('contracts/generate.py', '--check', '--target', 'python')
+result = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\... contracts: src/railway_engine/contracts/generated.py, src/railway_engine/contracts/ports.py, contracts/digest.json\n')
+@py_assert1 = 1, @py_assert4 = 0
+
+    def run(*args):
+        result = subprocess.run([sys.executable, *args], cwd=ROOT, text=True, capture_output=True)
+>       assert result.returncode == 0, result.stdout + result.stderr
+E       AssertionError: Stale generated contracts: src/railway_engine/contracts/generated.py, src/railway_engine/contracts/ports.py, contracts/digest.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\... contracts: src/railway_engine/contracts/generated.py, src/railway_engine/contracts/ports.py, contracts/digest.json\n').returncode
+
+tests\engine\C\test_contracts.py:106: AssertionError
+____________________ test_generated_web_types_match_schema ____________________
+
+    def test_generated_web_types_match_schema():
+        assert (CONTRACTS / "generate.py").exists(), "Binding generator is missing"
+>       run("contracts/generate.py", "--check", "--target", "web")
+
+tests\engine\C\test_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('contracts/generate.py', '--check', '--target', 'web')
+result = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...'Stale generated contracts: web/src/generated/contracts.ts, web/src/generated/view-module.ts, contracts/digest.json\n')
+@py_assert1 = 1, @py_assert4 = 0
+
+    def run(*args):
+        result = subprocess.run([sys.executable, *args], cwd=ROOT, text=True, capture_output=True)
+>       assert result.returncode == 0, result.stdout + result.stderr
+E       AssertionError: Stale generated contracts: web/src/generated/contracts.ts, web/src/generated/view-module.ts, contracts/digest.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...'Stale generated contracts: web/src/generated/contracts.ts, web/src/generated/view-module.ts, contracts/digest.json\n').returncode
+
+tests\engine\C\test_contracts.py:106: AssertionError
+__________________________ test_contract_acceptance ___________________________
+
+    def test_contract_acceptance():
+        load_checker()
+>       assert "contracts OK" in run("contracts/check.py")
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\engine\C\test_contracts.py:244: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('contracts/check.py',)
+result = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...urncode=1, stdout='', stderr='contracts FAILED: Stale generated contract: src/railway_engine/contracts/generated.py\n')
+@py_assert1 = 1, @py_assert4 = 0
+
+    def run(*args):
+        result = subprocess.run([sys.executable, *args], cwd=ROOT, text=True, capture_output=True)
+>       assert result.returncode == 0, result.stdout + result.stderr
+E       AssertionError: contracts FAILED: Stale generated contract: src/railway_engine/contracts/generated.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...urncode=1, stdout='', stderr='contracts FAILED: Stale generated contract: src/railway_engine/contracts/generated.py\n').returncode
+
+tests\engine\C\test_contracts.py:106: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/engine/C/test_contracts.py::test_generated_python_types_match_schema
+FAILED tests/engine/C/test_contracts.py::test_generated_web_types_match_schema
+FAILED tests/engine/C/test_contracts.py::test_contract_acceptance - Assertion...
+3 failed, 68 passed in 20.17s

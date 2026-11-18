@@ -9,6 +9,18 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "local_model: loads or validates the pinned local embedding assets")
+
+
+def pytest_collection_modifyitems(items):
+    # This labels resource use; canonical scope F still runs every test unless
+    # the lightweight launcher explicitly requests `-m 'not local_model'`.
+    for item in items:
+        if "real_embedder" in item.fixturenames:
+            item.add_marker(pytest.mark.local_model)
+
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 

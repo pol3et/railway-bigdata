@@ -1,0 +1,48 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from legacy-converter.Dockerfile
+#1 transferring dockerfile: 1.95kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#2 DONE 1.5s
+
+#4 [converter 1/3] FROM docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#4 resolve docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 480B 0.0s done
+#5 DONE 0.0s
+
+#6 [converter 2/3] RUN apt-get update && apt-get install -y --no-install-recommends     libreoffice-writer-nogui=4:7.4.7-1+deb12u14     libreoffice-calc-nogui=4:7.4.7-1+deb12u14     libreoffice-impress-nogui=4:7.4.7-1+deb12u14     && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [converter 3/3] COPY src/railway_engine/documents/legacy/in_container.py /opt/rail-legacy/in_container.py
+#7 CACHED
+
+#8 [qualification 1/2] COPY infra/containers/legacy_controls/probe.py /opt/rail-legacy/probe.py
+#8 DONE 0.1s
+
+#9 [qualification 2/2] COPY infra/containers/legacy_controls/macro_fixture.py /opt/rail-legacy/macro_fixture.py
+#9 DONE 0.1s
+
+#10 exporting to image
+#10 exporting layers
+#10 exporting layers 0.2s done
+#10 exporting manifest sha256:eddc01add14c31d294104e90305a6251d32e8c9818ba169835d24c602bda2858 0.0s done
+#10 exporting config sha256:0ee9ee7163b9abfa10874ac7dc9bc00a6524a28b2b35e968d34e4296a98f5c50 0.0s done
+#10 exporting attestation manifest sha256:75a329cbaf4a3fd1bf224210bcfd033740298ed569f183768ad3ac7d3b763bd0 0.0s done
+#10 exporting manifest list sha256:2f8df83f65c0f690a864b769b75e2ebed47cc26d09b33fe01cd089fc4a0eff84 0.0s done
+#10 naming to docker.io/library/rail-legacy-qualification:local
+#10 naming to docker.io/library/rail-legacy-qualification:local done
+#10 unpacking to docker.io/library/rail-legacy-qualification:local 0.1s done
+#10 DONE 0.4s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/wps19rvnvxo367z98ljg3bown

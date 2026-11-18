@@ -89,7 +89,7 @@ def test_docling_uses_tesseract_with_three_languages(ocr_config):
     assert options.scale == 300 / 72
 
 
-def test_actual_tesseract_hungarian_scan(monkeypatch, ocr_container):
+def test_actual_tesseract_hungarian_scan(monkeypatch, request):
     """Real Tesseract/package test; known synthetic text, not corpus accuracy."""
     import io
     import subprocess
@@ -99,19 +99,20 @@ def test_actual_tesseract_hungarian_scan(monkeypatch, ocr_container):
     import railway_engine.documents.tables.scan as module
     from railway_engine.documents.tables import ScanReader
 
-    container = ocr_container
+    import os
+    from pathlib import Path
+    local=os.environ.get("RAIL_TEST_OCR_LOCAL")=="1"
+    container=None if local else request.getfixturevalue("ocr_container")
     run = subprocess.run
-    font = run(
-        [
-            "docker",
-            "exec",
-            container,
-            "cat",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ],
-        capture_output=True,
-        check=True,
-    ).stdout
+    if local:
+        actual_version=run(["tesseract","--version"],capture_output=True,check=True).stdout.decode().splitlines()[0]
+        assert actual_version=="tesseract 5.3.0"
+        languages=run(["tesseract","--list-langs"],capture_output=True,check=True).stdout.decode().splitlines()
+        assert {"hun","deu","eng"}<=set(languages)
+        font=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf").read_bytes()
+    else:
+        font=run(["docker","exec",container,"cat","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
+            capture_output=True,check=True).stdout
     raster = Image.new("RGB", (2200, 400), "white")
     ImageDraw.Draw(raster).text(
         (70, 120),
@@ -125,7 +126,7 @@ def test_actual_tesseract_hungarian_scan(monkeypatch, ocr_container):
 
     def docker_tesseract(args, **kwargs):
         assert args[0] == "tesseract"
-        return run(["docker", "exec", "-i", container, *args], **kwargs)
+        return run(args if local else ["docker", "exec", "-i", container, *args], **kwargs)
 
     monkeypatch.setattr(module.subprocess, "run", docker_tesseract)
     storage = MemoryStorage(data)

@@ -1,0 +1,22 @@
+{
+  "sealed_at": "2026-11-18T11:44:10.233968+00:00",
+  "checks": {
+    "Q": 41,
+    "contracts": 64
+  },
+  "full_handoff_acceptance": false,
+  "tested_hashes_matched": 1430,
+  "production_sources_identical_to_prior": 398,
+  "database_stop_confirmed": true,
+  "parser_peak_mib": 944.14,
+  "excluded_real_model_checks_in_prior_run": 3,
+  "retained_data_only_skips_in_prior_run": 1,
+  "retained_hashes": {
+    "contracts.txt": "bc90b2cc45f992db1c7fb3f1ad015d6494bee036afa4dda11f9e3003c2c2d4c6",
+    "launcher.txt": "8521a16bfba368587a8c11aaac9933a876cde3f7f76f29c05f83843fc1693ea6",
+    "ocr-build.json": "140bd5d1ede5e2e13ffea47a9e007412919b195889327dcccb48d5cac6bdf61c",
+    "Q.txt": "953f43eaea267737a4b8c16be0369be5431d42b170e81a467238baa23725f4fa",
+    "results-Q-contracts.json": "4c013218f667337b56073ce80ee013b4c097af9e636fcdd9c546b9318e9930b2",
+    "reuse-build.json": "30d4af2f3fc0f16daf0f715e10ff2d248d705799fac81646cf877c72fa03598a"
+  }
+}

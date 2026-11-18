@@ -1,0 +1,12 @@
+{
+  "upstream_locked_entries": 197,
+  "reconciled_locked_entries": 198,
+  "existing_entries_unchanged": true,
+  "added": [
+    [
+      "odfdo",
+      "3.27.3",
+      "{\"registry\": \"https://pypi.org/simple\"}"
+    ]
+  ]
+}

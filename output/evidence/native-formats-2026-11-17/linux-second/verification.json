@@ -1,0 +1,22 @@
+{
+  "verified_at": "2026-11-17T12:45:29.793336+00:00",
+  "base_commit": "63d382dd57c3fdf2e97c65db287429e41ffdde89",
+  "scopes": {
+    "E": 203,
+    "R": 75
+  },
+  "hashes_checked": 1208,
+  "mismatches": [],
+  "container_peak_mib": 1264.07,
+  "database_stopped": true,
+  "native_fixtures": 11,
+  "full_handoff_acceptance": false,
+  "catalogue_accepted": false,
+  "native_gate_default": "disabled",
+  "reports": {
+    "E.txt": "666cd93b68a59f2a99175e8efeb28e752847a348da0aa5aea719d095823e3839",
+    "R.txt": "0f6817ef6eeae62660d0a52fe9c48d049c8f70cd16d4fe250e5e1bd72289ed07",
+    "results-E-R.json": "96126bc54cdeb5794de10ee91ec93b642331dfa233545f7b4e0dcbe3c4b0108e",
+    "launcher.txt": "ddebd1280482e0231bf4d6550fa0df907c168b26b91ffdd580969f8af08c5953"
+  }
+}

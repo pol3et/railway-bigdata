@@ -1,0 +1,101 @@
+Profile: light. Local model tests excluded; parser limit 2 GiB, database 512 MiB.
+Checking Docker access...
+29.9.3
+Reusing local environment sha256:642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86; locked synchronization is offline. Dependencies will not be downloaded.
+ Image rail-parser-tests-parser Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 807B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from parser-reuse.Dockerfile
+#2 transferring dockerfile: 1.15kB 0.0s done
+#2 WARN: InvalidDefaultArgInFrom: Default value for ARG ${PARSER_BASE_IMAGE} results in empty or invalid base image name (line 4)
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/rail-parser-test-base:sha256-642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86
+#3 DONE 0.1s
+
+#4 [retained_environment 1/1] FROM docker.io/library/rail-parser-test-base:sha256-642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86@sha256:642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86
+#4 resolve docker.io/library/rail-parser-test-base:sha256-642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86@sha256:642c3e9c7ef601b4ec01999401589870e5949c84d23e3fbe3c0dcebbd09a4d86 0.0s done
+#4 DONE 0.2s
+
+#5 [internal] load build context
+#5 transferring context: 33B
+#5 ...
+
+#6 [stage-1 1/5] WORKDIR /app
+#6 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 1.69MB 0.3s done
+#5 DONE 0.4s
+
+#7 [stage-1 2/5] RUN python -c "from pathlib import Path; import shutil; root=Path('/app'); assert root.resolve()==Path('/app'); [(shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()) for p in root.iterdir() if p.name!='.venv']"
+#7 DONE 0.5s
+
+#8 [stage-1 3/5] COPY . .
+#8 DONE 0.7s
+
+#9 [stage-1 4/5] COPY --from=retained_environment /app/tests/engine/C/.tools /app/tests/engine/C/.tools
+#9 DONE 0.1s
+
+#10 [stage-1 5/5] RUN uv sync --offline --frozen --extra documents --group dev
+#10 0.308    Building railway-engine @ file:///app
+#10 2.874       Built railway-engine @ file:///app
+#10 2.877 Prepared 1 package in 2.57s
+#10 2.878 Uninstalled 1 package in 1ms
+#10 2.879 Installed 1 package in 1ms
+#10 2.879  ~ railway-engine==0.1.0 (from file:///app)
+#10 DONE 2.9s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 0.9s done
+#11 exporting manifest sha256:09e1c8cc8c4c7e31b0782965e3050d1ed88c87f1cb6c28b3c7473fb44887a7ca 0.0s done
+#11 exporting config sha256:6af2c348c886401ec924a38bbe2f71eaaafbd98fd3bd7379e8b81f027640940c 0.0s done
+#11 exporting attestation manifest sha256:c88f5f54126b96b8f5ffd839df4a7a0aec513867a01e6db8cc69f36f1af858c4 0.0s done
+#11 exporting manifest list sha256:6727df6efd3a0bd0d5ac3a3cb9939308738a2cc93e3196459619a95d2f17de57
+#11 exporting manifest list sha256:6727df6efd3a0bd0d5ac3a3cb9939308738a2cc93e3196459619a95d2f17de57 0.0s done
+#11 naming to docker.io/library/rail-parser-tests-parser:latest done
+#11 unpacking to docker.io/library/rail-parser-tests-parser:latest
+#11 unpacking to docker.io/library/rail-parser-tests-parser:latest 0.4s done
+#11 DONE 1.5s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image rail-parser-tests-parser Built 
+ Container rail-parser-tests-db-1 Starting 
+ Container rail-parser-tests-db-1 Started 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+Running E, N, F, R, contracts, J, JS, Q, TF, K. Each scope writes a separate log.
+ Container rail-parser-tests-db-1 Running 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+ Container rail-parser-tests-parser-run-3e162842ec6a Creating 
+ Container rail-parser-tests-parser-run-3e162842ec6a Created 
+Running E; output: /app/output/evidence/parser-checks/light/E.txt
+E: exit 0
+Running N; output: /app/output/evidence/parser-checks/light/N.txt
+N: exit 0
+Running F; output: /app/output/evidence/parser-checks/light/F.txt
+F: exit 0
+Running R; output: /app/output/evidence/parser-checks/light/R.txt
+R: exit 0
+Running contracts; output: /app/output/evidence/parser-checks/light/contracts.txt
+contracts: exit 0
+Running J; output: /app/output/evidence/parser-checks/light/J.txt
+J: exit 0
+Running JS; output: /app/output/evidence/parser-checks/light/JS.txt
+JS: exit 0
+Running Q; output: /app/output/evidence/parser-checks/light/Q.txt
+Q: exit 1
+Running TF; output: /app/output/evidence/parser-checks/light/TF.txt
+TF: exit 0
+Running K; output: /app/output/evidence/parser-checks/light/K.txt
+K: exit 0
+
+Checks exited with code 1. Results: C:\Users\<user>\Documents\ChatGPT\Railway Analyzer\work\engine\output\evidence\parser-checks\light
+Stopping the isolated test database; retaining evidence and its volume.
+ Container rail-parser-tests-db-1 Stopping 
+ Container rail-parser-tests-db-1 Stopped 

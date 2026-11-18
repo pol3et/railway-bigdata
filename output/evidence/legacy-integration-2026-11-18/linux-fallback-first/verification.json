@@ -1,0 +1,41 @@
+{
+  "sealed_at": "2026-11-18T11:39:31.885195+00:00",
+  "passed_counts": {
+    "E": 358,
+    "N": 56,
+    "F": 31,
+    "R": 75,
+    "contracts": 64,
+    "J": 46,
+    "JS": 25,
+    "Q": 40,
+    "TF": 65,
+    "K": 43
+  },
+  "failed": {
+    "Q": 1
+  },
+  "failure": "Existing actual Hungarian OCR test requires host Docker; docker absent in isolated parser",
+  "full_handoff_acceptance": false,
+  "production_enabled": false,
+  "excluded_real_model_checks": 3,
+  "tested_hashes_matched": 1404,
+  "database_stop_confirmed": true,
+  "parser_peak_mib": 1283.14,
+  "converter_phases_started": false,
+  "retained_hashes": {
+    "contracts.txt": "6e149a4cbbebf369e5a615abfd0e2b6ec1c3cd0b7f47f278b1b939e294fcb7a3",
+    "E.txt": "73feb2fd78cba5d6ce2e8b47f77148915f9be05959780cbc6edbecdbbd2fa604",
+    "F.txt": "8ef152f8bc108d6dd095fe393ccfd1eb735d1d8d0d967525b269c8a33d57744d",
+    "J.txt": "61d711bfafa630ce226803647b8fe18841d79c5ce9b139f121c7b6d556ddec24",
+    "JS.txt": "61ea5e2e0d2d139db06627b8c1c447d6f86e51fcf5491e43b7e762b8b6b9f95f",
+    "K.txt": "49e7e7c06491191aa69d5b703a44b4fa2ba99a5220aad2efa4a691e995100ce4",
+    "launcher.txt": "53eb50524ea787e0776d701c85eb1a84d8ca576b333747f1ad8b88c1a389c89c",
+    "N.txt": "d2a933d68f81b231955aa977382448273597e982e757439c62364615bb10112d",
+    "Q.txt": "fe454d2b6c05c6d1455fb90412a42ff75c6284da8efee13ad23091f350ce106b",
+    "R.txt": "6bd3b55693146b37d95c9438c9707585fb27d2068acb17336400d385a8f3304e",
+    "results-E-N-F-R-contracts-J-JS-Q-TF-K.json": "d1e4e59382d2db1c3c5473574e8fc2acdb47fa2fab1cd5ad99692be9b2a95322",
+    "reuse-build.json": "80949770f2028a994b81d195c7987ee9fe4acead3552255e5b14b6440bb1bf41",
+    "TF.txt": "50bb7dac4822d5926e5c5813181c8fceb90f337bc9a2b1e565436bedc4aed431"
+  }
+}

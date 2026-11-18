@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/jobs/legacy.parse.payload.schema.json",
+  "title": "LegacyRetainedParsePayload",
+  "x-idempotency": "canonical/1",
+  "type": "object",
+  "properties": {
+    "handoff": {
+      "$ref": "https://railway.invalid/contracts/schema/handoff.schema.json"
+    },
+    "converted_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "handoff",
+    "converted_sha256",
+    "receipt_sha256",
+    "config_digest"
+  ],
+  "additionalProperties": false
+}

@@ -17,7 +17,9 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "G", "R", "J"},
+        # G's completion ledger now depends on BR's reconciliation functions.
+        # Use the integrated manifest, as G does, rather than a stale owner list.
+        None,
         "postgresql://postgres@127.0.0.1:55451/postgres",
     ) as dsn:
         yield dsn

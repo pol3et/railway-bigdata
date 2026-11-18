@@ -1,0 +1,47 @@
+{
+  "full_acceptance": false,
+  "production_enabled": false,
+  "checks": [
+    {
+      "check": "network_readonly_file_limit",
+      "passed": true
+    },
+    {
+      "check": "timeout_and_cleanup",
+      "passed": true
+    },
+    {
+      "check": "output_and_cleanup",
+      "passed": true
+    },
+    {
+      "check": "macro-positive",
+      "passed": true
+    },
+    {
+      "check": "macro-blocked",
+      "passed": true
+    }
+  ],
+  "source_hashes_before": {
+    "src\\railway_engine\\documents\\legacy\\in_container.py": "b8320fc33396cb447113f261c27344a0e853b7723856cf973fb22b28eac851ce",
+    "scripts\\check_legacy_security.py": "fbd8609ded3da07582d3b74da08dd6fa555b96c22eaff77fa1db348e7f1a5e96",
+    "infra\\containers\\legacy-converter.Dockerfile": "94b5ac17d799449af77f43fd3d5e5b9a2093a7984cc78e2c2faa34dd79a15bfc",
+    "infra\\containers\\legacy-converter.Dockerfile.dockerignore": "c95bfd1bd9bb8bde1b83254b3ad253813ce313301bbea8a3a1e629d2fed7e893",
+    "infra\\containers\\legacy_controls\\author_fixture.py": "8299d10a9e34e0edebd54e49efea1974755378e821b799f34ec9cc4e01d6c7f6",
+    "infra\\containers\\legacy_controls\\macro_fixture.py": "19c5948e490df34f24790fdb21ffae84af081f780e8ad8e0a91dade93d8ba304",
+    "infra\\containers\\legacy_controls\\probe.py": "d5e54c39c075dafe262329ec58dca8b334e9f287b0e6ac14d53f084568c57de5"
+  },
+  "qualification_image": "sha256:2f8df83f65c0f690a864b769b75e2ebed47cc26d09b33fe01cd089fc4a0eff84",
+  "isolation_controls_passed": true,
+  "source_hashes_after": {
+    "src\\railway_engine\\documents\\legacy\\in_container.py": "b8320fc33396cb447113f261c27344a0e853b7723856cf973fb22b28eac851ce",
+    "scripts\\check_legacy_security.py": "fbd8609ded3da07582d3b74da08dd6fa555b96c22eaff77fa1db348e7f1a5e96",
+    "infra\\containers\\legacy-converter.Dockerfile": "94b5ac17d799449af77f43fd3d5e5b9a2093a7984cc78e2c2faa34dd79a15bfc",
+    "infra\\containers\\legacy-converter.Dockerfile.dockerignore": "c95bfd1bd9bb8bde1b83254b3ad253813ce313301bbea8a3a1e629d2fed7e893",
+    "infra\\containers\\legacy_controls\\author_fixture.py": "8299d10a9e34e0edebd54e49efea1974755378e821b799f34ec9cc4e01d6c7f6",
+    "infra\\containers\\legacy_controls\\macro_fixture.py": "19c5948e490df34f24790fdb21ffae84af081f780e8ad8e0a91dade93d8ba304",
+    "infra\\containers\\legacy_controls\\probe.py": "d5e54c39c075dafe262329ec58dca8b334e9f287b0e6ac14d53f084568c57de5"
+  },
+  "source_hashes_matched": true
+}

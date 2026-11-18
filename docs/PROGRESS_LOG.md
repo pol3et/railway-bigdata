@@ -3035,3 +3035,34 @@ Status: done
 - Evidence: orchestration lane record `b-fix-final/bl`.
   The broker bound all requested suites to one unchanged source snapshot.
 - No hosted calls. Orchestrator publishes the local fix; no push from this lane.
+
+## 2026-11-18 - Parser handoff reconciled to defc84e
+
+Status: in progress; current Linux/DB/full-embedding acceptance and one PR pending.
+
+Changed:
+- Reconciled parser/news/native/legacy/statistics changes onto the genuine
+  `defc84e` integration checkout on `codex/parser-handoff`. Shared files were merged,
+  canonical contracts regenerated, upstream v2 graph/policy behavior preserved.
+- Added generic publisher-flags/2 and the proposed Eurostat electrification
+  profile. Native/legacy gates stay off; converted numbers remain held.
+- Added deterministic LF checkout policy and exact-byte exclusions for hash-locked
+  fixtures/SQL. Applied migration contents were not changed. All 197 upstream
+  locked entries retain versions/sources; the sole new entry is odfdo 3.27.3.
+
+Findings and evidence:
+- 375 local checks pass; four real Linux-child cases skip on Windows. Separately,
+  71 contract/source metadata checks pass, including current generated bindings.
+- Tests first: the new v2 graph cases recorded four failures before the fix.
+  Actual red/green logs and lock comparison are in
+  `output/evidence/reconciliation-2026-11-18/`.
+- Retained older Linux/converter receipts are historical, source-bound evidence;
+  they are not current-upstream acceptance. Docker named-pipe access remains denied
+  to the agent even through cmd. No provider calls/model downloads or deployment.
+
+Next:
+- Run `scripts/check-handoff-final.cmd` in the desktop session: affected scopes
+  at 2 GiB parser/512 MiB DB, then full F with existing offline weights at 6 GiB.
+  Review exact source hashes, resource reports and stopped DB before the single
+  PR into engine/integration. Native numeric/viewer and catalogue acceptance remain
+  explicit owner gates. No push/PR/merge yet.

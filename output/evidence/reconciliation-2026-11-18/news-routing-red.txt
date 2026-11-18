@@ -1,0 +1,16 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+________ test_parse_job_routes_warc_without_constructing_pdf_services _________
+
+news_payload = {'artifact_sha256': 'db63bbc561c21561026f1356addd20589755a683e44b780378b725716657c79a', 'captured_at': '2026-11-01T00:...': None, 'request_id': '21d1ec8e-023e-4f94-a9da-2175f8f7000a', 'root_run_id': None, ...}, 'conversation_id': None, ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F6D9721B50>
+
+    def test_parse_job_routes_warc_without_constructing_pdf_services(news_payload, monkeypatch):
+        from railway_engine.documents.parse.jobs import parse_job
+>       from railway_engine.documents.news import parse_service
+E       ImportError: cannot import name 'parse_service' from 'railway_engine.documents.news' (C:\Users\<user>\Documents\ChatGPT\Railway Analyzer\work\engine-checkout\src\railway_engine\documents\news\__init__.py)
+
+tests\engine\E\test_news_job.py:34: ImportError
+=========================== short test summary info ===========================
+FAILED tests/engine/E/test_news_job.py::test_parse_job_routes_warc_without_constructing_pdf_services
+1 failed, 4 deselected in 0.39s

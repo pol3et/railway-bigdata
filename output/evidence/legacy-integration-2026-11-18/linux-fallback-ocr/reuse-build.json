@@ -1,0 +1,13 @@
+{
+  "services": {
+    "parser": {
+      "build": {
+        "context": "C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine",
+        "dockerfile": "infra/containers/parser-reuse.Dockerfile",
+        "args": {
+          "PARSER_BASE_IMAGE": "rail-parser-test-base:sha256-6727df6efd3a0bd0d5ac3a3cb9939308738a2cc93e3196459619a95d2f17de57"
+        }
+      }
+    }
+  }
+}

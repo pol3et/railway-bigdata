@@ -1,0 +1,24 @@
+{
+  "sealed_at": "2026-11-18T15:47:34.680766+00:00",
+  "actual_pdf_controls_passed": 3,
+  "isolation_controls_passed": 5,
+  "pdf_original_directory": "C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\output\\evidence\\legacy-pdf\\20261118T154613Z-8480d421",
+  "security_original_directory": "C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\output\\evidence\\legacy-isolation\\20261118T154619Z-166e3b95",
+  "failure_injection": "Explicit owned native_reader_failed control; not a naturally failing publisher document",
+  "oracle": "Whitespace-only text-presence comparison; exact raw PDF spans independently replayed",
+  "packet_bytes": "Preserved in original operator-owned directories; verified by bounded worker; not copied by agent",
+  "full_handoff_acceptance": false,
+  "production_enabled": false,
+  "git_checkout": false,
+  "retained_hashes": {
+    "pdf/build.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pdf/controls.json": "f17937a6a9c4432bc8d6a59d81c1c78dfb811970030c929195084f3854c861e8",
+    "pdf/result.json": "f73252719770034c0644dd6b026be975b1a98b4dc265033b40ce03d5f2c26007",
+    "pdf/worker.json": "37ccc5f02ba5c4d279499db2a95bd1fcf125c89744b3925ed8921b12f73d5f5c",
+    "security/build.txt": "951bcb06536a37648c1694c634e5d98d5194537614c0eec9b5949a082c481acb",
+    "security/macro-blocked.json": "69d2d45a5aa818c2a82187aa965c49e25550b1562c09b978d003331bf0397a6d",
+    "security/macro-control.odt": "a107b972d52e363abcc5b11c2cab1b112bbf46ceef035976089cfcc138db829d",
+    "security/macro-positive.json": "9ebc1a9268f37c633e9bd5d5f82e287dc7aed5fb1c36856f31f314005eca7b90",
+    "security/result.json": "c7ff6d4608b24b6501b32de3d7e833af2dcc1955c6093ca790dc6d1f4b568ab2"
+  }
+}

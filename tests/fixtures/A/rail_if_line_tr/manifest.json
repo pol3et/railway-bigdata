@@ -1,0 +1,204 @@
+{
+  "schema_version": "statistics-import/1",
+  "profile": {
+    "schema_version": "statistics-profile/1",
+    "dataset": "rail_if_line_tr",
+    "decoder": {
+      "family": "sdmx",
+      "wire_version": "csv-1.0",
+      "version": "1"
+    },
+    "libraries": {
+      "csv": "stdlib-python3.12",
+      "decimal": "stdlib-python3.12"
+    },
+    "table": {
+      "encoding": "utf-8-sig",
+      "delimiter": ",",
+      "quotechar": "\"",
+      "title_rows": [],
+      "header": [
+        "DATAFLOW",
+        "LAST UPDATE",
+        "freq",
+        "tra_infr",
+        "n_tracks",
+        "unit",
+        "geo",
+        "TIME_PERIOD",
+        "OBS_VALUE",
+        "OBS_FLAG",
+        "CONF_STATUS"
+      ]
+    },
+    "dimensions": [
+      {
+        "name": "freq",
+        "column": "freq",
+        "codes": [
+          "A"
+        ]
+      },
+      {
+        "name": "tra_infr",
+        "column": "tra_infr",
+        "codes": [
+          "RL_ELC",
+          "RL_NELC",
+          "TOTAL"
+        ]
+      },
+      {
+        "name": "n_tracks",
+        "column": "n_tracks",
+        "codes": [
+          "TOTAL"
+        ]
+      },
+      {
+        "name": "unit",
+        "column": "unit",
+        "codes": [
+          "KM"
+        ]
+      },
+      {
+        "name": "geo",
+        "column": "geo",
+        "codes": [
+          "AT",
+          "HU"
+        ]
+      }
+    ],
+    "period": {
+      "column": "TIME_PERIOD",
+      "frequency": "A"
+    },
+    "values": [
+      {
+        "column": "OBS_VALUE",
+        "dimensions": {}
+      }
+    ],
+    "expected_columns": {
+      "DATAFLOW": "ESTAT:RAIL_IF_LINE_TR(1.0)"
+    },
+    "flag_columns": [
+      "OBS_FLAG",
+      "CONF_STATUS"
+    ],
+    "attribute_columns": [
+      "LAST UPDATE",
+      "OBS_FLAG",
+      "CONF_STATUS"
+    ],
+    "numeric_locale": "decimal-point",
+    "missing_policy": "M-3.18-F5/1",
+    "flag_policy": "publisher-flags/2",
+    "flag_rules": {
+      "i": {
+        "value_status": "estimated_publisher",
+        "missing_reason": null,
+        "cell_flags": [],
+        "label": "Imputed value (Eurostat / receiving agency)"
+      }
+    },
+    "completeness": "present-only",
+    "key_encoding": "ordered-json/1",
+    "locator": {
+      "version": "csv_cell/1",
+      "key_columns": [
+        "freq",
+        "tra_infr",
+        "n_tracks",
+        "unit",
+        "geo",
+        "TIME_PERIOD"
+      ]
+    },
+    "unit_multipliers": {
+      "KM": "1000"
+    },
+    "population_note": "Railway line length, all numbers of tracks (TOTAL), national territorial source scope; annual stock, not annual construction.",
+    "source_rows": "publisher-rows",
+    "diagnostics": [],
+    "metadata_hashes": [
+      "0c7cbca6361156ef364ccec82bbe4830477de913c4c0fc3ed097d9063cf194ed"
+    ]
+  },
+  "recipe": {
+    "schema_version": "statistics-recipe/1",
+    "source": {
+      "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+      "source_key": "eurostat-statistics",
+      "publisher": "Eurostat",
+      "home_url": "https://ec.europa.eu/eurostat/"
+    },
+    "dataset": "rail_if_line_tr",
+    "profile_digest": "1a904853d813abc3b7163a19a435168dc90c75b6065fe2b224ae12f39d1edcd4",
+    "discovery": "explicit",
+    "refresh": {
+      "strategy": "manual",
+      "scope": "dataset"
+    },
+    "completeness": "present-only",
+    "requests": [
+      {
+        "item_key": "rail_if_line_tr:data",
+        "role": "data",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_if_line_tr/A.TOTAL+RL_ELC+RL_NELC.TOTAL.KM.AT+HU",
+        "params": {
+          "format": "SDMX-CSV",
+          "compressed": "false",
+          "startPeriod": "1990",
+          "endPeriod": "2024",
+          "returnData": "DATA_ONLY"
+        },
+        "media_types": [
+          "application/vnd.sdmx.data+csv"
+        ],
+        "sha256": null
+      },
+      {
+        "item_key": "rail_if_line_tr:structure",
+        "role": "structure",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_if_line_tr/1.0",
+        "params": {
+          "references": "descendants",
+          "detail": "referencepartial"
+        },
+        "media_types": [
+          "application/vnd.sdmx.structure+xml"
+        ],
+        "sha256": "0c7cbca6361156ef364ccec82bbe4830477de913c4c0fc3ed097d9063cf194ed"
+      }
+    ],
+    "sdmx": {
+      "dataflow": {
+        "agency": "ESTAT",
+        "id": "RAIL_IF_LINE_TR",
+        "version": "1.0"
+      },
+      "structure": {
+        "agency": "ESTAT",
+        "id": "RAIL_IF_LINE_TR",
+        "version": "62.0"
+      }
+    }
+  },
+  "captures": [
+    {
+      "item_key": "rail_if_line_tr:data",
+      "sha256": "db6df837135f455dd1e6ef827b169bdd37de1d4eccd4823a22a0257d099b21bd",
+      "byte_count": 16744,
+      "media_type": "application/vnd.sdmx.data+csv"
+    },
+    {
+      "item_key": "rail_if_line_tr:structure",
+      "sha256": "0c7cbca6361156ef364ccec82bbe4830477de913c4c0fc3ed097d9063cf194ed",
+      "byte_count": 84789,
+      "media_type": "application/vnd.sdmx.structure+xml"
+    }
+  ]
+}

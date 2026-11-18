@@ -1,0 +1,341 @@
+Profile: light. Local model tests excluded; parser limit 2 GiB, database 512 MiB.
+Checking Docker access...
+29.9.3
+Building the pinned Linux environment; first build downloads locked dependencies...
+ Image rail-parser-tests-parser Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 657B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from parser-tests.Dockerfile
+#2 transferring dockerfile: 1.39kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#3 ...
+
+#4 [auth] library/python:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [auth] library/node:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#6 [internal] load metadata for docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4
+#6 DONE 1.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#3 DONE 1.4s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [typescript 1/2] FROM docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4
+#8 resolve docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4 0.1s done
+#8 DONE 0.1s
+
+#9 [stage-1  1/11] FROM docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#9 resolve docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70 0.1s done
+#9 DONE 0.1s
+
+#10 [stage-1  2/11] WORKDIR /app
+#10 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 1.11MB 0.1s
+#7 transferring context: 6.57MB 0.6s done
+#7 DONE 0.7s
+
+#11 [stage-1  3/11] RUN python -m pip install --no-cache-dir uv==0.13.8
+#11 ...
+
+#12 [typescript 2/2] RUN npm install --prefix /tools --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
+#12 CACHED
+
+#11 [stage-1  3/11] RUN python -m pip install --no-cache-dir uv==0.13.8
+#11 2.612 Collecting uv==0.13.8
+#11 2.913   Downloading uv-0.13.8-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (11 kB)
+#11 2.970 Downloading uv-0.13.8-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (17.4 MB)
+#11 6.964    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.4/17.4 MB 4.4 MB/s eta 0:00:00
+#11 6.985 Installing collected packages: uv
+#11 7.210 Successfully installed uv-0.13.8
+#11 7.210 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#11 7.529 
+#11 7.529 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#11 7.529 [notice] To update, run: pip install --upgrade pip
+#11 DONE 8.6s
+
+#13 [stage-1  4/11] COPY pyproject.toml uv.lock README.md ./
+#13 DONE 0.4s
+
+#14 [stage-1  5/11] RUN uv sync --frozen --no-install-project --extra documents --group dev
+#14 0.414 Using CPython 3.12.15 interpreter at: /usr/local/bin/python3
+#14 0.414 Creating virtual environment at: .venv
+#14 0.787 Downloading torch (199.8MiB)
+#14 1.341 Downloading torchvision (1.6MiB)
+#14 1.582  Downloaded torchvision
+#14 1.640 Downloading lingua-language-detector (162.4MiB)
+#14 34.53  Downloaded lingua-language-detector
+#14 34.58 Downloading opencv-python-headless (58.4MiB)
+#14 45.51  Downloaded torch
+#14 45.91 Downloading playwright (51.0MiB)
+#14 47.92  Downloaded opencv-python-headless
+#14 48.15 Downloading scipy (33.7MiB)
+#14 57.93  Downloaded scipy
+#14 58.15 Downloading rapidocr (26.0MiB)
+#14 59.89  Downloaded playwright
+#14 60.02 Downloading numpy (16.0MiB)
+#14 63.07  Downloaded numpy
+#14 63.17 Downloading transformers (12.7MiB)
+#14 63.17  Downloaded rapidocr
+#14 63.36 Downloading pandas (11.5MiB)
+#14 65.42  Downloaded pandas
+#14 65.55 Downloading docling-parse (10.5MiB)
+#14 65.56  Downloaded transformers
+#14 65.78 Downloading scikit-learn (8.7MiB)
+#14 67.42  Downloaded scikit-learn
+#14 67.58 Downloading pillow (6.8MiB)
+#14 67.63  Downloaded docling-parse
+#14 67.81 Downloading pdfminer-six (6.3MiB)
+#14 68.91  Downloaded pillow
+#14 68.92  Downloaded pdfminer-six
+#14 68.96 Downloading sympy (6.0MiB)
+#14 69.15 Downloading fonttools (5.2MiB)
+#14 69.99  Downloaded sympy
+#14 70.03  Downloaded fonttools
+#14 70.04 Downloading lxml (5.0MiB)
+#14 70.30 Downloading cryptography (4.5MiB)
+#14 71.17  Downloaded cryptography
+#14 71.19  Downloaded lxml
+#14 71.22 Downloading uvloop (4.3MiB)
+#14 71.51 Downloading hf-xet (4.1MiB)
+#14 72.33  Downloaded uvloop
+#14 72.42  Downloaded hf-xet
+#14 72.43 Downloading pypdfium2 (3.8MiB)
+#14 72.70 Downloading psycopg-binary (3.7MiB)
+#14 73.39  Downloaded pypdfium2
+#14 73.44  Downloaded psycopg-binary
+#14 73.45 Downloading tokenizers (3.2MiB)
+#14 73.71 Downloading pydantic-ai-slim (2.8MiB)
+#14 74.12  Downloaded tokenizers
+#14 74.22 Downloading openai (2.3MiB)
+#14 74.23  Downloaded pydantic-ai-slim
+#14 74.48 Downloading shapely (2.2MiB)
+#14 74.76  Downloaded openai
+#14 74.79  Downloaded shapely
+#14 74.81 Downloading pydantic-core (2.2MiB)
+#14 75.29 Downloading networkx (2.0MiB)
+#14 75.70  Downloaded pydantic-core
+#14 75.70  Downloaded networkx
+#14 75.75 Downloading faker (2.0MiB)
+#14 76.27  Downloaded faker
+#14 76.29 Downloading docling-slim (1.2MiB)
+#14 76.56  Downloaded docling-slim
+#14 76.56 Downloading pygments (1.2MiB)
+#14 76.84  Downloaded pygments
+#14 76.84 Downloading tiktoken (1.1MiB)
+#14 77.10  Downloaded tiktoken
+#14 84.10 Prepared 144 packages in 1m 23s
+#14 84.80 Installed 144 packages in 700ms
+#14 84.80  + accelerate==1.15.0
+#14 84.80  + annotated-doc==0.0.6
+#14 84.80  + annotated-types==0.8.0
+#14 84.80  + anyio==4.16.0
+#14 84.80  + attrs==26.1.0
+#14 84.80  + beautifulsoup4==4.15.0
+#14 84.80  + certifi==2026.10.23
+#14 84.80  + cffi==2.1.1
+#14 84.80  + charset-normalizer==3.5.2
+#14 84.80  + click==8.5.1
+#14 84.80  + cloudpickle==3.1.2
+#14 84.80  + colorlog==6.12.0
+#14 84.80  + croniter==7.0.0
+#14 84.80  + cryptography==50.0.2
+#14 84.80  + defusedxml==0.7.1
+#14 84.80  + dill==0.4.1
+#14 84.80  + doclang==0.9.0
+#14 84.80  + docling==2.150.1
+#14 84.80  + docling-core==2.107.0
+#14 84.80  + docling-ibm-models==4.0.4
+#14 84.80  + docling-parse==7.26.0
+#14 84.80  + docling-slim==2.150.1
+#14 84.80  + et-xmlfile==2.0.0
+#14 84.80  + faker==40.54.0
+#14 84.80  + fastapi==0.163.1
+#14 84.80  + filelock==4.2.10
+#14 84.80  + filetype==1.2.0
+#14 84.80  + fonttools==4.68.0
+#14 84.80  + fsspec==2024.6.1
+#14 84.80  + genai-prices==0.2.3
+#14 84.80  + greenlet==3.5.6
+#14 84.80  + griffelib==2.4.1
+#14 84.80  + h11==0.16.0
+#14 84.80  + hf-xet==1.8.0
+#14 84.80  + httpcore==1.0.9
+#14 84.80  + httpcore2==2.16.0
+#14 84.80  + httpx==0.28.1
+#14 84.80  + httpx2==2.16.0
+#14 84.80  + huggingface-hub==1.33.0
+#14 84.80  + idna==3.20
+#14 84.80  + iniconfig==2.3.1
+#14 84.80  + jinja2==3.1.6
+#14 84.80  + jiter==0.19.0
+#14 84.80  + joblib==1.6.0
+#14 84.80  + jsonref==1.1.0
+#14 84.80  + jsonschema==4.25.1
+#14 84.80  + jsonschema-specifications==2025.9.1
+#14 84.80  + langcodes==3.5.1
+#14 84.80  + latex2mathml==3.81.1
+#14 84.80  + lingua-language-detector==2.2.0
+#14 84.80  + logfire-api==5.6.0
+#14 84.80  + lxml==6.1.3
+#14 84.80  + mail-parser==4.11.0
+#14 84.80  + markdown-it-py==4.3.0
+#14 84.80  + marko==2.2.5
+#14 84.80  + markupsafe==3.0.4
+#14 84.80  + mdurl==0.1.2
+#14 84.80  + mpire==2.10.2
+#14 84.80  + mpmath==1.3.0
+#14 84.80  + multiprocess==0.70.19
+#14 84.80  + narwhals==2.28.0
+#14 84.80  + networkx==3.7
+#14 84.80  + numpy==2.5.4
+#14 84.80  + odfdo==3.27.3
+#14 84.80  + olefile==0.47
+#14 84.80  + omegaconf==2.4.0
+#14 84.80  + openai==3.51.0
+#14 84.80  + opencv-python-headless==5.0.0.93
+#14 84.80  + openpyxl==3.1.5
+#14 84.80  + opentelemetry-api==1.45.2
+#14 84.80  + packaging==26.3
+#14 84.80  + pandas==3.1.1
+#14 84.80  + pdfminer-six==20260107
+#14 84.80  + pdfplumber==0.11.10
+#14 84.80  + pgqueuer==2.0.0
+#14 84.80  + pillow==13.0.0
+#14 84.80  + playwright==1.65.2
+#14 84.80  + pluggy==1.7.0
+#14 84.80  + polyfactory==3.5.0
+#14 84.80  + psutil==7.2.2
+#14 84.80  + psycopg==3.3.9
+#14 84.80  + psycopg-binary==3.3.9
+#14 84.80  + pyclipper==1.4.0
+#14 84.80  + pycparser==3.12
+#14 84.80  + pydantic==2.14.3
+#14 84.80  + pydantic-ai-slim==2.68.0
+#14 84.80  + pydantic-core==2.50.4
+#14 84.80  + pydantic-graph==2.68.0
+#14 84.80  + pydantic-settings==2.16.3
+#14 84.80  + pygments==2.21.0
+#14 84.80  + pylatexenc==2.11
+#14 84.80  + pypdf==7.1.0
+#14 84.80  + pypdfium2==5.15.2
+#14 84.80  + pytest==9.0.1
+#14 84.80  + python-dateutil==2.9.0.post0
+#14 84.80  + python-docx==1.2.0
+#14 84.80  + python-dotenv==1.2.4
+#14 84.80  + python-oxmsg==0.0.2
+#14 84.80  + python-pptx==1.0.2
+#14 84.80  + pyyaml==6.0.3
+#14 84.80  + rapidocr==3.10.0
+#14 84.80  + referencing==0.37.0
+#14 84.80  + regex==2026.11.9
+#14 84.80  + requests==2.34.2
+#14 84.80  + rich==15.0.0
+#14 84.80  + rpds-py==2026.9.1
+#14 84.80  + rtree==1.4.1
+#14 84.80  + safetensors==0.8.0
+#14 84.80  + scikit-learn==1.9.1
+#14 84.80  + scipy==1.18.1
+#14 84.80  + semchunk==3.2.5
+#14 84.80  + sentence-transformers==6.3.0
+#14 84.80  + setuptools==84.2.1
+#14 84.80  + shapely==2.2.0
+#14 84.80  + shellingham==1.5.4
+#14 84.80  + six==1.17.0
+#14 84.80  + sniffio==1.3.1
+#14 84.80  + soupsieve==4.1.1
+#14 84.80  + sqlparse==0.6.0
+#14 84.80  + starlette==1.10.0
+#14 84.80  + sympy==1.14.0
+#14 84.80  + tabulate==0.10.0
+#14 84.80  + threadpoolctl==3.8.0
+#14 84.80  + tiktoken==0.14.0
+#14 84.80  + tokenizers==0.23.3
+#14 84.80  + torch==2.15.0+cpu
+#14 84.80  + torchvision==0.29.1+cpu
+#14 84.80  + tqdm==4.70.1
+#14 84.80  + transformers==5.23.0
+#14 84.80  + tree-sitter==0.26.1
+#14 84.80  + tree-sitter-c==0.24.2
+#14 84.80  + tree-sitter-javascript==0.25.0
+#14 84.80  + tree-sitter-python==0.25.0
+#14 84.80  + tree-sitter-typescript==0.23.2
+#14 84.80  + truststore==0.10.5
+#14 84.80  + typer==0.27.3
+#14 84.80  + typing-extensions==4.16.0
+#14 84.80  + typing-inspection==0.4.5
+#14 84.80  + urllib3==2.8.0
+#14 84.80  + uvicorn==0.54.0
+#14 84.80  + uvloop==0.23.0
+#14 84.80  + warcio==1.8.1
+#14 84.80  + websockets==17.4
+#14 84.80  + xlsxwriter==3.3.1
+#14 DONE 85.4s
+
+#15 [stage-1  6/11] COPY src ./src
+#15 DONE 0.4s
+
+#16 [stage-1  7/11] COPY labelling ./labelling
+#16 DONE 0.1s
+
+#17 [stage-1  8/11] RUN uv sync --frozen --extra documents --group dev
+#17 0.265    Building railway-engine @ file:///app
+#17 2.887       Built railway-engine @ file:///app
+#17 2.890 Prepared 1 package in 2.62s
+#17 2.891 Installed 1 package in 1ms
+#17 2.891  + railway-engine==0.1.0 (from file:///app)
+#17 DONE 2.9s
+
+#18 [stage-1  9/11] COPY . .
+#18 DONE 0.4s
+
+#19 [stage-1 10/11] COPY --from=typescript /usr/local/bin/node /usr/local/bin/node
+#19 DONE 0.3s
+
+#20 [stage-1 11/11] COPY --from=typescript /tools/node_modules/typescript /app/tests/engine/C/.tools/node_modules/typescript
+#20 DONE 0.2s
+
+#21 exporting to image
+#21 exporting layers
+#21 exporting layers 56.8s done
+#21 exporting manifest sha256:54dc7a5e5c6c971459a49dafd43660f3e84f0a78b9daba9e7a4a4ac956316a6e 0.0s done
+#21 exporting config sha256:3f690ec0c84b68fc947a35910d07f7ed82ac095739ec252021e52bd2f07cf7ac 0.0s done
+#21 exporting attestation manifest sha256:e3cf6afa3253cad21a0540b7f106b6eed9870ee413d5d9d27011c597a1205a82 0.0s done
+#21 exporting manifest list sha256:a144ca5368434b2cded86990b0f0db5717ca92b6da784af5ebc57f57db511dd1
+#21 exporting manifest list sha256:a144ca5368434b2cded86990b0f0db5717ca92b6da784af5ebc57f57db511dd1 0.0s done
+#21 naming to docker.io/library/rail-parser-tests-parser:latest done
+#21 unpacking to docker.io/library/rail-parser-tests-parser:latest
+#21 unpacking to docker.io/library/rail-parser-tests-parser:latest 24.2s done
+#21 DONE 81.2s
+
+#22 resolving provenance for metadata file
+#22 DONE 0.1s
+ Image rail-parser-tests-parser Built 
+ Container rail-parser-tests-db-1 Recreate 
+ Container rail-parser-tests-db-1 Recreated 
+ Container rail-parser-tests-db-1 Starting 
+ Container rail-parser-tests-db-1 Started 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+Running A. Each scope writes a separate log.
+ Container rail-parser-tests-db-1 Running 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+ Container rail-parser-tests-parser-run-fa685a32cb50 Creating 
+ Container rail-parser-tests-parser-run-fa685a32cb50 Created 
+Running A; output: /app/output/evidence/parser-checks/light/A.txt
+A: exit 0
+Checks exited with code 0. Results: C:\Users\<user>\Documents\ChatGPT\Railway Analyzer\work\engine\output\evidence\parser-checks\light
+Stopping the isolated test database; retaining evidence and its volume.
+ Container rail-parser-tests-db-1 Stopping 
+ Container rail-parser-tests-db-1 Stopped 

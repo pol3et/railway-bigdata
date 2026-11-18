@@ -1,0 +1,145 @@
+.FFFF                                                                    [100%]
+================================== FAILURES ===================================
+_ test_news_parse_job_returns_closed_result_and_bounded_children[doc.parse_on_request@2] _
+
+news_payload = {'artifact_sha256': '26dac1fd0aac33a490ad10ad7a68f5641f3b16e1fde9d6577f6d9de99e529dc2', 'captured_at': '2026-11-01T00:...': None, 'request_id': 'fe738d66-9edd-4192-8342-e6f9da823eb8', 'root_run_id': None, ...}, 'conversation_id': None, ...}
+news_bytes = b'WARC/1.0\r\nWARC-Type: response\r\nWARC-Record-ID: <urn:uuid:bb162bdb-147c-434c-be2b-2a049355bbe1>\r\nWARC-Target-UR...tion/http; msgtype=response\r\nContent-Length: 47\r\n\r\nHTTP/1.1 200 OK\r\nContent-Type: image/png\r\n\r\npng\r\n\r\n'
+processor_key = 'doc.parse_on_request@2'
+
+    @pytest.mark.parametrize("processor_key",["doc.parse@1","doc.parse_on_request@2"])
+    def test_news_parse_job_returns_closed_result_and_bounded_children(news_payload, news_bytes,processor_key):
+        from railway_engine.documents.news.parse_service import NewsParseService
+        from railway_engine.documents.news.ports import NewsParser
+        from railway_engine.documents.parse.contracts import validate, inline_schema
+        from jsonschema import Draft202012Validator
+        from railway_engine.documents.parse.publication import canonical_json, stable_id
+    
+        data = news_bytes
+        sha = hashlib.sha256(data).hexdigest()
+        opened = []
+    
+        class Source:
+            def open(self, actual_sha, options):
+                assert actual_sha == sha
+                opened.append(options)
+                return BytesIO(data)
+    
+        run_id = str(uuid4())
+        reading_id = str(uuid4())
+        edition_id = str(uuid4())
+        document_id = str(uuid4())
+        generations = {"passages": "a" * 64, "tables": "b" * 64}
+    
+        class Cursor:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def execute(self, query, params):
+                self.row = (document_id, generations) if "m.body" in query else (None,)
+                return self
+            def fetchone(self):
+                return self.row
+    
+        class Connection:
+            def cursor(self, **options):
+                return Cursor()
+        connection = Connection()
+        completed = []
+        calls = []
+    
+        class Jobs:
+            @contextmanager
+            def publication(self, claim):
+                yield connection
+    
+            def complete(self, claim, result, *, connection, continuations):
+                validate("doc-model", result, "ParseResult")
+                completed.append((result, continuations))
+    
+        class Publisher:
+            def publish(self, handoff, edition, run, *, input_manifest, family_update, reading_context, prepared):
+                from railway_engine.documents.news.preparation import parse_result
+    
+                assert handoff == news_payload
+                assert (edition, run) == (edition_id, run_id)
+                validate("publication", family_update, "FamilyUpdate")
+                assert family_update == {"families":["passages", "tables"], "pages":None, "expected_manifest_sha":None}
+                assert input_manifest["inputs"][0]["sha256"] == sha
+                assert input_manifest["recipe"]["pages"] == []
+                assert prepared.article["artifact_sha"] == sha
+                model = deepcopy(prepared.model)
+                model["parse"]["parse_run_id"] = reading_id
+                result = parse_result(model, "d" * 64, prepared.seconds)
+                calls.append((reading_context, prepared))
+                return {
+                    "parse_run_id": reading_id,
+                    "passage_ids": [stable_id(reading_id, b["block_id"]) for b in model["blocks"]],
+                    "parse_result": result,
+                }
+    
+        parser = NewsParser(Source(), news_payload, run_id=run_id)
+        context = dict(edition_id=edition_id, processor_key=processor_key, processor_version="1",
+                       config_digest="a" * 64, role="primary", context=news_payload["context"])
+        ctx = SimpleNamespace(jobs=Jobs(), claim=SimpleNamespace(run={"id": run_id}))
+>       service = NewsParseService(
+            parser, lambda db: Publisher() if db is connection else None, context,
+            policy={"mode": "batch", "max_rung": "R0", "vision_token_budget": 0, "deadline_s": 60},
+            embedding={"embedding_model": "synthetic", "model_revision": "fixture/1", "keyword_engine": "builtin"},
+            claims={"model": "unqualified", "prompt_version": "claims/1"},
+            **({"continuations":()} if processor_key=="doc.parse_on_request@2" else {}),
+        )
+E       TypeError: NewsParseService.__init__() got an unexpected keyword argument 'continuations'
+
+tests\engine\E\test_news_job.py:126: TypeError
+____ test_browser_fetch_keeps_its_closed_v2_parser_graph[application/pdf] _____
+
+media_type = 'application/pdf'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000261050AFD40>
+
+    @pytest.mark.parametrize("media_type",["application/pdf","application/warc",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"])
+    def test_browser_fetch_keeps_its_closed_v2_parser_graph(media_type,monkeypatch):
+        from railway_engine.acquisition.gateway.handoff import document_processors
+        monkeypatch.setenv("RAIL_NATIVE_FORMATS_ENABLED","1")
+>       actual=document_processors(media_type,"on_request",fetch_processor="acq.fetch@2")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: document_processors() got an unexpected keyword argument 'fetch_processor'
+
+tests\engine\R\test_native_routing.py:35: TypeError
+____ test_browser_fetch_keeps_its_closed_v2_parser_graph[application/warc] ____
+
+media_type = 'application/warc'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000261051311F0>
+
+    @pytest.mark.parametrize("media_type",["application/pdf","application/warc",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"])
+    def test_browser_fetch_keeps_its_closed_v2_parser_graph(media_type,monkeypatch):
+        from railway_engine.acquisition.gateway.handoff import document_processors
+        monkeypatch.setenv("RAIL_NATIVE_FORMATS_ENABLED","1")
+>       actual=document_processors(media_type,"on_request",fetch_processor="acq.fetch@2")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: document_processors() got an unexpected keyword argument 'fetch_processor'
+
+tests\engine\R\test_native_routing.py:35: TypeError
+_ test_browser_fetch_keeps_its_closed_v2_parser_graph[application/vnd.openxmlformats-officedocument.wordprocessingml.document] _
+
+media_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026105131310>
+
+    @pytest.mark.parametrize("media_type",["application/pdf","application/warc",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"])
+    def test_browser_fetch_keeps_its_closed_v2_parser_graph(media_type,monkeypatch):
+        from railway_engine.acquisition.gateway.handoff import document_processors
+        monkeypatch.setenv("RAIL_NATIVE_FORMATS_ENABLED","1")
+>       actual=document_processors(media_type,"on_request",fetch_processor="acq.fetch@2")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: document_processors() got an unexpected keyword argument 'fetch_processor'
+
+tests\engine\R\test_native_routing.py:35: TypeError
+=========================== short test summary info ===========================
+FAILED tests/engine/E/test_news_job.py::test_news_parse_job_returns_closed_result_and_bounded_children[doc.parse_on_request@2]
+FAILED tests/engine/R/test_native_routing.py::test_browser_fetch_keeps_its_closed_v2_parser_graph[application/pdf]
+FAILED tests/engine/R/test_native_routing.py::test_browser_fetch_keeps_its_closed_v2_parser_graph[application/warc]
+FAILED tests/engine/R/test_native_routing.py::test_browser_fetch_keeps_its_closed_v2_parser_graph[application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+4 failed, 1 passed, 7 deselected in 0.60s

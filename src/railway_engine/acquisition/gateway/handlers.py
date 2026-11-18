@@ -101,6 +101,7 @@ def fetch(ctx, payload):
                     document_handoff,
                     register_document_edition,
                     continuation_payload,
+                    document_processors,
                 )
 
                 with ctx.writer(connection):
@@ -156,6 +157,8 @@ def fetch(ctx, payload):
                     }
                     if "pages" in payload:
                         handoff["pages"] = payload["pages"]
+                    parse_keys = document_processors(row["media_type"], trigger,
+                        fetch_processor=ctx.claim.processor["processor_key"])
                     if source and source.continuations and not source.grouping:
                         native_handoff = dict(handoff, fetch_id=fetch_id)
                         continuations = list(source.continuations(native_handoff))
@@ -172,19 +175,9 @@ def fetch(ctx, payload):
                     elif (
                         not (source and source.grouping)
                         and (result["kind"] == "new_bytes" or trigger == "on_request")
-                        and (
-                            row["media_type"] == "application/pdf"
-                            or row["media_type"] == "application/warc"
-                        )
+                        and parse_keys
                     ):
-                        keys = [
-                            ("doc.parse_on_request@2" if ctx.claim.processor['processor_key'] == 'acq.fetch@2'
-                             else "doc.parse_on_request@1")
-                            if trigger == "on_request"
-                            else "doc.parse@1"
-                        ]
-                        if row["media_type"] == "application/pdf":
-                            keys.insert(0, "doc.page_images@1")
+                        keys = parse_keys
                         # Uninstalled downstream components are an explicit
                         # stored-only handoff. They cannot make Fetch ready.
                         with ctx.writer(connection):

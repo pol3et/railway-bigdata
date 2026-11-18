@@ -1,0 +1,8 @@
+{
+  "version": "legacy-probe/1",
+  "document_loaded": true,
+  "marker_created": true,
+  "process_timed_out": true,
+  "exit_code": null,
+  "control_scope": "global_user_profile_basic"
+}

@@ -76,6 +76,7 @@ documents:
     acceptance: [pdf, text, koralm-corridor-maps]
   - id: operator-opening
     kind: press
+    source_kind: news
     publisher: Austrian rail operator
     url: https://presse-oebb.at/news-zwei-staedte-ein-fest-startschuss-fuer-koralmbahn-in-graz-und-klagenfurt?id=227405&menueid=27023&l=deutsch
     language: de
@@ -85,6 +86,7 @@ documents:
     acceptance: [warc, html, embedded-images, opening-announcement]
   - id: broadcaster-opening
     kind: press
+    source_kind: news
     publisher: Austrian public broadcaster
     url: https://orf.at/stories/3414238/
     language: de

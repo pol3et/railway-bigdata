@@ -1,0 +1,6 @@
+# Explicit opt-in for the original local BGE-M3 tests. Base DB cap stays 512 MiB.
+services:
+  parser:
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 2

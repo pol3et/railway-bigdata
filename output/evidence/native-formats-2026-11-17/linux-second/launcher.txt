@@ -1,0 +1,116 @@
+Profile: light. Local model tests excluded; parser limit 2 GiB, database 512 MiB.
+Checking Docker access...
+29.9.3
+Building the pinned Linux environment; first build downloads locked dependencies...
+ Image rail-parser-tests-parser Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 657B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from parser-tests.Dockerfile
+#2 transferring dockerfile: 1.39kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4
+#3 ...
+
+#4 [auth] library/python:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [auth] library/node:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#6 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#6 ...
+
+#3 [internal] load metadata for docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4
+#3 DONE 1.1s
+
+#6 [internal] load metadata for docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#6 DONE 2.5s
+
+#7 [typescript 1/2] FROM docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4
+#7 resolve docker.io/library/node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4 0.1s done
+#7 DONE 0.1s
+
+#8 [stage-1  1/11] FROM docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70
+#8 resolve docker.io/library/python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70 0.1s done
+#8 DONE 0.1s
+
+#9 [internal] load build context
+#9 transferring context: 336.01kB 0.1s
+#9 transferring context: 1.04MB 0.2s done
+#9 DONE 0.2s
+
+#10 [typescript 2/2] RUN npm install --prefix /tools --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
+#10 CACHED
+
+#11 [stage-1  2/11] WORKDIR /app
+#11 CACHED
+
+#12 [stage-1  3/11] RUN python -m pip install --no-cache-dir uv==0.13.8
+#12 CACHED
+
+#13 [stage-1  4/11] COPY pyproject.toml uv.lock README.md ./
+#13 CACHED
+
+#14 [stage-1  5/11] RUN uv sync --frozen --no-install-project --extra documents --group dev
+#14 CACHED
+
+#15 [stage-1  6/11] COPY src ./src
+#15 DONE 0.2s
+
+#16 [stage-1  7/11] COPY labelling ./labelling
+#16 DONE 0.1s
+
+#17 [stage-1  8/11] RUN uv sync --frozen --extra documents --group dev
+#17 0.399    Building railway-engine @ file:///app
+#17 3.332       Built railway-engine @ file:///app
+#17 3.334 Prepared 1 package in 2.93s
+#17 3.336 Installed 1 package in 1ms
+#17 3.336  + railway-engine==0.1.0 (from file:///app)
+#17 DONE 3.4s
+
+#18 [stage-1  9/11] COPY . .
+#18 DONE 0.5s
+
+#19 [stage-1 10/11] COPY --from=typescript /usr/local/bin/node /usr/local/bin/node
+#19 DONE 0.3s
+
+#20 [stage-1 11/11] COPY --from=typescript /tools/node_modules/typescript /app/tests/engine/C/.tools/node_modules/typescript
+#20 DONE 0.2s
+
+#21 exporting to image
+#21 exporting layers
+#21 exporting layers 3.7s done
+#21 exporting manifest sha256:6b862fe4cc8e06429c7e7aac846ce4807d44adb36f83cc1f8ab8e5202c98ebfd 0.0s done
+#21 exporting config sha256:280ff8d449f022c96cfeac294ed4cf0f12150c8fb7583ad264de6fbf3e6f5899 0.0s done
+#21 exporting attestation manifest sha256:c5fc6701d0403430d776dc04b7f072f3e16b21a2cf2fef9935aee83be7196437
+#21 exporting attestation manifest sha256:c5fc6701d0403430d776dc04b7f072f3e16b21a2cf2fef9935aee83be7196437 0.0s done
+#21 exporting manifest list sha256:5a89459c543a9b2c05c51c42ac3589ac6b674c608afb4c67b96ef11c8c5d1251 0.0s done
+#21 naming to docker.io/library/rail-parser-tests-parser:latest done
+#21 unpacking to docker.io/library/rail-parser-tests-parser:latest
+#21 unpacking to docker.io/library/rail-parser-tests-parser:latest 1.0s done
+#21 DONE 4.9s
+
+#22 resolving provenance for metadata file
+#22 DONE 0.0s
+ Image rail-parser-tests-parser Built 
+ Container rail-parser-tests-db-1 Starting 
+ Container rail-parser-tests-db-1 Started 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+Running E, R. Each scope writes a separate log.
+ Container rail-parser-tests-db-1 Running 
+ Container rail-parser-tests-db-1 Waiting 
+ Container rail-parser-tests-db-1 Healthy 
+ Container rail-parser-tests-parser-run-b7efc3111ece Creating 
+ Container rail-parser-tests-parser-run-b7efc3111ece Created 
+Running E; output: /app/output/evidence/parser-checks/light/E.txt
+E: exit 0
+Running R; output: /app/output/evidence/parser-checks/light/R.txt
+R: exit 0
+Checks exited with code 0. Results: C:\Users\<user>\Documents\ChatGPT\Railway Analyzer\work\engine\output\evidence\parser-checks\light
+Stopping the isolated test database; retaining evidence and its volume.
+ Container rail-parser-tests-db-1 Stopping 
+ Container rail-parser-tests-db-1 Stopped 

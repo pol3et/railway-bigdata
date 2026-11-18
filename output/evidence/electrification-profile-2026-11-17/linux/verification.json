@@ -1,0 +1,33 @@
+{
+  "schema_version": "electrification-acceptance/1",
+  "verified_at": "2026-11-17T12:26:56.377909+00:00",
+  "base_commit": "63d382dd57c3fdf2e97c65db287429e41ffdde89",
+  "scope": "A",
+  "passed": 135,
+  "seconds": 306.19,
+  "file_hashes_checked": 1206,
+  "mismatches": [],
+  "container_peak_mib": 355.79,
+  "container_memory_limit_mib": 2048.0,
+  "memory_qualification": "Cgroup lifetime high-water mark, including file cache; excludes Docker VM/build.",
+  "isolated_database_stopped": true,
+  "fixture_rows": 210,
+  "imputed_rows": 21,
+  "catalogue_accepted": false,
+  "full_handoff_acceptance": false,
+  "exercised": [
+    "independent oracle",
+    "PostgreSQL import",
+    "transaction rollback",
+    "idempotent re-import",
+    "printed KM and base multiplier 1000",
+    "publisher imputation flags/status",
+    "retained input manifest",
+    "authorized cited source window and imputation legend"
+  ],
+  "reports": {
+    "results-A.json": "c002092e0ba5a8c4378cd2129ac8e33c67a599be03ba0e7dbcf719191ae95f45",
+    "A.txt": "eecdffbba379d5f09bef818e25f36ae3d2e9b47aabe551804effa659af0f6b60",
+    "launcher.txt": "0a821b735714ac7ddaf366ead9726a9125b4fc3386065848eada32caca31ca97"
+  }
+}

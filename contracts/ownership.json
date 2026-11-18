@@ -1786,6 +1786,16 @@
       "path": "db/migrations/0050c_unheld_measure.sql",
       "kind": "file",
       "owner": "WS"
+    },
+    {
+      "path": "src/railway_engine/documents/native",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/legacy",
+      "owner": "E",
+      "kind": "tree"
     }
   ],
   "exclusions": [

@@ -1,0 +1,126 @@
+........................................................................ [ 19%]
+.ssss................................................................... [ 39%]
+........................................................................ [ 59%]
+....................................................F................... [ 79%]
+...................................F............F.FF..................F. [ 99%]
+.                                                                        [100%]
+================================== FAILURES ===================================
+___ test_press_sources_register_as_news_without_rewriting_existing_metadata ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C4FAD20F50>
+
+    def test_press_sources_register_as_news_without_rewriting_existing_metadata(monkeypatch):
+        from railway_engine.jobs import bootstrap
+        from railway_engine.acquisition.stats import service
+    
+        statements = []
+    
+        class Database:
+            def transaction(self):
+                return nullcontext()
+    
+            def execute(self, statement, parameters=()):
+                statements.append((statement, parameters))
+    
+        monkeypatch.setattr(service, "prepare_sources", lambda db: None)
+        bootstrap.seed_sources(SimpleNamespace(connection=lambda: nullcontext(Database())))
+        seeds = yaml.safe_load((bootstrap.ROOT / "config/sources/documents.yaml").read_text())["documents"]
+        inserts = {params[1]: (sql, params) for sql, params in statements
+                   if "INSERT INTO raw.source(id," in sql}
+        for seed in sorted(seeds, key=lambda item: item["kind"] != "press"):
+            sql, params = inserts["document:" + seed["id"]]
+            expected = "news" if seed["kind"] == "press" else "document"
+>           assert seed.get("source_kind", "document") == expected
+E           AssertionError: assert 'document' == 'news'
+E             
+E             - news
+E             + document
+
+tests\engine\E\test_news_sources.py:30: AssertionError
+______________________ test_example_fixture_truth_labels ______________________
+
+    def test_example_fixture_truth_labels():
+        manifest = read(FIXTURES / "manifest.json")
+        expected = {"audit.json", "statistics.json", "widget-followup.json", "document-question.json", "negative-cases.json"}
+        assert expected <= {e["path"] for e in manifest["fixtures"]}
+        for entry in manifest["fixtures"]:
+            raw = (FIXTURES / entry["path"]).read_bytes()
+>           assert hashlib.sha256(raw).hexdigest() == entry["sha256"]
+E           AssertionError: assert '31103f9311d4...aa7afc16fe586' == 'e62920578db3...8a361fd6c5f25'
+E             
+E             - e62920578db3c14ab876640b599818ba56e6add6edaa851d7a88a361fd6c5f25
+E             + 31103f9311d4230bb21534a6dfba2dac3ca3590e8460eb76d71aa7afc16fe586
+
+tests\engine\C\test_contracts.py:162: AssertionError
+__________________________ test_contract_acceptance ___________________________
+
+    def test_contract_acceptance():
+        load_checker()
+>       assert "contracts OK" in run("contracts/check.py")
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\engine\C\test_contracts.py:244: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('contracts/check.py',)
+result = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...eturncode=1, stdout='', stderr='contracts FAILED: Changed source bytes: tests/fixtures/contracts/sources/quote.html\n')
+@py_assert1 = 1, @py_assert4 = 0
+
+    def run(*args):
+        result = subprocess.run([sys.executable, *args], cwd=ROOT, text=True, capture_output=True)
+>       assert result.returncode == 0, result.stdout + result.stderr
+E       AssertionError: contracts FAILED: Changed source bytes: tests/fixtures/contracts/sources/quote.html
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\<user>\\Documents\\ChatGPT\\Railway Analyzer\\work\\engine\\.venv\\Scripts\\...eturncode=1, stdout='', stderr='contracts FAILED: Changed source bytes: tests/fixtures/contracts/sources/quote.html\n').returncode
+
+tests\engine\C\test_contracts.py:106: AssertionError
+_______________ test_shared_fixture_contracts_and_source_hashes _______________
+
+registry = <Registry (154 uncrawled resources)>
+
+    def test_shared_fixture_contracts_and_source_hashes(registry):
+        manifest = read(FIXTURES / "manifest.json")
+        for entry in manifest["sources"]:
+            path = ROOT / entry["path"]
+            assert path.is_file()
+>           assert hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"]
+E           AssertionError: assert 'b997a2b71bd1...531fa9be3d633' == '902646480b31...6a3d17838add0'
+E             
+E             - 902646480b315f42e1b47e6fa205571d6b1242c03ae1f5740fa6a3d17838add0
+E             + b997a2b71bd1b6dd39b1b8aae7fd863a732491a53ece6e56693531fa9be3d633
+
+tests\engine\C\test_contracts.py:271: AssertionError
+______________________ test_generated_web_types_compile _______________________
+
+    def test_generated_web_types_compile():
+        candidates = [ROOT / p for p in ["tests/engine/C/.tools/node_modules/typescript/bin/tsc",
+                                        "web/node_modules/typescript/bin/tsc"]]
+        compiler = next((p for p in candidates if p.is_file()), None)
+        command = ["node", str(compiler)] if compiler else [shutil.which("tsc") or ""]
+>       assert command[0], "Install TypeScript in web/ or tests/engine/C/.tools for acceptance"
+E       AssertionError: Install TypeScript in web/ or tests/engine/C/.tools for acceptance
+E       assert ''
+
+tests\engine\C\test_contracts.py:286: AssertionError
+__________________ test_locked_migration_files_are_unchanged __________________
+
+    def test_locked_migration_files_are_unchanged():
+        changed = [
+            m["file"]
+            for m in _load("migrations.lock.json")["migrations"]
+            if hashlib.sha256((ROOT / "db/migrations" / m["file"]).read_bytes()).hexdigest() != m["sha256"]
+        ]
+>       assert not changed, f"Merged migration files were edited: {changed}. Add a new migration instead."
+E       AssertionError: Merged migration files were edited: ['0001_extensions.sql', '0002_roles.sql', '0003_schemas.sql', '0004_app.sql', '0005_ops.sql', '0006_raw_acq.sql', '0007_core_tables.sql', '0008_stats.sql', '0009_entities_facts.sql', '0010_documents.sql', '0011_catalogue.sql', '0012_review.sql', '0013_evaluation.sql', '0014_conversation.sql', '0015_serving.sql', '0016_cross_keys.sql', '0016a_scoped_keys.sql', '0017a_time.sql', '0017b_read_views.sql', '0018a_canonical_writes.sql', '0018b_app_writes.sql', '0018c_model_ledger.sql', '0018d_review_apply.sql', '0018e_storage_register.sql', '0018f_storage_write_lock.sql', '0018g_funding_record_kind.sql', '0018h_json_publication.sql', '0019_grants.sql', '0019a_wave1_grants.sql', '0019b_document_grants.sql', '0019c_acquisition_grants.sql', '0019d_json_publication_grants.sql', '0019e_search_type_grants.sql', '0019f_statistics_read_grants.sql', '0021a_catalogue_reference.sql', '0021b_review_reference.sql', '0021c_model_reference.sql', '0021d_job_reference.sql', '0022_seed_import.sql', '0023a_live_turn.sql', '0023b_live_model_budget.sql', '0024a_stream_control.sql', '0025a_eval_truth.sql', '0026a_capture_occurrences.sql', '0026b_occurrence_reads.sql', '0026c_contribution_kind.sql', '0026d_evidence_manifest.sql', '0026e_manifest_guards.sql', '0026f_bounded_provenance.sql', '0027a_widget_actions.sql', '0027b_edit_tasks.sql', '0027c_current_run_manifest.sql', '0031a_document_numeric_quality.sql', '0031b_reader_comparison_rows.sql', '0033a_eval_trials.sql', '0034a_source_target.sql', '0038a_report_workspace.sql', '0039a_run_reconciliation.sql', '0035a_worker_capabilities.sql', '0035b_unresolved_job_guard.sql', '0037a_producer_registry_v2.sql', '0036a_project_review.sql', '0036b_project_manifest.sql', '0036c_link_label_guards.sql', '0042a_eval_final.sql', '0043a_geography_terms.sql', '0044a_freight_reference.sql', '0029a_manifest_registry.sql', '0029b_reading_inputs.sql', '0029c_document_families.sql', '0029d_family_reads.sql', '0029e_input_cleanup.sql', '0029f_publication_grants.sql', '0029g_frozen_numeric_strength.sql', '0029h_project_inputs.sql', '0029i_statistics_registry_inputs.sql', '0042b_legacy_case_argument.sql', '0045a_eval_superseded.sql', '0043a_stats_input_groups.sql', '0043b_stats_group_visibility.sql', '0040c_scoped_statistics.sql', '0040b_scoped_manifest.sql', '0028a_document_inspection.sql', '0041a_refresh_schedule.sql', '0046a_statistics_profile_dispatch.sql', '0046a_scoped_group_gate.sql', '0047a_skill_selection.sql', '0048a_agentic_statistics_ports.sql', '0048b_stored_asks.sql', '0048e_web_search.sql', '0048c_agentic_eval_audit.sql', '0048f_planner_attribution.sql', '0048d_fetch_offers.sql', '0049a_model_routing.sql', '0049b_web_providers.sql', '0050a_report_history.sql', '0049c_collaborative_answers.sql', '0050b_model_reconciliation_budget.sql', '0050c_unheld_measure.sql']. Add a new migration instead.
+E       assert not ['0001_extensions.sql', '0002_roles.sql', '0003_schemas.sql', '0004_app.sql', '0005_ops.sql', '0006_raw_acq.sql', ...]
+
+tests\engine\C\test_migration_lock.py:33: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/engine/E/test_news_sources.py::test_press_sources_register_as_news_without_rewriting_existing_metadata
+FAILED tests/engine/C/test_contracts.py::test_example_fixture_truth_labels - ...
+FAILED tests/engine/C/test_contracts.py::test_contract_acceptance - Assertion...
+FAILED tests/engine/C/test_contracts.py::test_shared_fixture_contracts_and_source_hashes
+FAILED tests/engine/C/test_contracts.py::test_generated_web_types_compile - A...
+FAILED tests/engine/C/test_migration_lock.py::test_locked_migration_files_are_unchanged
+6 failed, 351 passed, 4 skipped in 24.56s
