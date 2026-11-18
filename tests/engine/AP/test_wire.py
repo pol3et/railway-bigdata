@@ -136,7 +136,9 @@ def test_questions_and_declines_have_bounded_distinct_options(wire):
         with pytest.raises(ValueError): wire.decode_plan_call('ask_user', dict(args, options=options))
     decline = {'reason': 'Not held', 'alternatives': [{'label': 'Hungary', 'ask': wire.encode_ask(ask())}]}
     assert wire.decode_plan_call('decline', decline)['alternatives'][0]['ask'] == ask()
-    with pytest.raises(ValueError): wire.decode_plan_call('decline', dict(decline, alternatives=[]))
+    # A decline may honestly offer no alternative (refusal skill); the bound is at most four.
+    assert wire.decode_plan_call('decline', dict(decline, alternatives=[]))['alternatives'] == []
+    with pytest.raises(ValueError): wire.decode_plan_call('decline', dict(decline, alternatives=decline['alternatives']*5))
 
 
 def test_lookup_canonical_uniqueness_and_wrong_skill(wire):
