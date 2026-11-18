@@ -115,7 +115,14 @@ class BudgetedPorts:
         ports.deadline = min(getattr(ports, 'deadline', turn.deadline), turn.deadline)
 
     def __getattr__(self, key):
-        return getattr(self._ports, key)
+        value=getattr(self._ports, key)
+        if key=='select_skill':
+            # Preserve the optional attribution seam of executor-only doubles;
+            # the real Ports always supplies the durable writer.
+            async def select_skill(ctx, skill_run):
+                return await self.bounded(value, ctx, skill_run)
+            return select_skill
+        return value
 
     def __setattr__(self, key, value):
         if key == 'deadline':
@@ -226,9 +233,6 @@ class BudgetedPorts:
 
     async def routing_availability(self, ctx):
         return await self.bounded(self._ports.routing_availability, ctx)
-
-    async def select_skill(self, ctx, skill_run):
-        return await self.bounded(self._ports.select_skill, ctx, skill_run)
 
     async def catalogue(self, ctx):
         return await self.bounded(self._ports.catalogue, ctx)
