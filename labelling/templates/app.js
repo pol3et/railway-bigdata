@@ -330,7 +330,7 @@
     const item = current(), saved = state.labels[item.item_id], draft = state.drafts[item.item_id];
     selectedCell = -1;
     annotation = clone(saved?.annotation || proposal(item)?.annotation || item.payload.data);
-    $("question").textContent = item.payload.data.question || item.payload.data.subject_label || (mode === "pages" ? `Source page ${item.payload.data.page_no}` : "Baseline answer review");
+    $("question").textContent = item.payload.review_context ? "Review this statement" : item.payload.data.question || item.payload.data.subject_label || (mode === "pages" ? `Source page ${item.payload.data.page_no}` : "Baseline answer review");
     $("label").replaceChildren(new Option("Choose a label", ""), ...options().map(value => new Option(value.replaceAll("_", " "), value)));
     $("label").value = saved?.label || defaultLabel(item);
     $("note").value = saved?.note || ""; $("reason").value = saved?.unsure_reason || "";

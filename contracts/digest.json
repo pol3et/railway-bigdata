@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "a400ab8eb1a52cc0402b9d366fa6b164dcb60b4b8928319e6c0f76e3dc7ce83a",
+  "contract_digest": "237573d78bee67f11e770618abb68628a4c74a62fe9f41c954bcbc0319a17c96",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -58,7 +58,7 @@
     "contracts/migrations.json": "cdada6f505617273fbd035b1a98496cc1bb33b5ca63b17542181d0c6999c5d60",
     "contracts/migrations.lock.json": "aa0403f9d1ca93b72276e22778a4fd30ad35a6e35dcd3ddf688e91ddba2dc7f3",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
-    "contracts/ownership.json": "7749bc1e4ecb9ffa1bb0a6fc2cb8c38fb773645ae852653b55cb94f3984dd618",
+    "contracts/ownership.json": "2da9280e169dcca788b6809321e91ff4923f0bdf312008ac080f3c61798f95cd",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
     "contracts/schema/acquisition.schema.json": "b705b4988be1e39c9f878bdec36c8fae5363edd495d9a6f8f6f829e58f5c1f42",
     "contracts/schema/agentic-case.schema.json": "2b34bd375a562fdb86165136be4ad53c1a14e7cdaff7c350fcea6165c52586df",

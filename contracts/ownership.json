@@ -3,6 +3,11 @@
   "matching": "exact files or directory descendants; no overlapping roots",
   "paths": [
     {
+      "path": "db/migrations/0050d_display_translation.sql",
+      "owner": "G",
+      "kind": "file"
+    },
+    {
       "path": "contracts",
       "owner": "C",
       "kind": "tree"
