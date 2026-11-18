@@ -8,6 +8,7 @@ import { ReportHeader } from '../shell/ReportHeader';
 import { isTextEntry, usePanelPreference } from '../shell/panelPreferences';
 import type { BoardStore } from './store';
 import type { RendererHost } from './types';
+import { BoardHistoryContext } from './WidgetLink';
 
 export function Workspace({ store, rendererHost, title = 'Railway report', onUndo, readOnly, ...actions }: {
   readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost; title?: string;
@@ -16,25 +17,11 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
   useLayoutEffect(()=>rendererHost?.attach?.(store),[store,rendererHost]);
   const saveState = useStore(store, state => state.saveState);
   const storageFailed = useStore(store, state => state.storageFailed);
-  const widgets = useStore(store, state => state.widgets);
-  const parts = useStore(store, state => state.parts);
   const [reloadingLayout, setReloadingLayout] = useState(false);
   const [layoutError, setLayoutError] = useState(false);
   async function reloadLayout() {
     setReloadingLayout(true); setLayoutError(false);
     try { await store.getState().reloadLayout(); } catch { setLayoutError(true); } finally { setReloadingLayout(false); }
-  }
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState(false);
-  const edited = Object.values(parts).flatMap(part => part.type === 'data-widget'
-    && part.data.version > 1 && part.data.state === 'ready'
-    && widgets[part.data.widgetId]?.current.version === part.data.version ? [part.data] : []).at(-1);
-  async function undo() {
-    if (!edited || !onUndo || undoing) return;
-    setUndoing(true); setUndoError(false);
-    try { await onUndo({ widgetId: edited.widgetId, scope: 'turn' }); }
-    catch { setUndoError(true); }
-    finally { setUndoing(false); }
   }
   const shell = useRef<HTMLDivElement>(null);
   const [chat, setChat] = usePanelPreference('railway.chat', CHAT_WIDTH);
@@ -67,7 +54,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [chatOpen]);
-  return <div className="workspace-shell shell-workspace" ref={shell} data-chat-open={chatOpen || undefined} data-chat-collapsed={chat.collapsed}
+  return <BoardHistoryContext.Provider value={store}><div className="workspace-shell shell-workspace" ref={shell} data-chat-open={chatOpen || undefined} data-chat-collapsed={chat.collapsed}
     style={{ '--chat-width': `${chatWidth}px` } as React.CSSProperties}>
     <a className="shell-skip" href="#conversation-panel" onClick={() => { if (desktop) setChat({ collapsed: false }); else setChatOpen(true); }}>Skip to conversation</a>
     <main className="workspace-main">
@@ -76,14 +63,11 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
         {layoutError && <span role="alert">Layout reload failed; draft retained.</span>}
         {storageFailed && <span role="alert">Browser draft storage unavailable; remote saving continues.</span>}
       <Board store={store} rendererHost={rendererHost} readOnly={readOnly} />
-      {edited && onUndo && <div className="undo-toast toast" role="status">Updated · v{edited.version}
-        <button disabled={undoing} onClick={() => void undo()}>Undo assistant edit</button>
-        {undoError && <span role="alert">Undo failed. Try again.</span>}</div>}
     </main>
     <PanelResizer width={chatWidth} shell={shell} controls="conversation-panel" collapsed={chat.collapsed} onToggle={toggleChat}
       onChange={width => setChat({ width })} />
     {chatOpen && <button type="button" className="chat-scrim" aria-label="Close conversation" tabIndex={-1} onClick={closeChat} />}
     <div className="dock-slot" id="conversation-panel" tabIndex={-1} inert={(desktop ? chat.collapsed : !chatOpen) || undefined}><Dock store={store} onClose={closeChat} {...actions} /></div>
     <button className="mobile-composer" type="button" onClick={() => setChatOpen(true)}>Ask a follow-up</button>
-  </div>;
+  </div></BoardHistoryContext.Provider>;
 }

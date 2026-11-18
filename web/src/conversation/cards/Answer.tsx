@@ -1,5 +1,5 @@
 'use client';
-import React from 'react';
+import React,{useContext} from 'react';
 import type {Display,Segment} from '../../stream/types';
 import type {AnswerBindings,AnswerPart,WidgetPart} from '../../board/types';
 import {WebSearch,type WebSearchActions} from './WebSearch';
@@ -9,6 +9,20 @@ import {Gaps} from '../Gaps';
 import {Claims} from '../Claims';
 import {answerBindings,groupSources,summaryFromNotes,type SourceGroup} from '../answer-model';
 import {Icon} from '../../design/Icon';
+import {BoardHistoryContext,useWidgetLink} from '../../board/WidgetLink';
+import type {BoardStore} from '../../board/store';
+
+type BoardLinkProps={widgetId:string;version:number;title?:string;onWidget?:(id:string)=>void};
+function PlainBoardLink({widgetId,version,title,onWidget}:BoardLinkProps){
+ return <button className="chip widget-link-chip" disabled={!onWidget} onClick={()=>onWidget?.(widgetId)} aria-label={`Show ${title??'result'} on the board, version ${version}`}><Icon name="locate"/>On the board: {title??'Result'}</button>;
+}
+function HistoryBoardLink(props:BoardLinkProps&{store:BoardStore}){
+ const link=useWidgetLink(props.widgetId,props.store);
+ if(!link.removed)return <PlainBoardLink {...props}/>;
+ return <button className="chip widget-link-chip" disabled={link.disabled} onClick={()=>void link.restore()}><Icon name="locate"/>Removed from the board · Restore</button>;
+}
+/** Inside a report the chip follows board history; standalone renders keep the plain link. */
+function BoardLink(props:BoardLinkProps){const store=useContext(BoardHistoryContext);return store?<HistoryBoardLink {...props} store={store}/>:<PlainBoardLink {...props}/>;}
 
 const verdictLabels:Record<string,string>={met:'Met',not_met:'Not met',partly_met:'Partly met',too_early:'Too early',insufficient_evidence:'Insufficient evidence',not_covered:'Not held'};
 export function summaryVerdict(verdicts:AnswerPart['verdicts']) {if(verdicts.some(v=>v.label==='not_met'))return 'Not met';return verdicts.length&&verdicts.every(v=>v.label==='met')?'Met':'Open';}
@@ -26,7 +40,7 @@ export function Answer({answer,bindings:provided,display,onEvidence,onBoundValue
    {!!coverage.length&&<Gaps coverage={coverage} showDetails={!inTurn} renderFetch={renderFetch}/>}
    {!!answer.limitations.length&&<ul className="limitations" aria-label="Limitations">{answer.limitations.map((s,i)=><li key={i}>{s}</li>)}</ul>}
    <StatisticsSuggestions {...reading} reportId={reportId}/>
-   {!!answer.widgetRefs.length&&<div className="widget-links">{answer.widgetRefs.map(ref=><button key={ref.widgetId} className="chip widget-link-chip" disabled={!onWidget} onClick={()=>onWidget?.(ref.widgetId)} aria-label={`Show ${widgetTitle?.(ref.widgetId)??'result'} on the board, version ${ref.version}`}><Icon name="locate"/>On the board: {widgetTitle?.(ref.widgetId)??'Result'}</button>)}</div>}
+   {!!answer.widgetRefs.length&&<div className="widget-links">{answer.widgetRefs.map(ref=><BoardLink key={ref.widgetId} widgetId={ref.widgetId} version={ref.version} title={widgetTitle?.(ref.widgetId)} onWidget={onWidget}/>)}</div>}
    {answer.nextActions.filter(a=>a.kind==='fetch_source'&&!coverage.some(c=>c.fetchCandidates.includes(a.ref))).slice(0,3).map(a=><React.Fragment key={a.ref}>{renderFetch?renderFetch(a.ref,a.label):<button disabled>{a.label}</button>}</React.Fragment>)}
    {reportId&&answer.nextActions.filter(a=>a.kind==='search_web').map(a=><WebSearch key={a.ref} reportId={reportId} offerId={a.ref} {...reading}/>)}
  </article>;

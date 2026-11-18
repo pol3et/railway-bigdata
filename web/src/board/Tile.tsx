@@ -6,10 +6,11 @@ import {TileContext} from './TileContext';
 import {TileMenu} from './TileMenu';
 import {Provenance} from './Provenance';
 
-export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems }: { entry: WidgetEntry; rendererHost?: RendererHost;
+export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, historyItems, onRemove, readOnly }: { entry: WidgetEntry; rendererHost?: RendererHost;
   onSelect?: (widget: WidgetPart) => void; onDisplay?: (id: string, version?: number) => void;
+  onRemove?:()=>void;readOnly?:boolean;
   /** Working actions supplied by later owners, such as P4's Remove. */
-  menuItems?: React.ReactNode }) {
+  menuItems?: React.ReactNode;historyItems?:React.ReactNode }) {
   const widget = entry.current;
   const [showPrevious, setShowPrevious] = useState(false);
   const [valuesOpen,setValuesOpen]=useState(false),[captionOpen,setCaptionOpen]=useState(false);
@@ -46,7 +47,9 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems }: { 
   const caption=(shown.renderTables.annotations??[]).filter(row=>row.values._vw_kind!=='reference_line').map(row=>annotationText(row.values)).join(' ');
   const chart=(shown.spec?.view.preset==='line'||shown.spec?.view.preset==='bar')&&supported&&visible&&shown.renderTables.main.length>0;
   const content=({view,settings,history,feedback}:TileControlSlots={})=><article className={`tile tile-${updating ? 'updating' : widget.state}`} data-tile-state={widget.state} aria-labelledby={titleId}>
-    <header className="tile-header">
+    <header className="tile-header" tabIndex={0} onKeyDown={event=>{
+      if(event.key==='Delete'&&event.target===event.currentTarget&&!readOnly&&onRemove){event.preventDefault();onRemove();}
+    }}>
       <span className="tile-drag" aria-label="Drag tile">⠿</span>
       <h2 className="tile-title" id={titleId}>{shown.spec?.title ?? 'Result'}</h2>
       <div className="tile-view-controls">{view}</div>
@@ -84,9 +87,9 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems }: { 
       {chart?<button type="button" className="tile-chip" aria-label="Show values and sources" aria-expanded={valuesOpen} onClick={()=>setValuesOpen(!valuesOpen)}>{cells.length} value{cells.length===1?'':'s'}</button>
         :<span className="tile-chip">{cells.length} value{cells.length===1?'':'s'}</span>}
       <TileMenu label={`Version ${shown.version} actions`} trigger={<>v{shown.version} <span aria-hidden="true">⌄</span></>}>
-        <p>Current version: {shown.version}</p>{history}
+        <p>Current version: {shown.version}</p>{historyItems??history}
       </TileMenu>
     </footer>
   </article>;
-  return <TileContext.Provider value={{valuesOpen,setValuesOpen}}>{rendererHost?.controls?rendererHost.controls(widget,content):content()}</TileContext.Provider>;
+  return <TileContext.Provider value={{valuesOpen,setValuesOpen}}>{rendererHost?.controls&&!readOnly?rendererHost.controls(widget,content):content()}</TileContext.Provider>;
 }

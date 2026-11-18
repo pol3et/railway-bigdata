@@ -12,6 +12,7 @@ import { Start } from '../../conversation/Start';
 import { Workspace } from '../Workspace';
 import { answer, cell, part, progress, question, run, source, widget } from './fixtures';
 import type { LayoutItem } from '../types';
+import { historyFixture, historyWidget, wireWidget } from './history-fixture';
 
 test('source_before_widget_is_retained_and_update_failure_keeps_last_good', () => {
   const store = createBoardStore({ reportId: 'source' });
@@ -83,27 +84,30 @@ test('leaving_report_cancels_save_retries_and_keeps_layout_draft', async t => {
   assert.equal(saves, 0);
 });
 
-test('undo_targets_latest_assistant_edit_and_keeps_one_tile_per_widget', async () => {
+test('tile_version_undo_restores_assistant_content_and_keeps_one_tile_per_widget', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.org' });
   class ResizeObserver { observe() {} unobserve() {} disconnect() {} }
   Object.assign(globalThis, { window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, ResizeObserver, IS_REACT_ACT_ENVIRONMENT: true });
-  const store = createBoardStore({ reportId: 'undo' });
-  for (const [id, version] of [['w1', 1], ['w2', 1], ['w2', 2], ['w1', 4]] as const) {
-    store.getState().applyPart(part('widget', widget(id, version), `w:${id}:${version}`, version), 'r1');
-  }
-  const requests: unknown[] = [];
+  const fixture=historyFixture();const base=fixture.snapshot();
+  base.widgets.push(wireWidget(widget('w2',2)));base.layout.push({...base.layout[0],item_id:'w2',widget_version:2,row:4});
+  fixture.commit(base,'chat','Added second result','assistant_edit');
+  const updated=fixture.snapshot();updated.widgets[0]=wireWidget({...historyWidget(),version:4});updated.layout[0].widget_version=4;
+  fixture.commit(updated,'chat','Updated Rail passengers','assistant_edit');
+  const store = createBoardStore({ reportId: 'undo',layoutRepository:fixture.layout,historyRepository:fixture.history });
+  await store.getState().loadLayout();
   const root = createRoot(document.getElementById('root')!);
-  await act(async () => root.render(<Workspace store={store} onUndo={request => {
-    requests.push(request);
-    store.getState().applyPart(part('widget', widget(request.widgetId, 5), `w:${request.widgetId}:5`, 5), 'r1');
-  }} />));
-  const button = [...document.querySelectorAll('button')].find(b => b.textContent === 'Undo assistant edit')!;
+  await act(async () => root.render(<Workspace store={store}/>));
+  assert.equal(document.querySelector('.undo-toast'),null);
+  await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="Version 4 actions"]')!.click());
+  const button = document.querySelector<HTMLButtonElement>('[aria-label="Version 4 actions"]')!.nextElementSibling!.querySelector('button')!;
   await act(async () => button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
-  assert.deepEqual(requests, [{ widgetId: 'w1', scope: 'turn' }]);
-  assert.equal(store.getState().widgets.w1.current.version, 5);
+  assert.equal(fixture.calls.at(-1)!.body.mode,'undo');
+  assert.equal(store.getState().widgets.w1.current.version, 1);
+  assert.equal(store.getState().reportVersion,4);
   assert.equal(document.querySelectorAll('[data-widget-id]').length, 2);
   await act(async () => root.unmount());
+  store.dispose();
   dom.window.close();
 });
 
@@ -187,16 +191,16 @@ test('failed_layout_save_keeps_draft_and_retries_without_losing_newer_edits', as
     } });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   store.getState().changeLayout([{ ...store.getState().layout[0], width:6, col: 2 }]);
-  t.mock.timers.tick(800);
-  await Promise.resolve();
+  t.mock.timers.tick(3000);
+  for(let i=0;i<8;i++)await Promise.resolve();
   assert.equal(store.getState().saveState, 'retrying');
   assert.equal(drafts.size, 1);
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4 }]);
-  t.mock.timers.tick(800);
-  await Promise.resolve();
+  t.mock.timers.tick(3000);
+  for(let i=0;i<8;i++)await Promise.resolve();
   // Resolve the failed predecessor receipt before sending the newer gesture.
-  t.mock.timers.tick(800);
-  await Promise.resolve();
+  t.mock.timers.tick(3000);
+  for(let i=0;i<8;i++)await Promise.resolve();
   assert.equal(saved[0].col, 4);
   assert.equal(store.getState().saveState, 'saved');
   assert.equal(drafts.size, 0);

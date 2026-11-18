@@ -15,6 +15,8 @@ import '../src/design/chips.css';
 import '../src/board/tile.css';
 import '../src/design/brand.css';
 import '../src/design/working-line.css';
+import '../src/board/history.css';
+import '../src/design/toast.css';
 import '../src/shell/sidebar.css';
 import '../src/shell/report-header.css';
 

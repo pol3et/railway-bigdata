@@ -7,6 +7,7 @@ import { useAppShell } from './AppShellFrame';
 import { ReportTitleEditor } from './ReportTitleEditor';
 import { ShellMenu } from './ShellMenu';
 import { ShellIcon } from './ShellIcon';
+import { History } from '../board/History';
 
 export function ReportHeader({ store, title, readOnly, chatExpanded, toggleChat }: {
   store: BoardStore; title: string; readOnly?: boolean; chatExpanded: boolean; toggleChat: () => void;
@@ -32,7 +33,7 @@ export function ReportHeader({ store, title, readOnly, chatExpanded, toggleChat 
   return <header className="report-header shell-report-header">
     <h1><button ref={titleButton} className="report-title-button" title="Rename report" disabled={!reports || readOnly}
       onClick={() => setEditing(true)}>{currentTitle}</button></h1>
-    <div data-slot="history" />
+    <div data-slot="history"><History store={store} readOnly={readOnly}/></div>
     <span className="save-state" role="status" data-state={readOnly ? 'read-only' : saveState}>
       {readOnly ? 'Saved results · layout editing not in this version' : labels[saveState]}
       {saveState === 'retrying' && <button onClick={() => void store.getState().loadLayout()}>Retry</button>}

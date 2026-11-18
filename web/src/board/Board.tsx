@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 import { Tile } from './Tile';
 import type { BoardStore } from './store';
 import type { RendererHost } from './types';
+import { UndoNotice } from '../widgets/UndoNotice';
 
 // Resize grips read as edges you can pull, not as navigation chevrons.
 const resizeLabels: Partial<Record<ResizeHandleAxis, string>> = { e: 'Resize tile width', s: 'Resize tile height', se: 'Resize tile' };
@@ -14,6 +15,7 @@ const resizeHandle = (axis: ResizeHandleAxis, ref: React.Ref<HTMLElement>) =>
 
 export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost }) {
   const state = useStore(store);
+  const locked=readOnly||state.historyBusy||state.historyLoading||state.historyPreview!==null||Object.values(state.activeRuns).some(Boolean);
   const controlRows = rendererHost?.controls ? 2 : 0;
   const [dragging, setDragging] = useState<string | null>(null);
   const [preview, setPreview] = useState<Layout | null>(null);
@@ -52,7 +54,7 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
     return { item_id: item.i, widget_version: state.displayed[item.i] ?? saved.widget_version,
       col: keepDesktopColumns ? saved.col : item.x, row: item.y, width: keepDesktopColumns ? saved.width : item.w,
       height: item.h, breakpoint: saved.breakpoint };
-  }));
+  }),true);
   const stopResizeScroll = () => {
     resizePointer.current = null;
     cancelAnimationFrame(resizeFrame.current); resizeFrame.current = 0;
@@ -78,11 +80,19 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
   };
   const children = state.layout.map(item => <div
     key={item.item_id} id={`widget-${item.item_id}`} data-widget-id={item.item_id}
+    data-history-static={state.historyQuietWidgets.includes(item.item_id)||undefined}
+    data-motion={state.removingItem===item.item_id?'tile-exit':state.historyMotion?.changed.includes(item.item_id)?state.historyMotion.name:undefined}
     className={settling === item.item_id ? 'tile-settling' : undefined}>
     {state.widgets[item.item_id] ? <Tile entry={state.widgets[item.item_id]} rendererHost={rendererHost}
+      readOnly={locked} onRemove={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}
+      historyItems={<UndoNotice history={{canUndo:!locked&&state.history?.undo_to!=null,onBack:()=>state.restore('undo')}}/>}
+      menuItems={<button type="button" data-tile-action disabled={locked||!state.history} onClick={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}>Remove from report</button>}
       onSelect={widget => state.select({ widgetId: widget.widgetId, version: widget.version })} onDisplay={state.setDisplayed} /> : <article role="status">Saved result {item.item_id} · v{item.widget_version} unavailable</article>}
+    {state.historyMotion?.changed.includes(item.item_id)&&state.historyMotion.before[item.item_id]&&<div className="history-previous" aria-hidden="true" inert>
+      <Tile entry={state.historyMotion.before[item.item_id]} rendererHost={rendererHost?{supports:rendererHost.supports,render:rendererHost.render}:undefined} readOnly/>
+    </div>}
   </div>);
-  return <section className="board-region" aria-label="Report board" ref={containerRef}>
+  return <section className="board-region" aria-label="Report board" ref={containerRef} data-history-preview={state.historyPreview!==null||undefined}>
     {Object.entries(state.slots).map(([id, slot]) => <div className="slot" role="status" key={id}>
       <strong>{slot.status === 'waiting' ? 'Waiting for your choice' : slot.label}</strong>
       <span>{(slot.elapsedMs / 1000).toFixed(1)} s</span>
@@ -91,8 +101,8 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
     <div className="board-canvas" style={dragging ? { minHeight: Math.max(0, ...beforeDrag.current.map(i => i.y + i.h)) * 84 + 180 } : undefined}>
     {mounted ? <GridLayout width={width} compactor={verticalCompactor}
       gridConfig={{ cols: 12, rowHeight: 72, margin: [12, 12], containerPadding: [12, 12] }}
-      dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !readOnly }}
-      resizeConfig={{ enabled: !readOnly, handles: narrow ? ['s'] : ['e', 's', 'se'], handleComponent: resizeHandle }}
+      dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !locked }}
+      resizeConfig={{ enabled: !locked, handles: narrow ? ['s'] : ['e', 's', 'se'], handleComponent: resizeHandle }}
       layout={preview ?? gridLayout}
       onDragStart={(layout, item) => {
         cancelAnimationFrame(restoreFrame.current);
@@ -140,12 +150,18 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
       onResizeStop={layout => { stopResizeScroll(); settleTimer.current = setTimeout(() => setSettling(null), 320); save(layout); }}>
       {children}
     </GridLayout> : <div className="board-static">{children}</div>}
+    {state.historyMotion?.layout.filter(item=>!state.layout.some(current=>current.item_id===item.item_id)).map(item=><div
+      className="history-departed" data-motion={state.historyMotion!.name} key={item.item_id} aria-hidden="true" inert
+      style={{position:'absolute',top:12+item.row*84,left:`calc(${item.col/12*100}% + 12px)`,width:`calc(${item.width/12*100}% - 24px)`,height:item.height*84-12}}>
+      {state.historyMotion!.before[item.item_id]&&<Tile entry={state.historyMotion!.before[item.item_id]} readOnly
+        rendererHost={rendererHost?{supports:rendererHost.supports,render:rendererHost.render}:undefined}/>}
+    </div>)}
     {dragging && <div className="board-end-drop" ref={endDrop}
       style={{ top: Math.max(0, ...beforeDrag.current.map(i => i.y + i.h)) * 84 + 12 }}>Drop here to place last</div>}
     </div>
     {!children.length && !Object.keys(state.slots).length && <div className="board-empty">
       <span aria-hidden="true">▦</span><h2>Your report starts here</h2><p>Ask a question to add a result to the board.</p>
     </div>}
-    <div className="sr-only" aria-live="polite">{children.length} results on the board</div>
+    <div className="sr-only" aria-live="polite">{children.length} result{children.length===1?'':'s'} on the board</div>
   </section>;
 }
