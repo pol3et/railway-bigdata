@@ -691,10 +691,25 @@
                 "properties": {
                   "show": {
                     "const": "series"
+                  },
+                  "source": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "show"
+                ],
+                "x-optional": [
+                  "source"
                 ]
               },
               {
@@ -881,6 +896,103 @@
           "items": {
             "$ref": "https://railway.invalid/contracts/schema/agentic-observation.schema.json#/$defs/Violation"
           }
+        },
+        "step_shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "grain": {
+                "type": "string",
+                "enum": [
+                  "series",
+                  "cross_section",
+                  "table",
+                  "scalar",
+                  "pair_series"
+                ]
+              },
+              "frequency": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "Q",
+                  "M"
+                ]
+              },
+              "series_key": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "row_key": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "value_field": {
+                "type": "string"
+              },
+              "semantics_json": {
+                "type": "string"
+              },
+              "metric_id": {
+                "type": "string"
+              },
+              "definition_id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "grain",
+              "frequency",
+              "series_key",
+              "row_key",
+              "value_field",
+              "semantics_json",
+              "metric_id",
+              "definition_id"
+            ]
+          }
+        },
+        "calculations_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "arithmetic_memberships": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
         }
       },
       "additionalProperties": false,
@@ -907,7 +1019,10 @@
         "assumptions",
         "not_applied",
         "understood_as",
-        "violations"
+        "violations",
+        "step_shapes",
+        "calculations_sha256",
+        "arithmetic_memberships"
       ],
       "x-optional": [
         "skill_sha256"
@@ -1098,8 +1213,12 @@
             },
             "reason": {
               "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "chosen_id": {
@@ -1142,8 +1261,12 @@
               "type": "array",
               "items": {
                 "anyOf": [
-                  {"type": "string"},
-                  {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"}
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/MissingCell"
+                  }
                 ]
               }
             },
@@ -1208,13 +1331,30 @@
             },
             "kind": {
               "type": "string",
-              "enum": ["per_capita", "per_km"]
+              "enum": [
+                "per_capita",
+                "per_km"
+              ]
             },
             "metric": {
-              "anyOf": [{"type": "string"}, {"type": "null"}]
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "last_published": {
-              "anyOf": [{"type": "string"}, {"type": "null"}]
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "fix_option_coverage": {
               "type": "array",
@@ -1223,46 +1363,54 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
-                  "coverage": {"$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/CoverageCheck"}
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$"
+                  },
+                  "coverage": {
+                    "$ref": "https://railway.invalid/contracts/schema/rule-fix-option.schema.json#/$defs/CoverageCheck"
+                  }
                 },
-                "required": ["id", "coverage"]
+                "required": [
+                  "id",
+                  "coverage"
+                ]
               }
             }
           },
           "additionalProperties": false,
           "required": [],
           "x-optional": [
-            "geo",
-            "period",
-            "reason",
-            "chosen_id",
-            "not_held_id",
-            "label",
-            "op",
-            "source_id",
-            "field",
-            "fn",
             "across",
-            "requested",
-            "held",
-            "missing",
+            "actual",
             "aggregates",
             "allowed",
-            "operations",
-            "units",
-            "frequencies",
+            "chosen_id",
             "comparability_classes",
-            "actual",
-            "limit",
-            "sources",
-            "published",
-            "zero",
-            "partial",
+            "field",
+            "fix_option_coverage",
+            "fn",
+            "frequencies",
+            "geo",
+            "held",
             "kind",
-            "metric",
+            "label",
             "last_published",
-            "fix_option_coverage"
+            "limit",
+            "metric",
+            "missing",
+            "not_held_id",
+            "op",
+            "operations",
+            "partial",
+            "period",
+            "published",
+            "reason",
+            "requested",
+            "source_id",
+            "sources",
+            "units",
+            "zero"
           ]
         },
         "fix_options": {

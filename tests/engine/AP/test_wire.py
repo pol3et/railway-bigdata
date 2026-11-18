@@ -43,8 +43,18 @@ def test_all_tools_are_strict_and_sum_is_never_offered(wire):
         assert '"aggregate"' not in json.dumps(tool['parameters'])
     assert [t['name'] for t in wire.plan_tools(wire.OPERATIONS, phase='lookup', second_choice='widget-edit')] == ['catalogue_search', 'wrong_skill']
     assert [t['name'] for t in wire.plan_tools(wire.OPERATIONS, phase='lookup')] == ['catalogue_search']
-    with pytest.raises(ValueError):
-        wire.plan_tools(('aggregate',))
+    statistic_tools=wire.plan_tools(('aggregate',))
+    for tool in statistic_tools:
+        def assert_no_sum(node):
+            if isinstance(node,dict):
+                props=node.get('properties',{})
+                if props.get('op',{}).get('enum')==['aggregate']:
+                    assert 'sum' not in props['fn']['enum']
+                for value in node.values(): assert_no_sum(value)
+            elif isinstance(node,list):
+                for value in node: assert_no_sum(value)
+        assert_no_sum(tool['parameters'])
+    with pytest.raises(ValueError): wire.plan_tools(('unregistered_operation',))
 
 
 @pytest.mark.parametrize('number', [1, 2])

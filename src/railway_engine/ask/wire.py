@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 ASK_URI = 'https://railway.invalid/contracts/schema/ask.schema.json'
 OPERATIONS = ('append', 'rescale.index_base', 'change.diff', 'change.pct',
               'summary', 'select_point', 'rank', 'top_n')
+from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS
+SUPPORTED_OPERATIONS = OPERATIONS + ARITHMETIC_OPERATIONS
 TERMINALS = ('submit_plan', 'ask_user', 'decline')
 LOOKUPS = ('catalogue_search', 'catalogue_coverage')
 _ANNOTATIONS = {'$id', '$schema', '$defs', 'title', 'description', 'x-optional', 'uniqueItems'}
@@ -63,6 +65,26 @@ def _patch_schema(canonical, operations):
 def _project(node, canonical, operations):
     if set(node) - _KEYS:
         raise ValueError('Unsupported schema keywords: ' + ', '.join(sorted(set(node) - _KEYS)))
+    if node.get('type')=='object' and set(node.get('properties',{}))=={'metric','from','scope'}:
+        fields=node['properties']
+        return _object({'metric':_project(fields['metric'],canonical,operations),
+                        'from':_project(fields['from'],canonical,operations),
+                        'scope':_project(fields['scope'],canonical,operations),
+                        'scope_present':{'type':'boolean'}})
+    if node.get('$ref') == ASK_URI + '#/$defs/Ref':
+        # Closed scalar wire tokens save a nesting level inside alternative Asks.
+        return {'type':'string','enum':[kind+':'+str(i) for kind in ('native','reference','step')
+                                       for i in range(6 if kind=='step' else 2)]}
+    if node.get('$ref') == ASK_URI + '#/$defs/SourceScope':
+        text={'type':'string','minLength':1,'maxLength':240}
+        fields={'frequency':{'type':'string','enum':['A','Q']}}
+        for key in ('frequency','period'):
+            fields[key+'_origin_kind']={'type':'string','enum':['heard','context','set','default']}
+            fields[key+'_origin_value']=text
+        for key in ('from','to','anchor'):
+            fields['period_'+key]=_nullable(text)
+            fields['period_'+key+'_present']={'type':'boolean'}
+        return _object(fields)
     if node.get('$ref') == ASK_URI + '#/$defs/Normalization':
         # Flatten just the denominator on the model wire. The canonical shape
         # keeps its typed entity, while nested assumption alternatives fit the
@@ -79,6 +101,8 @@ def _project(node, canonical, operations):
         variants = []
         for branch in canonical['$defs']['Step']['oneOf']:
             branch = deepcopy(branch)
+            if branch['properties']['op'].get('const') == 'aggregate' and branch['properties'].get('fn',{}).get('const') == 'sum':
+                continue
             op = branch['properties']['op']
             allowed = [v for v in op.get('enum', [op.get('const')]) if v in operations]
             if allowed:
@@ -134,7 +158,7 @@ def _check_depth(node, depth=0):
 
 
 def strict_schema(schema, *, canonical=None, operations=OPERATIONS):
-    if not set(operations) <= set(OPERATIONS):
+    if not set(operations) <= set(SUPPORTED_OPERATIONS):
         raise ValueError('Operation has no safeguards')
     result = _project(schema, canonical or _ask(), operations)
     _check_depth(result)
@@ -179,10 +203,42 @@ def plan_tools(operations=OPERATIONS, *, phase='plan', second_choice=None):
 
 
 def planning_schema_sha256():
-    return sha256(json.dumps(_schemas(), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return sha256(json.dumps(_schemas(SUPPORTED_OPERATIONS), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def _transform(value, node, canonical, *, encode=False):
+    if node.get('type')=='object' and set(node.get('properties',{}))=={'metric','from','scope'} and isinstance(value,dict):
+        if encode:
+            return {k:_transform(value.get(k),node['properties'][k],canonical,encode=True)
+                    for k in ('metric','from','scope')}|{'scope_present':'scope' in value}
+        result={k:_transform(value[k],node['properties'][k],canonical) for k in ('metric','from')}
+        if value['scope_present']: result['scope']=_transform(value['scope'],node['properties']['scope'],canonical)
+        elif value['scope'] is not None: raise ValueError('Absent source scope must be null')
+        return result
+    if node.get('$ref') == ASK_URI + '#/$defs/Ref':
+        if encode:
+            if not isinstance(value,dict) or set(value)!={'kind','index'}: return deepcopy(value)
+            return value['kind']+':'+str(value['index'])
+        kind,index=value.split(':')
+        return {'kind':kind,'index':int(index)}
+    if node.get('$ref') == ASK_URI + '#/$defs/SourceScope':
+        if encode:
+            if not isinstance(value,dict) or set(value)!={'frequency','period'}: return deepcopy(value)
+            result={'frequency':value['frequency']['value']}
+            for key in ('frequency','period'):
+                kind,evidence=next(iter(value[key]['origin'].items()))
+                result.update({key+'_origin_kind':kind,key+'_origin_value':evidence})
+            for key in ('from','to','anchor'):
+                result['period_'+key]=value['period'].get(key)
+                result['period_'+key+'_present']=key in value['period']
+            return result
+        result={'frequency':{'value':value['frequency']},'period':{}}
+        for key in ('frequency','period'):
+            result[key]['origin']={value[key+'_origin_kind']:value[key+'_origin_value']}
+        for key in ('from','to','anchor'):
+            if value['period_'+key+'_present']: result['period'][key]=value['period_'+key]
+            elif value['period_'+key] is not None: raise ValueError('Absent period field must be null')
+        return result
     if node.get('$ref') == ASK_URI + '#/$defs/Normalization' and isinstance(value, dict):
         fields = canonical['$defs']['Normalization']['properties']
         origin_node = fields['denominator']['anyOf'][0]['properties']['from']
@@ -203,9 +259,9 @@ def _transform(value, node, canonical, *, encode=False):
         # One exact branch must explain the input; never guess from partial properties.
         if encode:
             matches = [child for child in variants if Draft202012Validator(
-                _project(child, canonical, OPERATIONS)).is_valid(_transform(value, child, canonical, encode=True))]
+                _project(child, canonical, SUPPORTED_OPERATIONS)).is_valid(_transform(value, child, canonical, encode=True))]
         else:
-            matches = [child for child in variants if Draft202012Validator(_project(child, canonical, OPERATIONS)).is_valid(value)]
+            matches = [child for child in variants if Draft202012Validator(_project(child, canonical, SUPPORTED_OPERATIONS)).is_valid(value)]
         if len(matches) != 1:
             raise ValueError('Ambiguous or invalid wire branch')
         return _transform(value, matches[0], canonical, encode=encode)
@@ -218,7 +274,7 @@ def _transform(value, node, canonical, *, encode=False):
                 continue
             item = value[key]
             optional = key not in node['required']
-            nullable = Draft202012Validator(_project(child, canonical, OPERATIONS)).is_valid(None)
+            nullable = Draft202012Validator(_project(child, canonical, SUPPORTED_OPERATIONS)).is_valid(None)
             if optional and not encode:
                 if item is None:
                     continue
@@ -256,7 +312,7 @@ def encode_patch(value):
     validator('schema/ask.schema.json#/$defs/Patch').validate(value)
     canonical = _ask()
     result = _encode_patch(value, canonical)
-    Draft202012Validator(_patch_schema(canonical, OPERATIONS)).validate(result)
+    Draft202012Validator(_patch_schema(canonical, SUPPORTED_OPERATIONS)).validate(result)
     return result
 
 
@@ -265,7 +321,7 @@ def decode_plan_call(name, arguments, *, second_choice=None):
     from railway_engine.calculations.contracts import validator
     try:
         json.dumps(arguments, allow_nan=False)
-        schemas = _schemas()
+        schemas = _schemas(SUPPORTED_OPERATIONS)
         if name not in schemas:
             raise ValueError('Unknown planning tool')
         if name == 'wrong_skill':
@@ -305,7 +361,7 @@ def decode_plan_call(name, arguments, *, second_choice=None):
 
 def generated_tools(root=ROOT):
     """Called by contracts/generate.py for both writing and read-only drift checks."""
-    schemas = _schemas(root=root)
+    schemas = _schemas(SUPPORTED_OPERATIONS,root=root)
     result = {}
     for name in (*TERMINALS, 'wrong_skill'):
         title = ''.join(part.title() for part in name.split('_'))

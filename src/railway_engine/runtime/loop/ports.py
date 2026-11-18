@@ -316,7 +316,16 @@ class Ports:
         return await asyncio.to_thread(act)
 
     async def _model_thread(self, function, *args, **kwargs):
-        pending=asyncio.create_task(asyncio.to_thread(function,*args,**kwargs))
+        def invoke():
+            # Convert in the worker before asyncio reconstructs TimeoutError
+            # and drops the gateway's ledger receipt attributes.
+            try:
+                return function(*args,**kwargs)
+            except TimeoutError as exc:
+                raise TurnFailure('CANCELLED' if self.cancel.is_set() else 'TIMEOUT','The model call stopped.',
+                    unresolved_attempt_id=getattr(exc,'unresolved_attempt_id',None),
+                    model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
+        pending=asyncio.create_task(asyncio.to_thread(invoke))
         try:
             return await asyncio.shield(pending)
         except asyncio.CancelledError as stopped:
@@ -338,9 +347,10 @@ class Ports:
                 for key in ('model_attempt_id','unresolved_attempt_id','model_cost'):
                     setattr(stopped,key,getattr(error,key,None))
             else:
-                stopped.model_attempt_id=receipt.get('attempt_id')
+                stopped.model_attempt_id=receipt.get('attempt_id') or receipt.get('model_attempt_id')
                 stopped.model_cost=receipt.get('cost')
                 stopped.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
+                stopped.model_receipt=receipt
             raise stopped
 
     async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
@@ -453,6 +463,17 @@ class Ports:
             self.cancel.set()
             await join_stopped(pending)
             raise
+
+    def receipt_read(self, method, *args):
+        """Bound committed-publication checks within the admitted SQL expiry."""
+        remaining=(datetime.fromisoformat(self.expires_at)-datetime.now(UTC)).total_seconds()
+        if remaining<=0:
+            raise TurnFailure('TIMEOUT','The receipt deadline was reached.')
+        with self.workspace.transaction():
+            milliseconds=str(max(1,int(min(3,remaining)*1000)))
+            self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (milliseconds,milliseconds))
+            return method(*args)
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""

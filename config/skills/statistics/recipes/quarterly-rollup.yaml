@@ -1,0 +1,24 @@
+{
+  "id": "quarterly-rollup",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Show native annual and checked four-quarter sums separately.",
+  "question": "Compare Hungary annual passenger km in 2023 with its four quarters",
+  "asks": [
+    "recipes/quarterly-rollup.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passenger_km",
+      "rail.passenger_km"
+    ],
+    "cohort": [
+      "HU"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "The annual and quarterly definitions stay distinct; never subtract them or imply their published coverage is identical."
+}

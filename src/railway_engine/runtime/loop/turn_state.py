@@ -180,7 +180,7 @@ class BudgetedPorts:
             try:
                 receipt = await self._ports.complete(messages, tools, ctx, index, **kwargs)
             except BaseException as exc:
-                receipt = dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                receipt = getattr(exc,'model_receipt',None) or dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
                                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
                                cost=getattr(exc, 'model_cost', {}))
                 raise

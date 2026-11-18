@@ -1,0 +1,20 @@
+# Test harness: exact pre-existing images, current source, no image downloads.
+services:
+  database:
+    volumes: !reset []
+    tmpfs: [/var/lib/postgresql:size=768m]
+  api:
+    volumes:
+      - ${RAIL_FETCH_WORKTREE}/tests:/app/tests:ro
+    environment:
+      RAIL_MODEL_PROFILE: scripted
+  web:
+    command: [npm, run, dev, --, --hostname, 0.0.0.0]
+    environment:
+      NODE_ENV: development
+    mem_limit: 2g
+    volumes:
+      - ${RAIL_FETCH_WORKTREE}/web/src:/app/src:ro
+      - ${RAIL_FETCH_WORKTREE}/web/public:/app/public:ro
+      - ${RAIL_FETCH_WORKTREE}/web/next.config.ts:/app/next.config.ts:ro
+    tmpfs: [/app/.next:size=512m]

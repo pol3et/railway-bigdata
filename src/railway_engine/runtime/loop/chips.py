@@ -59,7 +59,7 @@ async def load_action(ports, request, context, *, turn):
 
 
 async def publish_reading(ports, request, context, pipeline, offers, compile_context, *, turn,
-                          parent_ref=None, question=None, focus_claim_ids=()):
+                          parent_ref=None, question=None, focus_claim_ids=(), answer=None, fetch_handles=()):
     """The Ask and its presentation commit before any action reference escapes."""
     from railway_engine.calculations.contracts import validator
     from .offers import attach_actions
@@ -68,8 +68,11 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
     def publish():
         store = AskStore(ports.api)
         with ports.api.transaction():
+            from railway_engine.api.evidence import fetch_offers
+            links = fetch_offers.candidates(ports.api,context,pipeline,fetch_handles) if answer is not None else []
+            retry = fetch_offers.retry_patch(pipeline) if links else None
             ref = store.publish(owner, request['report_id'], pipeline, compile_context,
-                [o['stored'] for o in offers], parent_ref=parent_ref,
+                [o['stored'] for o in offers]+([retry] if retry else []), parent_ref=parent_ref,
                 mode='question' if question is not None else 'answer')
             attached = attach_actions(offers, ref)
             parts = presentation_parts(pipeline, ref, attached, focus_claim_ids=focus_claim_ids)
@@ -79,6 +82,9 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
                     allow_free_text=True, target_widget_id=None)
             prefixes = {'data-understood':'ud:', 'data-corrections':'cr:', 'data-assumptions':'as:',
                         'data-suggestions':'sg:', 'data-question':'q:'}
+            if answer is not None:
+                parts['data-answer'] = fetch_offers.attach(ports.api,context,pipeline,ref,retry,links,answer)
+                prefixes['data-answer'] = 'a:'
             events = []
             for kind, data in parts.items():
                 event = turn.event(kind, data, prefixes[kind]+context['agent_run_id'])

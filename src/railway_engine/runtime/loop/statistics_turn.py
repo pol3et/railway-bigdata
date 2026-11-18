@@ -28,6 +28,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     reason, status = 'INTERNAL_ERROR', 'failed'
     emitted = 0
     terminal_emitted = False
+    closing = False
     def capture(event):
         validator('schema/stream.schema.json').validate(event)
         observation.event(event)
@@ -153,16 +154,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 emitted += 1
                 yield capture(update)
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
-                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids)
+                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
+                answer=answer, fetch_handles=[r['handle'] for r in publisher.results])
             for update in parts:
                 yield capture(update)
-            yield event('data-answer', answer, 'a:')
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
     except GeneratorExit:
         turn.cancel.set()
         reason, status = 'CANCELLED', 'cancelled'
-        if owns_observation:
-            observation.finish(reason, sink=ports.observe, complete=False)
+        closing = True
         raise
     except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, asyncio.CancelledError):
@@ -171,6 +171,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         status = 'cancelled' if reason=='CANCELLED' else 'partial' if publisher.widgets else 'failed' if reason in (
             'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
         for update in publisher.events[emitted:]:
+            emitted += 1
             yield capture(update)
         if status == 'failed':
             label = ('The analysis model is unavailable. Saved options do not need the model.'
@@ -191,8 +192,11 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
                                                    publisher.widgets, text[:200]), 'a:')
     finally:
-        if terminal_emitted and owns_observation:
-            observation.finish(reason, sink=ports.observe, complete=True)
+        observation.executed(publisher.results)
+        for update in publisher.events[emitted:]:
+            capture(update)
+        if (terminal_emitted or closing) and owns_observation:
+            observation.finish(reason, sink=ports.observe, complete=terminal_emitted)
     if not terminal_emitted:
         terminal = event('data-run', dict(status=status, finish_reason=reason,
             widget_ids=list(dict.fromkeys(ref['widget_id'] for ref in publisher.widgets)), latency_ms=turn.elapsed_ms,

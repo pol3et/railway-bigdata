@@ -1,5 +1,6 @@
 """Host-written answers over persisted, checked Pipeline outputs."""
 from copy import deepcopy
+import asyncio
 
 from railway_engine.calculations.contracts import validator
 from railway_engine.runtime.routing.checks import claim_template
@@ -77,8 +78,49 @@ class StatisticsPublisher:
         self.events, self.widgets, self.results, self.focus_claim_ids = [], [], [], []
         self.first_widget_ms = None
 
-    async def publish_statistics(self, ctx, frozen, stored, *, turn):
+    async def publish_widget(self, tools, result, preset, ctx, subcontext, turn):
+        """Own one mutation through its read-only receipt finalization.
+
+        Cancellation fences subsequent mutations, but cannot erase a successful
+        commit. Retain the task until its checked receipt has been collected.
+        The host's existing stream recovery journals it if delivery is stopped.
+        """
         from railway_engine.api.stream.widget_actions import stream_widget
+        from railway_engine.runtime.routing.checks import check_widget
+        from railway_engine.widgets.versions import WidgetVersions
+        from .ports import TurnFailure
+        from .turn_state import join_stopped
+
+        def commit():
+            self.ports.check(6)
+            return tools.call('render_widget', dict(handle=result['handle'], preset=preset, title=None), subcontext)
+
+        async def publish():
+            payload = await asyncio.to_thread(commit)
+            if not payload['ok']:
+                raise TurnFailure(payload['code'], payload['message'])
+            ref = {key:payload['data'][key] for key in ('widget_id','version')}
+            full = await self.ports.widget(ctx, **ref)
+            if (full['spec']['id']!=ref['widget_id'] or full['spec']['version']!=ref['version']
+                    or full['version']['version']!=ref['version']
+                    or full['spec']['sources'][0]['handle']!=result['handle']):
+                raise TurnFailure('CHECK_FAILED','The saved widget differs from its committed receipt.')
+            await asyncio.to_thread(self.ports.receipt_read, check_widget,
+                full, result, WidgetVersions(self.ports.workspace), ctx)
+            packet = stream_widget(full)
+            packet['placement']['mode'] = 'append'
+            return ref, packet
+
+        self.ports.check(6)
+        pending = asyncio.create_task(publish())
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            turn.cancel.set()
+            await join_stopped(pending)
+            return pending.result()
+
+    async def publish_statistics(self, ctx, frozen, stored, *, turn):
         from railway_engine.tools.workspace.service import WorkspaceTools
         from railway_engine.widgets.versions import WidgetVersions
         from .chips import stored_call
@@ -115,23 +157,11 @@ class StatisticsPublisher:
             presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
             for preset in presets:
                 subcontext = ctx | {'idempotency_key':f"{ctx['idempotency_key']}:{index}:{preset}"}
-                payload = await stored_call(self.ports, turn, tools.call, 'render_widget',
-                    dict(handle=result['handle'], preset=preset, title=None), subcontext)
-                if not payload['ok']:
-                    raise TurnFailure(payload['code'], payload['message'])
-                ref = {key:payload['data'][key] for key in ('widget_id','version')}
-                full = await self.ports.bounded(self.ports.widget, ctx, **ref)
-                from railway_engine.runtime.routing.checks import check_widget
-                if (full['spec']['id']!=ref['widget_id'] or full['spec']['version']!=ref['version']
-                        or full['version']['version']!=ref['version']
-                        or full['spec']['sources'][0]['handle']!=result['handle']):
-                    raise TurnFailure('CHECK_FAILED','The saved widget differs from its committed receipt.')
-                await stored_call(self.ports,turn,check_widget,full,result,WidgetVersions(self.ports.workspace),ctx)
-                packet = stream_widget(full)
-                packet['placement']['mode'] = 'append'
+                ref, packet = await self.publish_widget(tools, result, preset, ctx, subcontext, turn)
                 self.events.append(turn.event('data-widget', packet, f"w:{ref['widget_id']}:{ref['version']}"))
                 self.widgets.append(ref)
                 if self.first_widget_ms is None:
                     self.first_widget_ms = turn.elapsed_ms
+                turn.check()
         answer, self.focus_claim_ids = answer_projection(pipeline, self.results, self.widgets, status=stored.answer['status'])
         return answer

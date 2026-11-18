@@ -371,6 +371,10 @@
       "sha256": "605b31940ce70fd59abc72a5568e47995887e8f12a137fd50e36156390bc4794"
     },
     {
+      "file": "0048d_fetch_offers.sql",
+      "sha256": "e65f0e7f49402462a3d365be9860f6b1ee8cbd6c42f9b5282bd77d2fe21b323d"
+    },
+    {
       "file": "0049a_model_routing.sql",
       "sha256": "82133ead4a237e8dbabdf4f2e63152a3881953d3e1e2579b81cdbf0142304df5"
     }
