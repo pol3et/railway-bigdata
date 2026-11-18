@@ -7322,6 +7322,155 @@
         "answerable_ask": null,
         "value": 999999
       }
+    },
+    {
+      "name": "summary-draft.rank",
+      "schema": "tools/summary_draft.model.schema.json",
+      "valid": true,
+      "instance": {
+        "version": "summary-draft/1",
+        "sentences": [
+          {
+            "fact_id": "checked-rank",
+            "form": "rank",
+            "segments": [
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "subject"
+              },
+              {
+                "kind": "text",
+                "text": " ranks ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "value"
+              },
+              {
+                "kind": "text",
+                "text": " of ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "population"
+              },
+              {
+                "kind": "text",
+                "text": " by ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "metric"
+              },
+              {
+                "kind": "text",
+                "text": " ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "period"
+              },
+              {
+                "kind": "text",
+                "text": ".",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "qualification"
+              },
+              {
+                "kind": "citation_ref",
+                "text": null,
+                "ref": "evidence"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask-2-requested-point",
+      "schema": "schema/ask.schema.json",
+      "valid": true,
+      "instance": {
+        "schema": "ask/2",
+        "skill": "statistics",
+        "measures": [
+          {
+            "metric": "rail.passengers",
+            "from": {
+              "heard": "passengers"
+            }
+          }
+        ],
+        "geos": [
+          {
+            "id": "HU",
+            "from": {
+              "heard": "hungurary"
+            }
+          },
+          {
+            "id": "AT",
+            "from": {
+              "heard": "austria"
+            }
+          }
+        ],
+        "geo_set": null,
+        "highlight": [],
+        "period": {
+          "from": "2015",
+          "to": "2015",
+          "origin": {
+            "heard": "2010-2015"
+          }
+        },
+        "frequency": {
+          "value": "A",
+          "origin": {
+            "default": "frequency.annual"
+          }
+        },
+        "publisher": null,
+        "steps": [],
+        "outputs": [
+          {
+            "show": "series"
+          }
+        ],
+        "missing": "keep_gaps",
+        "not_applied": [],
+        "assumptions": [],
+        "requested": [
+          {
+            "operation": "select_point",
+            "source": 0,
+            "geos": [],
+            "references": [],
+            "start": "2015",
+            "end": "2015",
+            "frequency": "A",
+            "unit": "THS_PAS",
+            "fn": null,
+            "across": null,
+            "order": null,
+            "n": null,
+            "input_operation": null
+          }
+        ]
+      }
     }
   ]
 }

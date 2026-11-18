@@ -20,7 +20,7 @@ from .statistics_subject import subject as row_subject
 
 def summary_tool():
     schema = json.loads((Path(__file__).resolve().parents[4] / 'contracts/tools/summary_draft.model.schema.json').read_text())
-    for key in ('$id', '$schema', 'title'):
+    for key in ('$id', '$schema', 'title', 'x-version'):
         schema.pop(key, None)
     return dict(name='summary_draft', description='Select checked facts and copy a supported sentence form. Never write quantities.',
                 parameters=schema, strict=True)
@@ -39,6 +39,9 @@ def form_segments(form, *, legacy=False):
     elif form == 'value_first':
         parts = [text('For '), ref('subject'), text(', ' if legacy else ', the value of '), ref('metric'), text(' was '),
                  ref('value'), text(' '), ref('unit'), text(' in ' if legacy else ' '), ref('period'), text('.')]
+    elif form == 'rank':
+        parts = [ref('subject'),text(' ranks '),ref('value'),text(' of '),ref('population'),
+                 text(' by '),ref('metric'),text(' '),ref('period'),text('.')]
     else:
         raise ValueError('Unsupported summary form')
     return parts + [ref('qualification'), dict(kind='citation_ref', text=None, ref='evidence')]
@@ -73,6 +76,13 @@ def summary_facts(answer, results, *, legacy=False):
                 period=(row['values'].get('extreme_periods') or row['values']['period']) if legacy else period_text(description,row['values'].get('extreme_periods') or row['values']['period']),
                 value=format(Decimal(cell['value']), ',f') if legacy else display_value(cell['value'], decimals=description.get('decimals', 1)),
                 unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
+        if field=='rank' and result['render_tables'].get('rank_context') and not legacy:
+            from .measures import ordinal_suffix
+            ranked = measure(result)
+            facts[claim['id']]['form'] = 'rank'
+            facts[claim['id']]['values'].update(metric=ranked['label'],
+                value=display_value(cell['value'],decimals=0)+ordinal_suffix(cell['value']),
+                population=str(result['render_tables']['rank_context']['population']))
     for result in results:
         context = result['render_tables'].get('answer_context')
         if not context or result['kind']!='stats_query' or len({r['values']['period'] for r in result['data']})!=1:
@@ -103,7 +113,7 @@ def default_draft(facts):
     # Prefer the latest checked output for each subject, with derived facts
     # already ordered first by the checked answer projection. No new arithmetic.
     selected = []
-    for fact in sorted(facts.values(), key=lambda f: not f.get('required_comparison',False)):
+    for fact in sorted(facts.values(), key=lambda f: (not f.get('required_comparison',False),f.get('form')!='rank')):
         same = None if fact.get('required_comparison') else next((i for i, f in enumerate(selected) if
             (f['values']['subject'],f['values']['metric']) ==
             (fact['values']['subject'],fact['values']['metric'])), None)
@@ -112,7 +122,8 @@ def default_draft(facts):
         elif (not selected[same].get('required_comparison') and selected[same]['relation'] == fact['relation']
                 and selected[same]['values']['period'] < fact['values']['period']):
             selected[same] = fact
-    return dict(version='summary-draft/1', sentences=[dict(fact_id=f['id'], form='point', segments=form_segments('point')) for f in selected])
+    return dict(version='summary-draft/1', sentences=[dict(fact_id=f['id'], form=f.get('form','point'),
+        segments=form_segments(f.get('form','point'))) for f in selected])
 
 
 def resolve_summary(draft, facts, *, legacy=False):
@@ -131,6 +142,8 @@ def resolve_summary(draft, facts, *, legacy=False):
         if ident not in facts or ident in seen or sentence['segments'] != form_segments(sentence['form'], legacy=legacy):
             raise ValueError('Unsupported summary text or fact reference')
         seen.add(ident); fact = facts[ident]; segments = []
+        if (sentence['form']=='rank') != (fact.get('form')=='rank'):
+            raise ValueError('Rank facts require the rank sentence form')
         for segment in sentence['segments']:
             if segment['kind'] == 'text':
                 segments.append(dict(kind='text', text=segment['text']))
@@ -146,10 +159,10 @@ def resolve_summary(draft, facts, *, legacy=False):
 def model_input(facts):
     # Only typed fact identities/descriptions and reference names. Periods,
     # quantities, units and directions are exclusively resolved on the host.
-    return dict(facts=[dict(id=f['id'], relation=f['relation'], subject=f['values']['subject'], metric=f['values']['metric'], subject_ref='subject', metric_ref='metric',
+    return dict(facts=[dict(id=f['id'], relation=f['relation'], form=f.get('form','point'), subject=f['values']['subject'], metric=f['values']['metric'], subject_ref='subject', metric_ref='metric',
         period_ref='period', value_ref='value', unit_ref='unit', qualification_ref='qualification',
         citation_ref='evidence') for f in facts.values()],
-        forms={form: form_segments(form) for form in ('point', 'value_first')})
+        forms={form: form_segments(form) for form in ('point', 'value_first','rank')})
 
 
 async def summarize(ports, context, answer, results, *, turn, chip=False):
