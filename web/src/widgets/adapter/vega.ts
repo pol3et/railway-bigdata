@@ -58,6 +58,8 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
   if (ir.ir_version !== 1 || ir.coordinate !== 'cartesian') throw new Error('UNSUPPORTED_MARK: coordinate or IR version');
   const tokens = {...defaultTokens, ...supplied};
   const layers: Options[] = [];
+  const lineEnds=new Map<string,{row:Options;encoding:Options}>();
+  const labelEnds=(ir.scales.color?.domain?.length??0)>=4;
   const groupedBars = ir.layers.some(layer => layer.mark === 'bar') && (ir.scales.color?.domain?.length ?? 0) > 1
     && tables.main.some(row => row.values._vw_x !== row.values._vw_series);
   for (const layer of ir.layers) {
@@ -81,7 +83,7 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
     }
     if (encoding.color?.field) encoding.color = {...encoding.color, scale: encoding.color.scale ?? {domain: ir.scales.color?.domain?.map(placeLabel) ?? [],
       range: Array.from({length: 8}, (_, i) => tokens[`series_${i + 1}`])},
-      legend: {title: null, orient: 'top', labelLimit: Math.max(100, size.width - 70)}};
+      legend: {title: null, orient: 'top', symbolSize: 48, labelLimit: Math.max(100, size.width - 70)}};
     if (layer.mark === 'line') encoding.strokeDash = {...encoding.strokeDash, legend: null};
     if (layer.mark === 'bar') {
       encoding.y.stack = null;
@@ -113,20 +115,34 @@ export function specification(ir: ViewIR, tables: ViewRenderTables, supplied: Vi
                 condition: {test: {field: '_vw_highlight', equal: 'selected'}, value: tokens.ink}},
               strokeWidth: {condition: {test: {field: '_vw_highlight', equal: 'selected'}, value: 3}, value: status === 'filled' ? 1.5 : 0},
             } : {}),
-            opacity: {field: '_vw_partial', type: 'nominal', scale: {domain: [false, true], range: [1, 0.45]}, legend: null}}});
+            opacity: {condition: {test: {field: '_vw_partial', equal: true}, value: 0.45}, value: 1}}});
       }
       // Supplied uncertainty endpoints only; no band is invented in the browser.
       const bounds = rows.filter(row => row._vw_low !== undefined && row._vw_high !== undefined);
       if (bounds.length) layers.push({data: {values: bounds}, mark: {type: 'rule'}, encoding: {...encoding,
         y: {field: '_vw_low', type: 'quantitative'}, y2: {field: '_vw_high'}, opacity: {value: 0.8}}});
     } else layers.push({data: {values: rows}, mark, encoding});
+    if(labelEnds&&layer.mark==='line') {
+      // Select existing endpoints in the supplied axis order. No interpolation,
+      // calculations, or new values; source-row identity remains attached.
+      const domain=ir.scales.x?.domain??[];
+      for(const row of rows) {
+        if(row._vw_y===null||row._vw_y===undefined)continue;
+        const key=String(row._vw_series),previous=lineEnds.get(key);
+        const position=domain.indexOf(row._vw_x), prior=previous?domain.indexOf(previous.row._vw_x):-1;
+        if(!previous||position>=prior)lineEnds.set(key,{row,encoding});
+      }
+    }
   }
+  if(labelEnds)for(const {row,encoding} of lineEnds.values())layers.push({data:{values:[row]},
+    mark:{type:'text',align:'left',baseline:'middle',dx:8,fontSize:11,aria:true},
+    encoding:{x:encoding.x,y:encoding.y,text:{field:'_vw_series',type:'nominal'},color:{value:tokens.ink}}});
   return {width: size.width, height: size.height, background: tokens.surface,
-    padding: {left: 4, right: 10, top: 8, bottom: 4}, autosize: {type: 'fit', contains: 'padding'},
+    padding: {left: 4, right: labelEnds?100:10, top: 8, bottom: 4}, autosize: {type: 'fit', contains: 'padding'},
     config: {font: tokens.font_ui, view: {stroke: null},
       axis: {labelFontSize: 11, titleFontSize: 11, titleFontWeight: 'normal', labelColor: tokens.ink_2,
         titleColor: tokens.ink_2, gridColor: tokens.hairline, tickColor: tokens.hairline, domainColor: tokens.hairline},
-      legend: {labelFontSize: 11, labelColor: tokens.ink_2, symbolStrokeWidth: 2}, line: {strokeWidth: 2},
+      legend: {labelFontSize: 11, labelColor: tokens.ink_2, symbolSize: 48, symbolStrokeWidth: 2}, line: {strokeWidth: 2},
       rule: {color: tokens.ink_2, strokeDash: [3, 3]}}, layer: layers};
 }
 

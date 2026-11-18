@@ -23,8 +23,10 @@ export type RendererHost = {
   supports(preset: string, irVersion?: number): boolean;
   render(widget: WidgetPart, size: { width: number; height: number }): ReactNode;
   skeleton?(widget: WidgetPart): ReactNode;
-  controls?(widget: WidgetPart): ReactNode;
+  controls?(widget: WidgetPart, layout?: (slots: TileControlSlots) => ReactNode): ReactNode;
+  sourceAction?(widget: WidgetPart, evidenceId: string): (() => void) | undefined;
 };
+export type TileControlSlots = {view?: ReactNode; settings?: ReactNode; history?: ReactNode; feedback?: ReactNode};
 export type WidgetEntry = { current: WidgetPart; lastGood?: WidgetPart };
 export type Selection = { widgetId: string; version: number };
 export type UserMessage = StreamChatRequestMessage & { runId: string };

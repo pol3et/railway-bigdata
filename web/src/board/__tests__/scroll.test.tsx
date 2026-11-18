@@ -25,7 +25,7 @@ async function setup(width = 1000, readOnly = false) {
     load: async () => ({report_version:0,layout:[]}), save: async (_id, request) => { saves.push(request); return { report_version: request.base_version + 1, layout: request.layout }; },
   } });
   for (const id of ['first', 'last']) store.getState().applyPart(part('widget', widget(id), `w:${id}:1`), 'run');
-  store.setState({ layout: store.getState().layout.map((item, i) => ({ ...item, col: 0, row: i * 4, width: 12, height: 4 })) });
+  store.setState({ layout: store.getState().layout.map((item, i) => ({ ...item, col: 0, row: i * 6, width: 12, height: 6 })) });
   const root = createRoot(document.getElementById('root')!);
   let mounts = 0;
   function View() { React.useEffect(() => { mounts++; }, []); return <input defaultValue="kept draft" />; }

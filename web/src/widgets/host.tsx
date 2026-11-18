@@ -1,10 +1,11 @@
 'use client';
 import React, {useEffect,useState} from 'react';
-import type { RendererHost } from '../board/types';
+import type { RendererHost, TileControlSlots } from '../board/types';
 import type { Selection, SelectionMarkKey, StreamClientWidget, ViewThemeTokens, WidgetSpecView, WidgetInteractionInteraction } from '../generated/contracts';
 import { registry } from './registry';
 import { Controls, type ControlAction } from './Controls';
 import { Empty, Failure, Skeleton } from './views';
+import {markFor,selectionFor} from './selection';
 
 export type HostOptions = {
   onSelect: (selection: Selection) => void; onOpenMark: (mark: SelectionMarkKey) => void;
@@ -31,16 +32,26 @@ export function createRendererHost(options: HostOptions): RendererHost {
         size={size} tokens={options.tokens ?? noTokens} highlight={options.highlight ?? noHighlight}
         onSelect={options.onSelect} onOpenMark={options.onOpenMark}/></div>;
     },
-    controls(widget) {
-      if (!widget.spec || !options.onEdit) return null;
-      return <EditableControls key={widget.widgetId} widget={widget} options={options}/>;
+    controls(widget, layout) {
+      if (!widget.spec || !options.onEdit) return layout?.({}) ?? null;
+      return <EditableControls key={widget.widgetId} widget={widget} options={options} layout={layout}/>;
+    },
+    sourceAction(widget,evidenceId) {
+      const row=widget.renderTables.main.find(row=>row.evidence_ids.includes(evidenceId)||Object.entries(row.values).some(([key,index])=>
+        key.startsWith('_vw_cell_')&&typeof index==='number'&&widget.cells[index]?.citations.some(c=>c.evidence_id===evidenceId)));
+      if(!row)return;
+      try {
+        const field=typeof row.values._vw_column==='string'?row.values._vw_column:null;
+        const selection=selectionFor(row,field?'cell':'row',field), mark=markFor(row,'main',field);
+        return ()=>{options.onSelect(selection);options.onOpenMark(mark);};
+      } catch {return;}
     },
   };
 }
 
-function EditableControls({widget,options}:{widget:StreamClientWidget;options:HostOptions}){
+function EditableControls({widget,options,layout}:{widget:StreamClientWidget;options:HostOptions;layout?:(slots:TileControlSlots)=>React.ReactNode}){
  const [interaction,setInteraction]=useState<WidgetInteractionInteraction>();const [error,setError]=useState('');
- useEffect(()=>{let active=true;setInteraction(undefined);
+ useEffect(()=>{let active=true;setInteraction(undefined);setError('');
   void options.interaction?.(widget).then(value=>{if(active&&value.version===widget.version)setInteraction(value);}).catch(()=>{if(active)setError('Controls are unavailable. Reopen the report to retry.');});
   return ()=>{active=false;};},[widget.widgetId,widget.version,options]);
  const spec=widget.spec!;const step=spec.steps.find(s=>s.op==='rescale'&&s.as===spec.view.slots.y);
@@ -49,5 +60,5 @@ function EditableControls({widget,options}:{widget:StreamClientWidget;options:Ho
   allowedPresets={interaction?.allowed_presets??options.allowedPresets?.(widget)??[spec.view.preset]}
   basePeriod={typeof base?.value==='string'?base.value:undefined} basePeriods={interaction?.base_periods??[]}
   disabled={options.busy?.()||!!options.interaction&&!interaction} interaction={interaction}
-  onEdit={options.onEdit!} onUndo={options.onUndo}/></>;
+  onEdit={options.onEdit!} onUndo={options.onUndo} layout={layout}/></>;
 }

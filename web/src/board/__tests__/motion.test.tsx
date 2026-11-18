@@ -36,7 +36,7 @@ function browser(storage: 'ok' | 'throws' = 'ok') {
 }
 const host = { supports: () => true, render: () => <span>Supplied view</span> };
 
-test('tile_edges_are_resize_grips_and_the_footer_is_plain_text', async () => {
+test('tile_edges_are_resize_grips_and_the_footer_exposes_version_actions', async () => {
   const { dom } = browser();
   const store = createBoardStore({ reportId: 'edges' });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
@@ -47,14 +47,12 @@ test('tile_edges_are_resize_grips_and_the_footer_is_plain_text', async () => {
   assert.ok(grips.every(g => g.getAttribute('title')?.startsWith('Resize')), 'each grip says what it does');
   assert.equal(document.querySelectorAll('.react-resizable-handle').length, 0, 'no library chevron handles');
   const footer = document.querySelector('.tile-footer')!;
-  assert.equal(footer.querySelector('button, a, [role=button]'), null);
-  assert.match(footer.textContent!, /^Built from \d+ stored quer(y|ies)$/);
-  const subtitle = document.querySelector('.tile-subtitle')!;
-  assert.equal(subtitle.getAttribute('data-preset'), 'line', 'the preset stays machine-readable');
-  assert.equal(subtitle.textContent, 'Line chart', 'and reads as words');
-  const version = document.querySelector('.version')!;
-  assert.equal(version.textContent, 'Version 1');
-  assert.equal(version.getAttribute('data-version'), '1', 'a first version is marked so it can stay quiet');
+  assert.equal(footer.querySelector('button[aria-label="Show values and sources"]'),null,'no values panel for empty fixture rows');
+  assert.doesNotMatch(footer.textContent!, /Built from/);
+  const version = footer.querySelector<HTMLButtonElement>('[aria-label="Version 1 actions"]')!;
+  assert.match(version.textContent!, /v1/);
+  await act(async()=>version.click());
+  assert.equal(version.getAttribute('aria-expanded'),'true');
   await act(async () => root.unmount());
   dom.window.close();
 });

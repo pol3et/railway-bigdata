@@ -141,6 +141,7 @@ test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {
     cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true });
   const store = createBoardStore({ reportId: 'pointer' });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
+  store.getState().changeLayout([{...store.getState().layout[0],width:6}]);
   const root = createRoot(document.getElementById('root')!);
   let renderedWidth = 0;
   await act(async () => root.render(<Board store={store} rendererHost={{ supports: () => true,
@@ -161,7 +162,7 @@ test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {
   await mouse(document, 'mousemove', 300, 60);
   await mouse(document, 'mouseup', 300, 60);
   assert.equal(store.getState().layout[0].width, 4);
-  assert.equal(store.getState().layout[0].height, 3);
+  assert.equal(store.getState().layout[0].height, 5);
   await mouse(handle, 'mousedown', 30, 20);
   await mouse(document, 'mousemove', 40, 20);
   await mouse(document, 'mousemove', 1600, 20);
@@ -186,7 +187,7 @@ test('failed_layout_save_keeps_draft_and_retries_without_losing_newer_edits', as
       removeItem: key => { drafts.delete(key); },
     } });
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
-  store.getState().changeLayout([{ ...store.getState().layout[0], col: 2 }]);
+  store.getState().changeLayout([{ ...store.getState().layout[0], width:6, col: 2 }]);
   t.mock.timers.tick(800);
   await Promise.resolve();
   assert.equal(store.getState().saveState, 'retrying');
