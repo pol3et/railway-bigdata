@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "d39cd09f58faa6a05431c31e7f0bd0d7fc350ef55a90e03bb79085b512bbc252",
+  "contract_digest": "d08eb25dc3b94990b8b48c9d4e6767ca34f5518967fa208ced362c14ac323100",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -118,8 +118,8 @@
     "contracts/schema/statistics-gap.schema.json": "335ceb17e3620ddec5af407c78e6dbdb2b335168f748c71b7bc5493483c8a173",
     "contracts/schema/statistics-limitation.schema.json": "55b7066db5d5b5ed8a96e8ff042501dcd200f0ed25e20ef05d325e0646df42da",
     "contracts/schema/statistics-summary.schema.json": "f576d4689ed9f9237c61996c0bbd2f1acaeea94b0b5015404635535f786fd23e",
-    "contracts/schema/stream-client.schema.json": "6456349fefa61bb9810e737b2e5f1c1e8d883b8e93b76e8d95a0e34737dc8f75",
-    "contracts/schema/stream.schema.json": "bec8e58252c1f0073508d2a6c3ba741997feca970fb88095d38ac4e123c0e1b5",
+    "contracts/schema/stream-client.schema.json": "d582adbe693df6a0b5623252038cbe4e8c524ebeabc30ca9c76b7d9b858c6223",
+    "contracts/schema/stream.schema.json": "9f0acdeec344ae9c2559614f0b65b0eabe180f2ddd7b02a5e144fb2c5953f3ae",
     "contracts/schema/truth.schema.json": "f5ed63072e5391dc000aa98431482df42a0107c6d70d0d1d71aff8d6d654a0cc",
     "contracts/schema/value.schema.json": "48e7af013c9b51e5efb89cc96b879c4143c1a3e21a5ae80d028a87616e03e86d",
     "contracts/schema/view.schema.json": "8628cb3c2c63838990d9677224e97bb961a9478e60054af69a97e71bf1e72467",

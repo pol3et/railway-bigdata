@@ -335,7 +335,7 @@ async def run_project(ports, user_message, *, context, cancel, deadline, skill_r
         ValidationError,
         psycopg.Error,
     ) as exc:
-        logging.getLogger(__name__).debug("Project turn stopped", exc_info=True)
+        logging.getLogger(__name__).debug("Project turn stopped: %s", type(exc).__name__)
         reason = (
             exc.code
             if isinstance(exc, TurnFailure)

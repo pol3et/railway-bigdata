@@ -244,7 +244,12 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         closing = True
         raise
     except (Exception, asyncio.CancelledError) as exc:
-        logging.getLogger(__name__).debug('Statistics turn stopped', exc_info=True)
+        detail = getattr(exc, 'failure_detail', None)
+        if detail is not None:
+            observation.failed_check('model_call', detail['exception_class']+': '+detail['message'])
+        # Gateway diagnostics already log safe frames. A raw chained traceback
+        # here can expose provider bodies and credentials even at DEBUG.
+        logging.getLogger(__name__).debug('Statistics turn stopped: %s', type(exc).__name__)
         if isinstance(exc, asyncio.CancelledError):
             turn.cancel.set()
         reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'

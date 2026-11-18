@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.9",
+  "version": "1.10",
   "status": "active",
   "owner": "runtime",
   "card": {
