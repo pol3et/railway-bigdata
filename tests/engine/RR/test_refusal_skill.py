@@ -12,7 +12,9 @@ def test_refusal_is_an_instructed_planning_skill_with_checked_alternatives():
     assert skill.instructions and 'held' in skill.instructions
     run=SkillRun(Selection(skill,registry.digest,'unavailable','model','route_decision',shortlist=('refusal',)))
     definitions={item['name']:item for item in run.definitions()}
-    assert set(definitions)=={'catalogue_coverage','decline'}
+    assert set(definitions)=={'catalogue_coverage','decline','report_not_held'}
+    assert definitions['report_not_held']['strict'] is True
+    assert 'answerable_ask' in definitions['report_not_held']['parameters']['required']
     assert definitions['decline']['strict'] is True
     assert definitions['decline']['parameters']['properties']['alternatives']['minItems']==1
     assert run.phase_role('plan')=='analyst'

@@ -36,6 +36,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     partial_reason = None
     answer = None
     qualification = None
+    not_held = None
     def capture(event):
         validator('schema/stream.schema.json').validate(event)
         observation.event(event)
@@ -126,6 +127,25 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if question and qualification:
                 question += ' '+qualification
             compile_context = outcome.compile_context or compile_context
+            not_held = outcome.not_held
+            if not_held and frozen is None:
+                from .not_held import publish
+                check_stage = 'publish_statistics'
+                index = turn.tool('publish_statistics')
+                try:
+                    parts = await publish(ports, request, ctx, not_held, compile_context, policy=policy, turn=turn)
+                except BaseException:
+                    turn.tool_result(index, 'failed')
+                    raise
+                turn.tool_result(index, 'completed')
+                for update in parts:
+                    yield capture(update)
+                reason, status = 'MEASURE_NOT_HELD', 'partial'
+                terminal_emitted = True
+                yield event('data-run', dict(status=status, finish_reason=reason, widget_ids=[],
+                    latency_ms=turn.elapsed_ms, first_widget_ms=None, spend_micros=turn.cost,
+                    budget='reserved' if turn.cost is None else 'settled'), 'r:')
+                return
             parent_ref = base['stored_ask_ref'] if base and outcome.frozen and outcome.compile_context['question'] != request['message']['text'] else None
 
         async def alternatives(anchor, label):
@@ -141,7 +161,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
 
         if frozen is not None and request.get('action') is None and (
                 sum(bool(a['material']) for a in frozen.pipeline.assumptions)>2 or
-                any(item['why'] != 'territory_not_held' for item in frozen.pipeline.not_applied)) and not partial_reason:
+                any(item['why'] != 'territory_not_held' for item in frozen.pipeline.not_applied)) and not partial_reason and not not_held:
             options = await alternatives(frozen, 'Proceed with this supported reading')
             question = 'Review the disclosed assumptions and unsupported qualifiers, then choose a checked reading.'
             frozen = None
@@ -200,6 +220,13 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             check_stage = 'summary'
             answer['summary'] = await summarize(ports, ctx, answer, publisher.results, turn=turn,
                                                chip=request.get('action') is not None)
+            if not_held:
+                from .not_held import alternatives as held_alternatives, coverage_answer
+                _, held, _ = await held_alternatives(ports, ctx, not_held, compile_context, policy)
+                disclosure = coverage_answer(not_held, held)
+                answer.update(status='partial', unheld_measure=not_held)
+                answer['coverage'].extend(disclosure['coverage'])
+                answer['limitations'].extend(disclosure['limitations'])
             from .gap_offers import build_gap_offers, saved_replay
             async def compile_gap(value, cc):
                 return await ports.preview_statistics(ctx, value, **cc, skill=policy)
@@ -232,10 +259,13 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             check_stage = 'reading_publication'
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
                 turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
-                answer=answer, fetch_handles=[r['handle'] for r in publisher.results], web_gap=web_gap, linked=linked)
+                answer=answer, fetch_handles=[r['handle'] for r in publisher.results],
+                web_gap=web_gap if not not_held else None, linked=linked, not_held=not_held)
             for update in parts:
                 yield capture(update)
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
+            if not_held:
+                reason = 'MEASURE_NOT_HELD'
             if partial_reason:
                 status, reason = 'partial', ('NO_PROGRESS:'+partial_reason)[:120]
     except GeneratorExit:

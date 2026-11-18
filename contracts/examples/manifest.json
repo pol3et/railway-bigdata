@@ -7256,6 +7256,72 @@
         }
       },
       "valid": true
+    },
+    {
+      "name": "unheld-measure.model",
+      "schema": "tools/report_not_held.model.schema.json",
+      "valid": true,
+      "instance": {
+        "measure": "Rail network length",
+        "heard": "Km of rails",
+        "geo": "AT",
+        "geo_heard": "Austria",
+        "wants_explanation": true,
+        "reviewed_metric_ids": [
+          "rail.passengers"
+        ],
+        "answerable_ask": null
+      }
+    },
+    {
+      "name": "unheld-measure.host",
+      "schema": "tools/report_not_held.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "measure": "Rail network length",
+          "heard": "Km of rails",
+          "geo": "AT",
+          "geo_heard": "Austria",
+          "wants_explanation": true,
+          "reviewed_metric_ids": [
+            "rail.passengers"
+          ],
+          "answerable_ask": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "unheld-measure.extra",
+      "schema": "tools/report_not_held.model.schema.json",
+      "valid": false,
+      "instance": {
+        "measure": "Rail network length",
+        "heard": "Km of rails",
+        "geo": "AT",
+        "geo_heard": "Austria",
+        "wants_explanation": true,
+        "reviewed_metric_ids": [
+          "rail.passengers"
+        ],
+        "answerable_ask": null,
+        "value": 999999
+      }
     }
   ]
 }

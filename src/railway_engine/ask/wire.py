@@ -16,7 +16,7 @@ OPERATIONS = ('append', 'rescale.index_base', 'change.diff', 'change.pct',
               'summary', 'select_point', 'rank', 'top_n')
 from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS
 SUPPORTED_OPERATIONS = OPERATIONS + ARITHMETIC_OPERATIONS
-TERMINALS = ('submit_plan', 'ask_user', 'decline')
+TERMINALS = ('submit_plan', 'ask_user', 'decline', 'report_not_held')
 LOOKUPS = ('catalogue_search', 'catalogue_coverage')
 _ANNOTATIONS = {'$id', '$schema', '$defs', 'title', 'description', 'x-optional', 'x-version', 'uniqueItems'}
 _KEYS = {'type', 'properties', 'required', 'additionalProperties', 'items', 'anyOf',
@@ -177,6 +177,12 @@ def _schemas(operations=OPERATIONS, root=ROOT):
         'ask_user': _object({'question': text, 'base_ask': ask, 'options': _array(_object({
             'id': text, 'label': text, 'patch': patch}), 2, 4)}),
         'decline': _object({'reason': text, 'alternatives': _array(_object({'label': text, 'ask': ask}), 1, 4)}),
+        'report_not_held': _object({
+            'measure': text, 'heard': text, 'geo': text, 'geo_heard': text,
+            'wants_explanation': {'type':'boolean'},
+            'reviewed_metric_ids': _array(text, 0, 100),
+            'answerable_ask': _nullable(ask),
+        }),
         'wrong_skill': _object({'skill_id': {'type': 'string', 'minLength': 1, 'maxLength': 100}}),
     }
     for name in LOOKUPS:
@@ -354,6 +360,8 @@ def decode_plan_call(name, arguments, *, second_choice=None):
             for option in result['options']: option['patch'] = patch(option['patch'])
         elif name == 'decline':
             for alternative in result['alternatives']: alternative['ask'] = ask(alternative['ask'])
+        elif name == 'report_not_held' and result['answerable_ask'] is not None:
+            result['answerable_ask'] = ask(result['answerable_ask'])
         elif name in LOOKUPS:
             validator(f'tools/{name}.model.schema.json').validate(result)
         return result

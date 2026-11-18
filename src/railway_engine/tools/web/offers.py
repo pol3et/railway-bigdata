@@ -31,10 +31,19 @@ async def offer_search(ports,ctx,answer,query,*,numbers_checked,retrieval_ok,pas
 def statistics_gap_payload(ctx, answer, admission, offer_id):
     from railway_engine.calculations.contracts import validator
     validator('schema/statistics-gap-offer.schema.json#/$defs/WebAdmission').validate(admission)
+    if admission['version']=='statistics-gap-admission/2':
+        query = public_query(GEO_LABELS.get(admission['geo'], admission['geo']), admission['heard'], None, None)
+        if admission['wants_explanation']:
+            content = json.loads(query['query'])
+            content['purpose'] = 'Find the measure over time and documented explanations; do not infer causes from statistics.'
+            query['query'] = json.dumps(content, ensure_ascii=False)
+        query = validate_query(query)
+    else:
+        query = public_query(GEO_LABELS.get(admission['geo'], admission['geo']), admission['metric_id'],
+                             admission['period_from'], admission['period_to'])
     return dict(source_run_id=ctx['agent_run_id'], offer_id=offer_id, answer=deepcopy(answer),
         admission_kind='statistics_gap', numbers_checked=True, statistics_gap=deepcopy(admission),
-        query=public_query(GEO_LABELS.get(admission['geo'], admission['geo']), admission['metric_id'],
-                           admission['period_from'], admission['period_to']))
+        query=query)
 
 
 def attach_statistics_search(db, ctx, answer, web_gap):

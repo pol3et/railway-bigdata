@@ -1760,6 +1760,9 @@
             "returnAction"
           ],
           "additionalProperties": false
+        },
+        "unheldMeasure": {
+          "$ref": "https://railway.invalid/contracts/schema/statistics-gap-offer.schema.json#/$defs/UnheldMeasureAdmission"
         }
       },
       "required": [
@@ -1780,7 +1783,8 @@
         "limitation",
         "summary",
         "gapOffers",
-        "linkedView"
+        "linkedView",
+        "unheldMeasure"
       ]
     },
     "Question": {
