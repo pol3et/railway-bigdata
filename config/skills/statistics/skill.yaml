@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.3",
+  "version": "1.4",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -118,6 +118,7 @@
     "recipes/partial.yaml",
     "recipes/follow-up.yaml",
     "recipes/ambiguity.yaml",
-    "recipes/no-total.yaml"
+    "recipes/no-total.yaml",
+    "recipes/wire-origins.yaml"
   ]
 }
