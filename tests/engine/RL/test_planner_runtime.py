@@ -28,6 +28,9 @@ class ScriptedPorts(Ports):
 
     async def complete(self,messages,tools,ctx,step,**kwargs):
         self.model_calls+=1
+        if kwargs==dict(phase='final',tool_choice='summary_draft'):
+            from .planner_support import summary_reply
+            return summary_reply(messages)
         assert kwargs==dict(phase='plan',tool_choice='required')
         call=next(self.calls)
         assert call['name'] in {tool['name'] for tool in tools}
@@ -71,8 +74,8 @@ def test_recorded_refusal_second_choice_can_publish_statistics_once(db,ctx):
     events,live,ports,observation=asyncio.run(run_request(db,stream,text_request(boot),calls,
         route='refusal',second_choice='statistics'))
     assert events[-1]['data']['status']=='completed',events
-    assert ports.model_calls==2 and len(ports.route_calls)==1
-    assert observation['skill_id']=='refusal' and len(observation['model_calls'])==3
+    assert ports.model_calls==3 and len(ports.route_calls)==1
+    assert observation['skill_id']=='refusal' and len(observation['model_calls'])==4
     chain=db.execute('SELECT route_plans FROM conv.agent_run WHERE id=%s',(live['agent_run_id'],)).fetchone()[0]
     assert [(entry['skill_id'],entry['chain_index']) for entry in chain]==[('refusal',0),('statistics',1)]
     assert chain[0]['last_tool_seq']==2 and chain[1]['first_tool_seq']>2
@@ -113,8 +116,8 @@ def test_real_text_publication_reopen_and_model_free_older_chip(db,ctx):
     value['highlight']=[{'id':'AT','from':{'heard':'AT'}}]
     events,live,ports,observation=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(value)))
     assert events[-1]['data']['status']=='completed',events
-    assert ports.model_calls==2
-    assert len(ports.route_calls)==1 and len(observation['model_calls'])==3
+    assert ports.model_calls==3
+    assert len(ports.route_calls)==1 and len(observation['model_calls'])==4
     assert observation['cells'] and observation['pipeline']
     widgets=[event['data'] for event in events if event['type']=='data-widget']
     assert widgets

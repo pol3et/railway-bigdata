@@ -130,6 +130,9 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
             return SimpleNamespace(catalogue=data,lookup_data={},lookup_sha256='b'*64)
         async def complete(self,messages,tools,ctx,step,**kwargs):
             assert not chip,'A chip must never call a model'
+            if kwargs==dict(phase='final',tool_choice='summary_draft'):
+                from .planner_support import summary_reply
+                return summary_reply(messages)
             assert kwargs==dict(phase='plan',tool_choice='required')
             return dict(tool_call=self.replies.pop(0)|dict(call_id=str(UUID(int=next(sequence)))),
                         model_attempt_id=str(UUID(int=next(sequence))),cost={'settled':0})
@@ -187,7 +190,7 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     assert events[-1]['data']['status']==('partial' if unheld else 'completed'),events[-1]
     assert len(executed)==1 and len(published)==1
     assert 'EU27_2020' not in published[0].geos
-    assert len(turn.models)==(0 if chip else 2) and len(turn.tools)==(3 if chip else 4)
+    assert len(turn.models)==(0 if chip else 3) and len(turn.tools)==(3 if chip else 4)
     assert len(records)==1 and records[0]['events']==events
     if unheld:
         answer=next(e['data'] for e in events if e['type']=='data-answer')

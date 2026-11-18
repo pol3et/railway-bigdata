@@ -23,7 +23,8 @@ from railway_engine.calculations.operation_shapes import calculations_sha256
 
 def _native(plan, snapshot, binding, *, references=False):
     cat = Catalogue(snapshot)
-    b = cat._binding(binding['binding_id']); sem = cat.semantics[b['semantics_id']]
+    from .native import native_semantics
+    b = cat._binding(binding['binding_id']); sem = native_semantics(cat, b)
     columns = [column('geo'), column('period','period'), column('value','decimal', **{k:sem[k] for k in
         ('measure_kind','unit_code','unit_dimension','scale_to_base','additive_axes','time_rollup','geo_rollup')}, adjustment='raw')]
     rows, lineage = [], {}

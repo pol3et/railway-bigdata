@@ -133,7 +133,7 @@ def qualification_available(env, path, identity=None):
                 and record['identity_sha256']==identity['identity_sha256']
                 and record['workspace_id']==env['RAIL_DEMO_WORKSPACE_ID']
                 and record['budget_scope']==env['RAIL_MODEL_BUDGET_SCOPE']
-                and all(record['outcomes'].get(k) is True for k in (*CRITICAL,'repeat_prefix'))): return False
+                and all(record['outcomes'].get(k) is True for k in (*CRITICAL,'repeat_prefix','forced_plan','forced_summary'))): return False
         with psycopg.connect(env['RAIL_MIGRATOR_DATABASE_URL']) as db:
             check_unresolved(db,workspace_id=record['workspace_id'],scope=record['budget_scope'],identity=record['identity_sha256'])
             rows=db.execute("""SELECT c.id,c.input_tokens,c.output_tokens,s.amount_micro_usd FROM ops.admin_action a JOIN ops.model_call c ON c.id=a.request_id
@@ -151,7 +151,7 @@ def qualification_available(env, path, identity=None):
 # Every model capability an active skill requires for routing eligibility.
 # forced_plan also pins the planning schema; without it statistics is never eligible.
 LIVE_QUALIFICATION_CHECKS = ('named_tool_choice', 'forced_final', 'forced_route', 'usage_fields',
-                             'repeat_prefix', 'forced_plan')
+                             'repeat_prefix', 'forced_plan', 'forced_summary')
 
 
 def qualify_model():
@@ -190,11 +190,13 @@ def scripted_qualification():
     from railway_engine.models.composition import scripted_profile, profile_identity, identity_sha256
     from railway_engine.runtime.routing.model import routing_schema_sha256
     from railway_engine.ask.wire import planning_schema_sha256
+    from railway_engine.runtime.loop.summary import summary_schema_sha256
     profile = scripted_profile()
     return dict(schema_version=2, **profile_identity(profile), identity_sha256=identity_sha256(profile),
         routing_schema_sha256=routing_schema_sha256(), planning_schema_sha256=planning_schema_sha256(),
+        summary_schema_sha256=summary_schema_sha256(),
         qualified_at=datetime.now(UTC).isoformat(), outcomes=dict(tool_calling=True, named_tool_choice=True,
-        forced_final=True, forced_route=True, forced_plan=True, usage_fields=True,
+        forced_final=True, forced_route=True, forced_plan=True, forced_summary=True, usage_fields=True,
         input_token_upper_bound=262144, concurrency=1), measurements=[],
         limitation='SYNTHETIC scripted transport only; no real model call')
 

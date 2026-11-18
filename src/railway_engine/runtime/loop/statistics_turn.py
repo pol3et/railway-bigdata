@@ -1,5 +1,6 @@
 """One cumulative statistics turn: interpret, check, execute, publish, observe."""
 import asyncio
+import logging
 from contextlib import aclosing
 from copy import deepcopy
 
@@ -38,6 +39,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         return capture(turn.event(kind, data, prefix+run_id))
     try:
         turn.check()
+        if request.get('action') is None:
+            turn.reserve_summary()
         policy = policy_for(skill_run)
         if skill_run.skill.id == 'refusal':
             from railway_engine.skills.registry import default_registry
@@ -52,6 +55,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         parent_ref = None
         options, question = [], None
         ctx = context
+        gap_proof = None
         async def compile_value(value):
             return await ports.preview_statistics(ctx, value, **compile_context, skill=policy)
         if request.get('action') is not None:
@@ -61,6 +65,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 ctx = await ports.record(ctx, 0, 'apply_ask', request['action'])
                 compile_context = dict(question=loaded.question, trusted_context=loaded.trusted_context)
                 parent_ref = loaded.parent_ref
+                gap_proof = loaded.gap_proof
                 if loaded.recovery:
                     for index, recovery in enumerate(loaded.recovery):
                         try:
@@ -74,6 +79,12 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                     frozen = None
                 else:
                     frozen = await compile_value(loaded.ask)
+                    if gap_proof:
+                        from .gap_offers import recheck_gap_offer
+                        try:
+                            recheck_gap_offer(gap_proof, frozen)
+                        except ValueError as exc:
+                            raise TurnFailure('STALE_VERSION', str(exc)) from None
                     observation.compiled(frozen.pipeline)
             finally:
                 turn.tool_result(chip_index, 'completed' if 'loaded' in locals() else 'failed')
@@ -86,6 +97,9 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if outcome.switch:
                 if switch is None:
                     raise TurnFailure('INVALID_MODEL_OUTPUT', 'No recorded route permits a switch.')
+                # The destination owns its final role; keep the same total
+                # ceiling while releasing this statistics-only reservation.
+                turn.summary_reserved = False
                 async with aclosing(switch(outcome.switch, ctx)) as stream:
                     async for update in stream:
                         update = capture(update)
@@ -146,8 +160,37 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if accepted.pipeline.sha256 != frozen.pipeline.sha256:
                 raise TurnFailure('CHECK_FAILED', 'The accepted reading changed after its checked preview.')
             frozen = accepted
+            if gap_proof:
+                from .gap_offers import recheck_gap_offer
+                try:
+                    recheck_gap_offer(gap_proof, frozen)
+                except ValueError as exc:
+                    raise TurnFailure('STALE_VERSION', str(exc)) from None
             stored = await ports.execute_statistics(ctx, frozen)
             answer = await ports.dispatch('publish_statistics', publisher.publish_statistics, ctx, frozen, stored, turn=turn)
+            from .summary import summarize
+            answer['summary'] = await summarize(ports, ctx, answer, publisher.results, turn=turn,
+                                               chip=request.get('action') is not None)
+            from .gap_offers import build_gap_offers, saved_replay
+            async def compile_gap(value, cc):
+                return await ports.preview_statistics(ctx, value, **cc, skill=policy)
+            gaps = await build_gap_offers(frozen.pipeline, frozen.snapshot, answer['coverage'], compile_context, compile_gap)
+            web_gap = next((o for o in gaps if o['gap']['kind'] == 'web_discovery'), None)
+            if gaps:
+                offers = [o for o in offers if o['kind'] != 'suggestion'] + [o for o in gaps if 'stored' in o]
+            linked = None
+            if gap_proof and gap_proof['gap_offer']['kind'] == 'separate_source':
+                saved = gap_proof['gap_offer']
+                back = await compile_gap(saved['parent_ask'], saved['parent_context'])
+                metadata = deepcopy(saved['metadata']) | dict(kind='return', label='Return to the original reading',
+                    consequence='Open the original publisher and scope again, preserving the separate source view.')
+                back_offer = saved_replay(frozen.pipeline, back, saved['parent_ask'], saved['parent_context'], metadata,
+                                         parent_context=compile_context)
+                offers = [back_offer] + [o for o in offers if o['kind'] != 'suggestion']
+                linked = dict(parent_ref=parent_ref, publisher=saved['metadata']['publisher'], definition=saved['metadata']['definition'])
+                note = (saved['metadata']['publisher']+': '+saved['metadata']['definition']+
+                    ' Shown separately; no values are spliced or calculated across sources.')
+                answer['limitations'].extend(note[i:i+200] for i in range(0,len(note),200))
             observation.executed(publisher.results)
             observation.record['checks'].extend([
                 dict(id='persisted_pipeline_identity', passed=True, evidence_refs=[r['handle'] for r in publisher.results]),
@@ -157,7 +200,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 yield capture(update)
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
                 turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
-                answer=answer, fetch_handles=[r['handle'] for r in publisher.results])
+                answer=answer, fetch_handles=[r['handle'] for r in publisher.results], web_gap=web_gap, linked=linked)
             for update in parts:
                 yield capture(update)
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
@@ -167,6 +210,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         closing = True
         raise
     except (Exception, asyncio.CancelledError) as exc:
+        logging.getLogger(__name__).debug('Statistics turn stopped', exc_info=True)
         if isinstance(exc, asyncio.CancelledError):
             turn.cancel.set()
         reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'

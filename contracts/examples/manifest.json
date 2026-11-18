@@ -6805,6 +6805,451 @@
         "redo_to": null,
         "items": []
       }
+    },
+    {
+      "name": "statistics-summary.saved",
+      "schema": "schema/statistics-summary.schema.json",
+      "instance": {
+        "version": "statistics-summary/1",
+        "source": "fallback",
+        "draft": {
+          "version": "summary-draft/1",
+          "sentences": [
+            {
+              "fact_id": "stat:0:0:value",
+              "form": "point",
+              "segments": [
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "subject"
+                },
+                {
+                  "kind": "text",
+                  "text": ": ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "metric"
+                },
+                {
+                  "kind": "text",
+                  "text": " in ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "period"
+                },
+                {
+                  "kind": "text",
+                  "text": " was ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "value"
+                },
+                {
+                  "kind": "text",
+                  "text": " ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "unit"
+                },
+                {
+                  "kind": "text",
+                  "text": ".",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "qualification"
+                },
+                {
+                  "kind": "citation_ref",
+                  "text": null,
+                  "ref": "evidence"
+                }
+              ]
+            }
+          ]
+        },
+        "sentences": [
+          {
+            "fact_id": "stat:0:0:value",
+            "segments": [
+              {
+                "kind": "value_ref",
+                "text": "Austria",
+                "field": "subject",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "text",
+                "text": ": "
+              },
+              {
+                "kind": "value_ref",
+                "text": "Rail passengers",
+                "field": "metric",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "text",
+                "text": " in "
+              },
+              {
+                "kind": "value_ref",
+                "text": "2025",
+                "field": "period",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "text",
+                "text": " was "
+              },
+              {
+                "kind": "value_ref",
+                "text": "100",
+                "field": "value",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "text",
+                "text": " "
+              },
+              {
+                "kind": "value_ref",
+                "text": "thousand passengers",
+                "field": "unit",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "text",
+                "text": "."
+              },
+              {
+                "kind": "value_ref",
+                "text": "",
+                "field": "qualification",
+                "ref": {
+                  "ref": "v1",
+                  "handle": "00000000-0000-0000-0000-000000000001",
+                  "row_id": "00000000-0000-0000-0000-000000000002",
+                  "column": "value"
+                },
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              },
+              {
+                "kind": "citation_ref",
+                "evidence_ids": [
+                  "00000000-0000-0000-0000-000000000004"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "summary-draft.model",
+      "schema": "tools/summary_draft.model.schema.json",
+      "instance": {
+        "version": "summary-draft/1",
+        "sentences": [
+          {
+            "fact_id": "checked-fact",
+            "form": "point",
+            "segments": [
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "subject"
+              },
+              {
+                "kind": "text",
+                "text": ": ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "metric"
+              },
+              {
+                "kind": "text",
+                "text": " in ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "period"
+              },
+              {
+                "kind": "text",
+                "text": " was ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "value"
+              },
+              {
+                "kind": "text",
+                "text": " ",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "unit"
+              },
+              {
+                "kind": "text",
+                "text": ".",
+                "ref": null
+              },
+              {
+                "kind": "value_ref",
+                "text": null,
+                "ref": "qualification"
+              },
+              {
+                "kind": "citation_ref",
+                "text": null,
+                "ref": "evidence"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "summary-draft.host",
+      "schema": "tools/summary_draft.host.schema.json",
+      "instance": {
+        "arguments": {
+          "version": "summary-draft/1",
+          "sentences": [
+            {
+              "fact_id": "checked-fact",
+              "form": "point",
+              "segments": [
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "subject"
+                },
+                {
+                  "kind": "text",
+                  "text": ": ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "metric"
+                },
+                {
+                  "kind": "text",
+                  "text": " in ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "period"
+                },
+                {
+                  "kind": "text",
+                  "text": " was ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "value"
+                },
+                {
+                  "kind": "text",
+                  "text": " ",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "unit"
+                },
+                {
+                  "kind": "text",
+                  "text": ".",
+                  "ref": null
+                },
+                {
+                  "kind": "value_ref",
+                  "text": null,
+                  "ref": "qualification"
+                },
+                {
+                  "kind": "citation_ref",
+                  "text": null,
+                  "ref": "evidence"
+                }
+              ]
+            }
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "statistics-gap-offer.separate",
+      "schema": "schema/statistics-gap-offer.schema.json",
+      "instance": {
+        "metadata": {
+          "version": "statistics-gap-offer/1",
+          "kind": "separate_source",
+          "label": "Show Hungarian Central Statistical Office data for 2015\u20132020, separately",
+          "consequence": "Separate source view. Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting. Does not fill or calculate across the original series.",
+          "publisher": "Hungarian Central Statistical Office",
+          "definition": "Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
+          "binding_id": "ksh.sza0016.mio_pas",
+          "geos": [
+            "HU"
+          ],
+          "frequency": "A",
+          "ranges": [
+            {
+              "from": "2015",
+              "to": "2020"
+            }
+          ],
+          "addresses": [
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2015",
+              "field": "value"
+            },
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2016",
+              "field": "value"
+            },
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2017",
+              "field": "value"
+            },
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2018",
+              "field": "value"
+            },
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2019",
+              "field": "value"
+            },
+            {
+              "metric_id": "rail.passengers",
+              "geo": "HU",
+              "binding_id": "eurostat.rail_pa_total.ths_pas",
+              "period": "2020",
+              "field": "value"
+            }
+          ]
+        },
+        "web_offer_id": null,
+        "action": {
+          "kind": "ask_patch",
+          "stored_ask_ref": {
+            "ask_id": "00000000-0000-4000-8000-000000000001",
+            "version": 1
+          },
+          "patch_ref": "00000000-0000-4000-8000-000000000002"
+        }
+      },
+      "valid": true
     }
   ]
 }

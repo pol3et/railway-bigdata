@@ -385,6 +385,10 @@
     {
       "file": "0050a_report_history.sql",
       "sha256": "d71b3f1cb5b21f1fca7a4742de16380ec160b632ab9769dcfcda65b62a2cbe9d"
+    },
+    {
+      "file": "0049c_collaborative_answers.sql",
+      "sha256": "b6f288e609280e2c9723e4f5d2f0cb0fbed5455ab8a5aadbf0d0036a04807de2"
     }
   ]
 }
