@@ -393,7 +393,8 @@ class Ports:
         try:
             return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
-                reuse=False,deadline=min(self.deadline-8,time.monotonic()+5) if summary else self.deadline-6,cancel=self.cancel,
+                reuse=False,deadline=min(self.deadline-8,time.monotonic()+5) if summary else
+                    self.deadline-(12 if phase == 'repair' else 6),cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'routing/1:'+self.routing_registry_digest,'max_output_tokens':2048} if routing else
                    {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
@@ -407,7 +408,9 @@ class Ports:
         except Exception as exc:
             # Never expose provider bodies/URLs or driver text to a client.
             invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
-            raise TurnFailure('INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+            exhausted=getattr(exc,'code',None)=='BUDGET_EXHAUSTED'
+            raise TurnFailure('BUDGET_EXHAUSTED' if exhausted else 'INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
+                'The session model budget is used up.' if exhausted else
                 'The model response failed its contract.' if invalid else "Model admission or generation failed; no automatic retry.",
                 unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
                 model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc

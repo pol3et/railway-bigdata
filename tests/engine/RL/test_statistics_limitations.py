@@ -34,7 +34,7 @@ def test_capabilities_discloses_structural_statistics_ineligibility(missing,reas
     assert events[-1]['data']['status']=='partial'
     payload=answer(events)
     assert payload['answer_type']=='coverage' and payload['coverage']
-    assert payload['limitation']['version']=='statistics-limitation/1'
+    assert payload['limitation']['version']=='statistics-limitation/2'
     assert payload['limitation']['reason']==reason
     assert payload['status']=='partial'
     if missing=='planning': assert 'planning' in payload['limitation']['message']
@@ -75,7 +75,7 @@ def test_refusal_without_checked_alternatives_never_becomes_completed_catalogue(
     events=asyncio.run(run())
     assert events[-1]['data']['status']=='refused'
     assert events[-1]['data']['finish_reason']=='NO_EVIDENCE'
-    assert answer(events)['limitation']['reason']=='unsupported_request'
+    assert answer(events)['limitation']['reason']=='planning_failed'
     assert answer(events)['answer_type']=='refusal'
 
 

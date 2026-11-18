@@ -25,6 +25,9 @@ export function History({store,readOnly=false}:{store:BoardStore;readOnly?:boole
   const running=Object.values(state.activeRuns).some(Boolean);
   const locked=readOnly||running||state.historyBusy||state.historyLoading||state.historyPreview!==null||!state.history;
   const rows=changeVersions(state.history);
+  const selected=state.historyPreview??state.historySelected;
+  const versionLabel=state.historyLoading?'Loading history…':state.historyError?'History unavailable'
+    :selected>0?`Version ${selected}`:rows.length?'Initial report':'No changes yet';
   useEffect(()=>{void store.getState().loadHistory();},[store]);
   useEffect(()=>{
     const key=(event:KeyboardEvent)=>{
@@ -53,7 +56,7 @@ export function History({store,readOnly=false}:{store:BoardStore;readOnly?:boole
         disabled={locked||state.history?.redo_to==null||state.saveState!=='saved'} onClick={()=>void state.restore('redo')}><Arrow forward/></button>
       <button type="button" className="history-version" aria-label="Report versions" title={running?HISTORY_BUSY_TITLE:'Report versions'}
         aria-expanded={open} aria-controls={id} ref={trigger} disabled={readOnly||running||state.historyBusy||!state.history}
-        onClick={()=>setOpen(!open)}>v{state.historyPreview??state.historySelected} of {rows[0]?.version??0} <span aria-hidden="true">▾</span></button>
+        onClick={()=>setOpen(!open)}>{versionLabel} <span aria-hidden="true">▾</span></button>
     <div className="history-menu" id={id} hidden={!open} aria-label="Report versions">
       <p>Version history</p>
       {!rows.length&&<p>No changes yet</p>}
@@ -62,11 +65,11 @@ export function History({store,readOnly=false}:{store:BoardStore;readOnly?:boole
         onClick={()=>{setOpen(false);void state.previewReport(item.version);}}>
         <span className="history-actor" role="img" aria-label={item.actor==='assistant'?'Assistant':'Person'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           {item.actor==='assistant'?<path d="m10 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>:<><circle cx="10" cy="6" r="3"/><path d="M4 17v-2a6 6 0 0 1 12 0v2"/></>}</svg></span>
-        <span className="history-note"><strong>{item.note}</strong><span>v{item.version} · <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString()}>{relativeTime(item.created_at)}</time></span></span>
+        <span className="history-note"><strong>{item.note}</strong><span>Version {item.version} · <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString()}>{relativeTime(item.created_at)}</time></span></span>
       </button></li>)}</ol>
     </div>
     </div>
-    {state.historyPreview!==null&&<div className="history-banner" role="region" aria-label="Version preview">Viewing v{state.historyPreview}
+    {state.historyPreview!==null&&<div className="history-banner" role="region" aria-label="Version preview">Viewing version {state.historyPreview}
       <button disabled={running||state.historyBusy||readOnly} onClick={()=>void state.restore('revert',state.historyPreview!)}>Restore this version</button>
       <button disabled={state.historyBusy} onClick={()=>void state.backToLatest()}>Back to latest</button></div>}
     {conflict&&<div className="history-banner history-conflict" role="alert">This report changed in another tab.

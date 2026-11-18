@@ -773,6 +773,7 @@ class Jobs:
     def reap(self):
         count = 0
         with self.connection() as db:
+            db.execute('SELECT ops.reap_model_reservations()')
             candidates = db.execute(
                 "SELECT id,root_run_id FROM ops.run WHERE status='running' AND lease_expires_at < clock_timestamp() ORDER BY id"
             ).fetchall()

@@ -63,3 +63,9 @@ through the real database boundary.
 The existing RequestScope, grammar and E1/E2 paths remain available in wave 1.
 Run `./scripts/check AP` for the new compile/rules/CLI path, `V` for operations,
 and the lane's regression matrix before publishing.
+
+Persisted calculation outputs include the exact checked step, output shape and
+operand measure descriptions. Presentation version 2 derives measure labels and
+period/window wording from this metadata, including pair-shaped outputs without
+a single `geo`. Display precision is separate from exact stored values and
+per-cell evidence; selecting or sorting a calculation retains its measure.

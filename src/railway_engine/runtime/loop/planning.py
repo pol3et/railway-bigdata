@@ -33,6 +33,8 @@ class PlanOutcome:
     context: dict | None = None
     compile_context: dict | None = None
     partial_reason: str | None = None
+    explanations: list = field(default_factory=list)
+    qualification: str | None = None
 
 
 def policy_for(skill_run):
@@ -93,6 +95,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     seen = set()
     last_ask = None
     violations = []
+    last_failure_code = 'PLANNING_FAILED'
     alternative_ids = []
     unheld_labels = []
     for lookup in route_lookups:
@@ -157,6 +160,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 measure['from']={'context':'catalogue.exact_label'}
         return await ports.preview_statistics(ctx, checked, **compile_context, skill=policy)
 
+    option_explanations = []
+
+    def explain_rejection(exc):
+        for violation in exc.violations:
+            sentence = violation.get('user_sentence')
+            if sentence and sentence not in option_explanations:
+                option_explanations.append(sentence)
+
     async def checked_options(ask, candidates, *, model_labels=False, invalid_proposals=None):
         options = []
         signatures = set()
@@ -172,7 +183,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if invalid_proposals is not None:
                     invalid_proposals.append(exc)
                 continue
-            except CompileError:
+            except CompileError as exc:
+                explain_rejection(exc)
                 continue
             if frozen.pipeline.coverage['observed'] < 1:
                 continue
@@ -183,8 +195,50 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 break
         return options
 
+    async def recovery(*, deadline_limited=False):
+        candidates = [fix for violation in violations for fix in violation.get('fix_options', [])]
+        options = await checked_options(last_ask, candidates) if last_ask is not None else []
+        qualification = ('There is not enough time for another model repair. Showing only checked recovery choices.'
+                         if deadline_limited else None)
+        if not options:
+            if last_ask is not None:
+                try:
+                    outcome = await checked_partial(last_ask, last_failure_code)
+                except TurnFailure:
+                    pass  # Preserve the deadline/planning cause when no partial is checkable.
+                else:
+                    outcome.qualification = ('There is not enough time for another model repair. Showing checked native evidence; the requested calculation remains unapplied.'
+                                             if deadline_limited else None)
+                    return outcome
+            raise TurnFailure('TIMEOUT' if deadline_limited else 'PLANNING_FAILED',
+                'No checked recovery is available within the remaining time.' if deadline_limited else
+                'The proposed scope has no checked recovery choices.')
+        from .questions import exact_patch
+        for safe in (option for option in options if option['safe']):
+            alternatives = [option for option in options if option is not safe]
+            if not alternatives:
+                continue  # Keep the explicit choice if an undo cannot be offered.
+            try:
+                alternative = exact_patch(safe['frozen'].pipeline.ask, alternatives[0]['frozen'].pipeline.ask)
+                repaired = deepcopy(safe['frozen'].pipeline.ask)
+                repaired.setdefault('assumptions', []).append(dict(code='CHECKED_PLAN_REPAIR',
+                    text=('Using the checked repair: '+safe['label'])[:240], material=True, alternative=alternative))
+                from railway_engine.ask.requirements import check_requested
+                check_requested(repaired, required='ask.requested' in getattr(skill_run,'checks',{}),
+                                pipeline=safe['frozen'].pipeline)
+                fixed = await compile_value(repaired)
+            except ValueError:
+                continue
+            observation.compiled(fixed.pipeline)
+            return PlanOutcome(frozen=fixed, context=ctx, compile_context=deepcopy(compile_context),
+                qualification=qualification.replace('recovery choices', 'results from a safe repair') if qualification else None)
+        return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
+            base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context), qualification=qualification)
+
     while True:
         turn.check()
+        if phase == 'repair' and not turn.model_fits('repair'):
+            return await recovery(deadline_limited=True)
         allowed_second = second_choice if first and not turn.switches else None
         definitions = [tool for tool in plan_tools(policy.operations, phase=phase, second_choice=allowed_second)
                        if tool['name'] in skill_run.tools]
@@ -265,6 +319,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     except InvalidProposal:
                         raise
                     except CompileError as exc:
+                        last_failure_code = exc.code
                         violations = exc.violations
                         codes = list(dict.fromkeys(v['rule'] for v in violations)) or [exc.code]
                         observation.rejected(codes)
@@ -281,30 +336,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         if turn.repairs < 2:
                             phase = 'repair'
                             continue
-                        candidates = [fix for violation in violations for fix in violation.get('fix_options', [])]
-                        options = await checked_options(last_ask, candidates)
-                        if len(options) < 2:
-                            outcome=await checked_partial(last_ask,exc.code)
-                            phase_row.update(accepted=True,snapshot_sha256=outcome.frozen.pipeline.snapshot_sha256,
+                        outcome = await recovery()
+                        if outcome.frozen is not None:
+                            phase_row.update(accepted=True, snapshot_sha256=outcome.frozen.pipeline.snapshot_sha256,
                                              pipeline_sha256=outcome.frozen.pipeline.sha256)
-                            return outcome
-                        from .questions import exact_patch
-                        for safe in (option for option in options if option['safe']):
-                            alternatives = [option for option in options if option is not safe]
-                            try:
-                                alternative = exact_patch(safe['frozen'].pipeline.ask, alternatives[0]['frozen'].pipeline.ask)
-                                repaired = deepcopy(safe['frozen'].pipeline.ask)
-                                repaired.setdefault('assumptions', []).append(dict(code='CHECKED_PLAN_REPAIR',
-                                    text=('Using the checked repair: '+safe['label'])[:240], material=True, alternative=alternative))
-                                fixed = await compile_value(repaired)
-                            except ValueError:
-                                continue
-                            observation.compiled(fixed.pipeline)
-                            phase_row.update(accepted=True, snapshot_sha256=fixed.pipeline.snapshot_sha256,
-                                             pipeline_sha256=fixed.pipeline.sha256)
-                            return PlanOutcome(frozen=fixed, context=ctx, compile_context=deepcopy(compile_context))
-                        return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
-                                           base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context))
+                        return outcome
                     observation.compiled(frozen.pipeline)
                     phase_row.update(accepted=True, snapshot_sha256=frozen.pipeline.snapshot_sha256,
                                      pipeline_sha256=frozen.pipeline.sha256)
@@ -314,13 +350,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         'catalogue.alternative': list(alternative_ids)}
                     options = await checked_options(args['base_ask'], args['options'], model_labels=True,
                                                     invalid_proposals=invalid_proposals)
-                    if len(options) < 2:
+                    if not options:
                         if invalid_proposals:
                             raise invalid_proposals[0]
-                        raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
+                        raise TurnFailure('NO_VALID_OPTIONS', 'The question has no checked choices.')
                     phase_row['accepted'] = True
-                    return PlanOutcome(options=options, question='Choose a checked reading for this question.', base_ask=args['base_ask'], context=ctx,
-                                       compile_context=deepcopy(compile_context))
+                    from .questions import clarification_question
+                    return PlanOutcome(options=options, question=clarification_question(options), base_ask=args['base_ask'], context=ctx,
+                                       compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
                 # A decline can only expose alternatives that compile against
                 # this turn's actual held catalogue and cells.
                 compile_context['trusted_context'] = compile_context['trusted_context'] | {
@@ -332,7 +369,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     except InvalidProposal as exc:
                         invalid_proposals.append(exc)
                         continue
-                    except CompileError:
+                    except CompileError as exc:
+                        explain_rejection(exc)
                         continue
                     if frozen.pipeline.coverage['observed']:
                         options.append(dict(id=f'alternative-{index}', label='Use: '+frozen.pipeline.understood_as,
@@ -340,11 +378,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if not options:
                     if invalid_proposals:
                         raise invalid_proposals[0]
-                    raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
+                    raise TurnFailure('NO_VALID_OPTIONS', 'No proposed alternative could be validated with usable cells.')
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
                 return PlanOutcome(options=options, question=(disclosure+' ' if disclosure else '')+'Choose a supported alternative.', context=ctx,
-                                   compile_context=deepcopy(compile_context))
+                                   compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
             except InvalidProposal as exc:
                 observation.rejected([exc.code])
                 observation.failed_check('plan_schema', exc.code)
@@ -354,13 +392,15 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     proposal_repairs += 1
                     phase = 'repair'
                     continue
-                raise TurnFailure('NO_EVIDENCE', 'The proposed scope is invalid and no checked alternative is available.') from exc
+                raise TurnFailure('PLANNING_FAILED', 'The proposed scope is invalid and no checked alternative is available.') from exc
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')
         except BaseException as exc:
             receipt = getattr(exc, 'model_cost', None)
             if receipt is not None:
                 phase_row['cost_micro_usd'] = receipt.get('settled')
+            if phase == 'repair' and getattr(exc, 'code', None) == 'TIMEOUT' and not turn.cancel.is_set():
+                return await recovery(deadline_limited=True)
             raise
         finally:
             if len(turn.models) > model_before:

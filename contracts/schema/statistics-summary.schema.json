@@ -2,7 +2,7 @@
   "type": "object",
   "properties": {
     "version": {
-      "const": "statistics-summary/1"
+      "enum": ["statistics-summary/1", "statistics-summary/2"]
     },
     "source": {
       "type": "string",

@@ -112,11 +112,15 @@
           "verdicts": [],
           "coverage": [],
           "widget_refs": [],
-          "limitations": [
-            "Select the current saved widget before inspecting its sources."
-          ],
+          "limitations": [],
           "question": null,
-          "next_actions": []
+          "next_actions": [],
+          "limitation": {
+            "version": "statistics-limitation/2",
+            "reason": "saved_reading_changed",
+            "code": "STALE_VERSION",
+            "message": "The saved reading changed. Choose its current version and ask again."
+          }
         }
       },
       {

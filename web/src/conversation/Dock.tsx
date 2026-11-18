@@ -13,7 +13,8 @@ import type {BoardStore} from '../board/store';
 import type {AnswerBindings,AnswerTo,SendRequest,ShellPart} from '../board/types';
 import {clientAction,interpretation,type ApplyAskPatch} from '../stream/agentic';
 import type {WebSearchActions} from './cards/WebSearch';
-import {StatisticsSuggestions} from './Interpretation';
+import {StatisticsSuggestions,NotApplied} from './Interpretation';
+import {terminalMessages} from './terminal';
 import {FetchControl} from '../evidence/FetchStatus';
 import type {FetchStatus} from '../generated/contracts';
 import {Icon} from '../design/Icon';
@@ -38,8 +39,9 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  const count=answer?.coverage.flatMap(c=>c.gap?.cells??[]).length??0;
  const suppressed=answer?.coverage.every(c=>!c.gap||c.gap.missingReason==='suppressed');
  const reasons:Record<string,string>={budget_reached:'The answer stopped at its spending limit.',no_progress:'The answer stopped because it was not making progress.',pending_fetch:'Part of the answer waits for a source to be fetched.',awaiting_choice:'Choose an option below.'};
- const partial=answer?.reason?reasons[answer.reason]:count?`${count} values ${suppressed?'suppressed by the publisher':'missing'}.`:answer?.coverage.find(c=>c.state!=='covered')?.detail.split('\n\n')[0]??'Some of the requested data is unavailable.';
- const statusText=status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${errors.at(-1)?.data.message??'The requested step could not finish.'}`:status==='cancelled'?'Stopped: the run was cancelled.':status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'?`Unable to answer: ${answer?.limitation?.message??partial}`:'';
+ const cause=answer?.limitation?.message??(terminal?terminalMessages[terminal.data.finishReason?.split(':',1)[0]??'']:undefined);
+ const partial=cause??(answer?.reason?reasons[answer.reason]:count?`${count} values ${suppressed?'suppressed by the publisher':'missing'}.`:answer?.coverage.find(c=>c.state!=='covered')?.detail.split('\n\n')[0]??'The requested step did not finish. Retry or narrow the question.');
+ const statusText=status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${cause??errors.at(-1)?.data.message??'The requested step could not finish. Retry or narrow the question.'}`:status==='cancelled'?`Stopped: ${cause??'The run was cancelled. Ask again to continue.'}`:status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'?`Unable to answer: ${partial}`:'';
  const sentences=answer?summaryFromNotes(answer,widgets,bindings):[];
  // Display is server-validated. Copy the same short non-statistical summary as shown.
  const copy=sentences.length?summaryText(sentences,bindings,sources):answer?claimsText({...answer,claims:widgets.length?answer.claims.filter(c=>!c.valueRefs.length):answer.claims},bindings,sources,display):'';
@@ -49,11 +51,12 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  function openWidget(id:string){const tile=document.getElementById(`widget-${id}`);tile?.scrollIntoView({block:'nearest',behavior:'auto'});tile?.classList.remove('tile-highlight');requestAnimationFrame(()=>tile?.classList.add('tile-highlight'));}
  return <>
    <Work parts={parts} answer={answer} running={running} widgets={widgets} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue} showChecked={showChecked} {...reading}/>
+   <NotApplied interpretation={reading.interpretation}/>
    {question?<Question question={question.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending}/>:
      answer&&<Answer answer={answer} bindings={bindings} {...actions} {...reading} display={display} sources={sources} widgets={widgets} inTurn onEvidence={onEvidence} onBoundValue={onBoundValue} onWidget={openWidget} widgetTitle={title}
        renderFetch={actions.onFetch&&actions.onFetchStatus?(offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending} read={(_,s)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},s)} request={(_,s)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},s)} onAskAgain={apply?async a=>{await apply({reportId:reading.reportId,action:clientAction(a)});}:undefined}/>:undefined}/>}
    {parts.filter(p=>p.type==='data-coverage').filter(()=>!answer?.coverage.length).map(p=>!!p.data.gaps.length&&<div className="status-note" key={p.id}>{p.data.gaps.map((g,i)=><p key={i}>{g.subject}: {g.needed}</p>)}</div>)}
-   {!!statusText&&<div className="run-status" data-status={status}><span>{statusText}</span>{['failed','partial'].includes(status??'')&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}</div>}
+   {!!statusText&&<div className="run-status" data-status={status}><span>{statusText}</span>{['failed','partial','refused','cancelled'].includes(status??'')&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}</div>}
    {!terminal&&errors.map(p=><p key={p.id} role="alert">{p.data.message}</p>)}
    {!!errors.length&&<details><summary>Technical details</summary>{errors.map(p=><p key={p.id}>Reference for support: {p.data.traceRef}</p>)}</details>}
    {!answer&&!question&&<StatisticsSuggestions {...reading}/>}

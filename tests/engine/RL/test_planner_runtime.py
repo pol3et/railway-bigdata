@@ -102,7 +102,7 @@ def test_refusal_offers_checked_choices_without_numeric_execution(db,ctx):
     assert not any(event['type']=='data-widget' for event in events)
     assert '999999' not in str(events) and '888888' not in str(events)
     choices=next(event['data']['options'] for event in events if event['type']=='data-question')
-    assert len(choices)>=2 and observation['skill_id']=='refusal'
+    assert len(choices)==1 and observation['skill_id']=='refusal'
     assert not observation['cells']
     chip=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=choices[0]['action'])
     answered,_,chip_ports,_=asyncio.run(run_request(db,stream,chip))

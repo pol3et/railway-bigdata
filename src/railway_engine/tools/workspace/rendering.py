@@ -69,12 +69,16 @@ def materialize(versions, full, context):
         spec["view"]["slots"]["label"] = "subject"
     metadata = {}
     highlight = []
+    description = None
     # Read established metadata from the pinned source handles, not latest rows.
     # Missing coverage/uncertainty is refused by VW rather than invented here.
     for source in full["spec"]["sources"]:
         raw = read_complete(versions.store, context, source["handle"])
         if raw['render_tables'].get('pipeline_sha256'):
             highlight.extend(geo for geo in raw['render_tables'].get('pipeline_highlight', []) if geo not in highlight)
+            if raw['render_tables'].get('presentation_version') == 2:
+                from railway_engine.runtime.loop.measures import measure
+                description = measure(raw, spec['view']['slots']['y'] or resolved.source.value_field)
         for row_id, columns in raw["render_tables"].get("cell_metadata", {}).items():
             metadata.setdefault(row_id, {}).update(deepcopy(columns))
     periods = {
@@ -91,6 +95,7 @@ def materialize(versions, full, context):
         executor=executor,
         citations=resolved.citations,
         cell_metadata=metadata,
+        measure_description=description,
     )
     packet = with_highlight(packet, highlight)
     from railway_engine.widgets.versions.eligibility import interaction

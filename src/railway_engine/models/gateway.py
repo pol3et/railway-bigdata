@@ -9,7 +9,7 @@ from uuid import uuid4
 from jsonschema import validate, ValidationError
 
 from .health import Health
-from .settings import ModelUnavailable
+from .settings import ModelUnavailable, BudgetExhausted
 from .transport import HTTPTransport, build_request
 from .ledger import remaining
 
@@ -20,6 +20,17 @@ def encoded(value):
 
 def digest(value):
     return hashlib.sha256(encoded(value)).hexdigest()
+
+
+def input_token_bound(payload):
+    """Conservative per-call text bound, including schemas and tool history.
+
+    Count UTF-8 bytes, never a character/token ratio. The envelope allowance
+    covers message/template framing beyond the serialized API request. Images
+    are accounted separately using their qualified bound.
+    """
+    items = payload.get('messages', payload.get('input', []))
+    return len(encoded(payload)) + 1024 + 32 * (len(items) + len(payload.get('tools', [])))
 
 
 def validate_tool_result(result, tools, tool_choice, output_schema):
@@ -131,11 +142,11 @@ class Gateway:
                            'provider':self.profile.provider,'endpoint':self.profile.base_url,
                            'run_ref':run_ref if reuse else None,
                            'fresh_request':None if reuse else str(uuid4())})
-        # Reserve the qualified context bound, never a guessed tokenizer ratio.
-        input_bound = self.profile.capabilities.get('input_token_upper_bound')
-        if type(input_bound) is not int or input_bound <= 0:
+        capacity = self.profile.capabilities.get('input_token_upper_bound')
+        if type(capacity) is not int or capacity <= 0:
             raise ModelUnavailable('Input token upper bound unverified')
-        if len(encoded(payload)) > input_bound:
+        input_bound = input_token_bound(payload)
+        if input_bound > capacity:
             raise ModelUnavailable('Request exceeds conservative input capacity')
         # Images need their own measured/provider-documented worst-case bound.
         image_bound = 0
@@ -172,18 +183,23 @@ class Gateway:
                     context={'purpose':'model_response_reuse','actor_context':{'workspace_id':self.workspace_id}}))
                 return dict(result,cost={'reserved':0,'settled':0},attempt_id=attempt,reused_from=attempt)
             if not reservation['admitted']:
-                error=ModelUnavailable(reservation['reason'])
+                exhausted = reservation['reason'] in {'scope_cap','run_cap','campaign_cap','role_cap','document_daily_cap','daily_calls','restricted'}
+                error=(BudgetExhausted if exhausted else ModelUnavailable)(reservation['reason'])
                 if reservation['reason']=='unresolved_attempt': error.unresolved_attempt_id=attempt
                 raise error
             start = time.monotonic()
             result, error, status = None, None, 'ok'
+            # Generation cannot consume the whole accounting deadline. Scale
+            # the reserve for deliberately short test/administrative calls.
+            transport_deadline = deadline - min(2, max(0, deadline-start)/4)
             try:
                 remaining(deadline, cancel)
                 # Test wire adapters may have the historical two-argument
                 # signature; real transports always receive the absolute bound.
                 parameters=inspect.signature(self.transport).parameters.values()
                 accepts_bounds=any(p.kind==inspect.Parameter.VAR_KEYWORD or p.name=='deadline' for p in parameters)
-                result = self.transport(self.profile,payload, **(bounds if accepts_bounds else {}))
+                result = self.transport(self.profile,payload,
+                    **({'deadline':transport_deadline,'cancel':cancel} if accepts_bounds else {}))
                 remaining(deadline, cancel)
                 validate_tool_result(result, tools, tool_choice, output_schema)
             except BaseException as exc:
@@ -195,6 +211,23 @@ class Gateway:
                             latency=elapsed,ttft=result.get('ttft'),attempt_id=attempt)
             completion=dict(status=status,usage=result.get('usage'),latency_ms=elapsed,ttft_ms=result.get('ttft'),
                             provider_request_id=result.get('provider_request_id'),response_artifact_sha=digest(response))
+            if error is not None and cancel is not None and cancel.is_set():
+                # The cancelled I/O session cannot save an already returned
+                # receipt. Close its locks, then use the remaining original
+                # accounting deadline without the generation cancellation token.
+                io.close()
+                settled = None
+                if completion['provider_request_id']:
+                    try:
+                        with BoundedIO('model',{'ledger':self.ledger.connection},deadline=deadline,cancel=None) as accounting:
+                            settled = accounting.call('account',dict(attempt=attempt,result=completion))['settled']
+                    except Exception:
+                        pass  # The reaper retains/settles the durable reservation.
+                error.model_attempt_id = attempt
+                error.model_cost = {'reserved':reservation['reserved'],'settled':settled}
+                if settled is None:
+                    error.unresolved_attempt_id = attempt
+                raise error
             try:
                 # A receipt records returned usage before potentially blocked
                 # byte storage. It contains no generated answer text.
