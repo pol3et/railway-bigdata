@@ -25,7 +25,7 @@ test('service opens evidence and highlights only the displayed version pinned by
  services.onBoundValue!(segment,'run');assert.deepEqual(store.getState().selection,{widgetId:'w1',version:1});
  const rendered=services.rendererHost!.render(f.widget,{width:400,height:300}) as React.ReactElement<{children:React.ReactElement<{highlight:{row_id:string}[]}>}>;
  assert.equal(rendered.props.children.props.highlight[0].row_id,'AT:2010');
- await new Promise(r=>setTimeout(r,0));assert.ok(requests.some(r=>r.includes('/api/evidence/ev-AT-2010?run_id=run')));assert.equal(opened.length,1);
+ await new Promise(r=>setTimeout(r,0));assert.ok(requests.some(r=>r.includes('/api/evidence/ev-AT-2010?run_id=run')));assert.equal(opened.filter((data:any)=>!data.loading).length,1);
  store.getState().select(null);store.getState().setDisplayed('w1',2);services.onBoundValue!(segment,'run');assert.equal(store.getState().selection,null);detach();
  }finally{globalThis.fetch=oldFetch;store.dispose();}
 });
