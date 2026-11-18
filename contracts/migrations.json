@@ -398,6 +398,10 @@
     {
       "file": "0050c_unheld_measure.sql",
       "owner": "WS"
+    },
+    {
+      "file": "0050d_display_translation.sql",
+      "owner": "G"
     }
   ],
   "business_table_count": 100,

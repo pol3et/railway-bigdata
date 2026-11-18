@@ -55,6 +55,18 @@ def returned(b, label="no", revision=1, confirmed=True):
     }
 
 
+def test_problem_is_retained(review, pair):
+    api, user = review
+    b = bundle(review, pair)
+    value = returned(b)
+    value['sessions'][0]['labels'][0]['problem'] = 'Synthetic task problem'
+    result = api.as_actor(user).import_return(value)
+    assert result['accepted'] == 1
+    row = api.db.execute("SELECT sub_labels#>>'{return_row,problem}' FROM review.verdict WHERE item_id=%s",
+                         (b['items'][0]['item_id'],)).fetchone()
+    assert row[0] == 'Synthetic task problem'
+
+
 def intake(review, b, **kw):
     api, user = review
     return api.as_actor(user).import_return(returned(b, **kw))
