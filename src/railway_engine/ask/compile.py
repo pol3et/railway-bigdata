@@ -270,7 +270,12 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     terms.update(normalize(name) for name in (names if isinstance(names, list) else [names]))
         if normalize(evidence) not in terms:
             label = cat.metrics[ident]['label'] if kind == 'measures' and known else reference.label(ident)
-            undo = {'geos':[g for g in a['geos'] if g['id'] != ident]} if kind == 'geos' else None
+            if path.startswith('/normalization/denominator'):
+                undo = {'normalization': None}
+            elif kind == 'measures':
+                undo = {'measures': [m for m in a['measures'] if m['metric'] != ident]}
+            else:
+                undo = {kind: [g for g in a.get(kind, []) if g['id'] != ident]}
             corrections.append(dict(heard=evidence, id=ident, label=label, text=f"Read '{evidence}' as {label}.", undo=undo))
     issues = frequency_issues(a)
     ctx = RuleContext(invalid_ids=tuple(invalid_ids), invalid_origins=tuple(invalid_origins), collisions=tuple(collisions),
