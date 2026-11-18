@@ -1,6 +1,7 @@
 'use client';
 import React, {useEffect,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import {Icon} from '../design/Icon';
 import type {InternalPortsEvidenceResolution as EvidenceResolution,SourceViewerDocumentTarget,SourceViewerDocumentInspection} from '../generated/contracts';
 
 export type DocumentTarget=SourceViewerDocumentTarget;
@@ -40,7 +41,7 @@ export function PassageView({entry,loadImage=loadPage}:{entry:DocumentInspection
  return <section aria-label="Cited document" style={{overflowWrap:'anywhere',minWidth:0}}>
   <h3>{r.source.title||'Stored report'}</h3><p>{r.source.publisher_label||'Unknown publisher'} · {r.strength.replaceAll('_',' ')}</p>
   {quote!==null?<blockquote style={{whiteSpace:'pre-wrap'}}>{quote}</blockquote>:<p role="status">Quotation unavailable under this source policy.</p>}
-  {publisher&&<a href={publisher} target="_blank" rel="noreferrer">At publisher</a>}
+  {publisher&&<a className="chip external-chip" href={publisher} target="_blank" rel="noreferrer">At publisher <Icon name="external"/></a>}
   <dl><dt>Captured</dt><dd>{r.known_from||'Unknown'}</dd><dt>Stored</dt><dd>{r.stored_at||'Unknown'}</dd><dt>Processed</dt><dd>{r.processed_at||'Unknown'}</dd></dl>
   {url?<Dialog.Root open={open} onOpenChange={value=>{setState(undefined);setOpen(value);}}>
    <Dialog.Trigger asChild><button>Open stored page</button></Dialog.Trigger>
@@ -56,7 +57,7 @@ export function PassageView({entry,loadImage=loadPage}:{entry:DocumentInspection
       <img src={current.image} alt={`Stored report page ${v.locator.page}`} style={{display:'block',width:'100%',height:'auto'}}/>
       {v.locator.boxes_norm.map(([x0,y0,x1,y1],i)=><div key={i} aria-label="Highlighted passage" style={{position:'absolute',left:`${x0*100}%`,top:`${y0*100}%`,width:`${(x1-x0)*100}%`,height:`${(y1-y0)*100}%`,border:'2px solid #935a00',background:'#ffd24a44',pointerEvents:'none',boxSizing:'border-box'}}/>)}
      </div>}
-     {publisher&&<p><a href={publisher} target="_blank" rel="noreferrer">At publisher</a></p>}
+     {publisher&&<p><a className="chip external-chip" href={publisher} target="_blank" rel="noreferrer">At publisher <Icon name="external"/></a></p>}
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>:permitted&&v.kind!=='news'&&<p role="status">Stored page unavailable. The saved quotation and publisher link remain available.</p>}
   <details><summary>Citation identity</summary><dl><dt>Passage</dt><dd>{t.passage_id}</dd><dt>Code-point span</dt><dd>{t.start}–{t.end}</dd></dl></details>

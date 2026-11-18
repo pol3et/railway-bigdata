@@ -7,7 +7,8 @@ import { request } from '../reports/repository';
 import type { FeedbackEvent } from '../generated/contracts';
 import { newer } from '../reports/feedback';
 import { layoutRepository } from '../reports/repository';
-import { createRendererHost } from '../widgets/host';
+import { createRendererHost, type HostOptions } from '../widgets/host';
+import {boundMark} from './bound-values';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
@@ -29,6 +30,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const admissionLocks=new Set<string>();
   const inputs=new Map<string,{action:WireChipAction|null;text:string;answerTo:string|null}>();
   const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
+  const answerWidgets=new Map<string,{widgetId:string;version:number}[]>();
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
   const selections=new Map<string,Selection>();
@@ -52,6 +54,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       unavailableSources:values.filter(v=>v.status==='rejected').length});
   }
   function remember(part:ShellPart,run:string){
+    if(part.type==='data-answer')answerWidgets.set(run,part.data.widgetRefs);
     if(part.type==='data-source')sourceRuns.set(part.data.evidenceId,run);
     if(part.type==='data-widget'&&part.data.version>=(widgets.get(part.data.widgetId)?.widget.version??0))widgets.set(part.data.widgetId,{widget:part.data,run});
   }
@@ -129,10 +132,11 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const previous=widgets.get(next.widgetId);if(previous&&next.version>=previous.widget.version)widgets.set(next.widgetId,{...previous,widget:next});
     selections.delete(next.widgetId);
   }
-  const renderer=createRendererHost({onSelect:selection=>{selections.set(selection.widget_id,selection);board?.getState().select({widgetId:selection.widget_id,version:selection.version});},onOpenMark:mark,
+  const rendererOptions:HostOptions={highlight:[],onSelect:selection=>{selections.set(selection.widget_id,selection);board?.getState().select({widgetId:selection.widget_id,version:selection.version});},onOpenMark:mark,
     onEdit:change,onUndo:change,busy:()=>Object.values(board?.getState().activeRuns??{}).some(Boolean),
     interaction:async widget=>{if(!board)throw new Error('Report unavailable');const rid=board.getState().reportId,report=reports.get(rid)!;
-      const reply=await readInteraction(widget.widgetId,report.conversation_id,rid);if(!reply.ok)throw new Error(reply.error.message);return reply.interaction;}});
+      const reply=await readInteraction(widget.widgetId,report.conversation_id,rid);if(!reply.ok)throw new Error(reply.error.message);return reply.interaction;}};
+  const renderer=createRendererHost(rendererOptions);
   return {
     readOnly:false,
     async onReadWebSearch(reportId,offerId){
@@ -203,7 +207,13 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     },
     displayFor:run=>displays.get(run),
     onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
-    onBoundValue:(segment,run)=>{if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);},
+    onBoundValue:(segment,run)=>{
+      const pinned=[...widgets.values()].filter(hit=>hit.run===run&&answerWidgets.get(run)?.some(ref=>ref.widgetId===hit.widget.widgetId&&ref.version===hit.widget.version)
+        &&board?.getState().displayed[hit.widget.widgetId]===hit.widget.version).map(hit=>hit.widget);
+      const found=boundMark(segment,pinned);
+      if(found){rendererOptions.highlight=found.marks;selections.set(found.selection.widget_id,found.selection);board?.getState().select({widgetId:found.selection.widget_id,version:found.selection.version});}
+      if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);
+    },
     async onStop(run){await json(`/api/runs/${run}/cancel`,{});},
     async onRetry(run,reportId){const previous=inputs.get(run);
       if(!previous)throw new Error('This saved turn cannot be retried. Choose an offered alternative or send a new question.');
