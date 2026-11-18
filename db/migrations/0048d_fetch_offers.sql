@@ -84,4 +84,41 @@ GRANT INSERT(offer_id,snapshot_sha256) ON acq.fetch_request TO rail_fetch_host;
 GRANT SELECT(id,first_fetch_id,captured_at) ON core.edition TO rail_fetch_host;
 GRANT SELECT(edition_id,fetch_id) ON core.edition_capture TO rail_fetch_host;
 GRANT SELECT(id,run_id,source_id,request_key,artifact_sha,captured_at,outcome) ON raw.fetch TO rail_fetch_host;
+
+CREATE INDEX fetch_link_record ON acq.link_ref(found_in_record_id,link_id)
+ WHERE origin='document_link' AND found_in_record_id IS NOT NULL;
+CREATE FUNCTION conv.fetch_offer_candidates(c jsonb,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE rc conv.run_control; h text; result_id uuid; ids uuid[]:='{}'; result jsonb;
+BEGIN
+ PERFORM serve._keys(p,ARRAY['pipeline_sha256','handles'],ARRAY['pipeline_sha256','handles']);
+ IF p->>'pipeline_sha256' !~ '^[0-9a-f]{64}$' OR jsonb_typeof(p->'handles') IS DISTINCT FROM 'array'
+  OR jsonb_array_length(p->'handles')>100 THEN
+  RAISE EXCEPTION 'invalid fetch selection' USING ERRCODE='22023'; END IF;
+ rc:=conv._stream_lock(c);
+ IF NOT rc.active OR rc.deadline_at<=clock_timestamp() THEN
+  RAISE EXCEPTION 'producer ended' USING ERRCODE='55000'; END IF;
+ IF c->>'workspace_id' IS DISTINCT FROM rc.workspace_id::text
+  OR c->>'conversation_id' IS DISTINCT FROM rc.conversation_id::text
+  OR c->>'task_id' IS DISTINCT FROM rc.context->>'task_id' THEN
+  RAISE EXCEPTION 'scope refused' USING ERRCODE='42501'; END IF;
+ FOR h IN SELECT jsonb_array_elements_text(p->'handles') LOOP
+  SELECT r.id INTO result_id FROM serve.derived_result r
+   WHERE r.handle=h AND r.workspace_id=rc.workspace_id AND r.conversation_id=rc.conversation_id
+    AND r.agent_run_id=rc.run_id AND r.revoked_at IS NULL AND r.kind IN ('stats_query','analysis')
+    AND r.status IN ('success','partial') AND r.evidence_manifest_sha IS NOT NULL
+    AND r.render_tables->>'pipeline_sha256'=p->>'pipeline_sha256'
+    AND r.render_tables->>'task_id'=rc.context->>'task_id';
+  IF result_id IS NULL THEN RAISE EXCEPTION 'result unavailable' USING ERRCODE='42501'; END IF;
+  ids:=array_append(ids,result_id);
+ END LOOP;
+ SELECT coalesce(jsonb_agg(link_id ORDER BY link_id),'[]') INTO result FROM (
+  SELECT DISTINCT l.link_id FROM serve.result_input i JOIN acq.link_ref l ON l.found_in_record_id=i.input_record_id
+   WHERE i.workspace_id=rc.workspace_id AND i.result_id=ANY(ids) AND l.origin='document_link'
+    AND l.first_seen_at<=(rc.context->>'system_asof')::timestamptz
+   ORDER BY l.link_id LIMIT 3) q;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION conv.fetch_offer_candidates(jsonb,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION conv.fetch_offer_candidates(jsonb,jsonb) TO rail_agent_writer;
 RESET ROLE;
