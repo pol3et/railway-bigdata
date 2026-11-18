@@ -33,7 +33,7 @@ def assert_strict(node, depth=0):
         assert_strict(child, depth)
 
 
-def test_all_tools_are_strict_and_sum_is_never_offered(wire):
+def test_all_tools_are_strict_and_sum_is_only_offered_across_time(wire):
     tools = wire.plan_tools(wire.OPERATIONS, phase='plan', second_choice='widget-edit')
     assert {t['name'] for t in tools} == {'submit_plan', 'ask_user', 'decline', 'catalogue_search', 'catalogue_coverage', 'wrong_skill'}
     for tool in tools:
@@ -49,7 +49,11 @@ def test_all_tools_are_strict_and_sum_is_never_offered(wire):
             if isinstance(node,dict):
                 props=node.get('properties',{})
                 if props.get('op',{}).get('enum')==['aggregate']:
-                    assert 'sum' not in props['fn']['enum']
+                    if props['across'].get('enum')==['geo']:
+                        assert 'sum' not in props['fn']['enum']
+                    else:
+                        assert props['across']['enum']==['time']
+                        assert 'sum' in props['fn']['enum']
                 for value in node.values(): assert_no_sum(value)
             elif isinstance(node,list):
                 for value in node: assert_no_sum(value)
@@ -88,6 +92,16 @@ def test_partial_object_patch_preserves_other_fields(wire):
     decoded = wire.decode_plan_call('submit_plan', args)['patch']
     assert decoded == patch
     assert apply_patch(ask(), decoded)['period'] == dict(ask()['period'], to='2014')
+
+
+def test_followup_patch_can_replace_requested_reading(wire):
+    from tests.engine.RL.intent_fixtures import requirement
+    from railway_engine.ask.compile import apply_patch
+    patch={'requested':[requirement('series')], 'outputs':[{'show':'series'}]}
+    encoded=wire.encode_patch(patch)
+    decoded=wire.decode_plan_call('submit_plan',dict(ask=None,patch=encoded,
+        base_ref={'ask_id':'00000000-0000-4000-8000-000000000001','version':1}))['patch']
+    assert apply_patch(ask(),decoded)['requested']==patch['requested']
 
 
 def test_host_patch_encoder_does_not_silently_drop_unknown_properties(wire):

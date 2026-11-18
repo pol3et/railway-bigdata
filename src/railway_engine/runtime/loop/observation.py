@@ -52,6 +52,9 @@ class ObservationBuilder:
     def rejected(self, codes):
         self.record['compile_attempts'].append(dict(accepted=False, violations=list(codes)))
 
+    def failed_check(self, name, reason, evidence_refs=()):
+        self.record['checks'].append(dict(id=name, passed=False, reason=reason[:2000], evidence_refs=list(evidence_refs)))
+
     def finish(self, reason, *, sink=None, complete=False):
         if self._finished:
             return deepcopy(self.record)

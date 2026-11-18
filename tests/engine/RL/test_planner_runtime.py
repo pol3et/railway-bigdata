@@ -9,7 +9,7 @@ import pytest
 
 from railway_engine.api.stream.store import Store
 from railway_engine.api.stream.http import terminal
-from railway_engine.ask.wire import encode_ask
+from .planner_support import encode_ask
 from railway_engine.ask.wire import encode_patch
 from railway_engine.calculations.contracts import validator
 from railway_engine.runtime.loop.ports import Ports
@@ -170,8 +170,9 @@ def test_selected_followup_reuses_authorized_ask_and_stale_widget_stops(db,ctx):
     pin=dict(kind='widget',widget_id=data['widget_id'],version=full['spec']['version'],
         render_hash=full['presentation']['render_hash'],row_ids=[],keys={},range=None,column=None,passage_id=None,char_span=None)
     ref=next(e['data']['stored_ask_ref'] for e in events if e['type']=='data-understood')
+    from .intent_fixtures import requirement
     calls=plan_calls(planned_ask())[:1]+[dict(name='submit_plan',arguments=dict(ask=None,
-        patch=encode_patch({'outputs':[{'show':'series'}]}),base_ref=ref))]
+        patch=encode_patch({'outputs':[{'show':'series'}], 'requested':[requirement('series')]}),base_ref=ref))]
     follow,_,_,record=asyncio.run(run_request(db,stream,text_request(boot,'keep the original series',[pin]),calls))
     assert follow[-1]['data']['status']=='completed',follow
     assert record['ask']['measures']==planned_ask()['measures']

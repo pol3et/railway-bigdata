@@ -1,0 +1,72 @@
+{
+  "geos": [
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Austria"
+      }
+    }
+  ],
+  "skill": "statistics",
+  "steps": [
+    {
+      "op": "aggregate",
+      "fn": "sum",
+      "across": "time",
+      "missing": "complete"
+    }
+  ],
+  "period": {
+    "to": "2012",
+    "from": "2010",
+    "origin": {
+      "heard": "2010, 2011 and 2012"
+    }
+  },
+  "schema": "ask/2",
+  "geo_set": null,
+  "missing": "keep_gaps",
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "measures": [
+    {
+      "from": {
+        "heard": "rail freight tonnes"
+      },
+      "metric": "rail.freight_tonnes"
+    }
+  ],
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "highlight": [],
+  "publisher": null,
+  "assumptions": [],
+  "not_applied": [],
+  "requested": [
+    {
+      "operation": "aggregate",
+      "source": 0,
+      "geos": [
+        "AT"
+      ],
+      "references": [],
+      "start": "2010",
+      "end": "2012",
+      "frequency": null,
+      "unit": null,
+      "fn": "sum",
+      "across": "time",
+      "order": null,
+      "n": null,
+      "input_operation": null
+    }
+  ]
+}

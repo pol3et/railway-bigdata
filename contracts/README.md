@@ -88,3 +88,12 @@ ST's local `statistics-display/1` formats validated decimal strings and unit
 labels without changing scale. Each value segment keeps its exact source cell
 and `unit_code`; raw claims are still checked before display formatting. Saved
 displays without a version remain readable.
+
+The additive `x-version` revisions Ask 2.1, SkillManifest 2.1 and
+AgenticObservation 1.1 retain their persisted envelope tags. Ask adds optional
+`requested` output requirements, patch replacement of those requirements,
+time statistics and reviewed unit scaling. The statistics skill requires the
+checklist for new text plans and retains it during repair; legacy saved Asks
+remain valid. Observation check records add an optional failure reason. The
+schema digest and generated tool schemas pin these revisions; changed skill
+bundles receive new versions in `config/skills/versions.json`.

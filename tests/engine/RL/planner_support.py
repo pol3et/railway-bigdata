@@ -1,7 +1,28 @@
 """Explicit scripted provider fixtures; no production language interpretation."""
 from types import SimpleNamespace
 from uuid import uuid4
-from railway_engine.ask.wire import encode_ask
+from railway_engine.ask.wire import encode_ask as wire_ask
+
+
+def encode_ask(value):
+    """Supply explicit output readings for the pre-existing synthetic scripts.
+
+    QA regressions use independently annotated user readings instead; this
+    helper only migrates mechanical scripted-provider fixtures to the new wire.
+    """
+    from copy import deepcopy
+    from .intent_fixtures import requirement
+    value=deepcopy(value)
+    if 'requested' not in value:
+        value['requested']=[]
+        for output in value['outputs']:
+            if output['show']=='series':
+                value['requested'].append(requirement('series',source=output.get('source',0)))
+            elif output['step'] < len(value['steps']):
+                step=value['steps'][output['step']]
+                value['requested'].append(requirement(step['op'],fn=step.get('fn'),across=step.get('across'),n=step.get('n')))
+        if not value['requested']: value['requested']=[requirement('series')]
+    return wire_ask(value)
 
 
 def summary_reply(messages):

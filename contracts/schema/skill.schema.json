@@ -1090,7 +1090,8 @@
               "roll_up",
               "filter",
               "sort",
-              "aggregate"
+              "aggregate",
+              "unit_scale"
             ]
           },
           "uniqueItems": true,
@@ -2332,5 +2333,6 @@
       ],
       "additionalProperties": false
     }
-  }
+  },
+  "x-version": "2.1"
 }

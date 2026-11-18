@@ -106,6 +106,21 @@ def test_lookup_then_plan_uses_required_choice_and_explicit_policy(monkeypatch):
     assert len(turn.models) == 2 and len(turn.tools) == 2
 
 
+def test_repair_cannot_drop_requested_conversion_to_pass(monkeypatch):
+    from tests.engine.AP.fixtures import ask
+    from .intent_fixtures import requirement
+    value=ask(); value.update(steps=[],outputs=[{'show':'series'}],
+        requested=[requirement('unit_scale',unit='MIO_T')])
+    dropped=deepcopy(value); dropped['requested']=[requirement('series')]
+    run,ports,turn,obs=fixture(monkeypatch,[submit(value),submit(dropped)])
+    outcome=asyncio.run(run())
+    assert outcome.partial_reason.startswith('REQUEST_COVERAGE')
+    assert len(turn.models)==2
+    assert len([check for check in obs.record['checks'] if check['passed'] is False])==2
+    assert len(ports.compiles)==1 and ports.compiles[0]['steps']==[]
+    assert ports.compiles[0]['not_applied'][-1]['why']=='unsupported_operation'
+
+
 def test_decline_question_discloses_verified_unheld_identity_not_similar_candidates(monkeypatch):
     alternatives=[dict(label='Held option',ask=deepcopy(ASK)) for _ in range(2)]
     run,raw,_,_=fixture(monkeypatch,[call('catalogue_search'),call('decline',
@@ -144,7 +159,8 @@ def test_wrong_skill_is_offered_only_first_selected_phase(monkeypatch):
 
 
 def test_two_repair_calls_then_compiled_choices_no_execution(monkeypatch):
-    run, ports, turn, obs = fixture(monkeypatch, [call('catalogue_search'), submit(), submit(), submit()], reject=3)
+    proposals=[submit(ASK|{'steps':[{'op':'select_point','period':year}]}) for year in ('2010','2011','2012')]
+    run, ports, turn, obs = fixture(monkeypatch, [call('catalogue_search'), *proposals], reject=3)
     outcome = asyncio.run(run())
     assert outcome.frozen is None and len(outcome.options) == 2
     assert [c[2]['phase'] for c in ports.calls] == ['plan', 'plan', 'repair', 'repair']
@@ -257,7 +273,8 @@ def test_real_wire_rejects_partial_objects_before_compilation(monkeypatch):
 
 
 def test_safe_host_repair_is_recompiled_and_disclosed_with_checked_alternative(monkeypatch):
-    run,ports,turn,_=fixture(monkeypatch,[call('catalogue_search'),submit(),submit(),submit()],reject=3,safe=True)
+    proposals=[submit(ASK|{'steps':[{'op':'select_point','period':year}]}) for year in ('2010','2011','2012')]
+    run,ports,turn,_=fixture(monkeypatch,[call('catalogue_search'),*proposals],reject=3,safe=True)
     outcome=asyncio.run(run())
     assert outcome.frozen is not None and not outcome.options
     assumption=outcome.frozen.pipeline.ask['assumptions'][-1]
