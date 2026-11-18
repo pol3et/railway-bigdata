@@ -60,7 +60,7 @@ BODY = """
   <div class="bar" aria-hidden="true"><span id="bar"></span></div>
   <button id="download" class="primary">Download my answers</button></div>
  <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box. Your answers show us how well two programs read these pages. Aim for about 25 seconds per box.</p>
- <p class="lede">The Hungarian and English text on these pages is what the two programs must read, so Hungarian boxes are part of the test.</p>
+ <p class="lede">The German, Hungarian and English text on these pages is what the two programs must read, so boxes in every language are part of the test.</p>
 </header>
 <main>
  <section id="work">
