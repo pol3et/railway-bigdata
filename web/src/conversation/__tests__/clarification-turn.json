@@ -1,0 +1,23 @@
+[
+  {
+    "id": "a:89c3500d-653a-468b-9892-f99d5b544c78",
+    "type": "data-answer",
+    "data": {
+      "claims": [], "reason": null, "status": "refused", "coverage": [],
+      "question": null, "verdicts": [], "answerType": "clarification",
+      "limitations": ["Which country and measure should I use? Name one native series or select it and rephrase the change question."],
+      "widgetRefs": [], "nextActions": []
+    },
+    "seq": 1
+  },
+  {
+    "id": "r:89c3500d-653a-468b-9892-f99d5b544c78",
+    "type": "data-run",
+    "data": {
+      "budget": "settled", "status": "refused", "latencyMs": 4356,
+      "widgetIds": [], "spendMicros": 114,
+      "finishReason": "REQUEST_SCOPE_AMBIGUOUS", "firstWidgetMs": null
+    },
+    "seq": 2
+  }
+]
