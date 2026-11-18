@@ -377,6 +377,10 @@
     {
       "file": "0049a_model_routing.sql",
       "sha256": "82133ead4a237e8dbabdf4f2e63152a3881953d3e1e2579b81cdbf0142304df5"
+    },
+    {
+      "file": "0049b_web_providers.sql",
+      "sha256": "677a65ebb095b721bf23b8c7ecd01a1e9cec2edac1873f354dcd45c3ea3cbc04"
     }
   ]
 }
