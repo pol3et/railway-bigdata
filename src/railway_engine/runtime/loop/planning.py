@@ -6,6 +6,7 @@ behind scoped host ports. There is no text parser or grammar fallback here.
 from copy import deepcopy
 from dataclasses import dataclass, field
 import json
+from jsonschema import ValidationError
 
 from railway_engine.ask.compile import CompileError, InvalidProposal, apply_patch
 from railway_engine.rules import load_registry
@@ -36,6 +37,7 @@ class PlanOutcome:
     explanations: list = field(default_factory=list)
     qualification: str | None = None
     not_held: dict | None = None
+    unavailable: dict | None = None
 
 
 def policy_for(skill_run):
@@ -300,13 +302,29 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     return PlanOutcome(switch=args['skill_id'], context=ctx)
                 if name == 'report_not_held':
                     from .not_held import check_missing_measure
-                    missing = check_missing_measure(args, catalogue, question)
+                    try:
+                        missing = check_missing_measure(args, catalogue, question)
+                    except TurnFailure as exc:
+                        # Invalid geography/span is not authority for discovery.
+                        # Preserve the user's request without publishing the
+                        # model's unsupported absence claim or invented country.
+                        observation.failed_check('not_held_scope', exc.code)
+                        from .unavailable import scope_answer
+                        phase_row['accepted'] = True
+                        measure = getattr(exc, 'measure', None)
+                        return PlanOutcome(context=ctx, unavailable=scope_answer(question, missing_measure=measure))
                     frozen = None
                     if args['answerable_ask'] is not None:
                         from railway_engine.ask.requirements import check_requested
-                        check_requested(args['answerable_ask'], required=True)
-                        frozen = await compile_value(args['answerable_ask'])
-                        check_requested(args['answerable_ask'], pipeline=frozen.pipeline)
+                        try:
+                            check_requested(args['answerable_ask'], required=True)
+                            frozen = await compile_value(args['answerable_ask'])
+                            check_requested(args['answerable_ask'], pipeline=frozen.pipeline)
+                        except CompileError as exc:
+                            # A bad optional plan must not erase checked missing
+                            # coverage. Offer checked choices instead of executing.
+                            observation.failed_check('answerable_scope', exc.code)
+                            frozen = None
                         if skill_run.skill.id == 'refusal':
                             # Refusal can only offer checked destination choices.
                             # Mixed execution requires the existing wrong_skill
@@ -398,26 +416,36 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 compile_context['trusted_context'] = compile_context['trusted_context'] | {
                     'catalogue.alternative': list(alternative_ids)}
                 options = []
+                from .unavailable import scope_answer
+                from railway_engine.rules.answer import alternative_context
+                compile_context['trusted_context']['catalogue.explicit_alternative'] = alternative_context(catalogue)
                 for index, alternative in enumerate(args['alternatives']):
                     try:
                         from railway_engine.rules.answer import alternative_defaults
-                        frozen = await compile_value(alternative_defaults(alternative['ask']))
+                        frozen = await compile_value(alternative_defaults(alternative['ask'], explicit=True))
                     except InvalidProposal as exc:
                         invalid_proposals.append(exc)
                         continue
                     except CompileError as exc:
                         explain_rejection(exc)
                         continue
+                    except ValidationError:
+                        # An optional alternative can carry a stale/invalid
+                        # requested-output declaration. It cannot erase the
+                        # limitation or authorize publication of that option.
+                        observation.failed_check('alternative_schema', 'Invalid alternative declaration')
+                        continue
                     if frozen.pipeline.coverage['observed']:
                         options.append(dict(id=f'alternative-{index}', label='Use: '+frozen.pipeline.understood_as,
                                             ask=deepcopy(alternative['ask']), frozen=frozen))
-                if not options:
-                    if invalid_proposals:
-                        raise invalid_proposals[0]
-                    raise TurnFailure('NO_VALID_OPTIONS', 'No proposed alternative could be validated with usable cells.')
+                    if len(options) == 2:
+                        break
+                if not options and invalid_proposals:
+                    raise invalid_proposals[0]
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
-                return PlanOutcome(options=options, question=(disclosure+' ' if disclosure else '')+'Choose a supported alternative.', context=ctx,
+                return PlanOutcome(options=options, context=ctx, unavailable=scope_answer(question),
+                                   question=(disclosure+' ' if disclosure else '')+'Choose a checked rail alternative.',
                                    compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
             except InvalidProposal as exc:
                 observation.rejected([exc.code])

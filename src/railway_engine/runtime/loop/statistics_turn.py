@@ -127,6 +127,20 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if question and qualification:
                 question += ' '+qualification
             compile_context = outcome.compile_context or compile_context
+            if outcome.unavailable:
+                from .unavailable import publish
+                check_stage = 'publish_statistics'
+                index = turn.tool('publish_statistics')
+                parts = await publish(ports, request, ctx, outcome.unavailable, options, compile_context, turn=turn)
+                turn.tool_result(index, 'completed')
+                for update in parts:
+                    yield capture(update)
+                reason, status = ('awaiting_choice', 'needs_input') if options else ('UNSUPPORTED_SCOPE', 'partial')
+                terminal_emitted = True
+                yield event('data-run', dict(status=status, finish_reason=reason, widget_ids=[],
+                    latency_ms=turn.elapsed_ms, first_widget_ms=None, spend_micros=turn.cost,
+                    budget='reserved' if turn.cost is None else 'settled'), 'r:')
+                return
             not_held = outcome.not_held
             if not_held and frozen is None:
                 from .not_held import publish

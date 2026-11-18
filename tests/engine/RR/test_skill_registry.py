@@ -31,7 +31,7 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     prompts = {'stats-compare':'analyst.md', 'stats-lookup':'analyst.md', 'widget-edit':'widget-edit.md',
                'document-question':'document.md', 'project-finding':'project.md'}
     for ident, skill in registry.active.items():
-        if ident in ('explain-change','statistics','web-search','refusal','widget-edit'): continue  # Separately versioned capabilities.
+        if ident in ('explain-change','statistics','web-search','refusal','widget-edit','document-question'): continue  # Separately versioned capabilities.
         assert skill.manifest['tools'] == baseline['tools'][ident]
         assert skill.manifest['limits'] == baseline['limits'][ident]
         if ident in prompts:
@@ -39,7 +39,7 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     assert tuple(registry.skills['stats-compare'].manifest['tools']['allowed']) == TOOL_NAMES
     assert registry.skills['stats-compare'].manifest['tools']['notes'] == TOOL_DESCRIPTIONS
     assert tuple(registry.skills['stats-lookup'].manifest['tools']['allowed']) == TOOL_NAMES
-    assert tuple(registry.skills['widget-edit'].manifest['tools']['allowed']) == EDIT_TOOLS
+    assert tuple(registry.skills['widget-edit'].manifest['tools']['allowed']) == ('plan_edit', *EDIT_TOOLS)
     assert registry.skills['widget-edit'].manifest['limits']['active_ms'] == ACTIVE_MS
     assert tuple(registry.skills['document-question'].manifest['tools']['allowed']) == TOOLS
 

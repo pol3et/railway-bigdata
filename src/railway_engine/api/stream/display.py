@@ -10,8 +10,8 @@ def resolve_document_display(answer,quote,reads):
     import asyncio
     from railway_engine.runtime.routing.document_checks import document_display
     ids={w['document_id'] for w in reads.values()}
-    if len(ids)!=1: raise ValueError('Document reads must identify one selected report')
-    return asyncio.run(document_display(answer,quote,read_handles=reads,widgets=answer['widget_refs'],document_id=next(iter(ids))))
+    if not ids: raise ValueError('Document reads must identify a frozen report')
+    return asyncio.run(document_display(answer,quote,read_handles=reads,widgets=answer['widget_refs'],document_id=ids))
 
 
 def resolve_quote(passage, ref):

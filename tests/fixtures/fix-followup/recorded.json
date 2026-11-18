@@ -1,0 +1,1026 @@
+{
+  "source": "QA run 3, demo 7ac4f0d; original checked chart cells. Scripted interpretations are test annotations, not live model evidence.",
+  "cases": [
+    {
+      "id": "QA053",
+      "source_run": "3c01ef0b-d3d0-4561-a25d-237622d9526d",
+      "source_question": "Compare annual rail passenger-km in Austria and Hungary, 2010\u20132014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passenger_km",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "10263",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "10778",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "11211",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "11804",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "7653",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "7763",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "7769",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "7806",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "c9a332fd-b83b-40cf-9296-2ca48a2d5711",
+          "question": "Make both lines start at 100 in 2010.",
+          "status": "TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "QA054",
+      "source_run": "bf6a590f-7b2a-4023-9967-e535c7c3267f",
+      "source_question": "Compare annual rail passenger-km in Austria and Hungary, 2010\u20132014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passenger_km",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "10263",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "10778",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "11211",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "11804",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "7653",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "7763",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "7769",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "7806",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "2a1cc367-06c5-446d-89e4-6d936050f14d",
+          "question": "Index both to 2010 = 100.",
+          "status": "TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "QA055",
+      "source_run": "32d05a8e-259c-4e72-b2a6-793bd7dce36e",
+      "source_question": "Compare annual rail passenger-km in Austria and Hungary, 2010\u20132014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passenger_km",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "10263",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "10778",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "11211",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "11804",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "7653",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "7763",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "7769",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "7806",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "4b350381-82b6-468e-af24-0f0faa40fe11",
+          "question": "Index both to 2010 = 100.",
+          "status": "TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "QA059",
+      "source_run": "b4025e41-a28e-4f48-80b2-065bf1f8a67e",
+      "source_question": "Compare Austria and Hungary\u2019s rail passenger-km from 2010 to 2014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passenger_km",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "10263",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "10778",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "11211",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "11804",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "7653",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "7763",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "7769",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "7806",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "6cc13930-240a-4664-9bb4-09a69ade9e3c",
+          "question": "Now show only 2014 in this one.",
+          "status": "TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "QA060",
+      "source_run": "66c52825-4671-4210-bbb9-9744fc6d6c39",
+      "source_question": "Compare Austria and Hungary\u2019s annual passenger counts in 2010\u20132014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passengers",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.ths_pas",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "239974",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "241526",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "260518",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "271888",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "270913",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "140398",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "145561",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "147688",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "148379",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "146010",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "THS_PAS",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "13b66b93-7609-46ae-88d3-59411c3bc87b",
+          "question": "I meant passenger-kilometres, not passenger counts; keep the countries and dates.",
+          "status": "TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "QA062",
+      "source_run": "af719d85-cfd0-4e1e-b44c-2f68ba82a7b7",
+      "source_question": "Compare Austria and Hungary\u2019s annual rail passenger-km in 2010\u20132014.",
+      "source_query": {
+        "tool": "stats_query",
+        "arguments": {
+          "geo": [
+            "AT",
+            "HU"
+          ],
+          "dim1": null,
+          "dim2": null,
+          "as_of": null,
+          "values1": [],
+          "values2": [],
+          "group_by": [
+            "geo"
+          ],
+          "frequency": "A",
+          "metric_id": "rail.passenger_km",
+          "period_to": "2014",
+          "rollup_to": null,
+          "binding_id": "eurostat.rail_pa_total.mio_pkm",
+          "period_from": "2010",
+          "other_publishers": "none"
+        }
+      },
+      "cells": [
+        {
+          "geo": "AT",
+          "period_key": "2010",
+          "value": "10263",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2011",
+          "value": "10778",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2012",
+          "value": "11211",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2013",
+          "value": "11804",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "AT",
+          "period_key": "2014",
+          "value": "11981",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2010",
+          "value": "7653",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2011",
+          "value": "7763",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2012",
+          "value": "7769",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2013",
+          "value": "7806",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        },
+        {
+          "geo": "HU",
+          "period_key": "2014",
+          "value": "7710",
+          "value_status": "observed",
+          "missing_reason": null,
+          "flags": [],
+          "cell_flags": [],
+          "frequency": "A",
+          "unit_code": "MIO_PKM",
+          "dataset": "rail_pa_total"
+        }
+      ],
+      "followups": [
+        {
+          "run": "d9e3640a-25ab-4b37-976e-501d23b9bc95",
+          "question": "Index both to 2010 and add the EU average.",
+          "status": "TIMEOUT"
+        },
+        {
+          "run": "70c1f6ba-06bf-4ab9-a4cd-8f470d7ac9ff",
+          "question": "Use the published EU-27 total, also indexed to 2010.",
+          "status": "TIMEOUT"
+        }
+      ]
+    }
+  ],
+  "reference_cells": [
+    {
+      "geo": "EU27_2020",
+      "period_key": "2010",
+      "value": null,
+      "value_status": null,
+      "missing_reason": "suppressed",
+      "flags": [
+        "C"
+      ],
+      "cell_flags": [],
+      "frequency": "A",
+      "unit_code": "MIO_PKM",
+      "dataset": "rail_pa_total"
+    },
+    {
+      "geo": "EU27_2020",
+      "period_key": "2011",
+      "value": "363380",
+      "value_status": "observed",
+      "missing_reason": null,
+      "flags": [],
+      "cell_flags": [],
+      "frequency": "A",
+      "unit_code": "MIO_PKM",
+      "dataset": "rail_pa_total"
+    },
+    {
+      "geo": "EU27_2020",
+      "period_key": "2012",
+      "value": null,
+      "value_status": null,
+      "missing_reason": "not_observed",
+      "flags": [],
+      "cell_flags": [],
+      "frequency": "A",
+      "unit_code": "MIO_PKM",
+      "dataset": "rail_pa_total"
+    },
+    {
+      "geo": "EU27_2020",
+      "period_key": "2013",
+      "value": null,
+      "value_status": null,
+      "missing_reason": "suppressed",
+      "flags": [
+        "C"
+      ],
+      "cell_flags": [],
+      "frequency": "A",
+      "unit_code": "MIO_PKM",
+      "dataset": "rail_pa_total"
+    },
+    {
+      "geo": "EU27_2020",
+      "period_key": "2014",
+      "value": null,
+      "value_status": null,
+      "missing_reason": "suppressed",
+      "flags": [
+        "C"
+      ],
+      "cell_flags": [],
+      "frequency": "A",
+      "unit_code": "MIO_PKM",
+      "dataset": "rail_pa_total"
+    }
+  ]
+}

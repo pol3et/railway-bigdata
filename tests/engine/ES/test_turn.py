@@ -37,7 +37,7 @@ def test_independent_unsupported_clause_does_not_erase_index(db,selected):
     result=exercise(db,seed,'Index to 2010; show it per capita',[sel],[('step_rescale',rescale(wid))])
     assert terminal(result)['status']=='partial',result['events']
     assert head(db,seed,wid)['spec']['version']==2
-    assert any('Your text:' in s and 'per capita' in s for s in answer(result)['limitations'])
+    assert any('Requested unsupported edit' in s and 'UNSUPPORTED_FEATURE' in s for s in answer(result)['limitations'])
 
 @pytest.mark.parametrize('extra', ['duplicate','annotation'])
 def test_no_unrequested_second_effect(db,selected,extra):

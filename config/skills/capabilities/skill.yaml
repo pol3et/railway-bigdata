@@ -2,18 +2,19 @@
   "schema_version": "skill/1",
   "id": "capabilities",
   "label": "Available evidence",
-  "version": "1.3",
+  "version": "1.4",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Describe held railway data, supported analyses and example questions.",
+    "description": "Only explicit requests for an overview of held railway data, supported analyses and example questions. Never a fallback for a specific unavailable request.",
     "examples": [
       "What can I research here?",
       "Which railway measures are available?"
     ],
     "not_for": [
-      "Sources of the selected answer",
-      "Calculate a new comparison"
+      "Sources of the selected answer or a new comparison",
+      "Unrelated tasks, weather, timetables, fares, code execution or standalone arithmetic (refusal)",
+      "A missing named report, audit or document follow-up (document-question)"
     ]
   },
   "requires": {

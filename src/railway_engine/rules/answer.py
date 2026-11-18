@@ -38,17 +38,38 @@ def filter_context(step, shape, cat):
         value=', '.join(format(Decimal(v), ',f') for v in step['values']), unit=UNIT_LABELS.get(unit,unit))
 
 
-def alternative_defaults(ask):
+def alternative_context(catalogue):
+    """Only accepted catalogue identities authorize an explicit alternative."""
+    # planning_context already freezes and validates this metadata. Values and
+    # coverage remain behind preview_statistics; no numeric snapshot is needed.
+    return list(dict.fromkeys([*(m['metric_key'] for m in catalogue.catalogue.get('metrics', []) if m.get('status')=='accepted'),
+        *(b['publisher_id'] for b in catalogue.catalogue.get('bindings', []) if b.get('status')=='accepted'),
+        *(g['code'] for g in catalogue.lookup_data.get('geographies', {}).get('geographies', []))]))
+
+
+def alternative_defaults(ask, *, explicit=False):
     """Canonical witnesses for explicit alternatives, using only typed values.
 
     A model's prose default is not provenance. For a supported typed default
-    the host can name its own policy; heard/context origins stay unmodified.
-    This is never applied to a submitted plan or an entity identity.
+    the host can name its own policy. Explicit choices may use catalogue-proved
+    identity origins; IDs never change and submitted plans never use this path.
     """
     value = deepcopy(ask)
+    if explicit:
+        # This is only an offered, cell-checked choice, never a submitted Ask.
+        # IDs remain unchanged and still pass catalogue/compiler checks; a
+        # model-invented origin label is replaced with the host's actual proof.
+        origin = {'context':'catalogue.explicit_alternative'}
+        for field in ('measures', 'geos', 'highlight', 'references'):
+            for entity in value.get(field, []):
+                entity['from'] = deepcopy(origin)
+        if value.get('publisher'):
+            value['publisher']['from'] = deepcopy(origin)
     for scope in [value, *(m['scope'] for m in value.get('measures', []) if m.get('scope'))]:
         for field, ident in [('frequency', scope.get('frequency', {}).get('value')),
                              ('period', scope.get('period', {}).get('anchor'))]:
+            if explicit and field == 'frequency' and ident == 'A':
+                scope[field]['origin'] = {'default':'frequency.annual'}
             if 'default' not in scope.get(field, {}).get('origin', {}):
                 continue
             if field=='frequency' and ident=='A':

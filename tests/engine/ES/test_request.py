@@ -1,56 +1,64 @@
-"""Changing parsing to keyword extraction must fail these full-consumption cases."""
-import importlib
+"""The host validates typed structure; language interpretation is model-owned."""
+from copy import deepcopy
 import pytest
+
+from railway_engine.runtime.routing.edit_request import resolve_edit_request
+from railway_engine.statistics.types import ScopeError
+from .plans import op, INDEX, APPEND, STATUS
 
 SELECTION = [dict(kind='widget', widget_id='00000000-0000-0000-0000-000000000001', version=1,
     render_hash='a'*64, row_ids=[], keys={}, column=None, range=None, passage_id=None, char_span=None)]
 
-def resolve(text, selection=SELECTION):
-    assert importlib.util.find_spec('railway_engine.runtime.routing.edit_request'), 'Trusted edit slots are missing'
-    return importlib.import_module('railway_engine.runtime.routing.edit_request').resolve_edit_request(text, selection=selection)
+
+def resolve(operations, selection=SELECTION):
+    return resolve_edit_request(dict(operations=operations), selection=selection)
 
 
-def test_design_sentence_and_dependencies():
-    slots = resolve('Please index both to 2010, add the EU average, and show which years are estimates.')
-    assert [o.kind for o in slots.operations] == ['index', 'append', 'status']
+def test_typed_plan_keeps_every_operation_and_dependency():
+    slots = resolve([INDEX,op('append'),STATUS])
+    assert [o.kind for o in slots.operations] == ['index','append','status']
     assert slots.operations[0].base_period == '2010'
-    assert slots.operations[0].scale == '100'
     assert slots.operations[1].geo is None
-    assert slots.operations[1].depends_on == (slots.operations[0].id,)
+    assert slots.operations[1].depends_on == ('1',)
     assert slots.operations[2].status == 'estimated'
 
-@pytest.mark.parametrize('text,base,scale', [('Index it to 2010', '2010','100'),
-    ('index to 2010 = 100.0', '2010','100.0'), ('Could you please index both to 2010-Q2 = 1?', '2010-Q2','1')])
-def test_exact_base_and_decimal(text, base, scale):
-    op = resolve(text).operations[0]
-    assert (op.base_period, op.scale) == (base, scale)
 
-@pytest.mark.parametrize('text', ['index to', 'index to 2010 secretly', 'do not index to 2010',
-    'index to 2010 or 2011', 'index to 2010 = 0', 'index to 2010 = -2'])
-def test_no_partial_clause_interpretation(text):
-    slots = resolve(text)
-    assert all(o.kind == 'unsupported' for o in slots.operations)
-
-@pytest.mark.parametrize('text,code', [('', 'REQUEST_SCOPE_UNRESOLVED'), ('x'*2001,'REQUEST_SCOPE_TOO_LARGE'),
-    (';'.join(['show estimates']*9),'REQUEST_SCOPE_TOO_LARGE'),
-    ('index to 2010 and index to 2011','REQUEST_SCOPE_AMBIGUOUS')])
-def test_unresolvable(text, code):
-    from railway_engine.statistics.types import ScopeError
-    with pytest.raises(ScopeError) as error: resolve(text)
-    assert error.value.code == code
+@pytest.mark.parametrize('base,scale',[('2010','100'),('2010','100.0'),('2010-Q2','1')])
+def test_base_and_decimal_parameters_are_preserved(base,scale):
+    value=resolve([op('index',base_period=base,scale=scale)]).operations[0]
+    assert (value.base_period,value.scale)==(base,scale)
 
 
-def test_independent_unsupported_and_duplicates():
-    slots = resolve('index to 2010; show it per capita; index to 2010')
-    assert [o.kind for o in slots.operations] == ['index','unsupported']
-    assert slots.operations[1].request_span == 'show it per capita'
+@pytest.mark.parametrize('patch',[
+    dict(base_period=None),dict(base_period='2010 secretly'),dict(base_period='2010 or 2011'),
+    dict(scale='0'),dict(scale='-2'),dict(scale='NaN'),dict(scale=None),dict(geo='AT'),
+    dict(kind='delete'),dict(extra='unrecognized'),
+])
+def test_malformed_or_mixed_operation_parameters_are_rejected(patch):
+    with pytest.raises(ScopeError,match='edit plan|Indexing'):
+        resolve([INDEX|patch])
 
-@pytest.mark.parametrize('field,value', [('row_ids',['a']),('keys',{'geo':'HU'}),('column','value'),('kind','mark')])
+
+@pytest.mark.parametrize('operations', [[],[STATUS]*9,[INDEX,INDEX],[APPEND,APPEND]])
+def test_empty_oversized_or_conflicting_plans_fail_closed(operations):
+    with pytest.raises(ScopeError): resolve(operations)
+
+
+def test_unsupported_clause_does_not_erase_supported_work():
+    slots=resolve([INDEX,op('filter_period'),op('swap_measure'),op('unsupported')])
+    assert [o.kind for o in slots.operations]==['index','filter_period','swap_measure','unsupported']
+
+
+@pytest.mark.parametrize('field,value',[('row_ids',['a']),('keys',{'geo':'HU'}),('column','value'),('kind','mark')])
 def test_whole_widget_only(field,value):
-    from railway_engine.statistics.types import ScopeError
-    with pytest.raises(ScopeError): resolve('index to 2010', [SELECTION[0] | {field:value}])
+    with pytest.raises(ScopeError): resolve([INDEX],[SELECTION[0]|{field:value}])
 
-@pytest.mark.parametrize('selection', [[],[SELECTION[0],SELECTION[0]],[{}]])
+
+@pytest.mark.parametrize('selection',[[],[SELECTION[0],SELECTION[0]],[{}]])
 def test_exactly_one_complete_selection(selection):
-    from railway_engine.statistics.types import ScopeError
-    with pytest.raises(ScopeError): resolve('index to 2010',selection)
+    with pytest.raises(ScopeError): resolve([INDEX],selection)
+
+
+def test_plain_text_cannot_act_as_an_authorized_plan():
+    with pytest.raises(ScopeError):
+        resolve_edit_request('Index to 2010',selection=SELECTION)

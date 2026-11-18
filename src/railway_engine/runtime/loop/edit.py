@@ -16,7 +16,7 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.run import standalone_run
-from railway_engine.runtime.routing.edit_request import resolve_edit_request
+from railway_engine.runtime.routing.edit_request import selected_edit
 from railway_engine.statistics.types import ScopeError
 from railway_engine.api.stream.widget_actions import stream_widget
 from .edit_scope import (admit_edit_call, bind_edit_scope, block_dependencies, check_append_source,
@@ -31,14 +31,15 @@ FINISH_RESERVE = 6
 
 def edit_definitions(*, skill_run=None):
     from .service import definitions, strict_parameters
-    tools=skill_run.definitions() if skill_run else definitions(EDIT_TOOLS)
+    tools=skill_run.definitions(EDIT_TOOLS) if skill_run else definitions(EDIT_TOOLS)
     for tool in tools:
+        tool['strict']=True
         if tool['name'] in ('step_rescale','step_append'):
             tool['strict']=True
             properties=tool['parameters']['properties']
             properties['position']={'type':'string','const':'auto'}
             properties['show']={'type':'boolean','const':True}
-            tool['parameters']=strict_parameters(tool['parameters'])
+        tool['parameters']=strict_parameters(tool['parameters'])
     return tools
 
 
@@ -109,9 +110,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 if len(selected) != 1: raise TurnFailure('INVALID_ARGUMENT', 'Select one saved widget.')
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
-                # B4 owns this bounded executor binder; it never selects a skill.
-                slots = skill_run.binder(text, selection=selected)
-                pinned = {k: getattr(slots, k) for k in ('widget_id','version','render_hash')}
+                pinned = selected_edit(selected)
         # Task state budgets 15s of active work. Ports.complete reserves another
         # six seconds for finishing; including it inside 15s accidentally left
         # only 9s for snapshot + admission + hosted generation + mutation.
@@ -132,9 +131,35 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         else:
             yield event('data-progress',dict(operation_id=run_id,tool_call_id=None,slot_id=None,stage='evidence',status='running',label='Editing the selected saved widget',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+run_id)
             if not resumed:
+                # Understanding belongs to the model. The host supplies only
+                # the selected identity and bounded structural source metadata.
+                from .service import strict_parameters
+                planning_tools = skill_run.definitions(('plan_edit',))
+                for tool in planning_tools:
+                    tool.update(strict=True, parameters=strict_parameters(tool['parameters']))
+                reply = await ports.complete([
+                    dict(role='system', content=skill_run.instructions),
+                    dict(role='user', content=json.dumps(dict(request=text, selected=pinned,
+                        sources=[s['query_ref'] for s in full['spec']['sources']],
+                        steps=full['spec']['steps']))),
+                ], planning_tools, ctx, model_count, tool_choice='plan_edit')
+                model_count += 1
+                charge = reply.get('cost',{}).get('settled')
+                known &= charge is not None
+                if charge is None:
+                    raise TurnFailure('USAGE_UNKNOWN','Provider outcome is unresolved; no automatic retry.')
+                cost += charge
+                call = reply.get('tool_call') or {}
+                if call.get('name') != 'plan_edit' or not call.get('call_id'):
+                    raise TurnFailure('INVALID_MODEL_OUTPUT','Expected one typed edit plan.')
+                slots = skill_run.binder(call['arguments'], selection=selected)
+                check()
+                tool_count += 1
+                ctx = await ports.record(ctx,tool_count,'plan_edit',call['arguments'])
                 tool_count += 1
                 ctx = await ports.record(ctx,tool_count,'snapshot',{})
-                await ports.freeze(ctx,widget_ref=pinned)
+                await ports.freeze(ctx,widget_ref=pinned,
+                    append_geos=tuple(o.geo or 'EU27_2020' for o in slots.operations if o.kind=='append'))
                 source = await asyncio.to_thread(ports.result, ctx, full['spec']['sources'][0]['handle'])
                 scope = bind_edit_scope(slots,widget=full,source=source,manifest_handle=ports.manifest_handle)
                 outcomes = initial_outcomes(scope)
@@ -169,7 +194,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     break
                 check()
                 try:
-                    reply = await ports.complete(messages,tools,ctx,model_count)
+                    reply = await ports.complete(messages,tools,ctx,model_count,tool_choice='required')
                 except TurnFailure:
                     known = False
                     raise
@@ -232,7 +257,9 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     yield event('data-widget',stream_widget(full),f'w:{scope.widget_id}:{version}')
                 assistant = dict(role='assistant',content=None,tool_calls=[dict(id=call['call_id'],type='function',function=dict(name=name,arguments=json.dumps(args)))])
                 if reply.get('provider_items'): assistant['provider_items'] = reply['provider_items']
-                messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(dict(result=payload,metadata=meta,edit_outcomes=outcomes)))])
+                from .service import model_result
+                messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(
+                    model_result(name,payload,meta) | dict(edit_outcomes=outcomes)))])
             if model_count >= skill_run.limits["model_calls"] and any(o['state'] == 'pending' for o in outcomes.values()):
                 raise TurnFailure('BUDGET_REACHED','The model-call budget ended.')
             # Even when all work was saved, cancellation/provider uncertainty is a

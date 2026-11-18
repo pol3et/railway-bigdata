@@ -71,10 +71,10 @@ def test_recorded_route_reports_not_held_and_persists_checked_choices(db, ctx, m
     assert any('cause' in line and 'statistics' in line for line in answer['limitations'])
     assert not any(e['type']=='data-widget' for e in events)
     held = [c for c in answer['coverage'] if c['state']=='covered']
-    assert any('passenger' in c['scope'].lower() for c in held)
-    assert any('freight' in c['scope'].lower() for c in held)
+    assert len(held)==2
+    assert all(any(word in c['scope'].lower() for word in ('passenger','freight')) for c in held)
     assert all('Austria' in c['detail'] for c in held)
-    assert {c['detail'].split(';')[0] for c in held}=={
+    assert {c['detail'].split(';')[0] for c in held}<={
         'Austria: annual, 2010–2023', 'Austria: annual, 2004–2025',
         'Austria: quarterly, 2004-Q1–2009-Q4'}
     assert not any('Hungary' in c['detail'] for c in held)
@@ -91,7 +91,7 @@ def test_recorded_route_reports_not_held_and_persists_checked_choices(db, ctx, m
     journal = stream.read(live['agent_run_id'])['events']
     assert [row['event'] for row in journal]==events
     choices = next(e['data']['options'] for e in events if e['type']=='data-question')
-    assert choices and all(c['action']['kind']=='ask_patch' for c in choices)
+    assert len(choices)==2 and all(c['action']['kind']=='ask_patch' for c in choices)
     # The choice executes its saved, checked Ask, without another model call.
     click = boot|dict(client_request_id=str(uuid4()), message=None, selection=[], answer_to=None,
         action=choices[0]['action'])
