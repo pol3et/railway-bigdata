@@ -9,11 +9,13 @@ import { isTextEntry, usePanelPreference } from '../shell/panelPreferences';
 import type { BoardStore } from './store';
 import type { RendererHost } from './types';
 import { BoardHistoryContext } from './WidgetLink';
+import {EvidenceSlot,useEvidencePanel} from '../evidence/context';
 
 export function Workspace({ store, rendererHost, title = 'Railway report', onUndo, readOnly, ...actions }: {
   readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost; title?: string;
   onUndo?: (request: { widgetId: string; scope: 'turn' }) => void | Promise<void>;
 } & DockActions) {
+  const {inspection}=useEvidencePanel();
   useLayoutEffect(()=>rendererHost?.attach?.(store),[store,rendererHost]);
   const saveState = useStore(store, state => state.saveState);
   const storageFailed = useStore(store, state => state.storageFailed);
@@ -67,7 +69,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
     <PanelResizer width={chatWidth} shell={shell} controls="conversation-panel" collapsed={chat.collapsed} onToggle={toggleChat}
       onChange={width => setChat({ width })} />
     {chatOpen && <button type="button" className="chat-scrim" aria-label="Close conversation" tabIndex={-1} onClick={closeChat} />}
-    <div className="dock-slot" id="conversation-panel" tabIndex={-1} inert={(desktop ? chat.collapsed : !chatOpen) || undefined}><Dock store={store} onClose={closeChat} {...actions} /></div>
+    <div className="dock-slot" id="conversation-panel" tabIndex={-1} inert={(!inspection&&(desktop ? chat.collapsed : !chatOpen)) || undefined}><EvidenceSlot><Dock store={store} onClose={closeChat} {...actions} /></EvidenceSlot></div>
     <button className="mobile-composer" type="button" onClick={() => setChatOpen(true)}>Ask a follow-up</button>
   </div></BoardHistoryContext.Provider>;
 }
