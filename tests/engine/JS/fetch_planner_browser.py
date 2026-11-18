@@ -92,6 +92,11 @@ async def run(out):
             assert [p for p in child['parts'] if p['run_id']==run_id]==[p for p in parent['parts'] if p['run_id']==run_id]
             chats=[r['body'] for r in requests if r['path']=='/api/chat']
             assert len(chats)==2 and chats[-1]['message'] is None and chats[-1]['action']==parsed['ask_again']['action']
+            replay=await page.request.post(base+'/api/chat',data=chats[-1],headers={'origin':base})
+            assert replay.ok and replay.headers['x-run-id']==child_run
+            events=await page.request.get(base+'/api/runs/'+child_run+'/events')
+            assert events.ok and await events.text()==await replay.text()
+            assert (await snapshot())['parts']==child['parts']
             assert ledger()==before
             with psycopg.connect('postgresql://rail_migrator@127.0.0.1:55502/railway',row_factory=dict_row) as db:
                 offer=db.execute('SELECT * FROM acq.fetch_offer WHERE offer_id=%s',(offer_id,)).fetchone()
@@ -111,6 +116,11 @@ async def run(out):
                 jobs=db.execute('SELECT processor_key,status FROM ops.run WHERE root_run_id=%s',(receipt['root_run_id'],)).fetchall()
                 assert {r['processor_key'] for r in jobs}=={'acq.fetch@2','doc.page_images@1','doc.parse_on_request@2'}
                 assert all(r['status']=='succeeded' for r in jobs)
+                settlements=db.execute('''SELECT s.amount_micro_usd,m.model_id,m.usage_known FROM ops.spend_entry s
+                    JOIN ops.model_call m ON m.id=s.model_call_id AND m.workspace_id=s.workspace_id
+                    WHERE s.workspace_id=%s AND s.kind='settlement' ''',(scope['workspace_id'],)).fetchall()
+                assert len(settlements)==2 and all(r['model_id']=='scripted-test' and r['usage_known'] for r in settlements)
+                spend=sum(r['amount_micro_usd'] for r in settlements);assert spend==0
             opens=[json.loads(line) for line in (out/'gateway-constructions.jsonl').read_text().splitlines()]
             assert len(opens)==1 and all(not r['action'] for r in opens)
             assert not errors,errors
@@ -119,7 +129,8 @@ async def run(out):
                 production_emitter=True,production_retry=True,browser=True,fetch_posts=1,
                 states=[queued,stored,parsed],parent_run=run_id,child_run=child_run,versions=versions,
                 initial_scripted_calls=before,fetch_retry_model_delta=ledger()-before,gateway_constructions=opens,
-                parent_unchanged=True,fresh_clocks=clocks,manifests=manifests,jobs=jobs,live_calls=0,spend_micro_usd=0))
+                parent_unchanged=True,retry_replay_identical=True,fresh_clocks=clocks,manifests=manifests,jobs=jobs,
+                settlements=settlements,live_calls=0,spend_micro_usd=spend))
             print('PASS: real planner emitted held source; browser double-click/reload/restart recovered; public PDF parsed; typed Ask again created fresh compiled child; parent unchanged; fetch/retry model delta=0; no retry gateway. Fixture statistics/link lineage; no live calls.')
         except BaseException:
             await shot('planner-failure')
