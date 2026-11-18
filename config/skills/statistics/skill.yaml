@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.5",
+  "version": "1.6",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -136,6 +136,7 @@
     "recipes/trailing-window.yaml",
     "recipes/quarterly-rollup.yaml",
     "recipes/filter-sort.yaml",
-    "recipes/unweighted-statistic.yaml"
+    "recipes/unweighted-statistic.yaml",
+    "recipes/wire-origins.yaml"
   ]
 }

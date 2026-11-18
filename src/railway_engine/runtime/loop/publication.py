@@ -15,6 +15,8 @@ def selected_outputs(pipeline, stored):
 
 
 def answer_projection(pipeline, results, widgets, *, status):
+    if pipeline.not_applied:
+        status = 'partial'
     candidates, coverage, limitations = [], [], []
     seen, missing_seen = set(), set()
     def missing(geo, period, field, reason):

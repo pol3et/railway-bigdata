@@ -1058,7 +1058,7 @@
             ]
           },
           "maxItems": 2,
-          "minItems": 1
+          "minItems": 0
         },
         "geos": {
           "type": "array",

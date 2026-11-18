@@ -93,6 +93,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     last_ask = None
     violations = []
     alternative_ids = []
+    unheld_labels = []
     for lookup in route_lookups:
         for result in lookup['result'].get('results', []):
             for candidate in result.get('candidates', []):
@@ -184,6 +185,10 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         for candidate in lookup.get('candidates', []):
                             if candidate.get('held') is True and candidate['id'] not in alternative_ids:
                                 alternative_ids.append(candidate['id'])
+                            if (lookup.get('kind') == 'geo' and candidate.get('held') is False
+                                    and candidate.get('evidence', {}).get('match') in ('exact_name', 'exact_code')
+                                    and candidate['label'] not in unheld_labels):
+                                unheld_labels.append(candidate['label'])
                 tool_history(messages, call, dict(result=result,
                     alternative_context={'catalogue.alternative': alternative_ids},
                     instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
@@ -267,7 +272,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if not options:
                     raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
                 phase_row['accepted'] = True
-                return PlanOutcome(options=options, question='Choose a supported way to answer this question.', context=ctx,
+                disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
+                return PlanOutcome(options=options, question=(disclosure+' ' if disclosure else '')+'Choose a supported alternative.', context=ctx,
                                    compile_context=deepcopy(compile_context))
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')

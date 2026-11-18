@@ -24,11 +24,33 @@ def recipe_snapshot():
     return result
 
 
+def test_model_recipe_contains_compilable_wire_origin_example():
+    """Live planning must see origin values, rather than only Ask file paths."""
+    from railway_engine.skills.registry import load_registry
+    cards = load_registry().skills['statistics'].recipes
+    examples = [example for card in cards for example in card.get('wire_examples', [])]
+    assert examples, 'The model has no concrete wire Ask example for named origins'
+    for example in examples:
+        decoded = decode_plan_call('submit_plan', example['arguments'])['ask']
+        assert decoded['frequency']['origin'] == {'default': 'frequency.annual'}
+        pipeline = compile_ask(decoded, recipe_snapshot(), question=example['question'], trusted_context={})
+        assert pipeline.coverage['observed'] > 0
+
+
+def test_range_comparison_wire_example_preserves_native_gaps_without_extra_operations():
+    card=json.loads((ROOT/'config/skills/statistics/recipes/wire-origins.yaml').read_text())
+    value=decode_plan_call('submit_plan',card['wire_examples'][0]['arguments'])['ask']
+    assert value['steps']==[] and value['outputs']==[{'show':'series'}]
+    pipeline=compile_ask(value,recipe_snapshot(),question=card['wire_examples'][0]['question'],trusted_context={})
+    assert len(pipeline.expected_cells)==12
+    assert any(gap['geo']=='HU' and gap['period']=='2015' for gap in pipeline.coverage['missing'])
+
+
 def test_recipe_cards_compile_every_accepted_ask_and_option():
     folder = ROOT / 'config/skills/statistics'
     cards = sorted((folder / 'recipes').glob('*.yaml'))
     assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total',
-        'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic'}
+        'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins'}
     counts = {}
     for path in cards:
         card = json.loads(path.read_text())

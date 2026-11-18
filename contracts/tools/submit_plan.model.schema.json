@@ -2713,7 +2713,7 @@
                                   {
                                     "type": "array",
                                     "maxItems": 2,
-                                    "minItems": 1,
+                                    "minItems": 0,
                                     "items": {
                                       "type": "object",
                                       "properties": {
@@ -5321,7 +5321,7 @@
                       "value": {
                         "type": "array",
                         "maxItems": 2,
-                        "minItems": 1,
+                        "minItems": 0,
                         "items": {
                           "type": "object",
                           "properties": {
