@@ -65,14 +65,14 @@ export function Dock({store,onClose,...actions}:{store:BoardStore;onClose?:()=>v
  const [prefill,setPrefill]=React.useState<{text:string}>();
  const [announcement,announce]=React.useState('');
  const apply:ApplyAskPatch|undefined=actions.onApplyAskPatch?async req=>{if(lock.current)throw new Error('An action is already in progress. Please wait.');lock.current=true;setActionPending(true);try{await actions.onApplyAskPatch!(req);}finally{lock.current=false;setActionPending(false);}}:undefined;
- const parts=useStore(store,s=>s.parts),messages=useStore(store,s=>s.userMessages),active=useStore(store,s=>s.activeRuns);
+ const parts=useStore(store,s=>s.parts),messages=useStore(store,s=>s.userMessages),active=useStore(store,s=>s.activeRuns),live=useStore(store,s=>s.liveRuns);
  const step=Object.values(parts).filter(p=>p.type==='data-progress').filter(p=>active[p.runId]).at(-1);
  const lastStepAnnouncement=React.useRef(0);
  React.useEffect(()=>{if(!step)return;const timer=setTimeout(()=>{announce(step.data.label);lastStepAnnouncement.current=Date.now();},Math.max(0,2000-(Date.now()-lastStepAnnouncement.current)));return()=>clearTimeout(timer);},[step]);
  const runs=[...new Set([...Object.values(messages).map(m=>m.runId),...Object.values(parts).map(p=>p.runId)])];
  return <aside className="conversation-dock" aria-label="Conversation"><header className="dock-header"><h2>Conversation</h2><span className="badge">Evidence led</span>{onClose&&<button className="dock-close" aria-label="Close conversation" onClick={onClose}><Icon name="close"/></button>}</header>
    <div className="conversation-history" role="log" aria-live="off" aria-label="Conversation messages">{!runs.length&&<p className="dock-empty">Ask “What can I research?” to see loaded measures, countries, periods and example questions.</p>}
-   {runs.map(runId=><section key={runId} id={`turn-${runId}`} className="conversation-turn" aria-label="Conversation turn">{Object.values(messages).filter(m=>m.runId===runId).map(m=><div key={m.id} className="user-message"><small>You</small><p>{m.text}</p></div>)}<Turn runId={runId} parts={Object.values(parts).filter(p=>p.runId===runId)} store={store} actions={actions} apply={apply} actionPending={actionPending} running={!!active[runId]} onChangeReading={text=>setPrefill({text})} onAnnounce={announce}/></section>)}</div>
+   {runs.map(runId=><section key={runId} id={`turn-${runId}`} className="conversation-turn" data-live={live[runId]||undefined} aria-label="Conversation turn">{Object.values(messages).filter(m=>m.runId===runId).map(m=><div key={m.id} className="user-message"><small>You</small><p>{m.text}</p></div>)}<Turn runId={runId} parts={Object.values(parts).filter(p=>p.runId===runId)} store={store} actions={actions} apply={apply} actionPending={actionPending} running={!!active[runId]} onChangeReading={text=>setPrefill({text})} onAnnounce={announce}/></section>)}</div>
    <div className="sr-only" role="status">{actionPending?'Applying…':announcement|| (Object.values(active).some(Boolean)?'Working on your question…':'')}</div>
    <Composer store={store} onSend={actions.onSend} onStop={actions.onStop} prefill={prefill}/>
  </aside>;
