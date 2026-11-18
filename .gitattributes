@@ -10,7 +10,7 @@
 /db/migrations/*.sql -text
 /tests/fixtures/** -text -whitespace
 
-# Published skills pin transitive contract/configuration bytes, including CRLF.
+# Published skills pin exact transitive contract and configuration bytes.
 /contracts/** -text whitespace=cr-at-eol
 /config/** -text whitespace=cr-at-eol
 

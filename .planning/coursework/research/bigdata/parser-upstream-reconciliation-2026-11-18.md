@@ -86,8 +86,8 @@ attribute rule were checked against recorded commit 31a7440), and DB stop confir
 The immutable original receipt is under
 output/evidence/reconciliation-2026-11-18/linux-first/. It is not an all-green run.
 
-Root cause: the Windows LF preparation had normalized 11 existing contract files
-whose original CRLF bytes participate in published skill pins. A temporary-copy
+Root cause: the Windows contract generator had written CRLF instead of the repository's LF
+in 11 existing contracts whose bytes participate in published skill pins. A temporary-copy
 control proved all 12 original skill bundles validate when those bytes are restored.
 No published pin was overwritten or version guessed. The existing Git blobs are
 correct; this was a working-tree byte-preservation error. Explicit contracts/config
@@ -95,7 +95,7 @@ attributes now preserve committed bytes. Current canonical bindings were generat
 again through the generator's outputs API with UTF-8/LF output encoding.
 
 Tests first: the new lightweight registry regression failed with the same refusal
-pin error. After restoration, 109 local parser-resource, contract and skill-registry
+pin error. After restoration, 110 local parser-resource, contract and skill-registry
 checks pass. The first local follow-up also exposed stale generated output and an
 inaccessible default pytest temp directory; its failed log is retained. The successful
 run uses UTF-8 and an owned workspace temp directory. No production parser code or
@@ -107,3 +107,27 @@ offline; no apt refresh, provider call or model download. Preserve successful
 unaffected scopes with an explicit byte-delta proof rather than repeating them.
 Final acceptance must disclose the two images and original JS errors. No push,
 PR, merge, source collection or deployment.
+
+
+## 2026-11-18 - Fix standard contract generation on Windows
+
+Status: in progress; E/JS/C retry and full F pending.
+
+The byte audit clarified the direction of the earlier diagnosis: original Git
+contracts use LF. The generator's default text writer produced Windows CRLF,
+not the other way around. The contract generator now explicitly reads UTF-8 and
+writes UTF-8/LF. Standard generation preserves published transitive skill pins;
+there is no pin replacement or schema-semantic/runtime-parser change.
+
+Tests first: a generated multilingual wire contract failed its byte oracle on
+Windows (CR instead of LF). After the writer fix, 110 parser-resource, contract
+and registry checks pass. After explicit UTF-8 reads, the standard generator
+--check and its new byte test also pass with Python UTF-8 mode disabled, proving
+the command no longer depends on that environment setting. Actual outputs:
+output/evidence/reconciliation-2026-11-18/generator-byte-{red,fixed}.txt and
+generator-default-locale-{check,test}.txt. Earlier failed logs remain intact.
+
+The focused desktop retry is scripts/check-handoff-retry.cmd. It uses frozen
+offline dependencies, no apt refresh, no model download and sequential E/JS/C
+then full F with the verified local cache. Keep the earlier successful scopes
+and original four JS setup errors as a multi-image evidence trail. No PR yet.

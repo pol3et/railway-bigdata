@@ -33,12 +33,12 @@ three model checks deselected and one retained-T9-only skip. Its test database
 stopped. [Original receipt](../output/evidence/reconciliation-2026-11-18/linux-first/verification.json).
 This is not an all-green run; full F did not start.
 
-Eleven existing transitive tool contracts had Windows-preparation line-ending
-changes, invalidating two published skill pins. Their original committed bytes
+The contract generator wrote Windows CRLF in eleven existing LF contracts,
+invalidating two published skill pins. Their original committed LF bytes
 are restored and protected; published pins remain unchanged. All 12 skill bundles
-validate. A new regression first failed, then **109 related local checks passed**.
+validate. A new regression first failed, then **110 related local checks passed**.
 [Byte restoration](../output/evidence/reconciliation-2026-11-18/contract-byte-restoration.json),
-[successful checks](../output/evidence/reconciliation-2026-11-18/pinned-registry-fixed-second.txt).
+[successful checks](../output/evidence/reconciliation-2026-11-18/generator-byte-fixed.txt).
 Retry E/JS/C and full F with `scripts/check-handoff-retry.cmd`. No parser runtime
 or schema semantics changed. The unaffected passing scopes will retain their
 original receipts, with explicit proof of the formatting-only input differences.

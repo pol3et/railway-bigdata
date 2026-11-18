@@ -9,7 +9,7 @@ follows the orchestrator's update of `main`, after the release receipt is green.
 `codex/parser-handoff` adds news routing, native/isolated legacy intake and a
 proposed Eurostat electrification profile on integration `defc84e`. 375 local
 checks pass (four Linux-only skips). The first Linux run has 1,051 passes and
-four JS setup errors. Original pinned contract bytes are restored; 109 related
+four JS setup errors. Original pinned contract bytes are restored; 110 related
 local checks pass. Focused Linux retry and full embedding checks remain pending. Native/legacy gates remain off. This is not merged runtime status.
 [Current parser checkpoint](PARSER_HANDOFF_CURRENT_STATUS.md).
 

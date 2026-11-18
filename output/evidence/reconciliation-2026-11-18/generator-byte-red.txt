@@ -1,0 +1,30 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________ test_generator_writes_platform_independent_contract_bytes __________
+
+tmp_path = WindowsPath('C:/Users/<user>/Documents/ChatGPT/Railway Analyzer/work/engine-checkout/tmp/generator-byte-red-20261118/test_generator_writes_platform0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C43DDBFB60>
+
+    def test_generator_writes_platform_independent_contract_bytes(tmp_path, monkeypatch):
+        root = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location("contract_byte_generation", root/"contracts/generate.py")
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        content = '{\n  "title": "Vasúti közlekedés — Österreich"\n}\n'
+        monkeypatch.setattr(generator, "ROOT", tmp_path)
+        monkeypatch.setattr(generator, "outputs", lambda target: {"wire.schema.json": content})
+        monkeypatch.setattr(sys, "argv", ["generate.py"])
+    
+        assert generator.main() == 0
+>       assert (tmp_path/"wire.schema.json").read_bytes() == content.encode("utf-8")
+E       assert b'{\r\n  "tit...ich"\r\n}\r\n' == b'{\n  "title...erreich"\n}\n'
+E         
+E         At index 1 diff: b'\r' != b'\n'
+E         Use -v to get more diff
+
+tests\engine\C\test_generator_bytes.py:18: AssertionError
+---------------------------- Captured stdout call -----------------------------
+bindings all: generated
+=========================== short test summary info ===========================
+FAILED tests/engine/C/test_generator_bytes.py::test_generator_writes_platform_independent_contract_bytes
+1 failed in 0.14s
