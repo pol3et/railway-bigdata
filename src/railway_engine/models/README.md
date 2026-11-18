@@ -40,7 +40,7 @@ Before a remote request, a start envelope is appended to `ops.admin_action` and
 its reservation to `ops.spend_entry`. The reservation ID becomes the final
 `ops.model_call.id`; the call table remains append-only. On completion, append the
 call, settlement and full negative reservation release atomically. Missing price
-blocks the call. Incomplete usage keeps its reservation. Known partial counters
+blocks the call. Incomplete usage keeps its reservation during reconciliation. Known partial counters
 remain nullable; `usage_known` indicates that at least one counter was observed,
 not that the complete bill can be settled. Arithmetic uses numeric intermediates
 and rounds the total charge upwards once to an integer micro-dollar.
@@ -50,7 +50,8 @@ request identity returns `unresolved_attempt`, not a second paid call. The host'
 recovery path calls `record_model_call(attempt_id, {status:"timeout", usage:null,
 retry_reason:"worker_lost"})` after confirming the worker is gone. This preserves
 the liability. Completion replay must carry the same payload; conflicting
-completion is rejected. No automatic time-based release exists. Successful
+completion is rejected. Expiry never makes a call free: the reaper converts
+unknown liability to explicitly estimated spend after five minutes. Successful
 responses reuse their registered artifact within the same workspace, role,
 profile, model, settings and input digest; reuse returns zero new cost.
 Callers opt in with `reuse=True`: the request identity includes the full
@@ -116,9 +117,10 @@ roles, advisory locks and storage handles; cancellation, deadline expiry and
 parent death stop it. The final 250 milliseconds are reserved for reaping.
 The provider transport stays in the caller. No automatic paid retry occurs.
 
-Migration `0039a_run_reconciliation.sql` is required with this gateway. It stages
+Migrations `0039a_run_reconciliation.sql` and `0050b_model_reconciliation_budget.sql`
+are required with this gateway. It stages
 an immutable, bounded completion receipt before storing response bytes. Missing
-usage or interrupted storage/settlement keeps the reservation. An unresolved
+usage or interrupted storage/settlement keeps the reservation until reconciliation. An unresolved
 logical run/role/step blocks a fresh digest as well as an identical request.
 
 Operators inspect with `models pending --workspace-id UUID`, using
@@ -151,7 +153,46 @@ Intake is expired-attempt-only and never releases money. It records one immutabl
 audit row and returns `receipt_sha` for a separate `reconcile` decision. Reuse the
 same request ID on a lost acknowledgment. Conflicting evidence hashes, attempts,
 actors or payloads refuse. One receipt accepts one decision, with exact request
-replay supported. Unknown usage stays reserved; a later, separately verified
+replay supported. Unknown usage stays reserved for the bounded reconciliation window; a later, separately verified
 receipt can supply complete usage without changing the earlier receipt. Runtime
 writers and read-only administrators cannot invoke intake. Nothing is replayed
 into the ended conversation.
+
+### Per-call liability and expired calls
+
+Admission prices the call's serialized UTF-8 payload (including tools/history),
+conservative framing allowance, qualified image bound, and `max_output_tokens`
+at the pinned rate card. It does not reserve the run cap or whole model context.
+The existing campaign, role, daily, run and scope ceilings still apply. Money/call
+ceiling refusals return `BUDGET_EXHAUSTED`; provider outages remain distinct.
+
+Generation leaves up to two seconds inside its deadline for accounting. If
+cancellation races with returned provider usage, a bounded metadata-only
+`ops.record_model_accounting_receipt` call saves and settles that usage without
+publishing an answer or starting another generation. Its SQL window ends five
+minutes after the original deadline; later receipts use administrator intake.
+
+The jobs reaper calls `ops.reap_model_reservations()`. It settles expired calls
+from complete staged/attested usage as soon as available. After five minutes
+without complete usage, it charges the original reservation conservatively and
+releases the matching hold atomically. Undated legacy calls require a terminal
+agent/job run and the same waiting period. Partial counters cannot lower the
+estimate. Repeated/concurrent sweeps make one release under the admission lock.
+
+`ops.spend_entry.settlement_basis` marks estimated charges. The admin view exposes
+`settlement_basis` alongside the net settlement. Later complete provider usage
+appends a signed adjustment; all admission totals and evaluation receipts include
+it. Provider zero is known zero. An estimate is never presented as measured token
+usage. The old immutable model-call row and all receipts remain available.
+
+An estimated settlement alone restores **no** money: it converts a hold into an
+estimated charge. Only verified lower usage restores headroom. No cap or demo
+scope is reset by migration or reconciliation.
+
+Cancellation accounting follows the distinction documented by
+[OpenRouter streaming](https://openrouter.ai/docs/api_reference/streaming) and
+[estimated telemetry](https://openrouter.ai/docs/guides/features/broadcast).
+[LiteLLM's disconnect cleanup](https://github.com/BerriAI/litellm/pull/33736)
+also records spend separately from response delivery. This gateway uses the
+whole call reservation for missing usage because partial delivery cannot prove
+that the upstream stopped generating.

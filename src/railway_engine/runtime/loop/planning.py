@@ -32,6 +32,7 @@ class PlanOutcome:
     base_ask: dict | None = None
     context: dict | None = None
     compile_context: dict | None = None
+    qualification: str | None = None
 
 
 def policy_for(skill_run):
@@ -150,8 +151,38 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 break
         return options
 
+    async def recovery(*, deadline_limited=False):
+        candidates = [fix for violation in violations for fix in violation.get('fix_options', [])]
+        options = await checked_options(last_ask, candidates) if last_ask is not None else []
+        qualification = ('There is not enough time for another model repair. Showing only checked recovery choices.'
+                         if deadline_limited else None)
+        if not options or (len(options) < 2 and not deadline_limited):
+            raise TurnFailure('TIMEOUT' if deadline_limited else 'NO_EVIDENCE',
+                'No checked recovery is available within the remaining time.' if deadline_limited else
+                'The proposed scope has fewer than two checked recovery choices.')
+        from .questions import exact_patch
+        for safe in (option for option in options if option['safe']):
+            alternatives = [option for option in options if option is not safe]
+            if not alternatives:
+                continue  # Keep the explicit choice if an undo cannot be offered.
+            try:
+                alternative = exact_patch(safe['frozen'].pipeline.ask, alternatives[0]['frozen'].pipeline.ask)
+                repaired = deepcopy(safe['frozen'].pipeline.ask)
+                repaired.setdefault('assumptions', []).append(dict(code='CHECKED_PLAN_REPAIR',
+                    text=('Using the checked repair: '+safe['label'])[:240], material=True, alternative=alternative))
+                fixed = await compile_value(repaired)
+            except ValueError:
+                continue
+            observation.compiled(fixed.pipeline)
+            return PlanOutcome(frozen=fixed, context=ctx, compile_context=deepcopy(compile_context),
+                qualification=qualification.replace('recovery choices', 'results from a safe repair') if qualification else None)
+        return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
+            base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context), qualification=qualification)
+
     while True:
         turn.check()
+        if phase == 'repair' and not turn.model_fits('repair'):
+            return await recovery(deadline_limited=True)
         allowed_second = second_choice if first and not turn.switches else None
         definitions = [tool for tool in plan_tools(policy.operations, phase=phase, second_choice=allowed_second)
                        if tool['name'] in skill_run.tools]
@@ -230,27 +261,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         if turn.repairs < 2:
                             phase = 'repair'
                             continue
-                        candidates = [fix for violation in violations for fix in violation.get('fix_options', [])]
-                        options = await checked_options(last_ask, candidates)
-                        if len(options) < 2:
-                            raise TurnFailure('NO_EVIDENCE', 'The proposed scope has fewer than two checked recovery choices.')
-                        from .questions import exact_patch
-                        for safe in (option for option in options if option['safe']):
-                            alternatives = [option for option in options if option is not safe]
-                            try:
-                                alternative = exact_patch(safe['frozen'].pipeline.ask, alternatives[0]['frozen'].pipeline.ask)
-                                repaired = deepcopy(safe['frozen'].pipeline.ask)
-                                repaired.setdefault('assumptions', []).append(dict(code='CHECKED_PLAN_REPAIR',
-                                    text=('Using the checked repair: '+safe['label'])[:240], material=True, alternative=alternative))
-                                fixed = await compile_value(repaired)
-                            except ValueError:
-                                continue
-                            observation.compiled(fixed.pipeline)
-                            phase_row.update(accepted=True, snapshot_sha256=fixed.pipeline.snapshot_sha256,
-                                             pipeline_sha256=fixed.pipeline.sha256)
-                            return PlanOutcome(frozen=fixed, context=ctx, compile_context=deepcopy(compile_context))
-                        return PlanOutcome(options=options, question='Choose a checked way to answer this question.',
-                                           base_ask=last_ask, context=ctx, compile_context=deepcopy(compile_context))
+                        outcome = await recovery()
+                        if outcome.frozen is not None:
+                            phase_row.update(accepted=True, snapshot_sha256=outcome.frozen.pipeline.snapshot_sha256,
+                                             pipeline_sha256=outcome.frozen.pipeline.sha256)
+                        return outcome
                     observation.compiled(frozen.pipeline)
                     phase_row.update(accepted=True, snapshot_sha256=frozen.pipeline.snapshot_sha256,
                                      pipeline_sha256=frozen.pipeline.sha256)
@@ -306,6 +321,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             receipt = getattr(exc, 'model_cost', None)
             if receipt is not None:
                 phase_row['cost_micro_usd'] = receipt.get('settled')
+            if phase == 'repair' and getattr(exc, 'code', None) == 'TIMEOUT' and not turn.cancel.is_set():
+                return await recovery(deadline_limited=True)
             raise
         finally:
             if len(turn.models) > model_before:

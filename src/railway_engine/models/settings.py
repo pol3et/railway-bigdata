@@ -10,6 +10,15 @@ class ModelUnavailable(RuntimeError):
     """Explicit refusal; caller can wait or offer a new task on fallback."""
 
 
+class BudgetExhausted(ModelUnavailable):
+    """Admission refused a money/call ceiling, not provider availability."""
+    code = 'BUDGET_EXHAUSTED'
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.model_cost = {'reserved':0,'settled':0}
+
+
 class RateBasisNotConfigured(ModelUnavailable):
     """The selected profile has no owner-reviewed public pricing basis."""
     code = 'RATE_BASIS_NOT_CONFIGURED'
