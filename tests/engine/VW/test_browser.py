@@ -22,7 +22,8 @@ from .fixtures import (
     statistics,
 )
 
-SCRATCH = Path.home() / ".cache/agents/pytest/eng-vw"
+SCRATCH = Path.home() / ".cache/agents/pytest" / ROOT.name / "vw"
+SHOTS = Path(os.environ.get("RAIL_VW_SCREENSHOTS", str(SCRATCH)))
 STATES = ("complete", "gaps", "partial_total", "empty", "error")
 PRESETS = ("key_number", "line", "bar", "table", "source_comparison")
 
@@ -82,6 +83,7 @@ def packet_for(preset, state):
 @pytest.fixture(scope="module")
 def browser_page():
     SCRATCH.mkdir(parents=True, exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
             str(ROOT / "web/node_modules/.bin/esbuild"),
@@ -152,6 +154,16 @@ def draw(page, packet, preset, state, width):
     page.evaluate("() => document.fonts.ready")
 
 
+def test_chart_data_table_is_hidden_visually_but_available_without_shell_styles(browser_page):
+    page, _ = browser_page
+    draw(page, packet_for('line', 'complete'), 'line', 'complete', 640)
+    table = page.locator('.sr-only:has(table[aria-label="Chart data"])')
+    assert table.bounding_box()['width'] <= 1
+    assert table.bounding_box()['height'] <= 1
+    assert table.locator('tbody tr').count() == 3
+    assert table.evaluate('(el) => !el.closest("[hidden],[aria-hidden=true]")')
+
+
 @pytest.mark.parametrize("preset", PRESETS)
 @pytest.mark.parametrize("state", STATES)
 def test_five_views_each_state_at_desktop_and_narrow(browser_page, preset, state):
@@ -195,7 +207,7 @@ def test_five_views_each_state_at_desktop_and_narrow(browser_page, preset, state
             assert selection["kind"] == ("point" if preset == "key_number" else "cell")
             assert page.evaluate("window.opened.length") > 0
         page.locator("main").screenshot(
-            path=str(SCRATCH / f"{preset}-{state}-{label}.png")
+            path=str(SHOTS / f"{preset}-{state}-{label}.png")
         )
         assert not errors, errors
 
@@ -207,13 +219,13 @@ def test_contract_statistics_and_passage_at_minimum_width(browser_page):
     draw(page, packet, "line", "contract-statistics", 350)
     assert "Not reported" in page.locator(".vw-root").inner_text()
     page.locator("main").screenshot(
-        path=str(SCRATCH / "contract-statistics-minimum.png")
+        path=str(SHOTS / "contract-statistics-minimum.png")
     )
     packet = compile_view("bar", execution(src), src, widget_id=WIDGET_ID, version=1)
     draw(page, packet, "bar", "contract-statistics", 350)
     assert page.locator('svg [data-pattern="hatch"]').count()
     page.locator("main").screenshot(
-        path=str(SCRATCH / "contract-statistics-bar-minimum.png")
+        path=str(SHOTS / "contract-statistics-bar-minimum.png")
     )
     doc = json.loads(
         (ROOT / "tests/fixtures/contracts/examples/document-question.json").read_text()
@@ -238,7 +250,7 @@ def test_contract_statistics_and_passage_at_minimum_width(browser_page):
     packet = compile_view("table", execution(src), src, widget_id=WIDGET_ID, version=1)
     draw(page, packet, "table", "contract-passage", 350)
     assert page.locator("blockquote").inner_text() == doc["quote"]
-    page.locator("main").screenshot(path=str(SCRATCH / "contract-passage-minimum.png"))
+    page.locator("main").screenshot(path=str(SHOTS / "contract-passage-minimum.png"))
     assert not errors, errors
 
 
@@ -274,11 +286,11 @@ def test_contract_audit_and_small_key_number(browser_page):
     )
     draw(page, packet, "source_comparison", "contract-audit", 350)
     assert "Conditional forecast" in page.locator(".vw-root").inner_text()
-    page.locator("main").screenshot(path=str(SCRATCH / "contract-audit-minimum.png"))
+    page.locator("main").screenshot(path=str(SHOTS / "contract-audit-minimum.png"))
     packet = packet_for("key_number", "complete")
     draw(page, packet, "key_number", "minimum-key-number", 220)
     assert page.locator("body").evaluate("(el) => el.scrollWidth <= window.innerWidth")
-    page.locator("main").screenshot(path=str(SCRATCH / "key_number-minimum.png"))
+    page.locator("main").screenshot(path=str(SHOTS / "key_number-minimum.png"))
     assert not errors, errors
 
 

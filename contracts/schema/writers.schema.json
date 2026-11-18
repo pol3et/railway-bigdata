@@ -12675,6 +12675,48 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "reason": {
+          "enum": [
+            "layout",
+            "remove",
+            "restore",
+            "assistant_edit",
+            "rename",
+            null
+          ]
+        },
+        "report_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "undo_versions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "redo_versions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       },
       "required": [
@@ -12689,7 +12731,12 @@
         "layout_hash",
         "links",
         "note",
-        "created_at"
+        "created_at",
+        "reason",
+        "report_title",
+        "default_title",
+        "undo_versions",
+        "redo_versions"
       ],
       "additionalProperties": false,
       "x-key": [
@@ -14776,7 +14823,12 @@
           "type": "string",
           "enum": [
             "layout",
-            "feedback"
+            "feedback",
+            "rename",
+            "trash",
+            "restore_from_trash",
+            "restore",
+            "remove"
           ]
         },
         "request_hash": {

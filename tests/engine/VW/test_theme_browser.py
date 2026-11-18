@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRATCH = Path.home() / ".cache/agents/playwright/eng-theme"
+SCRATCH = Path.home() / ".cache/agents/playwright" / ROOT.name / "theme"
 SHOTS = Path(os.environ.get("RAIL_THEME_SCREENSHOTS", str(SCRATCH)))
 
 
@@ -31,7 +31,8 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
     ], cwd=ROOT, text=True))
     css = "\n".join((ROOT / path).read_text() for path in (
         "web/src/design/tokens.css", "web/src/design/components.css", "web/src/design/shell.css",
-        "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css",
+        "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css", "web/src/board/tile.css",
+        "web/src/design/brand.css",
     ))
     # Actual bootstrap runs during HTML parsing. React bundle can be withheld to
     # verify the first-paint colours independently from the application's effects.
@@ -45,7 +46,18 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-        page.route("**/*", lambda route: route.fulfill(body=html, content_type="text/html") if route.request.resource_type == "document" else route.abort())
+        # Serve the real local brand assets while keeping the fixture entirely offline.
+        public = ROOT / "web/public"
+        assets = {"http://theme.test/" + file.relative_to(public).as_posix(): file
+                  for file in public.rglob("*") if file.is_file()}
+        def respond(route):
+            if route.request.resource_type == "document":
+                route.fulfill(body=html, content_type="text/html")
+            elif route.request.url in assets:
+                route.fulfill(path=str(assets[route.request.url]))
+            else:
+                route.abort()
+        page.route("**/*", respond)
         page.goto("http://theme.test")
         yield page, data["fixtures"]
         assert not errors, errors
@@ -59,7 +71,7 @@ def mount(page, fixtures):
 
 
 def check_chart(page, expected):
-    surface = "rgb(252, 252, 251)" if expected == "light" else "rgb(23, 24, 27)"
+    surface = "rgb(255, 255, 255)" if expected == "light" else "rgb(21, 26, 27)"
     expect(page.locator(".report-header")).to_have_css("background-color", surface)
     expect(page.locator("html")).to_have_css("color-scheme", expected)
     page.wait_for_function("surface => [...document.querySelectorAll('.vw-chart svg')].length === 2 && [...document.querySelectorAll('.vw-chart svg')].every(svg => svg.style.backgroundColor === surface)", arg=surface)
@@ -86,7 +98,7 @@ def test_prepaint_and_keyboard_theme_switch(theme_page):
         page.reload()
         assert page.evaluate("window.themeHarness === undefined")
         expect(page.locator("html")).to_have_css("color-scheme", expected)
-        expected_bg = "rgb(249, 249, 247)" if expected == "light" else "rgb(17, 18, 20)"
+        expected_bg = "rgb(243, 244, 242)" if expected == "light" else "rgb(15, 19, 20)"
         expect(page.locator("body")).to_have_css("background-color", expected_bg)
     mount(page, fixtures)
     radio = page.get_by_role("radio", name="System theme")

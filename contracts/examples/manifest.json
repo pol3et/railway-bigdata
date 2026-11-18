@@ -6783,6 +6783,28 @@
         "message": "The model is not qualified for statistics planning. Saved options do not need the model."
       },
       "valid": false
+    },
+    {
+      "name": "report-list.empty",
+      "schema": "schema/report-list.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "items": [],
+        "next_cursor": null
+      }
+    },
+    {
+      "name": "report-history.empty",
+      "schema": "schema/report-history.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "head": 0,
+        "undo_to": null,
+        "redo_to": null,
+        "items": []
+      }
     }
   ]
 }

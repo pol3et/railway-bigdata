@@ -381,6 +381,10 @@
     {
       "file": "0049b_web_providers.sql",
       "sha256": "677a65ebb095b721bf23b8c7ecd01a1e9cec2edac1873f354dcd45c3ea3cbc04"
+    },
+    {
+      "file": "0050a_report_history.sql",
+      "sha256": "d71b3f1cb5b21f1fca7a4742de16380ec160b632ab9769dcfcda65b62a2cbe9d"
     }
   ]
 }

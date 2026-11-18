@@ -1,0 +1,20 @@
+.working-line { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); font-size: var(--text-sm); min-width: 0; }
+.working-line svg { flex: 0 1 auto; max-width: 50%; overflow: visible; }
+.working-line-label { min-width: 0; overflow-wrap: anywhere; }
+.working-line-track { stroke: var(--hairline-strong); stroke-width: 1.5; }
+.working-line-done, .working-line-runner { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.working-line [data-station] { fill: var(--surface); stroke: var(--hairline-strong); stroke-width: 1.5; }
+.working-line [data-state=done] { fill: var(--accent); stroke: var(--accent); }
+.working-line [data-state=running] { stroke: var(--accent); }
+.working-line [data-state=failed], .working-line-cross { stroke: var(--critical); }
+.working-line-cross { stroke-width: 1.2; fill: none; }
+.working-line-runner { animation: line-running var(--motion-loop) var(--ease-track) both; }
+@keyframes line-running {
+  0% { transform: translateX(0); opacity: 0; }
+  15%, 80% { opacity: 1; }
+  100% { transform: translateX(var(--working-distance)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working-line-runner { display: none; animation: none; }
+  .working-line * { transition: none; }
+}

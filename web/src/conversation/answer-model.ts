@@ -71,7 +71,11 @@ export function summaryFromNotes(answer:AnswerPart,widgets:WidgetPart[],bindings
     if(bindings.value(first.ref)!.value!==v._vw_first_value||bindings.value(last.ref)!.value!==v._vw_last_value)continue;
     const value=(c:CheckedValue):SummarySegment=>({kind:'value',ref:c.ref,series:c.series,period:c.period,evidenceIds:c.evidenceIds});
     const sentence:SummarySegment[]=[{kind:'text',text:`${series}: `},value(first),{kind:'text',text:` in ${first.period}`}];
-    if(first.period!==last.period)sentence.push({kind:'text',text:' to '},value(last),{kind:'text',text:` in ${last.period}`});
+    const lastCell=bindings.value(last.ref)!;
+    // A missing end value is explained by the gap callout; never read it as a quantity ("to Suppressed").
+    if(first.period!==last.period)sentence.push(lastCell.value==null
+      ?{kind:'text',text:`; no published value for ${last.period}`}
+      :{kind:'text',text:' to '},...(lastCell.value==null?[]:[value(last),{kind:'text' as const,text:` in ${last.period}`}]));
     sentence.push({kind:'text',text:'.'},{kind:'citation',evidenceIds:[...new Set([...first.evidenceIds,...last.evidenceIds])]});
     sentences.push(sentence);if(sentences.length===3)return sentences;
   }

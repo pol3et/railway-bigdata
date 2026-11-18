@@ -84,6 +84,10 @@
             "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
           },
           "maxItems": 40
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -91,7 +95,10 @@
         "base_version",
         "layout"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "expected_head"
+      ]
     },
     "FeedbackPost": {
       "type": "object",
@@ -180,6 +187,42 @@
         "widget_versions_shown"
       ],
       "additionalProperties": false
+    },
+    "LayoutExpectedHeadPut": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
+          },
+          "maxItems": 40
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "client_request_id",
+        "expected_head",
+        "layout"
+      ],
+      "additionalProperties": false
+    },
+    "LayoutWrite": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutPut"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutExpectedHeadPut"
+        }
+      ]
     }
   },
   "oneOf": [
@@ -191,6 +234,9 @@
     },
     {
       "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/FeedbackPost"
+    },
+    {
+      "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutExpectedHeadPut"
     }
   ]
 }

@@ -53,6 +53,7 @@ def test_scope_and_role(setup):
     finally: db.execute('RESET ROLE')
 
 from railway_engine.api.evidence.reports import ReportService, read_workspace
+from railway_engine.calculations.contracts import validator
 from datetime import UTC,datetime,timedelta
 from concurrent.futures import ThreadPoolExecutor
 
@@ -107,7 +108,8 @@ def test_geometry_pins_hashes_preserved_and_invalid_save_atomic(url,setup):
     req=dict(client_request_id=str(uuid4()),base_version=0,layout=[item])
     assert service.save_layout(rid,req)['layout']==[item]
     assert read_workspace(db,c,rid)['layout']==[item]
-    for patch in [dict(layout=[item | {'width':3}]),dict(layout=[item | {'widget_version':2}]),dict(layout=[])]:
+    # Removal is now supported and covered separately; malformed geometry/pins still roll back.
+    for patch in [dict(layout=[item | {'width':3}]),dict(layout=[item | {'widget_version':2}])]:
         with pytest.raises((ValueError,psycopg.Error)):service.save_layout(rid,req | dict(base_version=1,client_request_id=str(uuid4())) | patch)
     assert read_workspace(db,c,rid)['report_version']==1
     assert db.execute('SELECT data_hash FROM serve.widget_version WHERE widget_id=%s',(wid,)).fetchone()[0]=='b'*64
@@ -152,3 +154,236 @@ def test_saved_item_metadata_nonwidgets_and_historical_pins_survive(url,setup):
     items=call(db,'serve.report_workspace',scope,rid)['items'];note=next(i for i in items if i['kind']=='note');w=next(i for i in items if i['kind']=='widget')
     assert note['payload']=={'text':'Your text'} and w['payload']=={'custom':'keep'} and w['settings']=={'format':'keep'} and w['item_key']=='stable-widget-key' and w['widget_version']==1
     assert call(db,'serve.read_report',scope,rid,1)['items'][1]['layout']==original[0]['layout']
+
+
+def action(head, **fields):
+    return dict(expected_head=head, client_request_id=str(uuid4()), **fields)
+
+
+def published_widget(wid, version=1):
+    import json
+    from pathlib import Path
+    examples=json.loads((Path(__file__).resolve().parents[3]/'contracts/examples/manifest.json').read_text())['examples']
+    spec=next(e['instance'] for e in examples if e['name']=='widget')
+    spec.update(id=wid,version=version,parent_version=version-1 if version>1 else None)
+    return dict(widget_id=wid,version=version,state='ready',slot_id=None,spec=spec,
+        render_tables={k:[] for k in ('main','gaps','annotations','endpoints','nodes','links','bands')},cells=[],
+        layout_hints=spec['layout_hints'],placement=None,diagnostics=[])
+
+
+def test_report_list_paging_rename_and_trash_roundtrip(url, setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c))
+    other=call(db,'conv.stream_bootstrap',c,dict(client_request_id=str(uuid4()),title='Recent'))
+    page=service.list_reports(limit=1)
+    assert page['schema_version']==1 and page['items'][0]['report_id']==other['report_id']
+    assert page['items'][0]['conversation_id']==other['conversation_id']
+    assert page['next_cursor']
+    assert service.list_reports(limit=1,cursor=page['next_cursor'])['items'][0]['report_id']==rid
+    req=action(0,title='Renamed')
+    assert service.rename(rid,req)['title']=='Renamed'
+    assert service.rename(rid,req)['report_version']==1
+    assert service.list_reports(limit=1)['items'][0]['report_id']==rid
+    assert service.versions(rid)['items'][0]['reason']=='rename'
+    before=call(db,'serve.read_report',c,rid,1)
+    trash=action(1)
+    assert service.trash(rid,trash)['status']=='trashed'
+    assert service.trash(rid,trash)['status']=='trashed'
+    assert rid not in [r['report_id'] for r in service.list_reports()['items']]
+    assert rid in [r['report_id'] for r in service.list_reports(status='trashed')['items']]
+    with pytest.raises(psycopg.errors.InsufficientPrivilege): service.versions(rid)
+    assert service.restore_from_trash(rid,action(1))['status']=='active'
+    assert call(db,'serve.read_report',c,rid,1)==before
+    assert service.rename(rid,action(1,title=''))['title']=='Reports'
+
+
+def test_remove_restore_pins_immutable_chain_and_repeated_undo_redo(url, setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c))
+    cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    item=dict(item_id=wid,widget_version=1,col=0,row=0,width=6,height=4,breakpoint='desktop')
+    service.save_layout(rid,dict(base_version=0,client_request_id=str(uuid4()),layout=[item]))
+    original=call(db,'serve.read_report',c,rid,1)
+    removed=service.remove_widget(rid,wid,action(1))
+    assert removed['report_version']==2 and removed['layout']==[]
+    req=action(2,to_version=1,mode='undo')
+    restored=service.restore(rid,req)
+    assert restored['report_version']==3 and restored['layout']==[item]
+    assert service.restore(rid,req)==restored
+    assert call(db,'serve.read_report',c,rid,1)==original
+    history=service.versions(rid)
+    assert history['redo_to']==2 and history['undo_to']==0
+    assert [v['version'] for v in history['items']]==[3,2,1]
+    assert history['items'][0]['actor']=='person' and history['items'][0]['reason']=='restore'
+    service.restore(rid,action(3,to_version=0,mode='undo'))
+    assert service.versions(rid)['redo_to']==3
+    assert service.restore(rid,action(4,to_version=3,mode='redo'))['layout']==[item]
+    assert service.versions(rid)['redo_to']==2
+    assert service.restore(rid,action(5,to_version=2,mode='redo'))['layout']==[]
+    assert service.versions(rid)['redo_to'] is None
+    service.restore(rid,action(6,to_version=1,mode='revert'))
+    service.rename(rid,action(7,title='New branch'))
+    assert service.versions(rid)['redo_to'] is None
+    assert service.preview(rid,1)['layout']==[item]
+    assert service.versions(rid)['head']==8
+    with pytest.raises(psycopg.errors.SerializationFailure): service.remove_widget(rid,wid,action(1))
+    assert db.execute('SELECT count(*) FROM serve.widget_version WHERE widget_id=%s',(wid,)).fetchone()[0]==1
+
+
+@pytest.mark.parametrize('operation', ['list_reports','versions','rename','trash','restore_from_trash','restore','remove_widget','preview'])
+def test_history_owner_and_workspace_scope(url,setup,operation):
+    db,c,rid=setup
+    other=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Parser teammate'").fetchone()[0])
+    for scope in [c | {'user_id':other}, c | {'workspace_id':str(uuid4())}]:
+        service=ReportService(ScopedStore(url,scope))
+        args={'list_reports':(), 'versions':(rid,), 'rename':(rid,action(0,title='No')), 'trash':(rid,action(0)),
+              'restore_from_trash':(rid,action(0)), 'restore':(rid,action(0,to_version=0,mode='revert')),
+              'remove_widget':(rid,str(uuid4()),action(0)), 'preview':(rid,0)}[operation]
+        if operation=='list_reports' and scope['workspace_id']==c['workspace_id']:
+            assert getattr(service,operation)(*args)['items']==[]
+        else:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege): getattr(service,operation)(*args)
+
+
+def test_report_http_lifecycle_and_conflict(url,setup):
+    from fastapi.testclient import TestClient
+    from railway_engine.api.stream.http import create_app
+    db,c,rid=setup
+    client=TestClient(create_app(ScopedStore(url,c),origin='http://testserver'),raise_server_exceptions=False)
+    headers={'origin':'http://testserver'}
+    assert client.get('/api/reports').status_code==200
+    assert client.patch(f'/api/reports/{rid}',json=action(0,title='HTTP'),headers=headers).status_code==200
+    for suffix in ['versions','versions/0']:
+        assert client.get(f'/api/reports/{rid}/{suffix}').status_code==200
+    for suffix in ['trash','restore-from-trash']:
+        assert client.post(f'/api/reports/{rid}/{suffix}',json=action(1),headers=headers).status_code==200
+    response=client.post(f'/api/reports/{rid}/restore',json=action(0,to_version=0,mode='revert'),headers=headers)
+    assert response.status_code==409
+    assert response.json()==dict(code='STALE_HEAD',expected_head=0,actual_head=1)
+    assert client.post(f'/api/reports/{rid}/restore',json=action(1,to_version=0,mode='revert'),headers=headers).status_code==200
+    response=client.post(f'/api/reports/{rid}/items/{uuid4()}/remove',json=action(2),headers=headers)
+    assert response.status_code==404
+    cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    item=dict(item_id=wid,widget_version=1,col=0,row=0,width=6,height=4,breakpoint='desktop')
+    response=client.put(f'/api/reports/{rid}/layout',json=dict(expected_head=2,client_request_id=str(uuid4()),layout=[item]),headers=headers)
+    assert response.status_code==200
+    response=client.post(f'/api/reports/{rid}/items/{wid}/remove',json=action(3),headers=headers)
+    assert response.status_code==200 and response.json()['layout']==[]
+    from railway_engine.calculations.contracts import validator
+    validator('schema/report-history.schema.json#/$defs/Snapshot').validate(response.json())
+    validator('schema/report-history.schema.json').validate(client.get(f'/api/reports/{rid}/versions').json())
+    validator('schema/report-list.schema.json').validate(client.get('/api/reports').json())
+
+
+def test_published_content_records_versions_and_active_run_blocks_restore(url,setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c))
+    cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    req=dict(conversation_id=cid,client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Question'),selection=[],answer_to=None,report_id=rid)
+    run=call(db,'conv.stream_admit',c,req,datetime.now(UTC)+timedelta(seconds=45))
+    event=dict(seq=1,part_id='w:widget',type='data-widget',data=published_widget(wid))
+    call(db,'conv.stream_append',run['context'],event,None)
+    history=service.versions(rid)
+    assert history['head']==1 and history['items'][0]['actor']=='assistant'
+    assert history['items'][0]['reason']=='assistant_edit' and history['items'][0]['origin']=='chat'
+    assert service.list_reports(limit=1)['items'][0]['running'] is True
+    with pytest.raises(psycopg.errors.SerializationFailure): service.restore(rid,action(1,to_version=0,mode='undo'))
+    terminal=dict(seq=2,part_id='end',type='data-run',data=dict(status='partial',finish_reason='test',widget_ids=[wid],latency_ms=1,first_widget_ms=1,spend_micros=0,budget='settled'))
+    call(db,'conv.stream_finish',run['context'],terminal)
+    assert service.restore(rid,action(1,to_version=0,mode='undo'))['layout']==[]
+
+
+def test_layout_put_can_remove_and_records_typed_reason(url,setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c)); cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    item=dict(item_id=wid,widget_version=1,col=0,row=0,width=6,height=4,breakpoint='desktop')
+    service.save_layout(rid,dict(base_version=0,client_request_id=str(uuid4()),layout=[item]))
+    assert service.save_layout(rid,dict(expected_head=1,client_request_id=str(uuid4()),layout=[]))['layout']==[]
+    assert service.versions(rid)['items'][0]['reason']=='remove'
+
+
+def test_content_edits_restore_exact_pins_and_preserve_custom_title(url,setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c)); cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    service.rename(rid,action(0,title='My title'))
+    req=dict(conversation_id=cid,client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Raw question'),selection=[],answer_to=None,report_id=rid)
+    run=call(db,'conv.stream_admit',c,req,datetime.now(UTC)+timedelta(seconds=45))
+    call(db,'conv.stream_append',run['context'],dict(seq=1,part_id='ud:reading',type='data-understood',data=dict(text='Rail passengers: Austria',stored_ask_ref={'ask_id':str(uuid4()),'version':1},not_applied=[],focus_claim_ids=[])),None)
+    first=published_widget(wid)
+    call(db,'conv.stream_append',run['context'],dict(seq=2,part_id='w:widget',type='data-widget',data=first),None)
+    terminal=dict(seq=3,part_id='end',type='data-run',data=dict(status='partial',finish_reason='test',widget_ids=[wid],latency_ms=1,first_widget_ms=1,spend_micros=0,budget='settled'))
+    call(db,'conv.stream_finish',run['context'],terminal)
+    assert service.preview(rid,2)['title']=='My title'
+    assert service.rename(rid,action(2,title=''))['title']=='Rail passengers: Austria'
+    ctx=c | {'conversation_id':cid,'origin':'control','idempotency_key':str(uuid4())}
+    payload=dict(edit_id=str(uuid4()),actor='user',summary='Change view',spec={'version':2,'view':{'preset':'bar'}},schema_version=2,spec_hash='d'*64,data_hash='e'*64,metadata_hash='f'*64,operations=[],inverse_operations=[],coupled_updates=[],item_changes=[],reverts=[],diagnostics=[],result_id=None)
+    call(db,'serve.append_widget_version',ctx,wid,1,payload)
+    request=dict(report_id=rid,conversation_id=cid,client_request_id=ctx['idempotency_key'],widget_id=wid)
+    call(db,'serve.widget_action_begin',ctx,request)
+    second=published_widget(wid,2)
+    call(db,'serve.widget_action_finish',ctx,ctx['idempotency_key'],{'ok':True,'widget':second})
+    assert service.versions(rid)['head']==4
+    assert service.preview(rid,4)['widgets']==[second]
+    restored=service.restore(rid,action(4,to_version=2,mode='revert'))
+    assert restored['widgets']==[first] and restored['layout'][0]['widget_version']==1
+    assert service.preview(rid,4)['widgets']==[second]
+
+
+def test_legacy_receipt_without_report_versions_is_readable(url,setup):
+    db,c,rid=setup; cid=call(db,'serve.report_workspace',c,rid)['conversation_id']; wid=seed_widget(db,c,cid)
+    ctx=c | {'conversation_id':cid,'origin':'control','idempotency_key':str(uuid4())}
+    request=dict(report_id=rid,conversation_id=cid,client_request_id=ctx['idempotency_key'],widget_id=wid)
+    call(db,'serve.widget_action_begin',ctx,request)
+    first=published_widget(wid)
+    # Simulate a receipt written before the new publication trigger existed.
+    db.execute('ALTER TABLE serve.widget_action DISABLE TRIGGER report_control_publication')
+    try: call(db,'serve.widget_action_finish',ctx,ctx['idempotency_key'],{'ok':True,'widget':first})
+    finally: db.execute('ALTER TABLE serve.widget_action ENABLE TRIGGER report_control_publication')
+    assert call(db,'serve.report_widgets',c,rid)==[first]
+
+
+def test_direct_db_grants_and_stale_head_are_enforced(url,setup):
+    db,c,rid=setup
+    db.execute('SET ROLE app_rw')
+    try:
+        result=call(db,'serve.report_manage',c,rid,action(0,operation='rename',title='DB title'))
+        assert result['report_version']==1
+        with pytest.raises(psycopg.errors.SerializationFailure): call(db,'serve.report_manage',c,rid,action(0,operation='rename',title='Stale'))
+        with pytest.raises(psycopg.errors.InsufficientPrivilege): db.execute('SELECT * FROM serve.report_version')
+        with pytest.raises(psycopg.errors.InsufficientPrivilege): call(db,'serve._report_scope',c,rid)
+    finally: db.execute('RESET ROLE')
+    db.execute('SET ROLE admin_ro')
+    try:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege): call(db,'serve.report_history',c,rid)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege): call(db,'serve.report_manage',c,rid,action(1,operation='trash'))
+    finally: db.execute('RESET ROLE')
+
+
+def test_restore_snapshot_keeps_conversation_and_replays_exact_receipt(url,setup):
+    from railway_engine.api.stream.store import Store
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c)); store=Store(url,url,**c)
+    cid=call(db,'serve.report_workspace',c,rid)['conversation_id']
+    service.rename(rid,action(0,title='First'))
+    def turn(text):
+        req=dict(conversation_id=cid,client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=text),selection=[],answer_to=None,report_id=rid)
+        run=call(db,'conv.stream_admit',c,req,datetime.now(UTC)+timedelta(seconds=45))
+        terminal=dict(seq=1,part_id='end',type='data-run',data=dict(status='partial',finish_reason='test',widget_ids=[],latency_ms=1,first_widget_ms=None,spend_micros=0,budget='settled'))
+        call(db,'conv.stream_finish',run['context'],terminal)
+    turn('Keep this conversation')
+    before=store.snapshot(rid)
+    req=action(1,to_version=0,mode='undo')
+    restored=service.restore(rid,req)
+    for key in ('user_messages','parts','feedback','cursors','active_run_ids','conversation_id'):
+        assert restored[key]==before[key]
+    validator('schema/report-history.schema.json#/$defs/Snapshot').validate(restored)
+    turn('A later conversation turn')
+    assert service.restore(rid,req)==restored
+
+
+def test_legacy_versions_without_history_metadata_restore_by_base_alias(url,setup):
+    db,c,rid=setup; service=ReportService(ScopedStore(url,c))
+    db.execute('ALTER TABLE serve.report_version DISABLE TRIGGER report_version_defaults')
+    try: call(db,'serve.save_report_version',c,rid,0,dict(actor='user',origin='control'),[])
+    finally: db.execute('ALTER TABLE serve.report_version ENABLE TRIGGER report_version_defaults')
+    old=call(db,'serve.read_report',c,rid,1)
+    assert old['reason'] is None and old['undo_versions'] is None
+    history=service.versions(rid)
+    assert history['undo_to']==0 and history['items'][0]['reason']=='layout'
+    restored=service.restore(rid,dict(base_version=1,to_version=0,mode='undo',client_request_id=str(uuid4())))
+    assert restored['report_version']==2 and restored['layout']==[]
+    assert call(db,'serve.read_report',c,rid,1)==old

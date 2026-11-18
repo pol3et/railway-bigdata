@@ -96,7 +96,9 @@
       "method": "GET",
       "path": "/api/fetch/offers/{offer_id}",
       "owner": "ST",
-      "required_query": ["conversation_id"],
+      "required_query": [
+        "conversation_id"
+      ],
       "cache_control": "private, no-store",
       "reject_duplicate_query": true,
       "reject_unknown_query": true
@@ -125,7 +127,8 @@
     {
       "method": "PUT",
       "path": "/api/reports/{id}/layout",
-      "owner": "EV"
+      "owner": "EV",
+      "request_schema": "schema/report-workspace.schema.json#/$defs/LayoutWrite"
     },
     {
       "method": "POST",
@@ -151,6 +154,73 @@
       "method": "GET",
       "path": "/api/web-search/offers/{offer_id}",
       "owner": "WS"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports",
+      "owner": "BR",
+      "response_schema": "schema/report-list.schema.json",
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/reports/{id}",
+      "owner": "BR",
+      "response_schema": "schema/report-list.schema.json#/$defs/Renamed",
+      "request_schema": "schema/report-list.schema.json#/$defs/Rename",
+      "conflict_schema": "schema/report-history.schema.json#/$defs/Conflict"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/{id}/trash",
+      "owner": "BR",
+      "response_schema": "schema/report-list.schema.json#/$defs/Lifecycle",
+      "request_schema": "schema/report-list.schema.json#/$defs/Mutation",
+      "conflict_schema": "schema/report-history.schema.json#/$defs/Conflict"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/{id}/restore-from-trash",
+      "owner": "BR",
+      "response_schema": "schema/report-list.schema.json#/$defs/Lifecycle",
+      "request_schema": "schema/report-list.schema.json#/$defs/Mutation",
+      "conflict_schema": "schema/report-history.schema.json#/$defs/Conflict"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/{id}/versions",
+      "owner": "BR",
+      "response_schema": "schema/report-history.schema.json",
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/{id}/versions/{version}",
+      "owner": "BR",
+      "response_schema": "schema/report-history.schema.json#/$defs/Snapshot",
+      "cache_control": "private, no-store",
+      "reject_duplicate_query": true,
+      "reject_unknown_query": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/{id}/restore",
+      "owner": "BR",
+      "response_schema": "schema/report-history.schema.json#/$defs/Snapshot",
+      "request_schema": "schema/report-history.schema.json#/$defs/Restore",
+      "conflict_schema": "schema/report-history.schema.json#/$defs/Conflict"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/{id}/items/{widget_id}/remove",
+      "owner": "BR",
+      "response_schema": "schema/report-history.schema.json#/$defs/Snapshot",
+      "request_schema": "schema/report-history.schema.json#/$defs/Remove",
+      "conflict_schema": "schema/report-history.schema.json#/$defs/Conflict"
     }
   ],
   "fetch_service_owner": "R",

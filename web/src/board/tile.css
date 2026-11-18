@@ -1,0 +1,66 @@
+/* P5 owns tile anatomy; loaded after the shell and widget styles. */
+.tile {position:relative}
+.tile .tile-header {flex:none;min-height:44px;padding:6px 12px;gap:8px}
+.tile .tile-title {flex:1;margin:0;padding:0;font-size:14px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .tile-title:hover {color:var(--ink)}
+.tile-view-controls {flex:none;display:flex;align-items:center}
+.tile-compact-views {display:none}
+.tile-menu {position:relative;flex:none}
+.tile-menu-trigger {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;min-height:32px;padding:4px 6px;border:1px solid var(--hairline);border-radius:var(--radius-sm,6px);background:var(--surface);color:var(--ink-2);font:inherit;cursor:pointer}
+.tile-header>.tile-menu>.tile-menu-trigger {font-size:22px;border-color:transparent}
+.tile-menu-panel {position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:max-content;max-width:min(300px,80cqi);min-width:180px;padding:6px;background:var(--surface);color:var(--ink);border:1px solid var(--hairline-strong);border-radius:var(--radius-md,10px);box-shadow:var(--elevation-2);cursor:default;font-size:12px}
+.tile-menu-panel[hidden] {display:none}
+.tile-menu-panel>button,.tile-menu-panel .vw-undo>button {display:block;width:100%;min-height:32px;padding:6px 8px;text-align:left;background:transparent;border:0;border-radius:var(--radius-sm,6px);color:var(--ink);font:inherit}
+.tile-menu-panel button:hover {background:var(--surface-2)}
+.tile-menu-panel p {margin:6px 8px}
+.tile-menu-panel .vw-undo {display:block}
+.tile-menu-panel .vw-undo button[data-eligible=false] {display:none}
+.tile-menu-panel .vw-undo-note {display:block;padding:6px 8px;line-height:1.5}
+.tile-footer .tile-menu-panel {top:auto;bottom:calc(100% + 4px)}
+.tile-control-feedback:empty {display:none}
+.tile-control-feedback:not(:empty) {padding:0 12px;font-size:12px;color:var(--ink-2)}
+.tile .tile-badges {padding:0 12px 5px;line-height:1.5}
+.tile .tile-badges .badge {border:0;padding:0;background:transparent;font-size:11px;color:var(--ink-2)}
+.tile .tile-body {position:relative;padding:8px 12px;overflow:auto}
+.tile .vw-chart-view {position:relative;display:flex;flex-direction:column;height:100%;min-height:260px}
+.tile .vw-chart {flex:1;min-height:240px;height:auto}
+.tile .vw-data {flex:none;max-height:none;min-height:0;margin:0}
+.tile .vw-data:not([data-open])>.vw-data-toggle {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
+.tile .vw-data[data-open] {position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;background:var(--surface);border-top:0;animation:tile-values-in var(--motion-enter,220ms) var(--ease-out,ease)}
+.tile .vw-data[data-open]>.vw-data-toggle {flex:none;padding:8px;min-height:36px;border-bottom:1px solid var(--hairline)}
+.tile .vw-data-body {flex:1;min-height:0;display:flex;flex-direction:column}
+.tile .vw-data-body[hidden] {display:none}
+.tile .vw-data .vw-table-scroll {flex:1;min-height:0;max-height:none}
+.tile-caption {display:flex;align-items:flex-start;gap:8px;width:100%;flex:none;min-height:28px;padding:4px 12px 8px;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:11px;line-height:1.5;text-align:left}
+.tile-caption-text {flex:1;min-width:0;max-height:1.5em;overflow:hidden}
+.tile-caption-text>span {display:inline-block;white-space:nowrap}
+.tile-caption[aria-expanded=true] .tile-caption-text {max-height:9em;overflow:auto}
+.tile-caption-action {color:var(--accent);flex:none}
+.tile .tile-footer {display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:5px;min-height:40px;padding:6px 12px;font-size:11px;color:var(--ink-2)}
+.tile-footer>.tile-menu {margin-left:auto}
+.tile-chip {display:inline-flex;align-items:center;gap:5px;min-height:28px;max-width:100%;padding:3px 8px;border:1px solid var(--hairline);border-radius:var(--radius-pill,999px);background:var(--surface-2);color:var(--ink-2);font:inherit;line-height:1.4;text-align:left;text-decoration:none}
+button.tile-chip {cursor:pointer}
+button.tile-chip:hover {border-color:var(--accent);color:var(--accent)}
+.tile-chip svg {flex:none;width:16px;height:16px}
+.tile-chip strong {font-weight:600}
+.tile-provenance {min-width:0;max-width:100%}
+.tile-provenance .tile-chip>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-provenance-card {position:absolute;z-index:9;left:12px;bottom:48px;max-width:calc(100% - 24px);padding:10px 12px;border:1px solid var(--hairline-strong);border-radius:var(--radius-md,10px);background:var(--surface);color:var(--ink);box-shadow:var(--elevation-2);font-size:12px;line-height:1.6;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--motion-quick,140ms),visibility 0s .1s}
+.tile-provenance:hover .tile-provenance-card,.tile-provenance:focus-within .tile-provenance-card {opacity:1;visibility:visible;transition-delay:.3s}
+.tile-provenance-card>span,.tile-provenance-card>b {display:block}
+.tile-provenance[data-dismissed=true] .tile-provenance-card {opacity:0;visibility:hidden}
+.tile :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@container tile (max-width:450px) {
+  .tile-view-controls {display:none}
+  .tile-compact-views {display:block;padding:4px 6px}
+  .tile .tile-header {padding-inline:8px}
+  .tile .tile-footer {padding-inline:8px}
+}
+@media (max-width:699px) {
+  .tile-view-controls {display:none}
+  .tile-compact-views {display:block}
+  .tile button,.tile select {min-height:44px;min-width:44px}
+  .tile-menu-panel {max-width:calc(100cqi - 32px)}
+}
+@keyframes tile-values-in {from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce) {.tile .vw-data[data-open] {animation:none}.tile-provenance-card {transition:none}}

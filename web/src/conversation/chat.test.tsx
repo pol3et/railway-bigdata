@@ -34,6 +34,10 @@ test('P2-1: recorded Austria–Hungary answer has at most three sentences and bo
  assert.ok((body.textContent!.match(/[.!?](?:\s|$)/g)??[]).length<=3);assert.doesNotMatch(body.textContent!,/THS_PAS|AT:|\b\d{5,}\b/);
  assert.ok(body.querySelectorAll('button.value-chip[data-value-ref]').length>=2);
 });
+test('P2-1b: a suppressed end value is stated as missing, never read as a quantity',()=>{
+ const body=doc().querySelector('.answer-summary')!.textContent!;
+ assert.doesNotMatch(body,/to Suppressed/);assert.match(body,/Hungary: 140,398 thousand passengers in 2010; no published value for 2020\./);
+});
 test('P2-2: six suppression cells form one honest gap callout',()=>{const d=doc();assert.equal(d.querySelectorAll('.gap-callout').length,1);assert.match(d.querySelector('.gap-callout')!.textContent!,/Hungary, 2015–2020: Eurostat suppressed these values\./);assert.doesNotMatch(d.body.textContent!,/Searched; nothing matched/);});
 test('P2-3: work opens during stream, closes 600 ms after answer and stays closed on reopen',async t=>{
  t.mock.timers.enable({apis:['setTimeout']});const s=store(false);

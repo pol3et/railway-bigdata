@@ -11,6 +11,9 @@ import '../src/widgets/widgets.css';
 import '../src/design/board.css';
 import '../src/conversation/work.css';
 import '../src/design/chips.css';
+import '../src/board/tile.css';
+import '../src/design/brand.css';
+import '../src/design/working-line.css';
 
 export const metadata = { title: 'Railway · Evidence workspace', description: 'Railway questions with their sources.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

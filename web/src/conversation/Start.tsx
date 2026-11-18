@@ -26,7 +26,7 @@ export function Start() {
     catch { setFailed(true); setPending(false); }
   }
   return <main className="start-page">
-    <div className="start-top"><button type="button" onClick={()=>window.location.assign('/')} className="start-brand" aria-label="Railway home"><b aria-hidden="true">R</b><span aria-hidden="true">RAILWAY</span></button><ThemeSwitch /></div>
+    <div className="start-top"><button type="button" onClick={()=>window.location.assign('/')} className="start-brand" aria-label="Railway home"><img src="/lockup.svg" width="147" height="36" alt="" /></button><ThemeSwitch /></div>
     <div className="start-content"><span className="eyebrow">A QUESTION. A SOURCE. A CLEARER PICTURE.</span>
       <h1>Ask about Europe’s<br />railways</h1>
       <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>

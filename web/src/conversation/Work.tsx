@@ -7,6 +7,7 @@ import {checkedValues,gapTitle,type SourceGroup} from './answer-model';
 import {CitationChips,ValueChip} from './Chips';
 import {Claims} from './Claims';
 import {Icon} from '../design/Icon';
+import {WorkingLine} from '../design/WorkingLine';
 
 export type WorkProps=Partial<InterpretationProps>&{parts:ShellPart[];answer?:AnswerPart;running:boolean;widgets:WidgetPart[];bindings:AnswerBindings;display?:Display;sources:SourceGroup[];onEvidence?:(id:string)=>void;onBoundValue?:(s:Segment)=>void;showChecked?:number};
 export function Work({parts,answer,running,widgets,bindings,display,sources,onEvidence,onBoundValue,showChecked=0,...reading}:WorkProps) {
@@ -28,8 +29,9 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  return <section className="work" aria-label="Work details">
    <button className="work-trigger" type="button" aria-expanded={open} aria-controls={id} onClick={()=>{if(!open)personOpened.current=true;setOpen(!open);}}>
      <Icon name="chevron" className="work-chevron"/><Icon name={failed?'alert':waiting?'pause':answer?'check':'source'}/>
-     {/* TODO(b-ux-shell): replace the static running label with its WorkingLine component. */}
-     <span>{label}</span>{running&&elapsed&&elapsed>=5000?<small>{Math.round(elapsed/1000)} s</small>:null}
+     {((running&&!answer)||failed)&&steps.length
+       ?<WorkingLine steps={steps.map(p=>({id:p.id,label:p.data.label,status:p.data.status==='skipped'?'done':p.data.status}))}/>
+       :<span>{label}</span>}{running&&elapsed&&elapsed>=5000?<small>{Math.round(elapsed/1000)} s</small>:null}
    </button>
    <div id={id} className="work-body" hidden={!open} aria-live="off"><ol className="work-timeline">
      <Interpretation {...reading} reportId={reading.reportId??''} timeline/>

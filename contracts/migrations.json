@@ -382,6 +382,10 @@
     {
       "file": "0049b_web_providers.sql",
       "owner": "WS"
+    },
+    {
+      "file": "0050a_report_history.sql",
+      "owner": "BR"
     }
   ],
   "business_table_count": 100,
