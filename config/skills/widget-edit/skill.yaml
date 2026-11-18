@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.13",
+  "version": "1.14",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -42,6 +42,7 @@
   "tools": {
     "profile": "edit",
     "allowed": [
+      "plan_edit",
       "final_answer",
       "catalog_search",
       "stats_query",
@@ -51,6 +52,7 @@
     ],
     "first": null,
     "notes": {
+      "plan_edit": "Interpret every requested edit as typed operations. Use null for irrelevant parameters. EU average with unclear meaning uses append with geo null. Period and measure changes must be declared explicitly even though mutation tools cannot execute them.",
       "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
       "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
       "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",

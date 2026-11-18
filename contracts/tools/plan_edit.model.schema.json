@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/plan_edit.model.schema.json",
+  "title": "PlanEditArguments",
+  "type": "object",
+  "properties": {
+    "operations": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["index", "append", "status", "filter_period", "swap_measure", "unsupported"]},
+          "base_period": {"type": ["string", "null"], "pattern": "^[0-9]{4}(-Q[1-4])?$"},
+          "scale": {"type": ["string", "null"], "pattern": "^[0-9]+(\\.[0-9]+)?$", "maxLength": 40},
+          "geo": {"type": ["string", "null"], "minLength": 1, "maxLength": 120},
+          "status": {"type": ["string", "null"], "enum": [null, "estimated", "provisional", "missing", "break", "partial"]}
+        },
+        "required": ["kind", "base_period", "scale", "geo", "status"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["operations"],
+  "additionalProperties": false
+}

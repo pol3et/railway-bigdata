@@ -7471,6 +7471,63 @@
           }
         ]
       }
+    },
+    {
+      "name": "edit.plan_edit.model",
+      "schema": "tools/plan_edit.model.schema.json",
+      "valid": true,
+      "instance": {
+        "operations": [
+          {
+            "kind": "index",
+            "base_period": "2010",
+            "scale": "100",
+            "geo": null,
+            "status": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit.plan_edit.host",
+      "schema": "tools/plan_edit.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "operations": [
+            {
+              "kind": "index",
+              "base_period": "2010",
+              "scale": "100",
+              "geo": null,
+              "status": null
+            }
+          ]
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "edit.plan_edit.empty",
+      "schema": "tools/plan_edit.model.schema.json",
+      "valid": false,
+      "instance": {
+        "operations": []
+      }
     }
   ]
 }

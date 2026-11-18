@@ -66,6 +66,14 @@ class SelectedModel(RoutedModel):
     def __init__(self,model,db,context):
         super().__init__(model,'widget-edit',db=db,context=context)
 
+    def complete(self,role,messages,tools,*args,**kwargs):
+        if kwargs.get('tool_choice') == 'plan_edit':
+            import json
+            from tests.engine.ES.plans import plan_for
+            return dict(model_attempt_id=str(uuid4()),cost={'settled':0},tool_call=dict(
+                call_id=str(uuid4()),name='plan_edit',arguments=plan_for(json.loads(messages[-1]['content'])['request'])))
+        return super().complete(role,messages,tools,*args,**kwargs)
+
 
 class PlannedModel:
     """The supplied Ask is the scripted interpretation, never derived from prose."""

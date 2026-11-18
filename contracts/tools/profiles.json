@@ -13,6 +13,7 @@
     "render_widget"
   ],
   "edit": [
+    "plan_edit",
     "final_answer",
     "catalog_search",
     "stats_query",
@@ -21,6 +22,7 @@
     "widget_annotate"
   ],
   "servers": {
+    "plan_edit": "harness",
     "summary_draft": "harness",
     "final_answer": "harness",
     "route_decision": "harness",
