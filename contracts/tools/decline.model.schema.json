@@ -5384,7 +5384,8 @@
                                           "operation": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "maxLength": 240
+                                            "maxLength": 240,
+                                            "description": "Exact Ask operation code. A point is select_point; series is native values; statistics use aggregate with fn/across; trailing calculations use window. Never put a sentence here. Name unsupported operations explicitly."
                                           },
                                           "source": {
                                             "type": "integer",
@@ -5398,7 +5399,8 @@
                                               "type": "string",
                                               "minLength": 1,
                                               "maxLength": 240
-                                            }
+                                            },
+                                            "description": "Country codes; [] inherits the selected countries or named geo_set."
                                           },
                                           "references": {
                                             "type": "array",
@@ -5455,7 +5457,8 @@
                                               {
                                                 "type": "null"
                                               }
-                                            ]
+                                            ],
+                                            "description": "Catalogue output unit CODE, never a display label. Derived growth uses percent, count uses count; rank/top_n uses the ranked quantity unit. Null only if unspecified."
                                           },
                                           "fn": {
                                             "anyOf": [
@@ -5467,7 +5470,8 @@
                                               {
                                                 "type": "null"
                                               }
-                                            ]
+                                            ],
+                                            "description": "Aggregate/window function code: sum, count, min, max, mean or median; otherwise null."
                                           },
                                           "across": {
                                             "anyOf": [
@@ -5479,7 +5483,8 @@
                                               {
                                                 "type": "null"
                                               }
-                                            ]
+                                            ],
+                                            "description": "Axis code geo or time; otherwise null."
                                           },
                                           "order": {
                                             "anyOf": [
@@ -5503,7 +5508,8 @@
                                               {
                                                 "type": "null"
                                               }
-                                            ]
+                                            ],
+                                            "description": "Exact upstream Ask operation code or null. Native values are series; percentage growth is change.pct."
                                           },
                                           "n": {
                                             "anyOf": [
@@ -5568,7 +5574,8 @@
                         "operation": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 240
+                          "maxLength": 240,
+                          "description": "Exact Ask operation code. A point is select_point; series is native values; statistics use aggregate with fn/across; trailing calculations use window. Never put a sentence here. Name unsupported operations explicitly."
                         },
                         "source": {
                           "type": "integer",
@@ -5582,7 +5589,8 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 240
-                          }
+                          },
+                          "description": "Country codes; [] inherits the selected countries or named geo_set."
                         },
                         "references": {
                           "type": "array",
@@ -5639,7 +5647,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Catalogue output unit CODE, never a display label. Derived growth uses percent, count uses count; rank/top_n uses the ranked quantity unit. Null only if unspecified."
                         },
                         "fn": {
                           "anyOf": [
@@ -5651,7 +5660,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Aggregate/window function code: sum, count, min, max, mean or median; otherwise null."
                         },
                         "across": {
                           "anyOf": [
@@ -5663,7 +5673,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Axis code geo or time; otherwise null."
                         },
                         "order": {
                           "anyOf": [
@@ -5687,7 +5698,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Exact upstream Ask operation code or null. Native values are series; percentage growth is change.pct."
                         },
                         "n": {
                           "anyOf": [

@@ -134,3 +134,13 @@ version 1 is validated with its original templates for replay. Numerical widget
 annotations cite the input evidence of their own series.
 Reviewed unit scaling shifts displayed decimal places to retain equivalent native
 precision: 96162 thousand tonnes can display as 96.162 million tonnes.
+
+Ask revision 2.2 gives model-facing requested fields explicit operation and unit
+code descriptions without invalidating saved declarations. Invalid code fields
+may be repaired; all valid original requirements survive. Coverage checks use
+bound unit codes, selected sets and selection-preserving dependencies. Repair
+feedback names missing requests and available operations separately from visible
+host-owned explanations. SummaryDraft revision 1.1 adds the rank form and
+StatisticsSummary revision 2.1 admits its checked population reference; new rank
+results retain the checked population before top-N filtering in `rank_context`.
+Older stored results keep their existing presentation templates.

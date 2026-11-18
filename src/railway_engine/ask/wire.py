@@ -138,6 +138,12 @@ def _project(node, canonical, operations):
                 projected = _nullable(projected)
             result['properties'][name] = projected
         result['required'] = list(result['properties'])
+        if 'input_operation' in result['properties']:
+            # Keep only concise declaration guidance on the model wire. Saved
+            # Asks stay readable, including invalid declarations needing repair.
+            for key, child in node['properties'].items():
+                if 'description' in child:
+                    result['properties'][key]['description'] = child['description']
     if 'items' in node:
         result['items'] = _project(node['items'], canonical, operations)
     if 'oneOf' in node or 'anyOf' in node:

@@ -40,7 +40,11 @@ deterministic country order for display; top N keeps exactly N available rows.
 New text submissions must include `requested`, an independent checklist of
 requested operations, source indices, scope, endpoints and units. The
 `ask.requested` done-check follows selected output dependencies and checks this
-checklist before publication. Repairs retain the first declared checklist.
+checklist before publication. Repairs retain all valid original fields; invalid
+operation/function/unit codes may be corrected using typed feedback. Unit codes
+are checked against compiled output semantics, and point selections/period
+filters can cover the same requested period. Empty geos inherits the selected
+set; named groups bind to compiler-selected members.
 Language interpretation remains the model's job: this gate proves coverage of
 declared intent, not that the model correctly understood every word. Legacy
 saved Asks remain readable, and explicit user-selected continuations authorize
