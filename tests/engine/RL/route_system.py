@@ -194,7 +194,19 @@ def inside(out):
             changed,current_pin=current()
             undo=execute('undo',message('Undo the last edit',selection=[current_pin]),[route('widget-undo')], 'widget-undo',{'completed'})
             assert any(e['type']=='data-widget' for e in undo)
-            assert current()[0]['widget']['render_tables']['main']==before['widget']['render_tables']['main']
+            restored,restored_pin=current()
+            assert restored_pin['version']==current_pin['version']+1
+            assert restored_pin['render_hash']!=pin['render_hash']
+            def restored_content(rows):
+                # Undo creates a new immutable version/render identity. Every
+                # numeric cell, source reference and other display field must
+                # still match the original table exactly.
+                return [dict(row,values={key:value for key,value in row['values'].items()
+                    if key not in ('_vw_version','_vw_render_hash')}) for row in rows]
+            rows=restored['widget']['render_tables']['main']
+            assert restored_content(rows)==restored_content(before['widget']['render_tables']['main'])
+            assert all(row['values']['_vw_version']==restored_pin['version']
+                and row['values']['_vw_render_hash']==restored_pin['render_hash'] for row in rows)
             # A provider setup outage does not invent a route or debit. The old
             # stored chip still compiles and executes without model setup.
             qualification=os.environ['RAIL_MODEL_QUALIFICATION']
