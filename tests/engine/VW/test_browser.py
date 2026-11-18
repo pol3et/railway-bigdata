@@ -152,6 +152,16 @@ def draw(page, packet, preset, state, width):
     page.evaluate("() => document.fonts.ready")
 
 
+def test_chart_data_table_is_hidden_visually_but_available_without_shell_styles(browser_page):
+    page, _ = browser_page
+    draw(page, packet_for('line', 'complete'), 'line', 'complete', 640)
+    table = page.locator('.sr-only:has(table[aria-label="Chart data"])')
+    assert table.bounding_box()['width'] <= 1
+    assert table.bounding_box()['height'] <= 1
+    assert table.locator('tbody tr').count() == 3
+    assert table.evaluate('(el) => !el.closest("[hidden],[aria-hidden=true]")')
+
+
 @pytest.mark.parametrize("preset", PRESETS)
 @pytest.mark.parametrize("state", STATES)
 def test_five_views_each_state_at_desktop_and_narrow(browser_page, preset, state):

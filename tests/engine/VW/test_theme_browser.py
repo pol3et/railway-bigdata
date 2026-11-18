@@ -31,7 +31,7 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
     ], cwd=ROOT, text=True))
     css = "\n".join((ROOT / path).read_text() for path in (
         "web/src/design/tokens.css", "web/src/design/components.css", "web/src/design/shell.css",
-        "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css",
+        "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css", "web/src/board/tile.css",
     ))
     # Actual bootstrap runs during HTML parsing. React bundle can be withheld to
     # verify the first-paint colours independently from the application's effects.
