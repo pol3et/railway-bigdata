@@ -113,6 +113,8 @@ def test_preflight_requires_effective_non_superuser_roles(store):
 
 @pytest.mark.parametrize('scripted',[False,True])
 def test_public_model_configuration_never_contains_loader_state(store,monkeypatch,scripted):
+    # Configuration-only test, with synthetic credentials and no gateway call.
+    monkeypatch.setenv('RAIL_MODEL_PROFILE','scripted' if scripted else 'hosted')
     monkeypatch.setenv('RAIL_MODEL_NOTICE','Scripted model · no real model call' if scripted else '')
     monkeypatch.setenv('RAIL_HOSTED_MODEL','scripted-test' if scripted else 'gpt-6-luna')
     monkeypatch.setenv('RAIL_HOSTED_ENV_FILE','/run/owner-credentials')

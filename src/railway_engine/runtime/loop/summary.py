@@ -1,0 +1,153 @@
+"""Bounded narration over checked facts. No source prose or measured model text.
+
+Exact sentence forms are a presentation invariant, not an intent classifier.
+Rejecting every non-template text span also rejects number words, directions,
+swapped subjects and unsupported assertions in any language.
+"""
+import asyncio
+from copy import deepcopy
+from decimal import Decimal
+import json
+from pathlib import Path
+
+from railway_engine.ask.compile import digest
+from railway_engine.calculations.contracts import validator
+from railway_engine.contracts.display_labels import GEO_LABELS, UNIT_LABELS
+from railway_engine.runtime.routing.checks import claim_template
+
+
+def summary_tool():
+    schema = json.loads((Path(__file__).resolve().parents[4] / 'contracts/tools/summary_draft.model.schema.json').read_text())
+    for key in ('$id', '$schema', 'title'):
+        schema.pop(key, None)
+    return dict(name='summary_draft', description='Select checked facts and copy a supported sentence form. Never write quantities.',
+                parameters=schema, strict=True)
+
+
+def summary_schema_sha256():
+    return digest(summary_tool())
+
+
+def form_segments(form):
+    def text(value): return dict(kind='text', text=value, ref=None)
+    def ref(name): return dict(kind='value_ref', text=None, ref=name)
+    if form == 'point':
+        parts = [ref('subject'), text(': '), ref('metric'), text(' in '), ref('period'),
+                 text(' was '), ref('value'), text(' '), ref('unit'), text('.')]
+    elif form == 'value_first':
+        parts = [text('For '), ref('subject'), text(', '), ref('metric'), text(' was '),
+                 ref('value'), text(' '), ref('unit'), text(' in '), ref('period'), text('.')]
+    else:
+        raise ValueError('Unsupported summary form')
+    return parts + [ref('qualification'), dict(kind='citation_ref', text=None, ref='evidence')]
+
+
+def summary_facts(answer, results):
+    sources = {r['handle']: r for r in results}
+    facts = {}
+    for claim in answer['claims']:
+        if len(claim['value_refs']) != 1 or claim['quote_refs']:
+            continue
+        ref = claim['value_refs'][0]
+        result = sources[ref['handle']]
+        row = next(r for r in result['data'] if r['row_id'] == ref['row_id'])
+        field = ref['column']; cell = row['cells'][field]
+        template = claim_template(result, row, field, ref['ref'])
+        if (claim['text'] != template.replace('{'+ref['ref']+'}', cell['value'])
+                or set(claim['evidence_ids']) != set(row['evidence_ids'])):
+            raise ValueError('Unchecked summary fact')
+        unit = next(c['unit_code'] for c in result['columns'] if c['name'] == field)
+        label = {'difference': 'change in ', 'percent_change': 'percentage change in ',
+                 'rank': 'rank of ', 'indexed': 'index of '}.get(field, '') + result['render_tables']['label']
+        note = {'observed': '', 'provisional': ' Publisher status: provisional.',
+                'estimated_publisher': ' Publisher status: estimated by publisher.'}[cell['value_status']]
+        if 'break' in cell['cell_flags']: note += ' Publisher marks a break in series.'
+        facts[claim['id']] = dict(id=claim['id'], relation=claim['relation'], ref=deepcopy(ref),
+            evidence_ids=deepcopy(row['evidence_ids']), cell=deepcopy(cell), unit_code=unit,
+            values=dict(subject=GEO_LABELS.get(row['values']['geo'], row['values']['geo']), metric=label,
+                period=row['values']['period'], value=format(Decimal(cell['value']), ',f'),
+                unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
+    return facts
+
+
+def default_draft(facts):
+    # Prefer the latest checked output for each subject, with derived facts
+    # already ordered first by the checked answer projection. No new arithmetic.
+    selected = []
+    for fact in facts.values():
+        same = next((i for i, f in enumerate(selected) if f['values']['subject'] == fact['values']['subject']), None)
+        if same is None:
+            if len(selected) < 3: selected.append(fact)
+        elif selected[same]['relation'] == fact['relation'] and selected[same]['values']['period'] < fact['values']['period']:
+            selected[same] = fact
+    return dict(version='summary-draft/1', sentences=[dict(fact_id=f['id'], form='point', segments=form_segments('point')) for f in selected])
+
+
+def resolve_summary(draft, facts):
+    try:
+        validator('tools/summary_draft.model.schema.json').validate(draft)
+    except Exception as exc:
+        raise ValueError('Invalid summary structure') from exc
+    sentences, seen = [], set()
+    if facts and not draft['sentences']:
+        raise ValueError('A checked answer requires a summary fact')
+    for sentence in draft['sentences']:
+        ident = sentence['fact_id']
+        if ident not in facts or ident in seen or sentence['segments'] != form_segments(sentence['form']):
+            raise ValueError('Unsupported summary text or fact reference')
+        seen.add(ident); fact = facts[ident]; segments = []
+        for segment in sentence['segments']:
+            if segment['kind'] == 'text':
+                segments.append(dict(kind='text', text=segment['text']))
+            elif segment['kind'] == 'value_ref':
+                segments.append(dict(kind='value_ref', text=fact['values'][segment['ref']], field=segment['ref'],
+                    ref=deepcopy(fact['ref']), evidence_ids=deepcopy(fact['evidence_ids'])))
+            else:
+                segments.append(dict(kind='citation_ref', evidence_ids=deepcopy(fact['evidence_ids'])))
+        sentences.append(dict(fact_id=ident, segments=segments))
+    return sentences
+
+
+def model_input(facts):
+    # Only typed fact identities/descriptions and reference names. Periods,
+    # quantities, units and directions are exclusively resolved on the host.
+    return dict(facts=[dict(id=f['id'], relation=f['relation'], subject=f['values']['subject'], metric=f['values']['metric'], subject_ref='subject', metric_ref='metric',
+        period_ref='period', value_ref='value', unit_ref='unit', qualification_ref='qualification',
+        citation_ref='evidence') for f in facts.values()],
+        forms={form: form_segments(form) for form in ('point', 'value_first')})
+
+
+async def summarize(ports, context, answer, results, *, turn, chip=False):
+    facts = summary_facts(answer, results)
+    draft = default_draft(facts); source = 'fallback'
+    if not chip and facts and len(turn.models) < turn.model_limit and turn.deadline-turn.clock() > 8:
+        try:
+            reply = await ports.complete([
+                dict(role='system', content='Select up to three checked facts. Copy a supplied sentence form exactly. '
+                     'Use reference segments for all factual content, quantities, periods, units and relations. '
+                     'Return summary_draft only; never add prose.'),
+                dict(role='user', content=json.dumps(model_input(facts), ensure_ascii=False))],
+                [summary_tool()], context, 0, phase='final', tool_choice='summary_draft')
+            from railway_engine.models.gateway import validate_tool_result
+            if reply.get('tool_calls'):
+                raise ValueError('One summary tool call required')
+            validate_tool_result(reply, [summary_tool()], 'summary_draft', None)
+            proposed = reply['tool_call']['arguments']
+            resolve_summary(proposed, facts)
+            draft, source = proposed, 'model'
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            # A valid checked result remains useful after a narrator outage.
+            if turn.cancel.is_set():
+                turn.check()
+    return dict(version='statistics-summary/1', source=source, draft=deepcopy(draft), sentences=resolve_summary(draft, facts))
+
+
+def qualification_facts():
+    return {'checked-fact': dict(id='checked-fact', relation='observed', ref={}, evidence_ids=[],
+        values=dict(subject='Checked subject', metric='Checked measure', period='period', value='value', unit='unit', qualification=''))}
+
+
+def qualification_draft():
+    return default_draft(qualification_facts())

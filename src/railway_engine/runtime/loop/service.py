@@ -51,7 +51,8 @@ def definitions(names=TOOL_NAMES):
             # Statistics presentation metadata is written only by checked host
             # publication. Legacy model tools retain their closed wire shape.
             properties = tool['parameters']['properties']
-            properties.pop('limitation', None)
+            for field in ('limitation', 'summary', 'gap_offers', 'linked_view'):
+                properties.pop(field, None)
             properties['coverage']['items']['properties'].pop('gap', None)
             properties['coverage']['maxItems'] = 100
             tool['parameters'].pop('x-optional', None)

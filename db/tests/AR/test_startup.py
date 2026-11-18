@@ -40,6 +40,9 @@ class ProjectProvider:
             skill = 'project-finding' if 'project-finding' in ids else 'statistics'
             self.routes += skill == 'project-finding'
             arguments = dict(skill_id=skill, second_choice=None, lookups=[])
+        elif name == 'summary_draft':
+            from railway_engine.runtime.loop.summary import qualification_draft
+            arguments = qualification_draft()
         elif tools and tools[0]['parameters'].get('required') == ['ok']:
             arguments = {'ok': True}
         elif any(tool['name'] == 'submit_plan' for tool in tools):
@@ -154,6 +157,7 @@ def test_startup_qualification_and_project_dispatch(project_runtime, db, tmp_pat
         bootstrap.qualify_model()
     record = json.loads(qualification.read_text())
     assert record['outcomes']['forced_plan'] is True
+    assert record['outcomes']['forced_summary'] is True
     if stale:
         record['routing_schema_sha256'] = '0' * 64
         qualification.write_text(json.dumps(record))

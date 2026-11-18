@@ -2,9 +2,12 @@
 import asyncio
 import json
 from pathlib import Path
+from copy import deepcopy
+from uuid import NAMESPACE_URL, uuid5
 from psycopg.types.json import Jsonb
 
 from .provider import validate_query
+from railway_engine.contracts.display_labels import GEO_LABELS
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -23,3 +26,32 @@ async def offer_search(ports,ctx,answer,query,*,numbers_checked,retrieval_ok,pas
         with ports.api.transaction():
             return ports.api.execute('SELECT conv.web_offer_put(%s,%s)',(Jsonb(ctx),Jsonb(p))).fetchone()[0]
     return await asyncio.to_thread(write)
+
+
+def statistics_gap_payload(ctx, answer, admission, offer_id):
+    from railway_engine.calculations.contracts import validator
+    validator('schema/statistics-gap-offer.schema.json#/$defs/WebAdmission').validate(admission)
+    return dict(source_run_id=ctx['agent_run_id'], offer_id=offer_id, answer=deepcopy(answer),
+        admission_kind='statistics_gap', numbers_checked=True, statistics_gap=deepcopy(admission),
+        query=public_query(GEO_LABELS.get(admission['geo'], admission['geo']), admission['metric_id'],
+                           admission['period_from'], admission['period_to']))
+
+
+def attach_statistics_search(db, ctx, answer, web_gap):
+    """Persist a consent offer in the answer transaction; never dispatch search."""
+    result = deepcopy(answer)
+    ident = str(uuid5(NAMESPACE_URL, 'statistics-gap-web:'+ctx['agent_run_id']))
+    result['gap_offers']['items'].append(dict(metadata=deepcopy(web_gap['gap']), action=None, web_offer_id=ident))
+    result['next_actions'].append(dict(kind='search_web', label=web_gap['label'], ref=ident))
+    payload = statistics_gap_payload(ctx, result, web_gap['admission'], ident)
+    # Keep optional discovery failure inside its savepoint; checked results and
+    # stored source/interval actions remain publishable if search is unavailable.
+    try:
+        from contextlib import nullcontext
+        with db.transaction() if hasattr(db, 'transaction') else nullcontext():
+            saved = db.execute('SELECT conv.web_offer_put(%s,%s)', (Jsonb(ctx), Jsonb(payload))).fetchone()[0]
+        if saved and saved['offer_id'] == ident:
+            return result
+    except Exception:
+        pass
+    return deepcopy(answer)

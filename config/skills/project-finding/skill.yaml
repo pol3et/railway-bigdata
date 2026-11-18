@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "project-finding",
   "label": "Read project findings",
-  "version": "1.4",
+  "version": "1.5",
   "status": "active",
   "owner": "runtime",
   "card": {

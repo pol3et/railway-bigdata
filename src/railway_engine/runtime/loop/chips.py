@@ -16,6 +16,7 @@ class LoadedAction:
     trusted_context: dict
     parent_ref: dict
     recovery: list
+    gap_proof: dict | None = None
 
 
 async def stored_call(ports, turn, method, *args, **kwargs):
@@ -53,13 +54,16 @@ async def load_action(ports, request, context, *, turn):
     if offer is None:
         raise TurnFailure('UNAVAILABLE', 'This answer or option is unavailable.')
     compile_context = record['compile_context']
+    gap_proof = offer['proof'][0] if offer['proof'] and 'gap_offer' in offer['proof'][0] else None
+    if gap_proof:
+        compile_context = gap_proof['gap_offer']['compile_context']
     return LoadedAction(deepcopy(patched), deepcopy(record['ask']), compile_context['question'],
         deepcopy(compile_context['trusted_context']), deepcopy(ref),
-        deepcopy(offer['proof']) if offer['validation'] == 'needs_question' else [])
+        deepcopy(offer['proof']) if offer['validation'] == 'needs_question' else [], deepcopy(gap_proof))
 
 
 async def publish_reading(ports, request, context, pipeline, offers, compile_context, *, turn,
-                          parent_ref=None, question=None, focus_claim_ids=(), answer=None, fetch_handles=()):
+                          parent_ref=None, question=None, focus_claim_ids=(), answer=None, fetch_handles=(), web_gap=None, linked=None):
     """The Ask and its presentation commit before any action reference escapes."""
     from railway_engine.calculations.contracts import validator
     from .offers import attach_actions
@@ -84,6 +88,17 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
                         'data-suggestions':'sg:', 'data-question':'q:'}
             if answer is not None:
                 parts['data-answer'] = fetch_offers.attach(ports.api,context,pipeline,ref,retry,links,answer)
+                data = parts['data-answer']
+                data['gap_offers'] = dict(version='statistics-gap-offers/1', items=[
+                    dict(metadata=deepcopy(o['gap']), action=deepcopy(o['action']), web_offer_id=None)
+                    for o in attached if 'gap' in o and o['gap']['kind'] != 'return'][:3])
+                if linked:
+                    back = next(o for o in attached if o.get('gap', {}).get('kind') == 'return')
+                    data['linked_view'] = dict(version='statistics-linked-view/1', **linked, return_action=deepcopy(back['action']))
+                if web_gap and len(data['gap_offers']['items']) < 3:
+                    from railway_engine.tools.web.offers import attach_statistics_search
+                    data = attach_statistics_search(ports.api, context, data, web_gap)
+                    parts['data-answer'] = data
                 prefixes['data-answer'] = 'a:'
             events = []
             for kind, data in parts.items():

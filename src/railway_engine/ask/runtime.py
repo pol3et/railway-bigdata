@@ -211,7 +211,10 @@ def _prepare_statistics(db, ctx, turn, ask, *, question, trusted_context, skill:
         raise CompileError('SKILL_POLICY_MISMATCH')
     lookup = _lookup(turn, ctx)
     reference = ReferenceData.from_lookup(lookup)
-    selectors = _selectors(ask, lookup)
+    # Publisher still constrains compilation. Hydrate accepted alternatives in
+    # the same bounded geography/metric/history scope so explicit-source asks
+    # can receive genuine gap offers too.
+    selectors = [selector | {'publisher_id':None} for selector in _selectors(ask, lookup)]
     _guard(db, ctx, expires_at, cancel)
     cat = _read_catalogue(db, ctx, selectors)
     cat['lookup_data'] = deepcopy(turn.lookup_data)

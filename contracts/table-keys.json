@@ -852,7 +852,10 @@
         "offer_id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.web_offer"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/conv.web_offer",
+      "column_migrations": {
+        "statistics_gap": "0049c_collaborative_answers.sql"
+      }
     },
     {
       "table": "ops.external_call",

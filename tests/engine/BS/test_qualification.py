@@ -15,6 +15,13 @@ from test_profiles import course_env
 
 
 def qualification_arguments(name):
+    if name == 'summary_draft':
+        from railway_engine.runtime.loop.summary import qualification_draft
+        return qualification_draft()
+    if name == 'submit_plan':
+        from railway_engine.ask.wire import encode_ask
+        from tests.engine.AP.fixtures import ask
+        return dict(ask=encode_ask(ask()), patch=None, base_ref=None)
     if name == 'route_decision':
         return dict(skill_id='statistics', second_choice=None, lookups=[dict(text='Hungary', kind='geo')])
     return {'ok': True}
@@ -88,7 +95,8 @@ def endpoint():
             mode=self.server.mode
             if isinstance(mode,int):
                 self.send_response(mode);self.end_headers();return
-            choice=payload.get('tool_choice',{}).get('function',{}).get('name')
+            selected=payload.get('tool_choice',{})
+            choice='submit_plan' if selected=='required' else selected.get('function',{}).get('name')
             calls=[{'id':'c1','type':'function','function':{'name':choice,'arguments':json.dumps(qualification_arguments(choice))}}] if choice else []
             if mode=='multiple': calls*=2
             if mode=='bad-args': calls[0]['function']['arguments']='not-json'
@@ -185,7 +193,10 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
         monkeypatch.setattr(bounded_io,'_worker',response_storage_failure_worker)
     for key in list(os.environ):
         if key.startswith('RAIL_') and key not in ('RAIL_TEST_DATABASE_URL','RAIL_TEST_LANE'): monkeypatch.delenv(key)
-    env=course_env() | {'RAIL_COURSE_BASE_URL':p.base_url,'RAIL_COURSE_ALLOW_HTTP':'1'}
+    # The real planning schema needs the same bounded capacity as the scripted
+    # application profile; the tiny metadata-only fixture cannot admit it.
+    env=course_env() | {'RAIL_COURSE_BASE_URL':p.base_url,'RAIL_COURSE_ALLOW_HTTP':'1',
+                        'RAIL_COURSE_INPUT_TOKEN_UPPER_BOUND':'262144'}
     if name=='hosted':
         env={'RAIL_MODEL_PROFILE':'hosted','RAIL_HOSTED_API_KEY':'synthetic','RAIL_HOSTED_SERVER_REVISION':'stub/1',
              'RAIL_HOSTED_TEMPLATE_REVISION':'stub/1'}
@@ -193,7 +204,8 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
         original=httpx.AsyncClient
         def response(request):
             payload=json.loads(request.content);requests.append((request.url.path,payload))
-            choice=payload.get('tool_choice',{}).get('name')
+            selected=payload.get('tool_choice',{})
+            choice='submit_plan' if selected=='required' else selected.get('name')
             output=[{'type':'function_call','name':choice,'arguments':json.dumps(qualification_arguments(choice)),'call_id':'x'}] if choice else [
                 {'type':'message','content':[{'type':'output_text','text':'ok'}]}]
             return httpx.Response(200,json={'output':output,'usage':{'input_tokens':3,'output_tokens':2,
@@ -230,7 +242,7 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
             kwargs['options']=kwargs.get('options','')+' -c role=rail_agent_writer'
         return connect(dsn,**kwargs)
     monkeypatch.setattr(psycopg,'connect',scoped_connect)
-    result=main(['qualify','--live','--profiles',name,'--checks','named_tool_choice,forced_final,forced_route,usage_fields,repeat_prefix',
+    result=main(['qualify','--live','--profiles',name,'--checks','named_tool_choice,forced_final,forced_route,usage_fields,repeat_prefix,forced_plan,forced_summary',
         '--workspace-id',ctx['workspace_id'],'--agent-run-id',ctx['agent_run_id'],'--out',str(tmp_path)])
     if partial_usage:
         assert result==2 and len(requests)==1
@@ -244,8 +256,9 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
             with pytest.raises(ValueError,match='reconciliation'):
                 check_unresolved(db,workspace_id=ctx['workspace_id'],scope=config['RAIL_MODEL_BUDGET_SCOPE'],identity=identity_sha256(profile))
         return
-    assert result==0
-    assert len(requests)==6
+    failed=list(tmp_path.glob(f'{name}.failed-*.json'))
+    assert result==0, str([{k:v for k,v in json.loads(path.read_text())['outcomes'].items() if v is False} for path in failed])
+    assert len(requests)==8
     record=tmp_path/f'{name}.json'
     identity=profile_check(record)
     public=config | {'RAIL_MIGRATOR_DATABASE_URL':database,'RAIL_DEMO_WORKSPACE_ID':ctx['workspace_id']}
@@ -253,7 +266,7 @@ def test_cli_qualifies_selected_profile_through_real_ledger(qualification_databa
     assert not qualification_available(public | {'RAIL_MODEL_BUDGET_SCOPE':'wrong'},record,identity)
     assert not qualification_available(public | {'RAIL_DEMO_WORKSPACE_ID':str(uuid4())},record,identity)
     with psycopg.connect(database) as db:
-        assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(ctx['agent_run_id'],)).fetchone()[0]==6
+        assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(ctx['agent_run_id'],)).fetchone()[0]==8
         if name=='course':
             entries=db.execute('SELECT amount_micro_usd FROM ops.spend_entry WHERE agent_run_id=%s', (ctx['agent_run_id'],)).fetchall()
             assert entries and all(row[0] == 0 for row in entries)

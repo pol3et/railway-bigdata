@@ -28,6 +28,10 @@ class TurnState:
         self.repairs = self.switches = self._sequence = self._record_sequence = 0
         self.cost = 0
         self.model_limit, self.tool_limit = model_limit, tool_limit
+        self.summary_reserved = False
+
+    def reserve_summary(self):
+        self.summary_reserved = True
 
     def narrow_limits(self, models, tools):
         self.model_limit = min(self.model_limit, models)
@@ -45,7 +49,8 @@ class TurnState:
 
     def model(self, phase):
         self.check()
-        if len(self.models) >= self.model_limit or (phase == 'repair' and self.repairs >= 2):
+        limit = self.model_limit - int(self.summary_reserved and phase != 'final')
+        if len(self.models) >= limit or (phase == 'repair' and self.repairs >= 2):
             raise TurnFailure('BUDGET_REACHED', 'The model-call limit was reached.')
         if phase == 'repair':
             self.repairs += 1

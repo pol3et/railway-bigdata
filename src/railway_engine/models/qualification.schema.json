@@ -154,6 +154,10 @@
     "routing_schema_sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "summary_schema_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   }
 }
