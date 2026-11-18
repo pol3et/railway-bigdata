@@ -179,9 +179,12 @@ def populate_options(ask, violations, *, session, sources, generate, safe_altern
                 try: validator('schema/ask.schema.json#/$defs/Patch').validate(patch)
                 except ValidationError: continue
                 ident = digest(patch)
+                # Moving a reference out of a calculation may require dropping
+                # steps. That is a disclosed alternative, never an automatic fix.
+                safe = repair['safe'] and not (repair['generator']=='move_aggregates_to_reference' and 'steps' in patch)
                 if ident not in seen:
                     seen.add(ident)
-                    pool.append((label, patch, repair['safe'], repair['generator']))
+                    pool.append((label, patch, safe, repair['generator']))
                 compiled = session.candidate(apply_patch(ask, patch))
                 if compiled is None: continue
                 if repair['generator'] == 'use_published_aggregate' and (
@@ -189,7 +192,7 @@ def populate_options(ask, violations, *, session, sources, generate, safe_altern
                         or any(compiled.sources[0][k] != sources[0][k] for k in
                                ('binding_version_id','metric_version_id','publisher_id','comparability_class'))):
                     continue
-                offer(compiled, label, patch, repair['safe'], repair['generator'], [value])
+                offer(compiled, label, patch, safe, repair['generator'], [value])
     # Combine compatible primitives, never recursively generate more options.
     # At most 32 distinct compiles including the direct and safe-alternative work.
     targets = [v for v in violations if v['severity'] == 'block' and not v['fix_options']]

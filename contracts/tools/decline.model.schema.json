@@ -59,11 +59,6 @@
                 "minItems": 1,
                 "items": {
                   "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "metric",
-                    "from"
-                  ],
                   "properties": {
                     "metric": {
                       "type": "string",
@@ -129,8 +124,124 @@
                           }
                         }
                       ]
+                    },
+                    "scope": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "frequency": {
+                              "type": "string",
+                              "enum": [
+                                "A",
+                                "Q"
+                              ]
+                            },
+                            "frequency_origin_kind": {
+                              "type": "string",
+                              "enum": [
+                                "heard",
+                                "context",
+                                "set",
+                                "default"
+                              ]
+                            },
+                            "frequency_origin_value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 240
+                            },
+                            "period_origin_kind": {
+                              "type": "string",
+                              "enum": [
+                                "heard",
+                                "context",
+                                "set",
+                                "default"
+                              ]
+                            },
+                            "period_origin_value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 240
+                            },
+                            "period_from": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period_from_present": {
+                              "type": "boolean"
+                            },
+                            "period_to": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period_to_present": {
+                              "type": "boolean"
+                            },
+                            "period_anchor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period_anchor_present": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "frequency",
+                            "frequency_origin_kind",
+                            "frequency_origin_value",
+                            "period_origin_kind",
+                            "period_origin_value",
+                            "period_from",
+                            "period_from_present",
+                            "period_to",
+                            "period_to_present",
+                            "period_anchor",
+                            "period_anchor_present"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "scope_present": {
+                      "type": "boolean"
                     }
-                  }
+                  },
+                  "required": [
+                    "metric",
+                    "from",
+                    "scope",
+                    "scope_present"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "geos": {
@@ -949,7 +1060,8 @@
                       "additionalProperties": false,
                       "required": [
                         "op",
-                        "period"
+                        "period",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -961,6 +1073,44 @@
                         "period": {
                           "type": "string",
                           "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -969,7 +1119,8 @@
                       "additionalProperties": false,
                       "required": [
                         "op",
-                        "order"
+                        "order",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -984,6 +1135,44 @@
                             "desc"
                           ],
                           "type": "string"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -992,7 +1181,8 @@
                       "additionalProperties": false,
                       "required": [
                         "op",
-                        "n"
+                        "n",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -1005,6 +1195,44 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 40
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -1015,7 +1243,8 @@
                         "op",
                         "from",
                         "to",
-                        "by"
+                        "by",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -1038,6 +1267,44 @@
                             "geo"
                           ],
                           "type": "string"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -1046,7 +1313,8 @@
                       "additionalProperties": false,
                       "required": [
                         "op",
-                        "base_period"
+                        "base_period",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -1058,6 +1326,44 @@
                         "base_period": {
                           "type": "string",
                           "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -1067,7 +1373,8 @@
                       "required": [
                         "op",
                         "from",
-                        "to"
+                        "to",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -1083,6 +1390,44 @@
                         "to": {
                           "type": "string",
                           "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -1091,7 +1436,8 @@
                       "additionalProperties": false,
                       "required": [
                         "op",
-                        "source"
+                        "source",
+                        "input"
                       ],
                       "properties": {
                         "op": {
@@ -1104,6 +1450,893 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 1
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "left",
+                        "right"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "geo_difference"
+                          ]
+                        },
+                        "left": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "right": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "left",
+                        "right"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "ratio"
+                          ]
+                        },
+                        "left": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "right": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "left",
+                        "right"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "share"
+                          ]
+                        },
+                        "left": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "right": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "source",
+                            "geo"
+                          ],
+                          "properties": {
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "native:0",
+                                    "native:1",
+                                    "reference:0",
+                                    "reference:1",
+                                    "step:0",
+                                    "step:1",
+                                    "step:2",
+                                    "step:3",
+                                    "step:4",
+                                    "step:5"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "from",
+                        "to",
+                        "by",
+                        "basis",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "cagr"
+                          ]
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                        },
+                        "by": {
+                          "enum": [
+                            "geo"
+                          ],
+                          "type": "string"
+                        },
+                        "basis": {
+                          "type": "string",
+                          "enum": [
+                            "year",
+                            "period"
+                          ]
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "fn",
+                        "size",
+                        "missing",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "window"
+                          ]
+                        },
+                        "fn": {
+                          "type": "string",
+                          "enum": [
+                            "mean",
+                            "sum"
+                          ]
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "missing": {
+                          "enum": [
+                            "complete"
+                          ],
+                          "type": "string"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "to",
+                        "fn",
+                        "missing",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "roll_up"
+                          ]
+                        },
+                        "to": {
+                          "enum": [
+                            "A"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum"
+                          ],
+                          "type": "string"
+                        },
+                        "missing": {
+                          "enum": [
+                            "complete"
+                          ],
+                          "type": "string"
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "field",
+                        "cmp",
+                        "values",
+                        "origin",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "filter"
+                          ]
+                        },
+                        "field": {
+                          "type": "string",
+                          "enum": [
+                            "geo",
+                            "period",
+                            "value"
+                          ]
+                        },
+                        "cmp": {
+                          "type": "string",
+                          "enum": [
+                            "in",
+                            "not_in",
+                            "eq",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte"
+                          ]
+                        },
+                        "values": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 40,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          }
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "heard"
+                              ],
+                              "properties": {
+                                "heard": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "context"
+                              ],
+                              "properties": {
+                                "context": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "set"
+                              ],
+                              "properties": {
+                                "set": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "default"
+                              ],
+                              "properties": {
+                                "default": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 240
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "field",
+                        "order",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "sort"
+                          ]
+                        },
+                        "field": {
+                          "type": "string",
+                          "enum": [
+                            "geo",
+                            "period",
+                            "value"
+                          ]
+                        },
+                        "order": {
+                          "type": "string",
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ]
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "op",
+                        "fn",
+                        "across",
+                        "missing",
+                        "input"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "aggregate"
+                          ]
+                        },
+                        "fn": {
+                          "type": "string",
+                          "enum": [
+                            "median",
+                            "mean",
+                            "min",
+                            "max",
+                            "count"
+                          ]
+                        },
+                        "across": {
+                          "enum": [
+                            "geo"
+                          ],
+                          "type": "string"
+                        },
+                        "missing": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "available"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "input": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "native:0",
+                                        "native:1",
+                                        "reference:0",
+                                        "reference:1",
+                                        "step:0",
+                                        "step:1",
+                                        "step:2",
+                                        "step:3",
+                                        "step:4",
+                                        "step:5"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     }
@@ -1120,7 +2353,8 @@
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "show"
+                        "show",
+                        "source"
                       ],
                       "properties": {
                         "show": {
@@ -1128,6 +2362,34 @@
                             "series"
                           ],
                           "type": "string"
+                        },
+                        "source": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -1467,11 +2729,6 @@
                                       "minItems": 1,
                                       "items": {
                                         "type": "object",
-                                        "additionalProperties": false,
-                                        "required": [
-                                          "metric",
-                                          "from"
-                                        ],
                                         "properties": {
                                           "metric": {
                                             "type": "string",
@@ -1537,8 +2794,124 @@
                                                 }
                                               }
                                             ]
+                                          },
+                                          "scope": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "frequency": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "A",
+                                                      "Q"
+                                                    ]
+                                                  },
+                                                  "frequency_origin_kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "heard",
+                                                      "context",
+                                                      "set",
+                                                      "default"
+                                                    ]
+                                                  },
+                                                  "frequency_origin_value": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 240
+                                                  },
+                                                  "period_origin_kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "heard",
+                                                      "context",
+                                                      "set",
+                                                      "default"
+                                                    ]
+                                                  },
+                                                  "period_origin_value": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 240
+                                                  },
+                                                  "period_from": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "period_from_present": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "period_to": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "period_to_present": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "period_anchor": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "period_anchor_present": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "frequency",
+                                                  "frequency_origin_kind",
+                                                  "frequency_origin_value",
+                                                  "period_origin_kind",
+                                                  "period_origin_value",
+                                                  "period_from",
+                                                  "period_from_present",
+                                                  "period_to",
+                                                  "period_to_present",
+                                                  "period_anchor",
+                                                  "period_anchor_present"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "scope_present": {
+                                            "type": "boolean"
                                           }
-                                        }
+                                        },
+                                        "required": [
+                                          "metric",
+                                          "from",
+                                          "scope",
+                                          "scope_present"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     {
@@ -2264,7 +3637,8 @@
                                             "additionalProperties": false,
                                             "required": [
                                               "op",
-                                              "period"
+                                              "period",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2276,6 +3650,44 @@
                                               "period": {
                                                 "type": "string",
                                                 "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2284,7 +3696,8 @@
                                             "additionalProperties": false,
                                             "required": [
                                               "op",
-                                              "order"
+                                              "order",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2299,6 +3712,44 @@
                                                   "desc"
                                                 ],
                                                 "type": "string"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2307,7 +3758,8 @@
                                             "additionalProperties": false,
                                             "required": [
                                               "op",
-                                              "n"
+                                              "n",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2320,6 +3772,44 @@
                                                 "type": "integer",
                                                 "minimum": 1,
                                                 "maximum": 40
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2330,7 +3820,8 @@
                                               "op",
                                               "from",
                                               "to",
-                                              "by"
+                                              "by",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2353,6 +3844,44 @@
                                                   "geo"
                                                 ],
                                                 "type": "string"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2361,7 +3890,8 @@
                                             "additionalProperties": false,
                                             "required": [
                                               "op",
-                                              "base_period"
+                                              "base_period",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2373,6 +3903,44 @@
                                               "base_period": {
                                                 "type": "string",
                                                 "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2382,7 +3950,8 @@
                                             "required": [
                                               "op",
                                               "from",
-                                              "to"
+                                              "to",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2398,6 +3967,44 @@
                                               "to": {
                                                 "type": "string",
                                                 "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },
@@ -2406,7 +4013,8 @@
                                             "additionalProperties": false,
                                             "required": [
                                               "op",
-                                              "source"
+                                              "source",
+                                              "input"
                                             ],
                                             "properties": {
                                               "op": {
@@ -2419,6 +4027,893 @@
                                                 "type": "integer",
                                                 "minimum": 1,
                                                 "maximum": 1
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "left",
+                                              "right"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "geo_difference"
+                                                ]
+                                              },
+                                              "left": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "right": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "left",
+                                              "right"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ratio"
+                                                ]
+                                              },
+                                              "left": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "right": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "left",
+                                              "right"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "share"
+                                                ]
+                                              },
+                                              "left": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "right": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                  "source",
+                                                  "geo"
+                                                ],
+                                                "properties": {
+                                                  "source": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "native:0",
+                                                          "native:1",
+                                                          "reference:0",
+                                                          "reference:1",
+                                                          "step:0",
+                                                          "step:1",
+                                                          "step:2",
+                                                          "step:3",
+                                                          "step:4",
+                                                          "step:5"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "geo": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 120
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "from",
+                                              "to",
+                                              "by",
+                                              "basis",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "cagr"
+                                                ]
+                                              },
+                                              "from": {
+                                                "type": "string",
+                                                "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                                              },
+                                              "to": {
+                                                "type": "string",
+                                                "pattern": "^[0-9]{4}(-Q[1-4])?$"
+                                              },
+                                              "by": {
+                                                "enum": [
+                                                  "geo"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "basis": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "year",
+                                                  "period"
+                                                ]
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "fn",
+                                              "size",
+                                              "missing",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "window"
+                                                ]
+                                              },
+                                              "fn": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "mean",
+                                                  "sum"
+                                                ]
+                                              },
+                                              "size": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                              },
+                                              "missing": {
+                                                "enum": [
+                                                  "complete"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "to",
+                                              "fn",
+                                              "missing",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "roll_up"
+                                                ]
+                                              },
+                                              "to": {
+                                                "enum": [
+                                                  "A"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "fn": {
+                                                "enum": [
+                                                  "sum"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "missing": {
+                                                "enum": [
+                                                  "complete"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "field",
+                                              "cmp",
+                                              "values",
+                                              "origin",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "filter"
+                                                ]
+                                              },
+                                              "field": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "geo",
+                                                  "period",
+                                                  "value"
+                                                ]
+                                              },
+                                              "cmp": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "in",
+                                                  "not_in",
+                                                  "eq",
+                                                  "lt",
+                                                  "lte",
+                                                  "gt",
+                                                  "gte"
+                                                ]
+                                              },
+                                              "values": {
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "maxItems": 40,
+                                                "items": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 256
+                                                }
+                                              },
+                                              "origin": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "heard"
+                                                    ],
+                                                    "properties": {
+                                                      "heard": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "context"
+                                                    ],
+                                                    "properties": {
+                                                      "context": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "set"
+                                                    ],
+                                                    "properties": {
+                                                      "set": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "default"
+                                                    ],
+                                                    "properties": {
+                                                      "default": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 240
+                                                      }
+                                                    }
+                                                  }
+                                                ]
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "field",
+                                              "order",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "sort"
+                                                ]
+                                              },
+                                              "field": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "geo",
+                                                  "period",
+                                                  "value"
+                                                ]
+                                              },
+                                              "order": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "asc",
+                                                  "desc"
+                                                ]
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                              "op",
+                                              "fn",
+                                              "across",
+                                              "missing",
+                                              "input"
+                                            ],
+                                            "properties": {
+                                              "op": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "aggregate"
+                                                ]
+                                              },
+                                              "fn": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "median",
+                                                  "mean",
+                                                  "min",
+                                                  "max",
+                                                  "count"
+                                                ]
+                                              },
+                                              "across": {
+                                                "enum": [
+                                                  "geo"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "missing": {
+                                                "anyOf": [
+                                                  {
+                                                    "enum": [
+                                                      "available"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "input": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "native:0",
+                                                              "native:1",
+                                                              "reference:0",
+                                                              "reference:1",
+                                                              "step:0",
+                                                              "step:1",
+                                                              "step:2",
+                                                              "step:3",
+                                                              "step:4",
+                                                              "step:5"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           }
@@ -2442,7 +4937,8 @@
                                             "type": "object",
                                             "additionalProperties": false,
                                             "required": [
-                                              "show"
+                                              "show",
+                                              "source"
                                             ],
                                             "properties": {
                                               "show": {
@@ -2450,6 +4946,34 @@
                                                   "series"
                                                 ],
                                                 "type": "string"
+                                              },
+                                              "source": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "value": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "maximum": 1
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             }
                                           },

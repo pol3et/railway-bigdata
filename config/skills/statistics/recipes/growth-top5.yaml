@@ -1,0 +1,23 @@
+{
+  "id": "growth-top5",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Compose growth, rank, then top_n.",
+  "question": "Top 5 countries by passenger growth since 2019 through 2025",
+  "asks": [
+    "recipes/growth-top5.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "all_reporting"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Rank the derived growth, retain ties deterministically, and never replace a missing endpoint."
+}

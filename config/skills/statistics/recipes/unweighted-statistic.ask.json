@@ -1,0 +1,56 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passenger_km",
+      "from": {
+        "context": "held-metric"
+      }
+    }
+  ],
+  "geos": [],
+  "geo_set": {
+    "id": "all_reporting",
+    "from": {
+      "context": "cohort"
+    }
+  },
+  "highlight": [],
+  "period": {
+    "from": "2022",
+    "to": "2022",
+    "origin": {
+      "heard": "2022"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "select_point",
+      "period": "2022"
+    },
+    {
+      "op": "aggregate",
+      "fn": "mean",
+      "across": "geo",
+      "missing": "available"
+    }
+  ],
+  "outputs": [
+    {
+      "show": "step",
+      "step": 1
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "references": []
+}
