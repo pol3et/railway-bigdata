@@ -2937,3 +2937,18 @@ Next:
 - Land A2 for free-text typed Ask planning, then continue waves 2 to 5.
   Import genuine labels, prove unattended refresh and qualify the course model
   after endpoint access is restored.
+
+## 2026-11-18 - BL checkpoint report binding compatibility
+
+Status: done
+
+- Root cause: R6 checkpoint admission now supplies a real empty parent report;
+  the lexical arm still rejected every non-null report ID before synthesis.
+- Added a host-owned report pin and exact request/binding agreement. Foreign,
+  missing and unbound reports still fail before dispatch. Corpus checks and pins
+  are unchanged; the manual smoke adapter now binds after report admission.
+- Verified: BL 72 passed/1 live skip; EA 209 passed; EH 199 passed/2 opt-in skips;
+  AG 18 passed; contracts 70 passed. Four report-binding regression cases passed.
+- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-fix-final/bl/`.
+  The broker bound all requested suites to one unchanged source snapshot.
+- No hosted calls. Orchestrator publishes the local fix; no push from this lane.

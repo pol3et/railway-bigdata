@@ -59,6 +59,7 @@ class TrialBinding:
     start_state_sha256: str
     profile_sha256: str
     exposure_receipt: str
+    report_id: str | None = None
 
 
 @dataclass(frozen=True)

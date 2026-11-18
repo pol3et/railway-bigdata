@@ -2327,3 +2327,13 @@ Status: done
   check records are in `.ship/orchestration/railway-design/lanes/b-dash-1117/a1/`.
 - Next: orchestrator publishes; A2 wires free-text planning. Genuine labels,
   unattended refresh proof and course qualification remain separate gates.
+
+## 2026-11-18 - Final integration BL repair
+
+- Repaired the R6/lexical adapter report-association mismatch with a trusted
+  report pin; no corpus/catalogue pin or assertion was weakened.
+- BL 72 passed/1 live skip; EA 209; EH 199/2 opt-in skips; AG 18; contracts 70.
+  Four added cases prove matching report admission and zero dispatch on mismatch.
+- Snapshot-bound evidence and PR body:
+  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-fix-final/bl/`.
+- No hosted model calls; publication remains with the orchestrator.

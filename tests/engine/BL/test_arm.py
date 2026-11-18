@@ -58,6 +58,23 @@ def test_profile_pin_and_truth_free_prompt(rig):
     assert len(rig["gateway"].calls) == 1
 
 
+def test_host_bound_empty_report_allows_one_synthesis(rig):
+    report_id = uid(9900)
+    rig["request"]["report_id"] = report_id
+    binding = replace(rig["binding"], report_id=report_id)
+    assert terminal(rig["run"](bind=binding))["finish_reason"] == "answered"
+    assert len(rig["gateway"].calls) == 1
+    assert report_id not in json.dumps(rig["gateway"].calls[0][0][1])
+
+
+@pytest.mark.parametrize("bound,requested", [(9900, 9901), (9900, None), (None, 9900)])
+def test_report_binding_mismatch_prevents_dispatch(rig, bound, requested):
+    binding = replace(rig["binding"], report_id=uid(bound) if bound else None)
+    rig["request"]["report_id"] = uid(requested) if requested else None
+    assert terminal(rig["run"](bind=binding))["finish_reason"] == "CORPUS_MISMATCH"
+    assert rig["gateway"].calls == []
+
+
 @pytest.mark.parametrize(
     "mutation",
     [

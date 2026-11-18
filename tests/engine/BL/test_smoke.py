@@ -6,6 +6,7 @@ import os
 import time
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -138,9 +139,17 @@ def test_single_runtime_adapter(database, tmp_path, reader):
             "synthetic:selection",
         )
         records = []
-        runtime = make_arm(
-            binding=binding, connection=reader, gateway=gateway, record=records.append
-        )
+        async def runtime(*args, **kwargs):
+            # The R6 host creates this empty parent report during admission.
+            # Bind its authoritative ID, rather than trusting the request field.
+            report_id = store.reports[kwargs["context"]["conversation_id"]]
+            assert report_id is not None
+            selected = make_arm(
+                binding=replace(binding, report_id=report_id),
+                connection=reader, gateway=gateway, record=records.append,
+            )
+            async for event in selected(*args, **kwargs):
+                yield event
         result = asyncio.run(run_suite(suite, runtime=runtime, store=store))
         report = replay(store.directory)
         assert len(result["outcomes"]) == 1 and report["scheduled"] == 1
