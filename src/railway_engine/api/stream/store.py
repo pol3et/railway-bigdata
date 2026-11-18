@@ -105,6 +105,7 @@ class Store:
     def read(self,run,after=0,*,deadline=None,cancel=None): return self.call('stream_read',self.scope,run,after,deadline=deadline)
     def snapshot(self,report):
         from railway_engine.api.evidence.reports import read_workspace
+        from .labels import widget_labels
         with self.connection() as db, db.transaction():
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
             result=db.execute('SELECT conv.stream_snapshot(%s,%s)',(Jsonb(self.scope),report)).fetchone()[0]
@@ -112,7 +113,7 @@ class Store:
             serving=ServingStore(db)
             state=serving._call('serve.report_state',self.scope,report)
             result['title']=state['title']
-            result['widgets']=serving._call('serve.report_widgets',self.scope,report)
+            result['widgets']=[widget_labels(w) for w in serving._call('serve.report_widgets',self.scope,report)]
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
         return result
     def action_context(self,conversation_id):
