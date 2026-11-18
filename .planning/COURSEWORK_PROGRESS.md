@@ -2043,7 +2043,7 @@ Status: done locally; publication belongs to the orchestrator.
 - Ordinary statistics follow-ups inherit missing slots; missing/ambiguous scope asks a question. Explicit user measure/publisher/frequency choices override saved defaults.
 - Runtime/routing regressions include the exact AT incident, stale/cross-report selections, ambiguity, edit/continuation priority, and a committed 20-case EN/DE trigger gate fixture.
 - Required checks passed: RL 69, RR 55, BT 87, BE 35, contracts 62. Test DB: localhost:55430. Initial missing-TypeScript and bootstrap-lock environment failures were resolved using the existing compiler and a serial rerun; no code bypasses were added.
-- Evidence/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. Arithmetic/cell citations and document explanations remain E2. No live causal evidence or model qualification is claimed.
+- Evidence/report: orchestration lane record `b-explain-e0/a1`. Arithmetic/cell citations and document explanations remain E2. No live causal evidence or model qualification is claimed.
 ## 2026-11-17 - Golden project naming correction
 
 Status: done locally; orchestrator issuance pending.
@@ -2052,7 +2052,7 @@ Status: done locally; orchestrator issuance pending.
 - The SQL guard rejects superseded project returns atomically. The original and a1 issuances remain unchanged; all 25 existing truths stayed byte-identical.
 - Disposable-copy proof: 19 automated browser labels imported, replay zero, stale v2 rejected. Twelve desktop/phone screenshots inspected. Copy databases dropped; retained review DB unchanged; no demo or hosted calls.
 - Checks: EH 199 passed/2 opt-in skips; LA 50; labelling 80; contracts 62. Required shared test URL used.
-- Evidence and operator handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Historical review migration ledger needs the narrow, copy-tested guard installer documented there.
+- Evidence and operator handoff: orchestration lane record `b-golden-fix/a2`. Historical review migration ledger needs the narrow, copy-tested guard installer documented there.
 - Next: orchestrator issues the page on the retained review DB and later imports only Andrey's human return.
 ## 2026-11-17 - Widget view transition repair (b-view-fix)
 
@@ -2067,7 +2067,7 @@ Status: done locally; publication belongs to the orchestrator.
 - Checks: W 381, TW 43, VW 50, C 64, BE 37, U 38 plus web typecheck,
   check-contracts 62 passed. Synthetic tests used disposable databases at 55430.
 - Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
-- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+- Evidence: orchestration lane record `b-view-fix/a1`.
 - No live collection, demo modification, model call or publication was performed.
 
 ## 2026-11-17 - Source-generic PR 3 (b-sg-pr3)
@@ -2084,7 +2084,7 @@ Status: done locally; orchestrator owns publication.
 - Final checks: 691 passed, no skips across A/R/K/BS/TF/SV/T/BG/J/contracts;
   retained freight enabled, isolated PostgreSQL on 55430, unchanged tested source.
 - Research: `.planning/coursework/research/bigdata/source-generic-pr3.md`.
-- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+- Evidence: orchestration lane record `b-sg-pr3/a1`.
 - No scheduler/timer or document/news routing changes, live collection, hosted
   model call, fetch, push or external publication.
 ## 2026-11-17 - Readable widget summaries and country titles (b-human-text)
@@ -2103,7 +2103,7 @@ Status: done locally; publication belongs to the orchestrator.
 - N's initial missing-lxml failure was resolved through the existing locked
   package cache on the test import path; no shared-venv modification.
 - Research: `.planning/coursework/research/bigdata/b-human-text.md`.
-- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+- Evidence: orchestration lane record `b-human-text/a1`.
 - Tests used isolated databases on 55430; no demo writes, hosted calls or publication.
 
 ## 2026-11-17 - T72 real project selection gate (b-project-real stage 2)
@@ -2121,7 +2121,7 @@ Status: blocked before authentic claim/reviewer bundle.
   still causes S4 exit 78. Public preparation commands remain gated.
 - Research: `.planning/coursework/research/bigdata/b-project-real-stage2.md`.
 - Evidence and remaining plan:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`.
+  orchestration lane record `b-project-real/a3-stage2`.
   English/Russian notes are in adjacent `handoff/stage2.md`.
 - Own containers/network/database data removed; shared/demo lifecycle untouched.
 ## 2026-11-17 - Skills foundation E1 (b-skills-e1)
@@ -2145,7 +2145,7 @@ Status: done locally; orchestrator owns publication.
   refresh table and updated the acquisition payload-read test for migration
   0043a. Refresh runtime and database grants remain unchanged.
 - Research: `.planning/coursework/research/bigdata/skills-e1.md`.
-- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
+- Evidence: orchestration lane record `b-skills-e1/a1`.
 - Tests used isolated databases on 55430. No hosted calls, collectors, demo
   changes, GitHub access, push or publication. E2 implementation remains next.
 ## 2026-11-17 - Scoped statistics sealed-group gate (b-scoped-gate)
@@ -2167,7 +2167,7 @@ Status: done locally; orchestrator owns publication.
   calls, live collection, demo changes, container changes or GitHub actions.
   Tests used isolated databases at localhost:55430; lane leftovers were removed.
 - Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
-- Report/PR body/logs: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+- Report/PR body/logs: orchestration lane record `b-scoped-gate/a1`.
 
 ## 2026-11-17 - Held-evidence explanation E2 (b-explain-e2)
 
@@ -2185,7 +2185,7 @@ Status: implemented locally; final verification recorded in the lane report.
 - Hosted fixture proof: five settled calls, total $0.000254 against $0.50;
   includes four qualification probes. No historical explanation is claimed.
 - Required scope counts and check logs:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/verification.md`.
+  orchestration lane record `b-explain-e2/a1/verification.md`.
 - No schema migration or business-table change (90). Disposable tests use
   localhost:55430; no demo lifecycle changes, live collection or GitHub actions.
 - Research: `.planning/coursework/research/bigdata/explain-e2.md`.
@@ -2211,7 +2211,7 @@ Status: done locally; orchestrator owns publication.
 - No hosted calls, live collection, schema migrations, GitHub operations or
   container lifecycle changes. Research: `.planning/coursework/research/bigdata/explain-text.md`.
 - Reports and exact intentional E2 changes:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+  orchestration lane record `b-explain-text/a1`.
 
 ## 2026-11-17 — T72 stage 2b: Docling loaded, qualification still blocked
 
@@ -2328,6 +2328,34 @@ Status: done
 - Next: orchestrator publishes; A2 wires free-text planning. Genuine labels,
   unattended refresh proof and course qualification remain separate gates.
 
+## 2026-11-18 - Public dashboard refresh (b-dash-1118)
+
+Status: done
+
+- Updated the four authorized docs through merged PR #130 (`2179f89`). The
+  [handoff](../docs/PROGRESS_LOG.md#2026-11-18---public-dashboard-refresh-b-dash-1118)
+  records each PR from #109 to #130 and its user benefit.
+- Wave 2 chat planning is merged. Stored Ask chips use zero model calls. B3a
+  safeguards, B3b arithmetic, A3 routing, explicit web search and held-source
+  fetch offers are present. Search allows 3 per conversation and 50 campaign
+  credits, with 2 credits reserved per call; kept web leads still await capture.
+- The supplied 18 November hosted planner receipt passed 24 of 24 runs at
+  `771168f`, including both demo questions three times. This goes beyond
+  scripted-model proof but does not qualify the course model or later integration.
+  Cost and latency gate 9 remains partial.
+- The first measured evaluation uses an earlier planner. All six hard gates lack
+  complete measurement. The harness pins 60 cases; sealed golden cases need the
+  course model. Human labels have not returned and VPN access remains pending.
+- The earlier offline release receipt passed 64 of 64 at `cc3a49e`. The final-head
+  receipt is still pending. No live model calls were made by this lane.
+- Checks: contracts 70 passed; report evidence links 3 passed; current links
+  checked against local files and pinned Git objects; Chromium at 1280 and 390 px
+  had no page errors or horizontal page overflow, including expanded history.
+  Both screenshots were inspected. `git diff --check` passed.
+- Next: orchestrator reviews and publishes after the final release receipt.
+  Import genuine labels, publish the reviewed evaluation catalogue, qualify the
+  course model, reconcile the pending receipt and prove unattended refresh.
+
 ## 2026-11-18 - Final integration BL repair
 
 - Repaired the R6/lexical adapter report-association mismatch with a trusted
@@ -2335,5 +2363,5 @@ Status: done
 - BL 72 passed/1 live skip; EA 209; EH 199/2 opt-in skips; AG 18; contracts 70.
   Four added cases prove matching report admission and zero dispatch on mismatch.
 - Snapshot-bound evidence and PR body:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-fix-final/bl/`.
+  orchestration lane record `b-fix-final/bl`.
 - No hosted model calls; publication remains with the orchestrator.

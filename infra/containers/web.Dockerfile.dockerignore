@@ -9,3 +9,6 @@ web/.env*
 web/**/__tests__
 web/**/*.test.ts
 web/**/*.test.tsx
+# Offline browser acceptance fixtures are bundled by evidence runners only.
+web/**/*-browser.tsx
+web/**/*.browser.cjs

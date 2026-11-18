@@ -2372,7 +2372,7 @@ Evidence:
 - `./scripts/check RL`: 69 passed; `RR`: 55 passed; `BT`: 87 passed; `BE`: 35 passed; `./scripts/check-contracts`: 62 passed (308 total).
 - Checks used `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres` and the provided venv. Contract compilation reused the existing TypeScript compiler via PATH. A BT bootstrap-lock timeout passed on a serial rerun.
 - Independent review findings were covered by failing regressions and fixed. `git diff --check` and runtime compileall passed.
-- Logs and handoff: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/`. No hosted calls, demo service/database access, fetch, push or GitHub calls.
+- Logs and handoff: orchestration lane record `b-explain-e0/a1`. No hosted calls, demo service/database access, fetch, push or GitHub calls.
 
 Next:
 - Orchestrator review/publication; E1 skills infrastructure and E2 evidence-backed explanations.
@@ -2389,7 +2389,7 @@ Evidence:
 - EH: 199 passed, 2 explicit opt-in skips; LA: 50 passed; labelling: 80 passed; contracts: 62 passed. Test URL was `postgresql://postgres@127.0.0.1:55430/postgres`.
 - A disposable template copy imported all 19 browser labels; replay inserted zero. All 25 prior truth rows were byte-identical. Stale project v2 and mixed returns were rejected before persistence.
 - Each name resolves uniquely among 8,082 captured rows. Twelve desktop/phone screenshots were inspected; no overflow, HTTP requests or browser errors.
-- Attempt evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`. Bulk artifacts are on T9. Copies were dropped; retained review DB and demo stack were not modified.
+- Attempt evidence: orchestration lane record `b-golden-fix/a2`. Bulk artifacts are on T9. Copies were dropped; retained review DB and demo stack were not modified.
 
 Next:
 - Use `a2/operator-commands.md` to install the narrow guard on the historical review schema, issue v3 and distribute the operator-built page. The full migration runner refuses that older ledger; the copy-tested targeted installer preserves it.
@@ -2458,7 +2458,7 @@ Evidence:
 - `./scripts/check U`: 38 passed and web typecheck passed; `./scripts/check-contracts -q`: 62 passed.
 - Tests used only isolated PostgreSQL databases on 55430. No demo writes or hosted calls.
 - Research: `.planning/coursework/research/bigdata/b-view-fix.md`.
-- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+- Logs/report: orchestration lane record `b-view-fix/a1`.
 
 Next:
 - Orchestrator reviews and publishes the local commit; demo verification remains its responsibility.
@@ -2491,7 +2491,7 @@ Evidence:
   the tested source snapshot stayed unchanged through the complete run.
 - Research: `.planning/coursework/research/bigdata/source-generic-pr3.md`.
 - Logs, verification snapshot, review and handoff:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+  orchestration lane record `b-sg-pr3/a1`.
 
 Next:
 - Orchestrator reviews/publishes the local branch. Scheduler/timers, document/news
@@ -2518,7 +2518,7 @@ Evidence:
 - Disposable test databases used 55430. N required cached locked lxml on the
   import path; the shared venv was not modified. No hosted calls/demo changes.
 - Research: `.planning/coursework/research/bigdata/b-human-text.md`.
-- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+- Logs/report: orchestration lane record `b-human-text/a1`.
 
 Next:
 - Orchestrator reviews the local commit and publishes it.
@@ -2578,7 +2578,7 @@ Evidence:
 - Docker checks passed: PR 40, AR 61, H 46, N 52, DL 16, DV 54, contracts 64;
   synthetic smoke 28. S4: 78 (reviewer placeholder). Full S5–S8 not established.
 - `.planning/coursework/research/bigdata/b-project-real-stage2.md`.
-- `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`:
+- orchestration lane record `b-project-real/a3-stage2`:
   `publication.json`, `selection-blocker.json`, `ledger.json`, `checks.json`.
 - Bilingual reviewer notes: adjacent `handoff/stage2.md`. Own containers,
   network/database data removed; shared/demo lifecycle untouched.
@@ -2622,7 +2622,7 @@ Evidence:
   legacy-profile FutureWarnings. Isolated test databases used localhost:55430.
 - Research: `.planning/coursework/research/bigdata/skills-e1.md`.
 - Logs, independent review, replay method and handoff:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1/`.
+  orchestration lane record `b-skills-e1/a1`.
 - No hosted model calls, live collectors, GitHub access or demo changes.
 
 Next:
@@ -2657,7 +2657,7 @@ Evidence:
 - Disposable databases used localhost:55430; this lane's residual marked,
   inactive databases were removed. No container lifecycle changes or hosted calls.
 - Research: `.planning/coursework/research/bigdata/b-scoped-gate.md`.
-- Logs/report: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+- Logs/report: orchestration lane record `b-scoped-gate/a1`.
 
 Next:
 - Orchestrator reviews and publishes the local commit.
@@ -2690,7 +2690,7 @@ Findings:
 
 Evidence:
 - Final scope counts, logs and hosted receipts are in the verification report:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/verification.md`.
+  orchestration lane record `b-explain-e2/a1/verification.md`.
 - Five settled gpt-6-luna/low fixture calls cost 254 USD micros ($0.000254),
   including four qualification probes; cap $0.50. All usage is known.
 - No migrations; locked order and 90 business tables are unchanged. Isolated
@@ -2729,7 +2729,7 @@ Evidence:
   GitHub operations, schema migrations or container lifecycle changes.
 - Research: `.planning/coursework/research/bigdata/explain-text.md`.
 - Exact event changes, logs and report:
-  `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+  orchestration lane record `b-explain-text/a1`.
 
 Next:
 - Orchestrator reviews and publishes the local commit.
@@ -2938,6 +2938,89 @@ Next:
   Import genuine labels, prove unattended refresh and qualify the course model
   after endpoint access is restored.
 
+## 2026-11-18 - Public dashboard refresh (b-dash-1118)
+
+Status: done
+
+Changed:
+- `docs/TASKS.md`, `docs/index.html`, `docs/PROGRESS_LOG.md` and
+  `.planning/COURSEWORK_PROGRESS.md`.
+- Updated the public snapshot through PR #130 (`2179f89`). Preserved the page
+  structure, styling and historical coursework snapshot.
+
+Findings:
+- Wave 2 has landed. Chat uses model planning, catalogue tools, typed Ask,
+  compilation, safeguard rules and cited execution. B3a, B3b and A3 are merged.
+- Saved correction and suggestion chips use zero model calls. The explicit web
+  search policy is 3 searches per conversation, 50 campaign credits and 2 reserved
+  credits per call. It is not a 50-search campaign allowance.
+- The following merge commits were verified against the branch history and
+  their changed code, configuration or tests. Each row describes its user benefit.
+
+| PR | Merge | What it gives a person |
+| --- | --- | --- |
+| [#109](https://github.com/pol3et/railway-bigdata/pull/109) | `0b3b3da` | Published the previous dashboard and task-board snapshot. |
+| [#110](https://github.com/pol3et/railway-bigdata/pull/110) | `b5991b2` | Shows readable country names. Enter submits; Shift+Enter adds a line. |
+| [#111](https://github.com/pol3et/railway-bigdata/pull/111) | `ec8eee7` | Connects document snippet returns to qualification scoring. It does not supply human labels. |
+| [#112](https://github.com/pol3et/railway-bigdata/pull/112) | `0409488` | Checks document parsing and the isolated OCR helper. Synthetic checks do not establish real-corpus accuracy. |
+| [#113](https://github.com/pol3et/railway-bigdata/pull/113) | `61b3576` | Checks typed safeguard rules and offers verified repairs before arithmetic. |
+| [#114](https://github.com/pol3et/railway-bigdata/pull/114) | `1688289` | Defines typed planning tools, recipes, observations and model qualification requirements. |
+| [#115](https://github.com/pol3et/railway-bigdata/pull/115) | `a7021ab` | Pins a new statistics skill version so its changed contract can load consistently. |
+| [#116](https://github.com/pol3et/railway-bigdata/pull/116) | `0e4f4bf` | Connects typed planning to frozen catalogue reads, exact execution and cited publication. |
+| [#117](https://github.com/pol3et/railway-bigdata/pull/117) | `457d897` | Persists Asks and action references so corrections and suggestions can be replayed. |
+| [#118](https://github.com/pol3et/railway-bigdata/pull/118) | `fd7d29a` | Adds B3a denominator and future-value safeguards with checked, explicit alternatives. |
+| [#119](https://github.com/pol3et/railway-bigdata/pull/119) | `c5fce19` | Shows chat chips, corrections and result focus. These controls use stored action references. |
+| [#120](https://github.com/pol3et/railway-bigdata/pull/120) | `3375cfa` | Offers explicit web search after empty stored retrieval. Kept leads await capture. |
+| [#121](https://github.com/pol3et/railway-bigdata/pull/121) | `d3124e9` | Runs evaluation through the real conversation loop with receipts and a pinned subset. |
+| [#122](https://github.com/pol3et/railway-bigdata/pull/122) | `ae39962` | Sends free-text statistics through model planning and removes the statistics request grammar. |
+| [#123](https://github.com/pol3et/railway-bigdata/pull/123) | `aff8b26` | Preserves committed answers and model receipts through cancellation and turn cleanup. |
+| [#124](https://github.com/pol3et/railway-bigdata/pull/124) | `e34e56f` | Adds B3b checked arithmetic, including differences, ratios, shares and period rollups. |
+| [#125](https://github.com/pol3et/railway-bigdata/pull/125) | `1d15e19` | Offers capture of held source links with progress and a stored Ask again action. |
+| [#126](https://github.com/pol3et/railway-bigdata/pull/126) | `7e60098` | Fixes offline release checks and bounded test setup. The earlier receipt covers cc3a49e only. |
+| [#127](https://github.com/pol3et/railway-bigdata/pull/127) | `74f5f80` | Routes ordinary text through model-selected skills with one bounded second choice. |
+| [#128](https://github.com/pol3et/railway-bigdata/pull/128) | `cf0b3a7` | Fixes evaluation admission. The first measured report exposes missing coverage and unrun cases. |
+| [#129](https://github.com/pol3et/railway-bigdata/pull/129) | `cbd55ed` | Merges live-proven planner fixes for reversible interpretations, unheld places and partial coverage. |
+| [#130](https://github.com/pol3et/railway-bigdata/pull/130) | `2179f89` | Excludes offline browser fixtures from the production web image build. |
+
+Evidence:
+- `git log --first-parent 5ae674d..2179f89` and merge diffs confirm #109–#130.
+  No later BR or BL fix merge was present at this snapshot.
+- The supplied live planner receipt from 18 November ends at `771168f`, now
+  merged by #129. Gate 1 passed 24 of 24 runs across eight cases. Both demo
+  questions passed three times. Gates 2, 4 and 6 passed; cost and latency gate 9
+  remains partial. This used the small hosted development model. It does not
+  qualify the course model or certify later integration changes. The separate
+  [scripted chat proof](../tests/engine/RL/planner_system.py) uses synthetic cells.
+- The supplied measured evaluation receipt at `d13bb4e` pins the earlier planner
+  at `ae39962`. It attempted 31 of 65 scheduled executions, including clean
+  injection twins, before setup failed. All six hard gates lack complete
+  measurement. The evaluation corpus had no accepted catalogue IDs. The sealed
+  golden cases need the course model; the receipt cannot certify later fixes.
+  [Harness boundary](../src/railway_engine/evaluation/agentic/README.md),
+  [60-case subset](../config/eval/subsets.json).
+- The supplied offline release receipt passed 64 of 64 checks at `cc3a49e`
+  (merged in #126). The final-head receipt remains pending. No final release
+  claim is made here.
+- The 18 November owner handoff reports no returned human labels and course
+  access still waiting for VPN. No hosted-model run was made by this docs lane.
+- `PYTHONPATH="$PWD/src" ./scripts/check-contracts`: 70 passed.
+- `PYTHONPATH="$PWD/src" .venv/bin/python -m pytest -q tests/test_report_evidence_links.py`:
+  3 passed. Current task-board and dashboard links were checked against local
+  files and pinned Git objects.
+- Headless Chromium rendered the page at 1280 and 390 px. Screenshots
+  `dashboard-1280.png` and `dashboard-390.png` were inspected. There were no page
+  errors or horizontal page overflow with the historical section closed or open.
+- `git diff --check`: passed. Only the four authorized documentation files changed.
+
+Next:
+- Orchestrator reviews this local commit, obtains a green final-head release
+  receipt and publishes through integration/main.
+- Import genuine human labels, publish the reviewed evaluation catalogue and
+  rerun measured evaluation with refreshed inputs. Qualify the course model
+  after VPN access returns. Reconcile the outstanding planner reservation.
+- Prove unattended refresh in real scheduled windows. Finish the remaining
+  explanation and capability redesigns and the web-lead capture worker.
+
 ## 2026-11-18 - BL checkpoint report binding compatibility
 
 Status: done
@@ -2949,6 +3032,6 @@ Status: done
   are unchanged; the manual smoke adapter now binds after report admission.
 - Verified: BL 72 passed/1 live skip; EA 209 passed; EH 199 passed/2 opt-in skips;
   AG 18 passed; contracts 70 passed. Four report-binding regression cases passed.
-- Evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-fix-final/bl/`.
+- Evidence: orchestration lane record `b-fix-final/bl`.
   The broker bound all requested suites to one unchanged source snapshot.
 - No hosted calls. Orchestrator publishes the local fix; no push from this lane.

@@ -464,3 +464,29 @@ def test_fixture_prefix_uses_manifest_order_across_owners(tmp_path, monkeypatch)
                         observed.append([p.name for p in platform().migration_files(root)]))
     test_support.migrate_test_prefix("unused synthetic DSN", "0001_second.sql")
     assert observed == [["0002_first.sql", "0001_second.sql"]]
+
+
+def test_web_image_sources_import_only_inside_web():
+    import fnmatch
+    import re
+    ignore = (ROOT / 'infra/containers/web.Dockerfile.dockerignore').read_text().splitlines()
+    excluded = [p for p in ignore if p.startswith('web/') and not p.startswith('!')]
+
+    def shipped(rel):
+        return not any(fnmatch.fnmatch(rel, p) or fnmatch.fnmatch(rel, p.replace('**/', '')) or
+                       fnmatch.fnmatch(rel, p + '/*') or fnmatch.fnmatch(rel, p.replace('**/', '') + '/*')
+                       for p in excluded)
+
+    web = ROOT / 'web'
+    spec = re.compile(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]""")
+    leaks = []
+    for path in sorted((web / 'src').rglob('*')):
+        if path.suffix not in {'.ts', '.tsx', '.js', '.jsx', '.cjs', '.mjs'}:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if not shipped(rel):
+            continue
+        for target in spec.findall(path.read_text()):
+            if not (path.parent / target).resolve().is_relative_to(web.resolve()):
+                leaks.append(f'{rel} -> {target}')
+    assert leaks == []
