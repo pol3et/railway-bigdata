@@ -103,10 +103,10 @@ def validate_publish(pipeline,context,offers):
         if off['kind'] not in {'undo','alternative','suggestion','question_option'} or off['patch_format']!='ask-field-merge/1': raise PatchError('INVALID_ARGUMENT')
         if not isinstance(off['label'],str) or not 1<=len(off['label'])<=2000 or size(off['patch'])>16384: raise PatchError('INVALID_ARGUMENT')
         validator('schema/ask.schema.json#/$defs/Patch').validate(off['patch'])
-        validate_ask(merge_patch(value,off['patch']))
         proof=off['proof']
         if not isinstance(proof,list): raise PatchError('INVALID_ARGUMENT')
         if off['validation']=='compiled':
+            validate_ask(merge_patch(value,off['patch']))
             if len(proof)!=1 or proof[0].get('patch')!=off['patch']: raise PatchError('INVALID_ARGUMENT')
         elif off['validation']=='needs_question':
             if off['kind']!='undo' or not 2<=len(proof)<=4: raise PatchError('INVALID_ARGUMENT')
@@ -114,6 +114,7 @@ def validate_publish(pipeline,context,offers):
         for item in proof:
             if set(item)!={'patch','pipeline_sha256','snapshot_sha256','observed_cells'}: raise PatchError('INVALID_ARGUMENT')
             validator('schema/ask.schema.json#/$defs/Patch').validate(item['patch'])
+            validate_ask(merge_patch(value,item['patch']))
             if type(item['observed_cells']) is not int or item['observed_cells']<1: raise PatchError('INVALID_ARGUMENT')
             for field in ('pipeline_sha256','snapshot_sha256'):
                 if not isinstance(item[field],str) or len(item[field])!=64 or any(c not in '0123456789abcdef' for c in item[field]): raise PatchError('INVALID_ARGUMENT')
@@ -179,14 +180,17 @@ class AskStore:
         UUID(patch_ref)
         offer=next((o for o in record['offers'] if o['patch_id']==patch_ref),None)
         if offer is None: raise PatchError('UNAVAILABLE')
+        needs_question=offer['validation']=='needs_question'
+        if needs_question and (offer['kind']!='undo' or not 2<=len(offer['proof'])<=4):
+            raise PatchError('INVALID_ARGUMENT')
         receipt=record.get('receipt')
         if receipt is not None and receipt['patch_id']==patch_ref:
-            validate_ask(receipt['patched_ask'])
+            if not needs_question: validate_ask(receipt['patched_ask'])
             return receipt['patched_ask']
         if record['current_version']!=record['version']: raise PatchError('STALE_VERSION')
         patched=merge_patch(record['ask'],offer['patch'])
         if patched.get('schema')!='ask/2': raise PatchError('INVALID_ARGUMENT')
-        validate_ask(patched)
+        if not needs_question: validate_ask(patched)
         return patched
 
     def apply_patch(self,stored_ask_ref,patch_ref,caller):
