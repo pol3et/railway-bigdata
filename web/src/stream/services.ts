@@ -10,6 +10,7 @@ import { layoutRepository } from '../reports/repository';
 import { createRendererHost, type HostOptions } from '../widgets/host';
 import {boundMark} from './bound-values';
 import {markFor} from '../widgets/selection';
+import {presetLabel} from '../widgets/format';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
@@ -149,7 +150,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const common={conversation_id:report.conversation_id,report_id:reportId,client_request_id:attempt.id,base_version:action.base_version,render_hash:attempt.hash};
     const reply=await mutateWidget(action.widget_id,action.scope?{...common,scope:action.scope}:{...common,kind:action.kind!,preset:action.preset??null,base_period:action.base_period??null},!!action.scope);
     attempts.delete(key);
-    if(!reply.ok)throw new Error(reply.error.message+(reply.error.allowed_values.length?' Available: '+reply.error.allowed_values.join(', '):''));
+    if(!reply.ok)throw new Error(reply.error.message+(reply.error.allowed_values.length?' Available: '+reply.error.allowed_values.map(presetLabel).join(', '):''));
     const next=clientWidget(reply.widget);board.getState().applyWidget(next);
     const previous=widgets.get(next.widgetId);if(previous&&next.version>=previous.widget.version)widgets.set(next.widgetId,{...previous,widget:next});
     selections.delete(next.widgetId);

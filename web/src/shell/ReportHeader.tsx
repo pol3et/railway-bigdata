@@ -14,6 +14,7 @@ export function ReportHeader({ store, title, readOnly, chatExpanded, toggleChat 
 }) {
   const reports = useReportList(), shell = useAppShell();
   const reportId = useStore(store, s => s.reportId), head = useStore(store, s => s.reportVersion), saveState = useStore(store, s => s.saveState);
+  const running = useStore(store, s => Object.values(s.activeRuns).some(Boolean));
   const [editing, setEditing] = useState(false), [message, setMessage] = useState(''), [pending, setPending] = useState(false);
   const titleButton = useRef<HTMLButtonElement>(null);
   const item = reports?.activeItems.find(r => r.report_id === reportId);
@@ -35,7 +36,7 @@ export function ReportHeader({ store, title, readOnly, chatExpanded, toggleChat 
       onClick={() => setEditing(true)}>{currentTitle}</button></h1>
     <div data-slot="history"><History store={store} readOnly={readOnly}/></div>
     <span className="save-state" role="status" data-state={readOnly ? 'read-only' : saveState}>
-      {readOnly ? 'Saved results · layout editing not in this version' : labels[saveState]}
+      {readOnly ? 'Read-only report' : running && saveState === 'saved' ? 'Updating report…' : labels[saveState]}
       {saveState === 'retrying' && <button onClick={() => void store.getState().loadLayout()}>Retry</button>}
     </span>
     <button type="button" className="chat-toggle shell-icon-button" aria-controls="conversation-panel" aria-expanded={chatExpanded}

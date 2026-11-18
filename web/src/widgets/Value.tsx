@@ -13,10 +13,10 @@ export function Value({cell}: {cell: CellView}) {
     <span className="vw-value-text">{cell.value === null ?
       (term === 'not_applicable' ? 'n/a' : term === 'outside_span' ? '—' : cell.display) : groupDigits(cell.display)}</span>
     {cell.value !== null && cell.status !== 'observed' && cell.status !== 'estimated_chart_read' &&
-      <sup className="vw-symbol" aria-label={marker.label}>{marker.symbol}</sup>}
+      <small className="vw-badge" title={term}>{marker.label}</small>}
     {cell.status === 'estimated_chart_read' && <small className="vw-badge">chart</small>}
     {cell.cell_flags.filter(f => f !== 'partial').map(flag =>
-      <sup className="vw-symbol" key={flag} aria-label={markers[flag].label}>{markers[flag].symbol}</sup>)}
+      <small className="vw-badge" key={flag} title={flag}>{markers[flag].label}</small>)}
     {cell.value === null && marker.symbol && !['not_applicable', 'outside_span'].includes(term) &&
       <span className="vw-symbol" aria-hidden="true"> {marker.symbol}</span>}
     {cell.coverage && <small className="vw-coverage">{cell.coverage.observed} of {cell.coverage.expected} reported</small>}

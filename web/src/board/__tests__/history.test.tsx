@@ -65,7 +65,7 @@ test('P4.3 newest-first actor notes; preview is read-only, exit does not write, 
   assert.match(rows[0].textContent!,/Removed Rail passengers/);assert.ok(rows[0].querySelector('[aria-label="Person"]'));
   assert.ok(rows[1].querySelector('[aria-label="Assistant"]'));assert.ok(rows[1].querySelector('time'));
   const writes=f.fixture.calls.length;await act(async()=>rows[1].click());
-  assert.match(document.body.textContent!,/Viewing v1/);assert.equal(document.querySelectorAll('[data-widget-id]').length,1);
+  assert.match(document.body.textContent!,/Viewing version 1/);assert.equal(document.querySelectorAll('[data-widget-id]').length,1);
   assert.equal(f.button('Remove from report')!.disabled,true);
   await f.click('Back to latest');assert.equal(f.fixture.calls.length,writes);assert.equal(f.store.getState().layout.length,0);
   await f.click('Report versions');await act(async()=>document.querySelector<HTMLButtonElement>('[data-history-version="1"]')!.click());
