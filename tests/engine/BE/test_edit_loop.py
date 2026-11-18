@@ -91,7 +91,8 @@ def test_unsupported_edit_is_local_refusal():
     from railway_engine.runtime.routing.edit_request import resolve_edit_request
     from railway_engine.runtime.loop.edit_scope import initial_outcomes
     selected=dict(kind='widget',widget_id=str(uuid4()),version=1,render_hash='a'*64)
-    slots=resolve_edit_request('show it per capita',selection=[selected])
+    from tests.engine.ES.plans import plan_for
+    slots=resolve_edit_request(plan_for('show it per capita'),selection=[selected])
     assert len(slots.operations)==1 and slots.operations[0].kind=='unsupported'
     result=initial_outcomes(slots)
     assert result[slots.operations[0].id]['state']=='refused'

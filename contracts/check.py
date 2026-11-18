@@ -166,7 +166,8 @@ def check_manifests(ownership):
     if actual != migration["schema_table_counts"]:
         raise ValueError("Migration schema table counts differ from writer contracts")
     profiles = read(CONTRACTS / "tools/profiles.json")
-    if (len(profiles["evidence"]) != 10 or len(profiles["edit"]) != 6
+    if (len(profiles["evidence"]) != 10 or len(profiles["edit"]) != 7
+            or 'plan_edit' not in profiles['edit'] or profiles['servers'].get('plan_edit') != 'harness'
             or profiles.get('routing') != ['route_decision']
             or 'route_decision' in profiles['evidence'] + profiles['edit']):
         raise ValueError("Cut tool profile size drift")
