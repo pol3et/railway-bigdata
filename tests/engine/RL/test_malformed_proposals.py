@@ -48,7 +48,8 @@ def scripted_repairs(monkeypatch):
     monkeypatch.setattr(runtime_tests, 'ScriptedPorts', RepairPorts)
 
 
-def test_measured_malformed_decline_gets_one_repair_and_checked_alternative(db, ctx, monkeypatch):
+@pytest.mark.parametrize('route', ['statistics', 'refusal'])
+def test_measured_malformed_decline_gets_one_repair_and_checked_alternative(db, ctx, monkeypatch, route):
     from railway_engine.ask import runtime
     read_catalogue = runtime._read_catalogue
     database_errors = []
@@ -64,13 +65,15 @@ def test_measured_malformed_decline_gets_one_repair_and_checked_alternative(db, 
     boot = stream.bootstrap(dict(client_request_id=str(uuid4()), title='D4 repair proof'))
     request = runtime_tests.text_request(boot, QUESTION+'; compare all countries in 2025, highlighting AT.')
     calls = [decline(malformed_ask()), decline(planned_ask())]
-    events, live, ports, observation = asyncio.run(runtime_tests.run_request(db, stream, request, calls))
+    events, live, ports, observation = asyncio.run(runtime_tests.run_request(db, stream, request, calls, route=route))
     assert events[-1]['data']['status'] == 'needs_input', (database_errors, repr(events))
     assert not database_errors
     assert [kw['phase'] for _, kw in ports.planning_calls] == ['plan', 'repair']
     assert 'ASK_SCHEMA' in str(ports.planning_calls[1][0])
     assert observation['compile_attempts'][0]['accepted'] is False
     assert not any(event['type'] == 'data-widget' for event in events)
+    assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0] == 0
     choices = next(event['data']['options'] for event in events if event['type'] == 'data-question')
     chip = boot | dict(client_request_id=str(uuid4()), message=None, selection=[], answer_to=None,
                        action=choices[0]['action'])
@@ -101,3 +104,19 @@ def test_repeated_malformed_scope_refuses_after_one_repair(db, ctx, monkeypatch,
     assert len(observation['compile_attempts']) == 2
     assert not any(event['type'] in ('data-widget', 'data-question') for event in events)
     assert 'unavailable' not in str(events).lower()
+
+
+@pytest.mark.parametrize('invalid_first', [False, True])
+def test_malformed_alternative_cannot_hide_an_already_checked_choice(db, ctx, monkeypatch, invalid_first):
+    scripted_repairs(monkeypatch)
+    call = decline(planned_ask())
+    invalid = decline(malformed_ask())['arguments']['alternatives'][0]
+    call['arguments']['alternatives'].insert(0 if invalid_first else 1, invalid)
+    stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
+    boot = stream.bootstrap(dict(client_request_id=str(uuid4()), title='D4 checked survivor'))
+    events, _, ports, _ = asyncio.run(runtime_tests.run_request(db, stream,
+        runtime_tests.text_request(boot), [call]))
+    assert events[-1]['data']['status'] == 'needs_input', repr(events)
+    assert ports.model_calls == 1
+    assert any(event['type'] == 'data-question' for event in events)
+    assert 'rail passengers' not in str(events)

@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 import json
 
-from railway_engine.ask.compile import CompileError, apply_patch
+from railway_engine.ask.compile import CompileError, InvalidProposal, apply_patch
 from railway_engine.rules import load_registry
 from railway_engine.rules.types import SkillPolicy
 from .ports import TurnFailure
@@ -105,6 +105,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             instruction='Alternative context is only for explicit ask_user or decline alternatives; never silently substitute a submitted plan.'), default=str)))
     first = True
     phase = 'plan'
+    proposal_repairs = 0
 
     async def compile_value(ask):
         checked=deepcopy(ask)
@@ -123,7 +124,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 measure['from']={'context':'catalogue.exact_label'}
         return await ports.preview_statistics(ctx, checked, **compile_context, skill=policy)
 
-    async def checked_options(ask, candidates, *, model_labels=False):
+    async def checked_options(ask, candidates, *, model_labels=False, invalid_proposals=None):
         options = []
         signatures = set()
         for candidate in candidates:
@@ -134,6 +135,10 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             signatures.add(signature)
             try:
                 frozen = await compile_value(apply_patch(ask, patch))
+            except InvalidProposal as exc:
+                if invalid_proposals is not None:
+                    invalid_proposals.append(exc)
+                continue
             except CompileError:
                 continue
             if frozen.pipeline.coverage['observed'] < 1:
@@ -194,6 +199,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
                 continue
             tool_index = turn.tool(name)
+            invalid_proposals = []
             try:
                 if name == 'wrong_skill':
                     phase_row['accepted'] = True
@@ -213,6 +219,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         last_ask = args['ask']
                     try:
                         frozen = await compile_value(last_ask)
+                    except InvalidProposal:
+                        raise
                     except CompileError as exc:
                         violations = exc.violations
                         codes = list(dict.fromkeys(v['rule'] for v in violations)) or [exc.code]
@@ -250,8 +258,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if name == 'ask_user':
                     compile_context['trusted_context'] = compile_context['trusted_context'] | {
                         'catalogue.alternative': list(alternative_ids)}
-                    options = await checked_options(args['base_ask'], args['options'], model_labels=True)
+                    options = await checked_options(args['base_ask'], args['options'], model_labels=True,
+                                                    invalid_proposals=invalid_proposals)
                     if len(options) < 2:
+                        if invalid_proposals:
+                            raise invalid_proposals[0]
                         raise TurnFailure('NO_EVIDENCE', 'The question has fewer than two checked choices.')
                     phase_row['accepted'] = True
                     return PlanOutcome(options=options, question='Choose a checked reading for this question.', base_ask=args['base_ask'], context=ctx,
@@ -264,17 +275,31 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 for index, alternative in enumerate(args['alternatives']):
                     try:
                         frozen = await compile_value(alternative['ask'])
+                    except InvalidProposal as exc:
+                        invalid_proposals.append(exc)
+                        continue
                     except CompileError:
                         continue
                     if frozen.pipeline.coverage['observed']:
                         options.append(dict(id=f'alternative-{index}', label='Use: '+frozen.pipeline.understood_as,
                                             ask=deepcopy(alternative['ask']), frozen=frozen))
                 if not options:
+                    if invalid_proposals:
+                        raise invalid_proposals[0]
                     raise TurnFailure('NO_EVIDENCE', 'No proposed alternative has held cells.')
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
                 return PlanOutcome(options=options, question=(disclosure+' ' if disclosure else '')+'Choose a supported alternative.', context=ctx,
                                    compile_context=deepcopy(compile_context))
+            except InvalidProposal as exc:
+                observation.rejected([exc.code])
+                phase_row['violation_codes'] = [exc.code]
+                tool_history(messages, call, dict(accepted=False, violations=exc.violations, code=exc.code))
+                if proposal_repairs < 1 and turn.repairs < 2:
+                    proposal_repairs += 1
+                    phase = 'repair'
+                    continue
+                raise TurnFailure('NO_EVIDENCE', 'The proposed scope is invalid and no checked alternative is available.') from exc
             finally:
                 turn.tool_result(tool_index, 'completed' if phase_row['accepted'] else 'rejected')
         except BaseException as exc:

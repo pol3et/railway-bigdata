@@ -25,10 +25,12 @@ class RecordingConnection:
 
 
 @pytest.mark.parametrize('method', ['preview_statistics', 'compile_statistics'])
-def test_invalid_candidate_types_and_period_domains_never_reach_sql(db, ctx, policy_compile, method):
+@pytest.mark.parametrize('catalogue_loaded', [False, True])
+def test_invalid_candidate_types_and_period_domains_never_reach_sql(db, ctx, policy_compile, method, catalogue_loaded):
     policy, _ = policy_compile
     p = ports(db)
-    asyncio.run(p.planning_context(ctx))
+    if catalogue_loaded:
+        asyncio.run(p.planning_context(ctx))
     recorder = RecordingConnection(db)
     p.evidence = recorder
     base = request()
@@ -48,14 +50,35 @@ def test_invalid_candidate_types_and_period_domains_never_reach_sql(db, ctx, pol
         assert not recorder.statements, (candidate, recorder.statements)
 
 
-def test_valid_candidate_connection_failure_remains_tool_unavailable(db, ctx, policy_compile):
+def test_valid_candidate_connection_failure_remains_tool_unavailable(db, ctx, policy_compile, monkeypatch):
+    from railway_engine.ask import runtime
     policy, _ = policy_compile
     p = ports(db)
     asyncio.run(p.planning_context(ctx))
-    # Close only this test's additional connection, never the shared server.
-    broken = psycopg.connect(db.info.dsn, autocommit=True)
-    broken.close()
-    p.evidence = broken
-    with pytest.raises(TurnFailure) as error:
-        asyncio.run(p.preview_statistics(ctx, request(), question=QUESTION, trusted_context={}, skill=policy))
+    read_catalogue = runtime._read_catalogue
+    def disconnected(connection, *args):
+        # Lose only this test's connection at query dispatch, after the idle
+        # connection guard. The driver then raises a real OperationalError.
+        connection.close()
+        return read_catalogue(connection, *args)
+    monkeypatch.setattr(runtime, '_read_catalogue', disconnected)
+    with psycopg.connect(db.info.dsn, autocommit=True) as broken:
+        p.evidence = broken
+        with pytest.raises(TurnFailure) as error:
+            asyncio.run(p.preview_statistics(ctx, request(), question=QUESTION, trusted_context={}, skill=policy))
     assert error.value.code == 'TOOL_UNAVAILABLE'
+
+
+@pytest.mark.parametrize('method', ['preview_statistics', 'compile_statistics'])
+def test_direct_runtime_rejects_malformed_scope_before_transaction(db, ctx, policy_compile, method):
+    from railway_engine.ask import runtime
+    policy, _ = policy_compile
+    p = ports(db)
+    turn = asyncio.run(p.planning_context(ctx))
+    recorder = RecordingConnection(db)
+    value = request()
+    value['period']['from'] = None
+    with pytest.raises(CompileError, match='ASK_SCHEMA'):
+        getattr(runtime, method)(recorder, ctx, turn, value, question=QUESTION,
+                                 trusted_context={}, skill=policy, expires_at=p.expires_at)
+    assert not recorder.statements
