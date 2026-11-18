@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from uuid import uuid4
 
 import pytest
 
@@ -147,7 +148,13 @@ def test_shared_up_refuses_legacy_cutover_without_mutation(monkeypatch):
 def test_inspect_container_without_healthcheck():
     mod = environment()
     base = configuration()['services']['database']['image']
-    identifier = mod.docker('create', '--label', 'com.docker.compose.project=b-env',
+    project = mod.validate_lane(os.environ.get('COMPOSE_PROJECT_NAME', 'b-env'))
+    if project == 'b-demo':
+        raise ValueError('protected demo project')
+    name = project + '-no-health-' + uuid4().hex[:12]
+    identifier = mod.docker('create', '--pull', 'never', '--name', name,
+                            '--label', 'com.docker.compose.project=' + project,
+                            '--label', 'io.railway.lane=' + project,
                             '--entrypoint', 'sleep', base, '60')
     try:
         result = mod.inspect_container(identifier)
@@ -155,7 +162,7 @@ def test_inspect_container_without_healthcheck():
         assert result['status'] == 'created'
         assert 'Env' not in result
     finally:
-        mod.docker('container', 'rm', identifier)
+        mod.docker('container', 'rm', name)
 
 
 def test_script_refusal_uses_exit_two_without_credentials():
