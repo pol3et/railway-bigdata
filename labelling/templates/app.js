@@ -72,7 +72,7 @@
   function captureDraft() {
     if (!ready) return;
     state.drafts[current().item_id] = {
-      label: $("label").value, note: $("note").value, unsure_reason: $("reason").value,
+      label: $("label").value, note: $("note").value, problem: $("problem").value, unsure_reason: $("reason").value,
       annotation_text: $("annotation").value, editing,
     };
   }
@@ -102,7 +102,26 @@
   function renderSource(item) {
     const source = $("source"), payload = item.payload.data;
     source.replaceChildren(); $("page-view").replaceChildren();
-    if (payload.subject_label || payload.object_label) {
+    const context = item.payload.review_context;
+    if (context) {
+      const card = document.createElement("section"); card.id = "case-card"; source.append(card);
+      setText(card, "h2", context.case_card.project);
+      setText(card, "p", context.case_card.claim);
+      setText(card, "p", `${context.case_card.publisher} · ${context.case_card.document_title} · page ${context.case_card.page}`);
+      setText(card, "p", context.case_card.decision);
+      for (const passage of context.passages) {
+        const columns = document.createElement("div"); columns.className = "pair"; source.append(columns);
+        const original = document.createElement("section"); columns.append(original);
+        setText(original, "h3", `Original (${passage.language})`);
+        setText(original, "blockquote", passage.original);
+        if (passage.english) {
+          const english = document.createElement("section"); columns.append(english);
+          setText(english, "h3", passage.english.origin === "machine" ? "English · machine translation, for reading only" : "English · publisher");
+          setText(english, "p", passage.english.text);
+        }
+      }
+    }
+    if (!context && (payload.subject_label || payload.object_label)) {
       const pair = document.createElement("div"); pair.className = "pair"; source.append(pair);
       for (const [name, record] of [["Left", {id: payload.subject_id, label: payload.subject_label}], ["Right", {id: payload.object_id, label: payload.object_label}]]) {
         const column = document.createElement("section"); pair.append(column);
@@ -152,8 +171,17 @@
       const viewer = resolution.viewer_payload;
       if (resolution.display === "link_only") { setText(section, "p", "Display is limited to the publisher link."); continue; }
       if (viewer.kind === "unavailable") { setText(section, "p", `Unavailable: ${viewer.reason}`); continue; }
-      if (resolution.quote_exact !== null) setText(section, "blockquote", resolution.quote_exact);
-      else if (viewer.kind === "news") setText(section, "blockquote", viewer.text);
+      if (!context) {
+      if (resolution.quote_exact !== null) {
+        setText(section, "blockquote", resolution.quote_exact);
+        const english = context?.passages.find(p => p.original === resolution.quote_exact)?.english;
+        if (english) {
+          setText(section, "h3", english.origin === "machine" ? "English · machine translation, for reading only" : "English · publisher");
+          setText(section, "p", english.text);
+        }
+      }
+        else if (viewer.kind === "news") setText(section, "blockquote", viewer.text);
+      }
       if (viewer.kind === "cell_window") {
         const table = document.createElement("table"); section.append(table);
         const header = document.createElement("tr"); table.append(header);
@@ -170,7 +198,7 @@
     }
     const shown = new Set(["question", "left", "right", "answer", "claims", "evidence", "image_data"]);
     const rest = Object.fromEntries(Object.entries(payload).filter(([name]) => !shown.has(name)));
-    if (Object.keys(rest).length) setText(source, "pre", rest);
+    if (bundle.assignee_role !== "reviewer" && Object.keys(rest).length) setText(source, "pre", rest);
     if (mode === "pages") {
       const image = wire.images[payload.image_sha_view];
       if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(image)) {
@@ -306,10 +334,12 @@
     $("label").replaceChildren(new Option("Choose a label", ""), ...options().map(value => new Option(value.replaceAll("_", " "), value)));
     $("label").value = saved?.label || defaultLabel(item);
     $("note").value = saved?.note || ""; $("reason").value = saved?.unsure_reason || "";
+    $("problem").value = saved?.problem || "";
     syncAnnotation();
     editing = !proposal(item) || blind || Boolean(saved);
     if (draft) {
       $("label").value = draft.label; $("note").value = draft.note; $("reason").value = draft.unsure_reason;
+      $("problem").value = draft.problem || "";
       $("annotation").value = draft.annotation_text;
       try { readAnnotation(); } catch (_) { /* Keep invalid unfinished text in the draft. */ }
       editing = draft.editing;
@@ -365,7 +395,7 @@
         if (mode === "pages") annotation.revision = previous ? previous.revision + 1 : item.revision;
         validateAnnotation(annotation);
       }
-      const row = {item_id: item.item_id, revision: previous ? previous.revision + 1 : item.revision, label, unsure_reason: $("reason").value || null, related_kind: null, note, evidence_opened: [...evidenceOpened], time_spent_ms: (previous?.time_spent_ms || 0) + Math.round(performance.now() - opened), blind, confirmation: ["unsure", "cannot_tell"].includes(label) ? "unsure" : confirmedCorrect ? "correct" : "needs_change", human_confirmed: true, annotation: clone(annotation)};
+      const row = {item_id: item.item_id, revision: previous ? previous.revision + 1 : item.revision, label, unsure_reason: $("reason").value || null, related_kind: null, note, problem: $("problem").value || null, evidence_opened: [...evidenceOpened], time_spent_ms: (previous?.time_spent_ms || 0) + Math.round(performance.now() - opened), blind, confirmation: ["unsure", "cannot_tell"].includes(label) ? "unsure" : confirmedCorrect ? "correct" : "needs_change", human_confirmed: true, annotation: clone(annotation)};
       if (mode === "pages") row.annotation_sha256 = await hash(row.annotation);
       const wireRow = clone(row); delete wireRow.annotation;
       contract("label-return", {schema_version: "railway-label-return-v1", bundle_sha256: issuedHash, labeller: bundle.assignee, exported_utc: new Date().toISOString(), sessions: [{kind: mode, input_sha256: issuedHash, labels: [wireRow]}], conflicts: []});
@@ -397,9 +427,11 @@
     validateAnnotation(value);
     return value;
   }
-  $("export-payload").hidden = !["pages", "cases"].includes(mode);
-  $("payload-import-label").hidden = !["pages", "cases"].includes(mode);
-  $("annotation-label").hidden = !["pages", "cases"].includes(mode);
+  const engineering = bundle.assignee_role !== "reviewer";
+  $("export-payload").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("payload-import-label").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("annotation-label").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("annotation-hint").hidden = !engineering;
   $("export-payload").onclick = () => {
     try { download(JSON.stringify(correctedPayload(), null, 2), "application/json", `corrected-${current().item_id}.json`); }
     catch (cause) { error(cause.message); }
@@ -434,7 +466,7 @@
         const item = items.find(item => item.item_id === row.item_id);
         if (!item || seen.has(row.item_id)) throw new Error("Unknown or repeated return item");
         seen.add(row.item_id);
-        const fields = ["item_id", "revision", "label", "unsure_reason", "related_kind", "note", "evidence_opened", "time_spent_ms", "blind", "confirmation", "human_confirmed"];
+        const fields = ["item_id", "revision", "label", "unsure_reason", "related_kind", "note", "problem", "evidence_opened", "time_spent_ms", "blind", "confirmation", "human_confirmed"];
         if (Object.keys(row).some(key => !fields.includes(key))) throw new Error("Unknown return label field");
         if (!Number.isInteger(row.revision) || row.revision < item.revision || !options(item).includes(row.label) || row.blind !== blind) throw new Error("Invalid return label or revision");
         if (["unsure", "cannot_tell"].includes(row.label) && !row.unsure_reason) throw new Error("Return label needs an unsure reason");

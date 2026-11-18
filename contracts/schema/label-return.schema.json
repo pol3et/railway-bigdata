@@ -148,7 +148,10 @@
                     "confirmation",
                     "human_confirmed"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "x-optional": [
+                    "problem"
+                  ]
                 },
                 {
                   "type": "object",
@@ -258,7 +261,10 @@
                     "human_confirmed",
                     "annotation_sha256"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "x-optional": [
+                    "problem"
+                  ]
                 }
               ]
             },
@@ -425,7 +431,10 @@
             "confirmation",
             "human_confirmed"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "problem"
+          ]
         },
         {
           "type": "object",
@@ -535,7 +544,10 @@
             "human_confirmed",
             "annotation_sha256"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "problem"
+          ]
         }
       ]
     }

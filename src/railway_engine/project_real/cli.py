@@ -62,10 +62,19 @@ def execute(command, config, out):
     from railway_engine.review import Review
     from railway_engine.db.time import CanonicalWriter
     from .packet import packet
+    from railway_engine.models import Gateway, PostgresLedger, load_settings
+    from railway_engine.models.composition import resolve_profile, selected_profile_name
+    from railway_engine.models.settings import budget_limits_from_environment
     with psycopg.connect(os.environ['RAIL_DATABASE_URL'], autocommit=True) as db, psycopg.connect(os.environ['RAIL_PROJECT_WRITER_DATABASE_URL'], autocommit=True) as writer:
+        news = json.loads(Path(os.environ['RAIL_NEWS_CONFIG']).read_text())
+        gateway = Gateway(PostgresLedger(os.environ['RAIL_DATABASE_URL']),
+            Storage(os.environ['RAIL_RAW_ROOT'], db), load_settings(),
+            resolve_profile(profile_name=selected_profile_name()), workspace_id=workspace,
+            source_id=news['model_source_id'], budget_limits=budget_limits_from_environment())
         result = packet(selected, identity, json.loads((out/'claim-job.json').read_text()),
             review=Review(db, actor_id=actor, workspace_id=workspace), writer=CanonicalWriter(writer),
-            storage=Storage(os.environ['RAIL_RAW_ROOT'], writer), out=Path(config['output_dir']))
+            storage=Storage(os.environ['RAIL_RAW_ROOT'], writer), out=Path(config['output_dir']),
+            translation_gateway=gateway)
         atomic_json(out/'packet.json', result)
 
 

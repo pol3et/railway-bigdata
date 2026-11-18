@@ -62,7 +62,7 @@ def export_bundle(bundle, *, out, assignee, evidence, assets, require_document=T
     return receipt
 
 
-def packet(selection, identity, claims, *, review, writer, storage, out):
+def packet(selection, identity, claims, *, review, writer, storage, out, translation_gateway=None):
     from psycopg.rows import dict_row
     from psycopg.types.json import Jsonb
     from railway_engine.review.project.service import publish_candidates, load_spec
@@ -82,7 +82,7 @@ def packet(selection, identity, claims, *, review, writer, storage, out):
             raise ValueError('Missing context page')
         selected_pages = [chosen[0], context_rows[0]]
         with db.cursor(row_factory=dict_row) as cur:
-            candidates = cur.execute('''SELECT c.*,s.qualifiers,r.evidence_id::text,rd.input_manifest_sha
+            candidates = cur.execute('''SELECT c.*,s.subject_label,s.property_code,s.qualifiers,r.evidence_id::text,rd.input_manifest_sha
                 FROM fact.claim c JOIN core.record r ON r.id=c.id JOIN core.reading rd ON rd.id=r.reading_id
                 JOIN fact.statement s ON s.id=c.statement_id
                 JOIN doc.document d ON d.id=%s JOIN raw.manifest head ON head.sha256=d.generation_manifest_sha
@@ -136,10 +136,21 @@ def packet(selection, identity, claims, *, review, writer, storage, out):
         spec = load_spec(canonical(dict(project_id=identity['project_id'], assignee=selection['assignee'], relations=[
             dict(subject_id=str(claim['id']), predicate='about', object_id=identity['project_id'], evidence_ids=[selection['evidence_id']])])).encode())
         assertions = publish_candidates(writer, spec)
+    from labelling.review_context import case_card, translate_passages
+    if translation_gateway is None:
+        raise ValueError('Display translation gateway required before bundle issuance')
+    passages = [dict(evidence_id=eid, language=selection.get('language', 'de'), original=e['quote_exact'])
+                for eid, e in evidence.items() if e['quote_exact']]
+    translated = translate_passages(passages, gateway=translation_gateway,
+        run_ref=dict(kind='job', run_id=claims['run_id'], step='review-display-translation'))
+    for passage, english in zip(passages, translated):
+        passage['english'] = english
+    context = dict(case_card=case_card(selection['project_name'], claim, evidence[selection['evidence_id']]['source'],
+        selection['pdf_page'], decision='Decide whether this statement is about this project. This does not decide whether the claim is true.'), passages=passages)
     with review.db.transaction():
         # The existing pair contract carries source context in its signed labels.
         # Create the item with that context before issuance; never edit a bundle.
-        payload = dict(kind='pairs', data=dict(subject_id=str(claim['id']), object_id=identity['project_id'], predicate='about',
+        payload = dict(kind='pairs', review_context=context, data=dict(subject_id=str(claim['id']), object_id=identity['project_id'], predicate='about',
             subject_label=selection['quote']['text']+'\n\n'+'\n'.join(p['caption'] for p in pages),
             object_label=selection['project_name'], evidence_ids=list(evidence)))
         iid = review.create_item('match.passage_about_project', payload, subject_record_id=assertions[0],

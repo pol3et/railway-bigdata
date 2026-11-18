@@ -85,13 +85,18 @@ def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tm
         rows.append(dict(id=rid, kind=kind, lineage_key=rid, evidence_id=selected['evidence_id'], data=data))
     writer.publish_reading(reading, {'records':rows})
     review = Review(db, actor_id=f['owner'], workspace_id=f['workspace'])
-    args = dict(review=review, writer=writer, storage=f['storage'], out=tmp_path/'packet')
+    class TranslationGateway:
+        def complete(self, *args, **kwargs):
+            inputs = json.loads(args[1][1]['content'])
+            return dict(model_id='scripted', tool_call=dict(arguments={'english':['Synthetic English passage' for _ in inputs]}))
+    args = dict(review=review, writer=writer, storage=f['storage'], out=tmp_path/'packet',
+                translation_gateway=TranslationGateway())
     if not complete:
         with pytest.raises(ValueError, match='complete current attributed assertion'):
             packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
         assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 0
         return
-    result = packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
+    result = packet(selected, identity, {'status':'succeeded','claim_ids':[cid], 'run_id':str(uuid4())}, **args)
     bundle = json.loads((tmp_path/'packet/bundle.json').read_text())
     label = bundle['items'][0]['payload']['data']['subject_label']
     assert selected['quote']['text'] in label

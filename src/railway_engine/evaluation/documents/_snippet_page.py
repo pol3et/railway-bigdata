@@ -60,6 +60,7 @@ BODY = """
   <div class="bar" aria-hidden="true"><span id="bar"></span></div>
   <button id="download" class="primary">Download my answers</button></div>
  <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box. Your answers show us how well two programs read these pages. Aim for about 25 seconds per box.</p>
+ <p class="lede">The Hungarian and English text on these pages is what the two programs must read, so Hungarian boxes are part of the test.</p>
 </header>
 <main>
  <section id="work">
@@ -77,6 +78,7 @@ BODY = """
    <input type="text" id="col-label" autocomplete="off" spellcheck="false">
    <p class="hint">Scroll the page view up or left to find them. Leave a field empty if there is no such label.</p>
   </div>
+  <label for="problem">Problem with this task</label><input type="text" id="problem" maxlength="10000" autocomplete="off">
   <p class="msg" id="msg" role="alert"></p>
   <div class="actions"><button id="back">Back</button><button id="unreadable">Can't read it</button><button id="next" class="primary">Save and next (Enter)</button></div>
   <p class="hint">Each answer is saved in this browser. You can close the file and carry on later in the same browser.</p>
@@ -102,6 +104,7 @@ const steps = [];
 B.items.forEach(item => item.payload.data.regions.forEach(region => steps.push({item, region, ctx: DATA.pages[item.item_id]})));
 let state = {answers: {}, pos: 0};
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.answers) state = saved; } catch (e) {}
+state.problems ??= {};
 let shownAt = performance.now(), zoom = 1;
 
 // Same rule as snippets.number_value in Python; the export carries its result.
@@ -144,6 +147,7 @@ function render() {
   if (state.pos >= steps.length) return finish();
   $('work').hidden = false; $('finish').hidden = true;
   const step = steps[state.pos], ctx = step.ctx, saved = state.answers[step.region.id] || {};
+  $('problem').value = state.problems[step.item.item_id] || '';
   $('meta').textContent = `Box ${state.pos + 1} of ${steps.length} · page ${ctx.slot} · ${ctx.language} · ${ctx.source}`;
   const img = $('page');
   if (img.dataset.sha !== ctx.image) { img.onload = () => place(steps[state.pos]); img.src = DATA.images[ctx.image]; img.dataset.sha = ctx.image; }
@@ -217,7 +221,7 @@ async function exportAnswers() {
     const total = Object.values(ms).reduce((x, y) => x + y, 0);
     pages[item.item_id] = page; unreadable[item.item_id] = skipped; times[item.item_id] = ms;
     labels.push({item_id: item.item_id, revision: item.revision, label: sure ? 'confirmed' : 'unsure',
-      unsure_reason: sure ? null : 'Every box on this page was unreadable.', related_kind: null, note: null,
+      unsure_reason: sure ? null : 'Every box on this page was unreadable.', related_kind: null, note: null, problem: state.problems[item.item_id] || null,
       evidence_opened: [], time_spent_ms: total, blind: true, confirmation: sure ? 'correct' : 'unsure',
       human_confirmed: sure, annotation_sha256: await goldenDigest(page)});
   }
@@ -253,6 +257,7 @@ $('unreadable').onclick = () => record({text: '', row: '', col: '', unreadable: 
 $('back').onclick = () => { if (state.pos > 0) { state.pos = (state.pos >= steps.length ? steps.length : state.pos) - 1; persist(); render(); } };
 $('zoom-in').onclick = () => { zoom = Math.min(4, zoom * 1.25); place(steps[state.pos]); };
 $('zoom-out').onclick = () => { zoom = Math.max(0.5, zoom / 1.25); place(steps[state.pos]); };
+$('problem').oninput = () => { state.problems[steps[state.pos].item.item_id] = $('problem').value; persist(); };
 $('download').onclick = exportAnswers; $('download-2').onclick = exportAnswers;
 if (state.pos > steps.length) state.pos = steps.length;
 render();

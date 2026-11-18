@@ -159,7 +159,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -179,7 +182,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -209,7 +215,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -229,7 +238,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -285,7 +297,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   }
                 ]
               },
@@ -479,7 +494,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -499,7 +517,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -529,7 +550,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -549,7 +573,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   },
                   {
                     "type": "object",
@@ -605,7 +632,10 @@
                       "kind",
                       "data"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "x-optional": [
+                      "review_context"
+                    ]
                   }
                 ]
               }
@@ -708,7 +738,10 @@
             "kind",
             "data"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "review_context"
+          ]
         },
         {
           "type": "object",
@@ -728,7 +761,10 @@
             "kind",
             "data"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "review_context"
+          ]
         },
         {
           "type": "object",
@@ -758,7 +794,10 @@
             "kind",
             "data"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "review_context"
+          ]
         },
         {
           "type": "object",
@@ -778,7 +817,10 @@
             "kind",
             "data"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "review_context"
+          ]
         },
         {
           "type": "object",
@@ -834,7 +876,10 @@
             "kind",
             "data"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "review_context"
+          ]
         }
       ]
     },
