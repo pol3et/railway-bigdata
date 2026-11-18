@@ -94,6 +94,19 @@ def test_per_source_scopes_annual_and_quarterly():
     assert len(p.expected_cells)==5
 
 
+def test_implicit_root_anchor_survives_scoped_composition_merge():
+    from .arithmetic_fixtures import arithmetic_snapshot
+    a=ask()
+    a['period']={'anchor':'full_range','origin':{'context':'scope'}}
+    a['measures'].append({'metric':'rail.passenger_km','from':{'context':'metrics'}})
+    a['steps']=[]
+    a['outputs']=[{'show':'series'}]
+    p=compile_ask(a,arithmetic_snapshot(),question=Q1,reference=ReferenceData(territories=TERRITORIES),
+        trusted_context={'scope':['full_range'],'metrics':['rail.passenger_km']},skill=POLICY)
+    assert (p.period_from,p.period_to)==(p.sources[0]['period_from'],p.sources[0]['period_to'])
+    assert all((s['period_from'],s['period_to'])==(p.period_from,p.period_to) for s in p.sources)
+
+
 @pytest.mark.parametrize('field,value', [('frequency',{'value':'Q','origin':{'heard':'invented'}}),
                                          ('period',{'from':'2023-Q1','to':'2023-Q4','origin':{'heard':'invented'}})])
 def test_per_source_scope_origin_verified(field,value):

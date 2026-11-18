@@ -120,14 +120,14 @@ def test_production_scoped_arithmetic_system(db,ctx):
     out=os.environ.get('RAIL_ARITH_SYSTEM_OUT')
     if out:
         folder=Path(out); folder.mkdir(parents=True,exist_ok=True)
-        # The planner owns real-loop observations. Its absence means no turn
-        # record, never a fabricated TurnObservation for these scoped-port calls.
+        # The planner owns real-loop observations. These direct scoped-port
+        # calls do not produce one, regardless of planner availability.
         (folder/'observations.jsonl').write_text('')
         for name,value in {'fixture':fixture,'asks':asks,'pipelines':pipelines,'results':results,'citations':citations,'bank':bank,
                            'reopen':reopen,'independent-oracles':oracles,'pins':pins,'repairs':repaired,
                            'ledger-delta':dict(before=before,after=after,live_calls=0,cost_micro_usd=0),
                            'system':dict(production_ports_passed=True,real_loop_bank_measured=False,
                                          runtime_arm_available=importlib.util.find_spec('railway_engine.evaluation.agentic.adapter') is not None,
-                                         reason='The agentic planner is not merged; the current statistics loop is legacy.'),
+                                         reason='This driver exercises scoped ports directly; scripted planner evidence is recorded separately.'),
                            'cleanup':dict(database=db.info.dbname,managed_by='migrated_test_database finally')}.items():
             (folder/(name+'.json')).write_text(json.dumps(value,indent=2,default=str)+'\n')
