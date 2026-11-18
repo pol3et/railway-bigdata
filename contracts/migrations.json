@@ -378,6 +378,10 @@
     {
       "file": "0049a_model_routing.sql",
       "owner": "RL"
+    },
+    {
+      "file": "0050a_report_history.sql",
+      "owner": "BR"
     }
   ],
   "business_table_count": 100,

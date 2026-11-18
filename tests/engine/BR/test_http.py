@@ -35,3 +35,17 @@ def test_storage_statuses(error,status):
     app=FastAPI();app.include_router(create_router(Service(),'http://testserver'))
     client=TestClient(app)
     assert client.post('/api/feedback',json={},headers={'origin':'http://testserver'}).status_code==status
+
+
+@pytest.mark.parametrize('suffix,method', [('', 'patch'),('/trash','post'),('/restore-from-trash','post'),('/restore','post'),('/items/'+str(uuid4())+'/remove','post')])
+def test_history_mutations_validate_origin_size_and_shape(client,suffix,method):
+    path='/api/reports/'+str(uuid4())+suffix
+    send=getattr(client,method)
+    assert send(path,json={}).status_code==403
+    assert send(path,content=b'x'*131073,headers={'origin':'http://testserver'}).status_code==413
+    assert send(path,json={},headers={'origin':'http://testserver'}).status_code==400
+
+
+@pytest.mark.parametrize('query',['limit=0','limit=101','status=deleted','cursor=invalid','limit=1&limit=2','unknown=1'])
+def test_list_query_is_bounded_and_closed(client,query):
+    assert client.get('/api/reports?'+query).status_code==400

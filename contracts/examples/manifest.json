@@ -6651,6 +6651,28 @@
           "created_at": "2026-11-17T20:00:00Z"
         }
       }
+    },
+    {
+      "name": "report-list.empty",
+      "schema": "schema/report-list.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "items": [],
+        "next_cursor": null
+      }
+    },
+    {
+      "name": "report-history.empty",
+      "schema": "schema/report-history.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "head": 0,
+        "undo_to": null,
+        "redo_to": null,
+        "items": []
+      }
     }
   ]
 }

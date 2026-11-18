@@ -1,0 +1,634 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "head": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "undo_to": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "redo_to": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/Version"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "head",
+    "undo_to",
+    "redo_to",
+    "items"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/report-history.schema.json",
+  "title": "ReportHistory",
+  "$defs": {
+    "Version": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent_version": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "origin": {
+          "enum": [
+            "chat",
+            "control",
+            "undo",
+            "redo",
+            "revert",
+            "refresh",
+            "template",
+            "fork",
+            "param"
+          ]
+        },
+        "actor": {
+          "enum": [
+            "person",
+            "assistant"
+          ]
+        },
+        "actor_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "reason": {
+          "enum": [
+            "layout",
+            "remove",
+            "restore",
+            "assistant_edit",
+            "rename"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "item_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "parent_version",
+        "origin",
+        "actor",
+        "actor_id",
+        "reason",
+        "note",
+        "created_at",
+        "item_count"
+      ],
+      "additionalProperties": false
+    },
+    "Remove": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "client_request_id",
+        "expected_head"
+      ],
+      "additionalProperties": false
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string"
+        },
+        "report_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/report-workspace.schema.json#/$defs/LayoutItem"
+          }
+        },
+        "undo_to": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "redo_to": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/Widget"
+          }
+        },
+        "user_messages": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/SnapshotUserMessage"
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "run_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "part": {
+                "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json"
+              },
+              "display": {
+                "anyOf": [
+                  {
+                    "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/Display"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "run_id",
+              "seq",
+              "part",
+              "display"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cursors": {
+          "type": "object",
+          "x-map": true,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "active_run_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "feedback": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/feedback.schema.json"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "conversation_id",
+        "title",
+        "report_version",
+        "layout",
+        "undo_to",
+        "redo_to",
+        "widgets",
+        "user_messages",
+        "parts",
+        "cursors",
+        "active_run_ids",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "Conflict": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "const": "STALE_HEAD"
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actual_head": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "code",
+        "expected_head",
+        "actual_head"
+      ],
+      "additionalProperties": false
+    },
+    "Display": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "claim_id": {
+                "type": "string"
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "text"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "value"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "$ref": "https://railway.invalid/contracts/schema/answer.schema.json#/$defs/ValueRef"
+                        },
+                        "cell": {
+                          "anyOf": [
+                            {
+                              "$ref": "https://railway.invalid/contracts/schema/cell-view.schema.json"
+                            },
+                            {
+                              "$ref": "https://railway.invalid/contracts/schema/value.schema.json"
+                            }
+                          ]
+                        },
+                        "evidence_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "calculation": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "arguments": {
+                                  "$ref": "https://railway.invalid/contracts/tools/analyze.model.schema.json"
+                                },
+                                "formula": {
+                                  "type": "string"
+                                },
+                                "refused": {
+                                  "type": "array",
+                                  "maxItems": 0,
+                                  "items": {
+                                    "type": "null"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "arguments",
+                                "formula",
+                                "refused"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/PipelineCalculation"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "text",
+                        "ref",
+                        "cell",
+                        "evidence_ids"
+                      ],
+                      "additionalProperties": false,
+                      "x-optional": [
+                        "calculation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "quote"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "$ref": "https://railway.invalid/contracts/schema/answer.schema.json#/$defs/QuoteRef"
+                        },
+                        "evidence_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "text",
+                        "ref",
+                        "evidence_ids"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "claim_id",
+              "segments"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "claims"
+      ],
+      "additionalProperties": false
+    },
+    "RestoreExpectedHead": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "enum": [
+            "undo",
+            "redo",
+            "revert"
+          ]
+        }
+      },
+      "required": [
+        "client_request_id",
+        "to_version",
+        "mode",
+        "expected_head"
+      ],
+      "additionalProperties": false,
+      "x-optional": [
+        "base_version"
+      ]
+    },
+    "RestoreBaseVersion": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_head": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "enum": [
+            "undo",
+            "redo",
+            "revert"
+          ]
+        }
+      },
+      "required": [
+        "client_request_id",
+        "to_version",
+        "mode",
+        "base_version"
+      ],
+      "additionalProperties": false,
+      "x-optional": [
+        "expected_head"
+      ]
+    },
+    "Restore": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/RestoreExpectedHead"
+        },
+        {
+          "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/RestoreBaseVersion"
+        }
+      ]
+    },
+    "PipelineCalculation": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pipeline_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "output_shape": {
+          "type": "object",
+          "properties": {
+            "grain": {
+              "type": "string"
+            },
+            "frequency": {
+              "type": "string"
+            },
+            "series_key": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "row_key": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "value_field": {
+              "type": "string"
+            },
+            "semantics_json": {
+              "type": "string"
+            },
+            "metric_id": {
+              "type": "string"
+            },
+            "definition_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "grain",
+            "frequency",
+            "series_key",
+            "row_key",
+            "value_field",
+            "semantics_json",
+            "metric_id",
+            "definition_id"
+          ],
+          "additionalProperties": false
+        },
+        "operands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "metric_id": {
+                "type": "string"
+              },
+              "definition_id": {
+                "type": "string"
+              },
+              "publisher_id": {
+                "type": "string"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "binding_version_id": {
+                "type": "string"
+              },
+              "dataset_id": {
+                "type": "string"
+              },
+              "frequency": {
+                "type": "string"
+              },
+              "value_field": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "metric_id",
+              "definition_id",
+              "publisher_id",
+              "binding_id",
+              "binding_version_id",
+              "dataset_id",
+              "frequency",
+              "value_field"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "step",
+        "pipeline_sha256",
+        "operation",
+        "output_shape",
+        "operands"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
