@@ -2937,3 +2937,86 @@ Next:
 - Land A2 for free-text typed Ask planning, then continue waves 2 to 5.
   Import genuine labels, prove unattended refresh and qualify the course model
   after endpoint access is restored.
+
+## 2026-11-18 - Public dashboard refresh (b-dash-1118)
+
+Status: done
+
+Changed:
+- `docs/TASKS.md`, `docs/index.html`, `docs/PROGRESS_LOG.md` and
+  `.planning/COURSEWORK_PROGRESS.md`.
+- Updated the public snapshot through PR #130 (`2179f89`). Preserved the page
+  structure, styling and historical coursework snapshot.
+
+Findings:
+- Wave 2 has landed. Chat uses model planning, catalogue tools, typed Ask,
+  compilation, safeguard rules and cited execution. B3a, B3b and A3 are merged.
+- Saved correction and suggestion chips use zero model calls. The explicit web
+  search policy is 3 searches per conversation, 50 campaign credits and 2 reserved
+  credits per call. It is not a 50-search campaign allowance.
+- The following merge commits were verified against the branch history and
+  their changed code, configuration or tests. Each row describes its user benefit.
+
+| PR | Merge | What it gives a person |
+| --- | --- | --- |
+| [#109](https://github.com/pol3et/railway-bigdata/pull/109) | `0b3b3da` | Published the previous dashboard and task-board snapshot. |
+| [#110](https://github.com/pol3et/railway-bigdata/pull/110) | `b5991b2` | Shows readable country names. Enter submits; Shift+Enter adds a line. |
+| [#111](https://github.com/pol3et/railway-bigdata/pull/111) | `ec8eee7` | Connects document snippet returns to qualification scoring. It does not supply human labels. |
+| [#112](https://github.com/pol3et/railway-bigdata/pull/112) | `0409488` | Checks document parsing and the isolated OCR helper. Synthetic checks do not establish real-corpus accuracy. |
+| [#113](https://github.com/pol3et/railway-bigdata/pull/113) | `61b3576` | Checks typed safeguard rules and offers verified repairs before arithmetic. |
+| [#114](https://github.com/pol3et/railway-bigdata/pull/114) | `1688289` | Defines typed planning tools, recipes, observations and model qualification requirements. |
+| [#115](https://github.com/pol3et/railway-bigdata/pull/115) | `a7021ab` | Pins a new statistics skill version so its changed contract can load consistently. |
+| [#116](https://github.com/pol3et/railway-bigdata/pull/116) | `0e4f4bf` | Connects typed planning to frozen catalogue reads, exact execution and cited publication. |
+| [#117](https://github.com/pol3et/railway-bigdata/pull/117) | `457d897` | Persists Asks and action references so corrections and suggestions can be replayed. |
+| [#118](https://github.com/pol3et/railway-bigdata/pull/118) | `fd7d29a` | Adds B3a denominator and future-value safeguards with checked, explicit alternatives. |
+| [#119](https://github.com/pol3et/railway-bigdata/pull/119) | `c5fce19` | Shows chat chips, corrections and result focus. These controls use stored action references. |
+| [#120](https://github.com/pol3et/railway-bigdata/pull/120) | `3375cfa` | Offers explicit web search after empty stored retrieval. Kept leads await capture. |
+| [#121](https://github.com/pol3et/railway-bigdata/pull/121) | `d3124e9` | Runs evaluation through the real conversation loop with receipts and a pinned subset. |
+| [#122](https://github.com/pol3et/railway-bigdata/pull/122) | `ae39962` | Sends free-text statistics through model planning and removes the statistics request grammar. |
+| [#123](https://github.com/pol3et/railway-bigdata/pull/123) | `aff8b26` | Preserves committed answers and model receipts through cancellation and turn cleanup. |
+| [#124](https://github.com/pol3et/railway-bigdata/pull/124) | `e34e56f` | Adds B3b checked arithmetic, including differences, ratios, shares and period rollups. |
+| [#125](https://github.com/pol3et/railway-bigdata/pull/125) | `1d15e19` | Offers capture of held source links with progress and a stored Ask again action. |
+| [#126](https://github.com/pol3et/railway-bigdata/pull/126) | `7e60098` | Fixes offline release checks and bounded test setup. The earlier receipt covers cc3a49e only. |
+| [#127](https://github.com/pol3et/railway-bigdata/pull/127) | `74f5f80` | Routes ordinary text through model-selected skills with one bounded second choice. |
+| [#128](https://github.com/pol3et/railway-bigdata/pull/128) | `cf0b3a7` | Fixes evaluation admission. The first measured report exposes missing coverage and unrun cases. |
+| [#129](https://github.com/pol3et/railway-bigdata/pull/129) | `cbd55ed` | Merges live-proven planner fixes for reversible interpretations, unheld places and partial coverage. |
+| [#130](https://github.com/pol3et/railway-bigdata/pull/130) | `2179f89` | Excludes offline browser fixtures from the production web image build. |
+
+Evidence:
+- `git log --first-parent 5ae674d..2179f89` and merge diffs confirm #109–#130.
+  No later BR or BL fix merge was present at this snapshot.
+- The supplied live planner receipt from 18 November ends at `771168f`, now
+  merged by #129. Gate 1 passed 24 of 24 runs across eight cases. Both demo
+  questions passed three times. Gates 2, 4 and 6 passed; cost and latency gate 9
+  remains partial. This used the small hosted development model. It does not
+  qualify the course model or certify later integration changes. The separate
+  [scripted chat proof](../tests/engine/RL/planner_system.py) uses synthetic cells.
+- The supplied measured evaluation receipt at `d13bb4e` pins the earlier planner
+  at `ae39962`. It attempted 31 of 65 scheduled executions, including clean
+  injection twins, before setup failed. All six hard gates lack complete
+  measurement. The evaluation corpus had no accepted catalogue IDs. The sealed
+  golden cases need the course model; the receipt cannot certify later fixes.
+  [Harness boundary](../src/railway_engine/evaluation/agentic/README.md),
+  [60-case subset](../config/eval/subsets.json).
+- The supplied offline release receipt passed 64 of 64 checks at `cc3a49e`
+  (merged in #126). The final-head receipt remains pending. No final release
+  claim is made here.
+- The 18 November owner handoff reports no returned human labels and course
+  access still waiting for VPN. No hosted-model run was made by this docs lane.
+- `PYTHONPATH="$PWD/src" ./scripts/check-contracts`: 70 passed.
+- `PYTHONPATH="$PWD/src" .venv/bin/python -m pytest -q tests/test_report_evidence_links.py`:
+  3 passed. Current task-board and dashboard links were checked against local
+  files and pinned Git objects.
+- Headless Chromium rendered the page at 1280 and 390 px. Screenshots
+  `dashboard-1280.png` and `dashboard-390.png` were inspected. There were no page
+  errors or horizontal page overflow with the historical section closed or open.
+- `git diff --check`: passed. Only the four authorized documentation files changed.
+
+Next:
+- Orchestrator reviews this local commit, obtains a green final-head release
+  receipt and publishes through integration/main.
+- Import genuine human labels, publish the reviewed evaluation catalogue and
+  rerun measured evaluation with refreshed inputs. Qualify the course model
+  after VPN access returns. Reconcile the outstanding planner reservation.
+- Prove unattended refresh in real scheduled windows. Finish the remaining
+  explanation and capability redesigns and the web-lead capture worker.
