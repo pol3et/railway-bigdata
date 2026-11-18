@@ -34,7 +34,7 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  const reading={interpretation:interpretation(parts),reportId:store.getState().reportId,onApplyAskPatch:apply,actionPending,onChangeReading};
  const onEvidence=actions.onEvidence?(id:string)=>actions.onEvidence!(id,runId):undefined;
  const onBoundValue=actions.onBoundValue?(s:Segment)=>actions.onBoundValue!(s,runId):undefined;
- const terminal=parts.find(p=>p.type==='data-run'),status=terminal?.data.status;
+ const terminal=parts.find(p=>p.type==='data-run'),status=terminal?.data.status??(answer?.limitation?answer.status:undefined);
  const errors=parts.filter(p=>p.type==='data-error');
  const count=answer?.coverage.flatMap(c=>c.gap?.cells??[]).length??0;
  const suppressed=answer?.coverage.every(c=>!c.gap||c.gap.missingReason==='suppressed');
@@ -56,10 +56,10 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
      answer&&<Answer answer={answer} bindings={bindings} {...actions} {...reading} display={display} sources={sources} widgets={widgets} inTurn onEvidence={onEvidence} onBoundValue={onBoundValue} onWidget={openWidget} widgetTitle={title}
        renderFetch={actions.onFetch&&actions.onFetchStatus?(offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending} read={(_,s)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},s)} request={(_,s)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},s)} onAskAgain={apply?async a=>{await apply({reportId:reading.reportId,action:clientAction(a)});}:undefined}/>:undefined}/>}
    {parts.filter(p=>p.type==='data-coverage').filter(()=>!answer?.coverage.length).map(p=>!!p.data.gaps.length&&<div className="status-note" key={p.id}>{p.data.gaps.map((g,i)=><p key={i}>{g.subject}: {g.needed}</p>)}</div>)}
-   {!!statusText&&<div className="run-status" data-status={status}><span>{statusText}</span>{['failed','partial','refused','cancelled'].includes(status??'')&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}</div>}
+   {!!statusText&&<div className="run-status" data-status={status}><Icon name={status==='cancelled'?'stop':['needs_input','awaiting_approval'].includes(status??'')?'pause':'alert'}/><span>{statusText}</span>{['failed','partial','refused','cancelled'].includes(status??'')&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}<StatisticsSuggestions {...reading}/></div>}
    {!terminal&&errors.map(p=><p key={p.id} role="alert">{p.data.message}</p>)}
    {!!errors.length&&<details><summary>Technical details</summary>{errors.map(p=><p key={p.id}>Reference for support: {p.data.traceRef}</p>)}</details>}
-   {!answer&&!question&&<StatisticsSuggestions {...reading}/>}
+   {!statusText&&!question&&<StatisticsSuggestions {...reading}/>}
    {(answer||terminal)&&<AnswerActions text={copy} onChecked={()=>setShowChecked(n=>n+1)} onAnnounce={onAnnounce}>{actions.onFeedback&&<Feedback store={store} run={runId} initial={actions.feedbackFor?.(runId)} send={actions.onFeedback} onAnnounce={onAnnounce}/>}</AnswerActions>}
  </>;
 }
