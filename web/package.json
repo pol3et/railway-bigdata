@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/board/__tests__/*.test.tsx src/stream/*.test.tsx src/evidence/*.test.tsx src/conversation/*.test.tsx"
+    "test": "node --import tsx --test src/board/__tests__/*.test.tsx src/stream/*.test.tsx src/evidence/*.test.tsx src/conversation/*.test.tsx src/shell/*.test.tsx"
   },
   "dependencies": {
     "@ai-sdk/react": "3.0.335",

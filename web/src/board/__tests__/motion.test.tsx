@@ -13,6 +13,7 @@ import { part, widget } from './fixtures';
 
 function browser(storage: 'ok' | 'throws' = 'ok') {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.org', pretendToBeVisual: true });
+  Object.defineProperty(dom.window, 'innerWidth', { value: 1440, configurable: true });
   const rect = { x: 0, y: 0, width: 1440, height: 900, top: 0, left: 0, right: 1440, bottom: 900, toJSON() {} };
   Object.defineProperty(dom.window.HTMLElement.prototype, 'getBoundingClientRect', { value: () => rect });
   Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1280 });
@@ -79,7 +80,7 @@ test('tile_size_updates_are_coalesced_to_one_per_frame', async () => {
 
 test('conversation_panel_resizes_by_keyboard_and_pointer_and_remembers_its_width', async () => {
   const { dom, frame } = browser();
-  dom.window.localStorage.setItem(CHAT_WIDTH.storageKey, '480');
+  dom.window.localStorage.setItem('railway.chat', JSON.stringify({ width: 480, collapsed: false }));
   const store = createBoardStore({ reportId: 'panel' });
   const root = createRoot(document.getElementById('root')!);
   await act(async () => root.render(<Workspace store={store} rendererHost={host} />));
@@ -102,7 +103,7 @@ test('conversation_panel_resizes_by_keyboard_and_pointer_and_remembers_its_width
   assert.equal(handle.getAttribute('aria-valuenow'), String(CHAT_WIDTH.min), 'clamped at the minimum');
   await key('End');
   assert.equal(handle.getAttribute('aria-valuenow'), String(clampChatWidth(CHAT_WIDTH.max, 1440)), 'End respects the board minimum');
-  assert.equal(dom.window.localStorage.getItem(CHAT_WIDTH.storageKey), handle.getAttribute('aria-valuenow'));
+  assert.equal(JSON.parse(dom.window.localStorage.getItem('railway.chat')!).width, Number(handle.getAttribute('aria-valuenow')));
   await act(async () => handle.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true })));
   assert.equal(handle.getAttribute('aria-valuenow'), String(CHAT_WIDTH.default), 'double-click resets');
   // Pointer: moves paint the CSS variable at most once per frame; release commits.
@@ -119,7 +120,7 @@ test('conversation_panel_resizes_by_keyboard_and_pointer_and_remembers_its_width
   await pointer('pointerup', 900);
   assert.ok(!shell.hasAttribute('data-panel-resizing'));
   assert.equal(handle.getAttribute('aria-valuenow'), '540');
-  assert.equal(dom.window.localStorage.getItem(CHAT_WIDTH.storageKey), '540');
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('railway.chat')!), { width: 540, collapsed: false });
   await act(async () => root.unmount());
   dom.window.close();
 });
@@ -139,6 +140,7 @@ test('conversation_panel_works_when_browser_storage_is_unavailable', async () =>
 
 test('narrow_screens_get_a_conversation_drawer_with_a_close_path', async () => {
   const { dom } = browser();
+  Object.defineProperty(dom.window, 'innerWidth', { value: 800, configurable: true });
   const store = createBoardStore({ reportId: 'drawer' });
   const root = createRoot(document.getElementById('root')!);
   await act(async () => root.render(<Workspace store={store} rendererHost={host} />));

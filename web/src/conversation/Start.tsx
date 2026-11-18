@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { useWorkspaceServices } from '../board/WorkspaceProvider';
-import { ThemeSwitch } from '../design/ThemeSwitch';
+import { RecentReports } from '../shell/RecentReports';
 import { submitOnEnter } from './submitOnEnter';
 
 export function Start() {
@@ -26,7 +26,6 @@ export function Start() {
     catch { setFailed(true); setPending(false); }
   }
   return <main className="start-page">
-    <div className="start-top"><button type="button" onClick={()=>window.location.assign('/')} className="start-brand" aria-label="Railway home"><img src="/lockup.svg" width="147" height="36" alt="" /></button><ThemeSwitch /></div>
     <div className="start-content"><span className="eyebrow">A QUESTION. A SOURCE. A CLEARER PICTURE.</span>
       <h1>Ask about Europe’s<br />railways</h1>
       <p className="start-description">Explore loaded railway measures. Compare countries and periods. Read the evidence.</p>
@@ -43,6 +42,7 @@ export function Start() {
         <strong>Your question could not be sent.</strong><p>Your draft is kept. Try again in a moment.</p></div>}
       {!services && <div className="status-note connection-note" data-tone="warning" role="status"><span className="status-icon" aria-hidden="true">!</span>
         <strong>The workspace service is not connected.</strong><p>You can write a question, but it cannot be sent until the service is available.</p></div>}
+      <RecentReports />
     </div><footer className="start-footer">Railway research · Sources stay attached to the answer</footer>
   </main>;
 }
