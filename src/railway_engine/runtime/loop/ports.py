@@ -57,10 +57,11 @@ class ModelOptions:
 
 class TurnFailure(RuntimeError):
     def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None,
-                 model_attempt_id=None, model_cost=None):
+                 model_attempt_id=None, model_cost=None, failure_detail=None):
         self.code,self.retryable=code,retryable
         self.unresolved_attempt_id=unresolved_attempt_id
         self.model_attempt_id,self.model_cost=model_attempt_id,model_cost
+        self.failure_detail = dict(failure_detail) if failure_detail is not None else None
         super().__init__(message)
 
 
@@ -402,16 +403,20 @@ class Ports:
         except TurnFailure:
             raise
         except TimeoutError as exc:
+            from railway_engine.models.diagnostics import log_model_failure
             raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",
+                failure_detail=log_model_failure(exc),
                 unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
                 model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
         except Exception as exc:
+            from railway_engine.models.diagnostics import log_model_failure
             # Never expose provider bodies/URLs or driver text to a client.
             invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
             exhausted=getattr(exc,'code',None)=='BUDGET_EXHAUSTED'
             raise TurnFailure('BUDGET_EXHAUSTED' if exhausted else 'INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
                 'The session model budget is used up.' if exhausted else
                 'The model response failed its contract.' if invalid else "Model admission or generation failed; no automatic retry.",
+                failure_detail=log_model_failure(exc),
                 unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
                 model_attempt_id=getattr(exc,'model_attempt_id',None),model_cost=getattr(exc,'model_cost',None)) from exc
 

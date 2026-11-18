@@ -125,8 +125,13 @@ export function createHistoryState(port: {
         const current=head?await selected(head,history):get().historySelected;
         if(port.disposed()||request!==generation||read!==reading||history.head<get().reportVersion)return;
         set({history,reportVersion:history.head,historyError:''});
-        if(head&&get().historyPreview===null){apply(head);set({historySelected:current,
-          activeRuns:{...get().activeRuns,...Object.fromEntries(head.active_run_ids.map(id=>[id,true]))}});}
+        if(head&&get().historyPreview===null){apply(head);
+          // Board versions are cached; run activity is not immutable. A failed
+          // turn may keep the same board version. Never revive a run whose live
+          // terminal/question receipt has already made it idle.
+          const activeRuns={...get().activeRuns};
+          for(const id of head.active_run_ids)activeRuns[id]??=true;
+          set({historySelected:current,activeRuns});}
         else if(get().historyPreview===null&&changeVersions(history).some(v=>v.version===history.head))set({historySelected:history.head});
       }catch{if(!port.disposed()&&request===generation&&read===reading)set({historyError:'History could not be loaded. Try again.'});}
       finally{if(!port.disposed()&&request===generation&&read===reading)set({historyLoading:false});}

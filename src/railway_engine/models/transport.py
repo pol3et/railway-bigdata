@@ -8,12 +8,17 @@ from copy import deepcopy
 from .settings import ModelUnavailable
 
 from .ledger import remaining
+from .schema import compact_schema
 
 
 def build_request(profile, messages, tools, output_schema, images, max_output_tokens, tool_choice=None):
     if profile.reasoning_effort is not None and profile.adapter!='responses':
         raise ModelUnavailable('Reasoning effort requires the Responses adapter')
     messages = [dict(m) for m in messages]
+    if tools:
+        tools = [dict(tool, parameters=compact_schema(tool['parameters'])) for tool in tools]
+    if output_schema:
+        output_schema = compact_schema(output_schema)
     if images:
         kind = 'input_image' if profile.adapter == 'responses' else 'image_url'
         content = [{'type':kind, 'image_url':image if kind=='input_image' else {'url':image}}

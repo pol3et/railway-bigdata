@@ -117,6 +117,9 @@ export function summaryText(sentences:SummarySegment[][],bindings:AnswerBindings
   return text+(cited.size?'\n\n'+sources.filter(s=>cited.has(s.number)).map(s=>`[${s.number}] ${s.publisher} · ${s.title}${s.edition?` · ${s.edition}`:''}${s.url?` · ${s.url}`:''}`).join('\n'):'');
 }
 export function claimsText(answer:AnswerPart,bindings:AnswerBindings,sources:SourceGroup[],display?:Display):string {
+  if(answer.answerType==='clarification')return [...new Set([clarificationText(answer),
+    ...(answer.question?.options.map(option=>[option.label,option.consequence].filter(Boolean).join(': '))??[]),
+    ...answer.limitations,answer.limitation?.message])].filter(Boolean).join('\n\n');
   if(answer.summary)return summaryText(resolvedSummary(answer.summary),bindings,sources);
   const cited=new Set<number>();
   const body=answer.claims.slice(0,3).flatMap(claim=>{
@@ -130,6 +133,10 @@ export function claimsText(answer:AnswerPart,bindings:AnswerBindings,sources:Sou
     return [text+numbers.map(n=>{cited.add(n);return ` [${n}]`;}).join('')];
   }).join(' ');
   return body+(cited.size?'\n\n'+sources.filter(s=>cited.has(s.number)).map(s=>`[${s.number}] ${s.publisher} · ${s.title}${s.edition?` · ${s.edition}`:''}${s.url?` · ${s.url}`:''}`).join('\n'):'');
+}
+/** Historical clarification events carry their question in limitations. */
+export function clarificationText(answer:AnswerPart):string|undefined {
+  return answer.question?.text||answer.limitations[0]||answer.limitation?.message;
 }
 export function boundSegment(value:CheckedValue,cell:CellView):Segment {
   return {kind:'value',text:cellText(cell),ref:{handle:value.ref.handle,row_id:value.ref.rowId,column:value.ref.column},cell,evidence_ids:value.evidenceIds};

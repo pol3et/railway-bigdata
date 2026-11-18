@@ -122,7 +122,9 @@ test('aspect_summary_and_distinct_coverage_refusals', () => {
     nextActions: [{ kind: 'fetch_source', ref: 'held-link-1', label: 'Fetch report' }] }} />));
   assert.match(dom.window.document.body.textContent!, /Not in the data held/);
   assert.match(dom.window.document.body.textContent!, /Searched; nothing matched/);
-  assert.match(dom.window.document.body.textContent!, /Request refused/);
+  assert.match(dom.window.document.body.textContent!, /The report has not been collected/);
+  assert.match(dom.window.document.body.textContent!, /The held report was searched/);
+  assert.doesNotMatch(dom.window.document.body.textContent!, /Request refused.*below/);
 });
 
 test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {

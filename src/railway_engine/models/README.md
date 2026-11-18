@@ -15,6 +15,22 @@ apply. Null is not zero usage: unknown rates still refuse at atomic reservation.
 Diagnostics (known spend and reservations) remain on the internal ledger port.
 This snapshot is advisory; SQL reservation performs the authoritative check.
 
+The shared request builder factors repeated expanded parameter schemas into
+local `$defs` references for both adapters. It preserves all constraints and the
+root object; existing reference scopes are left intact. The gateway measures the
+emitted request with its UTF-8 byte bound, including messages and tool history.
+It does not raise capacity or substitute a character/token ratio. Planning
+qualification hashes the compact schemas, so deployment needs fresh qualification.
+The real statistics assembler and every active model-backed skill have offline
+admission regression checks in `tests/engine/RL/test_request_admission.py`.
+
+Model exceptions produce a warning with the class, an allowlisted local message
+or a fixed withheld-message notice, and engine stack frames without locals.
+Failed turns retain this safe `failure_detail` in the terminal event, observation,
+and `conv.agent_run.totals`; old terminal events remain valid. Provider exception
+bodies, URLs, headers, and credentials are never included in these diagnostics.
+Local definitions follow the [Structured Outputs contract](https://developers.openai.com/api/docs/guides/structured-outputs#definitions-are-supported).
+
 ## Database and admission
 
 Apply G's `0018c_model_ledger.sql` and `0021c_model_reference.sql` in the canonical
