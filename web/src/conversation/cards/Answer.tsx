@@ -96,7 +96,9 @@ export function Answer({ answer, bindings, onEvidence, onWidget, renderFetch, di
         {verdict.note && <small>{verdict.note}</small>}
       </span>)}
     </div>}
-    {answer.status === 'refused' && <Note tone="warning" icon="⊘" title="Request refused" role="status">
+    {answer.limitation && <Note tone="warning" icon="i" title="Statistics could not run" role="status">
+      <p>{answer.limitation.message}</p></Note>}
+    {answer.status === 'refused' && !answer.limitation && <Note tone="warning" icon="⊘" title="Request refused" role="status">
       <p>{coverage.length ? 'See the available coverage below.' : 'This question is outside what the workspace can answer from the data it holds.'}</p></Note>}
     {answer.status !== 'refused' && answer.reason && pendingReasons[answer.reason] && <Note tone="info" icon="i" title="Answer not finished" role="status">
       <p>{pendingReasons[answer.reason]}</p></Note>}

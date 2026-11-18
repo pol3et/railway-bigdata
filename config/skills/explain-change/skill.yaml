@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "explain-change",
   "label": "Explain a change",
-  "version": "1.7",
+  "version": "1.8",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -10,7 +10,7 @@
     "examples": [
       "Why did freight fall in 2009?",
       "Why did this selected series fall?",
-      "Warum sank der G\u00fcterverkehr 2009?"
+      "Warum sank der Güterverkehr 2009?"
     ],
     "not_for": [
       "How much did it fall? (statistics)",

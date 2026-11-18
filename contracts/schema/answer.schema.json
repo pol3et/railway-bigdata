@@ -341,7 +341,10 @@
           "detail",
           "fetch_candidates"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "x-optional": [
+          "gap"
+        ]
       },
       "minItems": 0,
       "maxItems": 50000
@@ -466,6 +469,9 @@
       },
       "minItems": 0,
       "maxItems": 20
+    },
+    "limitation": {
+      "$ref": "https://railway.invalid/contracts/schema/statistics-limitation.schema.json"
     }
   },
   "required": [
@@ -829,7 +835,10 @@
         "detail",
         "fetch_candidates"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "gap"
+      ]
     },
     "WidgetRef": {
       "type": "object",
@@ -875,5 +884,8 @@
       "additionalProperties": false
     }
   },
-  "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks."
+  "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks.",
+  "x-optional": [
+    "limitation"
+  ]
 }

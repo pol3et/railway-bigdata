@@ -75,3 +75,16 @@ The shared examples are development inputs, never held-out gold or course
 evidence. Their JSON states whether facts are specification quotations or
 synthetic. No live capture, parser, database integration, model qualification
 or course result is claimed by this freeze.
+
+Statistics presentation adds optional, versioned host-owned fields. A coverage
+entry's `gap` (`statistics-gap/1`) groups only matching metric, geography, binding,
+frequency and typed missing reason; `ranges` never bridge missing periods, and
+`cells` retain every inspected missing cell. An answer's `limitation`
+(`statistics-limitation/1`) distinguishes unavailable data, model qualification,
+service failure and unsupported requests. Legacy answers omit both fields and
+remain valid. These fields are excluded from model answer tools.
+
+ST's local `statistics-display/1` formats validated decimal strings and unit
+labels without changing scale. Each value segment keeps its exact source cell
+and `unit_code`; raw claims are still checked before display formatting. Saved
+displays without a version remain readable.

@@ -203,7 +203,11 @@ def test_public_text_explanation_requires_router_even_with_empty_document_corpus
         events=asyncio.run(execute())
     finally:
         db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
-    assert not any(e['type']=='data-answer' for e in events)
+    answers=[e['data'] for e in events if e['type']=='data-answer']
+    assert len(answers)==1
+    assert answers[0]['limitation']['reason']=='service_unavailable'
+    assert answers[0]['limitation']['code']=='CONFIGURATION_MISSING'
+    assert answers[0]['claims']==[] and answers[0]['widget_refs']==[]
     assert events[-1]['data']['finish_reason']=='CONFIGURATION_MISSING',events
     assert 'analysis model is unavailable' in str(events)
     assert events[-1]['data']['spend_micros']==0

@@ -52,3 +52,18 @@ test('plain unit sentences keep raw codes and exact values in tooltips', () => {
     'Exact value: 1234567.8900 thousand passengers (THS_PAS)');
 });
 
+test('statistics limitation is visible and saved actions remain enabled', () => {
+  const value=answer(); value.status='refused'; value.claims=[]; value.verdicts=[]; value.limitations=[];
+  Object.assign(value,{limitation:{version:'statistics-limitation/1',reason:'model_not_qualified',code:'MODEL_UNQUALIFIED',
+    message:'The model is not qualified for statistics planning. Saved options do not need the model.'}});
+  const action={kind:'ask_patch' as const,storedAskRef:{askId:'11111111-1111-4111-8111-111111111111',version:1},
+    patchRef:'22222222-2222-4222-8222-222222222222'};
+  const doc=new JSDOM(renderToStaticMarkup(<Answer answer={value} reportId="report" onApplyAskPatch={()=>{}}
+    interpretation={{suggestions:{kind:'ask_patch',items:[{id:'saved',label:'Use saved scope',consequence:'',action}]}}}/>)).window.document;
+  assert.match(doc.querySelector('[role="status"]')!.textContent!, /Statistics could not run.*not qualified for statistics planning/);
+  const saved=Array.from(doc.querySelectorAll('button')).find(b=>b.textContent==='Use saved scope')!;
+  assert.ok(saved);
+  assert.equal(saved.disabled,false);
+  assert.doesNotMatch(doc.body.textContent!, /Request refused/);
+});
+

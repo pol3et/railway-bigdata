@@ -53,3 +53,14 @@ def test_gap_stream_projection_preserves_typed_reason_and_all_details():
     assert gap['bindingId']=='eurostat-passengers'
     assert [c['period'] for c in gap['cells']]==['2015','2016','2018']
     assert all(c['missingReason']=='suppressed' for c in gap['cells'])
+
+
+@pytest.mark.parametrize('code', ['NO_EVIDENCE','MODEL_UNQUALIFIED','MODEL_UNAVAILABLE','UNSUPPORTED_FEATURE'])
+def test_typed_limitations_and_legacy_answers_project_without_reinterpretation(code):
+    from railway_engine.api.stream.projection import client_part
+    from railway_engine.runtime.loop.limitations import statistics_limitation, limitation_answer
+    answer=limitation_answer(statistics_limitation(code))
+    event=dict(seq=1,part_id='a:saved',type='data-answer',data=answer)
+    assert client_part(event)['data']['limitation']==answer['limitation']
+    legacy={k:v for k,v in answer.items() if k!='limitation'}
+    assert 'limitation' not in client_part(event | {'data':legacy})['data']

@@ -53,12 +53,14 @@ def gap_coverage(pipeline, results):
     for result in results:
         extra = result['render_tables']
         meta = metadata(extra['source_metadata'], result)
-        primary = extra['source_metadata']['value_field']
-        fields = list(dict.fromkeys([primary] + [c['name'] for c in result['columns']
-            if c['name'] == 'rank' or primary == 'difference' and c['name'] == 'percent_change']))
+        # The claim projection may use only a primary value or a rank. Details
+        # account for every numeric field in the saved output, including inputs.
+        fields = [c['name'] for c in result['columns'] if c['data_type'] == 'decimal']
         for row in result['data']:
             for field in fields:
-                cell = row['cells'][field]
+                cell = row['cells'].get(field)
+                if cell is None:
+                    continue
                 if cell['value'] is not None and 'partial' not in cell['cell_flags']:
                     continue
                 geo, period = row['values']['geo'], row['values']['period']
@@ -84,7 +86,7 @@ def gap_coverage(pipeline, results):
         reason = group['missing_reason']
         detail = {
             'suppressed': f"{group['publisher']} withheld (suppressed) {subject}",
-            'not_observed': f"No observed {subject} are held",
+            'not_observed': f"{subject} are not observed in the held data",
             'not_applicable': f"{subject} are marked not applicable",
             'not_covered': f"{subject} are outside the source's coverage",
             'not_yet_published': f"{subject} have not yet been published",

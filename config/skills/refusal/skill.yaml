@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.6",
+  "version": "1.7",
   "status": "active",
   "owner": "runtime",
   "card": {

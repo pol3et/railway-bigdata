@@ -68,3 +68,18 @@ def test_partial_flag_is_incomplete_period_without_interpreting_prose():
     assert gap['cells'][0]['missing_reason'] is None
     assert gap['cells'][0]['cell_flags']==['partial']
     assert not answer['claims']
+
+
+def test_gap_details_include_missing_fields_beyond_the_claim_projection():
+    source=missing_result(['2020'])
+    source['kind']='analysis'
+    source['render_tables']['source_metadata']['value_field']='difference'
+    source['columns'].append(dict(name='difference',data_type='decimal',unit_code='THS_PAS'))
+    row=source['data'][0]
+    row['values']['difference']=None
+    row['cells']['difference']=dict(value=None,value_status=None,missing_reason='undefined_calculation',
+        missing_detail='An input is absent.',flags=[],cell_flags=[])
+    answer=project([source])
+    cells=[cell for entry in answer['coverage'] for cell in entry['gap']['cells']]
+    assert {cell['field'] for cell in cells}=={'value','difference'}
+    assert {entry['gap']['missing_reason'] for entry in answer['coverage']}=={'suppressed','undefined_calculation'}
