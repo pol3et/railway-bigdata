@@ -170,6 +170,9 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
         ref=dict(ask_id=str(UUID(int=500)),version=1)
         parts=presentation_parts(pipeline,ref,attach_actions(offers,ref),focus_claim_ids=kwargs.get('focus_claim_ids',()))
         prefixes={'data-understood':'ud:','data-corrections':'cr:','data-assumptions':'as:','data-suggestions':'sg:'}
+        if kwargs.get('answer') is not None:
+            parts['data-answer']=kwargs['answer']
+            prefixes['data-answer']='a:'
         return ref,[turn.event(kind,value,prefixes[kind]+ctx['agent_run_id']) for kind,value in parts.items()]
     monkeypatch.setattr(statistics_turn,'publish_reading',reading)
     context={'agent_run_id':str(UUID(int=1))}
