@@ -1,6 +1,5 @@
 """Real-role audited reconciliation; all migrations, including stream fences."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
 import time
 from uuid import uuid4
 
@@ -15,7 +14,7 @@ def attempt(db, ctx):
         input_micro_usd_per_million,cached_micro_usd_per_million,cache_write_micro_usd_per_million,
         output_micro_usd_per_million,source_note,valid_from)
         VALUES ('hosted','br-test','test',1000000,100000,2000000,3000000,'Synthetic BR prices','2026-01-01')""")
-    expiry = datetime.now(UTC)+timedelta(seconds=.8)
+    expiry = db.execute("SELECT clock_timestamp()+interval '800 milliseconds'").fetchone()[0]
     req=dict(workspace_id=ctx['workspace_id'],role='analyst',profile='hosted',provider='synthetic',
              model_id='br-test',prompt_version='test',input_digest=uuid4().hex*2,prefix_hash=None,
              role_setting_version='2026-11-15.1',capability_record_sha=None,
@@ -36,8 +35,15 @@ def stage(db, attempt, value=None):
                       (reserved['attempt_id'],Jsonb(value or result()),expiry)).fetchone()[0]
 
 
-def expire(attempt):
-    time.sleep(max(0,(attempt[2]-datetime.now(UTC)).total_seconds())+.02)
+def expire(attempt, db):
+    # The database owns the fence; a host-clock sleep does not prove expiry.
+    until = time.monotonic()+5
+    while time.monotonic()<until:
+        seconds = db.execute('SELECT extract(epoch FROM %s::timestamptz-clock_timestamp())', (attempt[2],)).fetchone()[0]
+        if seconds<=0:
+            return
+        time.sleep(min(.05,float(seconds)))
+    pytest.fail('Database deadline did not expire within the bounded wait')
 
 
 def decide(db, ctx, attempt, receipt, *, request_id=None, action='settle', value=None):
@@ -54,7 +60,7 @@ def test_receipt_then_operator_settles_once(db,ctx,attempt):
     assert receipt == stage(db,attempt)
     with pytest.raises(psycopg.Error):
         decide(db,ctx,attempt,receipt['receipt_sha'])
-    expire(attempt)
+    expire(attempt, db)
     request=str(uuid4())
     first=decide(db,ctx,attempt,receipt['receipt_sha'],request_id=request)
     assert first['settled']==130
@@ -72,7 +78,7 @@ def test_unresolved_logical_step_blocks_fresh_digest(db,attempt):
 
 
 def test_no_evidence_retains_liability_and_inspection_is_read_only(db,ctx,attempt):
-    expire(attempt)
+    expire(attempt, db)
     assert decide(db,ctx,attempt,None,action='retain')['state']=='unresolved'
     with pytest.raises(psycopg.Error):
         decide(db,ctx,attempt,None)
@@ -88,7 +94,7 @@ def test_no_evidence_retains_liability_and_inspection_is_read_only(db,ctx,attemp
 
 def test_foreign_workspace_and_incomplete_usage_refuse(db,ctx,attempt):
     receipt=stage(db,attempt,result(usage=None))
-    expire(attempt)
+    expire(attempt, db)
     with pytest.raises(psycopg.Error):
         decide(db,ctx,attempt,receipt['receipt_sha'],value=result(usage=None))
     foreign=str(db.execute("SELECT id FROM app.workspace WHERE slug='system'").fetchone()[0])
@@ -97,7 +103,7 @@ def test_foreign_workspace_and_incomplete_usage_refuse(db,ctx,attempt):
 
 
 def test_late_runtime_finish_is_fenced(db,attempt):
-    expire(attempt)
+    expire(attempt, db)
     with pytest.raises(psycopg.Error):
         db.execute('SELECT ops.record_model_call(%s,%s)',(attempt[1]['attempt_id'],Jsonb(result())))
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE id=%s',(attempt[1]['attempt_id'],)).fetchone()[0]==0
@@ -107,7 +113,7 @@ def test_concurrent_decision_and_immutable_unknown_completion(db,ctx,attempt):
     # Unknown usage is immutable; later settlement adds ledger/audit entries.
     db.execute('SELECT ops.record_model_call(%s,%s)',(attempt[1]['attempt_id'],Jsonb(result(usage=None))))
     receipt=stage(db,attempt)
-    expire(attempt)
+    expire(attempt, db)
     request=str(uuid4())
     def invoke(_):
         with psycopg.connect(db.info.dsn,autocommit=True) as connection:
@@ -132,7 +138,7 @@ def test_pending_and_reconcile_cli_are_scoped(db,ctx,attempt,monkeypatch,tmp_pat
     from psycopg.conninfo import make_conninfo
     from railway_engine.models.cli import main
     receipt=stage(db,attempt)
-    expire(attempt)
+    expire(attempt, db)
     monkeypatch.setenv('RAIL_ADMIN_RO_DATABASE_URL',make_conninfo(db.info.dsn,options='-c role=admin_ro'))
     monkeypatch.setenv('RAIL_ADMIN_OPS_DATABASE_URL',make_conninfo(db.info.dsn,options='-c role=admin_ops'))
     assert main(['pending','--workspace-id',ctx['workspace_id']])==0
