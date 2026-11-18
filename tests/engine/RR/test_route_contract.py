@@ -21,5 +21,5 @@ def test_selection_contract_records_model_shortlist_and_chain():
     properties = schema['properties']
     assert 'model' in properties['selected_by']['enum']
     assert properties['shortlist']['maxItems'] == 2
-    assert properties['chain_index']['maximum'] == 1
+    assert properties['chain_index']['enum'] == [0, 1]
     assert 'const' not in properties['classifier_used']

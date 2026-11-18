@@ -141,3 +141,28 @@ def test_cancelled_legacy_snapshot_joins_its_database_thread(monkeypatch,method,
             release.set()
             await asyncio.to_thread(finished.wait,.5)
     asyncio.run(run())
+
+
+def test_cancelled_capability_catalogue_joins_before_connection_closes(monkeypatch):
+    import threading
+    from contextlib import nullcontext
+    value=ports();started=threading.Event();release=threading.Event();finished=threading.Event()
+    value.evidence=SimpleNamespace(transaction=nullcontext)
+    monkeypatch.setattr('railway_engine.runtime.loop.ports.guard',lambda *args:None)
+    def delayed(*args,**kwargs):
+        started.set();release.wait(timeout=1);finished.set()
+        return SimpleNamespace(snapshot={})
+    monkeypatch.setattr('railway_engine.catalogue.Catalogue.from_connection',delayed)
+    async def run():
+        pending=asyncio.create_task(value.catalogue(dict(source_asof='fixture',system_asof='fixture')))
+        assert await asyncio.to_thread(started.wait,.5)
+        pending.cancel()
+        asyncio.get_running_loop().call_later(.02,release.set)
+        try:
+            with pytest.raises(asyncio.CancelledError):await pending
+            assert finished.is_set(), 'The catalogue thread must finish before its connection closes'
+            assert value.cancel.is_set()
+        finally:
+            release.set()
+            await asyncio.to_thread(finished.wait,.5)
+    asyncio.run(run())

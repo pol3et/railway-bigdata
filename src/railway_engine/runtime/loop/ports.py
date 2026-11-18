@@ -224,12 +224,15 @@ class Ports:
     async def catalogue(self, ctx):
         """Read published capability metadata at the admitted clocks, without values."""
         from railway_engine.catalogue import Catalogue
-        def read():
-            with self.evidence.transaction():
-                guard(self.evidence, ctx, self.expires_at)
-                return Catalogue.from_connection(self.evidence, source_asof=ctx["source_asof"],
-                                                 system_asof=ctx["system_asof"]).snapshot
-        return await asyncio.to_thread(read)
+        def read(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection, context, expires_at)
+                self.check()
+                result=Catalogue.from_connection(connection, source_asof=context["source_asof"],
+                                                 system_asof=context["system_asof"]).snapshot
+                self.check()
+                return result
+        return await self._statistics_call(read,self.evidence,ctx)
 
     async def _freeze(self, function, ctx, *args, **kwargs):
         def prepare(connection, context, *, expires_at, cancel):
