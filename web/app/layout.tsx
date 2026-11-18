@@ -9,6 +9,8 @@ import '../src/widgets/widgets.css';
 // The grid's base rules and motion live in src/design/board.css. The library
 // stylesheets are not imported: they transition width and height on every item.
 import '../src/design/board.css';
+import '../src/conversation/work.css';
+import '../src/design/chips.css';
 
 export const metadata = { title: 'Railway · Evidence workspace', description: 'Railway questions with their sources.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
