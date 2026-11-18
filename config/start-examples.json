@@ -1,0 +1,502 @@
+{
+  "schema": "start-examples/1",
+  "basis": "QA100 draft candidates; deterministic held-evidence checks, not a model evaluation",
+  "items": [
+    {
+      "id": "compare-passengers",
+      "kind": "compare",
+      "text": "Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country’s change.",
+      "shows": "Two countries · Annual series and change",
+      "case_id": "QA009",
+      "skill": "statistics",
+      "route": "statistics",
+      "requires": {},
+      "proofs": [
+        {
+          "binding": "eurostat.rail_pa_total.mio_pkm",
+          "allow_gaps": false,
+          "min_geos": 2,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passenger_km",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "context": "start.example"
+                }
+              },
+              {
+                "id": "AT",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2010",
+              "to": "2014",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [
+              {
+                "op": "change.pct",
+                "from": "2010",
+                "to": "2014",
+                "by": "geo"
+              }
+            ],
+            "outputs": [
+              {
+                "show": "series"
+              },
+              {
+                "show": "step",
+                "step": 0
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "rank-countries",
+      "kind": "rank",
+      "text": "Which five countries had the largest rail passenger-km in 2025?",
+      "shows": "Top five · Reporting countries",
+      "case_id": "QA018",
+      "skill": "statistics",
+      "route": "statistics",
+      "requires": {},
+      "proofs": [
+        {
+          "binding": "eurostat.rail_pa_total.mio_pkm",
+          "allow_gaps": false,
+          "min_geos": 5,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passenger_km",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [],
+            "geo_set": {
+              "id": "all_reporting",
+              "from": {
+                "context": "start.example"
+              }
+            },
+            "highlight": [],
+            "period": {
+              "from": "2025",
+              "to": "2025",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2025"
+              },
+              {
+                "op": "rank",
+                "order": "desc"
+              },
+              {
+                "op": "top_n",
+                "n": 5
+              }
+            ],
+            "outputs": [
+              {
+                "show": "step",
+                "step": 2
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "freight-change",
+      "kind": "change",
+      "text": "What was the percentage change in Hungary’s rail freight tonnes from 2019 to 2020?",
+      "shows": "Percentage change · Two years",
+      "case_id": "QA027",
+      "skill": "statistics",
+      "route": "statistics",
+      "requires": {},
+      "proofs": [
+        {
+          "binding": "eurostat.rail_go_total.ths_t",
+          "allow_gaps": false,
+          "min_geos": 1,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.freight_tonnes",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2019",
+              "to": "2020",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [
+              {
+                "op": "change.pct",
+                "from": "2019",
+                "to": "2020",
+                "by": "geo"
+              }
+            ],
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "hungary-gaps",
+      "kind": "gaps",
+      "text": "Show Hungary’s rail passenger numbers for 2010–2015, including the Eurostat gaps and the separate KSH series.",
+      "shows": "Missing values · Separate source definitions",
+      "case_id": "QA048",
+      "skill": "statistics",
+      "route": "statistics",
+      "requires": {},
+      "proofs": [
+        {
+          "binding": "eurostat.rail_pa_total.ths_pas",
+          "allow_gaps": true,
+          "min_geos": 1,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passengers",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2010",
+              "to": "2015",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [],
+            "outputs": [
+              {
+                "show": "series"
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        },
+        {
+          "binding": "ksh.sza0016.mio_pas",
+          "allow_gaps": false,
+          "min_geos": 1,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passengers",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2010",
+              "to": "2015",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [],
+            "outputs": [
+              {
+                "show": "series"
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "quarterly-comparison",
+      "kind": "quarters",
+      "text": "Compare Hungary and Germany’s rail passenger-km quarter by quarter in 2025.",
+      "shows": "Two countries · Quarterly series",
+      "case_id": "QA037",
+      "skill": "statistics",
+      "route": "statistics",
+      "requires": {},
+      "proofs": [
+        {
+          "binding": "eurostat.rail_pa_quartal.mio_pkm",
+          "allow_gaps": false,
+          "min_geos": 2,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.passenger_km",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "context": "start.example"
+                }
+              },
+              {
+                "id": "DE",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2025-Q1",
+              "to": "2025-Q4",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "Q",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [],
+            "outputs": [
+              {
+                "show": "series"
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "held-documents",
+      "kind": "documents",
+      "text": "What do the stored railway reports say? Show me a passage with its source.",
+      "shows": "Held documents · Cited passage",
+      "case_id": "QA080",
+      "skill": "document-question",
+      "route": "document",
+      "requires": {
+        "documents": true
+      },
+      "proofs": []
+    },
+    {
+      "id": "project-cost",
+      "kind": "project",
+      "text": "What do accepted sources report about Koralmbahn’s cost?",
+      "shows": "Project costs · Reported amounts",
+      "case_id": "QA082",
+      "skill": "project-finding",
+      "route": "project",
+      "requires": {
+        "documents": true,
+        "project": "project:koralm"
+      },
+      "proofs": []
+    },
+    {
+      "id": "explain-with-consent",
+      "kind": "web",
+      "text": "Find sources explaining Austria’s rail freight tonne-km decline in 2009; search the web if none are held.",
+      "shows": "Sources for a change · Web search asks for consent",
+      "case_id": "QA084",
+      "skill": "explain-change",
+      "route": "explanation",
+      "requires": {
+        "skills": [
+          "web-search"
+        ]
+      },
+      "proofs": [
+        {
+          "binding": "eurostat.rail_go_total.mio_tkm",
+          "allow_gaps": false,
+          "min_geos": 1,
+          "ask": {
+            "schema": "ask/2",
+            "skill": "statistics",
+            "measures": [
+              {
+                "metric": "rail.freight_tonne_km",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geos": [
+              {
+                "id": "AT",
+                "from": {
+                  "context": "start.example"
+                }
+              }
+            ],
+            "geo_set": null,
+            "highlight": [],
+            "period": {
+              "from": "2008",
+              "to": "2009",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "context": "start.example"
+              }
+            },
+            "publisher": null,
+            "steps": [],
+            "outputs": [
+              {
+                "show": "series"
+              }
+            ],
+            "missing": "keep_gaps",
+            "not_applied": [],
+            "assumptions": []
+          }
+        }
+      ]
+    }
+  ]
+}

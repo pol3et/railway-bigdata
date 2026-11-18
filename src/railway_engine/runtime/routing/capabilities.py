@@ -7,9 +7,9 @@ from railway_engine.skills.capabilities.legacy import refusal
 
 
 
-def describe(snapshot):
+def describe_measures(snapshot):
     cat = Catalogue(snapshot)
-    measures, examples = [], []
+    measures = []
     by_series = defaultdict(list)
     for row in snapshot['observations']:
         if row['has_value'] and 'partial' not in row.get('cell_flags', []):
@@ -29,7 +29,13 @@ def describe(snapshot):
         measures.append(dict(metric=metric['metric_key'], label=metric['label'], definition=metric['definition'],
             unit=sem['unit_code'], scale_to_base=sem['scale_to_base'], frequency=binding['frequency'],
             source=binding['publisher_label'], countries=countries))
-    # Typed examples are checked against held cells, without interpreting prose.
+    return measures
+
+
+def describe(snapshot):
+    cat = Catalogue(snapshot)
+    measures, examples = describe_measures(snapshot), []
+    # Capability-answer suggestions remain separate from the curated start page.
     example_groups = []
     for measure in measures:
         candidates = []
