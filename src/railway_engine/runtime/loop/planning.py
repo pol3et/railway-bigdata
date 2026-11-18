@@ -50,7 +50,7 @@ def metadata(catalogue):
     columns={
         'metrics':('id','metric_key','label','description','definition'),
         'semantics':('id','unit_code','unit_dimension','measure_kind','time_rollup','geo_rollup','additive_axes'),
-        'bindings':('binding_key','metric_id','frequency','publisher_id','publisher_label','semantics_id','comparability_class'),
+        'bindings':('binding_key','metric_id','frequency','publisher_id','publisher_label','semantics_id','comparability_class','native_filter'),
         'terms':('term','language','target_kind','target_key','is_default'),
     }
     return {key:[{field:deepcopy(row[field]) for field in fields if field in row}
@@ -331,10 +331,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                         last_ask = apply_patch(base['ask'], args['patch'])
                     else:
                         last_ask = args['ask']
+                    from railway_engine.ask.catalogue import native_aggregate_scope
+                    aggregate_ids = {g['code'] for g in catalogue.lookup_data.get('geographies', {}).get('geographies', []) if not g.get('iso')}
+                    last_ask = native_aggregate_scope(last_ask, aggregate_ids)
                     try:
                         from railway_engine.ask.requirements import check_requested, check_declaration, retain_requested
                         from railway_engine.calculations.unit_scales import UNITS
                         unit_codes = set(UNITS) | {s['unit_code'] for s in catalogue.catalogue.get('semantics',[])}
+                        unit_codes.update(s['unit_code'] for s in catalogue.catalogue.get('series',[]) if s.get('unit_code'))
                         unit_codes.update(('percent','ratio','index','rank','count'))
                         if declared_request is None and last_ask.get('requested'):
                             declared_request=deepcopy(last_ask['requested'])

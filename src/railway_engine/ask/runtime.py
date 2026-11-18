@@ -211,6 +211,7 @@ def _prepare_statistics(db, ctx, turn, ask, *, question, trusted_context, skill:
         raise CompileError('SKILL_POLICY_MISMATCH')
     lookup = _lookup(turn, ctx)
     reference = ReferenceData.from_lookup(lookup)
+    ask = reference.native_aggregate_scope(ask)
     # Publisher still constrains compilation. Hydrate accepted alternatives in
     # the same bounded geography/metric/history scope so explicit-source asks
     # can receive genuine gap offers too.

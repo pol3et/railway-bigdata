@@ -1,0 +1,744 @@
+{
+  "provenance": "QA run3 at 7ac4f0d; recorded routes and decoded planner Asks. Repairs in tests are explicitly scripted, not live model evidence.",
+  "cases": {
+    "QA005": {
+      "id": "QA005",
+      "cells": [
+        {
+          "geo": "EU27_2020",
+          "flags": [],
+          "value": "386741",
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "record_id": "01a1e426-02f3-70f7-9a10-2d83d8c9a06b",
+          "series_id": "01a1e426-019b-7df4-8d6a-e4199770b46b",
+          "unit_code": "MIO_PKM",
+          "value_raw": "386741",
+          "cell_flags": [],
+          "period_key": "2022",
+          "reading_id": "01a1e661-a48f-7fcb-a8a5-0679b16a72c1",
+          "evidence_id": "8a466df6-3196-5eeb-9195-9f81d67379e1",
+          "value_status": "observed",
+          "scale_to_base": "1000000",
+          "missing_reason": null
+        }
+      ],
+      "question": "Show the published EU-27 total rail passenger-km for 2022.",
+      "route": {
+        "lookups": [
+          {
+            "kind": "geo_set",
+            "text": "EU-27"
+          },
+          {
+            "kind": "metric",
+            "text": "rail passenger-km"
+          }
+        ],
+        "skill_id": "statistics",
+        "second_choice": null
+      },
+      "plans": [
+        {
+          "seq": 3,
+          "ask": {
+            "geos": [],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2022"
+              }
+            ],
+            "period": {
+              "to": "2022",
+              "from": "2022",
+              "origin": {
+                "heard": "2022"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": {
+              "id": "EU27_2020",
+              "from": {
+                "heard": "EU-27"
+              }
+            },
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "rail passenger-km"
+                },
+                "metric": "rail.passenger_km"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": {
+              "id": "Eurostat",
+              "from": {
+                "context": "catalogue publisher Eurostat"
+              }
+            },
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2022",
+                "geos": [],
+                "unit": "MIO_PKM",
+                "order": null,
+                "start": "2022",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "published aggregate value",
+                "references": [
+                  "EU27_2020"
+                ],
+                "input_operation": null
+              }
+            ],
+            "references": [],
+            "assumptions": [],
+            "not_applied": []
+          }
+        },
+        {
+          "seq": 4,
+          "ask": {
+            "geos": [],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2022"
+              }
+            ],
+            "period": {
+              "to": "2022",
+              "from": "2022",
+              "origin": {
+                "heard": "2022"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": null,
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "rail passenger-km"
+                },
+                "metric": "rail.passenger_km"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": {
+              "id": "Eurostat",
+              "from": {
+                "context": "catalogue publisher Eurostat"
+              }
+            },
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2022",
+                "geos": [],
+                "unit": "MIO_PKM",
+                "order": null,
+                "start": "2022",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "published aggregate value",
+                "references": [
+                  "EU27_2020"
+                ],
+                "input_operation": null
+              }
+            ],
+            "references": [
+              {
+                "id": "EU27_2020",
+                "from": {
+                  "heard": "EU-27"
+                }
+              }
+            ],
+            "assumptions": [],
+            "not_applied": []
+          }
+        },
+        {
+          "seq": 5,
+          "ask": {
+            "geos": [],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2022"
+              }
+            ],
+            "period": {
+              "to": "2022",
+              "from": "2022",
+              "origin": {
+                "heard": "2022"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": null,
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "rail passenger-km"
+                },
+                "metric": "rail.passenger_km"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": {
+              "id": "Eurostat",
+              "from": {
+                "context": "catalogue publisher Eurostat"
+              }
+            },
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2022",
+                "geos": [],
+                "unit": "MIO_PKM",
+                "order": null,
+                "start": "2022",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "select_point",
+                "references": [
+                  "EU27_2020"
+                ],
+                "input_operation": null
+              }
+            ],
+            "references": [
+              {
+                "id": "EU27_2020",
+                "from": {
+                  "heard": "EU-27"
+                }
+              }
+            ],
+            "assumptions": [],
+            "not_applied": []
+          }
+        }
+      ],
+      "finish_reason": "NO_PROGRESS:REQUEST_COVERAGE: requested[0] published aggregate value scope/unit/output is absent",
+      "numbers": [
+        {
+          "label": "rail_pa_total EU27_2020 2022 MIO_PKM",
+          "value": "386741",
+          "unit": "MIO_PKM",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "rail_pa_total",
+              "series_id": "01a1e426-019b-7df4-8d6a-e4199770b46b",
+              "geo": "EU27_2020",
+              "period": "2022",
+              "unit": "MIO_PKM",
+              "record_id": "01a1e426-02f3-70f7-9a10-2d83d8c9a06b",
+              "evidence_id": "8a466df6-3196-5eeb-9195-9f81d67379e1"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        }
+      ]
+    },
+    "QA006": {
+      "id": "QA006",
+      "cells": [
+        {
+          "geo": "HU",
+          "flags": [],
+          "value": "146.9",
+          "dataset": "sza0016",
+          "frequency": "A",
+          "record_id": "01a1e426-0436-7db9-8fd6-651ad69bdb61",
+          "series_id": "01a1e426-0420-73af-9320-3383e80d7c0e",
+          "unit_code": "MIO_PAS",
+          "value_raw": "146,9",
+          "cell_flags": [],
+          "period_key": "2019",
+          "reading_id": "01a1e661-a551-7a0e-8a22-84af1ba12e86",
+          "evidence_id": "d253fc18-b063-5e3e-98a0-21da1b30833b",
+          "value_status": "observed",
+          "scale_to_base": "1000000",
+          "missing_reason": null
+        },
+        {
+          "geo": "HU",
+          "flags": [
+            "C"
+          ],
+          "value": null,
+          "dataset": "rail_pa_total",
+          "frequency": "A",
+          "record_id": "01a1e426-039a-7471-ba1b-2e56c8b81f28",
+          "series_id": "01a1e426-01bd-7caa-9c56-cbc347077e92",
+          "unit_code": "THS_PAS",
+          "value_raw": "",
+          "cell_flags": [],
+          "period_key": "2019",
+          "reading_id": "01a1e661-a48f-7fcb-a8a5-0679b16a72c1",
+          "evidence_id": "dea109ad-4c37-596d-8848-deb844f3ff24",
+          "value_status": null,
+          "scale_to_base": "1000",
+          "missing_reason": "suppressed"
+        }
+      ],
+      "question": "Use KSH: how many interurban train passengers did Hungary have in 2019?",
+      "route": {
+        "lookups": [
+          {
+            "kind": "metric",
+            "text": "interurban train passengers"
+          },
+          {
+            "kind": "geo",
+            "text": "Hungary"
+          },
+          {
+            "kind": "publisher",
+            "text": "KSH"
+          }
+        ],
+        "skill_id": "statistics",
+        "second_choice": null
+      },
+      "plans": [
+        {
+          "seq": 3,
+          "ask": {
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "heard": "Hungary"
+                }
+              }
+            ],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2019"
+              }
+            ],
+            "period": {
+              "to": "2019",
+              "from": "2019",
+              "origin": {
+                "heard": "2019"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": null,
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "interurban train passengers"
+                },
+                "metric": "rail.passengers"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": {
+              "id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+              "from": {
+                "heard": "KSH"
+              }
+            },
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2019",
+                "geos": [
+                  "HU"
+                ],
+                "unit": "passengers",
+                "order": null,
+                "start": "2019",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "point value",
+                "references": [],
+                "input_operation": null
+              }
+            ],
+            "assumptions": [],
+            "not_applied": []
+          }
+        },
+        {
+          "seq": 4,
+          "ask": {
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "heard": "Hungary"
+                }
+              }
+            ],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "select_point",
+                "period": "2019"
+              }
+            ],
+            "period": {
+              "to": "2019",
+              "from": "2019",
+              "origin": {
+                "heard": "2019"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": null,
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "interurban train passengers"
+                },
+                "metric": "rail.passengers"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": {
+              "id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+              "from": {
+                "heard": "KSH"
+              }
+            },
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2019",
+                "geos": [
+                  "HU"
+                ],
+                "unit": "passengers",
+                "order": null,
+                "start": "2019",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "select_point",
+                "references": [],
+                "input_operation": null
+              }
+            ],
+            "assumptions": [],
+            "not_applied": []
+          }
+        }
+      ],
+      "finish_reason": "UNDO_RECOVERY_UNAVAILABLE",
+      "numbers": [
+        {
+          "label": "sza0016 HU 2019 MIO_PAS",
+          "value": "146.9",
+          "unit": "MIO_PAS",
+          "role": "required_output",
+          "formula": "Published cell; no arithmetic",
+          "source": [
+            {
+              "dataset": "sza0016",
+              "series_id": "01a1e426-0420-73af-9320-3383e80d7c0e",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "MIO_PAS",
+              "record_id": "01a1e426-0436-7db9-8fd6-651ad69bdb61",
+              "evidence_id": "d253fc18-b063-5e3e-98a0-21da1b30833b"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact value, allowing equivalent checked scale and ordinary display rounding.",
+          "missing_reason": null,
+          "flags": []
+        },
+        {
+          "label": "canonical KSH passengers",
+          "value": "146900",
+          "unit": "THS_PAS",
+          "role": "required_output",
+          "formula": "146.9*1000",
+          "source": [
+            {
+              "dataset": "sza0016",
+              "series_id": "01a1e426-0420-73af-9320-3383e80d7c0e",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "MIO_PAS",
+              "record_id": "01a1e426-0436-7db9-8fd6-651ad69bdb61",
+              "evidence_id": "d253fc18-b063-5e3e-98a0-21da1b30833b"
+            }
+          ],
+          "approximate": false,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ]
+    },
+    "QA027": {
+      "id": "QA027",
+      "cells": [
+        {
+          "geo": "HU",
+          "flags": [],
+          "value": "52270",
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "record_id": "01a1e5fd-9f67-750b-981a-f8e04c9a4953",
+          "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+          "unit_code": "THS_T",
+          "value_raw": "52270",
+          "cell_flags": [],
+          "period_key": "2019",
+          "reading_id": "01a1e661-a599-7642-ba94-27a5676cf13d",
+          "evidence_id": "68936c78-86a4-5516-8553-09fd8be62905",
+          "value_status": "observed",
+          "scale_to_base": "1000",
+          "missing_reason": null
+        },
+        {
+          "geo": "HU",
+          "flags": [],
+          "value": "51892",
+          "dataset": "rail_go_total",
+          "frequency": "A",
+          "record_id": "01a1e5fd-9f67-7863-9782-af5b42e0063c",
+          "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+          "unit_code": "THS_T",
+          "value_raw": "51892",
+          "cell_flags": [],
+          "period_key": "2020",
+          "reading_id": "01a1e661-a599-7642-ba94-27a5676cf13d",
+          "evidence_id": "2dbe0b98-a754-5e59-bc56-c60c6d2c12e1",
+          "value_status": "observed",
+          "scale_to_base": "1000",
+          "missing_reason": null
+        }
+      ],
+      "question": "What was the percentage change in Hungary\u2019s rail freight tonnes from 2019 to 2020?",
+      "route": {
+        "lookups": [
+          {
+            "kind": "metric",
+            "text": "rail freight tonnes"
+          },
+          {
+            "kind": "geo",
+            "text": "Hungary"
+          }
+        ],
+        "skill_id": "statistics",
+        "second_choice": null
+      },
+      "plans": [
+        {
+          "seq": 3,
+          "ask": {
+            "geos": [
+              {
+                "id": "HU",
+                "from": {
+                  "heard": "Hungary"
+                }
+              }
+            ],
+            "skill": "statistics",
+            "steps": [
+              {
+                "op": "summary",
+                "to": "2020",
+                "from": "2019",
+                "input": {
+                  "kind": "native",
+                  "index": 0
+                }
+              }
+            ],
+            "period": {
+              "to": "2020",
+              "from": "2019",
+              "origin": {
+                "heard": "from 2019 to 2020"
+              }
+            },
+            "schema": "ask/2",
+            "geo_set": null,
+            "missing": "keep_gaps",
+            "outputs": [
+              {
+                "show": "step",
+                "step": 0,
+                "highlight": false
+              }
+            ],
+            "measures": [
+              {
+                "from": {
+                  "heard": "rail freight tonnes"
+                },
+                "metric": "rail.freight_tonnes"
+              }
+            ],
+            "frequency": {
+              "value": "A",
+              "origin": {
+                "default": "frequency.annual"
+              }
+            },
+            "highlight": [],
+            "publisher": null,
+            "requested": [
+              {
+                "n": null,
+                "fn": null,
+                "end": "2020",
+                "geos": [
+                  "HU"
+                ],
+                "unit": "THS_T",
+                "order": null,
+                "start": "2019",
+                "across": null,
+                "source": 0,
+                "frequency": "A",
+                "operation": "summary",
+                "references": [],
+                "input_operation": null
+              }
+            ],
+            "assumptions": [],
+            "not_applied": []
+          }
+        }
+      ],
+      "finish_reason": "answered",
+      "numbers": [
+        {
+          "label": "HU change 2019 to 2020",
+          "value": "-0.723168165296",
+          "unit": "%",
+          "role": "required_output",
+          "formula": "(2020-2019)/2019*100",
+          "source": [
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+              "geo": "HU",
+              "period": "2019",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f67-750b-981a-f8e04c9a4953",
+              "evidence_id": "68936c78-86a4-5516-8553-09fd8be62905"
+            },
+            {
+              "dataset": "rail_go_total",
+              "series_id": "01a1e5fd-9da0-7953-85da-91a1d67df917",
+              "geo": "HU",
+              "period": "2020",
+              "unit": "THS_T",
+              "record_id": "01a1e5fd-9f67-7863-9782-af5b42e0063c",
+              "evidence_id": "2dbe0b98-a754-5e59-bc56-c60c6d2c12e1"
+            }
+          ],
+          "approximate": true,
+          "comparison": "Exact stored inputs; derived decimal tolerance 0.000001. Display rounding is allowed to half the last displayed decimal place; retain unit and sign."
+        }
+      ]
+    }
+  }
+}
