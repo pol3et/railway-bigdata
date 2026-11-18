@@ -2327,3 +2327,31 @@ Status: done
   check records are in `.ship/orchestration/railway-design/lanes/b-dash-1117/a1/`.
 - Next: orchestrator publishes; A2 wires free-text planning. Genuine labels,
   unattended refresh proof and course qualification remain separate gates.
+
+## 2026-11-18 - Public dashboard refresh (b-dash-1118)
+
+Status: done
+
+- Updated the four authorized docs through merged PR #130 (`2179f89`). The
+  [handoff](../docs/PROGRESS_LOG.md#2026-11-18---public-dashboard-refresh-b-dash-1118)
+  records each PR from #109 to #130 and its user benefit.
+- Wave 2 chat planning is merged. Stored Ask chips use zero model calls. B3a
+  safeguards, B3b arithmetic, A3 routing, explicit web search and held-source
+  fetch offers are present. Search allows 3 per conversation and 50 campaign
+  credits, with 2 credits reserved per call; kept web leads still await capture.
+- The supplied 18 November hosted planner receipt passed 24 of 24 runs at
+  `771168f`, including both demo questions three times. This goes beyond
+  scripted-model proof but does not qualify the course model or later integration.
+  Cost and latency gate 9 remains partial.
+- The first measured evaluation uses an earlier planner. All six hard gates lack
+  complete measurement. The harness pins 60 cases; sealed golden cases need the
+  course model. Human labels have not returned and VPN access remains pending.
+- The earlier offline release receipt passed 64 of 64 at `cc3a49e`. The final-head
+  receipt is still pending. No live model calls were made by this lane.
+- Checks: contracts 70 passed; report evidence links 3 passed; current links
+  checked against local files and pinned Git objects; Chromium at 1280 and 390 px
+  had no page errors or horizontal page overflow, including expanded history.
+  Both screenshots were inspected. `git diff --check` passed.
+- Next: orchestrator reviews and publishes after the final release receipt.
+  Import genuine labels, publish the reviewed evaluation catalogue, qualify the
+  course model, reconcile the pending receipt and prove unattended refresh.
