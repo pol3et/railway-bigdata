@@ -24,6 +24,7 @@ def configuration(args):
     env={k:v for k,v in os.environ.items() if k in {'PATH','HOME','TMPDIR','DOCKER_HOST','DOCKER_CONTEXT'}}
     env.update(COMPOSE_PROJECT_NAME='b-fetch',RAIL_LANE='b-fetch',RAIL_LIFECYCLE='system',
         RAIL_FETCH_WORKTREE=str(ROOT),RAIL_POSTGRES_PORT='55502',RAIL_WEB_PORT='3502',
+        RAIL_FETCH_EVIDENCE=str(args.evidence.resolve()),
         RAIL_POSTGRES_HOST_AUTH_METHOD='trust',RAIL_POSTGRES_PASSWORD='',
         RAIL_MODEL_PROFILE='scripted',RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_RUNTIME='engine',
         RAIL_PUBLIC_ORIGIN='http://localhost:3502',RAIL_JOB_BACKEND='thin-ledger',
@@ -46,9 +47,11 @@ def main():
     parser.add_argument('--project',default='b-fetch');parser.add_argument('--db-port',type=int,default=55502)
     parser.add_argument('--web-port',type=int,default=3502);parser.add_argument('--evidence',type=Path,required=True)
     parser.add_argument('--images',type=Path,required=True)
+    parser.add_argument('--planner-proof',action='store_true')
     args=parser.parse_args();env,data=configuration(args)
     command=['docker','compose','--env-file','/dev/null','-p','b-fetch','--profile','system',
              '-f',str(ROOT/'compose.yaml'),'-f',str(ROOT/'tests/engine/JS/compose.fetch.yaml')]
+    if args.planner_proof:command+=['-f',str(ROOT/'tests/engine/JS/compose.fetch-planner.yaml')]
     def run(*tail):
         subprocess.run(command+list(tail),env=env,cwd=ROOT,check=True)
     if args.action=='start':
@@ -69,7 +72,10 @@ def main():
         provision(local)
         run('run','--rm','--no-deps','jobs-setup')
     elif args.action=='seed':
-        seed(args.evidence)
+        if args.planner_proof:
+            from tests.engine.JS.fetch_planner_server import prepare
+            prepare(args.evidence,data)
+        else:seed(args.evidence)
     elif args.action=='http-smoke':
         http_smoke(args.evidence)
     elif args.action=='serve':
