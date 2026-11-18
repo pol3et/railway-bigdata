@@ -17,7 +17,10 @@ def test_bound_value_resolves_server_side(checked):
     answer,analysis=checked
     assert any('was 57 MIO_PKM' in c['text'] for c in answer['claims'])
     display=resolve_display(answer,lambda h:analysis)
-    assert {s['text'] for c in display['claims'] for s in c['segments'] if s['kind']=='value'}=={'57','1718'}
+    values=[s for c in display['claims'] for s in c['segments'] if s['kind']=='value']
+    assert {s['text'] for s in values}=={'57','1,718'}
+    assert {s['cell']['value'] for s in values}=={'57','1718'}
+    assert {s['unit_code'] for s in values}=={'MIO_PKM'}
 
 
 @pytest.mark.parametrize('text',['HU: 58 MIO_PKM.','AT: change in Rail passenger-kilometres was {v1} MIO_PKM.',

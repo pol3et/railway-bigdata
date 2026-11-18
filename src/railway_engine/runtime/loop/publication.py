@@ -4,6 +4,7 @@ import asyncio
 
 from railway_engine.calculations.contracts import validator
 from railway_engine.runtime.routing.checks import claim_template
+from .gaps import gap_coverage
 
 
 def selected_outputs(pipeline, stored):
@@ -17,17 +18,8 @@ def selected_outputs(pipeline, stored):
 def answer_projection(pipeline, results, widgets, *, status):
     if pipeline.not_applied:
         status = 'partial'
-    candidates, coverage, limitations = [], [], []
-    seen, missing_seen = set(), set()
-    def missing(geo, period, field, reason):
-        key = (geo, period, field, reason)
-        if key in missing_seen:
-            return
-        missing_seen.add(key)
-        coverage.append(dict(scope=f'{geo}, {period}: {field}', state='not_observed',
-                             detail=reason or 'No supported numeric value is held.', fetch_candidates=[]))
-    for gap in pipeline.coverage['missing']:
-        missing(gap['geo'], gap['period'], 'value', gap['reason'])
+    candidates, coverage, limitations = [], gap_coverage(pipeline, results), []
+    seen = set()
     for result_index, result in enumerate(results):
         primary = result['render_tables']['source_metadata']['value_field']
         fields = [primary]
@@ -45,7 +37,6 @@ def answer_projection(pipeline, results, widgets, *, status):
                 seen.add(key)
                 cell = row['cells'][field]
                 if cell['value'] is None or 'partial' in cell['cell_flags']:
-                    missing(geo, period, field, cell['missing_detail'] or cell['missing_reason'] or 'Incomplete publisher period.')
                     continue
                 template = claim_template(result, row, field)
                 claim = dict(id=f'stat:{result_index}:{row_index}:{field}',
@@ -62,9 +53,6 @@ def answer_projection(pipeline, results, widgets, *, status):
     for item in pipeline.not_applied:
         coverage.append(dict(scope=item['text'], state='not_covered',
             detail='Requested qualifier not applied: '+item['why'].replace('_', ' ')+'.', fetch_candidates=[]))
-    if len(coverage) > 100:
-        coverage = coverage[:99] + [dict(scope='Additional missing cells', state='partial',
-            detail='Additional missing cells and their reasons remain visible in the saved tables.', fetch_candidates=[])]
     claims = [item[2] for item in chosen]
     answer_type = 'comparison' if any(r['kind']=='analysis' for r in results) else 'key_number' if len(claims)==1 else 'series'
     answer = dict(status=status, reason=None, answer_type=answer_type, claims=claims, verdicts=[],

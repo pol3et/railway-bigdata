@@ -180,9 +180,24 @@
   },
   "external_search": {
     "campaign_id": "web-search-2026-11",
-    "session_searches": 3,
-    "campaign_credits": 50,
-    "call_credits": 2,
-    "concurrency": 1
+    "provider": "tavily",
+    "concurrency": 1,
+    "providers": {
+      "tavily": {
+        "session_searches": 3,
+        "campaign_searches": 25,
+        "campaign_credits": 50,
+        "call_credits": 2
+      },
+      "duckduckgo": {
+        "session_searches": 3,
+        "campaign_searches": 50,
+        "campaign_credits": 0,
+        "call_credits": 0,
+        "timeout_s": 5,
+        "max_attempts": 2,
+        "backoff_s": 1
+      }
+    }
   }
 }
