@@ -201,7 +201,9 @@ def main(argv=None):
                 "ledger.json": dict(
                     provider="scripted",
                     hosted_spend_micros=0,
-                    model_calls=result["model_calls"] + control["model_calls"],
+                    model_calls=sum(r["model_calls"] + r["route_calls"] for r in (result, control)),
+                    executor_calls=result["model_calls"] + control["model_calls"],
+                    route_calls=result["route_calls"] + control["route_calls"],
                 ),
                 "counts.json": dict(synthetic_behavior_paths=2, real_tasks_completed=0),
             }
