@@ -3,6 +3,57 @@ import hashlib
 
 PROMPT_VERSION = 'display-translation/1'
 
+# Exact structured property codes select presentation words, never quote meaning.
+CLAIM_SENTENCES = {
+    'opening_date': 'The system read this statement as a {kind} about the opening date of the {project} project.',
+    'construction_start': 'The system read this statement as a {kind} about the start of construction on the {project} project.',
+    'completion_date': 'The system read this statement as a {kind} about the completion date of the {project} project.',
+    'total_cost': 'The system read this statement as a {kind} about the total cost of the {project} project.',
+    'budget': 'The system read this statement as a {kind} about the budget for the {project} project.',
+    'eu_contribution': 'The system read this statement as a {kind} about EU funding for the {project} project.',
+    'contract_value': 'The system read this statement as a {kind} about a contract value for the {project} project.',
+    'length_km': 'The system read this statement as a {kind} about the length of the {project} project.',
+    'capacity': 'The system read this statement as a {kind} about the capacity of the {project} project.',
+    'travel_time': 'The system read this statement as a {kind} about travel time on the {project} project.',
+    'passenger_forecast': 'The system read this statement as a {kind} about expected passenger numbers for the {project} project.',
+    'delay': 'The system read this statement as a {kind} about a delay to the {project} project.',
+    'cost_overrun': 'The system read this statement as a cost-overrun {kind} about the {project} project.',
+    'other': 'The system read this statement as a {kind} about the {project} project.',
+}
+
+
+def claim_fields(claim):
+    fields = claim.get('qualifiers', {}).get('extraction', claim)
+    return dict(property=fields.get('property', claim.get('property_code', 'other')),
+                **{k: fields.get(k) for k in ('kind', 'determination', 'value', 'currency', 'unit')})
+
+
+def reviewer_claim_line(project, fields):
+    kind = {'finding':'finding', 'plan':'plan', 'promise':'promise', 'forecast':'forecast',
+            'report_of_fact':'reported fact', 'denial':'denial'}.get(fields.get('kind'), 'statement')
+    line = CLAIM_SENTENCES.get(fields.get('property'), CLAIM_SENTENCES['other']).format(project=project, kind=kind)
+    if fields.get('value') is not None:
+        number = str(fields['value'])
+        if fields.get('currency'):
+            number = fields['currency'] + ' ' + number
+        if fields.get('unit'):
+            number += ('' if fields['unit'] == '%' else ' ') + fields['unit']
+        line += f' The recorded figure is {number}.'
+    return line
+
+
+def reviewer_document_title(title):
+    # packet.py appended this exact generated suffix to the captured title.
+    # Remove the presentation caption, without interpreting any source text.
+    return title.partition(' — PDF page ')[0]
+
+
+def reviewer_card(context):
+    card = dict(context['case_card'])
+    card['claim'] = reviewer_claim_line(card['project'], context.get('claim_fields', {}))
+    card['document_title'] = reviewer_document_title(card['document_title'])
+    return card
+
 
 def text_hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()

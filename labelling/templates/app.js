@@ -7,6 +7,7 @@
   const {bundle, mode, issued_sha256: issuedHash} = wire;
   const items = bundle.items;
   const blind = bundle.mode === "blind";
+  const reviewer = bundle.assignee_role === "reviewer";
   const contract = (name, value) => validateContract(name, value, wire.schemas);
   function proposal(item) {
     if (blind || !item.prelabel || item.prelabel.abstained) return null;
@@ -93,7 +94,7 @@
       const unsure = ["unsure", "cannot_tell"].includes(label?.label);
       if (label) completed += 1;
       if (filter === "done" && !label || filter === "todo" && label || filter === "unsure" && !unsure) return;
-      const button = setText($("items"), "button", `${label ? unsure ? "?" : "✓" : "○"} ${item.item_id}`);
+      const button = setText($("items"), "button", `${label ? unsure ? "?" : "✓" : "○"} ${reviewer ? `Statement ${index + 1}` : item.item_id}`);
       button.setAttribute("aria-current", String(index === state.index));
       button.addEventListener("click", () => navigate(index));
     });
@@ -104,12 +105,14 @@
     source.replaceChildren(); $("page-view").replaceChildren();
     const context = item.payload.review_context;
     if (context) {
+      const cardData = reviewer ? wire.reviewer_cards[item.item_id] : context.case_card;
       const card = document.createElement("section"); card.id = "case-card"; source.append(card);
-      setText(card, "h2", context.case_card.project);
-      setText(card, "p", context.case_card.claim);
-      setText(card, "p", `${context.case_card.publisher} · ${context.case_card.document_title} · page ${context.case_card.page}`);
-      setText(card, "p", context.case_card.decision);
-      for (const passage of context.passages) {
+      setText(card, "h2", cardData.project);
+      setText(card, "p", cardData.claim);
+      setText(card, "p", `${cardData.publisher} · ${cardData.document_title} · page ${cardData.page}`);
+      setText(card, "p", cardData.decision);
+      for (const [index, passage] of context.passages.entries()) {
+        if (reviewer && index > 0) setText(source, "h2", "Page context the system used to link the statement to the project");
         const columns = document.createElement("div"); columns.className = "pair"; source.append(columns);
         const original = document.createElement("section"); columns.append(original);
         setText(original, "h3", `Original (${passage.language})`);
@@ -125,18 +128,19 @@
       const pair = document.createElement("div"); pair.className = "pair"; source.append(pair);
       for (const [name, record] of [["Left", {id: payload.subject_id, label: payload.subject_label}], ["Right", {id: payload.object_id, label: payload.object_label}]]) {
         const column = document.createElement("section"); pair.append(column);
-        setText(column, "h2", name); setText(column, "pre", record || {});
+        setText(column, "h2", name); setText(column, "pre", reviewer ? record.label : record || {});
       }
     }
     if (payload.answer) { setText(source, "h2", "Candidate answer"); setText(source, "pre", payload.answer); }
-    for (const claim of payload.claims || []) {
+    for (const [index, claim] of (payload.claims || []).entries()) {
       const section = document.createElement("section"); section.tabIndex = -1;
       section.dataset.claim = claim.id; source.append(section);
-      const focus = setText(section, "button", `Review claim ${claim.id}`);
+      const claimName = reviewer ? String(index + 1) : claim.id;
+      const focus = setText(section, "button", `Review claim ${claimName}`);
       focus.onclick = () => section.focus();
       setText(section, "blockquote", claim.text);
       const wrapper = document.createElement("label"); wrapper.htmlFor = `claim-${claim.id}`;
-      wrapper.textContent = `Claim ${claim.id} judgement`; section.append(wrapper);
+      wrapper.textContent = `Claim ${claimName} judgement`; section.append(wrapper);
       const select = document.createElement("select"); select.id = `claim-${claim.id}`;
       select.add(new Option("Choose a claim label", ""));
       for (const label of ["supports", "not_supported", "cannot_tell", "partial"]) select.add(new Option(label.replaceAll("_", " "), label));
@@ -146,27 +150,32 @@
       if (select.value) state.claim_votes[current().item_id][claim.id] = select.value;
       select.onchange = () => { state.claim_votes[current().item_id][claim.id] = select.value; persist(); };
       section.append(select);
-      if (claim.evidence_ids.length) setText(section, "pre", {evidence_ids: claim.evidence_ids, quote_refs: claim.quote_refs});
+      if (!reviewer && claim.evidence_ids.length) setText(section, "pre", {evidence_ids: claim.evidence_ids, quote_refs: claim.quote_refs});
     }
     for (const evidence of payload.evidence || []) {
       const section = document.createElement("details");
       section.open = true;
       source.append(section);
-      setText(section, "summary", evidence.id || "Evidence");
+      setText(section, "summary", reviewer ? "Evidence" : evidence.id || "Evidence");
       setText(section, "blockquote", evidence.text || evidence);
-      if (evidence.locator) setText(section, "pre", evidence.locator);
+      if (!reviewer && evidence.locator) setText(section, "pre", evidence.locator);
       if (evidence.id) evidenceOpened.add(evidence.id);
     }
     const ids = new Set([...(payload.evidence_ids || []), ...(payload.claims || []).flatMap(claim => claim.evidence_ids)]);
     for (const id of ids) {
       const section = document.createElement("details"); section.open = true; source.append(section);
-      setText(section, "summary", `Evidence ${id}`);
       const resolution = wire.evidence[id];
+      const page = resolution?.viewer_payload.locator?.page;
+      setText(section, "summary", reviewer ? (page ? `Source page ${page}` : "Source") : `Evidence ${id}`);
       if (!resolution) { setText(section, "p", "Source not included in this offline packet. Use unsure if the source is needed."); continue; }
-      setText(section, "h2", resolution.source.title);
-      setText(section, "p", `${resolution.source.publisher_label} · captured ${resolution.known_from}`);
-      setText(section, "span", resolution.strength.replaceAll("_", " "), "badge");
-      setText(section, "pre", resolution.selector);
+      const title = reviewer ? wire.reviewer_source_titles[id] : resolution.source.title;
+      if (reviewer) setText(section, "h2", `${resolution.source.publisher_label} · ${title}${page ? ` · page ${page}` : ""}`);
+      else {
+        setText(section, "h2", title);
+        setText(section, "p", `${resolution.source.publisher_label} · captured ${resolution.known_from}`);
+        setText(section, "span", resolution.strength.replaceAll("_", " "), "badge");
+        setText(section, "pre", resolution.selector);
+      }
       setText(section, "p", resolution.publisher_url);
       const viewer = resolution.viewer_payload;
       if (resolution.display === "link_only") { setText(section, "p", "Display is limited to the publisher link."); continue; }
@@ -192,7 +201,7 @@
         });
       }
       if (viewer.kind === "document" && resolution.display === "full" && wire.images[viewer.image_sha_view]) {
-        const img = document.createElement("img"); img.className = "source-image"; img.alt = resolution.source.title; img.src = wire.images[viewer.image_sha_view]; section.append(img);
+        const img = document.createElement("img"); img.className = "source-image"; img.alt = title; img.src = wire.images[viewer.image_sha_view]; section.append(img);
       }
       evidenceOpened.add(id);
     }
@@ -346,9 +355,9 @@
     }
     selectedCell = annotation.cells?.length ? 0 : -1;
     const assisted = !blind && Boolean(proposal(item));
-    $("correct").hidden = !assisted;
+    $("correct").hidden = reviewer || !assisted;
     $("assistance").textContent = assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
-    renderSource(item); renderModeFields(); editable(editing); renderList(); drawBoxes();
+    renderSource(item); renderModeFields(); editable(reviewer || editing); renderList(); drawBoxes();
     $("previous").disabled = state.index === 0; $("next").disabled = state.index === items.length - 1;
     ready = true;
   }
@@ -428,6 +437,8 @@
     return value;
   }
   const engineering = bundle.assignee_role !== "reviewer";
+  for (const id of ["assignment", "mode", "return-import-label", "change"]) $(id).hidden = reviewer;
+  if (reviewer) document.querySelector("footer").textContent = "1/2/3 label · E evidence · N note · J/K next/previous · Ctrl/Cmd+Enter save and next · Ctrl/Cmd+S resume · X export";
   $("export-payload").hidden = !engineering || !["pages", "cases"].includes(mode);
   $("payload-import-label").hidden = !engineering || !["pages", "cases"].includes(mode);
   $("annotation-label").hidden = !engineering || !["pages", "cases"].includes(mode);
@@ -512,7 +523,7 @@
       claim.querySelector("select").value = claimLabel; persist(); return;
     }
     const actions = {
-      c: () => { if (!$("correct").hidden) save(true); }, m: () => $("change").click(),
+      c: () => { if (!$("correct").hidden) save(true); }, m: () => { if (!$("change").hidden) $("change").click(); },
       j: () => navigate(state.index + 1), k: () => navigate(state.index - 1),
       x: exportReturn, n: () => $("note").focus(),
       e: () => { $("evidence").focus(); $("source").querySelectorAll("details").forEach(node => node.open = !node.open); },

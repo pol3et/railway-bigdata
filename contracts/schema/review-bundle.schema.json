@@ -1023,14 +1023,85 @@
             ],
             "additionalProperties": false
           }
+        },
+        "claim_fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "property": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "determination": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "currency": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unit": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "property",
+            "kind",
+            "determination",
+            "value",
+            "currency",
+            "unit"
+          ]
         }
       },
       "required": [
         "case_card",
         "passages"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "claim_fields"
+      ]
     }
   },
-  "description": "PD-J: blind payload has no prelabel or model identity anywhere. Independent proposals remain in owner records, not hidden HTML. Issued hash is computed over canonical bytes excluding its own hash field. Display context v1 is optional for archived bundles and mandatory for reviewer packs; machine translation identity is display provenance, never a proposal. Display context v1 is optional for archived bundles and mandatory for reviewer packs; machine translation identity is display provenance, never a proposal."
+  "description": "PD-J: blind payload has no prelabel or model identity anywhere. Independent proposals remain in owner records, not hidden HTML. Issued hash is computed over canonical bytes excluding its own hash field. Display context v1 is optional for archived bundles and mandatory for reviewer packs; machine translation identity is display provenance, never a proposal. Display context v1 is optional for archived bundles and mandatory for reviewer packs; machine translation identity is display provenance, never a proposal. Review context extension 2: signed structured claim fields support plain reviewer sentences without quote parsing."
 }

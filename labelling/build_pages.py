@@ -200,6 +200,11 @@ def build_page(bundle: dict, output: str | Path, *, mode: str, blind: bool = Fal
             'images': images, 'reviewer_id': reviewer_id,
             'evidence': evidence, 'evidence_sha256': canonical_hash(evidence),
             'schemas': {schema['$id']: schema for schema in _schemas().values()}}
+    from .review_context import reviewer_card, reviewer_document_title
+    data['reviewer_cards'] = {item['item_id']: reviewer_card(item['payload']['review_context'])
+                              for item in display['items'] if item['payload'].get('review_context')}
+    data['reviewer_source_titles'] = {eid: reviewer_document_title(entry['source']['title'])
+                                      for eid, entry in evidence.items()}
     shell = (ROOT / 'templates/shell.html').read_text()
     shell = shell.replace('/* INLINE_STYLE */', (ROOT / 'templates/style.css').read_text())
     shell = shell.replace('/* INLINE_APP */', (ROOT / 'templates/portable.js').read_text() + '\n' + (ROOT / 'templates/validate.js').read_text() + '\n' + (ROOT / 'templates/app.js').read_text())

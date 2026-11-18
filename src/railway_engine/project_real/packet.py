@@ -136,7 +136,7 @@ def packet(selection, identity, claims, *, review, writer, storage, out, transla
         spec = load_spec(canonical(dict(project_id=identity['project_id'], assignee=selection['assignee'], relations=[
             dict(subject_id=str(claim['id']), predicate='about', object_id=identity['project_id'], evidence_ids=[selection['evidence_id']])])).encode())
         assertions = publish_candidates(writer, spec)
-    from labelling.review_context import case_card, translate_passages
+    from labelling.review_context import case_card, claim_fields, translate_passages
     if translation_gateway is None:
         raise ValueError('Display translation gateway required before bundle issuance')
     passages = [dict(evidence_id=eid, language=selection.get('language', 'de'), original=e['quote_exact'])
@@ -146,7 +146,8 @@ def packet(selection, identity, claims, *, review, writer, storage, out, transla
     for passage, english in zip(passages, translated):
         passage['english'] = english
     context = dict(case_card=case_card(selection['project_name'], claim, evidence[selection['evidence_id']]['source'],
-        selection['pdf_page'], decision='Decide whether this statement is about this project. This does not decide whether the claim is true.'), passages=passages)
+        selection['pdf_page'], decision='Decide whether this statement is about this project. This does not decide whether the claim is true.'), passages=passages,
+        claim_fields=claim_fields(claim))
     with review.db.transaction():
         # The existing pair contract carries source context in its signed labels.
         # Create the item with that context before issuance; never edit a bundle.
