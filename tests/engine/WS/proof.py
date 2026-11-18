@@ -28,7 +28,9 @@ def sql(db,name,c,p):return db.execute('SELECT '+name+'(%s,%s)',(Jsonb(c),Jsonb(
 def seed(db,*,query='Austria rail freight decline 2009',campaign_credits=50):
     c=dict(workspace_id=str(db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]),
         user_id=str(db.execute("SELECT id FROM app.user_account WHERE display_name='Project owner'").fetchone()[0]))
-    policy=json.loads((ROOT/'config/roles.yaml').read_text())['external_search']|dict(campaign_credits=campaign_credits)
+    policy=json.loads((ROOT/'config/roles.yaml').read_text())['external_search']
+    policy['provider']='tavily'
+    policy['providers']['tavily']['campaign_credits']=campaign_credits
     sql(db,'ops.web_policy_set',c,policy)
     boot=sql(db,'conv.stream_bootstrap',c,dict(client_request_id=str(uuid4()),title='Synthetic web system proof'))
     req=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Why did rail freight change?'),selection=[],answer_to=None)

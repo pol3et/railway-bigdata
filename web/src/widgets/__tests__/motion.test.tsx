@@ -64,7 +64,7 @@ test('chart_is_resized_in_place_not_rebuilt_when_the_tile_size_changes', async (
   dom.window.close();
 });
 
-test('values_and_sources_is_open_with_a_count_and_shows_the_scroll_hint_only_on_overflow', async () => {
+test('values_and_sources_opens_on_request_and_shows_the_scroll_hint_only_on_overflow', async () => {
   const { dom, frame, notify } = browser();
   const { ChartView } = await import('../views');
   let scrollHeight = 100;
@@ -78,7 +78,9 @@ test('values_and_sources_is_open_with_a_count_and_shows_the_scroll_hint_only_on_
   const section = document.querySelector('.vw-data')!;
   const toggle = section.querySelector<HTMLButtonElement>('.vw-data-toggle')!;
   const rows = props.tables.main.length;
-  assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'open by default, so the rows are in view');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false', 'collapsed by default');
+  await act(async()=>toggle.click());
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.match(toggle.textContent!, new RegExp(`${rows} values?`));
   assert.equal(section.querySelectorAll('tbody tr').length, rows);
   assert.equal(section.getAttribute('data-scroll'), 'none');

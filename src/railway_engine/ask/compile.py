@@ -504,7 +504,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     if a['steps']: reading.append(' then '.join(_operation_text(step) for step in a['steps']))
     if a['highlight']: reading.append('highlight '+', '.join(reference.label(g['id']) for g in a['highlight']))
     if refs: reading.append('reference lines '+', '.join(reference.label(g) for g in refs))
-    understood = 'Understood as: '+'; '.join(reading)+'.'
+    understood = '; '.join(reading)+'.'
     return Pipeline(json.dumps(a,sort_keys=True), digest(cat.snapshot), registry.digest, session.skill.sha256, tuple(sources), geos, refs,
         tuple(g['id'] for g in a['highlight']), first, last, freq, tuple(a['steps']), types, tuple(a['outputs']), tuple(expected),
         dict(expected=len(expected), observed=observed, missing=[asdict(m) for m in missing]), set_proof, tuple(corrections),

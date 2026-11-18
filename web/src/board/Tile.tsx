@@ -1,12 +1,19 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
-import type { RendererHost, WidgetEntry, WidgetPart } from './types';
-import { presetLabel } from '../widgets/format';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import type { RendererHost, TileControlSlots, WidgetEntry, WidgetPart } from './types';
+import { annotationText } from '../widgets/format';
+import {TileContext} from './TileContext';
+import {TileMenu} from './TileMenu';
+import {Provenance} from './Provenance';
 
-export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: WidgetEntry; rendererHost?: RendererHost;
-  onSelect?: (widget: WidgetPart) => void; onDisplay?: (id: string, version?: number) => void }) {
+export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems }: { entry: WidgetEntry; rendererHost?: RendererHost;
+  onSelect?: (widget: WidgetPart) => void; onDisplay?: (id: string, version?: number) => void;
+  /** Working actions supplied by later owners, such as P4's Remove. */
+  menuItems?: React.ReactNode }) {
   const widget = entry.current;
   const [showPrevious, setShowPrevious] = useState(false);
+  const [valuesOpen,setValuesOpen]=useState(false),[captionOpen,setCaptionOpen]=useState(false);
+  const titleId=useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
@@ -21,9 +28,9 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
     // Coalesce observer bursts during a drag or resize to one React update per frame.
     const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();
-    const observer = new ResizeObserver(queue);
-    observer.observe(body);
-    return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
+    const observer = typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(queue);
+    observer?.observe(body);
+    return () => { observer?.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, []);
   const preset = widget.spec?.view.preset ?? 'unknown';
   const updating = widget.state === 'previous_version' || (widget.state === 'loading' && !!entry.lastGood);
@@ -36,16 +43,23 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
   const supported = shown.spec && rendererHost?.supports(shown.spec.view.preset, shown.spec.view.ir.ir_version);
   const render = () => supported ? rendererHost!.render(shown, size)
     : <div className="empty-view" role="status">This view needs a newer app</div>;
-  return <article className={`tile tile-${updating ? 'updating' : widget.state}`} data-tile-state={widget.state}>
+  const caption=(shown.renderTables.annotations??[]).filter(row=>row.values._vw_kind!=='reference_line').map(row=>annotationText(row.values)).join(' ');
+  const chart=(shown.spec?.view.preset==='line'||shown.spec?.view.preset==='bar')&&supported&&visible&&shown.renderTables.main.length>0;
+  const content=({view,settings,history,feedback}:TileControlSlots={})=><article className={`tile tile-${updating ? 'updating' : widget.state}`} data-tile-state={widget.state} aria-labelledby={titleId}>
     <header className="tile-header">
       <span className="tile-drag" aria-label="Drag tile">⠿</span>
-      <button className="tile-title" onClick={() => onSelect?.(shown)}>{widget.spec?.title ?? 'Result'}</button>
-      <span className="tile-meta"><span className="tile-subtitle" data-preset={preset}>{presetLabel(preset)}</span>
-        <span className="version" data-version={shown.version} title={`Version ${shown.version} of this result`}>Version {shown.version}</span></span>
+      <h2 className="tile-title" id={titleId}>{shown.spec?.title ?? 'Result'}</h2>
+      <div className="tile-view-controls">{view}</div>
+      {(onSelect||chart||settings||menuItems||view)&&<TileMenu label="Widget menu">
+        <div className="tile-compact-views">{view}</div>
+        {onSelect&&<button type="button" data-tile-action onClick={()=>onSelect(shown)}>Ask about this widget</button>}
+        {chart&&<button type="button" data-tile-action onClick={()=>setValuesOpen(true)}>Show values and sources</button>}
+        {settings}{menuItems}
+      </TileMenu>}
     </header>
+    <div className="tile-control-feedback">{feedback}</div>
     {(!!missing || partial) && <div className="tile-badges">
-      {!!missing && <span className="badge" title={`${missing} value${missing === 1 ? '' : 's'} missing in this view`}>▧ gap {missing}</span>}
-      {partial && <span className="badge" title="Some values cover only part of the group">◐ Partial coverage</span>}
+      <span className="badge"><span aria-hidden="true">▧ </span>{missing?`Partial: ${missing} of ${cells.length} values missing`:'Partial coverage'}{missing&&partial?' · Some values cover only part of the group':''}</span>
     </div>}
     <div className="tile-body" ref={bodyRef}>
       {updating ? <><div role="status" className="update-label">Previous version · Updating</div><div className="previous-render">{render()}</div></>
@@ -61,8 +75,18 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay }: { entry: Widg
           {entry.lastGood && showPrevious && <div className="previous-render">{render()}</div>}</div>
         : render()}
     </div>
-    {rendererHost?.controls && <div className="tile-controls">{rendererHost.controls(widget)}</div>}
-    {/* Plain status text, not a control: how many stored queries this tile was built from. */}
-    <footer className="tile-footer">Built from {widget.spec?.sources.length ?? 0} stored quer{widget.spec?.sources.length === 1 ? 'y' : 'ies'}</footer>
+    {caption&&<button type="button" className="tile-caption" aria-expanded={captionOpen} aria-label={`${captionOpen?'Collapse':'Expand'} chart caption`} onClick={()=>setCaptionOpen(!captionOpen)}>
+      <span className="tile-caption-text">{caption.split(' ').map((word,index)=><React.Fragment key={index}><span>{word}</span>{' '}</React.Fragment>)}</span>
+      <span className="tile-caption-action" aria-hidden="true">{captionOpen?'Less':'More'}</span>
+    </button>}
+    <footer className="tile-footer">
+      <Provenance widget={shown} host={rendererHost}/>
+      {chart?<button type="button" className="tile-chip" aria-label="Show values and sources" aria-expanded={valuesOpen} onClick={()=>setValuesOpen(!valuesOpen)}>{cells.length} value{cells.length===1?'':'s'}</button>
+        :<span className="tile-chip">{cells.length} value{cells.length===1?'':'s'}</span>}
+      <TileMenu label={`Version ${shown.version} actions`} trigger={<>v{shown.version} <span aria-hidden="true">⌄</span></>}>
+        <p>Current version: {shown.version}</p>{history}
+      </TileMenu>
+    </footer>
   </article>;
+  return <TileContext.Provider value={{valuesOpen,setValuesOpen}}>{rendererHost?.controls?rendererHost.controls(widget,content):content()}</TileContext.Provider>;
 }

@@ -72,6 +72,19 @@ def test_mixed_grains_and_currencies_are_exact_individual_values():
     assert all("finality unknown" in c["text"] for c in answer["claims"][1:])
 
 
+def test_model_cannot_supply_host_statistics_limitation():
+    p, r, d = money_case()
+    d['limitation'] = dict(
+        version='statistics-limitation/1', reason='service_unavailable',
+        code='MODEL_UNAVAILABLE', message='Forged service diagnosis.',
+    )
+    with pytest.raises(ValueError, match='server-owned'):
+        validate_project_answer(
+            d, r.__getitem__, manifest_handle='manifest', project_id=p,
+            read_handles=['records', 'read'],
+        )
+
+
 @pytest.mark.parametrize(
     "substitution",
     ["final expenditure", "total project cost", "participant grain", "USD"],

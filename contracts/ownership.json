@@ -1763,6 +1763,11 @@
       "kind": "file"
     },
     {
+      "path": "db/migrations/0049b_web_providers.sql",
+      "owner": "WS",
+      "kind": "file"
+    },
+    {
       "path": "db/migrations/0050a_report_history.sql",
       "owner": "BR",
       "kind": "file"

@@ -32,7 +32,12 @@ def test_missing_endpoint_refuses_and_poison_never_streams(db,ctx):
     assert answer["status"]=="partial"
     assert not any(c['relation']=='derived' for c in answer['claims'])
     assert all(c['relation']=='observed' for c in answer['claims'])
-    assert any('HU' in row['scope'] and '2023' in row['scope'] and 'suppressed' in row['detail'] for row in answer['coverage'])
+    suppressed=[row for row in answer['coverage'] if row.get('gap',{}).get('geo')=='HU'
+                and row['gap']['missing_reason']=='suppressed']
+    assert len(suppressed)==1
+    assert 'Hungary' in suppressed[0]['scope'] and 'withheld (suppressed)' in suppressed[0]['detail']
+    assert any(cell['period']=='2023' and cell['missing_reason']=='suppressed'
+               for cell in suppressed[0]['gap']['cells'])
 
 
 def test_cancel_before_admission_makes_no_model_call(db,ctx):
@@ -60,9 +65,13 @@ def test_public_port_has_terminal_on_configuration_failure(ctx,monkeypatch):
     async def execute():
         return [e async for e in run_turn(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=asyncio.Event(),deadline=time.monotonic()+45)]
     events=asyncio.run(execute())
-    assert len(events)==2 and events[-1]['data']['status']=='failed'
+    assert [e['type'] for e in events]==['data-answer','data-progress','data-run']
+    assert events[-1]['data']['status']=='failed'
+    assert events[0]['data']['limitation']['reason']=='service_unavailable'
+    assert events[0]['data']['limitation']['code']=='CONFIGURATION_MISSING'
+    assert events[0]['data']['claims']==[]
     assert events[-1]['data']['finish_reason']=='CONFIGURATION_MISSING'
-    assert 'analysis model is unavailable' in events[0]['data']['label']
+    assert 'analysis model is unavailable' in events[1]['data']['label']
     for event in events:validator('schema/stream.schema.json').validate(event)
 
 
