@@ -57,6 +57,9 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
             args = native_arguments(plan, binding, geos if kind == 'stats_query' else binding['geos'])
             chosen = cat.select_binding(args['metric_id'], args['geo'], args['frequency'], args['period_from'],
                 args['period_to'], binding_id=args['binding_id']) | {'geos':args['geo']}
+            from .native import native_semantics
+            native_unit = native_semantics(cat, cat._binding(binding['binding_id']))
+            chosen.update(unit=native_unit['unit_code'], scale_to_base=native_unit['scale_to_base'])
             extra = dict(source_metadata=source_metadata(source), row_lineage=deepcopy(result['row_lineage']),
                 cell_lineage=deepcopy(result['cell_lineage']), binding=chosen,
                 label=cat._metric(binding['metric_id'])['label'], query_ref={'tool':'stats_query','arguments':args},

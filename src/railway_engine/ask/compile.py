@@ -262,8 +262,19 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
             except ValueError: known = False
         if not known: invalid_ids.append(FieldIssue(path, 'ID is not held: '+str(ident)))
         origin_kind, evidence = next(iter(origin.items()))
+        context_ids = trusted_context.get(evidence, ())
+        period_proved = False
+        if kind == 'period' and ident is None and origin_kind == 'context':
+            scope = a
+            for part in path.strip('/').split('/'):
+                scope = scope[int(part)] if isinstance(scope, list) else scope[part]
+            # Explicit catalogue intervals have a string identity. Preserve the
+            # existing anchor/recipe origins while binding saved gap replays to
+            # both endpoints; saved contexts themselves only permit strings.
+            period_proved = bool(scope.get('from') and scope.get('to')
+                                 and scope['from']+'/'+scope['to'] in context_ids)
         valid = ((question is not None and evidence in question) if origin_kind == 'heard' else
-                 ident in trusted_context.get(evidence, ()) if origin_kind in ('context','set') else
+                 ident in context_ids or period_proved if origin_kind in ('context','set') else
                  (kind == 'frequency' and ident == 'A' and evidence == 'frequency.annual') or
                  (kind == 'period' and ident in ('latest','full_range') and evidence == 'period.'+str(ident)) or
                  (origin_kind == 'default' and kind == 'geos' and evidence == 'repair.P-GEO-1'
@@ -399,7 +410,15 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                             break
                 if measure.get('scope') is None:
                     root_first, root_last = first, last
-                if chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0': raise CompileError('CONVERSION_UNAVAILABLE')
+                # An explicitly selected publisher may be shown in its native
+                # unit/definition. No conversion is requested or performed by
+                # a series-only view; calculation paths retain the scale guard.
+                native_view = named is not None and not a['steps'] and a['outputs'] == [{'show':'series'}]
+                if not native_view and (chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0'):
+                    raise CompileError('CONVERSION_UNAVAILABLE')
+                if native_view:
+                    from .native import native_semantics
+                    chosen['unit'] = native_semantics(cat, binding)['unit_code']
                 for geo in refs:
                     matches = [s for s in cat._series(binding) if s['dimensions'][binding['dimension_map']['geo']] == geo]
                     if len(matches) != 1: raise CompileError('REFERENCE_BINDING_UNAVAILABLE')

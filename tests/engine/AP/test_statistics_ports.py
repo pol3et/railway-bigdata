@@ -35,6 +35,26 @@ def request():
 QUESTION = 'rail passenger kilometres AT 2010-2014'
 
 
+def test_named_publisher_keeps_bounded_held_alternatives_for_gap_offers(db, ctx, policy_compile):
+    policy, _ = policy_compile
+    p = ports(db)
+    turn = asyncio.run(p.planning_context(ctx))
+    primary = next(b for b in turn.catalogue['bindings'] if b['binding_key']=='eurostat.rail_pa_total.ths_pas')
+    value = request()
+    value.update(steps=[], outputs=[{'show':'series'}],
+        geos=[{'id':'HU','from':{'context':'checked'}}],
+        publisher={'id':primary['publisher_id'],'from':{'context':'checked'}},
+        period={'from':'2010','to':'2020','origin':{'context':'checked'}})
+    value['measures']=[{'metric':'rail.passengers','from':{'context':'checked'}}]
+    frozen = asyncio.run(p.preview_statistics(ctx,value,question='',
+        trusted_context={'checked':['HU','rail.passengers',primary['publisher_id'],'2010/2020']},skill=policy))
+    from railway_engine.catalogue.lookup import CatalogueLookup
+    candidates = CatalogueLookup(frozen.snapshot).alternative_coverage('rail.passengers','HU','2015','2020','A',
+        exclude_binding=primary['binding_key'])
+    assert len(candidates)==1 and all(c['observed'] for c in candidates[0]['cells'])
+    assert frozen.pipeline.sources[0]['binding_id']==primary['binding_key']
+
+
 @pytest.fixture
 def policy_compile(monkeypatch):
     """Spy on the real policy compiler, without substituting its validation."""
