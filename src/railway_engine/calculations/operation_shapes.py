@@ -24,7 +24,8 @@ def calculations_sha256():
     root=Path(__file__).parent
     files=('core.py','templates.py','cross_section.py','arithmetic.py','operation_shapes.py','verify_arithmetic.py')
     from .arithmetic import CAVEATS_PATH
-    return sha256(b''.join(name.encode()+b'\0'+(root/name).read_bytes() for name in files)+CAVEATS_PATH.read_bytes()).hexdigest()
+    from .unit_scales import PATH
+    return sha256(b''.join(name.encode()+b'\0'+(root/name).read_bytes() for name in (*files,'unit_scales.py'))+CAVEATS_PATH.read_bytes()+PATH.read_bytes()).hexdigest()
 
 
 def derived_identities(op, inputs, params):
@@ -60,8 +61,20 @@ def infer_step(step, inputs):
         if op=='window' and step['fn']=='sum':
             require(sem['measure_kind']=='flow' and sem['time_rollup']=='sum','summed window needs an additive flow measure')
     elif op=='aggregate':
-        require(left.grain in ('cross_section','table') and left.series_key==('geo',),'aggregate needs one country cross-section')
-        shape=replace(left,grain='scalar',series_key=('scope',),row_key=('scope','period'))
+        require(left.grain in ('series','cross_section','table') and left.series_key==('geo',),'aggregate needs country values')
+        if step['across']=='time':
+            require(left.grain=='series','time statistic needs a native time series')
+            if step['fn']=='sum':
+                require(step['missing']=='complete' and sem['measure_kind']=='flow' and sem['time_rollup']=='sum','time sum needs complete additive flow')
+            shape=replace(left,grain='cross_section')
+        else:
+            shape=replace(left,grain='scalar',series_key=('scope',),row_key=('scope','period'))
+    elif op=='unit_scale':
+        from .unit_scales import target
+        from .errors import CalculationError
+        try: unit=target(sem,step['unit'])
+        except CalculationError as exc: raise CompileError(exc.code) from exc
+        sem.update(unit_code=step['unit'],scale_to_base=unit['scale'])
     elif op in BINARY:
         require(len(inputs)==2,'binary operation needs two operands')
         require(all(s.grain in ('series','cross_section') for s in inputs),'binary operation needs unambiguous country operands')
@@ -92,7 +105,7 @@ def infer_step(step, inputs):
         raise CompileError('STEP_TYPE: unregistered operation')
     fields={'change.diff':'difference','change.pct':'percent_change','summary':'difference','rescale.index_base':'indexed'}
     if op in fields: shape=replace(shape,value_field=fields[op])
-    if op in ('window','roll_up','aggregate','cagr',*BINARY): shape=replace(shape,value_field='value')
+    if op in ('window','roll_up','aggregate','cagr','unit_scale',*BINARY): shape=replace(shape,value_field='value')
     if op in ('ratio','share','cagr','change.pct','rescale.index_base'):
         percent=op in ('share','cagr','change.pct')
         sem.update(unit_code='percent' if percent else 'index' if op=='rescale.index_base' else 'ratio',
