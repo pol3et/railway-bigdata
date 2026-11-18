@@ -37,7 +37,13 @@ def validate_tool_result(result, tools, tool_choice, output_schema):
             raise ValueError('Invalid tool arguments') from exc
         if call['name'] in ('submit_plan', 'ask_user', 'decline', 'wrong_skill', 'catalogue_search', 'catalogue_coverage'):
             from railway_engine.ask.wire import decode_plan_call
-            decode_plan_call(call['name'], call['arguments'])
+            target = None
+            if call['name'] == 'wrong_skill':
+                choices = definition['parameters']['properties']['skill_id'].get('enum', [])
+                if len(choices) != 1:
+                    raise ValueError('Switch tool must name one recorded choice')
+                target = choices[0]
+            decode_plan_call(call['name'], call['arguments'], second_choice=target)
     elif tool_choice:
         raise ValueError('Forced tool not returned')
     elif output_schema:

@@ -6,9 +6,8 @@
   "properties": {
     "skill_id": {
       "type": "string",
-      "enum": [
-        "widget-edit"
-      ]
+      "minLength": 1,
+      "maxLength": 100
     }
   },
   "required": [

@@ -13,7 +13,6 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.ask.observations import ObservationCallback
 from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEvent
 from railway_engine.runtime.routing.service import ROOT
-from railway_engine.skills.selection import select
 from railway_engine.skills.run import SkillRun, bind_run
 from .ports import TurnFailure, open_ports
 from railway_engine.statistics.types import ScopeError, MissingScope
@@ -83,63 +82,90 @@ def strict_parameters(schema):
 class Loop:
     def __init__(self, ports): self.ports=ports
 
-    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline,turn=None):
+    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline,turn=None,observation=None):
         from .turn_state import TurnState, BudgetedPorts
+        from .observation import ObservationBuilder
+        from railway_engine.skills.registry import default_registry
+        from railway_engine.skills.continuations import typed_selection
+        from railway_engine.runtime.routing.model import select, routing_facts, switch_selection
+        from .skill_dispatch import DISPATCH
+        from .statistics_turn import run_statistics
         turn = turn or TurnState(deadline=deadline,cancel=cancel)
-        start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
-        scope=source=analysis=scope_check=None
-        available=None
-        def event(kind,data,part):
-            nonlocal seq
-            e=dict(seq=seq+1,part_id=part,type=kind,data=data)
-            validator("schema/stream.schema.json").validate(e)
-            seq+=1
-            return e
-        run_id=context["agent_run_id"]
-        status,reason="failed","INTERNAL_ERROR"
-        try:
-            validator("schema/request-context.schema.json").validate(context)
-            validator("schema/stream.schema.json#/$defs/ChatRequest").validate(user_message)
-            if context["workspace_id"]!=workspace_id or context["conversation_id"]!=conversation_id or user_message["conversation_id"]!=conversation_id:
-                raise TurnFailure("SCOPE_MISMATCH","Request scope differs from the admitted run.")
-            self.ports.check()
-            question=user_message['message']['text'] if user_message.get('message') else ''
-            from .skill_dispatch import DISPATCH
-            from railway_engine.runtime.routing.capabilities import describe
-            if user_message.get('action') is not None:
-                from railway_engine.skills.registry import default_registry
-                from railway_engine.skills.selection import Selection
-                registry=default_registry()
-                choice=Selection(registry.active['statistics'],registry.digest,'statistics','direct','statistics.chip')
+        owns_observation = observation is None
+        observation = observation or ObservationBuilder(context['agent_run_id'],turn,
+            heard=user_message['message']['text'] if user_message.get('message') else [])
+        ports = self.ports if isinstance(self.ports,BudgetedPorts) else BudgetedPorts(self.ports,turn)
+        reason, complete = 'INTERNAL_ERROR', False
+        routed = None
+
+        async def dispatch(choice, ctx):
+            skill_run = await bind_run(ports,ctx,SkillRun(choice))
+            observation.record['skill_id'] = observation.record['skill_id'] or choice.skill.id
+            if choice.route in ('statistics','unavailable'):
+                async for update in run_statistics(ports,user_message,ctx,turn=turn,skill_run=skill_run,
+                        observation=observation,second_choice=routed.second_choice if routed and not turn.switches else None,
+                        route_lookups=routed.lookups if routed else (),switch=switch):
+                    yield update
             else:
-                choice = select(user_message)
-            if choice.route == 'statistics':
-                from .statistics_turn import run_statistics
-                ports=BudgetedPorts(self.ports,turn)
-                skill_run=await bind_run(ports,context,SkillRun(choice))
-                async for update in run_statistics(ports,user_message,context,turn=turn,skill_run=skill_run):
-                    yield update
-                return
-            skill_run = await bind_run(self.ports, context, SkillRun(choice))
-            deadline = min(deadline, self.ports.deadline)
-            handler = DISPATCH.get(choice.route)
-            if handler is not None:
-                async for update in handler(self.ports, user_message, context, cancel, deadline, skill_run, event, start):
-                    yield update
-                return
+                handler=DISPATCH.get(choice.route)
+                if handler is None:
+                    raise TurnFailure('UNSUPPORTED_FEATURE','This skill has no executor.')
+                offset=turn.elapsed_ms
+                # Legacy handlers own local events; the shared turn assigns the
+                # durable order and total spend at their one dispatch boundary.
+                def local_event(kind,data,part):
+                    return dict(seq=1,type=kind,data=data,part_id=part)
+                async for update in handler(ports,user_message,ctx,cancel,turn.deadline,skill_run,local_event,time.monotonic()):
+                    yield turn.delegated_event(update,offset_ms=offset)
+
+        async def switch(target, ctx):
+            if routed is None:
+                raise TurnFailure('INVALID_MODEL_OUTPUT','No recorded second choice exists.')
+            facts=await routing_facts(ports,ctx,user_message)
+            choice=switch_selection(routed,target,registry=default_registry(),facts=facts)
+            turn.switch(target)
+            async for update in dispatch(choice,ctx):
+                yield update
+
+        try:
+            guard_request(workspace_id,conversation_id,user_message,context)
+            ports.check()
+            registry=default_registry()
+            choice=typed_selection(user_message,registry=registry)
+            if choice is None:
+                facts=await routing_facts(ports,context,user_message)
+                routed=await select(user_message,ports=ports,context=context,registry=registry,facts=facts,
+                                    turn=turn,observation=observation)
+                choice, context=routed.selection,routed.context
+            async for update in dispatch(choice,context):
+                observation.event(update)
+                if update['type']=='data-run':
+                    reason, complete=update['data']['finish_reason'],True
+                yield update
+            if not complete:
+                raise TurnFailure('CHECK_FAILED','The selected skill did not terminate.')
+        except (GeneratorExit,asyncio.CancelledError):
+            cancel.set()
+            reason='CANCELLED'
+            raise
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
-            logging.getLogger(__name__).debug("Turn stopped", exc_info=True)
-            reason=exc.code if isinstance(exc,(TurnFailure,ScopeError)) else ('CANCELLED' if cancel.is_set() else 'TIMEOUT') if isinstance(exc,TimeoutError) else "CHECK_FAILED"
-            status="cancelled" if reason=="CANCELLED" else "partial" if widgets or reason in ("TIMEOUT","BUDGET_REACHED","NO_PROGRESS") else "failed" if reason in ("MODEL_UNAVAILABLE","TOOL_UNAVAILABLE","CONFIGURATION_MISSING","MODEL_UNQUALIFIED","USAGE_UNKNOWN") else "refused"
-            if status in ("partial","refused"):
-                answer=local_answer(status,"budget_reached" if reason in ("TIMEOUT","BUDGET_REACHED") else "no_progress" if reason=="NO_PROGRESS" else None,
-                    widgets,("Checked work is retained. " if widgets else "")+(str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else "The proposed answer failed the implemented checks."))
-                from railway_engine.skills.explain_change.legacy import SubjectChoice
-                if isinstance(exc,(MissingScope,SubjectChoice)):
-                    answer.update(answer_type='clarification',limitations=[str(exc)])
-                yield event("data-answer",answer,"a:"+run_id)
-        yield event("data-run",dict(status=status,finish_reason=reason,widget_ids=[r["widget_id"] for r in widgets],
-            latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=first_widget,spend_micros=cost if known else None,budget="settled" if known else "reserved"),"r:"+run_id)
+            logging.getLogger(__name__).debug('Turn stopped',exc_info=True)
+            reason=exc.code if isinstance(exc,(TurnFailure,ScopeError)) else 'TIMEOUT' if isinstance(exc,TimeoutError) else 'CHECK_FAILED'
+            status='cancelled' if reason=='CANCELLED' else 'failed'
+            notice=turn.event('data-progress',dict(operation_id=context['agent_run_id'],tool_call_id=None,slot_id=None,
+                stage='analysis',status='failed',label=str(exc)[:200] if isinstance(exc,TurnFailure) else 'The requested turn failed its checks.',
+                elapsed_ms=turn.elapsed_ms,completed=None,total=None,placement=None),'op:'+context['agent_run_id'])
+            observation.event(notice)
+            yield notice
+            terminal=turn.event('data-run',dict(status=status,finish_reason=reason,widget_ids=[],
+                latency_ms=turn.elapsed_ms,first_widget_ms=None,spend_micros=turn.cost,
+                budget='reserved' if turn.cost is None else 'settled'),'r:'+context['agent_run_id'])
+            observation.event(terminal)
+            complete=True
+            yield terminal
+        finally:
+            if owns_observation:
+                observation.finish(reason,sink=getattr(ports,'observe',None),complete=complete)
 
 
 async def run_turn(workspace_id: str, conversation_id: str, user_message: StreamChatRequest, *, context: RequestContext,
@@ -162,7 +188,7 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
     try:
         guard_request(workspace_id, conversation_id, user_message, context)
         port_factory = open_ports
-        if user_message.get('action') is not None or (user_message.get('message') and select(user_message).route == 'explanation'):
+        if user_message.get('action') is not None:
             # Chips are admitted through data-only connections before any
             # qualification, gateway construction, or model budget setup.
             from .ports import open_explanation_ports
@@ -171,7 +197,7 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
                                 observation_sink=sink) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
-            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn):
+            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn,observation=observation):
                 observation.event(event)
                 if event['type']=='data-run':
                     reason=event['data']['finish_reason']

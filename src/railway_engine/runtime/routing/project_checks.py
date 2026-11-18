@@ -29,9 +29,6 @@ def project_request(question):
     raise ValueError("Ask: What do accepted sources report about <project>'s cost?")
 
 
-def is_project_question(question):
-    return bool(COST.search(question) or re.search(r"\bon budget\b", question, re.I))
-
 
 def _same_task(result, manifest, handle):
     return (

@@ -12,7 +12,11 @@ from railway_engine.catalogue.service import periods
 from railway_engine.statistics.types import MissingScope, ScopeError, StatisticsReadSpec
 from railway_engine.runtime.loop.ports import TurnFailure
 from copy import deepcopy
-from railway_engine.runtime.routing.explain import _CHANGE
+_CHANGE = re.compile(
+    r'\b(?:fall|fell|fallen|rise|rose|risen|drop|dropped|decline|declined|increase|increased|'
+    r'decrease|decreased|change|changed|changes|growth|grew|'
+    r'sank|sinken|fiel|fallen|stieg|steigen|rückgang|anstieg|änderung|verändert|'
+    r'csökkent|csökkenés|nőtt|növekedés|változott|változás)\b', re.I)
 
 def candidate_projection(catalogue):
     fields = {

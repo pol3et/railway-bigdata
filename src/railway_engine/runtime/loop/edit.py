@@ -16,7 +16,6 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.run import standalone_run
-from railway_engine.runtime.routing.widget_edit import classify
 from railway_engine.runtime.routing.edit_request import resolve_edit_request
 from railway_engine.statistics.types import ScopeError
 from railway_engine.api.stream.widget_actions import stream_widget
@@ -24,7 +23,7 @@ from .edit_scope import (admit_edit_call, bind_edit_scope, block_dependencies, c
     check_edit_receipt, finish_edit, initial_outcomes, outcome, restore_scope)
 from .ports import TurnFailure
 
-EDIT_TOOLS = ('final_answer','route_decision','catalog_search','stats_query','step_rescale','step_append','widget_annotate')
+EDIT_TOOLS = ('final_answer','catalog_search','stats_query','step_rescale','step_append','widget_annotate')
 MUTATIONS = ('step_rescale','step_append','widget_annotate')
 ACTIVE_MS = 15000
 FINISH_RESERVE = 6
@@ -76,7 +75,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
 
     try:
         text, selected, resumed = user_message['message']['text'], user_message['selection'], user_message['answer_to']
-        route = classify(text, bool(selected))
+        route = 'undo' if skill_run.skill.id == 'widget-undo' else 'edit'
         ports.check()
         if resumed:
             task = await ports.resume(context, resumed)
@@ -208,35 +207,32 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 signature = json.dumps([name,args],sort_keys=True)
                 if signature in seen: raise TurnFailure('NO_PROGRESS','Repeated edit call stopped.')
                 seen.add(signature)
-                if name == 'route_decision':
-                    payload, meta = {'ok':True,'intent':'widget_edit'}, {}
-                else:
-                    check()
-                    if tool_count >= skill_run.limits["tool_calls"]: raise TurnFailure('BUDGET_REACHED','The edit call budget ended.')
-                    tool_count += 1
-                    ctx = await ports.record(ctx,tool_count,name,args)
-                    payload, meta = await ports.tool(name,args,ctx)
-                    if not payload['ok']:
-                        outcomes[admitted.operation_id] = outcome('refused',payload['code'])
-                        if payload['code'] in ('BASE_MISSING','BASE_ZERO'):
-                            offers[admitted.operation_id] = [p for p in payload.get('allowed_values', [])
-                                if re.fullmatch(r'\d{4}(?:-Q[1-4])?', p)][:3]
-                        block_dependencies(scope,outcomes)
-                    elif name == 'stats_query':
-                        saved = await asyncio.to_thread(ports.result,ctx,payload['handle'])
-                        check_append_source(scope,saved,payload['handle'])
-                        queried.add(payload['handle'])
-                    elif name in MUTATIONS:
-                        version = payload['data']['version']
-                        changed = await ports.widget(ctx,scope.widget_id,version)
-                        check_edit_receipt(scope,admitted,full,changed,tool_call_id=ctx['tool_call_id'])
-                        full = changed
-                        outcomes[admitted.operation_id] = outcome('applied',version=version,tool_call_id=ctx['tool_call_id'])
-                        scope = replace(scope,version=version,render_hash=full['presentation']['render_hash'])
-                        ctx = ctx | {'base_version':version}
-                        pinned = pinned | dict(version=version,render_hash=scope.render_hash)
-                        widgets.append(dict(widget_id=scope.widget_id,version=version))
-                        yield event('data-widget',stream_widget(full),f'w:{scope.widget_id}:{version}')
+                check()
+                if tool_count >= skill_run.limits["tool_calls"]: raise TurnFailure('BUDGET_REACHED','The edit call budget ended.')
+                tool_count += 1
+                ctx = await ports.record(ctx,tool_count,name,args)
+                payload, meta = await ports.tool(name,args,ctx)
+                if not payload['ok']:
+                    outcomes[admitted.operation_id] = outcome('refused',payload['code'])
+                    if payload['code'] in ('BASE_MISSING','BASE_ZERO'):
+                        offers[admitted.operation_id] = [p for p in payload.get('allowed_values', [])
+                            if re.fullmatch(r'\d{4}(?:-Q[1-4])?', p)][:3]
+                    block_dependencies(scope,outcomes)
+                elif name == 'stats_query':
+                    saved = await asyncio.to_thread(ports.result,ctx,payload['handle'])
+                    check_append_source(scope,saved,payload['handle'])
+                    queried.add(payload['handle'])
+                elif name in MUTATIONS:
+                    version = payload['data']['version']
+                    changed = await ports.widget(ctx,scope.widget_id,version)
+                    check_edit_receipt(scope,admitted,full,changed,tool_call_id=ctx['tool_call_id'])
+                    full = changed
+                    outcomes[admitted.operation_id] = outcome('applied',version=version,tool_call_id=ctx['tool_call_id'])
+                    scope = replace(scope,version=version,render_hash=full['presentation']['render_hash'])
+                    ctx = ctx | {'base_version':version}
+                    pinned = pinned | dict(version=version,render_hash=scope.render_hash)
+                    widgets.append(dict(widget_id=scope.widget_id,version=version))
+                    yield event('data-widget',stream_widget(full),f'w:{scope.widget_id}:{version}')
                 assistant = dict(role='assistant',content=None,tool_calls=[dict(id=call['call_id'],type='function',function=dict(name=name,arguments=json.dumps(args)))])
                 if reply.get('provider_items'): assistant['provider_items'] = reply['provider_items']
                 messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(dict(result=payload,metadata=meta,edit_outcomes=outcomes)))])

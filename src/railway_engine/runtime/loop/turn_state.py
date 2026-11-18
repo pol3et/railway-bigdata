@@ -50,7 +50,7 @@ class TurnState:
     def receipt(self, index, reply):
         row = self.models[index]
         row['attempt_id'] = reply.get('attempt_id') or reply.get('model_attempt_id') or reply.get('unresolved_attempt_id')
-        charge = reply.get('cost', {}).get('settled')
+        charge = (reply.get('cost') or {}).get('settled')
         if charge is None:
             self.cost = None
         elif self.cost is not None:
@@ -69,8 +69,8 @@ class TurnState:
 
     def switch(self, skill_id):
         self.check()
-        if skill_id != 'widget-edit' or self.switches:
-            raise TurnFailure('BUDGET_REACHED', 'Only one switch to widget editing is allowed.')
+        if not skill_id or self.switches:
+            raise TurnFailure('BUDGET_REACHED', 'Only one switch to the recorded second choice is allowed.')
         self.switches += 1
 
     def sequence(self):
@@ -153,7 +153,8 @@ class BudgetedPorts:
                 receipt = await self._ports.complete(messages, tools, ctx, index, **kwargs)
             except BaseException as exc:
                 receipt = dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
-                               unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None))
+                               unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
+                               cost=getattr(exc, 'model_cost', {}))
                 raise
             return receipt
         try:
@@ -163,7 +164,8 @@ class BudgetedPorts:
             # bounded await joins the provider task, so retain its final receipt.
             self.turn.receipt(index, receipt if receipt is not None else dict(
                 model_attempt_id=getattr(exc, 'model_attempt_id', None),
-                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
+                cost=getattr(exc, 'model_cost', {})))
             raise
         self.turn.receipt(index, reply)
         return reply
@@ -202,3 +204,12 @@ class BudgetedPorts:
 
     async def direct_undo(self, ctx, widget_id, scope):
         return await self.dispatch('widget_undo', self._ports.direct_undo, ctx, widget_id, scope)
+
+    async def freeze(self, *args, **kwargs):
+        return await self.dispatch('freeze', self._ports.freeze, *args, **kwargs)
+
+    async def freeze_explanation(self, *args, **kwargs):
+        return await self.dispatch('freeze_explanation', self._ports.freeze_explanation, *args, **kwargs)
+
+    async def freeze_project(self, *args, **kwargs):
+        return await self.dispatch('freeze_project', self._ports.freeze_project, *args, **kwargs)

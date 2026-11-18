@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "1a6399f32228971baf8b903be28c17115f72e80707a6029563467cb435d18ac8",
+  "contract_digest": "96fc70e922a771e97bd4876dbe901afa10f8160205c3e48c9acf36e246fcfe6f",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -163,7 +163,7 @@
     "contracts/tools/widget_annotate.host.schema.json": "63f0d92ae1b143ce75bf995dab7f8440c1a01d41dc097b4fbe47933e843171d8",
     "contracts/tools/widget_annotate.model.schema.json": "621fc5728f493b2b62d3a2bbbf5f45a451814e13096572af1b13d29af5099665",
     "contracts/tools/wrong_skill.host.schema.json": "a835df8708d5cf4fff5f24a1d55a7a1fc8f0d5700621d0da6ff7ced50719365c",
-    "contracts/tools/wrong_skill.model.schema.json": "d02a98c0ffc659e54407abd150db5b17861a25cff76bbb5d9f4aa2b6eb9f8d80",
+    "contracts/tools/wrong_skill.model.schema.json": "91073909d7ee170ad34ee60c9599defa5890786b0973d860d99f07d5c0081c73",
     "tests/fixtures/contracts/examples/audit.json": "e62920578db3c14ab876640b599818ba56e6add6edaa851d7a88a361fd6c5f25",
     "tests/fixtures/contracts/examples/document-question.json": "d247cf01e38f140e6208cfe188b77b30ea4c46044a2037de9638eace347f047e",
     "tests/fixtures/contracts/examples/manifest.json": "b9a1133e126aa80f5202c5e47b0340b68b61d8d17a339e10f8d8021971c0e7d7",

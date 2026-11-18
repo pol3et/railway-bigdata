@@ -16,6 +16,8 @@ class ObservationBuilder:
         self._finished = False
 
     def event(self, event):
+        if self.record['events'] and self.record['events'][-1] == event:
+            return
         self.record['events'].append(deepcopy(event))
 
     def compiled(self, pipeline):

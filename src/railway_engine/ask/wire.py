@@ -153,7 +153,7 @@ def _schemas(operations=OPERATIONS, root=ROOT):
         'ask_user': _object({'question': text, 'base_ask': ask, 'options': _array(_object({
             'id': text, 'label': text, 'patch': patch}), 2, 4)}),
         'decline': _object({'reason': text, 'alternatives': _array(_object({'label': text, 'ask': ask}), 1, 4)}),
-        'wrong_skill': _object({'skill_id': {'type': 'string', 'enum': ['widget-edit']}}),
+        'wrong_skill': _object({'skill_id': {'type': 'string', 'minLength': 1, 'maxLength': 100}}),
     }
     for name in LOOKUPS:
         result[name] = strict_schema(json.loads((Path(root) / f'contracts/tools/{name}.model.schema.json').read_text()),
@@ -163,12 +163,17 @@ def _schemas(operations=OPERATIONS, root=ROOT):
     return result
 
 
-def plan_tools(operations=OPERATIONS, *, phase='plan', has_selection=False):
-    """Only the first lookup phase may offer the selection-dependent edit switch."""
+def plan_tools(operations=OPERATIONS, *, phase='plan', second_choice=None):
+    """The caller supplies the recorded choice only on the first planning call."""
     if phase not in ('lookup', 'plan', 'repair'):
         raise ValueError('Unknown planning phase')
     schemas = _schemas(operations)
-    names = ('catalogue_search',) + (('wrong_skill',) if has_selection else ()) if phase == 'lookup' else TERMINALS + LOOKUPS
+    names = ('catalogue_search',) if phase == 'lookup' else TERMINALS + LOOKUPS
+    if second_choice is not None and phase != 'repair':
+        if not isinstance(second_choice, str) or not second_choice:
+            raise ValueError('Invalid second choice')
+        schemas['wrong_skill']['properties']['skill_id']['enum'] = [second_choice]
+        names += ('wrong_skill',)
     return [dict(name=name, description='Typed statistics ' + name.replace('_', ' '),
                  strict=True, parameters=schemas[name]) for name in names]
 
@@ -255,7 +260,7 @@ def encode_patch(value):
     return result
 
 
-def decode_plan_call(name, arguments):
+def decode_plan_call(name, arguments, *, second_choice=None):
     """Decode one schema-valid call. Compilation/coverage/authorization are separate gates."""
     from railway_engine.calculations.contracts import validator
     try:
@@ -263,6 +268,10 @@ def decode_plan_call(name, arguments):
         schemas = _schemas()
         if name not in schemas:
             raise ValueError('Unknown planning tool')
+        if name == 'wrong_skill':
+            if second_choice is None:
+                raise ValueError('No recorded second choice')
+            schemas[name]['properties']['skill_id']['enum'] = [second_choice]
         Draft202012Validator(schemas[name], format_checker=FormatChecker()).validate(arguments)
         canonical = _ask()
         def ask(value):

@@ -50,6 +50,8 @@ async def run_request(db,stream,request,calls=()):
     context=admission['context']
     records=[]
     ports=ScriptedPorts(db,calls,records)
+    from .routing_support import routed_ports
+    routed_ports(ports,'statistics')
     events=[]
     async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
             context=context,cancel=ports.cancel,deadline=ports.deadline):
@@ -70,6 +72,7 @@ def test_real_text_publication_reopen_and_model_free_older_chip(db,ctx):
     events,live,ports,observation=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(value)))
     assert events[-1]['data']['status']=='completed',events
     assert ports.model_calls==2
+    assert len(ports.route_calls)==1 and len(observation['model_calls'])==3
     assert observation['cells'] and observation['pipeline']
     widgets=[event['data'] for event in events if event['type']=='data-widget']
     assert widgets

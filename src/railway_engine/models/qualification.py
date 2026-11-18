@@ -10,7 +10,7 @@ CASES = ('named_tool_choice','forced_final','forced_route','repair','out_of_set'
 def planning_payload():
     from railway_engine.ask.wire import plan_tools
     tools = plan_tools()
-    tools += [t for t in plan_tools(phase='lookup', has_selection=True) if t['name'] == 'wrong_skill']
+    tools += [t for t in plan_tools(phase='lookup', second_choice='widget-edit') if t['name'] == 'wrong_skill']
     return {'name': 'submit_plan', 'tools': tools, 'tool_choice': 'required'}
 
 

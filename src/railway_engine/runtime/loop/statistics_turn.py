@@ -14,27 +14,15 @@ from .questions import question_offers
 from .turn_state import BudgetedPorts
 
 
-async def edit_switch(ports, request, context, turn):
-    from railway_engine.skills.registry import default_registry
-    from railway_engine.skills.selection import Selection
-    from railway_engine.skills.run import SkillRun, bind_run
-    from .edit import run
-    turn.switch('widget-edit')
-    registry = default_registry()
-    selection = Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'statistics.wrong_skill', chain_index=1)
-    skill_run = await bind_run(ports, context, SkillRun(selection))
-    offset_ms = turn.elapsed_ms
-    async for event in run(ports, request, context, turn.cancel, turn.deadline, skill_run=skill_run):
-        yield turn.delegated_event(event, offset_ms=offset_ms)
-
-
-async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None):
+async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None,
+                         second_choice=None, route_lookups=(), switch=None):
     ports = ports if isinstance(ports, BudgetedPorts) else BudgetedPorts(ports, turn)
     skill_run = skill_run or ports.skill_run
     run_id = context['agent_run_id']
+    owns_observation = observation is None
     observation = observation or ObservationBuilder(run_id, turn,
         heard=request['message']['text'] if request.get('message') else [])
-    observation.record['skill_id'] = 'statistics'
+    observation.record['skill_id'] = observation.record['skill_id'] or skill_run.skill.id
     publisher = StatisticsPublisher(ports)
     reason, status = 'INTERNAL_ERROR', 'failed'
     emitted = 0
@@ -48,6 +36,12 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     try:
         turn.check()
         policy = policy_for(skill_run)
+        if skill_run.skill.id == 'refusal':
+            from railway_engine.skills.registry import default_registry
+            from railway_engine.rules.types import SkillPolicy
+            destination = default_registry().active['statistics']
+            policy = SkillPolicy(destination.id, destination.version, tuple(destination.operations),
+                                 tuple(destination.rules), destination.pins_sha256)
         yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='evidence',
             status='running', label='Checking the requested statistics', elapsed_ms=turn.elapsed_ms,
             completed=None, total=None, placement=None), 'op:')
@@ -83,14 +77,18 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         else:
             base = await selected_reading(ports, request, ctx, turn=turn)
             outcome = await plan_statistics(ports, request, ctx, turn=turn, observation=observation,
-                                           skill_run=skill_run, trusted_context={}, base=base)
+                                           skill_run=skill_run, trusted_context={}, base=base,
+                                           second_choice=second_choice, route_lookups=route_lookups)
             ctx = outcome.context or ctx
             if outcome.switch:
-                async for update in edit_switch(ports, request, ctx, turn):
+                if switch is None:
+                    raise TurnFailure('INVALID_MODEL_OUTPUT', 'No recorded route permits a switch.')
+                async for update in switch(outcome.switch, ctx):
                     update = capture(update)
                     if update['type']=='data-run':
                         reason, status = update['data']['finish_reason'], update['data']['status']
-                        observation.finish(reason, sink=ports.observe, complete=True)
+                        if owns_observation:
+                            observation.finish(reason, sink=ports.observe, complete=True)
                         terminal_emitted = True
                     yield update
                 if not terminal_emitted:
@@ -134,6 +132,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 yield capture(update)
             status, reason = 'needs_input', 'awaiting_choice'
         else:
+            if skill_run.skill.id == 'refusal':
+                raise TurnFailure('INVALID_MODEL_OUTPUT', 'Refusal may offer checked choices only.')
             # Navigation and question options are previews. Only the selected
             # executable Ask freezes this run's immutable evidence manifest.
             offers = await build_offers(frozen.pipeline, compile_value)
@@ -159,7 +159,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     except GeneratorExit:
         turn.cancel.set()
         reason, status = 'CANCELLED', 'cancelled'
-        observation.finish(reason, sink=ports.observe, complete=False)
+        if owns_observation:
+            observation.finish(reason, sink=ports.observe, complete=False)
         raise
     except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, asyncio.CancelledError):
@@ -177,18 +178,24 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='analysis',
                 status='failed', label=label, elapsed_ms=turn.elapsed_ms,
                 completed=None, total=None, placement=None), 'op:')
-        if status in ('partial','refused'):
+        if reason == 'NO_EVIDENCE' and skill_run.skill.id == 'refusal':
+            from railway_engine.runtime.routing.capabilities import describe, answer
+            coverage = answer(describe(await ports.catalogue(ctx)))
+            yield event('data-answer', coverage, 'a:')
+            status, reason = 'completed', 'supported_coverage'
+        elif status in ('partial','refused'):
             from .service import local_answer
             text = str(exc) if isinstance(exc, TurnFailure) else 'The requested reading failed its checks. Please narrow the scope or choose a saved option.'
             yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
                                                    publisher.widgets, text[:200]), 'a:')
     finally:
-        if terminal_emitted:
+        if terminal_emitted and owns_observation:
             observation.finish(reason, sink=ports.observe, complete=True)
     if not terminal_emitted:
         terminal = event('data-run', dict(status=status, finish_reason=reason,
             widget_ids=list(dict.fromkeys(ref['widget_id'] for ref in publisher.widgets)), latency_ms=turn.elapsed_ms,
             first_widget_ms=publisher.first_widget_ms, spend_micros=turn.cost,
             budget='reserved' if turn.cost is None else 'settled'), 'r:')
-        observation.finish(reason, sink=ports.observe, complete=True)
+        if owns_observation:
+            observation.finish(reason, sink=ports.observe, complete=True)
         yield terminal

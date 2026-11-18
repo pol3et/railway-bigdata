@@ -139,6 +139,11 @@ class Ports:
         if self.skill_run is not None:
             from railway_engine.rules.types import SkillPolicy
             bundle = self.skill_run.skill
+            if bundle.id == 'refusal':
+                # Refusal can preview checked destination choices, never freeze
+                # or execute a statistics pipeline under its own empty policy.
+                from railway_engine.skills.registry import default_registry
+                bundle = default_registry().active['statistics']
             expected = SkillPolicy(bundle.id, bundle.version, tuple(bundle.operations), tuple(bundle.rules), bundle.pins_sha256)
             if skill != expected:
                 raise TurnFailure('INVALID_ARGUMENT', 'Statistics policy differs from the selected skill.')
