@@ -252,8 +252,8 @@ class Ports:
         self.manifest_handle,self.manifest=await self._statistics_call(prepare,self.evidence,ctx)
         return self.manifest
 
-    async def freeze(self, ctx, *, widget_ref=None):
-        return await self._freeze(freeze,ctx,widget_ref=widget_ref)
+    async def freeze(self, ctx, *, widget_ref=None, append_geos=()):
+        return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos)
 
     async def freeze_explanation(self, ctx, subject):
         from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation

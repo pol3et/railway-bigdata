@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "abc49e72a1eacd9da50e6075991bc14737144b3260dd4eab788bdf71da1737ee",
+  "contract_digest": "403f09c7b0500dba1f80d36390c2ebe7b27653f08d483884b3315428e1f83929",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -11,7 +11,7 @@
     "config/rules/versions.json": "34ff2eede984515bebd0212d5c959fe1fa3e3a0b42c878b8dfc6be34cb5c2d0f",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
     "contracts/endpoints.json": "44814dd3bb23c6e931a6ac63b6d67ff323540d6ff091616e2623bd6fff3e93e7",
-    "contracts/examples/manifest.json": "31f16cc0c6ce065309c6f005ba202a0ed01203637d964da45989948fe4ddada2",
+    "contracts/examples/manifest.json": "74e10f366c966040a97995daed817e5cc270d8e42fc2daa1107d3d30cb84d8b6",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",
     "contracts/jobs/acq.feed_poll.payload.schema.json": "9dac34b594b4e832d678bdd28f5f22f32c1a33b6aca18eaa80337a02ee241d82",
@@ -150,7 +150,9 @@
     "contracts/tools/docs_search.model.schema.json": "845ac5b136f0f6743aafeb690981b5a19f5938423ee5f0e3d2c2d1f6e9ce74f2",
     "contracts/tools/final_answer.host.schema.json": "c003cdf41a1458bbe572b368a456a53359f88b286273be8185717f6adbfaabad",
     "contracts/tools/final_answer.model.schema.json": "75beb40abf976869e9c33a6aa072f8715ac0a9a9d59135e9009c2b3333d938a9",
-    "contracts/tools/profiles.json": "9375e9fccf37e9e1e4e28545e7a57a75749bef484f6e9a1078a126ca4bf8dce0",
+    "contracts/tools/plan_edit.host.schema.json": "a823f4bb6d585042a821e97a41ada9a3e27a64d3a1b0e0eb1bbcab895447eff5",
+    "contracts/tools/plan_edit.model.schema.json": "a7d0d916f728067b30e0361b860b7e0ef797042d33434f822d38bfb4a0c4c43d",
+    "contracts/tools/profiles.json": "bcffaf6a62d67bbd4e8cbc2b0ad9f2926bae0b256e8bc670ad182157febbf54a",
     "contracts/tools/record_get.host.schema.json": "07d140a3f82dc2ccb44d8e56842c689243a4b8785b88bacfe6eef1eef1f0aab1",
     "contracts/tools/record_get.model.schema.json": "101559de966e29f96a15c1502211df35e0ef7ca0f5369b022421f241e4857cf3",
     "contracts/tools/render_widget.host.schema.json": "c336f53d62a9211d4b43dc10a96f88084e71d7e2cfcd45cfeba46dd83e59f186",

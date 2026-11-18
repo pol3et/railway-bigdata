@@ -1,8 +1,9 @@
-"""Closed, full-clause edit grammar. Only the user's words establish intent."""
+"""Bind model-proposed edit operations to one host-verified widget identity."""
 from dataclasses import dataclass, replace
 from decimal import Decimal
-import re
 
+from jsonschema import ValidationError
+from railway_engine.calculations.contracts import validator
 from railway_engine.statistics.types import ScopeError
 
 
@@ -27,48 +28,42 @@ class EditSlots:
     operations: tuple[EditOperation, ...]
 
 
-def resolve_edit_request(text: str, *, selection: list[dict]) -> EditSlots:
-    if not isinstance(text, str) or not text.strip():
-        raise ScopeError('REQUEST_SCOPE_UNRESOLVED', 'An explicit edit request is required.')
-    if len(text) > 2000:
-        raise ScopeError('REQUEST_SCOPE_TOO_LARGE', 'Use at most 2,000 characters and eight clauses.')
-    # Decimal points are retained; conjunctions never silently discard a suffix.
-    clauses = [s.strip(' \t\n?!') for s in re.split(r'[,;\n]|\.(?!\d)|\band\b', text, flags=re.I) if s.strip(' \t\n?!')]
-    if len(clauses) > 8:
-        raise ScopeError('REQUEST_SCOPE_TOO_LARGE', 'Use at most eight clauses.')
-    operations = []
-    meanings = set()
-    for ordinal, span in enumerate(clauses, 1):
-        clause = re.sub(r'^(?:(?:could|can|would) you\s+)?(?:please\s+)?', '', span.lower()).strip()
-        kind, base, scale, geo, status = 'unsupported', None, None, None, None
-        label = 'Your text: “' + span[:100] + ('…' if len(span) > 100 else '') + '”'
-        index = re.fullmatch(r'index(?: (?:both|it))? to (\d{4}(?:-q[1-4])?)(?:\s*=\s*(\d+(?:\.\d+)?))?', clause)
-        append = re.fullmatch(r'(?:add|append) (?:the )?(?:(published) )?eu(?: (total|average))?', clause)
-        marker = re.fullmatch(r'(?:show|mark|highlight) (?:which years are )?(estimates|estimated|provisional|missing|break|partial)(?: values)?', clause)
-        if index and Decimal(index[2] or '100') > 0:
-            kind, base, scale = 'index', index[1].upper(), index[2] or '100'
-            label = f'Index to {base} = {scale}'
-        elif append:
-            kind = 'append'
-            geo = None if append[2] == 'average' and not append[1] else 'EU27_2020'
-            label = 'Append published EU total' if geo else 'EU average'
-        elif marker:
-            kind, status = 'status', 'estimated' if marker[1] in ('estimates', 'estimated') else marker[1]
-            label = f'Show {status} values'
-        meaning = (kind, base, Decimal(scale) if scale else None, geo, status, span if kind == 'unsupported' else None)
-        if meaning in meanings:
-            continue
-        meanings.add(meaning)
-        operations.append(EditOperation(str(ordinal), span, label, kind, base, scale, geo, status))
-    if not operations:
-        raise ScopeError('REQUEST_SCOPE_UNRESOLVED', 'An explicit edit request is required.')
-    if sum(o.kind == 'index' for o in operations) > 1 or sum(o.kind == 'append' for o in operations) > 1:
-        raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', 'Conflicting edits need a single explicit choice.')
+def selected_edit(selection):
     if (len(selection) != 1 or selection[0].get('kind') != 'widget'
             or not all(selection[0].get(k) for k in ('widget_id', 'version', 'render_hash'))
             or type(selection[0]['version']) is not int or selection[0]['version'] < 1
             or any(selection[0].get(k) for k in ('row_ids', 'keys', 'column', 'range', 'passage_id', 'char_span'))):
         raise ScopeError('REQUEST_SCOPE_UNRESOLVED', 'Select exactly one current whole saved widget.')
-    dependencies = tuple(o.id for o in operations if o.kind == 'index')
-    operations = tuple(replace(o, depends_on=dependencies) if o.kind == 'append' else o for o in operations)
-    return EditSlots(**{k: selection[0][k] for k in ('widget_id', 'version', 'render_hash')}, operations=operations)
+    return {k: selection[0][k] for k in ('widget_id', 'version', 'render_hash')}
+
+
+def resolve_edit_request(plan: dict, *, selection: list[dict]) -> EditSlots:
+    pin = selected_edit(selection)
+    try:
+        validator('tools/plan_edit.model.schema.json').validate(plan)
+    except ValidationError:
+        raise ScopeError('INVALID_MODEL_OUTPUT', 'The edit plan is not a valid typed operation list.') from None
+    operations = []
+    for item in plan['operations']:
+        kind = item['kind']
+        allowed = {'index': ('base_period','scale'), 'append': ('geo',), 'status': ('status',)}.get(kind, ())
+        if any(value is not None for key,value in item.items() if key != 'kind' and key not in allowed):
+            raise ScopeError('INVALID_MODEL_OUTPUT', 'The edit plan mixes incompatible operation parameters.')
+        if kind == 'index':
+            if item['base_period'] is None or item['scale'] is None or Decimal(item['scale']) <= 0:
+                raise ScopeError('INVALID_MODEL_OUTPUT', 'Indexing needs an explicit base period and positive scale.')
+            label = f"Index to {item['base_period']} = {item['scale']}"
+        elif kind == 'append':
+            label = 'Append reference series' if item['geo'] else 'EU reference meaning'
+        elif kind == 'status':
+            if item['status'] is None:
+                raise ScopeError('INVALID_MODEL_OUTPUT', 'Status marking needs a supported status.')
+            label = f"Show {item['status']} values"
+        else:
+            label = {'filter_period':'Change the displayed period', 'swap_measure':'Change the displayed measure',
+                     'unsupported':'Requested unsupported edit'}[kind]
+        operations.append(EditOperation(str(len(operations)+1), kind, label, **item))
+    if sum(o.kind=='index' for o in operations)>1 or sum(o.kind=='append' for o in operations)>1:
+        raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', 'Use one base period and one reference series per edit.')
+    dependencies = tuple(o.id for o in operations if o.kind=='index')
+    return EditSlots(**pin, operations=tuple(replace(o,depends_on=dependencies) if o.kind=='append' else o for o in operations))

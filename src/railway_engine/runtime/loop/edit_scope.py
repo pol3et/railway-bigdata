@@ -56,7 +56,7 @@ def bind_edit_scope(slots: EditSlots, *, widget: dict, source: dict, manifest_ha
                 or widget['presentation']['render_hash'] != slots.render_hash):
             raise ScopeError('STALE_VERSION', 'The selected widget has changed.')
         derived=source['kind']=='analysis' and bool(extra.get('pipeline_sha256'))
-        if derived and any(op.kind not in ('status','unsupported') for op in slots.operations):
+        if derived and any(op.kind not in ('status','unsupported','filter_period','swap_measure') for op in slots.operations):
             mismatch('Select the original native series for arithmetic edits; this analysis supports status marks.')
         if (source['kind'] not in ('stats_query','analysis') or (source['kind']=='analysis' and not derived)
                 or spec['sources'][0]['handle'] != source['handle']
@@ -89,8 +89,9 @@ def outcome(state='pending', code=None, version=None, tool_call_id=None):
 def initial_outcomes(scope):
     result = {}
     for op in scope.operations:
-        if op.kind == 'unsupported':
-            result[op.id] = outcome('refused', 'UNSUPPORTED_FEATURE')
+        if op.kind in ('unsupported','filter_period','swap_measure'):
+            code = {'filter_period':'PERIOD_EDIT_UNAVAILABLE','swap_measure':'MEASURE_EDIT_UNAVAILABLE'}.get(op.kind,'UNSUPPORTED_FEATURE')
+            result[op.id] = outcome('refused', code)
         elif op.kind == 'index' and scope.existing_index:
             result[op.id] = outcome('refused', 'BASE_CONTROL_REQUIRED')
         else:
@@ -117,7 +118,7 @@ def _decimal(value):
 
 def check_append_query(scope, a):
     if (a['metric_id'] != scope.metric_id or a['binding_id'] not in (None, scope.binding_id, scope.binding_version_id)
-            or a['geo'] != ['EU27_2020'] or a['frequency'] != scope.frequency
+            or a['geo'] != [next(o.geo for o in scope.operations if o.kind=='append')] or a['frequency'] != scope.frequency
             or a['period_from'] != scope.period_from or a['period_to'] != scope.period_to
             or a['rollup_to'] is not None or a['as_of'] is not None or a['other_publishers'] != 'none'
             or a['dim1'] is not None or a['dim2'] is not None or a['values1'] or a['values2']
@@ -141,7 +142,8 @@ def check_append_source(scope, source, handle):
                 or binding['publisher_id'] != scope.publisher_id or binding['unit'] != scope.unit
                 or next((c['unit_code'] for c in source['columns'] if c['name'] == scope.field), None) != scope.unit):
             mismatch('The append result has a different native definition.')
-        expected = {('EU27_2020', p) for p in periods(scope.frequency, scope.period_from, scope.period_to)}
+        geo = next(o.geo for o in scope.operations if o.kind=='append')
+        expected = {(geo, p) for p in periods(scope.frequency, scope.period_from, scope.period_to)}
         keys, ids = set(), set()
         for row in source['data']:
             key = (row['values']['geo'], row['values']['period'])
@@ -243,6 +245,9 @@ def finish_edit(scope: EditScope, outcomes: dict, *, head: dict | None, stop_cod
         item = outcomes[op.id]
         detail = f"saved v{item['version']}" if item['state'] == 'applied' else item['code'] or 'awaiting choice'
         if item['code'] == 'BASE_CONTROL_REQUIRED': detail += '; use the base-period control'
+        if item['code'] == 'BASE_MISSING': detail += '; no usable value at the selected index base'
+        if item['code'] in ('PERIOD_EDIT_UNAVAILABLE','MEASURE_EDIT_UNAVAILABLE'):
+            detail = 'This widget tool cannot change its '+('period' if op.kind=='filter_period' else 'measure')+'; use a new statistics question.'
         lines.append(f'{op.label}: {item["state"]} ({detail}).'[:200])
     if stop_code and all(o['state'] == 'applied' for o in outcomes.values()):
         lines[-1] = (lines[-1] + f' Turn stopped: {stop_code}.')[:200]
@@ -261,13 +266,13 @@ def restore_scope(payload):
         operations = []
         for item in raw['operations']:
             if set(item) != {f.name for f in fields(EditOperation)}: raise ValueError()
-            if item['kind'] not in ('index','append','status','unsupported'): raise ValueError()
+            if item['kind'] not in ('index','append','status','unsupported','filter_period','swap_measure'): raise ValueError()
             if not all(isinstance(item[k],str) for k in ('id','request_span','label')): raise ValueError()
             if not isinstance(item['depends_on'], list): raise ValueError()
-            canonical = resolve_edit_request(item['request_span'], selection=[dict(kind='widget',
+            canonical = resolve_edit_request(dict(operations=[{k:item[k] for k in ('kind','base_period','scale','geo','status')}]), selection=[dict(kind='widget',
                 widget_id=raw['widget_id'],version=raw['version'],render_hash=raw['render_hash'])]).operations
             if len(canonical) != 1 or any(getattr(canonical[0], key) != item[key]
-                    for key in ('kind','base_period','scale','geo','status','label')):
+                    for key in ('kind','base_period','scale','geo','status','label','request_span')):
                 raise ValueError()
             item['depends_on'] = tuple(item['depends_on'])
             operations.append(EditOperation(**item))

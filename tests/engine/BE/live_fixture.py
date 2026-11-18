@@ -20,11 +20,11 @@ def query_args(geos):
         dim2=None, values2=[], group_by=[], other_publishers='none', as_of=None)
 
 
-def saved_widget(db):
+def saved_widget(db, *, metric_id='rail.passenger_km'):
     c = context(db)
     handle = freeze(db, c, expires_at=expiry())
     c = next_call(db, c, 'stats_query', 2)
-    result = EvidenceTools(db, manifest_handle=handle, expires_at=expiry()).call('stats_query', query_args(['HU', 'AT']), c)
+    result = EvidenceTools(db, manifest_handle=handle, expires_at=expiry()).call('stats_query', query_args(['HU', 'AT']) | dict(metric_id=metric_id), c)
     assert result['ok'], result
     c = next_call(db, c, 'render_widget', 3)
     widget = WorkspaceTools(WidgetVersions(db), expires_at=expiry(), manifest_handle=handle).call(
