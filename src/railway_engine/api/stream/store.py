@@ -109,16 +109,11 @@ class Store:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
             result=db.execute('SELECT conv.stream_snapshot(%s,%s)',(Jsonb(self.scope),report)).fetchone()[0]
             result.update(read_workspace(db,self.scope,report))
+            serving=ServingStore(db)
+            state=serving._call('serve.report_state',self.scope,report)
+            result['title']=state['title']
+            result['widgets']=serving._call('serve.report_widgets',self.scope,report)
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
-        from .widget_actions import WidgetActions
-        c=self.action_context(result['conversation_id'])
-        with self.connection() as db:
-            receipts=WidgetActions(db).sql('widget_actions',c,report)
-        newest={}
-        for receipt in receipts:
-            widget=receipt['widget']
-            if widget['version']>newest.get(widget['widget_id'],{}).get('version',0): newest[widget['widget_id']]=widget
-        result['widgets']=list(newest.values())
         return result
     def action_context(self,conversation_id):
         now=datetime.now(UTC).isoformat().replace('+00:00','Z')

@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useContext, useEffect, useId, useRef, useState } from 'react';
 import type { ExecutionRow, ViewAccessibleTable } from '../generated/contracts';
 import type { ViewRendererProps } from '../generated/view-module';
 import { Value } from './Value';
@@ -8,6 +8,8 @@ import { themeTokens } from './theme';
 import { useResolvedTheme } from '../design/useTheme';
 import { annotationText, periodLabel, placeLabel, roundPercents, unitLabel } from './format';
 import * as adapter from './adapter/vega';
+import {TileContext} from '../board/TileContext';
+import {SourceIcon} from './SourceIcon';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
   const text = layer.encoding.text;
@@ -26,7 +28,8 @@ function SourceButton({props, row, field, layerId = 'main', kind = field === nul
   props: ViewRendererProps; row: ExecutionRow; field: string | null; layerId?: string; kind?: 'point' | 'row' | 'cell';
 }) {
   return <button type="button" className="vw-source" aria-label={`Source for ${placeLabel(String(row.values._vw_label || row.values._vw_subject || row.row_id))}${field ? ', ' + field : ''}`}
-    onClick={() => open(props, row, layerId, field, kind)}>Source <span aria-hidden="true">↗</span></button>;
+    title={`Source for ${placeLabel(String(row.values._vw_label || row.values._vw_subject || row.row_id))}`}
+    onClick={() => open(props, row, layerId, field, kind)}><SourceIcon/></button>;
 }
 // A unit in words, keeping the publisher code available on hover.
 export function Unit({code}: {code: string | null | undefined}) {
@@ -34,6 +37,8 @@ export function Unit({code}: {code: string | null | undefined}) {
   return words && words !== code ? <span title={`Unit code: ${code}`}>{words}</span> : <>{code ?? ""}</>;
 }
 function Notes({props}: {props: ViewRendererProps}) {
+  const tile=useContext(TileContext);
+  if(tile)return null; // Tile owns the expandable caption; standalone views keep notes.
   return <>{props.tables.annotations.filter(r => r.values._vw_kind !== 'reference_line').map(row =>
     <p className="vw-note" key={row.row_id} data-kind={row.values._vw_kind}>{roundPercents(annotationText(row.values)).map((piece, i) =>
       piece.exact ? <span key={i} title={`Exact: ${piece.exact}`}>{piece.text}</span> : <React.Fragment key={i}>{piece.text}</React.Fragment>)}</p>)}</>;
@@ -140,6 +145,7 @@ function chartSize(container: HTMLElement, fallback: ViewRendererProps['size']) 
 const MIN_CHART_HEIGHT = 96;
 
 export function ChartView(props: ViewRendererProps) {
+  const tile=useContext(TileContext);
   const theme = useResolvedTheme();
   const element = useRef<HTMLDivElement>(null), current = useRef(props);
   const handle = useRef<adapter.ChartHandle | null>(null), frame = useRef(0);
@@ -182,19 +188,27 @@ export function ChartView(props: ViewRendererProps) {
   if (!props.tables.main.length) return <Empty/>;
   return <div className="vw-view vw-chart-view" data-error={error || undefined}>
     {error && <><Failure message="This view is not available in this build. The exact table is shown below."/><TableView {...props}/></>}
-    <div className="vw-chart" ref={element} data-ready={ready} hidden={!!error} aria-label="Chart"/>
-    <div className="vw-chart-notes"><GapNotes {...props}/><Notes props={props}/></div>
+    <div className="vw-chart" ref={element} data-ready={ready} hidden={!!error} aria-label="Chart" inert={tile?.valuesOpen||undefined}/>
+    {!tile&&<div className="vw-chart-notes"><GapNotes {...props}/><Notes props={props}/></div>}
     <ValuesAndSources props={props}/>
   </div>;
 }
 
-// Values and sources stay visible at every tile size: open by default, a sticky header,
-// a count, and edge fades plus a "scroll for more" hint only when the rows overflow.
+// The visible panel is collapsed; a separate hidden table stays in the accessibility tree.
 function ValuesAndSources({props}: {props: ViewRendererProps}) {
+  const tile=useContext(TileContext);
   const scroller = useRef<HTMLDivElement>(null);
+  const section=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null);
+  const returnFocus=useRef<HTMLElement|null>(null),wasOpen=useRef(false);
   const [scroll, setScroll] = useState<'none' | 'start' | 'middle' | 'end'>('none');
-  const [open, setOpen] = useState(true);
+  const [localOpen,setLocalOpen]=useState(false);
+  const open=tile?.valuesOpen??localOpen, setOpen=tile?.setValuesOpen??setLocalOpen;
   const count = props.tables.main.length;
+  useEffect(()=>{
+    if(open&&!wasOpen.current){returnFocus.current=document.activeElement as HTMLElement;toggle.current?.focus();}
+    if(!open&&wasOpen.current&&section.current?.contains(document.activeElement))returnFocus.current?.focus();
+    wasOpen.current=open;
+  },[open]);
   useEffect(() => {
     const box = scroller.current;
     if (!box) return;
@@ -219,10 +233,14 @@ function ValuesAndSources({props}: {props: ViewRendererProps}) {
     return () => {box.removeEventListener('scroll', queue); observer?.disconnect(); if (frame) cancelAnimationFrame(frame);};
   }, [count, open]);
   const id = useId();
-  return <section className="vw-data" data-open={open || undefined} data-scroll={scroll} aria-label="Values and sources">
-    <button type="button" className="vw-data-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+  const accessible=describe(props.tables).table;
+  return <><div className="sr-only"><table aria-label="Chart data"><thead><tr>{accessible.headers.map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+    <tbody>{accessible.rows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j}>{value}</td>)}</tr>)}</tbody></table></div>
+    <section ref={section} className="vw-data" data-open={open || undefined} data-scroll={scroll} aria-label="Values and sources"
+      onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setOpen(false);}}}>
+    <button ref={toggle} type="button" className="vw-data-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       <span className="vw-data-chevron" aria-hidden="true"/>
-      <span className="vw-data-title">Values and sources</span>
+      <span className="vw-data-title">{open?'Chart':'Values and sources'}</span>
       <span className="vw-data-count">{count} value{count === 1 ? '' : 's'}{open && (scroll === 'start' || scroll === 'middle')
         ? <span className="vw-scroll-hint"> · scroll for more</span> : null}</span></button>
     <div className="vw-data-body" id={id} hidden={!open}>
@@ -233,7 +251,7 @@ function ValuesAndSources({props}: {props: ViewRendererProps}) {
               {row.values._vw_highlight === 'selected' && <span className="vw-focus-badge">Focus country</span>}</th><td>{cell && <Value cell={cell}/>}</td>
               <td><SourceButton props={props} row={row} field={field}/></td></tr>;})}</tbody></table></div>
     </div>
-  </section>;
+  </section></>;
 }
 
 export function Empty() {return <div className="vw-state" role="status"><span aria-hidden="true">∅</span><strong>No rows to show</strong><p>This result contains no values or statements.</p></div>;}

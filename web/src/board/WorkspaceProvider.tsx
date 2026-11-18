@@ -4,9 +4,12 @@ import { createBoardStore, type BoardStore } from './store';
 import { Workspace } from './Workspace';
 import type { DockActions } from '../conversation/Dock';
 import type { LayoutRepository, RendererHost, ShellPart, UserMessage } from './types';
+import { reportRepository } from '../reports/repository';
+import type { HistoryRepository } from './history-store';
 
 export type WorkspaceServices = DockActions & {
   readOnly?: boolean; rendererHost: RendererHost; layoutRepository: LayoutRepository;
+  historyRepository?:HistoryRepository;
   loadReport(reportId: string): Promise<{ title: string; parts: { part: ShellPart; runId: string }[];
     cursors?: Record<string, number>; userMessages?: UserMessage[]; choices?: Record<string, string> }>;
   startReport(question: string): Promise<string>;
@@ -30,7 +33,8 @@ export function WorkspaceRoute({ reportId }: { reportId: string }) {
     let draftStorage: Storage | undefined;
     let draftStorageUnavailable = false;
     try { if (!services.readOnly) draftStorage = window.localStorage; } catch { draftStorageUnavailable = true; }
-    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage, draftStorageUnavailable });
+    const store = createBoardStore({ reportId, layoutRepository: services.layoutRepository, draftStorage, draftStorageUnavailable,
+      historyRepository:services.readOnly?undefined:services.historyRepository??reportRepository() });
     void (async () => {
       try {
         const report = await services.loadReport(reportId);

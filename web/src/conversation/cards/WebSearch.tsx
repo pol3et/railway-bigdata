@@ -1,6 +1,8 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
 import type {WebSearchReceipt,WebSearchKeepReceipt,WebSearchSearchView} from '../../generated/contracts';
+import {Icon} from '../../design/Icon';
+import {safeExternal} from '../Chips';
 
 export type WebSearchView=WebSearchSearchView;
 export type WebSearchActions={
@@ -46,7 +48,7 @@ export function WebSearch({reportId,offerId,onReadWebSearch,onWebSearch,onKeepLe
       {receipt.status==='partial'&&<p>Some returned leads could not be displayed.</p>}
       <p>{receipt.usage.usage_known?`${receipt.usage.reported_credits} credits used`:`Charge unknown; ${receipt.usage.reserved_credits} credits remain reserved`}</p>
       <ul>{receipt.leads.map(lead=><li key={lead.lead_id}>
-        <a href={lead.url} target="_blank" rel="noopener noreferrer">{lead.title}</a>
+        <a className="chip external-chip" href={safeExternal(lead.url)} target="_blank" rel="noopener noreferrer">{lead.title}<Icon name="external"/></a>
         <p>{lead.publisher} · {lead.published_at?`${lead.published_at.slice(0,10)} (provider estimate)`:'Date unknown'}</p>
         <p>{lead.snippet}</p>
         {keeps[lead.lead_id]?<p role="status">Saved reference; capture pending.</p>:<button disabled={!onKeepLead} onClick={()=>void keep(lead.lead_id)}>Keep</button>}

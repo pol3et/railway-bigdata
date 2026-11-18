@@ -3,8 +3,10 @@ import type { ViewThemeTokens } from '../generated/contracts';
 // Resolve U's live CSS tokens. Fallbacks match U for server-side rendering.
 export const defaultTokens: ViewThemeTokens = {surface: '#fcfcfb', ink: '#0b0b0b', ink_2: '#52514e',
   hairline: 'rgba(11, 11, 11, .10)', missing: '#c3c2b7', critical: '#c23333', accent: '#2a5bd7',
-  series_1: '#2a78d6', series_2: '#eb6834', series_3: '#12875f', series_4: '#a66c00',
-  series_5: '#bd4778', series_6: '#008300', series_7: '#6250d6', series_8: '#e34948',
+  // Browser colours always come from --series-1…8, in brand order. A non-DOM
+  // render uses neutral ink rather than maintaining a second, stale palette.
+  series_1: 'currentColor', series_2: 'currentColor', series_3: 'currentColor', series_4: 'currentColor',
+  series_5: 'currentColor', series_6: 'currentColor', series_7: 'currentColor', series_8: 'currentColor',
   font_ui: 'system-ui, -apple-system, "Segoe UI", sans-serif'};
 export function themeTokens(element?: Element): ViewThemeTokens {
   if (!element || typeof getComputedStyle === 'undefined') return defaultTokens;

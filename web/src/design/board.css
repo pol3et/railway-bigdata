@@ -7,6 +7,9 @@
      short settle of a single item, never during a live resize. */
 
 .react-grid-layout { position: relative; }
+.board-canvas { position: relative; }
+.board-end-drop { position: absolute; left: 12px; right: 12px; height: 168px; display: grid; place-items: center;
+  border: 2px dashed var(--accent); border-radius: var(--radius-tile); background: var(--accent-soft); color: var(--accent); pointer-events: none; }
 .react-grid-item { box-sizing: border-box; }
 .react-grid-item.cssTransforms { transition: transform var(--motion-layout) var(--ease-spring); }
 
@@ -18,7 +21,7 @@
 .react-grid-item.react-draggable-dragging::before, .react-grid-item.resizing::before { opacity: 1; }
 .react-grid-item.react-draggable-dragging .tile-header { cursor: grabbing; }
 /* One item, one short settle after resize stop (class set by Board between start and settle). */
-.react-grid-item.cssTransforms.tile-settling { transition: transform var(--motion-layout) var(--ease-spring),
+.react-grid-item.cssTransforms.tile-settling { transition: transform var(--motion-settle) var(--ease-glide),
   width var(--motion-settle) var(--ease-glide), height var(--motion-settle) var(--ease-glide); }
 .react-grid-item.cssTransforms.tile-settling.resizing { transition: none; }
 .react-grid-item.dropping { visibility: hidden; }

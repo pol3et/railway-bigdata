@@ -4587,7 +4587,7 @@
           "description": "Explain a statistical change using exact observations and attributed stored passages.",
           "examples": [
             "Why did freight fall in 2009?",
-            "Warum sank der Güterverkehr 2009?"
+            "Warum sank der G\u00fcterverkehr 2009?"
           ],
           "not_for": [
             "How much did it fall? (stats-compare)",
@@ -5498,8 +5498,8 @@
             "names": {
               "en": "Australia",
               "de": "Australien",
-              "hu": "Ausztrália",
-              "ru": "Австралия"
+              "hu": "Ausztr\u00e1lia",
+              "ru": "\u0410\u0432\u0441\u0442\u0440\u0430\u043b\u0438\u044f"
             },
             "aliases": {
               "en": [],
@@ -5534,13 +5534,13 @@
                 "all reporting countries"
               ],
               "de": [
-                "alle Länder"
+                "alle L\u00e4nder"
               ],
               "hu": [
-                "minden ország"
+                "minden orsz\u00e1g"
               ],
               "ru": [
-                "все страны"
+                "\u0432\u0441\u0435 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5559,10 +5559,10 @@
                 "EU-Mitglieder"
               ],
               "hu": [
-                "EU-tagállamok"
+                "EU-tag\u00e1llamok"
               ],
               "ru": [
-                "страны ЕС"
+                "\u0441\u0442\u0440\u0430\u043d\u044b \u0415\u0421"
               ]
             }
           },
@@ -5608,10 +5608,10 @@
                 "EU27_2020 Mitglieder"
               ],
               "hu": [
-                "EU27_2020 tagállamok"
+                "EU27_2020 tag\u00e1llamok"
               ],
               "ru": [
-                "EU27_2020 страны"
+                "EU27_2020 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5658,10 +5658,10 @@
                 "EU28 Mitglieder"
               ],
               "hu": [
-                "EU28 tagállamok"
+                "EU28 tag\u00e1llamok"
               ],
               "ru": [
-                "EU28 страны"
+                "EU28 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           },
@@ -5707,10 +5707,10 @@
                 "EU27_2007 Mitglieder"
               ],
               "hu": [
-                "EU27_2007 tagállamok"
+                "EU27_2007 tag\u00e1llamok"
               ],
               "ru": [
-                "EU27_2007 страны"
+                "EU27_2007 \u0441\u0442\u0440\u0430\u043d\u044b"
               ]
             }
           }
@@ -6785,6 +6785,28 @@
       "valid": false
     },
     {
+      "name": "report-list.empty",
+      "schema": "schema/report-list.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "items": [],
+        "next_cursor": null
+      }
+    },
+    {
+      "name": "report-history.empty",
+      "schema": "schema/report-history.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": 1,
+        "head": 0,
+        "undo_to": null,
+        "redo_to": null,
+        "items": []
+      }
+    },
+    {
       "name": "statistics-summary.saved",
       "schema": "schema/statistics-summary.schema.json",
       "instance": {
@@ -7157,7 +7179,7 @@
         "metadata": {
           "version": "statistics-gap-offer/1",
           "kind": "separate_source",
-          "label": "Show Hungarian Central Statistical Office data for 2015–2020, separately",
+          "label": "Show Hungarian Central Statistical Office data for 2015\u20132020, separately",
           "consequence": "Separate source view. Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting. Does not fill or calculate across the original series.",
           "publisher": "Hungarian Central Statistical Office",
           "definition": "Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",

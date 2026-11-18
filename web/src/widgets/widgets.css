@@ -3,6 +3,7 @@
 @import '../evidence/fetch.css';
 .vw-root,.vw-view,.vw-controls,.vw-state {font-family:var(--font-ui,system-ui,sans-serif);color:var(--ink,#0b0b0b);font-size:13px;line-height:1.45;min-width:0;box-sizing:border-box}
 .vw-view {width:100%;min-width:0;background:var(--surface,#fcfcfb)}
+.vw-chart-view>.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .vw-view p {margin:0}
 .vw-eyebrow,.vw-unit,.vw-provenance {color:var(--ink-2,#52514e);font-size:12px}
 /* Key number: the figure fills the tile, scaling with it (tile container units), anchored left and centred vertically. */
@@ -20,11 +21,11 @@
 .vw-partial {background:color-mix(in srgb,var(--missing,#c3c2b7) 20%,transparent);padding:2px 4px;border-radius:3px}
 .vw-coverage {display:block;font-size:11px;color:var(--ink-2,#52514e);font-weight:400;letter-spacing:0;line-height:1.5}
 .vw-badge {display:inline-block;border:1px solid var(--hairline,rgba(11,11,11,.1));padding:1px 5px;border-radius:4px;margin-left:5px;font-size:10px;letter-spacing:0;font-weight:400}
-.vw-source {border:0;background:transparent;color:var(--accent,#2a5bd7);padding:2px 0;min-height:0;min-width:0;border-radius:var(--radius-sm,6px);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.vw-source {display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--hairline);background:transparent;color:var(--accent,#2a5bd7);padding:5px;min-height:32px;min-width:32px;border-radius:var(--radius-sm,6px);font:inherit;cursor:pointer;white-space:nowrap}
 .vw-source:hover {background:transparent}
 .vw-numeric .vw-source {display:block}
 .vw-source span {font-size:13px}
-.vw-source:hover {text-decoration:underline}
+.vw-source:hover {background:var(--surface-2);border-color:var(--accent)}
 .vw-root :focus-visible,.vw-controls :focus-visible,.vw-view :focus-visible {outline:2px solid var(--accent,#2a5bd7);outline-offset:3px;border-radius:2px}
 .vw-table-scroll {overflow:auto;max-width:100%;max-height:360px}
 .vw-table {border-collapse:collapse;width:100%;font-size:12px;text-align:left}
@@ -71,6 +72,11 @@
 .vw-undo button[data-eligible=false] {display:none}
 .vw-undo-note {flex-basis:100%;color:var(--ink-2,#52514e)}
 .vw-controls [disabled] {opacity:.6}
+.vw-view-switch {display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--hairline);border-radius:var(--radius-sm,6px);background:var(--surface-2)}
+.vw-view-switch button {display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:4px;border:0;border-radius:4px;background:transparent;color:var(--ink-2);cursor:pointer}
+.vw-view-switch button[aria-pressed=true] {background:var(--surface);color:var(--ink);box-shadow:var(--elevation-1)}
+.vw-view-switch button:disabled {opacity:.6;cursor:wait}
+.vw-control-error {display:block;padding:4px 8px;color:var(--ink);background:var(--warning-soft)}
 
 /* Chart view. The chart box is sized by CSS; the SVG is laid out absolutely inside it so it
    can never push the box larger (which would fight the live resize). */
