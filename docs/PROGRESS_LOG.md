@@ -3035,3 +3035,19 @@ Status: done
 - Evidence: orchestration lane record `b-fix-final/bl`.
   The broker bound all requested suites to one unchanged source snapshot.
 - No hosted calls. Orchestrator publishes the local fix; no push from this lane.
+
+## 2026-11-18 - Reviewer packs: case cards, English display text, pre-send check
+
+Status: done
+
+- Why: the QA teammate could not judge a German Court of Audit sentence and had no case context (decision D89).
+- Every judgement item carries a case card generated from signed structured claim fields; non-English evidence
+  shows English display text marked publisher or machine translation (stored once, `display.translation` role;
+  never a quote or a number source). `labelling/reviewer_pack.py` refuses to build a pack without them.
+- Reviewer mode hides identifiers, page status captions, locator JSON, timestamps and payload-correction controls;
+  free-text "problem with this task" field round-trips through export and Review import.
+- Task 2 snippet bundle and browser storage key unchanged; saved answers restore after reload.
+- Verified: labelling/ED 234, PR 55, LA 50, Review 47, contracts 70 passed; Chromium visible-text exclusions.
+  One luna-low translation call, 0.000087 USD.
+- Evidence: orchestration lane record `b-label-context` (a1–a3).
+- Next: publisher English editions as a soft priority, GitHub issue #165.
