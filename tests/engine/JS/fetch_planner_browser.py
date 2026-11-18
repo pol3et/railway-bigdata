@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[3]
 
 async def run(out):
     scope=json.loads((out/'system-scope.json').read_text());base='http://localhost:3502'
-    images=Path.home()/'t9/<user>/data/RAILWAY/b-fetch/a3-finish/screenshots';images.mkdir(parents=True,exist_ok=True)
+    images=Path.home()/'t9/<user>/data/RAILWAY/b-fetch/a3-finish/screenshots'/out.name;images.mkdir(parents=True,exist_ok=True)
     def write(name,value):(out/name).write_text(json.dumps(value,indent=2,default=str)+'\n')
     async def stack(action):
         value=await asyncio.to_thread(subprocess.run,[sys.executable,'-m','tests.engine.JS.fetch_system',action,
@@ -42,7 +42,8 @@ async def run(out):
         async def snapshot():
             result=await page.request.get(base+'/api/reports/'+scope['report_id']);assert result.ok,await result.text()
             return await result.json()
-        async def shot(name):
+        async def shot(name,focus=None):
+            if focus is not None:await focus.scroll_into_view_if_needed()
             path=images/(name+'.png');await page.screenshot(path=str(path),full_page=True);shots.append(dict(name=name,path=str(path)))
         try:
             await page.goto(base+'/r/'+scope['report_id'])
@@ -63,18 +64,18 @@ async def run(out):
             await page.wait_for_function('(id)=>!document.querySelector(`[data-offer-id="${id}"] button`)?.disabled',arg=offer_id)
             await button.evaluate('(button)=>{button.click();button.click()}')
             await control.locator('[data-state="queued"]').wait_for(timeout=15000)
-            queued=await status();await shot('planner-fetch-queued')
+            queued=await status();await shot('planner-fetch-queued',control)
             await page.reload();await control.locator('[data-state="queued"]').wait_for()
             assert (await status())['request_id']==queued['request_id']
             await stack('resume-fetch')
             await control.locator('[data-state="stored"]').wait_for(timeout=180000)
-            stored=await status();assert stored['artifact_sha'] and not stored['terminal'];await shot('planner-fetch-stored')
+            stored=await status();assert stored['artifact_sha'] and not stored['terminal'];await shot('planner-fetch-stored',control)
             await stack('restart-api');await page.reload()
             await control.locator('[data-state="stored"]').wait_for(timeout=30000)
             assert (await status())['request_id']==queued['request_id']
             await stack('resume-parser')
             await control.locator('[data-state="parsed"]').wait_for(timeout=480000)
-            parsed=await status();assert parsed['reading_id'] and parsed['document_id'];await shot('planner-fetch-parsed')
+            parsed=await status();assert parsed['reading_id'] and parsed['document_id'];await shot('planner-fetch-parsed',control)
             assert ledger()==before
             assert len([r for r in requests if r['path']=='/api/fetch'])==1
             assert (await snapshot())['parts']==parent['parts']
@@ -113,7 +114,7 @@ async def run(out):
             opens=[json.loads(line) for line in (out/'gateway-constructions.jsonl').read_text().splitlines()]
             assert len(opens)==1 and all(not r['action'] for r in opens)
             assert not errors,errors
-            await shot('planner-fetch-retried');write('planner-parent-after.json',child)
+            await shot('planner-fetch-retried',page.locator('.fetch-control').last);write('planner-parent-after.json',child)
             write('planner-system.json',dict(status='PASS',fixture_statistics=True,synthetic_link_lineage=True,
                 production_emitter=True,production_retry=True,browser=True,fetch_posts=1,
                 states=[queued,stored,parsed],parent_run=run_id,child_run=child_run,versions=versions,

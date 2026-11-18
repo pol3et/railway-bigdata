@@ -11,6 +11,14 @@ Source relevance belongs to the planner's checked presentation. A held link by
 itself is not evidence that it answers a question. The transport does not select
 sources or synthesize offers from a question or a URL.
 
+The statistics presentation now selects up to three `document_link` references
+whose `found_in_record_id` belongs to the selected persisted results' input
+lineage. `conv.fetch_offer_candidates` verifies the active caller, conversation,
+run, task, pipeline and evidence-manifest presence for every handle; it excludes
+links first seen after the admitted snapshot. Unrelated registry links and
+user-message URLs are never promoted. “Fetch linked source” states this recorded
+relationship without asserting that downloading it will fill a numeric gap.
+
 Within the same bounded transaction as the answer publication:
 
 1. Publish the compiled Ask with an empty `ask-field-merge/1` suggestion patch.
@@ -24,6 +32,11 @@ Within the same bounded transaction as the answer publication:
 3. Include `{kind: "fetch_source", label: "Fetch source", ref: offer_id}` in that
    answer's `next_actions`, then commit. Finish the producer in a later
    transaction; the stored Ask commit guard requires a live producer.
+
+`publish_reading` performs these steps with the checked statistics answer in one
+transaction. Its empty retry patch is saved privately alongside the visible
+offers and does not become a normal suggestion. An exception after registration
+rolls back the Ask, offer and answer together.
 
 Only `rail_agent_writer` can register an offer. An offer becomes readable only
 when the originating saved answer names it. The empty patch is checked against
@@ -52,7 +65,10 @@ Partial-page coverage is stated. Only then does status return the shared
 stream contract's `ChipOption`.
 
 The web dispatches that action through the B2 stored Ask path with `message:null`.
-The planner must freeze fresh evidence and compile it before producing a child
-answer. It may remain partial; fetching never changes the earlier answer. A
-synthetic saved offer proves transport only and does not close the production
-emitter or fresh-answer integration gate.
+The planner freezes fresh evidence and compiles it before producing a child
+answer. It may remain partial; fetching never changes the earlier answer.
+The browser harness executes this production path with fixture statistics and
+explicitly synthetic record-to-link lineage, then downloads a real public PDF.
+It proves the emitter and retry mechanics, not live source relevance or numeric
+extraction from that PDF. A directly seeded answer card remains transport-only
+evidence.
