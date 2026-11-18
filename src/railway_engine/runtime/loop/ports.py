@@ -581,6 +581,7 @@ async def open_ports(context, cancel, deadline, model_options=None,
                 raise TurnFailure('CONFIGURATION_MISSING','Runtime requires non-superuser connections.')
         gateway=Gateway(PostgresLedger(os.environ[names[0]]),ModelStorage(os.environ["RAIL_RAW_ROOT"],api,mount_marker=os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER")),settings,profile,
             workspace_id=context["workspace_id"],source_id=os.environ["RAIL_MODEL_SOURCE_ID"],
+            interactive_window=not (model_options and model_options.role_override=='eval.case' and model_options.priority_override=='batch'),
             budget_limits=dict(model_options.budget_limits) if model_options else budget_limits_from_environment())
         await asyncio.to_thread(gateway.install_qualification,record,{"kind":"agent","agent_run_id":context["agent_run_id"],"step":"qualification-record"},deadline=deadline-6,cancel=cancel)
         yield Ports(api,evidence,workspace,gateway,evidence_url=os.environ.get("RAIL_EVIDENCE_URL","http://127.0.0.1:8001"),
