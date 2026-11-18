@@ -76,7 +76,7 @@ test('a rejected API edit leaves the actual board widget unchanged',async()=>{
  let edits=0;
  globalThis.fetch=async(url,options)=>{
   if(String(url)==='/api/reports/report')return Response.json({title:'Synthetic',conversation_id:'conversation',parts:[],user_messages:[],cursors:{},widgets:[widget]});
-  if(options?.method==='POST'){edits++;return Response.json({ok:false,error:{message:'This view is not available for this widget.',allowed_values:[]},interaction});}
+  if(options?.method==='POST'){edits++;return Response.json({ok:false,error:{message:'This view is not available for this widget.',allowed_values:['key_number','source_comparison']},interaction});}
   return Response.json({ok:true,widget,interaction});
  };
  const store=createBoardStore({reportId:'report'});const services=createServices(()=>{});
@@ -87,7 +87,7 @@ test('a rejected API edit leaves the actual board widget unchanged',async()=>{
   await act(async()=>root.render(<>{services.rendererHost.controls!(store.getState().widgets.w.current)}</>));
   await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="Bar"]')!.click());
   assert.equal(edits,1);assert.deepEqual(store.getState().widgets.w.current,before);
-  assert.equal(document.querySelector('[role="alert"]')?.textContent,'This view is not available for this widget.');
+  assert.equal(document.querySelector('[role="alert"]')?.textContent,'This view is not available for this widget. Available: Key number, Source comparison');
  }finally{
   await act(async()=>root.unmount());detach?.();store.dispose();globalThis.fetch=originalFetch;dom.window.close();
  }

@@ -149,7 +149,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
         count = len(writes)
         page.get_by_role('button', name='Report versions', exact=True).click()
         page.locator('[data-history-version="3"]').click()
-        expect(page.get_by_role('region', name='Version preview')).to_contain_text('Viewing v3')
+        expect(page.get_by_role('region', name='Version preview')).to_contain_text('Viewing version 3')
         page.screenshot(path=str(SHOTS / 'history-preview-dark-1280x800.png'))
         page.get_by_role('button', name='Back to latest', exact=True).click()
         expect(page.get_by_role('region', name='Version preview')).to_have_count(0)

@@ -1,7 +1,8 @@
-"""Schema-directed protocol-6 mapping; nested shared contracts stay unchanged."""
+"""Schema-directed protocol-6 mapping with read-only presentation metadata."""
 import json
 import re
 from railway_engine.calculations.contracts import validator, _schemas
+from .labels import answer_labels, source_title, widget_labels
 
 
 def camel(key):
@@ -46,7 +47,11 @@ def client_part(event):
     schemas,_=_schemas()
     root=schemas['https://railway.invalid/contracts/schema/stream-client.schema.json']
     branch=next(b for b in root['oneOf'] if b['properties']['type']['const']==event['type'])
-    part=dict(id=event['part_id'],type=event['type'],data=project(event['data'],branch['properties']['data'],root))
+    data=event['data']
+    if event['type']=='data-widget': data=widget_labels(data)
+    elif event['type']=='data-answer': data=answer_labels(data)
+    elif event['type']=='data-source': data=data | {'title':source_title(data)}
+    part=dict(id=event['part_id'],type=event['type'],data=project(data,branch['properties']['data'],root))
     if event['type']=='data-source':
         d=event['data']
         part['data']['verification']=('raw_verified' if d['retention']=='original_bytes' else 'excerpt_verified') if d['strength'] in ('native_verified','text_layer_verified') else 'unverified'

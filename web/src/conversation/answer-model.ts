@@ -40,11 +40,16 @@ export function answerBindings(widgets:WidgetPart[],display?:Display,provided?:A
     // Explicit bindings remain authoritative, including an unavailable result.
     if(provided)return provided.value(ref);
     const segment=display?.claims.flatMap(c=>c.segments).find(s=>s.kind==='value'&&sameRef(s.ref,ref));
-    if(segment?.cell)return segment.cell;
+    // The display endpoint may carry an unformatted Value rather than CellView.
+    // Use the matching widget's checked presentation in that case.
+    if(segment?.cell&&typeof segment.cell.display==='string')return segment.cell;
     const matches=widgets.filter(w=>w.spec?.sources.some(s=>s.handle===ref.handle)).flatMap(w=>w.renderTables.main.filter(r=>r.row_id===ref.rowId).map(row=>({w,row})))
       .filter(({row})=>typeof row.values['_vw_cell_'+ref.column]==='number');
-    if(matches.length!==1)return undefined;
-    const {w,row}=matches[0];return w.cells[Number(row.values['_vw_cell_'+ref.column])];
+    const cells=matches.map(({w,row})=>w.cells[Number(row.values['_vw_cell_'+ref.column])]);
+    const first=cells[0];
+    // A chart and a table can present the same frozen result. Accept identical
+    // checked cells across views; never choose between conflicting values.
+    return first&&cells.every(cell=>JSON.stringify(cell)===JSON.stringify(first))?first:undefined;
   }};
 }
 export function checkedValues(answer:AnswerPart,widgets:WidgetPart[]):CheckedValue[] {

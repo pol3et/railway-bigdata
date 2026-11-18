@@ -20,7 +20,7 @@ def test_receipt_rejects_extra_text_and_invalid_types(db,attempt,bad):
 
 def test_lost_reply_is_read_back_without_duplicate_money(db,ctx,attempt):
     receipt=stage(db,attempt)
-    expire(attempt)
+    expire(attempt, db)
     from uuid import uuid4
     request=str(uuid4())
     # Commit succeeds; deliberately discard its reply. Retry is a read-back.

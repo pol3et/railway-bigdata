@@ -29,6 +29,20 @@ class TurnState:
         self.cost = 0
         self.model_limit, self.tool_limit = model_limit, tool_limit
         self.summary_reserved = False
+        self.model_durations = []
+
+    def model_fits(self, phase):
+        """Leave execution/receipt time after an optional provider call.
+
+        Floors cover a cold provider; recent turn measurements can only raise
+        the estimate. They are scheduling estimates, never monetary receipts.
+        """
+        self.check()
+        samples = [seconds for label, seconds in self.model_durations
+                   if label == phase or (phase == 'repair' and label == 'plan')]
+        expected = max([3 if phase == 'final' else 10, *(s * 1.25 for s in samples)])
+        reserve = 8 if phase == 'final' else 12
+        return (phase != 'final' or expected <= 5) and self.deadline-self.clock() > expected+reserve
 
     def reserve_summary(self):
         self.summary_reserved = True
@@ -207,6 +221,8 @@ class BudgetedPorts:
                 exc.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
             legacy_phase(receipt,exc)
             raise
+        finally:
+            self.turn.model_durations.append((label, max(0, self.turn.elapsed_ms-started)/1000))
         self.turn.receipt(index, reply)
         legacy_phase(reply)
         if not isinstance(reply, dict):
