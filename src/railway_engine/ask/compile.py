@@ -249,6 +249,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     question, trusted_context = session.question, session.trusted_context
     a = deepcopy(ask)
     validate_proposal(a)
+    a = reference.native_aggregate_scope(a)
     if not a['geos'] and not a['geo_set']:
         raise CompileError('NO_COUNTRIES')
     if len(a['geos']) != len({g['id'] for g in a['geos']}): raise CompileError('DUPLICATE_COUNTRIES')
@@ -412,8 +413,9 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     root_first, root_last = first, last
                 # An explicitly selected publisher may be shown in its native
                 # unit/definition. No conversion is requested or performed by
-                # a series-only view; calculation paths retain the scale guard.
-                native_view = named is not None and not a['steps'] and a['outputs'] == [{'show':'series'}]
+                # a native series or point selection; arithmetic paths retain
+                # the scale guard. Selecting a row never converts its value.
+                native_view = named is not None and all(s['op']=='select_point' for s in a['steps'])
                 if not native_view and (chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0'):
                     raise CompileError('CONVERSION_UNAVAILABLE')
                 if native_view:
@@ -459,6 +461,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                         raise CompileError('P-ENT-1', [dict(rule='P-ENT-1', severity='block', path='/geos',
                             message='The selected binding does not publish this aggregate scope.', user_sentence='This aggregate is unavailable.',
                             detail='Aggregate provenance must match selected binding coverage.', repairs=[], caveat=None, facts={}, fix_options=[])])
+                if any(reference.is_aggregate(g) for g in geos):
                     assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
             first, last, freq = root_first, root_last, root_freq
             identities=[(s['binding_version_id'],s['frequency'],s['period_from'],s['period_to'],tuple(s['geos'])) for s in sources]
@@ -513,7 +516,15 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 if key == 'undo':
                     item['validation'] = 'needs_question'
                     item['recovery_options'] = _undo_recovery(a, session, sources)
+                    if len(item['recovery_options']) < 2:
+                        # Removing the sole interpreted entity cannot be an
+                        # executable undo. Disclose the interpretation without
+                        # inventing a second choice or blocking its held value.
+                        assumptions.append(dict(code='ENTITY_READING', text=item['text'],
+                            material=True, alternative=None))
                 else: item[key] = None
+        corrections = [c for c in corrections if c.get('validation') != 'needs_question'
+                       or len(c['recovery_options']) >= 2]
     reading = [', '.join(cat.metrics[m['metric']]['label'] for m in a['measures']),
                ', '.join(reference.label(g) for g in geos), f'{first} to {last}',
                'yearly' if freq == 'A' else 'quarterly']
