@@ -56,9 +56,10 @@ class ModelOptions:
 
 
 class TurnFailure(RuntimeError):
-    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None):
+    def __init__(self, code, message, retryable=False, *, unresolved_attempt_id=None, model_attempt_id=None):
         self.code,self.retryable=code,retryable
         self.unresolved_attempt_id=unresolved_attempt_id
+        self.model_attempt_id=model_attempt_id
         super().__init__(message)
 
 
@@ -316,18 +317,40 @@ class Ports:
         priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
         if self.model_options and self.model_options.role_override:
             role, priority = self.model_options.role_override, self.model_options.priority_override
-        try:
-            return await asyncio.to_thread(self.gateway.complete,role,messages,tools,None,None,
+        def invoke():
+            # Wrap in the worker: asyncio's executor bridge reconstructs a
+            # plain TimeoutError and would otherwise discard its receipt IDs.
+            try:
+                return self.gateway.complete(role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
                 reuse=False,deadline=self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else
                    {'prompt_version':'evaluation/1:'+self.model_options.request_namespace} if self.model_options else {}))
-        except TimeoutError as exc:
-            raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
-        except Exception as exc:
-            # Never expose provider bodies/URLs or driver text to a client.
-            raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None)) from exc
+            except TimeoutError as exc:
+                raise TurnFailure("CANCELLED" if self.cancel.is_set() else "TIMEOUT","The model call stopped.",
+                    unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                    model_attempt_id=getattr(exc,"model_attempt_id",None)) from exc
+            except Exception as exc:
+                # Never expose provider bodies/URLs or driver text to a client.
+                raise TurnFailure("MODEL_UNAVAILABLE","Model admission or generation failed; no automatic retry.",
+                    unresolved_attempt_id=getattr(exc,"unresolved_attempt_id",None),
+                    model_attempt_id=getattr(exc,"model_attempt_id",None)) from exc
+        pending = asyncio.create_task(asyncio.to_thread(invoke))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError as stopped:
+            # The gateway owns provider and ledger cleanup in this thread. Keep
+            # its task alive until both have stopped, even on repeated cancel.
+            from .turn_state import join_stopped
+            self.cancel.set()
+            await join_stopped(pending)
+            try:
+                stopped.model_receipt = pending.result()
+            except BaseException as exc:
+                stopped.model_receipt = dict(model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                    unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None))
+            raise
 
     async def tool(self, name, arguments, ctx):
         self.check(6)
@@ -370,7 +393,23 @@ class Ports:
         return result
 
     async def widget(self,ctx,widget_id,version):
-        return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+        return await asyncio.to_thread(self.receipt_read,
+            WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+
+    def receipt_read(self, method, *args):
+        """Read committed work within the original deadline, despite cancellation.
+
+        This never admits another mutation. Keep each transaction in one worker
+        and cap its lock/statement waits before the owning ports can close.
+        """
+        remaining = self.deadline-time.monotonic()
+        if remaining <= 0:
+            raise TurnFailure('TIMEOUT', 'The receipt deadline was reached.')
+        with self.workspace.transaction():
+            milliseconds = str(max(1, int(min(3, remaining)*1000)))
+            self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
+                                   (milliseconds, milliseconds))
+            return method(*args)
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""

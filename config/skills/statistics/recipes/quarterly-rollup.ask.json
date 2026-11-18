@@ -1,0 +1,83 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.passenger_km",
+      "from": {
+        "context": "held-metric"
+      }
+    },
+    {
+      "metric": "rail.passenger_km",
+      "from": {
+        "context": "held-metric"
+      },
+      "scope": {
+        "frequency": {
+          "value": "Q",
+          "origin": {
+            "heard": "quarters"
+          }
+        },
+        "period": {
+          "from": "2023-Q1",
+          "to": "2023-Q4",
+          "origin": {
+            "heard": "2023"
+          }
+        }
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "context": "cohort"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "from": "2023",
+    "to": "2023",
+    "origin": {
+      "heard": "2023"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "publisher": null,
+  "steps": [
+    {
+      "op": "roll_up",
+      "input": {
+        "kind": "native",
+        "index": 1
+      },
+      "to": "A",
+      "fn": "sum",
+      "missing": "complete"
+    }
+  ],
+  "outputs": [
+    {
+      "show": "series",
+      "source": 0
+    },
+    {
+      "show": "step",
+      "step": 0
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "references": []
+}

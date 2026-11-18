@@ -11,6 +11,12 @@ from uuid import uuid4
 HERE = Path(__file__).resolve().parent
 
 
+def valid_project(project):
+    # A receipt may run in a dedicated release repair lane, never a demo/shared lane.
+    return isinstance(project,str) and len(project)<=48 and bool(
+        re.fullmatch(r'b-release(?:-[a-z0-9]+)*',project))
+
+
 def digest(path):
     with Path(path).open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -74,7 +80,7 @@ def make_receipt(manifest, checks, cases):
                       ('migration_manifest_sha256',64), ('capture_manifest_sha256',64), ('profile_identity_sha256',64)]:
         if not re.fullmatch('[0-9a-f]{'+str(size)+'}', str(manifest.get(key,''))):
             problems.append('missing or invalid manifest ' + key)
-    if manifest.get('schema_version') != 1 or manifest.get('project') != 'b-release':
+    if manifest.get('schema_version') != 1 or not valid_project(manifest.get('project')):
         problems.append('invalid manifest schema/project')
     try:
         if datetime.fromisoformat(manifest['finished_at']) < datetime.fromisoformat(manifest['started_at']):
@@ -167,6 +173,10 @@ def write_receipt(out, receipt):
               m.get('reproduction','python tests/integration/checkpoint/release.py all --head <application-sha> --out <new-attempt> --media <T9-directory>'),
               '```', '', *('- '+s for s in receipt['limitations']), '',
               'Blocked/failed: '+'; '.join(receipt['problems'] or ['see case statuses'])]
+    not_run=[(check['scope'],case) for check in receipt['checks'] for case in check.get('not_run',[])]
+    if not_run:
+        lines += ['', 'Not run (included in skipped counts):', '']
+        lines += [f"- {scope}: `{case['test']}` — {case['reason']}" for scope,case in not_run]
     atomic_text(out/'RECEIPT.md','\n'.join(lines)+'\n')
     defects=['# Owner-routed defects','']
     for check in receipt['checks']:

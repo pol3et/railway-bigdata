@@ -4,6 +4,7 @@ from datetime import timezone
 import json
 import os
 import shutil
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -37,6 +38,29 @@ def migrate_test_prefix(url, through):
 
 
 @contextmanager
+def bootstrap_lease(admin):
+    """Queue for shared fixture migrations without relaxing query/cleanup limits."""
+    previous = admin.execute("SELECT current_setting('statement_timeout'), current_setting('lock_timeout')").fetchone()
+    def restore():
+        if not admin.closed:
+            admin.execute("SELECT set_config('statement_timeout',%s,false), set_config('lock_timeout',%s,false)", previous)
+    try:
+        admin.execute("SET statement_timeout = '60s'")
+        admin.execute("SET lock_timeout = '60s'")
+        with advisory(admin, 'rail-env:bootstrap', wait=True):
+            # Retain compatibility with older lanes using the original lock key.
+            admin.execute('SELECT pg_advisory_lock(727018002)')
+            try:
+                restore()
+                yield
+            finally:
+                if not admin.closed:
+                    admin.execute('SELECT pg_advisory_unlock(727018002)')
+    finally:
+        restore()
+
+
+@contextmanager
 def migrated_test_database(owners, default_url, *, through=None):
     """Apply the full manifest (or an explicit prefix) under a maintenance lease.
 
@@ -61,18 +85,20 @@ def migrated_test_database(owners, default_url, *, through=None):
                           'created_at': now.astimezone(timezone.utc).isoformat(), 'lane': lane}
                 admin.execute(sql.SQL('COMMENT ON DATABASE {} IS {}').format(sql.Identifier(name), sql.Literal(json.dumps(marker))))
                 record = database_record(admin, name)
-                with advisory(admin, 'rail-env:bootstrap', wait=True):
-                    # Keep the previous lock key as well: older lane helpers still use it.
-                    admin.execute('SELECT pg_advisory_lock(727018002)')
-                    try:
-                        if through is None:
-                            migrate(ROOT, url)
-                        else:
-                            migrate_test_prefix(url, through)
-                    finally:
-                        admin.execute('SELECT pg_advisory_unlock(727018002)')
+                with bootstrap_lease(admin):
+                    if through is None:
+                        migrate(ROOT, url)
+                    else:
+                        migrate_test_prefix(url, through)
                 yield url
             finally:
-                result = safe_drop(admin, name, record)
+                # Client close can precede the backend disappearing from
+                # pg_stat_activity. Wait briefly for it; never force a session off.
+                deadline = time.monotonic() + 5
+                while True:
+                    result = safe_drop(admin, name, record)
+                    if result.get('reason') != 'database has active connections' or time.monotonic() >= deadline:
+                        break
+                    time.sleep(.05)
                 if result['action'] not in {'removed', 'absent'}:
                     print(json.dumps(result, sort_keys=True))

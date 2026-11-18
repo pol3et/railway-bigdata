@@ -24,6 +24,13 @@ DEFAULT_POLICY = {
 }
 
 
+def effective_policy(configured, processor_key, trigger):
+    policy = dict(configured, mode=trigger)
+    if processor_key == 'doc.parse_on_request@2':
+        policy.update(max_rung='R3', vision_token_budget=0)
+    return policy
+
+
 class ParseService:
     def __init__(
         self,
@@ -38,6 +45,7 @@ class ParseService:
         claims,
         output_dir=None,
         writer_role=None,
+        continuations=("doc.embed@1", "doc.claim_extract@1"),
     ):
         self.parser, self.images, self.tables, self.publisher = (
             parser,
@@ -49,6 +57,7 @@ class ParseService:
         self.embedding, self.claims = embedding, claims
         self.output_dir = Path(output_dir) if output_dir else None
         self.writer_role = writer_role
+        self.continuations = frozenset(continuations)
 
     def run(self, ctx, payload):
         validate("handoff", payload)
@@ -99,6 +108,7 @@ class ParseService:
             if (
                 result["status"] == "text_ready"
                 and self.reading_context["role"] == "primary"
+                and self.continuations
             ):
                 with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
                     selected = cur.execute(
@@ -106,26 +116,27 @@ class ParseService:
                         (result["parse_run_id"],),
                     ).fetchone()[0]
                 source_generations = {k: selected[k] for k in ("passages", "tables")}
-                continuations.append(
-                    dict(
-                        processor_key="doc.embed@1",
-                        payload=dict(
-                            document_id=str(
-                                cur_document_id(connection, result["parse_run_id"])
+                if "doc.embed@1" in self.continuations:
+                    continuations.append(
+                        dict(
+                            processor_key="doc.embed@1",
+                            payload=dict(
+                                document_id=str(
+                                    cur_document_id(connection, result["parse_run_id"])
+                                ),
+                                passages_sha=selected["passages"],
+                                tables_sha=selected["tables"],
+                                **self.embedding,
                             ),
-                            passages_sha=selected["passages"],
-                            tables_sha=selected["tables"],
-                            **self.embedding,
-                        ),
-                        priority_class=payload["priority_class"],
+                            priority_class=payload["priority_class"],
+                        )
                     )
-                )
                 eligible = [
                     b
                     for b in draft["blocks"]
                     if b["text"] and b["strength"] != "generated"
                 ]
-                for start in range(0, len(eligible), 10):
+                for start in range(0, len(eligible) if "doc.claim_extract@1" in self.continuations else 0, 10):
                     batch = eligible[start : start + 10]
                     continuations.append(
                         {
@@ -243,14 +254,14 @@ def configured_service(ctx, payload):
         raise ValueError("invalid public parser configuration")
     from .jobs import processor_manifests
 
-    expected = next(
+    manifest = next(
         m
         for m in processor_manifests(config)
         if m["processor_key"] == ctx.claim.processor["processor_key"]
     )
-    if expected["idempotency_template"] != ctx.claim.processor["idempotency_template"]:
+    if manifest["idempotency_template"] != ctx.claim.processor["idempotency_template"]:
         raise ValueError("parser configuration differs from registered job identity")
-    policy = dict(config["policy"], mode=payload["trigger"])
+    policy = effective_policy(config["policy"], manifest["processor_key"], payload["trigger"])
     validate("internal-ports", policy, "Policy")
     with (
         psycopg.connect(
@@ -304,6 +315,8 @@ def configured_service(ctx, payload):
                 )
             },
         }
+        if manifest["processor_key"] == 'doc.parse_on_request@2':
+            identity.update(processor_key=manifest["processor_key"], policy=policy)
         context = {
             "edition_id": str(editions[0]["id"]),
             "processor_key": "doc.parse@1",
@@ -345,6 +358,7 @@ def configured_service(ctx, payload):
             claims=config["claims"],
             output_dir=config["output_dir"],
             writer_role="doc_writer",
+            continuations=manifest["continuations"],
         )
 
 

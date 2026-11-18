@@ -406,9 +406,9 @@ def test_documented_seed_component_spelling():
     assert 'seed_import import' in (ROOT / 'infra/config/README.md').read_text()
 
 
-def test_first_start_selects_only_answer_path():
+def test_first_start_selects_answer_path_and_explicit_fetch_consumers():
     from railway_engine.api.stream import bootstrap
-    assert bootstrap.SERVICES == ('rail-evidence','rail-workspace','rail-web','api','web')
+    assert bootstrap.SERVICES == ('rail-evidence','rail-workspace','rail-web','worker-net-express','worker-doc-express','reaper','api','web')
 
 
 def test_local_values_are_stable_private_and_explicit_values_win(tmp_path):

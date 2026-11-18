@@ -14,6 +14,12 @@ def processor_manifests(config=None):
         canonical_json({"config": config or {"pipeline": "document-structure/1"}, "numeric_policy": quality.policy_digest()})
     ).hexdigest()
     manifests = json.loads(Path(__file__).with_name("processors.json").read_text())
+    # v1 remains registered for historical jobs; new user fetches use only v2.
+    from copy import deepcopy
+    fetch_only = deepcopy(next(m for m in manifests if m['processor_key'] == 'doc.parse_on_request@1'))
+    fetch_only.update(processor_key='doc.parse_on_request@2', continuations=[],
+        idempotency_template='doc-fetch-v2:{artifact_sha256}:{captured_at}:{source_url}:document-structure-1:{pages}:{language_hint}:{doc_type_hint}:{retention}:{display}:{rights_case}')
+    manifests.append(fetch_only)
     for manifest in manifests:
         for field in ("payload_schema", "result_schema"):
             manifest[field] = inline_schema({"$ref": manifest[field]})

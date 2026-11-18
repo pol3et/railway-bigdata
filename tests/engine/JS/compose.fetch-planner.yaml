@@ -1,0 +1,11 @@
+# Only model transport is scripted. Runtime, SQL, HTTP/SSE and widgets are real.
+services:
+  api:
+    command: [python, -m, tests.engine.JS.fetch_planner_server, --out, /proof]
+    volumes:
+      - ${RAIL_FETCH_EVIDENCE}:/proof
+    environment:
+      RAIL_MODEL_QUALIFICATION: /proof/planner-qualification.json
+      RAIL_MODEL_BUDGET_SCOPE: b-fetch-planner-proof
+      RAIL_MODEL_SCOPE_CAP_MICRO_USD: '300000'
+      RAIL_MODEL_RUN_CAP_MICRO_USD: '20000'

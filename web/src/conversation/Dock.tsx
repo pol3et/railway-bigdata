@@ -8,9 +8,11 @@ import { Question } from './cards/Question';
 import { Composer } from './Composer';
 import type { BoardStore } from '../board/store';
 import type { AnswerBindings, AnswerTo, SendRequest } from '../board/types';
+import {clientAction,interpretation, type ApplyAskPatch} from '../stream/agentic';
 import type { WebSearchActions } from './cards/WebSearch';
-import {interpretation, type ApplyAskPatch} from '../stream/agentic';
 import {Interpretation, StatisticsSuggestions} from './Interpretation';
+import {FetchControl} from '../evidence/FetchStatus';
+import type {FetchStatus} from '../generated/contracts';
 
 export type DockActions = FeedbackActions & WebSearchActions & { onSend?: (request: SendRequest) => void | Promise<void>;
   onApplyAskPatch?: ApplyAskPatch;
@@ -18,7 +20,9 @@ export type DockActions = FeedbackActions & WebSearchActions & { onSend?: (reque
   onStop?: (run: string) => Promise<void>; onRetry?: (run: string, report: string) => Promise<void>;
   onBoundValue?: (segment: Segment, run: string) => void;
   onAnswer?: (request: AnswerTo) => void | Promise<void>;
-  onEvidence?: (id: string, run?: string) => void; onFetch?: (linkId: string) => void };
+  onEvidence?: (id: string, run?: string) => void;
+  onFetch?: (request:{reportId:string;runId:string;offerId:string},signal:AbortSignal)=>Promise<FetchStatus>;
+  onFetchStatus?: (request:{reportId:string;offerId:string},signal:AbortSignal)=>Promise<FetchStatus|null> };
 
 // Run outcomes in words; each label keeps the status word (completed, partial) readable.
 const runLabels: Record<string, string> = { completed: 'Completed', partial: 'Partial answer',
@@ -78,7 +82,11 @@ export function Dock({ store, onClose, ...actions }: { store: BoardStore; onClos
         {Object.entries(parts).filter(([, part]) => part.runId === runId).map(([key, part]) => {
         switch (part.type) {
           case 'data-answer': return <Answer key={key} answer={part.data} bindings={actions.answerBindings} {...actions} {...reading} display={actions.displayFor?.(runId)} onEvidence={id => actions.onEvidence?.(id, runId)} onBoundValue={segment => actions.onBoundValue?.(segment, runId)} onWidget={openWidget}
-            widgetTitle={id => store.getState().widgets[id]?.current.spec?.title} reportId={store.getState().reportId} />;
+            renderFetch={actions.onFetch&&actions.onFetchStatus ? (offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending}
+              read={(_,signal)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},signal)}
+              request={(_,signal)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},signal)}
+              onAskAgain={apply ? async action=>{await apply({reportId:reading.reportId,action:clientAction(action)});} : undefined}/> : undefined}
+            widgetTitle={id => store.getState().widgets[id]?.current.spec?.title} />;
           case 'data-question': return <Question key={key} question={part.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending} />;
           case 'data-progress': {
             const done = part.data.status === 'done' || Object.values(parts).some(p => p.runId === runId && p.type === 'data-run');

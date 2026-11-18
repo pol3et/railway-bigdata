@@ -40,6 +40,13 @@ def manifests():
     from railway_engine.review.handlers import processor_manifests as review
 
     items = json.loads((ROOT / 'src/railway_engine/acquisition/gateway/processors.json').read_text())
+    # Browser acquisition has a closed, model-free child graph. Registered v1
+    # manifests are immutable and remain available to scheduled/CLI acquisition.
+    from copy import deepcopy
+    fetch_only = deepcopy(next(m for m in items if m['processor_key'] == 'acq.fetch@1'))
+    fetch_only.update(processor_key='acq.fetch@2',
+        continuations=['doc.page_images@1', 'doc.parse_on_request@2'])
+    items.append(fetch_only)
     class Collector:
         def register(self, manifest):
             items.append(manifest)
@@ -72,7 +79,7 @@ def setup(jobs):
 def verify_fetch(jobs):
     expected = {m['processor_key']: m for m in manifests()}
     with jobs.connection() as db:
-        for key in ('acq.fetch@1', 'doc.parse_on_request@1'):
+        for key in ('acq.fetch@2', 'doc.parse_on_request@2'):
             row = db.execute('SELECT * FROM ops.processor WHERE processor_key=%s', (key,)).fetchone()
             if not row or row['idempotency_template'] != expected[key]['idempotency_template']:
                 return False

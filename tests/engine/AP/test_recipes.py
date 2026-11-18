@@ -12,13 +12,15 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def recipe_snapshot():
     """Add explicit synthetic single-year rows for the design's 2019/2022 cards."""
-    result = snapshot()
+    from .arithmetic_fixtures import arithmetic_snapshot
+    result = arithmetic_snapshot()
     for row in list(result['observations']):
         if row['period_key'] != '2014': continue
         for year in ('2019', '2022'):
             record = str(uuid5(NAMESPACE_URL, 'recipe-' + row['series_id'] + year))
-            result['observations'].append(dict(row, period_key=year, record_id=record,
-                evidence_id=str(uuid5(NAMESPACE_URL, 'recipe-evidence-' + record))))
+            if not any(o['series_id']==row['series_id'] and o['period_key']==year for o in result['observations']):
+                result['observations'].append(dict(row, period_key=year, record_id=record,
+                    evidence_id=str(uuid5(NAMESPACE_URL, 'recipe-evidence-' + record))))
     return result
 
 
@@ -47,7 +49,8 @@ def test_range_comparison_wire_example_preserves_native_gaps_without_extra_opera
 def test_recipe_cards_compile_every_accepted_ask_and_option():
     folder = ROOT / 'config/skills/statistics'
     cards = sorted((folder / 'recipes').glob('*.yaml'))
-    assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total', 'wire-origins'}
+    assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total',
+        'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins'}
     counts = {}
     for path in cards:
         card = json.loads(path.read_text())
@@ -60,7 +63,8 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
         for value in values:
             args = {'ask': encode_ask(value), 'patch': None, 'base_ref': None}
             decoded = decode_plan_call('submit_plan', args)['ask']
-            pipeline = compile_ask(decoded, recipe_snapshot(), question=card['question'], trusted_context=card['trusted_context'])
+            from .test_arithmetic_compile import POLICY
+            pipeline = compile_ask(decoded, recipe_snapshot(), question=card['question'], trusted_context=card['trusted_context'],skill=POLICY)
             assert pipeline.coverage['observed'] > 0
             counts[path.stem] = len(pipeline.expected_cells)
     assert counts['compare'] == 12

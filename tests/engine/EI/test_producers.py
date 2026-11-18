@@ -122,5 +122,7 @@ def test_grouped_statistics_requires_structure_and_codes(inputs, db):
                 input_manifest_sha=sha,
                 artifact_sha=inputs.data,
                 parser_id="rail_pa_total",
+                # The legacy v1 payload requires both structure and code inputs.
+                parser_version="1",
             ),
         )

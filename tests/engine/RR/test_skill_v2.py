@@ -11,7 +11,7 @@ from jsonschema import ValidationError
 from railway_engine.skills.registry import ROOT, load_registry
 from railway_engine.skills.run import SkillRun
 from railway_engine.skills.selection import Selection
-from railway_engine.ask.wire import OPERATIONS
+from railway_engine.ask.wire import SUPPORTED_OPERATIONS
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def test_active_statistics_exposes_pinned_policy_and_phase_roles():
     skill = registry.skills['statistics']
     assert skill.manifest['schema_version'] == 'skill/2'
     assert registry.active['statistics'] is skill
-    assert skill.operations == OPERATIONS
+    assert skill.operations == SUPPORTED_OPERATIONS
     assert skill.rules == ('plan',)
     assert skill.pins_sha256 == skill.digest
     assert skill.manifest['limits'] == dict(role='analyst', model_calls=6, tool_calls=8, output_tokens=2048, deadline_s=45)

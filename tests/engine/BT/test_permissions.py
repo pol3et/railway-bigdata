@@ -26,7 +26,9 @@ def test_cancellation_and_timeout_boundaries(db, ctx, stage):
             return full
     events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Cancel))
     assert events[-1]["data"]["status"] == "cancelled"
-    assert not any(e["type"] == "data-widget" for e in events)
+    widgets = [e for e in events if e["type"] == "data-widget"]
+    assert len(widgets) == (0 if stage == "before_render" else 1)
+    assert events[-1]['data']['widget_ids'] == [e['data']['widget_id'] for e in widgets]
     assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == (0 if stage == "before_render" else 1)
 
 

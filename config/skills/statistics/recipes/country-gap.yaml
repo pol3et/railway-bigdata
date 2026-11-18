@@ -1,0 +1,24 @@
+{
+  "id": "country-gap",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Subtract two countries at the same period.",
+  "question": "Passenger gap between Hungary and Austria in 2014",
+  "asks": [
+    "recipes/country-gap.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "HU",
+      "AT"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "change.diff compares times. geo_difference has (geo_left,geo_right,period) grain and both operands are cited."
+}
