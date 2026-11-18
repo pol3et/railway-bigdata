@@ -5,17 +5,21 @@ import { annotationText } from '../widgets/format';
 import {TileContext} from './TileContext';
 import {TileMenu} from './TileMenu';
 import {Provenance} from './Provenance';
+import type {BoardStore} from './store';
+import {useKeyboardLayout} from './keyboard-layout';
 
-export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, historyItems, onRemove, readOnly }: { entry: WidgetEntry; rendererHost?: RendererHost;
+export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, historyItems, onRemove, readOnly, store }: { entry: WidgetEntry; rendererHost?: RendererHost; store?:BoardStore;
   onSelect?: (widget: WidgetPart) => void; onDisplay?: (id: string, version?: number) => void;
   onRemove?:()=>void;readOnly?:boolean;
   /** Working actions supplied by later owners, such as P4's Remove. */
   menuItems?: React.ReactNode;historyItems?:React.ReactNode }) {
   const widget = entry.current;
+  const keyboard=useKeyboardLayout(store,widget,readOnly,rendererHost?.controls?2:0);
   const [showPrevious, setShowPrevious] = useState(false);
   const [valuesOpen,setValuesOpen]=useState(false),[captionOpen,setCaptionOpen]=useState(false);
   const titleId=useId();
   const bodyRef = useRef<HTMLDivElement>(null);
+  const hiddenGraphics=useRef(new WeakSet<Element>());
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const body = bodyRef.current;
@@ -33,6 +37,21 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, hist
     observer?.observe(body);
     return () => { observer?.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, []);
+  useEffect(()=>{
+    const body=bodyRef.current;if(!body)return;
+    const hidden=hiddenGraphics.current;
+    const update=()=>{
+      // Renderers may retain empty SVG layer containers between data updates.
+      // They carry no mark to name. Restore their semantics if marks arrive.
+      for(const group of body.querySelectorAll('g[role="graphics-symbol"]')){
+        if(!group.hasChildNodes()&&!group.hasAttribute('aria-label')&&!group.hasAttribute('aria-labelledby')){
+          if(!group.hasAttribute('aria-hidden')){hidden.add(group);group.setAttribute('aria-hidden','true');}
+        }else if(hidden.has(group)){group.removeAttribute('aria-hidden');hidden.delete(group);}
+      }
+    };
+    update();const observer=new window.MutationObserver(update);observer.observe(body,{childList:true,subtree:true});
+    return()=>observer.disconnect();
+  });
   const preset = widget.spec?.view.preset ?? 'unknown';
   const updating = widget.state === 'previous_version' || (widget.state === 'loading' && !!entry.lastGood);
   const shown = (showPrevious || updating) && entry.lastGood ? entry.lastGood : widget;
@@ -50,13 +69,17 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, hist
     <header className="tile-header" tabIndex={0} onKeyDown={event=>{
       if(event.key==='Delete'&&event.target===event.currentTarget&&!readOnly&&onRemove){event.preventDefault();onRemove();}
     }}>
-      <span className="tile-drag" aria-label="Drag tile">⠿</span>
+      {store?<button type="button" className="tile-drag" aria-label={`Move or resize ${shown.spec?.title??'Result'}`} aria-pressed={keyboard.picked}
+        aria-description="Enter to pick up, arrows to move, Shift+arrows to resize, Enter to place, Escape to cancel."
+        aria-disabled={readOnly||undefined} onKeyDown={keyboard.keyDown} onClick={keyboard.toggle} onBlur={keyboard.cancel}>⠿</button>:<span className="tile-drag" aria-label="Drag tile">⠿</span>}
       <h2 className="tile-title" id={titleId}>{shown.spec?.title ?? 'Result'}</h2>
       <div className="tile-view-controls">{view}</div>
-      {(onSelect||chart||settings||menuItems||view)&&<TileMenu label="Widget menu">
+      {(store||onSelect||chart||settings||menuItems||view)&&<TileMenu label="Widget menu">
         <div className="tile-compact-views">{view}</div>
         {onSelect&&<button type="button" data-tile-action onClick={()=>onSelect(shown)}>Ask about this widget</button>}
         {chart&&<button type="button" data-tile-action onClick={()=>setValuesOpen(true)}>Show values and sources</button>}
+        {store&&<><button type="button" data-tile-action disabled={readOnly} onClick={()=>keyboard.move(-1)}>Move up</button>
+          <button type="button" data-tile-action disabled={readOnly} onClick={()=>keyboard.move(1)}>Move down</button></>}
         {settings}{menuItems}
       </TileMenu>}
     </header>
@@ -84,12 +107,15 @@ export function Tile({ entry, rendererHost, onSelect, onDisplay, menuItems, hist
     </button>}
     <footer className="tile-footer">
       <Provenance widget={shown} host={rendererHost}/>
-      {chart?<button type="button" className="tile-chip" aria-label="Show values and sources" aria-expanded={valuesOpen} onClick={()=>setValuesOpen(!valuesOpen)}>{cells.length} value{cells.length===1?'':'s'}</button>
+      {chart?<button type="button" className="tile-chip" aria-label={`Show values and sources: ${cells.length} value${cells.length===1?'':'s'}`} aria-expanded={valuesOpen} onClick={()=>setValuesOpen(!valuesOpen)}>{cells.length} value{cells.length===1?'':'s'}</button>
         :<span className="tile-chip">{cells.length} value{cells.length===1?'':'s'}</span>}
-      <TileMenu label={`Version ${shown.version} actions`} trigger={<>v{shown.version} <span aria-hidden="true">⌄</span></>}>
+      <TileMenu label={`Version ${shown.version} actions: v${shown.version}`} trigger={<>v{shown.version} <span aria-hidden="true">⌄</span></>}>
         <p>Current version: {shown.version}</p>{historyItems??history}
       </TileMenu>
     </footer>
+    {store&&<div className="tile-layout-announcement sr-only" aria-live="polite" aria-atomic="true">{keyboard.announcement}</div>}
   </article>;
-  return <TileContext.Provider value={{valuesOpen,setValuesOpen}}>{rendererHost?.controls&&!readOnly?rendererHost.controls(widget,content):content()}</TileContext.Provider>;
+  // Keep the renderer's wrapper mounted through history refreshes so a focused
+  // keyboard handle is not replaced. Locked tiles omit the editing slots.
+  return <TileContext.Provider value={{valuesOpen,setValuesOpen}}>{rendererHost?.controls?rendererHost.controls(widget,readOnly?()=>content():content):content()}</TileContext.Provider>;
 }

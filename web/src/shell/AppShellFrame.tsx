@@ -7,6 +7,7 @@ import { ReportsContext, useReports, mutationError, type ReportsRepository } fro
 import { Sidebar } from './Sidebar';
 import { isTextEntry, SIDEBAR_WIDTH, usePanelPreference } from './panelPreferences';
 import { ShellIcon } from './ShellIcon';
+import {Shortcuts} from './Shortcuts';
 
 type ShellActions = { navigate: (path: string) => void; newReport: () => void; toggleSidebar: () => void;
   trash: (item: ReportListItem) => Promise<void>; collapsed: boolean };
@@ -89,7 +90,7 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
       <div className="app-outlet" inert={mobileOpen || undefined}>
         <button ref={mobileTrigger} className="sidebar-mobile-toggle shell-icon-button" aria-label="Open reports" aria-expanded={mobileOpen}
           aria-controls="sidebar" onClick={() => setMobileOpen(true)} title="Open reports"><ShellIcon name="sidebar" /></button>
-        {children}
+        {children}<Shortcuts/>
       </div>
       {toast && <div className="shell-toast" role="status"><span>Moved to trash</span>
         <button type="button" disabled={toast.busy} onClick={() => void undoTrash()}>Undo</button>

@@ -14,7 +14,7 @@ import type {BoardStore} from '../../board/store';
 
 type BoardLinkProps={widgetId:string;version:number;title?:string;onWidget?:(id:string)=>void};
 function PlainBoardLink({widgetId,version,title,onWidget}:BoardLinkProps){
- return <button className="chip widget-link-chip" disabled={!onWidget} onClick={()=>onWidget?.(widgetId)} aria-label={`Show ${title??'result'} on the board, version ${version}`}><Icon name="locate"/>On the board: {title??'Result'}</button>;
+ return <button className="chip widget-link-chip" disabled={!onWidget} onClick={()=>onWidget?.(widgetId)} aria-label={`On the board: ${title??'Result'}, version ${version}. Show result`}><Icon name="locate"/>On the board: {title??'Result'}</button>;
 }
 function HistoryBoardLink(props:BoardLinkProps&{store:BoardStore}){
  const link=useWidgetLink(props.widgetId,props.store);

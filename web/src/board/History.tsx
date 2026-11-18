@@ -51,7 +51,7 @@ export function History({store,readOnly=false}:{store:BoardStore;readOnly?:boole
         disabled={locked||state.history?.undo_to==null} onClick={()=>void state.restore('undo')}><Arrow/></button>
       <button type="button" className="history-arrow" aria-label="Forward" title={running?HISTORY_BUSY_TITLE:'Forward: redo (Ctrl/⌘ Shift Z)'}
         disabled={locked||state.history?.redo_to==null||state.saveState!=='saved'} onClick={()=>void state.restore('redo')}><Arrow forward/></button>
-      <button type="button" className="history-version" aria-label="Report versions" title={running?HISTORY_BUSY_TITLE:'Report versions'}
+      <button type="button" className="history-version" aria-label={`Report versions: v${state.historyPreview??state.historySelected} of ${rows[0]?.version??0}`} title={running?HISTORY_BUSY_TITLE:'Report versions'}
         aria-expanded={open} aria-controls={id} ref={trigger} disabled={readOnly||running||state.historyBusy||!state.history}
         onClick={()=>setOpen(!open)}>v{state.historyPreview??state.historySelected} of {rows[0]?.version??0} <span aria-hidden="true">▾</span></button>
     <div className="history-menu" id={id} hidden={!open} aria-label="Report versions">

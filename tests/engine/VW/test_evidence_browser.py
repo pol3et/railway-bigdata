@@ -129,7 +129,7 @@ def test_evidence_entries_highlights_escape_and_themes():
             assert not re.search(r'https?://',panel.inner_text())
             page.screenshot(path=str(SHOTS/f'evidence-{theme}-1280x800.png'))
         # Board controls remain clickable while evidence is open.
-        page.get_by_role('button',name='Show values and sources',exact=True).last.click()
+        page.get_by_role('button',name=re.compile(r'^Show values and sources: \d+ values?$')).click()
         expect(page.locator('.vw-data-body')).to_be_visible()
         expect(page.locator('.vw-data-body tr[data-evidence-highlight=true]')).to_have_count(1)
         panel.locator('h2').focus()

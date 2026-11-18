@@ -48,9 +48,9 @@ test('tile_edges_are_resize_grips_and_the_footer_exposes_version_actions', async
   assert.ok(grips.every(g => g.getAttribute('title')?.startsWith('Resize')), 'each grip says what it does');
   assert.equal(document.querySelectorAll('.react-resizable-handle').length, 0, 'no library chevron handles');
   const footer = document.querySelector('.tile-footer')!;
-  assert.equal(footer.querySelector('button[aria-label="Show values and sources"]'),null,'no values panel for empty fixture rows');
+  assert.equal(footer.querySelector('button[aria-label^="Show values and sources"]'),null,'no values panel for empty fixture rows');
   assert.doesNotMatch(footer.textContent!, /Built from/);
-  const version = footer.querySelector<HTMLButtonElement>('[aria-label="Version 1 actions"]')!;
+  const version = footer.querySelector<HTMLButtonElement>('[aria-label="Version 1 actions: v1"]')!;
   assert.match(version.textContent!, /v1/);
   await act(async()=>version.click());
   assert.equal(version.getAttribute('aria-expanded'),'true');

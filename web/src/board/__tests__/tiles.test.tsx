@@ -94,7 +94,7 @@ test('an empty or unsupported chart does not offer a values panel it cannot open
   for(const current of [widget(),tileFixture()]) {
     const rendererHost=current.renderTables.main.length?{supports:()=>false,render:()=>null}:host();
     const doc=new JSDOM(renderToStaticMarkup(<Tile entry={{current}} rendererHost={rendererHost}/>)).window.document;
-    assert.equal(doc.querySelector('[aria-label="Show values and sources"]'),null);
+    assert.equal(doc.querySelector('[aria-label^="Show values and sources"]'),null);
     assert.doesNotMatch(doc.querySelector('.tile-header')!.textContent!,/Show values and sources/);
   }
 });

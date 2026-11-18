@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -38,8 +39,9 @@ def test_history_add_resize_remove_back_forward_reload(db):
     css = '\n'.join((ROOT / path).read_text() for path in (
         'web/src/design/tokens.css', 'web/src/design/theme.css', 'web/src/design/components.css',
         'web/src/design/shell.css', 'web/src/design/board.css', 'web/src/widgets/widgets.css',
-        'web/src/board/tile.css', 'web/src/board/history.css', 'web/src/design/toast.css'))
-    css += '\nbody{margin:0;background:var(--page);font-family:var(--font-ui)}.history-proof-actions{height:42px;display:flex;align-items:center;gap:18px;padding:0 16px;color:var(--ink-2);font-size:12px}.workspace-shell{height:calc(100dvh - 42px)}'
+        'web/src/board/tile.css', 'web/src/board/history.css', 'web/src/design/toast.css',
+        'web/src/shell/report-header.css', 'web/src/board/keyboard-layout.css'))
+    css += '\nbody{margin:0;background:var(--page);font-family:var(--font-ui)}.history-proof-actions{height:42px;display:flex;align-items:center;gap:18px;padding:0 16px;color:var(--ink-2);font-size:12px}.workspace-shell.shell-workspace{height:calc(100dvh - 42px)}'
     html = '<!doctype html><html><head><style>' + css + '</style></head><body><div id="root"></div></body></html>'
 
     def handle(route):
@@ -79,7 +81,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
         def mount():
             page.add_script_tag(path=str(SCRATCH / 'history.js'))
             page.evaluate('(id) => window.historyProof.mount(id)', rid)
-            expect(page.get_by_role('button', name='Report versions', exact=True)).to_be_visible()
+            expect(page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$'))).to_be_visible()
 
         def wait_head(head):
             try:
@@ -88,7 +90,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
                 page.screenshot(path=str(SHOTS / 'history-failure.png'))
                 print(json.dumps({'wanted_head':head,'state':page.evaluate('window.historyProof.state()'),'writes':writes,'errors':errors}))
                 raise
-            expect(page.get_by_role('button', name='Report versions', exact=True)).to_be_enabled()
+            expect(page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$'))).to_be_enabled()
 
         page.goto('https://history.test')
         mount()
@@ -141,13 +143,13 @@ def test_history_add_resize_remove_back_forward_reload(db):
         expect(page.locator('.history-controls').get_by_role('button', name='Forward', exact=True)).to_be_enabled()
         for theme in ('light', 'dark'):
             page.evaluate('(theme) => window.historyProof.theme(theme)', theme)
-            page.get_by_role('button', name='Report versions', exact=True).click()
+            page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$')).click()
             expect(page.locator('.history-menu')).to_be_visible()
             page.screenshot(path=str(SHOTS / f'history-{theme}-1280x800.png'))
             page.keyboard.press('Escape')
         # Preview is non-mutating and remains visibly marked until explicitly restored.
         count = len(writes)
-        page.get_by_role('button', name='Report versions', exact=True).click()
+        page.get_by_role('button', name=re.compile(r'^Report versions: v\d+ of \d+$')).click()
         page.locator('[data-history-version="3"]').click()
         expect(page.get_by_role('region', name='Version preview')).to_contain_text('Viewing v3')
         page.screenshot(path=str(SHOTS / 'history-preview-dark-1280x800.png'))

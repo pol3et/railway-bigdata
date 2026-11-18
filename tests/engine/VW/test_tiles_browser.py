@@ -88,7 +88,7 @@ def test_tile_anatomy_sources_views_and_themes(connection):
         page.locator('.tile-caption').click()
         expect(page.locator('.tile-caption')).to_have_attribute('aria-expanded','true')
         page.locator('.tile-caption').click()
-        page.get_by_role('button',name='Show values and sources',exact=True).last.click()
+        page.get_by_role('button',name=re.compile(r'^Show values and sources: \d+ values?$')).click()
         expect(page.locator('.vw-data-toggle')).to_have_attribute('aria-expanded','true')
         expect(page.locator('.vw-data-body')).to_be_visible()
         expect(page.locator('.vw-data-toggle')).to_be_focused()
@@ -99,7 +99,7 @@ def test_tile_anatomy_sources_views_and_themes(connection):
         assert page.evaluate('window.tileProof.opened.length') == 2
         page.screenshot(path=str(SHOTS / 'tiles-values-dark-1280x800.png'))
         page.locator('.vw-data-toggle').click()
-        expect(page.get_by_role('button',name='Show values and sources',exact=True).last).to_be_focused()
+        expect(page.get_by_role('button',name=re.compile(r'^Show values and sources: \d+ values?$'))).to_be_focused()
         page.get_by_role('button',name='Widget menu',exact=True).click()
         page.locator('.tile-menu-panel').get_by_role('button',name='Show values and sources',exact=True).click()
         expect(page.get_by_role('button',name='Widget menu',exact=True)).to_have_attribute('aria-expanded','false')
