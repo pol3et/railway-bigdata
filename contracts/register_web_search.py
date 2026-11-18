@@ -34,7 +34,8 @@ def main():
     definitions=dict(WebQuery=query,SearchAdmission=admission,Lead=lead,Usage=usage,Error=error,SearchReceipt=receipt,Offer=offer,KeepReceipt=keep,SearchRequest=api,
         KeepRequest=obj(**{k:uuid for k in ('conversation_id','report_id','lead_id','client_request_id')}))
     definitions['SearchView']=obj(offer=ref('Offer'),attempts=dict(type='array',items=ref('SearchReceipt'),maxItems=1),
-        budget=obj(session_remaining=integer,campaign_remaining=integer,reserved_credits=integer),
+        budget=obj(provider=dict(enum=['tavily','duckduckgo']),call_credits=integer,campaign_searches_remaining=integer,
+                   session_remaining=integer,campaign_remaining=integer,reserved_credits=integer),
         availability=dict(enum=['available','key_missing','budget_reached','unavailable']),
         keeps=dict(type='array',items=obj(**keep['properties'],lead_id=uuid),maxItems=5))
     schema=dict(receipt,**{'$schema':'https://json-schema.org/draft/2020-12/schema','$id':BASE+'schema/web-search.schema.json','title':'WebSearchReceipt','$defs':definitions})
@@ -64,7 +65,7 @@ def main():
     write('contracts/examples/manifest.json',manifest)
     tables={
       'conv.web_offer':(['workspace_id','offer_id'],obj(workspace_id=uuid,conversation_id=uuid,report_id=uuid,offer_id=uuid,offer_version=integer,source_run_id=uuid,answer_hash=string(64),query=ref('WebQuery'),policy_sha256=string(64),created_at=string())),
-      'ops.external_call':(['workspace_id','attempt_id'],obj(**{k:uuid for k in ('workspace_id','conversation_id','offer_id','attempt_id','client_request_id')},offer_version=integer,request_hash=string(64),campaign_id=string(100),reserved_credits=integer,dispatch_commit_at=string())),
+      'ops.external_call':(['workspace_id','attempt_id'],obj(**{k:uuid for k in ('workspace_id','conversation_id','offer_id','attempt_id','client_request_id')},offer_version=integer,request_hash=string(64),campaign_id=string(100),provider=dict(enum=['tavily','duckduckgo']),reserved_credits=integer,dispatch_commit_at=string())),
       'ops.external_call_result':(['workspace_id','attempt_id','revision'],obj(workspace_id=uuid,attempt_id=uuid,revision=integer,receipt=ref('SearchReceipt'),provider_request_id=nullable(string(200)),created_at=string())),
       'conv.web_lead':(['workspace_id','lead_id'],obj(**{k:uuid for k in ('workspace_id','conversation_id','attempt_id','lead_id')},lead=ref('Lead'),created_at=string())),
       'acq.web_keep':(['workspace_id','keep_id'],obj(**{k:uuid for k in ('workspace_id','conversation_id','lead_id','keep_id','client_request_id')},state=dict(const='pending_capture'),fetch_request_id=nullable(uuid),created_at=string()))}

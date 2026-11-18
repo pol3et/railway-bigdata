@@ -34,7 +34,9 @@ def scenario(database):
         req=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text='Why?'),selection=[],answer_to=None)
         a=db.execute('SELECT conv.stream_admit(%s,%s,%s)',(Jsonb(c),Jsonb(req),datetime.now(UTC)+timedelta(seconds=45))).fetchone()[0]
         ctx=a['context']
-        policy=dict(campaign_id='test-'+str(uuid4()),session_searches=3,campaign_credits=6,call_credits=2,concurrency=1)
+        policy=json.loads((ROOT/'config/roles.yaml').read_text())['external_search']
+        policy.update(campaign_id='test-'+str(uuid4()),provider='tavily')
+        policy['providers']['tavily'].update(session_searches=3,campaign_credits=6)
         call(db,'ops.web_policy_set',c,policy)
         answer=dict(status='partial',reason=None,answer_type='passage',claims=[],verdicts=[],coverage=[],widget_refs=[],limitations=[],question=None,next_actions=[])
         query=dict(query='Austria railway freight 2008 2009',preferred_domains=['ec.europa.eu'],start_date=None,end_date=None)
@@ -181,7 +183,8 @@ def test_campaign_ceiling_and_missing_settlement_block_new_send(scenario):
 def test_stale_policy_missing_parent_and_immutable_records(scenario):
     db,c,ctx,p,o,a=scenario
     policy=db.execute('SELECT ops._web_policy()').fetchone()[0]
-    call(db,'ops.web_policy_set',c,policy|dict(session_searches=4))
+    policy['providers']['tavily']['session_searches']=4
+    call(db,'ops.web_policy_set',c,policy)
     with pytest.raises(psycopg.errors.SerializationFailure):reserve(db,c,a)
     with pytest.raises(psycopg.Error):db.execute('DELETE FROM conv.web_offer WHERE offer_id=%s',(o['offer_id'],))
 

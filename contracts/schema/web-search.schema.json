@@ -512,12 +512,29 @@
             "reserved_credits": {
               "type": "integer",
               "minimum": 0
+            },
+            "provider": {
+              "enum": [
+                "tavily",
+                "duckduckgo"
+              ]
+            },
+            "call_credits": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "campaign_searches_remaining": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
             "session_remaining",
             "campaign_remaining",
-            "reserved_credits"
+            "reserved_credits",
+            "provider",
+            "call_credits",
+            "campaign_searches_remaining"
           ],
           "additionalProperties": false
         },

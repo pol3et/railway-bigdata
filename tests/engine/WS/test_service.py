@@ -21,7 +21,7 @@ class MemoryLedger:
         if self.row:return dict(self.row,dispatch=False)
         self.row=dict(attempt_id=str(uuid4()),status='running',leads=[],error=None,usage=dict(reserved_credits=2,
             reported_credits=None,usage_known=False,latency_ms=0,provider_result_count=None,result_count=0,rejected_count=0))
-        return dict(self.row,dispatch=True,query=QUERY)
+        return dict(self.row,dispatch=True,query=QUERY,provider='tavily',provider_config={})
     def settle(self,a,p):
         self.settlements.append(p)
         self.row={k:p[k] for k in ('attempt_id','status','leads','error')}|dict(usage=dict(reserved_credits=2,
@@ -33,6 +33,8 @@ class MemoryLedger:
 
 class Provider:
     available=True
+    name='tavily'
+    settings={}
     def __init__(self):self.calls=0
     async def search(self,q,*,deadline):
         self.calls+=1
@@ -143,3 +145,46 @@ def test_api_transport_advertises_streamable_http_response_types(monkeypatch):
     monkeypatch.setattr(httpx,'AsyncClient',lambda **kw:client(transport=httpx.MockTransport(respond),**kw))
     assert asyncio.run(transport(QUERY,admission()))==receipt
     assert set(observed[0].headers['accept'].split(', '))=={'application/json','text/event-stream'}
+
+
+def test_service_never_dispatches_a_provider_different_from_reserved_consent():
+    class BoundLedger(MemoryLedger):
+        def reserve(self,a):
+            return super().reserve(a)|dict(provider='duckduckgo',provider_config={})
+    async def run():
+        p=Provider();p.name='tavily';p.settings={}
+        receipt=await WebSearch(BoundLedger(),p).search(QUERY,admission(),asyncio.Event())
+        assert p.calls==0 and receipt['status']=='blocked'
+        assert receipt['error']['code']=='REQUEST_CONFLICT'
+    asyncio.run(run())
+
+
+def test_free_failure_has_known_zero_cost():
+    class Free(Provider):
+        name='duckduckgo'
+        settings={}
+        async def search(self,q,*,deadline):raise TimeoutError()
+    class BoundLedger(MemoryLedger):
+        def reserve(self,a):
+            row=super().reserve(a)|dict(provider='duckduckgo',provider_config={})
+            row['usage']['reserved_credits']=0
+            return row
+    async def run():
+        r=await WebSearch(BoundLedger(),Free()).search(QUERY,admission(),asyncio.Event())
+        assert r['status']=='timeout' and r['usage']['reported_credits']==0
+        assert 'charge may' not in r['error']['message']
+    asyncio.run(run())
+
+
+def test_sql_budget_change_does_not_require_provider_restart_but_transport_change_does():
+    async def run():
+        class BoundLedger(MemoryLedger):
+            def reserve(self,a):
+                return super().reserve(a)|dict(provider_config=dict(call_credits=2,campaign_credits=6))
+        p=Provider();p.settings=dict(call_credits=2,campaign_credits=50)
+        receipt=await WebSearch(BoundLedger(),p).search(QUERY,admission(),asyncio.Event())
+        assert receipt['status']=='empty' and p.calls==1
+        p=Provider();p.settings=dict(call_credits=1,campaign_credits=6)
+        receipt=await WebSearch(BoundLedger(),p).search(QUERY,admission(),asyncio.Event())
+        assert receipt['status']=='blocked' and p.calls==0
+    asyncio.run(run())
