@@ -83,11 +83,11 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
         chart_scope = None
         if not request['selection']:
             from railway_engine.statistics.types import StatisticsReadSpec, ScopeError
-            from .statistics_scope import bind_scope
+            from railway_engine.skills.explain_change.legacy import bind_explanation_scope
             slots = StatisticsReadSpec(subject.metric_id, (subject.geo,), None, None, subject.frequency,
                 subject.publisher_id, 'lookup', (), request['message']['text'])
             try:
-                chart_scope = bind_scope(slots, manifest=manifest, manifest_handle=ports.manifest_handle,
+                chart_scope = bind_explanation_scope(slots, manifest=manifest, manifest_handle=ports.manifest_handle,
                                          binding_id=subject.binding_id)
                 args.update(period_from=chart_scope.period_from, period_to=chart_scope.period_to)
             except ScopeError:
@@ -99,7 +99,7 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
         for capture in source['render_tables'].get('captures', []):
             yield event('data-source', source_data(capture), 'ev:'+capture['evidence_id'])
         if chart_scope is not None:
-            from .statistics_scope import check_source
+            from railway_engine.skills.explain_change.legacy import check_source
             from railway_engine.api.stream.widget_actions import stream_widget
             check_source(chart_scope, source)
             rendered, _, widget_ctx = await tool('render_widget', dict(handle=source['handle'], preset='line', title=None))
@@ -193,9 +193,10 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
                 draft['claims'] = [p[0] for p in passages]
                 draft['limitations'] = []
                 try:
-                    from .service import literal_schema, strict_parameters
+                    from railway_engine.skills.explain_change.legacy import fixed_answer_schema
+                    from .service import strict_parameters
                     definitions = skill_run.definitions(('final_answer',))
-                    definitions[0].update(parameters=strict_parameters(literal_schema(draft)), strict=True)
+                    definitions[0].update(parameters=strict_parameters(fixed_answer_schema(draft)), strict=True)
                     known = False  # A cancellation/timeout may leave a paid reservation.
                     reply = await bounded(lambda: ports.complete([
                         dict(role='system', content=skill_run.instructions),

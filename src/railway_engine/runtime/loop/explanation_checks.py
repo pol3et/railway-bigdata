@@ -9,7 +9,7 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.contracts.display_labels import GEO_LABELS
 from railway_engine.runtime.routing.checks import claim_template
 from railway_engine.runtime.routing.document_checks import validate_document_answer
-from .subject import SubjectChoice
+from railway_engine.skills.explain_change.legacy import SubjectChoice
 
 TERMS = Path(__file__).resolve().parents[4] / 'config/skills/explain-change/terms.json'
 

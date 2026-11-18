@@ -8,13 +8,13 @@ import psycopg
 import pytest
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
-from railway_engine.runtime.routing.statistics import resolve_request
+from tests.engine.SS.fixtures import read_spec,ask_value,freeze_planned,policy,trusted,question_for
 from railway_engine.tools.evidence.scoped import read_statistics, routing_candidates
 from .fixtures import QUESTION, expiry
 
 
 def selector(db, ctx):
-    slots = resolve_request(QUESTION, candidates=routing_candidates(db, ctx))
+    slots = read_spec()
     return {k: getattr(slots, k) for k in ('metric_id','geos','period_from','period_to','frequency','publisher_id')}
 
 
@@ -43,7 +43,6 @@ def test_inclusive_row_and_multibyte_bound(db):
 
 def test_cancel_after_persist_still_rolls_back(db, ctx, monkeypatch):
     from railway_engine.tools.evidence import snapshot
-    from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
     cancel = Event()
     original = snapshot._persist
     def persisted(*args, **kwargs):
@@ -52,7 +51,7 @@ def test_cancel_after_persist_still_rolls_back(db, ctx, monkeypatch):
         return handle
     monkeypatch.setattr(snapshot, '_persist', persisted)
     with pytest.raises(TimeoutError):
-        freeze_statistics(db, ctx, QUESTION, expires_at=expiry(), cancel=cancel)
+        freeze_planned(db,ctx,expires_at=expiry(),cancel=cancel)
     assert db.info.transaction_status == TransactionStatus.IDLE
     assert db.execute('SELECT count(*) FROM serve.evidence_manifest').fetchone()[0] == 0
     assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0] == 0
@@ -65,7 +64,7 @@ def test_lock_timeout_rolls_back_and_maps_without_driver_text(db, ctx):
                         (ctx['workspace_id'], ctx['conversation_id'],ctx['task_id']))
         ports = Ports(db,db,db,None,evidence_url='',workspace_url='',cancel=Event(),deadline=time.monotonic()+0.3)
         with pytest.raises(TurnFailure) as caught:
-            asyncio.run(ports.freeze_statistics(ctx, QUESTION))
+            asyncio.run(ports.compile_statistics(ctx,ask_value(),question=question_for(ask_value()),trusted_context=trusted(ask_value()),skill=policy()))
         assert caught.value.code == 'TIMEOUT'
         assert 'statement' not in str(caught.value) and 'SQL' not in str(caught.value)
     assert db.info.transaction_status == TransactionStatus.IDLE
@@ -82,20 +81,22 @@ def test_new_binding_version_cannot_resurrect_old_metric(db, ctx):
         (SELECT id FROM catalog.metric WHERE metric_key='rail.passengers' AND status='accepted')))).*
       FROM catalog.metric_binding b WHERE b.id=%s""", (uuid4(),binding))
     fresh = context(db)
-    slots = resolve_request(QUESTION, candidates=routing_candidates(db, fresh))
+    slots = read_spec()
     result = read_statistics(db, fresh, slots)
     assert str(binding) not in result['manifest']['catalogue']['bindings']
 
 
 def test_host_bound_refusal_explains_narrowing_without_database(monkeypatch):
     from railway_engine.calculations import CalculationError
-    from railway_engine.runtime.loop import statistics_snapshot
+    from railway_engine.ask import runtime as statistics_snapshot
     from railway_engine.runtime.loop.ports import Ports, TurnFailure
     def overflow(*args, **kwargs):
         raise CalculationError('ROW_LIMIT_EXCEEDED','Frozen evidence exceeds the metadata bound.')
-    monkeypatch.setattr(statistics_snapshot,'freeze_statistics',overflow)
+    monkeypatch.setattr(statistics_snapshot,'compile_statistics',overflow)
+    async def catalogue(self,ctx):return None
+    monkeypatch.setattr(Ports,'planning_context',catalogue)
     ports=Ports(None,None,None,None,evidence_url='',workspace_url='',cancel=Event(),deadline=time.monotonic()+30)
     with pytest.raises(TurnFailure) as caught:
-        asyncio.run(ports.freeze_statistics({},QUESTION))
+        asyncio.run(ports.compile_statistics({},ask_value(),question=QUESTION,trusted_context=trusted(ask_value()),skill=policy()))
     assert caught.value.code=='ROW_LIMIT_EXCEEDED'
     assert 'narrow' in str(caught.value).lower()

@@ -26,7 +26,12 @@ def check_preset(source_result, preset):
     """Enforce the checked view surface from source structure alone."""
     if source_result["render_tables"].get("project_detail") or source_result["kind"] == "passage_window":
         allowed = ("table",)
-    elif source_result["kind"] == "stats_query":
+    elif source_result["kind"] == "stats_query" or (
+        source_result['kind'] == 'analysis'
+        and isinstance(source_result['render_tables'].get('pipeline_sha256'), str)
+        and len(source_result['render_tables']['pipeline_sha256']) == 64
+        and all(c in '0123456789abcdef' for c in source_result['render_tables']['pipeline_sha256'])
+    ):
         allowed = ("line", "key_number", "bar", "table")
     else:
         allowed = ("line", "key_number")

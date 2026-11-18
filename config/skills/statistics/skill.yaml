@@ -2,8 +2,8 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.2",
-  "status": "draft",
+  "version": "1.4",
+  "status": "active",
   "owner": "runtime",
   "card": {
     "description": "Compose checked held railway series, growth, country gaps, ratios, publisher shares, complete roll-ups and reporting-country statistics.",

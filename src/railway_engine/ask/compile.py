@@ -283,10 +283,11 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 scoped = a | (measure.get('scope') or {})
                 freq = scoped['frequency']['value']
                 first, last = scoped['period'].get('from'), scoped['period'].get('to')
-                if measure.get('scope') is None:
-                    first, last = root_first, root_last
+                source_explicit = bool(first)
                 if bool(first) != bool(last) or (first and scoped['period'].get('anchor')) or (not first and not scoped['period'].get('anchor')):
                     raise CompileError('ASK_SCHEMA: source scope needs two bounds or one anchor')
+                if measure.get('scope') is None:
+                    first, last = root_first, root_last
                 metric = cat._metric(measure['metric'])
                 bindings = [b for b in cat.bindings.values() if b['metric_id'] == metric['id'] and b['frequency'] == freq
                             and (a['publisher'] is None or b['publisher_id'] == a['publisher']['id'])]
@@ -311,8 +312,6 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     if anchor not in ('latest','full_range'): raise CompileError('PERIOD_ANCHOR_REQUIRED')
                     first, last = (held[-1], held[-1]) if anchor == 'latest' else (held[0], held[-1])
                     assumptions.append(dict(code='PERIOD_'+anchor.upper(), text=f'Using {first} to {last}.', material=True, alternative=None))
-                if measure.get('scope') is None:
-                    root_first, root_last = first, last
                 axis = periods(freq, first, last)
                 candidates = geos
                 excluded_before_binding = set()
@@ -345,6 +344,21 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 named = bindings[0]['binding_key'] if a['publisher'] and len(bindings) == 1 else None
                 chosen = cat.select_binding(measure['metric'], list(candidates), freq, first, last, binding_id=named)
                 binding = cat._binding(chosen['binding_id'])
+                # The implicit anchor belongs to the chosen publisher. A
+                # longer secondary publication cannot widen its native range.
+                if not source_explicit and (measure.get('scope') is not None or not sources):
+                    bound_held = published_periods(cat, binding, historical_candidates)
+                    if not bound_held:
+                        raise CompileError('NO_EVIDENCE')
+                    first, last = ((bound_held[-1], bound_held[-1]) if scoped['period']['anchor'] == 'latest'
+                                   else (bound_held[0], bound_held[-1]))
+                    axis = periods(freq, first, last)
+                    for assumption in reversed(assumptions):
+                        if assumption['code'] == 'PERIOD_'+scoped['period']['anchor'].upper():
+                            assumption['text'] = f'Using {first} to {last}.'
+                            break
+                if measure.get('scope') is None:
+                    root_first, root_last = first, last
                 if chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0': raise CompileError('CONVERSION_UNAVAILABLE')
                 for geo in refs:
                     matches = [s for s in cat._series(binding) if s['dimensions'][binding['dimension_map']['geo']] == geo]
@@ -373,7 +387,9 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 if not bound_held:
                     raise CompileError('NO_EVIDENCE')
                 period_facts.append(PeriodCoverage('/period', tuple(axis), tuple(periods(freq,bound_held[0],bound_held[-1])), sid))
-                outputs.extend(output_periods(scoped, sid, bound_held[-1], last))
+                value_periods = published_periods(cat, binding, historical_candidates, include_missing=False)
+                horizon = value_periods[-1] if value_periods else None
+                outputs.extend(output_periods(scoped, sid, horizon, last, metadata_horizon=bound_held[-1]))
                 sources.append(dict(id=sid, metric_id=measure['metric'], metric_version_id=metric['id'],
                     binding_id=binding['binding_key'], binding_version_id=binding['id'], publisher_id=binding['publisher_id'],
                     comparability_class=binding['comparability_class'], unit_code=chosen['unit'], frequency=freq,
@@ -416,6 +432,11 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     text=fix['label'], material=True, alternative=session.alternatives[fix['id']]))
                 return _compile_ask(repaired, session)
         raise CompileError(', '.join(v['rule'] for v in blocked), wire)
+    # Preserve a published missing cell within a known series, while refusing
+    # a catalogue with no numeric history at all for the selected sources.
+    if observed == 0 and not any(published_periods(cat, cat._binding(source['binding_id']),
+            source['geos'], include_missing=False) for source in sources):
+        raise CompileError('NO_EVIDENCE')
     axis = periods(freq, first, last)
     shapes = compile_shapes(a, sources, cat)
     types = tuple(s.grain for s in shapes)

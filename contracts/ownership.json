@@ -1746,6 +1746,11 @@
       "path": "db/migrations/0048c_agentic_eval_audit.sql",
       "kind": "file",
       "owner": "EA"
+    },
+    {
+      "path": "db/migrations/0048f_planner_attribution.sql",
+      "owner": "RL",
+      "kind": "file"
     }
   ],
   "exclusions": [

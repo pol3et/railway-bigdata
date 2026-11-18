@@ -24,12 +24,12 @@ def tree(tmp_path):
     return tmp_path
 
 
-def test_draft_statistics_exposes_pinned_policy_and_phase_roles():
+def test_active_statistics_exposes_pinned_policy_and_phase_roles():
     registry = load_registry()
     assert 'statistics' in registry.skills
     skill = registry.skills['statistics']
     assert skill.manifest['schema_version'] == 'skill/2'
-    assert 'statistics' not in registry.active
+    assert registry.active['statistics'] is skill
     assert skill.operations == SUPPORTED_OPERATIONS
     assert skill.rules == ('plan',)
     assert skill.pins_sha256 == skill.digest
@@ -37,8 +37,9 @@ def test_draft_statistics_exposes_pinned_policy_and_phase_roles():
     assert skill.manifest['phase_roles'] == dict(route='router', plan='analyst', repair='repair', final='final')
     assert not {'trigger', 'input'} & set(skill.manifest)
     assert 'binder' not in skill.manifest['handler']
-    with pytest.raises(ValueError, match='Only active'):
-        SkillRun(Selection(skill, registry.digest, 'statistics', 'direct', 'test'))
+    run = SkillRun(Selection(skill, registry.digest, 'statistics', 'direct', 'test'))
+    assert run.binder is None
+    assert run.phase_role('plan') == 'analyst'
 
 
 def test_disabled_bundle_does_not_import_removed_handlers(tree):

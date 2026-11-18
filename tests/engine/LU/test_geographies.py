@@ -2,7 +2,8 @@ import json
 from pathlib import Path
 import pytest
 from railway_engine.catalogue.reference import reference_config
-from railway_engine.runtime.routing.statistics import resolve_request
+from railway_engine.catalogue.lookup import CatalogueLookup,load_lookup_data
+from tests.engine.AP.fixtures import snapshot
 from tests.engine.LU.fixtures import candidates
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -10,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[3]
 
 @pytest.mark.parametrize('name,code', [('Germany','DE'),('Deutschland','DE'),('Németország','DE'),('France','FR'),('Franciaország','FR'),('Ελλάδα','EL'),('United Kingdom','UK'),('Nederland','NL')])
 def test_retained_geography_names_resolve(name, code):
-    assert resolve_request(f"{name}'s rail passenger-km in 2014", candidates=candidates()).geos == (code,)
+    data=snapshot();data['lookup_data']=load_lookup_data()
+    matches=CatalogueLookup(data,require_pinned=True).catalogue_search(name,kind='geo')
+    assert any(item['id']==code for item in matches)
 
 
 def test_every_reviewed_geo_has_english_and_code_terms():

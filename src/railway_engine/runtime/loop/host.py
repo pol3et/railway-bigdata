@@ -21,7 +21,7 @@ def request(context, question, client_request_id):
         raise ValueError('INVALID_REQUEST')
     message=dict(conversation_id=context['conversation_id'],client_request_id=client_request_id,
         message=dict(id=str(uuid5(UUID(context['conversation_id']),client_request_id)),text=question),
-        selection=[],answer_to=None,report_id=None)
+        selection=[],answer_to=None,report_id=context.get('report_id'))
     validator('schema/stream.schema.json#/$defs/ChatRequest').validate(message)
     return message
 
@@ -51,9 +51,9 @@ async def ask(db, context, question, client_request_id, *, entry=None, cancel=No
     from railway_engine.runtime.lifecycle import call, produce
     # The shared stream currently supports the standard 45-second profile.
     deadline=time.monotonic()+min(seconds,45)
-    message=request(context,question,client_request_id)
     cancel=cancel or asyncio.Event()
     store=store_for(db,context,deadline=deadline,cancel=cancel)
+    message=request(context,question,client_request_id)
     with BoundedIO('lifecycle',store.config(),deadline=deadline,cancel=cancel) as io:
         await call(io,'reconcile')
         admission=await call(io,'admit',request=message)

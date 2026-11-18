@@ -13,6 +13,31 @@ from railway_engine.widgets.versions.storage import (
 )
 
 
+def with_highlight(packet, highlight):
+    """Rebuild persistent focus from authenticated source metadata on every read."""
+    if not highlight:
+        return packet
+    if len(highlight) > 40 or any(not isinstance(geo, str) for geo in highlight):
+        raise CalculationError('INVALID_ARGUMENT', 'Saved focus metadata is invalid.')
+    from railway_engine.widgets.presets.compiler import _field, _hash
+    from railway_engine.calculations.contracts import validator
+    packet = deepcopy(packet)
+    for rows in packet['render_tables'].values():
+        for row in rows:
+            row['values']['_vw_highlight'] = 'selected' if row['values'].get('geo') in highlight else 'other'
+            row['values'].pop('_vw_render_hash', None)
+    for layer in packet['view']['ir']['layers']:
+        if layer['data'] in ('main', 'bands'):
+            layer['encoding']['fill' if packet['view']['preset']=='table' else 'color'] = _field(
+                '_vw_highlight', mapping={'selected':'#1d4ed8','other':'#94a3b8'})
+    packet['render_hash'] = _hash(dict(view=packet['view'], tables=packet['render_tables'], cells=packet['cells']))
+    for rows in packet['render_tables'].values():
+        for row in rows:
+            row['values']['_vw_render_hash'] = packet['render_hash']
+    validator('schema/view.schema.json').validate(packet['view']['ir'])
+    return packet
+
+
 def resolve_auto(versions, arguments, context):
     """Resolve a server default from the immutable input, never model-written IR."""
     args = deepcopy(arguments)
@@ -43,10 +68,13 @@ def materialize(versions, full, context):
     ):
         spec["view"]["slots"]["label"] = "subject"
     metadata = {}
+    highlight = []
     # Read established metadata from the pinned source handles, not latest rows.
     # Missing coverage/uncertainty is refused by VW rather than invented here.
     for source in full["spec"]["sources"]:
         raw = read_complete(versions.store, context, source["handle"])
+        if raw['render_tables'].get('pipeline_sha256'):
+            highlight.extend(geo for geo in raw['render_tables'].get('pipeline_highlight', []) if geo not in highlight)
         for row_id, columns in raw["render_tables"].get("cell_metadata", {}).items():
             metadata.setdefault(row_id, {}).update(deepcopy(columns))
     periods = {
@@ -64,5 +92,6 @@ def materialize(versions, full, context):
         citations=resolved.citations,
         cell_metadata=metadata,
     )
+    packet = with_highlight(packet, highlight)
     from railway_engine.widgets.versions.eligibility import interaction
     return full | {"presentation": packet, "interaction": interaction(versions, full, context, packet)}
