@@ -224,6 +224,15 @@ class BudgetedPorts:
     async def planning_context(self, ctx):
         return await self.bounded(self._ports.planning_context, ctx)
 
+    async def routing_availability(self, ctx):
+        return await self.bounded(self._ports.routing_availability, ctx)
+
+    async def widget(self, ctx, widget_id, version):
+        return await self.bounded(self._ports.widget, ctx, widget_id, version)
+
+    async def select_skill(self, ctx, skill_run):
+        return await self.bounded(self._ports.select_skill, ctx, skill_run)
+
     async def catalogue(self, ctx):
         return await self.bounded(self._ports.catalogue, ctx)
 

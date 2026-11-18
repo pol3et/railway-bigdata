@@ -12,6 +12,8 @@ async def turn(db, ctx, question=QUESTION, model=None, port_type=LocalPorts):
     model = model or Scripted()
     cancel = asyncio.Event(); deadline = time.monotonic() + 60
     ports = port_type(db, db, db, model, evidence_url="", workspace_url="", cancel=cancel, deadline=deadline)
+    from tests.engine.RL.routing_support import routed_ports
+    routed_ports(ports, 'statistics')
     from railway_engine.api.stream.store import Store
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Scoped numeric proof'))
@@ -51,7 +53,8 @@ def test_no_endpoints_local_partial_without_extra_generation(db, ctx):
     widget = next(e["data"] for e in events if e["type"] == "data-widget")
     assert len(next(iter(widget["render_tables"].values()))) == 14
     calls = db.execute("SELECT seq,tool_name,args FROM conv.tool_call WHERE agent_run_id=%s ORDER BY seq", (ctx["agent_run_id"],)).fetchall()
-    assert calls[0][1]=='catalogue_search' and calls[1][1]=='submit_plan'
+    assert calls[0][1]=='route_decision'
+    assert calls[1][1]=='catalogue_search' and calls[2][1]=='submit_plan'
     assert ports.observations[0]['ask']['period']['to']=='2023'
 
 

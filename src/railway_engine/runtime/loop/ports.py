@@ -188,11 +188,15 @@ class Ports:
 
     async def select_skill(self, ctx, skill_run):
         """Persist the checked route before binding any executor, using the scoped writer."""
-        def write():
-            with self.api.transaction():
-                return self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
+        def write(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection,context,expires_at)
+                self.check()
+                result=connection.execute('SELECT conv.record_skill_selection(%s,%s)',
                     (Jsonb(ctx),Jsonb(skill_run.record()))).fetchone()[0]
-        await asyncio.to_thread(write)
+                self.check()
+                return result
+        await self._statistics_call(write,self.api,ctx)
 
     async def routing_availability(self, ctx):
         """Only scoped, clock-bound family presence; no corpus or source text."""
@@ -210,15 +214,16 @@ class Ports:
 
     async def record(self, ctx, seq, name, arguments):
         self.check()
-        def write():
-            with self.api.transaction():
-                guard(self.api,ctx,self.expires_at)
-                row=ServingStore(self.api).record_tool_call(ctx | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
+        def write(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection,context,expires_at)
+                self.check()
+                row=ServingStore(connection).record_tool_call(context | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
                     mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate") else "rail-evidence",
                     tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
                 self.check()
                 return row
-        row=await asyncio.to_thread(write)
+        row=await self._statistics_call(write,self.api,ctx)
         return ctx | {"tool_call_id":row["id"],"idempotency_key":f"{ctx['agent_run_id']}:tool:{seq}"}
 
     async def catalogue(self, ctx):
@@ -428,7 +433,14 @@ class Ports:
         return result
 
     async def widget(self,ctx,widget_id,version):
-        return await asyncio.to_thread(WorkspaceTools(WidgetVersions(self.workspace)).read,ctx,widget_id,version)
+        def read(connection, context, *, expires_at, cancel):
+            with connection.transaction():
+                guard(connection,context,expires_at)
+                self.check()
+                result=WorkspaceTools(WidgetVersions(connection)).read(context,widget_id,version)
+                self.check()
+                return result
+        return await self._statistics_call(read,self.workspace,ctx)
 
     async def report_widgets(self, ctx, report_id):
         """Project saved widget identities; never expose titles/history to routing."""

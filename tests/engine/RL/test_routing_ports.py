@@ -166,3 +166,37 @@ def test_cancelled_capability_catalogue_joins_before_connection_closes(monkeypat
             release.set()
             await asyncio.to_thread(finished.wait,.5)
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('method',['widget','select_skill','record'])
+def test_cancelled_route_database_work_joins_before_connection_closes(monkeypatch,method):
+    import threading
+    from contextlib import nullcontext
+    value=ports();started=threading.Event();release=threading.Event();finished=threading.Event()
+    def delayed(*args,**kwargs):
+        started.set();release.wait(timeout=1);finished.set()
+        return SimpleNamespace(fetchone=lambda:[{}])
+    connection=SimpleNamespace(transaction=nullcontext,execute=delayed)
+    value.api=value.workspace=connection
+    monkeypatch.setattr('railway_engine.runtime.loop.ports.guard',lambda *args:None)
+    monkeypatch.setattr('railway_engine.runtime.loop.ports.WorkspaceTools.read',delayed)
+    def record(*args,**kwargs):
+        delayed();return {'id':'record'}
+    monkeypatch.setattr('railway_engine.runtime.loop.ports.ServingStore.record_tool_call',record)
+    async def run():
+        context={'agent_run_id':'run'}
+        if method=='widget':call=value.widget(context,'widget',None)
+        elif method=='select_skill':call=value.select_skill(context,SimpleNamespace(record=lambda:{}))
+        else:call=value.record(context,1,'route_decision',{})
+        pending=asyncio.create_task(call)
+        assert await asyncio.to_thread(started.wait,.5)
+        pending.cancel()
+        asyncio.get_running_loop().call_later(.02,release.set)
+        try:
+            with pytest.raises(asyncio.CancelledError):await pending
+            assert finished.is_set(), 'Route database work must finish before its connection closes'
+            assert value.cancel.is_set()
+        finally:
+            release.set()
+            await asyncio.to_thread(finished.wait,.5)
+    asyncio.run(run())
