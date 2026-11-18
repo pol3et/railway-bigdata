@@ -148,6 +148,12 @@ def qualification_available(env, path, identity=None):
     except (KeyError,TypeError,json.JSONDecodeError): return False
 
 
+# Every model capability an active skill requires for routing eligibility.
+# forced_plan also pins the planning schema; without it statistics is never eligible.
+LIVE_QUALIFICATION_CHECKS = ('named_tool_choice', 'forced_final', 'forced_route', 'usage_fields',
+                             'repeat_prefix', 'forced_plan')
+
+
 def qualify_model():
     """Every capability probe uses the shared gateway and current scope cap."""
     from uuid import uuid4
@@ -170,7 +176,7 @@ def qualify_model():
         c,_,_=admit(db,c,'Qualify bounded selected model calls',str(uuid4()))
         ok=False
         try:
-            result=qualify(['qualify','--live','--profiles',profile.name,'--checks','named_tool_choice,forced_final,forced_route,usage_fields,repeat_prefix',
+            result=qualify(['qualify','--live','--profiles',profile.name,'--checks',','.join(LIVE_QUALIFICATION_CHECKS),
                 '--workspace-id',c['workspace_id'],'--agent-run-id',c['agent_run_id'],'--out',str(path.parent)])
             ok=result==0
         finally:
