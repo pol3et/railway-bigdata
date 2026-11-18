@@ -80,7 +80,7 @@ test('all_tile_states_visible', () => {
   store.getState().applyPart(part('run', run, 'r:r1', 3), 'r1');
   assert.equal(Object.keys(store.getState().slots).length, 0);
   const partial = { ...widget(), cells: [cell(null)] };
-  assert.match(html(<Tile entry={{ current: partial }} rendererHost={host} />), /gap 1/);
+  assert.match(html(<Tile entry={{ current: partial }} rendererHost={host} />), /1 of 1 values missing/);
 });
 
 test('question_pick_preserves_choice', async () => {
@@ -125,14 +125,14 @@ test('layout_survives_reload', async () => {
   store.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4, width: 2, height: 1 }]);
   assert.equal(store.getState().layout[0].width, 4);
-  assert.equal(store.getState().layout[0].height, 3);
+  assert.equal(store.getState().layout[0].height, 5);
   await new Promise(resolve => setTimeout(resolve, 850));
   const reopened = createBoardStore({ reportId: 'layout', layoutRepository: repository });
   await reopened.getState().loadLayout();
   reopened.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
   assert.equal(reopened.getState().layout[0].col, 4);
   assert.equal(reopened.getState().layout[0].width, 4);
-  assert.equal(reopened.getState().layout[0].height, 3);
+  assert.equal(reopened.getState().layout[0].height, 5);
   assert.equal(reopened.getState().saveState, 'saved');
   assert.doesNotMatch(JSON.stringify(saved), /renderTables|3\.000/);
 });
