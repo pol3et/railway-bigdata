@@ -106,6 +106,20 @@ def test_lookup_then_plan_uses_required_choice_and_explicit_policy(monkeypatch):
     assert len(turn.models) == 2 and len(turn.tools) == 2
 
 
+def test_decline_question_discloses_verified_unheld_identity_not_similar_candidates(monkeypatch):
+    alternatives=[dict(label='Held option',ask=deepcopy(ASK)) for _ in range(2)]
+    run,raw,_,_=fixture(monkeypatch,[call('catalogue_search'),call('decline',
+        dict(reason='Australia is not held.',alternatives=alternatives))])
+    raw.lookup_result={'results':[dict(kind='geo',candidates=[
+        dict(id='AU',label='Australia',held=False,evidence={'match':'exact_name'}),
+        dict(id='SO',label='Somalia',held=False,evidence={'match':'inflected_or_similar'}),
+        dict(id='AT',label='Austria',held=True,evidence={'match':'inflected_or_similar'})])]}
+    outcome=asyncio.run(run())
+    assert 'Australia is not held.' in outcome.question
+    assert 'Somalia' not in outcome.question and 'Austria' not in outcome.question
+    assert outcome.frozen is None and len(outcome.options)==2
+
+
 def test_exact_display_label_is_host_proved_without_changing_measure(monkeypatch):
     from types import MethodType
     value=deepcopy(ASK)|{'measures':[{'metric':'rail.passenger_km','from':{'heard':'Rail passenger-kilometres'}}]}
