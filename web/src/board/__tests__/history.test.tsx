@@ -14,7 +14,7 @@ async function setup(t:TestContext, fixture=historyFixture()) {
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,
     Element:dom.window.Element,Node:dom.window.Node,ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},
     requestAnimationFrame:dom.window.requestAnimationFrame.bind(dom.window),cancelAnimationFrame:dom.window.cancelAnimationFrame.bind(dom.window),IS_REACT_ACT_ENVIRONMENT:true});
-  Object.defineProperty(window,'matchMedia',{value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});
+  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});
   t.mock.timers.enable({apis:['setTimeout']});
   const store=createBoardStore({reportId:'history',layoutRepository:fixture.layout,historyRepository:fixture.history});
   if(fixture.snapshot().widgets.length)store.getState().applyPart(part('widget',historyWidget(),'w:1'),'run');
@@ -138,4 +138,104 @@ test('failed removal retains the tile; retry reuses its request id',async t=>{
   const f=await setup(t,fixture);await f.remove();assert.equal(f.store.getState().layout.length,1);
   assert.match(document.body.textContent!,/could not be saved/);await f.click('Retry');await f.tick(160);
   assert.equal(f.store.getState().layout.length,0);assert.equal(ids[0],ids[1]);
+});
+
+test('Back flushes the pending resize and undoes that resize, not the preceding add',async t=>{
+  const f=await setup(t);
+  await act(async()=>f.store.getState().changeLayout([{...f.store.getState().layout[0],height:8}]));
+  await f.click('Back');
+  assert.equal(f.store.getState().layout[0].height,4);
+  assert.deepEqual(f.fixture.calls.map(c=>c.kind),['layout','restore']);
+  assert.equal(f.fixture.calls[1].body.to_version,1);
+});
+
+test('a late preview cannot overwrite a newer preview or Back to latest',async t=>{
+  const fixture=historyFixture(),resized=fixture.snapshot();resized.layout[0].height=7;fixture.commit(resized,'control','Rearranged','layout');
+  const f=await setup(t,fixture);await f.remove();const read=f.fixture.history.preview;
+  let resolve!:(value:any)=>void;f.fixture.history.preview=async(id,v)=>v===1?new Promise(r=>{resolve=r;}):read(id,v);
+  // v1 has not been fetched: the mounted head was v2.
+  let pending!:Promise<void>;await act(async()=>{pending=f.store.getState().previewReport(1);});
+  await act(async()=>f.store.getState().backToLatest());
+  await act(async()=>{resolve(await read('history',1));await pending;});
+  assert.equal(f.store.getState().historyPreview,null);assert.equal(f.store.getState().layout.length,0);
+  assert.equal(f.store.getState().historyLoading,false);
+});
+
+test('failed Back to latest keeps preview locked until a successful retry',async t=>{
+  const f=await setup(t);await f.remove();await act(async()=>f.store.getState().previewReport(1));
+  const list=f.fixture.history.versions;f.fixture.history.versions=async()=>{throw new ReportError(503);};
+  await f.click('Back to latest');
+  assert.equal(f.store.getState().historyPreview,1,'do not expose an old snapshot as the editable head');
+  assert.equal(f.button('Remove from report')!.disabled,true);
+  f.fixture.history.versions=list;await f.click('Back to latest');assert.equal(f.store.getState().layout.length,0);
+});
+
+test('Use theirs discards a conflicting local resize and reloads the exact remote board',async t=>{
+  const f=await setup(t);const winner=f.fixture.snapshot();winner.layout[0].height=9;f.fixture.commit(winner,'control','Rearranged','layout');
+  await act(async()=>f.store.getState().changeLayout([{...f.store.getState().layout[0],height:7}]));await f.tick(3000);
+  await f.click('Use theirs');assert.equal(f.store.getState().layout[0].height,9);assert.equal(f.store.getState().saveState,'saved');
+  await f.tick(10000);assert.equal(f.fixture.calls.length,1);
+});
+
+test('undo restores widget content pins and a reopen keeps the history pointer',async t=>{
+  const fixture=historyFixture();const board=fixture.snapshot();board.widgets[0].version=2;board.widgets[0].spec!.version=2;
+  board.widgets[0].spec!.title='Updated passengers';board.layout[0].widget_version=2;
+  fixture.commit(board,'chat','Updated Rail passengers','assistant_edit');const f=await setup(t,fixture);
+  await f.click('Back');assert.equal(f.store.getState().widgets.w1.current.version,1);
+  assert.equal(f.store.getState().widgets.w1.current.spec!.title,'Rail passengers');
+  const reopened=createBoardStore({reportId:'history',layoutRepository:fixture.layout,historyRepository:fixture.history});
+  await reopened.getState().loadLayout();assert.equal(reopened.getState().historySelected,1);
+  assert.equal(reopened.getState().widgets.w1.current.version,1);assert.equal(reopened.getState().history!.redo_to,2);reopened.dispose();
+});
+
+test('an ambiguous restore retry replays the original request and target',async t=>{
+  const fixture=historyFixture(),restore=fixture.history.restore;let reply:any,first:any;
+  fixture.history.restore=async(id,body)=>{
+    if(!reply){reply=await restore(id,body);first=body;throw new ReportError(504);}
+    assert.deepEqual(body,first);return reply;
+  };
+  const f=await setup(t,fixture);await f.click('Back');assert.equal(f.store.getState().layout.length,1);
+  await f.click('Retry');assert.equal(f.store.getState().layout.length,0);assert.equal(f.fixture.snapshot().report_version,2);
+});
+
+test('preview flushes a local layout draft without losing the requested preview to its refresh',async t=>{
+  const f=await setup(t);await act(async()=>f.store.getState().changeLayout([{...f.store.getState().layout[0],height:7}]));
+  await act(async()=>f.store.getState().previewReport(1));
+  assert.equal(f.fixture.snapshot().layout[0].height,7);assert.equal(f.store.getState().historyPreview,1);
+  assert.equal(f.store.getState().layout[0].height,4);
+  await f.click('Back to latest');assert.equal(f.store.getState().layout[0].height,7);
+});
+
+test('history read failure cannot resurrect a removed widget from conversation replay',async()=>{
+  const fixture=historyFixture();await fixture.history.removeWidget('history','w1',{client_request_id:'remove',expected_head:1});
+  fixture.history.preview=async()=>{throw new ReportError(503);};
+  const store=createBoardStore({reportId:'history',layoutRepository:fixture.layout,historyRepository:fixture.history});
+  store.getState().applyPart(part('widget',historyWidget(),'w:1'),'run');
+  await store.getState().loadLayout();assert.equal(store.getState().layout.length,0);store.dispose();
+});
+
+test('incoming content updates keep an open preview pinned while conversation records advance',async t=>{
+  const fixture=historyFixture(),later=fixture.snapshot();later.layout[0].height=7;fixture.commit(later,'control','Rearranged','layout');
+  const f=await setup(t,fixture);await act(async()=>f.store.getState().previewReport(1));
+  await act(async()=>f.store.getState().applyPart(part('widget',{...historyWidget(),version:3},'w:3',3),'next-run'));
+  assert.equal(f.store.getState().widgets.w1.current.version,1);
+  assert.equal(f.store.getState().parts['next-run:w:3'].type,'data-widget');
+  await act(async()=>f.store.getState().applyWidget({...historyWidget(),version:4}));
+  assert.equal(f.store.getState().widgets.w1.current.version,1);assert.equal(f.store.getState().historyPreview,1);
+});
+
+test('a run admitted in another tab reports the run lock instead of a stale-head conflict',async t=>{
+  const fixture=historyFixture();fixture.history.removeWidget=async()=>{throw new ReportError(409,{code:'RUN_ACTIVE'});};
+  const f=await setup(t,fixture);await f.remove();
+  assert.match(document.body.textContent!,/Available when the answer finishes/);
+  assert.doesNotMatch(document.body.textContent!,/This report changed in another tab/);
+  assert.equal(f.store.getState().layout.length,1);
+});
+
+test('unavailable report history never falls back to the separate widget undo system',async t=>{
+  const f=await setup(t);await act(async()=>f.root.render(<Workspace store={f.store} rendererHost={{supports:()=>false,render:()=>null,
+    controls:(_widget,layout)=>layout!({history:<button>Undo answer</button>})}}/>));
+  await act(async()=>f.store.setState({history:null}));
+  assert.ok(!f.button('Undo answer'),'report tiles must not expose widget-only undo');
+  assert.equal(f.button('Undo last report change')!.disabled,true);
 });

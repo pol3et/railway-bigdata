@@ -1,0 +1,6 @@
+.history-toast { position: fixed; z-index: 40; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  max-width: calc(100vw - 32px); padding: 12px 16px; border: 1px solid var(--hairline); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); box-shadow: var(--elevation-2); font-size: var(--text-sm); }
+.history-toast button { flex: none; background: transparent; border: 0; color: var(--accent); font-weight: var(--weight-strong); min-height: 32px; }
+.history-toast button:disabled { opacity: .4; }
+@media (max-width: 699px) { .history-toast button { min-height: 44px; } }

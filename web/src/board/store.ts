@@ -1,11 +1,12 @@
 import { createStore } from 'zustand/vanilla';
 import { appendItem, constrain, isLayout } from './layout';
 import type { LayoutItem, LayoutRepository, ReportLayoutPut, Selection, ShellPart, UserMessage, WidgetEntry, WidgetPart } from './types';
+import { createHistoryState, type HistoryRepository, type HistoryState } from './history-store';
 
 type StoredPart = ShellPart & { runId: string };
 type Slot = { runId: string; label: string; elapsedMs: number; status: string;
   completed?: number | null; total?: number | null };
-export type BoardState = {
+export type BoardState = HistoryState & {
   reportId: string; widgets: Record<string, WidgetEntry>; slots: Record<string, Slot>;
   parts: Record<string, StoredPart>; layout: LayoutItem[]; choices: Record<string, string>;
   userMessages: Record<string, UserMessage>;
@@ -19,12 +20,13 @@ export type BoardState = {
   applyUserMessage(message: UserMessage): void;
   choose(questionId: string, choiceId: string): void;
   select(selection: Selection | null): void;
-  changeLayout(layout: LayoutItem[]): void;
+  changeLayout(layout: LayoutItem[], gesture?:boolean): void;
   loadLayout(): Promise<void>;
 };
 export type BoardStore = ReturnType<typeof createBoardStore>;
 
 export function createBoardStore(options: { reportId: string; layoutRepository?: LayoutRepository;
+  historyRepository?: HistoryRepository;
   choices?: Record<string, string>; userMessages?: UserMessage[];
   draftStorageUnavailable?: boolean;
   draftStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }) {
@@ -42,6 +44,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
   const key = `rail-layout:${options.reportId}`;
   const repository = options.layoutRepository;
   const draft = options.draftStorage;
+  let disposeHistory: (()=>void) | undefined;
   const store = createStore<BoardState>((set, get) => {
     const persist = () => {
       try {
@@ -55,7 +58,12 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
       for(const entry of Object.values(get().widgets)) if(!result.some(i=>i.item_id===entry.current.widgetId)) result.push(appendItem(result,entry.current));
       return result;
     };
-    const save = async () => {
+    let saving:Promise<void>|undefined;
+    const save = ():Promise<void> => {
+      if(saving)return saving;
+      saving=saveOnce().finally(()=>{saving=undefined;});return saving;
+    };
+    const saveOnce = async () => {
       if (disposed || sending || paused) return;
       if (!repository) { set({saveState:'unavailable'}); return; }
       if(!inFlight){inFlight=pending;pending=undefined;}
@@ -73,6 +81,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
           else set({saveState:'saving'});
         } else set({saveState:'saved'});
         persist();
+        if(options.historyRepository)await get().loadHistory();
       } catch(error) {
         if(disposed)return;
         const status=(error as {status?:number}).status;
@@ -81,21 +90,34 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         else {set({saveState:'retrying'});saveTimer=setTimeout(save,retryDelay);retryDelay=Math.min(retryDelay*2,30000);}
       } finally {
         sending=false;
-        if(!disposed&&!paused&&!inFlight&&pending)saveTimer=setTimeout(save,800);
+        if(!disposed&&!paused&&!inFlight&&pending)saveTimer=setTimeout(save,3000);
       }
     };
+    const history=createHistoryState({reportId:options.reportId,repository:options.historyRepository,get,set,disposed:()=>disposed,
+      discard(){clearTimeout(saveTimer);pending=undefined;inFlight=undefined;paused=false;persist();},
+      async flush(){
+        clearTimeout(saveTimer);
+        if(pending||inFlight||sending)await save();
+        if(pending&&!paused)await save();
+        clearTimeout(saveTimer);
+        if(pending||inFlight||paused)throw new Error('Layout has not been saved');
+      }});
+    disposeHistory=history.dispose;
     return {
+      ...history.state,
       reportId: options.reportId, widgets: {}, slots: {}, parts: {}, layout: [], choices: { ...options.choices },
       userMessages: Object.fromEntries((options.userMessages ?? []).map(message => [message.id, message])),
       selection: null, activeRuns: {}, reportVersion:0, storageFailed:options.draftStorageUnavailable??false, displayed:{}, saveState: repository ? 'saved' : 'unavailable',
       applyWidget(widget) {
         if (disposed) return;
+        if(get().historyPreview!==null){void get().loadHistory();return;}
         const state=get(),old=state.widgets[widget.widgetId];
         if(old && widget.version<old.current.version)return;
         const lastGood=old?.current.state==='ready'?old.current:old?.lastGood;
         const existing=state.layout.some(i=>i.item_id===widget.widgetId);
         set({widgets:{...state.widgets,[widget.widgetId]:{current:widget,lastGood}},
           layout:existing?state.layout.map(i=>i.item_id===widget.widgetId?constrain({...i,widget_version:widget.version},widget):i):[...state.layout,appendItem(state.layout,widget)]});
+        if(options.historyRepository)void get().loadHistory();
       },
       applyPart(part, runId) {
         if (disposed) return;
@@ -114,7 +136,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         if (part.type === 'data-widget') {
           const widget = part.data;
           const old = state.widgets[widget.widgetId];
-          if (!old || widget.version >= old.current.version) {
+          if (state.historyPreview===null&&(!old || widget.version >= old.current.version)) {
             const lastGood = old?.current.state === 'ready' ? old.current : old?.lastGood;
             patch.widgets = { ...state.widgets, [widget.widgetId]: { current: widget, lastGood } };
             const existing = state.layout.find(item => item.item_id === widget.widgetId);
@@ -141,6 +163,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
           patch.activeRuns = { ...state.activeRuns, [runId]: false };
         }
         set(patch);
+        if(part.type==='data-run'&&options.historyRepository)void get().loadHistory(!pending&&!inFlight);
       },
       applyUserMessage(message) {
         if (!disposed && !get().userMessages[message.id]) set({ userMessages: { ...get().userMessages, [message.id]: message } });
@@ -156,8 +179,8 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         const displayed={...get().displayed};if(version===undefined)delete displayed[id];else displayed[id]=version;
         set({displayed});
       },
-      changeLayout(layout) {
-        if(disposed)return;
+      changeLayout(layout,gesture=false) {
+        if(disposed||get().historyBusy||get().historyPreview!==null||Object.values(get().activeRuns).some(Boolean))return;
         revision++;
         const next=layout.map(item=>{
           const entry=get().widgets[item.item_id];
@@ -166,8 +189,9 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
           return {...constrain(item,widget),widget_version:visible??item.widget_version};
         });
         pending=makeDraft(next,inFlight ? inFlight.base_version+1 : get().reportVersion);
-        set({layout:next,saveState:paused?get().saveState:repository?'saving':'unavailable'});persist();
-        clearTimeout(saveTimer);if(repository&&!paused)saveTimer=setTimeout(save,800);
+        set({layout:next,saveState:paused?get().saveState:repository?'saving':'unavailable',
+          history:get().history?{...get().history!,redo_to:null}:null});persist();
+        clearTimeout(saveTimer);if(repository&&!paused)saveTimer=setTimeout(save,gesture?0:3000);
       },
       async loadLayout() {
         const before=revision;
@@ -179,7 +203,22 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         try {
           const remote=await repository?.load(options.reportId);
           if(disposed||revision!==before)return;
-          if(remote && remote.report_version>=get().reportVersion)set({reportVersion:remote.report_version,layout:merge(remote.layout)});
+          if(remote && remote.report_version>=get().reportVersion){
+            if(options.historyRepository){
+              // Conversation events include removed and superseded widgets. Only render
+              // pins in the saved report, even if the history snapshot read later fails.
+              const widgets:Record<string,WidgetEntry>={};
+              for(const pin of remote.layout){
+                const entry=get().widgets[pin.item_id];
+                const current=[entry?.current,entry?.lastGood,...Object.values(get().parts).flatMap(p=>p.type==='data-widget'?[p.data]:[])]
+                  .find(w=>w?.widgetId===pin.item_id&&w.version===pin.widget_version);
+                if(current)widgets[pin.item_id]={current};
+              }
+              set({reportVersion:remote.report_version,layout:remote.layout,widgets});
+            }else set({reportVersion:remote.report_version,layout:merge(remote.layout)});
+          }
+          if(options.historyRepository)await get().loadHistory(true);
+          if(disposed||revision!==before)return;
           if(isLayout(local))pending=makeDraft(local,-1);
           if(inFlight){
             set({...(get().reportVersion<=inFlight.base_version+1?{layout:merge(pending?.layout??inFlight.layout)}:{}),saveState:'retrying'});
@@ -187,7 +226,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
           } else if(pending){
             paused=pending.base_version!==get().reportVersion;
             set({layout:merge(pending.layout),saveState:paused?'conflict':'saving'});
-            if(!paused)saveTimer=setTimeout(save,800);
+            if(!paused)saveTimer=setTimeout(save,3000);
           }
         } catch {
           if(disposed||revision!==before)return;
@@ -207,7 +246,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
         if(sending)return;
         const held=pending??inFlight;if(!held)return;
         pending=makeDraft(merge(held.layout),get().reportVersion);inFlight=undefined;paused=false;
-        set({layout:pending.layout,saveState:'saving'});persist();saveTimer=setTimeout(save,800);
+        set({layout:pending.layout,saveState:'saving'});persist();saveTimer=setTimeout(save,3000);
       },
     };
   });
@@ -215,6 +254,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
   return { ...store, getInitialState: store.getState, dispose() {
     disposed = true;
     clearTimeout(saveTimer);
+    disposeHistory?.();
     seenPayloads.clear();
   } };
 }

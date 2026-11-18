@@ -126,7 +126,7 @@ test('layout_survives_reload', async () => {
   store.getState().changeLayout([{ ...store.getState().layout[0], col: 4, width: 2, height: 1 }]);
   assert.equal(store.getState().layout[0].width, 4);
   assert.equal(store.getState().layout[0].height, 5);
-  await new Promise(resolve => setTimeout(resolve, 850));
+  await new Promise(resolve => setTimeout(resolve, 3050));
   const reopened = createBoardStore({ reportId: 'layout', layoutRepository: repository });
   await reopened.getState().loadLayout();
   reopened.getState().applyPart(part('widget', widget(), 'w:w1:1'), 'r1');
