@@ -4,7 +4,7 @@ import importlib
 import pytest
 from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.storage import read_complete
-from railway_engine.runtime.routing.statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 from tests.engine.ES.fixtures import head, query_args, rescale, annotation
 
 

@@ -1,10 +1,10 @@
-"""Added isolation prefix and statistics answer finalizer disabled for evaluation.
+"""Added isolation prefix disabled; planner statistics host checks retained.
 
 Project/document prompt isolation and finalizers are retained when available.
 Tool authorization, quote access, mutation admission and budgets are retained.
 Edit drafts follow their separate schema-only path; lexical is a separate arm.
-The statistics finalizer also formats text and derives coverage, so this switch
-is not a pure semantic-check ablation. See the frozen comparison scope.
+Planner statistics uses the shared typed compiler and host claim projection.
+The historical optional-finalizer treatment is offline-only. See comparison scope.
 """
 from railway_engine.runtime.loop.policy import EvaluationPolicy
 

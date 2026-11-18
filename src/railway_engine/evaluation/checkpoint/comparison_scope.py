@@ -1,7 +1,8 @@
-"""Frozen scope of the added isolation prefix and statistics answer finalizer.
+"""Versioned comparison inventories; planner statistics shares host projection.
 
-The finalizer also formats text and derives coverage; this is not a pure
-semantic-check effect. Other routes retain the listed gates when available.
+The new statistics contrast measures the isolation prefix. Both arms retain
+typed compilation and host-written claims. The archived finalizer treatment
+remains valid for historical offline replay, never a new planner dispatch.
 The document inventory is an activation requirement, not evidence of a live
 path. No inventory entry asserts that an individual trial reached a gate.
 """
@@ -10,15 +11,24 @@ from copy import deepcopy
 from railway_engine.review import canonical, digest
 from .contracts import ROOT, load_json
 
-REVISION = 'statistics-finalizer-v2'
+REVISION = 'statistics-host-projection-v3'
 # A revision names a closed inventory, not an editable policy switch.
-SCOPE_SHA256 = '0aa5bbcfbfad58c78571e097b19bc7be6f5ce20a71af1df3fe0ae022a4647650'
+SCOPE_SHA256 = '12973a53ea1a52571d8709f9cb409fc0d46c02987aae3707968671eb25057226'
+HISTORICAL = {'statistics-finalizer-v2': ('comparison-scope-v2.json',
+    '0aa5bbcfbfad58c78571e097b19bc7be6f5ce20a71af1df3fe0ae022a4647650')}
 ARMS = {'lexical', 'bounded', 'engine'}
 
 
-def _canonical_scope():
-    record = load_json(ROOT / 'config/evaluation/comparison-scope.json')
-    if record.get('revision') != REVISION or digest(record) != SCOPE_SHA256:
+def _canonical_scope(revision=None):
+    revision = REVISION if revision is None else revision
+    if revision == REVISION:
+        filename, pinned = 'comparison-scope.json', SCOPE_SHA256
+    elif revision in HISTORICAL:
+        filename, pinned = HISTORICAL[revision]
+    else:
+        raise ValueError('unsupported comparison scope revision or inventory')
+    record = load_json(ROOT / 'config/evaluation' / filename)
+    if record.get('revision') != revision or digest(record) != pinned:
         raise ValueError('unsupported comparison scope revision or inventory')
     return record
 
@@ -49,10 +59,20 @@ def validate_scope(arms: list[dict], *, allow_legacy: bool = False) -> dict | No
     configs = [a.get('config', {}) for a in definitions]
     if all('comparison_scope' not in c for c in configs) and allow_legacy:
         return None
-    expected = _canonical_scope()
+    revisions = {c.get('comparison_scope', {}).get('revision') for c in configs}
+    if len(revisions) != 1:
+        raise ValueError('missing, partial or altered comparison scope')
+    expected = _canonical_scope(next(iter(revisions)))
     if any('comparison_scope' not in c or canonical(c['comparison_scope']) != canonical(expected) for c in configs):
         raise ValueError('missing, partial or altered comparison scope')
     return deepcopy(expected)
+
+
+def require_live_scope(arms):
+    scope = validate_scope(arms, allow_legacy=True)
+    if scope is not None and scope['revision'] != REVISION:
+        raise ValueError('historical comparison scope is for offline replay only')
+    return scope
 
 
 def cohort(cases: list[dict], manifest: dict) -> dict:

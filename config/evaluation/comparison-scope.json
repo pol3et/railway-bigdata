@@ -1,5 +1,5 @@
 {
-  "revision": "statistics-finalizer-v2",
+  "revision": "statistics-host-projection-v3",
   "pair": ["bounded", "engine"],
   "intent": "statistics",
   "answer_types": ["comparison", "key_number"],
@@ -7,8 +7,8 @@
   "require_pair_capability": true,
   "route_checks": {
     "statistics": {
-      "engine": ["isolation_prefix", "statistics_finalizer"],
-      "bounded": []
+      "engine": ["isolation_prefix", "statistics_host_projection"],
+      "bounded": ["statistics_host_projection"]
     },
     "project_audit": {
       "engine": ["isolation_prefix", "project_prompt_isolation", "project_finalizer"],

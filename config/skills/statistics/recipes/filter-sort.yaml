@@ -1,0 +1,24 @@
+{
+  "id": "filter-sort",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Apply one typed filter and a stable sort.",
+  "question": "Passengers above 1 in 2014, sorted ascending",
+  "asks": [
+    "recipes/filter-sort.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "HU",
+      "AT"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Filter thresholds are decimal strings; missing values never match, and exclusions are disclosed."
+}

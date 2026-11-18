@@ -1,14 +1,14 @@
 import psycopg
 import pytest
 from psycopg.types.json import Jsonb
-from railway_engine.runtime.routing.statistics import resolve_request
+from tests.engine.SS.fixtures import read_spec,ask_value,freeze_planned,policy,trusted
 from railway_engine.tools.evidence.scoped import routing_candidates, read_statistics
 from tests.engine.SS.fixtures import QUESTION
 
 
 @pytest.mark.parametrize('role', ['rail_stats_reader','rail_catalog_reader','rail_record_reader','rail_result_reader'])
 def test_one_capability_does_not_grant_statistics_closure(db, ctx, role):
-    slots = resolve_request(QUESTION, candidates=routing_candidates(db,ctx))
+    slots = read_spec()
     db.execute('SET ROLE '+role)
     try:
         with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
@@ -34,6 +34,6 @@ def test_catalogue_reader_receives_only_routing_projection(db, ctx):
 
 def test_foreign_conversation_refuses(db, ctx):
     from uuid import uuid4
-    slots=resolve_request(QUESTION,candidates=routing_candidates(db,ctx))
+    slots=read_spec()
     with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
         read_statistics(db,ctx | {'conversation_id':str(uuid4())},slots)

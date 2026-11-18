@@ -99,6 +99,7 @@ def test_manifest_registers_named_processors():
     assert {m["processor_key"] for m in manifests} == {
         "doc.parse@1",
         "doc.parse_on_request@1",
+        "doc.parse_on_request@2",
     }
     for manifest in manifests:
         validate_manifest(manifest)

@@ -1,0 +1,23 @@
+{
+  "id": "unweighted-statistic",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Compute a reporting-country median, mean, min, max or count.",
+  "question": "Unweighted mean passenger km across reporting countries in 2022",
+  "asks": [
+    "recipes/unweighted-statistic.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passenger_km"
+    ],
+    "cohort": [
+      "all_reporting"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Exclude publisher aggregates, retain expected and observed membership, and label every statistic as unweighted with its fixed caveat."
+}

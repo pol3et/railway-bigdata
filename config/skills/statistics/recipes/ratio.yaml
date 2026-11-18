@@ -1,0 +1,24 @@
+{
+  "id": "ratio",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Divide two comparable native cells.",
+  "question": "Ratio of Hungary to Austria passengers in 2014",
+  "asks": [
+    "recipes/ratio.ask.json"
+  ],
+  "trusted_context": {
+    "held-metric": [
+      "rail.passengers"
+    ],
+    "cohort": [
+      "HU",
+      "AT"
+    ],
+    "period": [
+      null
+    ]
+  },
+  "patches": [],
+  "common_mistake": "Use only matching units/scales under the current P-UNIT-1. Cross-metric average trip length remains unavailable until reviewed unit admission lands."
+}

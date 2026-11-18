@@ -1,12 +1,10 @@
-"""A2b turns this staged guard into a required pass when it removes the grammar."""
+"""Production statistics cannot import the retired shared grammar."""
 import ast
 from pathlib import Path
-import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='A2b removes shared grammar imports and handler targets')
 def test_statistics_foundation_has_no_shared_grammar_consumers():
     forbidden = {'resolve_request', 'subject_terms', 'RequestSlots', 'planning_definitions',
                  'literal_schema', 'bind_scope', 'statistics_request', 'native_subject'}

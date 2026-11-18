@@ -18,7 +18,7 @@ from .fixtures import QUESTION, frozen_results
 def test_cancellation_and_timeout_boundaries(db, ctx, stage):
     class Cancel(LocalPorts):
         async def record(self, ctx, seq, name, arguments):
-            if name == "render_widget" and stage == "before_render": self.cancel.set()
+            if name == "publish_statistics" and stage == "before_render": self.cancel.set()
             return await super().record(ctx, seq, name, arguments)
         async def widget(self, ctx, **ref):
             full = await super().widget(ctx, **ref)
@@ -26,14 +26,16 @@ def test_cancellation_and_timeout_boundaries(db, ctx, stage):
             return full
     events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Cancel))
     assert events[-1]["data"]["status"] == "cancelled"
-    assert not any(e["type"] == "data-widget" for e in events)
+    widgets = [e for e in events if e["type"] == "data-widget"]
+    assert len(widgets) == (0 if stage == "before_render" else 1)
+    assert events[-1]['data']['widget_ids'] == [e['data']['widget_id'] for e in widgets]
     assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == (0 if stage == "before_render" else 1)
 
 
 def test_timeout_before_model_and_provider_failure(db, ctx):
     class Timeout(LocalPorts):
-        async def freeze_statistics(self, ctx, question):
-            manifest = await super().freeze_statistics(ctx, question)
+        async def planning_context(self, ctx):
+            manifest = await super().planning_context(ctx)
             self.deadline = 0
             return manifest
     model = Scripted()
@@ -71,7 +73,8 @@ def test_foreign_task_cannot_read_admitted_handle(db, ctx):
 
 def test_actual_loop_replay_has_no_new_generation_or_version(db, ctx):
     c = ctx | dict(agent_run_id=None, tool_call_id=None, task_id=None, turn_id=None)
-    c["conversation_id"] = str(ServingStore(db).create_conversation(c, "BT replay"))
+    from railway_engine.api.stream.store import Store
+    c.update(Store(db.info.dsn,db.info.dsn,c['workspace_id'],c['user_id']).bootstrap(dict(client_request_id=str(uuid4()),title='BT replay')))
     model = FullSpan()
     async def entry(workspace, conversation, message, *, context, cancel, deadline):
         ports = LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
@@ -88,8 +91,8 @@ def test_actual_loop_replay_has_no_new_generation_or_version(db, ctx):
 
 def test_catalogue_publication_after_freeze_does_not_change_scope(db, ctx):
     class Publish(LocalPorts):
-        async def freeze_statistics(self, ctx, question):
-            manifest = await super().freeze_statistics(ctx, question)
+        async def compile_statistics(self,ctx,value,**kwargs):
+            manifest = await super().compile_statistics(ctx,value,**kwargs)
             # A later accepted alias is outside the already frozen reference.
             db.execute("""INSERT INTO catalog.term(term,language,target_kind,target_key,is_default,weight,origin,version,status)
                 SELECT term,language,target_kind,target_key,is_default,weight,origin,version+1,'retired'
@@ -101,14 +104,14 @@ def test_catalogue_publication_after_freeze_does_not_change_scope(db, ctx):
 
 def test_concurrent_scopes_remain_independent(db, ctx):
     class OneCountry(Scripted):
-        def complete(self, *a, **kw):
-            reply=super().complete(*a, **kw)
-            if reply["tool_call"]["name"] == "stats_query": reply["tool_call"]["arguments"]["geo"]=["HU"]
-            return reply
+        def __init__(self):
+            super().__init__()
+            self.value['geos']=[self.value['geos'][0]]
     async def run_one(question, model):
         with psycopg.connect(db.info.dsn, autocommit=True) as connection:
             c=ctx | dict(agent_run_id=None,tool_call_id=None,task_id=None,turn_id=None)
-            c["conversation_id"]=str(ServingStore(connection).create_conversation(c,"Concurrent BT scope"))
+            from railway_engine.api.stream.store import Store
+            c.update(Store(connection.info.dsn,connection.info.dsn,c['workspace_id'],c['user_id']).bootstrap(dict(client_request_id=str(uuid4()),title='Concurrent BT scope')))
             async def entry(workspace, conversation, message, *, context, cancel, deadline):
                 p=LocalPorts(connection,connection,connection,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
                 async for e in Loop(p).run(workspace,conversation,message,context=context,cancel=cancel,deadline=deadline): yield e
@@ -120,7 +123,7 @@ def test_concurrent_scopes_remain_independent(db, ctx):
     for result, geos in zip(results, ({"AT","HU"},{"HU"})):
         assert result["events"][-1]["data"]["status"] == "completed"
         answer=next(e["data"] for e in result["events"] if e["type"] == "data-answer")
-        assert {c["id"].removeprefix("change-") for c in answer["claims"]} == geos
+        assert {c['text'].split(':',1)[0] for c in answer['claims']} == geos
 
 
 def test_live_runner_uses_explicit_authorized_run_budget():

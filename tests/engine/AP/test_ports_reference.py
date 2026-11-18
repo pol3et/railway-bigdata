@@ -25,9 +25,8 @@ def test_reference_uses_only_copied_turn_assets(monkeypatch):
 
 def test_neutral_read_type_keeps_legacy_field_order_and_identity():
     from railway_engine.statistics.types import StatisticsReadSpec, ScopeError, MissingScope
-    from railway_engine.runtime.routing.statistics import RequestSlots, ScopeError as OldError
-    assert RequestSlots is StatisticsReadSpec
-    assert OldError is ScopeError
+    import importlib.util
+    assert importlib.util.find_spec('railway_engine.runtime.routing.statistics') is None
     spec = StatisticsReadSpec('rail.passengers', ('AT',), None, None, None, None, None, (), None)
     assert list(asdict(spec)) == ['metric_id', 'geos', 'period_from', 'period_to', 'frequency',
                                 'publisher_id', 'recipe', 'assumptions', 'question']

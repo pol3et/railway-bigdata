@@ -2,11 +2,11 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.2",
-  "status": "draft",
+  "version": "1.4",
+  "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Compose checked analyses of held railway statistics: series, comparisons, changes and rankings.",
+    "description": "Compose checked held railway series, growth, country gaps, ratios, publisher shares, complete roll-ups and reporting-country statistics.",
     "examples": [
       "passengers in hungurary in 2010-2015 vs austria",
       "rail passenger kilometres in AT in 2025 in all countries"
@@ -105,7 +105,16 @@
     "summary",
     "select_point",
     "rank",
-    "top_n"
+    "top_n",
+    "geo_difference",
+    "ratio",
+    "share",
+    "cagr",
+    "window",
+    "roll_up",
+    "filter",
+    "sort",
+    "aggregate"
   ],
   "rules": [
     "plan"
@@ -118,6 +127,15 @@
     "recipes/partial.yaml",
     "recipes/follow-up.yaml",
     "recipes/ambiguity.yaml",
-    "recipes/no-total.yaml"
+    "recipes/no-total.yaml",
+    "recipes/growth-top5.yaml",
+    "recipes/country-gap.yaml",
+    "recipes/ratio.yaml",
+    "recipes/published-share.yaml",
+    "recipes/cagr.yaml",
+    "recipes/trailing-window.yaml",
+    "recipes/quarterly-rollup.yaml",
+    "recipes/filter-sort.yaml",
+    "recipes/unweighted-statistic.yaml"
   ]
 }

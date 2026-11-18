@@ -11,9 +11,12 @@ from railway_engine.catalogue.service import periods, normalize
 from .catalogue import ReferenceData
 from railway_engine.rules.types import EXECUTABLE_OPERATIONS, SkillPolicy
 from railway_engine.rules.facts import (
-    frequency_issues, operation_facts, usable_outputs, cell,
+    usable_outputs, cell,
     denominator_needs, output_periods, published_periods,
 )
+from railway_engine.calculations.arithmetic import OPERATIONS as ARITHMETIC_OPERATIONS
+from railway_engine.calculations.operation_shapes import calculations_sha256
+from .arithmetic import operation_facts, compile_shapes, origin_issues, membership_data, frequency_issues, comparison_geos
 
 def digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, default=str).encode()).hexdigest()
@@ -55,6 +58,9 @@ class Pipeline:
     not_applied: tuple
     understood_as: str
     violations: tuple = ()
+    step_shapes: tuple = ()
+    calculations_sha256: str = ''
+    arithmetic_memberships: tuple = ()
 
     @property
     def ask(self): return json.loads(self.ask_json)
@@ -74,6 +80,10 @@ def entities(ask):
     for key in ('measures','geos','highlight','references'):
         for i, item in enumerate(ask.get(key, [])):
             yield f'/{key}/{i}', item.get('metric', item.get('id')), item['from'], key
+            if key == 'measures' and item.get('scope'):
+                for name in ('frequency','period'):
+                    value=item['scope'][name]
+                    yield f'/measures/{i}/scope/{name}', value.get('value',value.get('anchor')), value['origin'], name
     for key in ('geo_set','publisher'):
         if ask.get(key): yield '/'+key, ask[key]['id'], ask[key]['from'], key
     for key in ('period','frequency'):
@@ -83,31 +93,6 @@ def entities(ask):
         yield '/normalization', value['kind'], value['origin'], 'normalization'
         if value['denominator']:
             yield '/normalization/denominator', value['denominator']['metric'], value['denominator']['from'], 'measures'
-
-def _types(steps, axis, source_count):
-    kind, result = 'series', []
-    for i, step in enumerate(steps):
-        op = step['op']
-        if op == 'select_point':
-            if kind != 'series' or step['period'] not in axis: raise CompileError('STEP_TYPE: select_point needs a held series period')
-            kind = 'cross_section'
-        elif op in ('change.pct','change.diff','summary'):
-            if kind != 'series' or step['from'] not in axis or step['to'] not in axis or step['from'] >= step['to']:
-                raise CompileError('STEP_TYPE: change needs two ordered periods in a series')
-            kind = 'table' if op == 'summary' else 'cross_section'
-        elif op == 'rescale.index_base':
-            if kind != 'series' or step['base_period'] not in axis: raise CompileError('STEP_TYPE: index needs a series base')
-        elif op == 'append':
-            if kind != 'series' or step['source'] >= source_count: raise CompileError('STEP_TYPE: append needs another compatible source')
-        elif op == 'rank':
-            if kind != 'cross_section': raise CompileError('STEP_TYPE: rank needs a cross-section')
-            kind = 'table'
-        elif op == 'top_n':
-            if kind != 'table' or not any(s['op'] == 'rank' for s in steps[:i]): raise CompileError('STEP_TYPE: top_n needs a ranked table')
-        else: raise CompileError('STEP_TYPE: unregistered operation')
-        result.append(kind)
-    return tuple(result)
-
 
 def _source_chain(steps, sources, cat):
     """Reject unused operands and incompatible appends before numerical work."""
@@ -134,6 +119,8 @@ def _source_chain(steps, sources, cat):
 
 def _operation_text(step):
     op = step['op']
+    if op in ARITHMETIC_OPERATIONS:
+        return op.replace('_', ' ') + (' '+step['fn'] if 'fn' in step else '')
     if op == 'select_point': return 'select '+step['period']
     if op == 'rank': return 'rank '+('ascending' if step['order'] == 'asc' else 'descending')
     if op == 'top_n': return 'top '+str(step['n'])
@@ -186,7 +173,7 @@ def compile_ask(ask, snapshot, *, question=None, reference=None, trusted_context
     if (not isinstance(policy, SkillPolicy) or not isinstance(ask, dict) or policy.skill_id != ask.get('skill')
             or not policy.version or len(policy.sha256) != 64 or any(c not in '0123456789abcdef' for c in policy.sha256)
             or not isinstance(policy.operations, tuple) or len(set(policy.operations)) != len(policy.operations)
-            or not set(policy.operations) <= set(EXECUTABLE_OPERATIONS)
+            or not set(policy.operations) <= set((*EXECUTABLE_OPERATIONS, *ARITHMETIC_OPERATIONS))
             or not isinstance(policy.rule_packs, tuple) or 'plan' not in policy.rule_packs
             or not set(policy.rule_packs) <= set(registry.packs)):
         raise CompileError('SKILL_POLICY_INVALID')
@@ -216,7 +203,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
         raw_steps = a.get('steps')
         if not isinstance(raw_steps, list): raise CompileError('ASK_SCHEMA: '+exc.message) from exc
         unknown = [i for i, step in enumerate(raw_steps[:6]) if isinstance(step, dict)
-                   and isinstance(step.get('op'), str) and step['op'] not in (*EXECUTABLE_OPERATIONS, 'aggregate')]
+                   and isinstance(step.get('op'), str) and step['op'] not in (*EXECUTABLE_OPERATIONS, *ARITHMETIC_OPERATIONS)]
         if not unknown: raise CompileError('ASK_SCHEMA: '+exc.message) from exc
         for i in unknown: probe['steps'][i] = {'op':'select_point', 'period':'2010'}
         try: validator('schema/ask.schema.json').validate(probe)
@@ -273,6 +260,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
             undo = {'geos':[g for g in a['geos'] if g['id'] != ident]} if kind == 'geos' else None
             corrections.append(dict(heard=evidence, id=ident, label=label, text=f"Read '{evidence}' as {label}.", undo=undo))
     issues = frequency_issues(a)
+    invalid_origins.extend(origin_issues(a, question, trusted_context))
     ctx = RuleContext(invalid_ids=tuple(invalid_ids), invalid_origins=tuple(invalid_origins), collisions=tuple(collisions),
                       geos=tuple(g['id'] for g in a['geos']), step_count=len(a['steps']),
                       frequency_issues=tuple(i for i in issues if i.path.startswith('/period')),
@@ -290,7 +278,16 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     observed = 0
     if not any(v.severity == 'block' for v in violations):
         try:
+            root_first, root_last, root_freq = first, last, freq
             for measure in a['measures']:
+                scoped = a | (measure.get('scope') or {})
+                freq = scoped['frequency']['value']
+                first, last = scoped['period'].get('from'), scoped['period'].get('to')
+                source_explicit = bool(first)
+                if bool(first) != bool(last) or (first and scoped['period'].get('anchor')) or (not first and not scoped['period'].get('anchor')):
+                    raise CompileError('ASK_SCHEMA: source scope needs two bounds or one anchor')
+                if measure.get('scope') is None:
+                    first, last = root_first, root_last
                 metric = cat._metric(measure['metric'])
                 bindings = [b for b in cat.bindings.values() if b['metric_id'] == metric['id'] and b['frequency'] == freq
                             and (a['publisher'] is None or b['publisher_id'] == a['publisher']['id'])]
@@ -311,7 +308,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                         break
                     raise CompileError('NO_EVIDENCE')
                 if not first or not last:
-                    anchor = a['period'].get('anchor')
+                    anchor = scoped['period'].get('anchor')
                     if anchor not in ('latest','full_range'): raise CompileError('PERIOD_ANCHOR_REQUIRED')
                     first, last = (held[-1], held[-1]) if anchor == 'latest' else (held[0], held[-1])
                     assumptions.append(dict(code='PERIOD_'+anchor.upper(), text=f'Using {first} to {last}.', material=True, alternative=None))
@@ -347,6 +344,21 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 named = bindings[0]['binding_key'] if a['publisher'] and len(bindings) == 1 else None
                 chosen = cat.select_binding(measure['metric'], list(candidates), freq, first, last, binding_id=named)
                 binding = cat._binding(chosen['binding_id'])
+                # The implicit anchor belongs to the chosen publisher. A
+                # longer secondary publication cannot widen its native range.
+                if not source_explicit and (measure.get('scope') is not None or not sources):
+                    bound_held = published_periods(cat, binding, historical_candidates)
+                    if not bound_held:
+                        raise CompileError('NO_EVIDENCE')
+                    first, last = ((bound_held[-1], bound_held[-1]) if scoped['period']['anchor'] == 'latest'
+                                   else (bound_held[0], bound_held[-1]))
+                    axis = periods(freq, first, last)
+                    for assumption in reversed(assumptions):
+                        if assumption['code'] == 'PERIOD_'+scoped['period']['anchor'].upper():
+                            assumption['text'] = f'Using {first} to {last}.'
+                            break
+                if measure.get('scope') is None:
+                    root_first, root_last = first, last
                 if chosen['conversion_scale'] != '1' or chosen['conversion_offset'] != '0': raise CompileError('CONVERSION_UNAVAILABLE')
                 for geo in refs:
                     matches = [s for s in cat._series(binding) if s['dimensions'][binding['dimension_map']['geo']] == geo]
@@ -375,7 +387,9 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 if not bound_held:
                     raise CompileError('NO_EVIDENCE')
                 period_facts.append(PeriodCoverage('/period', tuple(axis), tuple(periods(freq,bound_held[0],bound_held[-1])), sid))
-                outputs.extend(output_periods(a, sid, bound_held[-1], last))
+                value_periods = published_periods(cat, binding, historical_candidates, include_missing=False)
+                horizon = value_periods[-1] if value_periods else None
+                outputs.extend(output_periods(scoped, sid, horizon, last, metadata_horizon=bound_held[-1]))
                 sources.append(dict(id=sid, metric_id=measure['metric'], metric_version_id=metric['id'],
                     binding_id=binding['binding_key'], binding_version_id=binding['id'], publisher_id=binding['publisher_id'],
                     comparability_class=binding['comparability_class'], unit_code=chosen['unit'], frequency=freq,
@@ -387,12 +401,18 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                             message='The selected binding does not publish this aggregate scope.', user_sentence='This aggregate is unavailable.',
                             detail='Aggregate provenance must match selected binding coverage.', repairs=[], caveat=None, facts={}, fix_options=[])])
                     assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
+            first, last, freq = root_first, root_last, root_freq
+            identities=[(s['binding_version_id'],s['frequency'],s['period_from'],s['period_to'],tuple(s['geos'])) for s in sources]
+            if len(identities)!=len(set(identities)):
+                raise CompileError('APPEND_OVERLAP' if any(s['op']=='append' for s in a['steps']) else 'DUPLICATE_SOURCES')
             if len(geos) != len(set(geos)): raise CompileError('DUPLICATE_COUNTRIES')
-            ctx = replace(ctx, geos=geos, periods=tuple(period_facts), missing_cells=tuple(missing),
-                          aggregate_geos=tuple(g for g in geos if reference.is_aggregate(g)),
-                          compares_countries=any(s['op'] in ('rank','summary') for s in a['steps']), cell_count=max(ctx.cell_count, len(expected)))
+            compared=comparison_geos(a,sources)
+            ctx = replace(ctx, geos=tuple(dict.fromkeys((*geos,*compared))), periods=tuple(period_facts), missing_cells=tuple(missing),
+                          aggregate_geos=tuple(g for g in compared if reference.is_aggregate(g)),
+                          compares_countries=bool(compared), cell_count=max(ctx.cell_count, len(expected)))
         except CatalogueError as exc: raise CompileError(exc.code) from exc
-    operations, endpoints = operation_facts(a, sources, cat)
+    operations, endpoints = operation_facts(a, sources, cat, reference, allowed_operations=session.skill.operations)
+    issues = tuple(i for i in issues if not i.path.startswith('/steps')) + tuple(i for i in frequency_issues(a,sources) if i.path.startswith('/steps'))
     needs = denominator_needs(a, sources, cat, registry.denominators)
     ctx = replace(ctx, operations=operations, endpoints=endpoints, frequency_issues=issues,
                   denominator_needs=needs, output_periods=tuple(outputs), ratio_pairs=registry.ratio_pairs)
@@ -412,9 +432,16 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                     text=fix['label'], material=True, alternative=session.alternatives[fix['id']]))
                 return _compile_ask(repaired, session)
         raise CompileError(', '.join(v['rule'] for v in blocked), wire)
+    # Preserve a published missing cell within a known series, while refusing
+    # a catalogue with no numeric history at all for the selected sources.
+    if observed == 0 and not any(published_periods(cat, cat._binding(source['binding_id']),
+            source['geos'], include_missing=False) for source in sources):
+        raise CompileError('NO_EVIDENCE')
     axis = periods(freq, first, last)
-    types = _types(a['steps'], axis, len(sources))
-    _source_chain(a['steps'], sources, cat)
+    shapes = compile_shapes(a, sources, cat)
+    types = tuple(s.grain for s in shapes)
+    if not any(s['op'] in ARITHMETIC_OPERATIONS or s.get('input') for s in a['steps']):
+        _source_chain(a['steps'], sources, cat)
     for output in a['outputs']:
         if output['show'] == 'step' and output['step'] >= len(types): raise CompileError('OUTPUT_STEP_UNAVAILABLE')
     if any(g['id'] not in geos for g in a['highlight']): raise CompileError('HIGHLIGHT_OUTSIDE_SCOPE')
@@ -441,7 +468,8 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
     return Pipeline(json.dumps(a,sort_keys=True), digest(cat.snapshot), registry.digest, session.skill.sha256, tuple(sources), geos, refs,
         tuple(g['id'] for g in a['highlight']), first, last, freq, tuple(a['steps']), types, tuple(a['outputs']), tuple(expected),
         dict(expected=len(expected), observed=observed, missing=[asdict(m) for m in missing]), set_proof, tuple(corrections),
-        tuple(assumptions), tuple(a['not_applied']), understood, tuple(wire))
+        tuple(assumptions), tuple(a['not_applied']), understood, tuple(wire), shapes,
+        calculations_sha256(), membership_data(reference, (*geos, *refs), last))
 
 def _safe_alternative(plan, session):
     """An automatic choice must leave a distinct, checked way forward."""
@@ -642,6 +670,8 @@ def _repairs(generator, violation, a, cat, reference, sources):
                         'not_applied':patch['not_applied']+native['not_applied'][len(a['not_applied']):]}
     if generator == 'move_aggregates_to_reference':
         aggregates = [g for g in a['geos'] if reference.is_aggregate(g['id'])]
+        if not aggregates and any(s.get('input') or s['op']=='append' for s in a['steps']):
+            yield 'Show native countries and publisher references; the aggregate ranking is not applied', _native_patch(a)
         yield 'Show publisher aggregates separately as reference lines', {'geos':[g for g in a['geos'] if g not in aggregates],
             'references':a.get('references',[])+aggregates}
     if generator in ('common_period','clamp_period') and sources:

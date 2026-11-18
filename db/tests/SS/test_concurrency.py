@@ -5,7 +5,7 @@ import psycopg
 import pytest
 from db.tests.TC.conftest import Factory
 from db.tests.TC.test_occurrences import publish, repeat
-from railway_engine.runtime.loop.statistics_snapshot import freeze_statistics
+from tests.engine.SS.fixtures import freeze_planned
 from railway_engine.tools.evidence.snapshot import load
 from tests.engine.SS.fixtures import QUESTION, expiry
 
@@ -29,22 +29,24 @@ def test_scoped_membership_matches_occurrence_rules(db, kind):
 
 
 def test_publication_during_preparation_is_outside_snapshot(db, ctx, monkeypatch):
-    from railway_engine.runtime.loop import statistics_snapshot as module
+    from railway_engine.ask import runtime as module
     from tests.engine.TF.fixtures import context
-    original=module.read_statistics
+    original=module._read_catalogue
     retired=[]
     def publish_after_route(*args, **kwargs):
+        if retired:return original(*args,**kwargs)
         with psycopg.connect(db.info.dsn,autocommit=True) as other:
             retired.append(str(other.execute("""INSERT INTO catalog.term(id,term,language,target_kind,target_key,is_default,weight,origin,version,status,recorded_at)
-              SELECT %s::uuid,term,language,target_kind,target_key,is_default,weight,origin,version+1,'retired',recorded_at
+              SELECT %s::uuid,term,language,target_kind,target_key,is_default,weight,origin,version+1,'retired',clock_timestamp()
               FROM catalog.term WHERE term='Hungary' AND status='accepted' RETURNING id""",(uuid4(),)).fetchone()[0]))
         return original(*args, **kwargs)
-    monkeypatch.setattr(module,'read_statistics',publish_after_route)
-    handle,scope=freeze_statistics(db,ctx,QUESTION,expires_at=expiry())
+    monkeypatch.setattr(module,'_read_catalogue',publish_after_route)
+    frozen=freeze_planned(db,ctx)
+    handle=frozen.manifest_handle
     old=load(db,ctx,handle)
     assert not set(retired) & set(old['identity_manifest']['catalogue']['terms'])
     assert any(t['term']=='Hungary' for t in old['catalogue']['terms'])
-    monkeypatch.setattr(module,'read_statistics',original)
+    monkeypatch.setattr(module,'_read_catalogue',original)
     # New transaction sees the retired alias. Saved task remains independently readable.
     fresh=context(db)
     from railway_engine.tools.evidence.scoped import routing_candidates

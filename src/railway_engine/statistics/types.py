@@ -27,3 +27,14 @@ class StatisticsReadSpec:
     recipe: str | None
     assumptions: tuple[str, ...]
     question: str | None
+
+
+def candidate_projection(catalogue):
+    fields = {
+        "metrics": ("id", "metric_key", "label", "status"),
+        "terms": ("term", "language", "target_kind", "target_key", "is_default", "status"),
+        "bindings": ("id", "binding_key", "metric_id", "publisher_id", "publisher_label", "frequency", "status"),
+    }
+    return {kind: [{key: row[key] for key in keys if key in row}
+                   for row in catalogue.get(kind, ()) if row.get("status") == "accepted"]
+            for kind, keys in fields.items()}

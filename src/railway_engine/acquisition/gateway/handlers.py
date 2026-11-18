@@ -109,7 +109,8 @@ def fetch(ctx, payload):
                 fetch_id = result.get("fetch_id")
                 handoff = None
                 continuations = []
-                source = source_for(payload["source_id"])
+                source = (None if ctx.claim.processor['processor_key'] == 'acq.fetch@2'
+                          else source_for(payload["source_id"]))
                 if result.get("artifact_sha"):
                     try:
                         fetch_id = str(UUID(result.get("fetch_id")))
@@ -177,7 +178,8 @@ def fetch(ctx, payload):
                         )
                     ):
                         keys = [
-                            "doc.parse_on_request@1"
+                            ("doc.parse_on_request@2" if ctx.claim.processor['processor_key'] == 'acq.fetch@2'
+                             else "doc.parse_on_request@1")
                             if trigger == "on_request"
                             else "doc.parse@1"
                         ]

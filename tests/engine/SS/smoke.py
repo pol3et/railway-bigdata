@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import psycopg
-from railway_engine.runtime.routing.statistics import resolve_request
+from tests.engine.SS.fixtures import read_spec
 from railway_engine.tools.evidence.scoped import routing_candidates, read_statistics
 from tests.engine.TE.conftest import db as database_fixture, ctx as context_fixture
 from tests.engine.TF.fixtures import publish_document
@@ -61,7 +61,7 @@ def growth(out):
         root = Path(tmp)
         with contextmanager(database_fixture.__wrapped__)(root) as db:
             ctx = context_fixture.__wrapped__(db)
-            slots = resolve_request(QUESTION, candidates=routing_candidates(db,ctx))
+            slots = read_spec()
             before = read_statistics(db,ctx,slots)
             add_growth(db,root)
             # Both clocks must include the unrelated growth. Compare identity

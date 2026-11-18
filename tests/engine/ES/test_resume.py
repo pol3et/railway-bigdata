@@ -4,7 +4,7 @@ import json
 import psycopg
 import pytest
 from psycopg.types.json import Jsonb
-from railway_engine.runtime.routing.statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 from tests.engine.ES.fixtures import *
 
 

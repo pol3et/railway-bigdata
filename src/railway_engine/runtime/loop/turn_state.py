@@ -1,0 +1,205 @@
+"""One host-owned budget and sequence allocator for the whole statistics turn."""
+from copy import deepcopy
+import asyncio
+import time
+
+from .ports import TurnFailure
+
+
+async def join_stopped(pending):
+    """Drain stopped work even when the owning task is cancelled repeatedly."""
+    while True:
+        try:
+            await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            if not pending.cancelled():
+                continue
+        except Exception:
+            pass
+        break
+
+
+class TurnState:
+    def __init__(self, *, deadline, cancel, clock=time.monotonic):
+        self.clock, self.cancel = clock, cancel
+        self.started = clock()
+        self.deadline = min(deadline, self.started + 45)
+        self.models, self.tools = [], []
+        self.repairs = self.switches = self._sequence = self._record_sequence = 0
+        self.cost = 0
+
+    @property
+    def elapsed_ms(self):
+        return max(0, int((self.clock() - self.started) * 1000))
+
+    def check(self, reserve=0):
+        if self.cancel.is_set():
+            raise TurnFailure('CANCELLED', 'The turn was cancelled.')
+        if self.clock() >= self.deadline - reserve:
+            raise TurnFailure('TIMEOUT', 'The turn deadline was reached.')
+
+    def model(self, phase):
+        self.check()
+        if len(self.models) >= 6 or (phase == 'repair' and self.repairs >= 2):
+            raise TurnFailure('BUDGET_REACHED', 'The model-call limit was reached.')
+        if phase == 'repair':
+            self.repairs += 1
+        self.models.append(dict(phase=phase, attempt_id=None, dispatched=True))
+        return len(self.models) - 1
+
+    def receipt(self, index, reply):
+        row = self.models[index]
+        row['attempt_id'] = reply.get('attempt_id') or reply.get('model_attempt_id') or reply.get('unresolved_attempt_id')
+        charge = reply.get('cost', {}).get('settled')
+        if charge is None:
+            self.cost = None
+        elif self.cost is not None:
+            self.cost += charge
+
+    def tool(self, name):
+        self.check()
+        if len(self.tools) >= 8:
+            raise TurnFailure('BUDGET_REACHED', 'The tool-call limit was reached.')
+        ident = str(len(self.tools) + 1)
+        self.tools.append(dict(id=ident, name=name, status='dispatched'))
+        return len(self.tools)
+
+    def tool_result(self, index, status):
+        self.tools[index - 1]['status'] = status
+
+    def switch(self, skill_id):
+        self.check()
+        if skill_id != 'widget-edit' or self.switches:
+            raise TurnFailure('BUDGET_REACHED', 'Only one switch to widget editing is allowed.')
+        self.switches += 1
+
+    def sequence(self):
+        self._sequence += 1
+        return self._sequence
+
+    def record_sequence(self):
+        self._record_sequence += 1
+        return self._record_sequence
+
+    def event(self, kind, data, part_id):
+        return dict(seq=self.sequence(), type=kind, data=deepcopy(data), part_id=part_id)
+
+    def delegated_event(self, event, *, offset_ms=0):
+        result = deepcopy(event)
+        result['seq'] = self.sequence()
+        if result['type'] == 'data-run':
+            result['data'].update(latency_ms=self.elapsed_ms, spend_micros=self.cost,
+                                  budget='reserved' if self.cost is None else 'settled')
+            if result['data'].get('first_widget_ms') is not None:
+                result['data']['first_widget_ms'] += offset_ms
+        elif result['type'] == 'data-progress':
+            result['data']['elapsed_ms'] += offset_ms
+        return result
+
+
+class BudgetedPorts:
+    """Account at dispatch boundaries, including legacy handlers after a switch.
+
+    The underlying gateway receives the same absolute deadline and cancellation
+    token. Cancelling an await does not pretend its provider reservation settled.
+    """
+    def __init__(self, ports, turn):
+        object.__setattr__(self, '_ports', ports)
+        object.__setattr__(self, 'turn', turn)
+        ports.deadline = min(getattr(ports, 'deadline', turn.deadline), turn.deadline)
+
+    def __getattr__(self, key):
+        return getattr(self._ports, key)
+
+    def __setattr__(self, key, value):
+        if key == 'deadline':
+            value = min(value, self.turn.deadline)
+        setattr(self._ports, key, value)
+
+    def check(self, reserve=0):
+        self.turn.check(reserve)
+        self._ports.check(reserve)
+
+    async def bounded(self, call, *args, _committed=False, **kwargs):
+        self.check()
+        pending = asyncio.create_task(call(*args, **kwargs))
+        cancelled = asyncio.create_task(self.turn.cancel.wait())
+        try:
+            remaining = max(0, self.turn.deadline - self.turn.clock())
+            done, _ = await asyncio.wait((pending, cancelled), timeout=remaining,
+                                         return_when=asyncio.FIRST_COMPLETED)
+            if not (_committed and pending.done() and not pending.cancelled() and pending.exception() is None):
+                self.turn.check()
+            if not done:
+                raise TurnFailure('TIMEOUT', 'The turn deadline was reached.')
+            return await pending
+        finally:
+            for task in (pending, cancelled):
+                if not task.done():
+                    task.cancel()
+            await join_stopped(asyncio.gather(pending, cancelled, return_exceptions=True))
+
+    async def complete(self, messages, tools, ctx, step, *, phase=None, tool_choice=None):
+        index = self.turn.model(phase or ('edit' if self.turn.switches else 'plan'))
+        kwargs = {}
+        if phase is not None:
+            kwargs['phase'] = phase
+        if tool_choice is not None:
+            kwargs['tool_choice'] = tool_choice
+        receipt = None
+        async def complete_once():
+            nonlocal receipt
+            try:
+                receipt = await self._ports.complete(messages, tools, ctx, index, **kwargs)
+            except BaseException as exc:
+                receipt = getattr(exc, 'model_receipt', None) or dict(
+                    model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                    unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None))
+                raise
+            return receipt
+        try:
+            reply = await self.bounded(complete_once)
+        except BaseException as exc:
+            # Delivery may lose to cancellation/deadline after settlement. The
+            # bounded await joins the provider task, so retain its final receipt.
+            self.turn.receipt(index, receipt if receipt is not None else dict(
+                model_attempt_id=getattr(exc, 'model_attempt_id', None),
+                unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None)))
+            raise
+        self.turn.receipt(index, reply)
+        return reply
+
+    async def record(self, ctx, seq, name, arguments):
+        return await self.bounded(self._ports.record, ctx, self.turn.record_sequence(), name, arguments)
+
+    async def dispatch(self, name, function, *args, **kwargs):
+        index = self.turn.tool(name)
+        try:
+            result = await self.bounded(function, *args,
+                _committed=name in ('step_rescale','step_append','widget_annotate','widget_undo'),**kwargs)
+        except BaseException:
+            self.turn.tool_result(index, 'failed')
+            raise
+        self.turn.tool_result(index, 'completed')
+        return result
+
+    async def tool(self, name, arguments, ctx):
+        return await self.dispatch(name, self._ports.tool, name, arguments, ctx)
+
+    async def catalogue_lookup(self, ctx, name, arguments):
+        return await self.dispatch(name, self._ports.catalogue_lookup, ctx, name, arguments)
+
+    async def planning_context(self, ctx):
+        return await self.bounded(self._ports.planning_context, ctx)
+
+    async def preview_statistics(self, ctx, *args, **kwargs):
+        return await self.bounded(self._ports.preview_statistics, ctx, *args, **kwargs)
+
+    async def compile_statistics(self, ctx, *args, **kwargs):
+        return await self.bounded(self._ports.compile_statistics, ctx, *args, **kwargs)
+
+    async def execute_statistics(self, ctx, frozen):
+        return await self.dispatch('execute_statistics', self._ports.execute_statistics, ctx, frozen)
+
+    async def direct_undo(self, ctx, widget_id, scope):
+        return await self.dispatch('widget_undo', self._ports.direct_undo, ctx, widget_id, scope)

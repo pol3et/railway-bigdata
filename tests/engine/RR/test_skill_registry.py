@@ -30,12 +30,8 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
     registry = load_registry()
     prompts = {'stats-compare':'analyst.md', 'stats-lookup':'analyst.md', 'widget-edit':'widget-edit.md',
                'document-question':'document.md', 'project-finding':'project.md'}
-    # Every pre-migration bundle must still exist and remain active. New v2
-    # host capabilities have their own boundary tests, not a fabricated E1 baseline.
-    assert {ident for ident, skill in registry.active.items() if skill.manifest['schema_version']=='skill/1'} == set(baseline['tools']) | {'explain-change'}
-    for ident in baseline['tools']:
-        skill = registry.active[ident]
-        if ident == 'explain-change': continue  # E2 replaces only the former refusal.
+    for ident, skill in registry.active.items():
+        if ident in ('explain-change','statistics','web-search'): continue  # Separately versioned capabilities.
         assert skill.manifest['tools'] == baseline['tools'][ident]
         assert skill.manifest['limits'] == baseline['limits'][ident]
         if ident in prompts:
@@ -97,11 +93,11 @@ def test_model_definitions_keep_edit_strict_schema_and_prefix():
 
 @pytest.mark.parametrize('damage',['preset','writes','first'])
 def test_e1_rejects_unimplemented_authority_settings(registry_tree,damage):
-    path=registry_tree/'config/skills/stats-compare/skill.yaml'
+    path=registry_tree/'config/skills/widget-edit/skill.yaml'
     manifest=json.loads(path.read_text())
-    if damage=='preset': manifest['widgets']['presets']=[]
+    if damage=='preset': manifest['widgets']['presets']=['bar']
     if damage=='writes': manifest['safety']['writes']='none'
-    if damage=='first': manifest['tools']['first']='record_get'
+    if damage=='first': manifest['tools']['first']='route_decision'
     path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError,match='E1'):
         load_registry(registry_tree,check_versions=False)

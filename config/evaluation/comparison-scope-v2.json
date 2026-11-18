@@ -1,0 +1,29 @@
+{
+  "revision": "statistics-finalizer-v2",
+  "pair": ["bounded", "engine"],
+  "intent": "statistics",
+  "answer_types": ["comparison", "key_number"],
+  "empty_start": true,
+  "require_pair_capability": true,
+  "route_checks": {
+    "statistics": {
+      "engine": ["isolation_prefix", "statistics_finalizer"],
+      "bounded": []
+    },
+    "project_audit": {
+      "engine": ["isolation_prefix", "project_prompt_isolation", "project_finalizer"],
+      "bounded": ["project_prompt_isolation", "project_finalizer"]
+    },
+    "document": {
+      "engine": ["isolation_prefix", "document_prompt_isolation", "document_finalizer"],
+      "bounded": ["document_prompt_isolation"]
+    },
+    "widget_edit": {
+      "engine": ["isolation_prefix", "server_edit_summary"],
+      "bounded": ["schema_only_edit_draft"]
+    },
+    "lexical": {
+      "baseline": ["lexical_prompt_isolation", "lexical_bindings"]
+    }
+  }
+}

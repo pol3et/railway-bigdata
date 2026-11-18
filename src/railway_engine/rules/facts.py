@@ -8,18 +8,22 @@ from railway_engine.calculations.core import _STATUS
 from .types import DenominatorNeed, Endpoint, FieldIssue, MissingCell, Operand, Operation, OutputPeriod
 
 
-def published_periods(cat, binding, geos):
-    """Publication metadata at this frozen cut, scoped to the binding/cohort."""
+def published_periods(cat, binding, geos, *, include_missing=True):
+    """Publisher span, or numeric horizon, at the binding/cohort's frozen cut."""
     series = {s['id'] for s in cat._series(binding)
               if s['dimensions'][binding['dimension_map']['geo']] in geos}
+    padding = {c['record_id'] for c in cat.snapshot.get('captures', [])
+               if c.get('selector', {}).get('selector_type') == 'csv_cell'
+               and c['selector'].get('row_ordinal') == 0}
     held = sorted({o['period_key'] for o in cat.snapshot['observations']
-                   if o['series_id'] in series and o['has_value']})
+                   if o['series_id'] in series and o.get('record_id') not in padding
+                   and (include_missing or o['has_value'])})
     for label in held:
         periods(binding['frequency'], label, label)
     return held
 
 
-def output_periods(ask, source_id, last_published, resolved_to):
+def output_periods(ask, source_id, last_published, resolved_to, *, metadata_horizon=None):
     requested = [('/period/to', resolved_to)]
     requested.extend((f'/steps/{i}/{key}', step[key]) for i, step in enumerate(ask['steps'])
                      for key in ('from', 'to', 'period', 'base_period') if key in step)
@@ -29,7 +33,11 @@ def output_periods(ask, source_id, last_published, resolved_to):
             periods(ask['frequency']['value'], label, label)
         except CatalogueError:
             continue  # P-FREQ-1 owns malformed/mismatched labels.
-        result.append(OutputPeriod(path, source_id, label, last_published))
+        # An implicit full history may show publisher-declared gaps. Explicit
+        # requested values and calculation endpoints retain the numeric horizon.
+        horizon = (metadata_horizon if path == '/period/to' and ask['period'].get('anchor')
+                   else last_published)
+        result.append(OutputPeriod(path, source_id, label, horizon))
     return tuple(result)
 
 
@@ -152,6 +160,12 @@ def output_coverage(plan, cat):
     No number or ranking is calculated here. Numerical work remains exclusively
     in the executor; every requested output must have at least one usable cell.
     """
+    from railway_engine.calculations.arithmetic import OPERATIONS
+    if (any(step['op'] in OPERATIONS or step.get('input') for step in plan.steps)
+            or any(m.get('scope') for m in plan.ask['measures'])
+            or any(output.get('source') is not None for output in plan.outputs)):
+        from railway_engine.ask.arithmetic import output_coverage as arithmetic_coverage
+        return arithmetic_coverage(plan,cat)
     native = [{(geo, period): cell(cat, source, geo, period)
                for geo in source['geos'] for period in periods(plan.frequency, plan.period_from, plan.period_to)}
               for source in plan.sources]

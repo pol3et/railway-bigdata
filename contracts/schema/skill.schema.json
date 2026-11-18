@@ -1081,7 +1081,16 @@
               "summary",
               "select_point",
               "rank",
-              "top_n"
+              "top_n",
+              "geo_difference",
+              "ratio",
+              "share",
+              "cagr",
+              "window",
+              "roll_up",
+              "filter",
+              "sort",
+              "aggregate"
             ]
           },
           "uniqueItems": true,
@@ -1702,7 +1711,11 @@
           ]
         },
         "chain_index": {
-          "const": 0
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
         },
         "first_tool_seq": {
           "anyOf": [
