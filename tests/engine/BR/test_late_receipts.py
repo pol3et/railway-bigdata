@@ -20,7 +20,7 @@ def intake(db,ctx,attempt,value=None,*,request_id=None):
 
 
 def test_late_intake_is_audited_and_keeps_money_until_matching_decision(db,ctx,attempt):
-    expire(attempt)
+    expire(attempt, db)
     request=str(uuid4())
     receipt=intake(db,ctx,attempt,request_id=request)
     assert intake(db,ctx,attempt,request_id=request)==receipt
@@ -40,7 +40,7 @@ def test_late_intake_is_audited_and_keeps_money_until_matching_decision(db,ctx,a
 
 def test_late_intake_rejects_live_wrong_actor_scope_provider_and_runtime_role(db,ctx,attempt):
     with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):intake(db,ctx,attempt)
-    expire(attempt)
+    expire(attempt, db)
     for altered in (ctx | {'workspace_id':str(uuid4())},ctx | {'user_id':str(uuid4())}):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):intake(db,altered,attempt)
     payload=dict(provider='wrong',evidence_sha='b'*64,reason='Synthetic mismatch',result=result())
@@ -54,7 +54,7 @@ def test_late_intake_rejects_live_wrong_actor_scope_provider_and_runtime_role(db
 
 
 def test_unknown_late_receipt_stays_reserved_and_duplicate_intake_serializes(db,ctx,attempt):
-    expire(attempt)
+    expire(attempt, db)
     payload=dict(provider='synthetic',evidence_sha='c'*64,reason='Usage not confirmed',result=result(usage=None))
     request=str(uuid4())
     def invoke(_):
@@ -71,7 +71,7 @@ def test_unknown_late_receipt_stays_reserved_and_duplicate_intake_serializes(db,
 def test_receipt_cli_intakes_then_reconciles_without_model(db,ctx,attempt,tmp_path,monkeypatch,capsys):
     from psycopg.conninfo import make_conninfo
     from railway_engine.models.cli import main
-    expire(attempt)
+    expire(attempt, db)
     monkeypatch.setenv('RAIL_ADMIN_OPS_DATABASE_URL',make_conninfo(db.info.dsn,options='-c role=admin_ops'))
     receipt=tmp_path/'receipt.json'
     receipt.write_text(json.dumps(dict(provider='synthetic',evidence_sha='d'*64,reason='Verified later receipt',result=result())))
@@ -84,7 +84,7 @@ def test_receipt_cli_intakes_then_reconciles_without_model(db,ctx,attempt,tmp_pa
 
 
 def test_new_verified_evidence_can_complete_an_unknown_receipt_without_rewriting_it(db,ctx,attempt):
-    expire(attempt)
+    expire(attempt, db)
     unknown=dict(provider='synthetic',evidence_sha='e'*64,reason='First receipt lacks usage',result=result(usage=None))
     first=intake(db,ctx,attempt,unknown)
     complete=unknown | dict(evidence_sha='f'*64,reason='Verified detailed usage',result=result())

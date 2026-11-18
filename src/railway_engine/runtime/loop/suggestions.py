@@ -33,9 +33,12 @@ def visible_cells(pipeline, snapshot):
     native, references, _, steps = data
     selected = []
     for output in pipeline.outputs:
-        selected.extend(native if output['show']=='series' else [steps[output['step']]])
+        selected.extend((native if output.get('source') is None else [native[output['source']]])
+            if output['show']=='series' else [steps[output['step']]])
     selected.extend(references)
-    return { (source.metric_id, source.definition_id, row['values']['geo'], row['values']['period'],
+    return { (source.metric_id, source.definition_id,
+              json.dumps({key:value for key,value in row['values'].items()
+                  if key not in row['cells']},sort_keys=True),
               column['name'], column['unit_code'], json.dumps(row['cells'][column['name']], sort_keys=True))
         for source in selected for row in source.table for column in source.columns
         if column['data_type']=='decimal' and column['name'] in row['cells'] }
@@ -45,7 +48,9 @@ def suggestions(pipeline, snapshot=None, context=None):
     ask = pipeline.ask
     policy = answer_policy()
     steps = deepcopy(ask['steps'])
-    native_shown = any(o['show']=='series' for o in ask['outputs'])
+    shown_sources = {index for output in ask['outputs'] if output['show']=='series'
+        for index in (range(len(pipeline.sources)) if output.get('source') is None else [output['source']])}
+    native_shown = shown_sources == set(range(len(pipeline.sources)))
     if (len(pipeline.sources)==1 and pipeline.sources[0]['period_from']==pipeline.sources[0]['period_to']
             and steps and all(s['op']=='select_point' for s in steps)):
         native_shown = True

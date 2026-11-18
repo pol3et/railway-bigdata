@@ -1,0 +1,14 @@
+{
+  "id": "time-statistics",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Sum over time, or count observed values and show extrema with their periods.",
+  "question": "Add Austria\u2019s rail freight tonnes for 2010, 2011 and 2012 into a three-year total. Summarise Austria\u2019s rail freight tonnes from 2010 through 2014: number of observations, minimum and maximum, with their years.",
+  "asks": [
+    "recipes/time-statistics-qa030.ask.json",
+    "recipes/time-statistics-qa033.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Declare requested outputs first. Every operation must reach a selected output; a native series or endpoint summary does not replace it."
+}

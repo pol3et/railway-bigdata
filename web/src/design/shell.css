@@ -77,7 +77,7 @@
 .slot { margin: 12px; padding: 20px 24px; display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px dashed var(--hairline-strong); border-radius: var(--radius-tile); color: var(--ink-2); background-color: var(--surface); }
 .slot strong { color: var(--ink); font-weight: var(--weight-medium); }
 .slot span { font-variant-numeric: tabular-nums; font-size: var(--text-xs); }
-.conversation-dock { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--hairline); background: var(--surface); }
+.conversation-dock { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--hairline); background: var(--surface); }
 .dock-header { min-height: 84px; border-bottom: 1px solid var(--hairline); padding: 24px 20px; display: flex; align-items: center; justify-content: space-between; }
 .dock-close { display: none; font-size: 18px; line-height: 1; width: 32px; height: 32px; padding: 0; margin-left: 8px; }
 .dock-header > .badge { margin-left: auto; }

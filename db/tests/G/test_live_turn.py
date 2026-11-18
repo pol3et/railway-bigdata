@@ -34,8 +34,8 @@ def test_scope_budget_counts_prior_reservations_across_workspaces(db, request_fa
     assert ledger.reserve(req)["admitted"]
     second = request_factory()
     second.update(budget_scope="test-lane", scope_cap_micro_usd=500, run_cap_micro_usd=500)
-    with pytest.raises(psycopg.errors.CheckViolation, match="budget"):
-        ledger.reserve(second)
+    refused = ledger.reserve(second)
+    assert refused == dict(admitted=False,reason='scope_cap',attempt_id=None,reserved=0)
     assert db.execute("SELECT sum(amount_micro_usd) FROM ops.spend_entry").fetchone()[0] == 500
 
 

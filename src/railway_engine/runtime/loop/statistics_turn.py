@@ -32,6 +32,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
     emitted = 0
     terminal_emitted = False
     closing = False
+    check_stage = 'selected_reading'
+    partial_reason = None
+    answer = None
+    qualification = None
     def capture(event):
         validator('schema/stream.schema.json').validate(event)
         observation.event(event)
@@ -55,6 +59,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         compile_context = dict(question=request['message']['text'] if request.get('message') else '', trusted_context={})
         parent_ref = None
         options, question = [], None
+        explanations = []
         ctx = context
         gap_proof = None
         async def compile_value(value):
@@ -91,6 +96,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 turn.tool_result(chip_index, 'completed' if 'loaded' in locals() else 'failed')
         else:
             base = await selected_reading(ports, request, ctx, turn=turn)
+            check_stage = 'planning'
             outcome = await plan_statistics(ports, request, ctx, turn=turn, observation=observation,
                                            skill_run=skill_run, trusted_context={}, base=base,
                                            second_choice=second_choice, route_lookups=route_lookups)
@@ -111,9 +117,14 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                             terminal_emitted = True
                         yield update
                 if not terminal_emitted:
-                    raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
+                    raise TurnFailure('CHECK_FAILED:selected_edit:missing_terminal', 'The selected edit did not terminate.')
                 return
             frozen, options, question = outcome.frozen, outcome.options, outcome.question
+            partial_reason = getattr(outcome,'partial_reason',None)
+            explanations = getattr(outcome,'explanations',[])
+            qualification = getattr(outcome,'qualification',None)
+            if question and qualification:
+                question += ' '+qualification
             compile_context = outcome.compile_context or compile_context
             parent_ref = base['stored_ask_ref'] if base and outcome.frozen and outcome.compile_context['question'] != request['message']['text'] else None
 
@@ -130,12 +141,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
 
         if frozen is not None and request.get('action') is None and (
                 sum(bool(a['material']) for a in frozen.pipeline.assumptions)>2 or
-                any(item['why'] != 'territory_not_held' for item in frozen.pipeline.not_applied)):
+                any(item['why'] != 'territory_not_held' for item in frozen.pipeline.not_applied)) and not partial_reason:
             options = await alternatives(frozen, 'Proceed with this supported reading')
             question = 'Review the disclosed assumptions and unsupported qualifiers, then choose a checked reading.'
             frozen = None
-        if len(options) == 1:
-            options = await alternatives(options[0]['frozen'], options[0]['label'])
         if options or question is not None:
             anchor, choice_offers = question_offers(options)
             snapshot = next(o['frozen'].snapshot for o in options if o['frozen'].pipeline.sha256==anchor.sha256)
@@ -151,7 +160,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             index = turn.tool('publish_statistics')
             try:
                 _, parts = await publish_reading(ports, request, ctx, anchor, offers+choice_offers,
-                    compile_context, turn=turn, parent_ref=parent_ref, question=question)
+                    compile_context, turn=turn, parent_ref=parent_ref, question=question, explanations=explanations)
             except BaseException:
                 turn.tool_result(index, 'failed')
                 raise
@@ -165,19 +174,30 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             # Navigation and question options are previews. Only the selected
             # executable Ask freezes this run's immutable evidence manifest.
             offers = await build_offers(frozen.pipeline, compile_value, snapshot=frozen.snapshot, context=compile_context)
+            check_stage = 'persisted_pipeline_identity'
             accepted = await ports.compile_statistics(ctx, frozen.pipeline.ask, **compile_context, skill=policy)
             if accepted.pipeline.sha256 != frozen.pipeline.sha256:
-                raise TurnFailure('CHECK_FAILED', 'The accepted reading changed after its checked preview.')
+                raise TurnFailure('CHECK_FAILED:persisted_pipeline_identity:preview_mismatch', 'The accepted reading changed after its checked preview.')
             frozen = accepted
+            from railway_engine.ask.requirements import check_requested
+            if request.get('action') is None and not partial_reason:
+                check_stage = 'requested_outputs'
+                check_requested(frozen.pipeline.ask, pipeline=frozen.pipeline)
+                observation.record['checks'].append(dict(id='requested_outputs', passed=True, evidence_refs=[frozen.pipeline.sha256]))
             if gap_proof:
                 from .gap_offers import recheck_gap_offer
                 try:
                     recheck_gap_offer(gap_proof, frozen)
                 except ValueError as exc:
                     raise TurnFailure('STALE_VERSION', str(exc)) from None
+            check_stage = 'execute_statistics'
             stored = await ports.execute_statistics(ctx, frozen)
+            check_stage = 'publish_statistics'
             answer = await ports.dispatch('publish_statistics', publisher.publish_statistics, ctx, frozen, stored, turn=turn)
+            if qualification:
+                answer['limitations'].append(qualification)
             from .summary import summarize
+            check_stage = 'summary'
             answer['summary'] = await summarize(ports, ctx, answer, publisher.results, turn=turn,
                                                chip=request.get('action') is not None)
             from .gap_offers import build_gap_offers, saved_replay
@@ -209,12 +229,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             for update in publisher.events:
                 emitted += 1
                 yield capture(update)
+            check_stage = 'reading_publication'
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
                 turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
                 answer=answer, fetch_handles=[r['handle'] for r in publisher.results], web_gap=web_gap, linked=linked)
             for update in parts:
                 yield capture(update)
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
+            if partial_reason:
+                status, reason = 'partial', ('NO_PROGRESS:'+partial_reason)[:120]
     except GeneratorExit:
         turn.cancel.set()
         reason, status = 'CANCELLED', 'cancelled'
@@ -225,13 +248,34 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         if isinstance(exc, asyncio.CancelledError):
             turn.cancel.set()
         reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'
+        from railway_engine.calculations import CalculationError
+        if isinstance(exc, CalculationError):
+            reason=exc.code if exc.code.startswith('CHECK_FAILED:') else 'CHECK_FAILED:'+check_stage+':'+exc.code
+        if isinstance(exc, CompileError) or reason.startswith('CHECK_FAILED'):
+            detail = str(exc) if isinstance(exc, (CompileError,TurnFailure,CalculationError)) else type(exc).__name__+' during '+check_stage
+            check_name=reason.split(':')[1] if reason.startswith('CHECK_FAILED:') else check_stage
+            observation.failed_check(check_name, detail, [r['handle'] for r in publisher.results])
+            if reason=='CHECK_FAILED':
+                reason='CHECK_FAILED:'+check_stage+':'+type(exc).__name__
+            reason=reason[:120]
+        if reason == 'TIMEOUT' and publisher.results:
+            # Publication may have committed before optional work exhausted its
+            # time. Retain its checked cells even if continuation offers failed.
+            from .publication import answer_projection
+            from .summary import summarize
+            answer = answer or answer_projection(frozen.pipeline, publisher.results, publisher.widgets, status='partial')[0]
+            answer['summary'] = await summarize(ports, ctx, answer, publisher.results, turn=turn, chip=True)
+            answer['limitations'].append('Time ran out for further refinement. These results and their summary have been checked.')
+            answer['status'] = 'partial'
+            reason = 'BUDGET_REACHED'
         status = 'cancelled' if reason=='CANCELLED' else 'partial' if publisher.widgets else 'failed' if reason in (
-            'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE') else 'refused'
+            'MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE','BUDGET_EXHAUSTED') else 'refused'
         for update in publisher.events[emitted:]:
             emitted += 1
             yield capture(update)
         if status == 'failed':
-            label = ('The analysis model is unavailable. Saved options do not need the model.'
+            label = ('The session model budget is used up.' if reason == 'BUDGET_EXHAUSTED' else
+                'The analysis model is unavailable. Saved options do not need the model.'
                 if reason in ('MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING') else
                 'Model usage could not be confirmed. The turn stopped without another call.'
                 if reason == 'USAGE_UNKNOWN' else 'The statistics service is unavailable. Please try again.')
@@ -240,7 +284,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 completed=None, total=None, placement=None), 'op:')
         limitation = statistics_limitation(reason, planning=True,
             unsupported=skill_run.skill.id == 'refusal' and not getattr(ports, 'statistics_limitation', None))
-        if limitation and status != 'cancelled':
+        if answer is not None and reason == 'BUDGET_REACHED':
+            status = 'partial'
+            yield event('data-answer', answer, 'a:')
+        elif limitation:
             yield event('data-answer', limitation_answer(limitation, status=status, widgets=publisher.widgets), 'a:')
         elif status in ('partial','refused'):
             from .service import local_answer

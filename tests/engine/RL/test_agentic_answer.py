@@ -65,4 +65,4 @@ def test_publication_refuses_a_persisted_result_from_another_pipeline(damage):
     stored=SimpleNamespace(sources=[],steps=[dict(handle=source['handle'],table=source['data'],columns=source['columns'])],references=[])
     with pytest.raises(TurnFailure) as error:
         asyncio.run(StatisticsPublisher(ports).publish_statistics({},frozen,stored,turn=turn))
-    assert error.value.code=='CHECK_FAILED'
+    assert error.value.code=='CHECK_FAILED:persisted_output:result_mismatch'

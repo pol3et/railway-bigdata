@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/schema/ask.schema.json",
   "title": "Ask",
-  "description": "ask/2: intent only; numeric slots are operation limits and output indices, never measured values.",
+  "description": "ask/2 contract revision 2.1: explicit requested-output checks and typed time statistics/unit conversion. New text submissions declare requested; legacy saved Asks remain readable.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -267,6 +267,168 @@
         "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Assumption"
       },
       "maxItems": 8
+    },
+    "requested": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "source": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "geos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "maxItems": 40
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "maxItems": 40
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "across": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "input_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operation",
+          "source",
+          "geos",
+          "references",
+          "start",
+          "end",
+          "frequency",
+          "unit",
+          "fn",
+          "across",
+          "order",
+          "input_operation",
+          "n"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 12
     }
   },
   "required": [
@@ -287,7 +449,8 @@
   "x-optional": [
     "assumptions",
     "normalization",
-    "references"
+    "references",
+    "requested"
   ],
   "$defs": {
     "Normalization": {
@@ -1001,6 +1164,89 @@
             "input",
             "missing"
           ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "unit_scale"
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "T",
+                "THS_T",
+                "MIO_T"
+              ]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "unit"
+          ],
+          "x-optional": [
+            "input"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "aggregate"
+            },
+            "fn": {
+              "type": "string",
+              "enum": [
+                "sum",
+                "mean",
+                "median",
+                "count",
+                "min",
+                "max"
+              ]
+            },
+            "across": {
+              "const": "time"
+            },
+            "missing": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "available"
+              ]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/schema/ask.schema.json#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "fn",
+            "across",
+            "missing"
+          ],
+          "x-optional": [
+            "input"
+          ]
         }
       ]
     },
@@ -1262,6 +1508,168 @@
             ]
           },
           "maxItems": 8
+        },
+        "requested": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "operation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "source": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "geos": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "maxItems": 40
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "maxItems": 40
+              },
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "frequency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "across": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "input_operation": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "n": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "operation",
+              "source",
+              "geos",
+              "references",
+              "start",
+              "end",
+              "frequency",
+              "unit",
+              "fn",
+              "across",
+              "order",
+              "input_operation",
+              "n"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 12
         }
       },
       "required": [],
@@ -1280,7 +1688,8 @@
         "references",
         "schema",
         "skill",
-        "steps"
+        "steps",
+        "requested"
       ]
     },
     "Assumption": {
@@ -1447,5 +1856,6 @@
         "period"
       ]
     }
-  }
+  },
+  "x-version": "2.1"
 }

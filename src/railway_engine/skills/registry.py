@@ -167,8 +167,11 @@ def load_registry(root=ROOT, *, check_versions=True):
             card = json.loads(read(name, 12000))
             if not isinstance(card.get('asks'), list) or not card['asks']:
                 raise ValueError('Recipe must reference Ask files')
+            examples = []
             for ask in card['asks']:
-                read(ask, 16000)
+                example = json.loads(read(ask, 16000))
+                examples.append({key:example[key] for key in ('steps','outputs','measures','references') if key in example})
+            card = card | {'examples': examples}
             recipes.append(card)
         inputs = dict(manifest=manifest, files=files, tools=_contract_files(root, tools['allowed']))
         if not legacy:

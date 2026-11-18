@@ -229,6 +229,8 @@ def outputs(target="all"):
         if node.get('$ref', '').startswith(BASE+'schema/stream.schema.json#'):
             result['$ref'] = node['$ref'].replace('stream.schema.json#', 'stream-client.schema.json#')
         return result
+    stream = json.loads((ROOT / 'contracts/schema/stream.schema.json').read_text())
+    client['$defs']['AskQuestion'] = projection(stream['$defs']['AskQuestion'])
     for key in ('summary','gap_offers','linked_view'):
         if key in answer['properties']:
             client['$defs']['Answer']['properties'][camel(key)] = projection(answer['properties'][key])

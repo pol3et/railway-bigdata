@@ -5,6 +5,7 @@ from importlib import import_module
 HANDLERS = {
     'web.receipt': ('railway_engine.tools.web.skill', 'validate_receipt'),
     'ask.result': ('railway_engine.ask.execute', 'check_results'),
+    'ask.requested': ('railway_engine.ask.requirements', 'check_requested'),
     'edit.bind': ('railway_engine.runtime.routing.edit_request', 'resolve_edit_request'),
     'edit.validate': ('railway_engine.runtime.loop.edit_scope', 'finish_edit'),
     'edit_receipt': ('railway_engine.runtime.loop.edit_scope', 'check_edit_receipt'),

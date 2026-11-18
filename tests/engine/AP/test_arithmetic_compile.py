@@ -8,7 +8,7 @@ from railway_engine.ask.catalogue import ReferenceData
 from railway_engine.rules.types import SkillPolicy, EXECUTABLE_OPERATIONS
 from .fixtures import ask, snapshot, TERRITORIES, Q1
 
-OPS=('geo_difference','ratio','share','cagr','window','roll_up','filter','sort','aggregate')
+OPS=('geo_difference','ratio','share','cagr','window','roll_up','filter','sort','aggregate','unit_scale')
 POLICY=SkillPolicy('statistics','fixture',EXECUTABLE_OPERATIONS+OPS,('plan',),'a'*64)
 
 

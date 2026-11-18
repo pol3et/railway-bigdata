@@ -51,6 +51,12 @@ class PostgresLedger:
             return db.execute('SELECT ops.stage_model_completion(%s,%s,%s)',
                               (attempt,Jsonb(result),expires_at)).fetchone()[0]
 
+    def account(self, attempt, result, *, deadline=None, cancel=None):
+        """Metadata-only receipt after generation stopped; never publish an answer."""
+        with self.connect(deadline=deadline,cancel=cancel) as db:
+            return db.execute('SELECT ops.record_model_accounting_receipt(%s,%s)',
+                              (attempt,Jsonb(result))).fetchone()[0]
+
     def room_left(self, workspace, role, profile):
         with self.connect() as db:
             return db.execute('SELECT ops.model_room_left(%s,%s,%s)', (workspace, role, profile)).fetchone()[0]

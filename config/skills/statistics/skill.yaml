@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.10",
+  "version": "1.11",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -28,7 +28,9 @@
   },
   "handler": {
     "validator": "ask.result",
-    "done_checks": []
+    "done_checks": [
+      "ask.requested"
+    ]
   },
   "instructions": "instructions.md",
   "references": [],
@@ -45,7 +47,8 @@
     ],
     "first": null,
     "notes": {
-      "summary_draft": "Final phase only, after checked results. Select up to three supplied facts and copy a supported sentence form exactly; all quantities, periods, units, relations and citations are references. Chips use no model."
+      "summary_draft": "Final phase only, after checked results. Select up to three supplied facts and copy a supported sentence form exactly; all quantities, periods, units, relations and citations are references. Chips use no model.",
+      "submit_plan": "Submit the complete requested-output checklist and an executable Ask. requested is mandatory for a new question: one item per requested operation/output, with the source index, geos, references, endpoints, native frequency and output unit. Null fields mean unspecified; never omit an explicit request. input_operation names the upstream quantity to rank (for growth rankings use change.pct). A plan passes only when its selected outputs cover this checklist. Retain requested unchanged during repair; repair the named issue instead. summary means endpoint change only. Time sums/count/min/max use aggregate across time. geo_difference is a same-period country subtraction. unit_scale accepts reviewed unit codes only. For a mixed-frequency comparison use separate measure scopes and outputs. An explicit alternative belongs in ask_user/decline, never a substituted submit_plan."
     }
   },
   "widgets": {
@@ -117,7 +120,8 @@
     "roll_up",
     "filter",
     "sort",
-    "aggregate"
+    "aggregate",
+    "unit_scale"
   ],
   "rules": [
     "plan"
@@ -140,6 +144,9 @@
     "recipes/quarterly-rollup.yaml",
     "recipes/filter-sort.yaml",
     "recipes/unweighted-statistic.yaml",
-    "recipes/wire-origins.yaml"
+    "recipes/wire-origins.yaml",
+    "recipes/time-statistics.yaml",
+    "recipes/requested-unit.yaml",
+    "recipes/yearly-growth.yaml"
   ]
 }

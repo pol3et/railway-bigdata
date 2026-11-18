@@ -13,7 +13,7 @@ from .core import (_check_source, _column, _decimal, _derived_cell, _diagnostic,
 from .errors import CalculationError
 
 OPERATIONS = ('geo_difference', 'ratio', 'share', 'cagr', 'window', 'roll_up',
-              'filter', 'sort', 'aggregate')
+              'filter', 'sort', 'aggregate', 'unit_scale')
 BINARY = ('geo_difference', 'ratio', 'share')
 CAVEATS_PATH = Path(__file__).resolve().parents[3] / 'config/calculations/caveats.json'
 CAVEATS = json.loads(CAVEATS_PATH.read_text())
@@ -66,7 +66,7 @@ def _guard(op, inputs, params, facts):
         'geo_difference': {'left','right'}, 'ratio': {'left','right'}, 'share': {'left','right'},
         'cagr': {'from','to','by','basis'}, 'window': {'fn','size','missing'},
         'roll_up': {'to','fn','missing'}, 'filter': {'field','cmp','values','origin'},
-        'sort': {'field','order'}, 'aggregate': {'fn','across','missing'},
+        'sort': {'field','order'}, 'aggregate': {'fn','across','missing'}, 'unit_scale': {'unit'},
     }[op]
     required = allowed - ({'missing'} if op == 'aggregate' else set())
     if set(params) - allowed - {'id'} or not required <= set(params) or not isinstance(params.get('id'),str) or not 1 <= len(params['id']) <= 120:
@@ -75,7 +75,7 @@ def _guard(op, inputs, params, facts):
     aggregates = tuple(g for g,_ in facts.memberships)
     context = RuleContext(operations=(Operation('/operation',op,facts.operands,params.get('fn'),params.get('across')),),
                           allowed_operations=OPERATIONS, geos=geos, aggregate_geos=aggregates,
-                          compares_countries=op == 'aggregate' or (op=='sort' and params['field']=='value'), ratio_pairs=load_registry().ratio_pairs)
+                          compares_countries=(op == 'aggregate' and params['across']=='geo') or (op=='sort' and params['field']=='value'), ratio_pairs=load_registry().ratio_pairs)
     blocked = [v for v in evaluate(context) if v.severity == 'block']
     if blocked:
         raise CalculationError(blocked[0].rule, blocked[0].user_sentence)
@@ -112,12 +112,22 @@ def _guard(op, inputs, params, facts):
         if params != {'id':params['id'],'to':'A','fn':'sum','missing':'complete'} or inputs[0].frequency != 'Q' or sem['measure_kind'] != 'flow' or sem['time_rollup'] != 'sum':
             raise CalculationError('INVALID_ARGUMENT','Only four-quarter additive flow roll-up is supported.')
     if op == 'aggregate':
+        if params['across']=='time':
+            sem=_column(inputs[0],inputs[0].value_field)
+            if params['fn'] not in ('sum','mean','median','min','max','count') or params.get('missing') not in ('available','complete'):
+                raise CalculationError('INVALID_ARGUMENT','Time statistic requires a supported function and missing-value policy.')
+            if params['fn']=='sum' and (params['missing']!='complete' or sem['measure_kind']!='flow' or sem['time_rollup']!='sum'):
+                raise CalculationError('INVALID_ARGUMENT','Time sums require complete additive flow observations.')
+            return
         if params['fn'] not in ('median','mean','min','max','count') or params['across'] != 'geo' or params.get('missing','available') != 'available':
             raise CalculationError('P-GEO-1','Country sums are unavailable; choose a published aggregate or country statistic.')
         if len({r['values'][inputs[0].period_field] for r in inputs[0].table}) > 1:
             raise CalculationError('INVALID_ARGUMENT','Country statistics require one period.')
         if not facts.expected_geos or len(set(facts.expected_geos)) != len(facts.expected_geos) or not set(geos) <= set(facts.expected_geos):
             raise CalculationError('INVALID_ARGUMENT','Statistic requires frozen expected country membership.')
+    if op=='unit_scale':
+        from .unit_scales import target
+        target(_column(inputs[0],inputs[0].value_field),params['unit'])
 
 
 def _missing(reason, detail):
@@ -143,7 +153,9 @@ def _jobs(op, inputs, p, facts):
             kb=(p['right']['geo'],period) if named else key
             dims=({'geo_left':ka[0],'geo_right':kb[0]} if named else {'geo':key[0]})|{'period':period}
             jobs.append((dims,[(0,a.get(ka),'value'),(1,b.get(kb),'base' if op=='geo_difference' else 'denominator')],2))
-    elif op == 'aggregate':
+    elif op == 'unit_scale':
+        jobs=[({k:r['values'][k] for k in (*s.series_key,s.period_field)},[(0,r,'value')],1) for r in s.table]
+    elif op == 'aggregate' and p['across']=='geo':
         if s.table:
             period=s.table[0]['values'][s.period_field]
             by_geo={r['values']['geo']:r for r in s.table}
@@ -153,7 +165,11 @@ def _jobs(op, inputs, p, facts):
         groups={}
         for row in s.table: groups.setdefault(row['values']['geo'],{})[row['values'][s.period_field]]=row
         for geo,rows in sorted(groups.items()):
-            if op == 'cagr':
+            if op == 'aggregate':
+                from railway_engine.catalogue.service import periods
+                axis=periods(s.frequency,min(rows),max(rows))
+                jobs.append(({'geo':geo,'period':max(rows)},[(0,rows.get(period),'member') for period in axis],len(axis)))
+            elif op == 'cagr':
                 context=[(0,r,'selection_context') for period,r in sorted(rows.items()) if p['from']<period<p['to']]
                 jobs.append(({'geo':geo,'period':p['to']},[(0,rows.get(p['from']),'base'),(0,rows.get(p['to']),'value')]+context,2))
             elif op == 'roll_up':
@@ -220,11 +236,15 @@ def run(op, inputs, params, engine, *, facts=None):
                         measure_kind='rate',additive_axes=[],time_rollup='none',geo_rollup='none',price_basis=None,currency=None)
     if op=='aggregate' and params['fn']=='count':
         template.update(unit_code='count',unit_dimension='dimensionless',scale_to_base='1',measure_kind='index')
-    keys=('geo_left','geo_right') if op in BINARY and params['left']['geo'] is not None else ('scope',) if op=='aggregate' else ('geo',)
+    if op=='unit_scale':
+        from .unit_scales import target
+        template.update(unit_code=params['unit'],scale_to_base=target(template,params['unit'])['scale'])
+    country_stat=op=='aggregate' and params['across']=='geo'
+    keys=('geo_left','geo_right') if op in BINARY and params['left']['geo'] is not None else ('scope',) if country_stat else ('geo',)
     cols=[column(k) for k in keys]+[column('period','period'),template]
     result=replace(s,table=[],columns=cols,row_lineage={},cell_lineage={},series_key=keys,row_key=(*keys,'period'),
                    value_field=field,period_field='period',frequency='A' if op=='roll_up' else s.frequency,group_proofs=None)
-    result.grain='pair_series' if keys==('geo_left','geo_right') else 'scalar' if op=='aggregate' else 'cross_section' if op=='cagr' else s.grain
+    result.grain='pair_series' if keys==('geo_left','geo_right') else 'scalar' if country_stat else 'cross_section' if op in ('cagr','aggregate') else s.grain
     if op in BINARY or op=='aggregate':
         from .operation_shapes import derived_identities
         result.metric_id,result.definition_id=derived_identities(op,inputs,params)
@@ -239,10 +259,10 @@ def run(op, inputs, params, engine, *, facts=None):
         missing=observed!=expected
         partial=any('partial' in c['cell_flags'] for c in cells)
         reason=None
-        if op=='aggregate':
+        if country_stat:
             if partial: reason=('undefined_calculation','Partial publisher values cannot enter country statistics.')
             elif not observed or observed*3<expected*2: reason=('below_coverage_floor',f'{observed}/{expected} reporting countries; below the two-thirds display floor.')
-        elif missing or partial:
+        elif (missing and not (op=='aggregate' and params['missing']=='available' and observed)) or partial:
             details=[('absent observation: not_observed' if row is None else
                       row['values'][inputs[slot].period_field]+': '+str(row['cells'][inputs[slot].value_field]['missing_reason'] or 'partial input'))
                      for slot,row,_ in values if row is None or row['cells'][inputs[slot].value_field]['value'] is None
@@ -265,7 +285,7 @@ def run(op, inputs, params, engine, *, facts=None):
         cells=[r['cells'][inputs[slot].value_field] for slot,r,role in deps if r and role!='selection_context' and r['cells'][inputs[slot].value_field]['value'] is not None]
         edges=_lineage([e for slot,r,role in deps if r for e in _role(inputs[slot].cell_lineage[r['row_id']][inputs[slot].value_field],role,params['id'])])
         derived=_missing(*reason) if reason else _derived_cell(value,cells)
-        if op=='aggregate':
+        if country_stat:
             observed=len(cells)
             if observed<expected and value is not None: derived['cell_flags']=sorted(set(derived['cell_flags'])|{'partial'})
             proof=dict(origin='computed_group',published_series_id=None,definition_id=result.definition_id,
@@ -276,8 +296,15 @@ def run(op, inputs, params, engine, *, facts=None):
             diagnostics.append(_diagnostic('A-CAV-1',text,params['id'],[rid]))
         row=dict(row_id=rid,values=dims|{field:derived['value']},cells={field:derived},
                  evidence_ids=sorted({e for _,r,_ in deps if r for e in r['evidence_ids']}))
+        if op=='aggregate' and not country_stat and params['fn'] in ('min','max'):
+            row['values']['extreme_periods']=', '.join(r['values'][s.period_field] for _,r,_ in deps
+                if r and r['cells'][s.value_field]['value'] is not None and value is not None
+                and _decimal(r['cells'][s.value_field]['value'])==_decimal(value))
         result.table.append(row); result.row_lineage[rid]=edges; result.cell_lineage[rid]={field:edges}
     if op=='roll_up': diagnostics.append(_diagnostic('A-CAV-1',CAVEATS['roll_up'],params['id'],[r['row_id'] for r in result.table]))
+    if op=='aggregate' and not country_stat:
+        if params['fn'] in ('min','max'): result.columns.append(column('extreme_periods'))
+        diagnostics.append(_diagnostic('A-CAV-1','Time statistic over the requested periods; count uses observed cells. A sum is cumulative transport, not distinct cargo.',params['id'],[r['row_id'] for r in result.table]))
     if op=='cagr': diagnostics.append(_diagnostic('APPROXIMATE_CAGR','CAGR uses numeric exponentiation, approximated and rounded to 12 decimal places, half away from zero.',params['id'],[r['row_id'] for r in result.table]))
     result.caveats=tuple(dict.fromkeys((*s.caveats,*(d['message'] for d in diagnostics if d['code'] in ('A-CAV-1','APPROXIMATE_CAGR')))))
     from .core import _display_groups

@@ -165,7 +165,7 @@ def _worker(channel, death, deadline):
                 elif operation in {'pending', 'reconcile', 'receipt'}:
                     from .completion import execute
                     result = execute(config['ledger'],operation,payload,deadline)
-                elif operation in {'reserve', 'finish', 'stage'}:
+                elif operation in {'reserve', 'finish', 'stage', 'account'}:
                     result = getattr(service, operation)(**payload, deadline=deadline)
                 elif operation in {'store', 'read'}:
                     if storage is None:

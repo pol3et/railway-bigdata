@@ -26,7 +26,7 @@ class Scripted:
         self.value['period']['origin']={'heard':'2010 to '+self.value['period']['to']}
 
     def complete(self,role,messages,tools,*args,**kwargs):
-        from railway_engine.ask.wire import encode_ask
+        from .planner_support import encode_ask
         self.calls+=1
         if self.calls==1:
             name='catalogue_search';arguments={'lookups':[{'text':'rail passenger kilometres','kind':'metric'}]}
