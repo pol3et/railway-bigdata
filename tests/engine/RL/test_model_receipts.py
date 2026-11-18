@@ -54,6 +54,7 @@ def test_settled_gateway_failure_retains_phase_and_model_receipt(error_type, unr
     with pytest.raises(TurnFailure) as caught:
         asyncio.run(run())
     record = observation.finish(caught.value.code)
+    assert caught.value.code == ('TIMEOUT' if error_type is TimeoutError else 'INVALID_MODEL_OUTPUT')
     assert record['model_calls'][0]['attempt_id'] == ATTEMPT
     assert record['phases'][0]['model_attempt_id'] == ATTEMPT
     assert record['phases'][0]['cost_micro_usd'] is None and turn.cost is None

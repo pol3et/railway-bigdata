@@ -192,7 +192,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-answer', local_answer(status, 'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,
                                                    publisher.widgets, text[:200]), 'a:')
     finally:
-        observation.executed(publisher.results)
+        # A switched destination owns its checked cells. The primary's empty
+        # publisher must not erase them while its generator unwinds.
+        if publisher.results:
+            observation.executed(publisher.results)
         for update in publisher.events[emitted:]:
             capture(update)
         if (terminal_emitted or closing) and owns_observation:
