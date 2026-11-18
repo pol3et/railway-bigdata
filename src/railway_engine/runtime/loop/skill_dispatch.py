@@ -25,8 +25,12 @@ async def project(ports, request, context, cancel, deadline, skill_run, event, s
 async def capability(ports, request, context, cancel, deadline, skill_run, event, start):
     run_id = context['agent_run_id']
     available = skill_run.binder(await ports.catalogue(context))
-    yield event('data-answer', skill_run.validator(available), 'a:'+run_id)
-    yield event('data-run', dict(status='completed', finish_reason='answered', widget_ids=[],
+    answer = skill_run.validator(available)
+    limitation = getattr(ports, 'statistics_limitation', None)
+    if limitation:
+        answer.update(status='partial', limitation=limitation)
+    yield event('data-answer', answer, 'a:'+run_id)
+    yield event('data-run', dict(status=answer['status'], finish_reason=limitation['code'] if limitation else 'answered', widget_ids=[],
         latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=None, spend_micros=0, budget='settled'), 'r:'+run_id)
 
 

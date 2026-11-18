@@ -6651,6 +6651,138 @@
           "created_at": "2026-11-17T20:00:00Z"
         }
       }
+    },
+    {
+      "name": "statistics-gap.valid",
+      "schema": "schema/statistics-gap.schema.json",
+      "instance": {
+        "version": "statistics-gap/1",
+        "metric_id": "passengers",
+        "metric_label": "Rail passengers",
+        "binding_id": "eurostat-passengers",
+        "binding_version_id": "eurostat-passengers-v1",
+        "publisher": "Eurostat",
+        "frequency": "A",
+        "geo": "HU",
+        "missing_reason": "suppressed",
+        "ranges": [
+          {
+            "from": "2015",
+            "to": "2016"
+          },
+          {
+            "from": "2018",
+            "to": "2018"
+          }
+        ],
+        "cells": [
+          {
+            "period": "2015",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2015",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          },
+          {
+            "period": "2016",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2016",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          },
+          {
+            "period": "2018",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2018",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "statistics-gap.unknown-version",
+      "schema": "schema/statistics-gap.schema.json",
+      "instance": {
+        "version": "unknown/999",
+        "metric_id": "passengers",
+        "metric_label": "Rail passengers",
+        "binding_id": "eurostat-passengers",
+        "binding_version_id": "eurostat-passengers-v1",
+        "publisher": "Eurostat",
+        "frequency": "A",
+        "geo": "HU",
+        "missing_reason": "suppressed",
+        "ranges": [
+          {
+            "from": "2015",
+            "to": "2016"
+          },
+          {
+            "from": "2018",
+            "to": "2018"
+          }
+        ],
+        "cells": [
+          {
+            "period": "2015",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2015",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          },
+          {
+            "period": "2016",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2016",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          },
+          {
+            "period": "2018",
+            "field": "value",
+            "handle": "eurostat-passengersApassengers",
+            "row_id": "2018",
+            "missing_reason": "suppressed",
+            "missing_detail": "Publisher detail",
+            "cell_flags": []
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "statistics-limitation.valid",
+      "schema": "schema/statistics-limitation.schema.json",
+      "instance": {
+        "version": "statistics-limitation/1",
+        "reason": "model_not_qualified",
+        "code": "MODEL_UNQUALIFIED",
+        "message": "The model is not qualified for statistics planning. Saved options do not need the model."
+      },
+      "valid": true
+    },
+    {
+      "name": "statistics-limitation.unknown-version",
+      "schema": "schema/statistics-limitation.schema.json",
+      "instance": {
+        "version": "unknown/999",
+        "reason": "model_not_qualified",
+        "code": "MODEL_UNQUALIFIED",
+        "message": "The model is not qualified for statistics planning. Saved options do not need the model."
+      },
+      "valid": false
     }
   ]
 }

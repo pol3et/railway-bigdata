@@ -1,4 +1,7 @@
 """Display only server-resolved segments; no browser arithmetic or quote slicing."""
+from decimal import Decimal
+
+from railway_engine.contracts.display_labels import UNIT_LABELS
 from railway_engine.runtime.routing.checks import claim_template
 
 
@@ -36,7 +39,14 @@ def resolve_display(answer, resolve):
         if claim['text']!=template.replace('{'+ref['ref']+'}',value):
             raise ValueError('Unchecked claim text')
         before,after=template.split('{'+ref['ref']+'}')
+        unit=next(c['unit_code'] for c in result['columns'] if c['name']==ref['column'])
+        # Replace only the validated unit suffix, after checking the raw claim.
+        # Decimal formatting groups digits without rounding or scale conversion.
+        suffix=f' {unit}.'
+        if after.startswith(suffix):
+            after=' '+UNIT_LABELS.get(unit,unit)+'.'+after[len(suffix):]
         claims.append(dict(claim_id=claim['id'],segments=[dict(kind='text',text=before),
-            dict(kind='value',text=value,ref=ref,cell=row['cells'][ref['column']],evidence_ids=row['evidence_ids'],
+            dict(kind='value',text=format(Decimal(value), ',f'),ref=ref,cell=row['cells'][ref['column']],
+                 unit_code=unit,evidence_ids=row['evidence_ids'],
                  **({'calculation':result['render_tables']['calculation']} if 'calculation' in result['render_tables'] else {})),dict(kind='text',text=after)]))
-    return dict(claims=claims)
+    return dict(version='statistics-display/1',claims=claims)

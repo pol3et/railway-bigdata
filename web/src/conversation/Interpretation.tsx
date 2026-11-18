@@ -7,9 +7,12 @@ export type InterpretationProps = {interpretation?: Reading; reportId: string; o
 export function Interpretation({interpretation, reportId, onApplyAskPatch, actionPending}: InterpretationProps) {
   if (!interpretation) return null;
   const {understood, corrections, assumptions} = interpretation;
+  // Older saved readings included this presentation label in the payload.
+  const text = understood?.text.startsWith('Understood as: ')
+    ? understood.text.slice('Understood as: '.length) : understood?.text;
   const controls = {reportId, onApplyAskPatch, pending: actionPending};
   return <>
-    {understood && <div className="ask-understood"><p><strong>Understood as:</strong> {understood.text}</p>
+    {understood && <div className="ask-understood"><p><strong>Understood as:</strong> {text}</p>
       {!!understood.notApplied.length && <div aria-label="Not applied"><strong>Not applied</strong>
         <ul>{understood.notApplied.map((item, i) => <li key={i}>{item.text}</li>)}</ul></div>}</div>}
     {!!corrections?.items.length && <div className="ask-corrections" aria-label="Corrections">{corrections.items.map(item =>
