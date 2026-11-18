@@ -142,3 +142,4 @@ def test_cancellation_after_provider_settlement_retains_receipt_and_stops_dispat
     assert events[-1]['data']['status']=='cancelled' and events[-1]['data']['spend_micros']==7
     assert not ports.selections and not ports.records
     assert len(ports.observations)==1 and len(ports.observations[0]['model_calls'])==1
+    assert ports.observations[0]['phases'][0]['cost_micro_usd']==7

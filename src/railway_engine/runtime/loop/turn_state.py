@@ -187,6 +187,12 @@ class BudgetedPorts:
                 model_attempt_id=getattr(exc, 'model_attempt_id', None),
                 unresolved_attempt_id=getattr(exc, 'unresolved_attempt_id', None),
                 cost=getattr(exc, 'model_cost', {})))
+            if isinstance(receipt,dict):
+                # A deadline/cancel exception can replace the provider result;
+                # phase observers still need the joined provider's receipt.
+                exc.model_attempt_id=self.turn.models[index]['attempt_id']
+                exc.model_cost=receipt.get('cost')
+                exc.unresolved_attempt_id=receipt.get('unresolved_attempt_id')
             legacy_phase(receipt,exc)
             raise
         self.turn.receipt(index, reply)
