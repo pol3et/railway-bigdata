@@ -70,14 +70,19 @@ def create_app(store, runtime=None, origin=None):
     async def boundary(request,call_next):
         if request.method in {'POST','PUT'} and request.headers.get('origin')!=origin:
             if request.url.path.startswith('/api/web-search'):
-                return JSONResponse(dict(error=dict(code='ORIGIN_DENIED',message='Request origin denied.',retryable=False)),status_code=403)
-            return JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
-        try: return await call_next(request)
-        except RuntimeUnavailable: return JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)
-        except psycopg.errors.SerializationFailure: return JSONResponse({'code':'CONFLICT'},status_code=409)
-        except psycopg.errors.InsufficientPrivilege: return JSONResponse({'code':'UNAVAILABLE'},status_code=404)
-        except (ValueError,psycopg.errors.InvalidParameterValue): return JSONResponse({'code':'INVALID_REQUEST'},status_code=400)
-        except psycopg.Error: return JSONResponse({'code':'STORAGE_UNAVAILABLE'},status_code=503)
+                response=JSONResponse(dict(error=dict(code='ORIGIN_DENIED',message='Request origin denied.',retryable=False)),status_code=403)
+            else:
+                response=JSONResponse({'code':'ORIGIN_DENIED'},status_code=403)
+        else:
+            try: response=await call_next(request)
+            except RuntimeUnavailable: response=JSONResponse({'code':'RUNTIME_NOT_INSTALLED'},status_code=503)
+            except psycopg.errors.SerializationFailure: response=JSONResponse({'code':'CONFLICT'},status_code=409)
+            except psycopg.errors.InsufficientPrivilege: response=JSONResponse({'code':'UNAVAILABLE'},status_code=404)
+            except (ValueError,psycopg.errors.InvalidParameterValue): response=JSONResponse({'code':'INVALID_REQUEST'},status_code=400)
+            except psycopg.Error: response=JSONResponse({'code':'STORAGE_UNAVAILABLE'},status_code=503)
+        if request.url.path=='/api/fetch' or request.url.path.startswith('/api/fetch/'):
+            response.headers['Cache-Control']='private, no-store'
+        return response
     async def body(request):
         data=bytearray()
         async for chunk in request.stream():

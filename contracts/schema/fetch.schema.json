@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/fetch.schema.json",
+  "title": "FetchRequest",
+  "type": "object",
+  "properties": {
+    "conversation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "offer_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "request_id",
+    "offer_id"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "StoredAskRef": {
+      "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/StoredAskRef"
+    },
+    "ChipAction": {
+      "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipAction"
+    },
+    "ChipOption": {
+      "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipOption"
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "origin_run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "link_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "stored_ask_ref": {
+          "$ref": "https://railway.invalid/contracts/schema/fetch.schema.json#/$defs/StoredAskRef"
+        },
+        "patch_ref": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "offer_id",
+        "workspace_id",
+        "conversation_id",
+        "origin_run_id",
+        "link_id",
+        "snapshot_sha256",
+        "stored_ask_ref",
+        "patch_ref"
+      ],
+      "additionalProperties": false
+    },
+    "Status": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "offer_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "fetching",
+            "stored",
+            "parsed",
+            "failed"
+          ]
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retry_after_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_sha": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reading_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ask_again": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/fetch.schema.json#/$defs/ChipOption"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "offer_id",
+        "state",
+        "terminal",
+        "message",
+        "error_code",
+        "retry_after_ms",
+        "artifact_sha",
+        "document_id",
+        "reading_id",
+        "ask_again"
+      ],
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "properties": {
+        "duplicate": {
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "https://railway.invalid/contracts/schema/fetch.schema.json#/$defs/Status"
+        }
+      },
+      "required": [
+        "duplicate",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "OfferStatus": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/fetch.schema.json#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

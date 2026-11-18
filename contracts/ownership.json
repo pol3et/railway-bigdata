@@ -1751,6 +1751,11 @@
       "path": "db/migrations/0048f_planner_attribution.sql",
       "owner": "RL",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0048d_fetch_offers.sql",
+      "owner": "DV",
+      "kind": "file"
     }
   ],
   "exclusions": [

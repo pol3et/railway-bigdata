@@ -6618,6 +6618,47 @@
         "corrections": [],
         "assumptions": []
       }
+    },
+    {
+      "name": "fetch-offered-source",
+      "schema": "schema/fetch.schema.json",
+      "valid": true,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "offer_id": "00000000-0000-4000-8000-000000000003"
+      }
+    },
+    {
+      "name": "fetch-refuses-free-url",
+      "schema": "schema/fetch.schema.json",
+      "valid": false,
+      "instance": {
+        "conversation_id": "00000000-0000-4000-8000-000000000001",
+        "request_id": "00000000-0000-4000-8000-000000000002",
+        "url": "https://example.invalid/source.pdf"
+      }
+    },
+    {
+      "name": "fetch-offer-row",
+      "schema": "schema/writers.schema.json",
+      "valid": true,
+      "instance": {
+        "table": "acq.fetch_offer",
+        "record": null,
+        "row": {
+          "offer_id": "00000000-0000-4000-8000-000000000001",
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000001",
+          "origin_run_id": "00000000-0000-4000-8000-000000000001",
+          "link_id": "00000000-0000-4000-8000-000000000001",
+          "ask_id": "00000000-0000-4000-8000-000000000001",
+          "patch_ref": "00000000-0000-4000-8000-000000000001",
+          "snapshot_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ask_version": 1,
+          "created_at": "2026-11-17T20:00:00Z"
+        }
+      }
     }
   ]
 }

@@ -208,6 +208,7 @@ services:
       RAIL_FETCH_DATABASE_URL: ${RAIL_FETCH_DATABASE_URL:-}
       RAIL_WEB_SEARCH_URL: http://rail-web:8003
       RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL:-}
+      RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-thin-ledger}
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
       RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}
       RAIL_RUNTIME: ${RAIL_RUNTIME:-engine}
@@ -294,7 +295,7 @@ services:
     tmpfs: ["/tmp:size=512m"]
   worker-doc-express:
     <<: *document-worker
-    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents-express", "--min-priority", "100"]
+    command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "doc", "--queues", "documents-express", "documents", "--min-priority", "100"]
   worker-embed:
     <<: *document-worker
     command: ["python", "-m", "railway_engine", "component", "jobs", "worker", "--lanes", "embed", "--queues", "embeddings"]

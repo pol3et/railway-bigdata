@@ -155,10 +155,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 emitted += 1
                 yield capture(update)
             _, parts = await publish_reading(ports, request, ctx, frozen.pipeline, offers, compile_context,
-                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids)
+                turn=turn, parent_ref=parent_ref, focus_claim_ids=publisher.focus_claim_ids,
+                answer=answer, fetch_handles=[r['handle'] for r in publisher.results])
             for update in parts:
                 yield capture(update)
-            yield event('data-answer', answer, 'a:')
             status, reason = answer['status'], 'PARTIAL_COVERAGE' if answer['status']=='partial' else 'answered'
     except GeneratorExit:
         turn.cancel.set()

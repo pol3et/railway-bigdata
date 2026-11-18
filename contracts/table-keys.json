@@ -69,7 +69,11 @@
         "id"
       ],
       "record_kind": null,
-      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_request"
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_request",
+      "column_migrations": {
+        "offer_id": "0048d_fetch_offers.sql",
+        "snapshot_sha256": "0048d_fetch_offers.sql"
+      }
     },
     {
       "table": "core.dataset",
@@ -886,6 +890,14 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.web_keep"
+    },
+    {
+      "table": "acq.fetch_offer",
+      "key": [
+        "offer_id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_offer"
     }
   ],
   "deferred_references": [
