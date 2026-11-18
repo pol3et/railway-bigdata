@@ -5830,7 +5830,9 @@
               "metric": "rail.passengers",
               "from": {
                 "heard": "passengers"
-              }
+              },
+              "scope": null,
+              "scope_present": false
             }
           ],
           "geos": [
@@ -5874,12 +5876,14 @@
               "op": "change.pct",
               "from": "2010",
               "to": "2015",
-              "by": "geo"
+              "by": "geo",
+              "input": null
             }
           ],
           "outputs": [
             {
-              "show": "series"
+              "show": "series",
+              "source": null
             },
             {
               "show": "step",
@@ -5910,7 +5914,9 @@
                 "metric": "rail.passengers",
                 "from": {
                   "heard": "passengers"
-                }
+                },
+                "scope": null,
+                "scope_present": false
               }
             ],
             "geos": [
@@ -5954,12 +5960,14 @@
                 "op": "change.pct",
                 "from": "2010",
                 "to": "2015",
-                "by": "geo"
+                "by": "geo",
+                "input": null
               }
             ],
             "outputs": [
               {
-                "show": "series"
+                "show": "series",
+                "source": null
               },
               {
                 "show": "step",
@@ -6006,7 +6014,9 @@
               "metric": "rail.passengers",
               "from": {
                 "heard": "passengers"
-              }
+              },
+              "scope": null,
+              "scope_present": false
             }
           ],
           "geos": [
@@ -6050,12 +6060,14 @@
               "op": "change.pct",
               "from": "2010",
               "to": "2015",
-              "by": "geo"
+              "by": "geo",
+              "input": null
             }
           ],
           "outputs": [
             {
-              "show": "series"
+              "show": "series",
+              "source": null
             },
             {
               "show": "step",
@@ -6111,7 +6123,9 @@
                 "metric": "rail.passengers",
                 "from": {
                   "heard": "passengers"
-                }
+                },
+                "scope": null,
+                "scope_present": false
               }
             ],
             "geos": [
@@ -6155,12 +6169,14 @@
                 "op": "change.pct",
                 "from": "2010",
                 "to": "2015",
-                "by": "geo"
+                "by": "geo",
+                "input": null
               }
             ],
             "outputs": [
               {
-                "show": "series"
+                "show": "series",
+                "source": null
               },
               {
                 "show": "step",
@@ -6234,7 +6250,9 @@
                   "metric": "rail.passengers",
                   "from": {
                     "heard": "passengers"
-                  }
+                  },
+                  "scope": null,
+                  "scope_present": false
                 }
               ],
               "geos": [
@@ -6278,12 +6296,14 @@
                   "op": "change.pct",
                   "from": "2010",
                   "to": "2015",
-                  "by": "geo"
+                  "by": "geo",
+                  "input": null
                 }
               ],
               "outputs": [
                 {
-                  "show": "series"
+                  "show": "series",
+                  "source": null
                 },
                 {
                   "show": "step",
@@ -6318,7 +6338,9 @@
                     "metric": "rail.passengers",
                     "from": {
                       "heard": "passengers"
-                    }
+                    },
+                    "scope": null,
+                    "scope_present": false
                   }
                 ],
                 "geos": [
@@ -6362,12 +6384,14 @@
                     "op": "change.pct",
                     "from": "2010",
                     "to": "2015",
-                    "by": "geo"
+                    "by": "geo",
+                    "input": null
                   }
                 ],
                 "outputs": [
                   {
-                    "show": "series"
+                    "show": "series",
+                    "source": null
                   },
                   {
                     "show": "step",
