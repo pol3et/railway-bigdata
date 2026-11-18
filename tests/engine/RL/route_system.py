@@ -64,6 +64,19 @@ def inside(out):
             def __init__(self,*args,**kwargs):
                 opens.append(True)
                 super().__init__(*args,**kwargs,transport=ScriptedTransport(steps),interactive_window=False)
+            def complete(self,*args,**kwargs):
+                try:
+                    return super().complete(*args,**kwargs)
+                except Exception as exc:
+                    # Dedicated synthetic transport: retain the sanitized
+                    # gateway cause chain for failed system admission.
+                    chain=[]
+                    current=exc
+                    while current is not None:
+                        chain.append(dict(type=type(current).__name__,message=str(current)))
+                        current=current.__cause__
+                    save(out/'gateway-error.json',chain)
+                    raise
         ports.Gateway=Controlled
         try: yield
         finally: ports.Gateway=original
