@@ -35,7 +35,7 @@ def assert_strict(node, depth=0):
 
 def test_all_tools_are_strict_and_sum_is_only_offered_across_time(wire):
     tools = wire.plan_tools(wire.OPERATIONS, phase='plan', second_choice='widget-edit')
-    assert {t['name'] for t in tools} == {'submit_plan', 'ask_user', 'decline', 'catalogue_search', 'catalogue_coverage', 'wrong_skill'}
+    assert {t['name'] for t in tools} == {'submit_plan', 'ask_user', 'decline', 'report_not_held', 'catalogue_search', 'catalogue_coverage', 'wrong_skill'}
     for tool in tools:
         assert tool['strict'] is True
         assert tool['parameters']['type'] == 'object'

@@ -51,11 +51,12 @@ def definitions(names=TOOL_NAMES):
             # Statistics presentation metadata is written only by checked host
             # publication. Legacy model tools retain their closed wire shape.
             properties = tool['parameters']['properties']
-            for field in ('limitation', 'summary', 'gap_offers', 'linked_view'):
+            for field in ('limitation', 'summary', 'gap_offers', 'linked_view', 'unheld_measure'):
                 properties.pop(field, None)
             properties['coverage']['items']['properties'].pop('gap', None)
             properties['coverage']['maxItems'] = 100
             tool['parameters'].pop('x-optional', None)
+            tool['parameters'].pop('x-version', None)
             properties['coverage']['items'].pop('x-optional', None)
             # Paid actions are appended only by the checked host offer hook.
             # Preserve the existing model wire contract and replay prefixes.
@@ -140,9 +141,28 @@ class Loop:
                 # durable order and total spend at their one dispatch boundary.
                 def local_event(kind,data,part):
                     return dict(seq=1,type=kind,data=data,part_id=part)
-                async with aclosing(handler(ports,user_message,ctx,cancel,turn.deadline,skill_run,local_event,time.monotonic())) as stream:
-                    async for update in stream:
-                        yield turn.delegated_event(update,offset_ms=offset)
+                emitted = False
+                try:
+                    async with aclosing(handler(ports,user_message,ctx,cancel,turn.deadline,skill_run,local_event,time.monotonic())) as stream:
+                        async for update in stream:
+                            emitted = True
+                            yield turn.delegated_event(update,offset_ms=offset)
+                except ScopeError as exc:
+                    policy = skill_run.skill.manifest.get('scope_fallback', {})
+                    target = routed.second_choice if routed else None
+                    if (emitted or user_message['selection'] or turn.switches
+                            or exc.code not in policy.get('errors', []) or target not in policy.get('skills', [])):
+                        raise
+                    # An unresolved binder is not a semantic finding. Let the
+                    # recorded planner interpret the original request against
+                    # its catalogue; retain the same turn and all budgets.
+                    observation.failed_check('explanation_scope', exc.code)
+                    index = turn.tool('wrong_skill')
+                    ctx = await ports.record(ctx, 0, 'wrong_skill', {'skill_id':target})
+                    turn.tool_result(index, 'completed')
+                    async with aclosing(switch(target, ctx)) as stream:
+                        async for update in stream:
+                            yield update
 
         async def switch(target, ctx):
             if routed is None:

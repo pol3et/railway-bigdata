@@ -534,6 +534,36 @@
         "refusal_text": {
           "type": "string",
           "maxLength": 200
+        },
+        "scope_fallback": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "errors",
+            "skills"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -559,7 +589,10 @@
         "eval",
         "refusal_text"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "scope_fallback"
+      ]
     },
     {
       "type": "object",
@@ -1132,6 +1165,36 @@
             "repair",
             "final"
           ]
+        },
+        "scope_fallback": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "errors",
+            "skills"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1159,7 +1222,10 @@
         "operations",
         "phase_roles"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "scope_fallback"
+      ]
     },
     {
       "type": "object",
@@ -1627,6 +1693,36 @@
             "repair",
             "final"
           ]
+        },
+        "scope_fallback": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "errors",
+            "skills"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1654,7 +1750,10 @@
         "operations",
         "phase_roles"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "scope_fallback"
+      ]
     },
     {
       "type": "object",
@@ -1825,7 +1924,8 @@
                 "enum": [
                   "catalogue_coverage",
                   "decline",
-                  "wrong_skill"
+                  "wrong_skill",
+                  "report_not_held"
                 ]
               },
               "uniqueItems": true
@@ -2199,6 +2299,36 @@
             "repair",
             "final"
           ]
+        },
+        "scope_fallback": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "errors",
+            "skills"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -2226,7 +2356,10 @@
         "operations",
         "phase_roles"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "scope_fallback"
+      ]
     }
   ],
   "$defs": {
@@ -2334,5 +2467,5 @@
       "additionalProperties": false
     }
   },
-  "x-version": "2.1"
+  "x-version": "2.2"
 }
