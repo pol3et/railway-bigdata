@@ -162,8 +162,9 @@ class Loop:
             if not complete:
                 raise TurnFailure('CHECK_FAILED','The selected skill did not terminate.')
         except (GeneratorExit,asyncio.CancelledError):
-            cancel.set()
-            reason='CANCELLED'
+            if not complete:
+                cancel.set()
+                reason='CANCELLED'
             raise
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
             logging.getLogger(__name__).debug('Turn stopped',exc_info=True)
@@ -250,8 +251,9 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
         complete=True
         yield terminal
     except (GeneratorExit,asyncio.CancelledError):
-        cancel.set()
-        reason='CANCELLED'
+        if not complete:
+            cancel.set()
+            reason='CANCELLED'
         raise
     finally:
         observation.finish(reason,sink=sink,complete=complete)

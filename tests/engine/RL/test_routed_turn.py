@@ -145,6 +145,31 @@ def test_cancellation_after_provider_settlement_retains_receipt_and_stops_dispat
     assert ports.observations[0]['phases'][0]['cost_micro_usd']==7
 
 
+def test_host_close_after_terminal_preserves_completed_reason(monkeypatch):
+    from contextlib import asynccontextmanager,aclosing
+    from railway_engine.runtime.loop import service
+    ports=RouteLoopPorts()
+    ctx,request=input_for(ports)
+    records=[]
+    cancel=asyncio.Event()
+    @asynccontextmanager
+    async def opened(*args,observation_sink,**kwargs):
+        ports.observe=observation_sink
+        yield ports
+    monkeypatch.setattr(service,'open_ports',opened)
+    async def run():
+        async with aclosing(service.run_turn(ctx['workspace_id'],ctx['conversation_id'],request,
+                context=ctx,cancel=cancel,deadline=ports.deadline,observation_sink=records.append)) as stream:
+            async for event in stream:
+                if event['type']=='data-run':
+                    terminal=event
+                    break
+        assert len(records)==1 and records[0]['complete']
+        assert records[0]['terminal_reason']==terminal['data']['finish_reason']
+        assert not cancel.is_set()
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize('skill',['statistics','capabilities'])
 @pytest.mark.parametrize('stop',['aclose','host_cancel'])
 def test_routed_executor_closes_before_ports_and_observation(monkeypatch,skill,stop):

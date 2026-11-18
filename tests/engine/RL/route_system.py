@@ -30,8 +30,16 @@ def prepare(url,data,out):
     from railway_engine.ask.wire import planning_schema_sha256
     from railway_engine.runtime.routing.model import routing_schema_sha256
     import psycopg
+    from psycopg.types.json import Jsonb
+    from railway_engine.models.settings import load_settings
     source=prepare_fixtures(url,data,out)
     with psycopg.connect(url,autocommit=True) as db:
+        workspace=db.execute("SELECT id FROM app.workspace WHERE slug='team'").fetchone()[0]
+        # The shared fixture seeds eval.case settings, while this proof drives
+        # ordinary router/analyst/final roles through the public chat entry.
+        db.execute("INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,request_id,params,reason,result) "
+            "VALUES(%s,'set_policy','model_policy','gateway',%s,%s,'SYNTHETIC ordinary routing system policy','{}')",
+            (workspace,str(uuid4()),Jsonb(load_settings().data)))
         save(out/'publications.json',[publish_demo_cells(db,rank=False),publish_demo_cells(db,rank=True)])
     path=out/'scripted-qualification.json';record=json.loads(path.read_text())
     record['outcomes']['forced_plan']=True
