@@ -4,7 +4,6 @@ import importlib
 import importlib.util
 import json
 import os
-from pathlib import Path
 import sys
 import time
 from types import SimpleNamespace
@@ -173,6 +172,23 @@ def test_worker_process_is_reaped_when_user_cancels(monkeypatch):
         task = asyncio.create_task(mod.run_worker(QUERY, timeout_s=5))
         await ready.wait(); task.cancel()
         with pytest.raises(asyncio.CancelledError): await task
+        assert children[0].returncode is not None
+    asyncio.run(run())
+
+
+def test_oversized_worker_cannot_block_cleanup_with_a_full_pipe(monkeypatch):
+    from railway_engine.tools.web.provider import ProviderError
+    mod=module()
+    async def run():
+        original=asyncio.create_subprocess_exec
+        children=[]
+        async def spawn(*args,**kw):
+            child=await original(sys.executable,'-c','import os\nwhile True: os.write(1,b"x"*65536)',**kw)
+            children.append(child)
+            return child
+        monkeypatch.setattr(asyncio,'create_subprocess_exec',spawn)
+        with pytest.raises(ProviderError):
+            await asyncio.wait_for(mod.run_worker(QUERY,timeout_s=.2),timeout=1)
         assert children[0].returncode is not None
     asyncio.run(run())
 

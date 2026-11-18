@@ -1,5 +1,4 @@
 """Provider-specific limits cannot be bypassed by free calls or switching."""
-from copy import deepcopy
 from uuid import uuid4
 
 import psycopg
