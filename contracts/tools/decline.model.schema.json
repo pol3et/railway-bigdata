@@ -5730,7 +5730,7 @@
         ],
         "additionalProperties": false
       },
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 4
     }
   },

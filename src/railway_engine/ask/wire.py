@@ -182,7 +182,7 @@ def _schemas(operations=OPERATIONS, root=ROOT):
         'submit_plan': _object({'ask': _nullable(ask), 'patch': _nullable(patch), 'base_ref': _nullable(ref)}),
         'ask_user': _object({'question': text, 'base_ask': ask, 'options': _array(_object({
             'id': text, 'label': text, 'patch': patch}), 2, 4)}),
-        'decline': _object({'reason': text, 'alternatives': _array(_object({'label': text, 'ask': ask}), 1, 4)}),
+        'decline': _object({'reason': text, 'alternatives': _array(_object({'label': text, 'ask': ask}), 0, 4)}),
         'report_not_held': _object({
             'measure': text, 'heard': text, 'geo': text, 'geo_heard': text,
             'wants_explanation': {'type':'boolean'},

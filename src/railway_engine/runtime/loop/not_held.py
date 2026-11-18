@@ -14,6 +14,13 @@ from railway_engine.contracts.display_labels import GEO_LABELS
 from .ports import TurnFailure
 
 
+class UnheldGeography(TurnFailure):
+    """The measure review passed, but no country can authorize a web offer."""
+    def __init__(self, measure):
+        self.measure = measure
+        super().__init__('INVALID_MODEL_OUTPUT', 'The named place needs an unambiguous catalogue identity.')
+
+
 def check_missing_measure(args, catalogue, question):
     lookup = CatalogueLookup(catalogue.catalogue, require_pinned=True)
     ids = sorted(lookup.cat.metrics)
@@ -29,7 +36,7 @@ def check_missing_measure(args, catalogue, question):
     matches = [c['id'] for c in lookup.catalogue_search(args['geo_heard'], 'geo')
                if c['evidence']['match'] in ('exact_name','exact_alias','exact_code')]
     if matches != [args['geo']]:
-        raise TurnFailure('INVALID_MODEL_OUTPUT', 'The named place needs an unambiguous catalogue identity.')
+        raise UnheldGeography(args['measure'])
     return dict(version='statistics-gap-admission/2', kind='unheld_measure',
         measure=args['measure'], heard=args['heard'], geo=args['geo'], geo_heard=args['geo_heard'],
         wants_explanation=args['wants_explanation'],
@@ -86,7 +93,7 @@ async def alternatives(ports, ctx, missing, compile_context, policy):
         coverage.append(dict(scope=metric['label'], state='covered', fetch_candidates=[],
             detail=f"{place}: {frequency}, {span}; {binding['publisher_label']}. Held span may contain gaps."))
         candidates.append(dict(id='held-'+str(len(candidates)), label=label, frozen=frozen))
-        if len(candidates)==20:
+        if len(candidates)==2:
             break
     return candidates, coverage, cc
 

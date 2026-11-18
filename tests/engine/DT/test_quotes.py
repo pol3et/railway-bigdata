@@ -65,3 +65,27 @@ def test_display_rechecks_saved_text_before_persistence(draft,window):
     assert display['claims'][0]['segments'][0]['text']==window['text']
     checked['claims'][0]['text']='forged display'
     with pytest.raises(ValueError):show(checked)
+
+
+def test_comparison_quotes_keep_each_document_and_exact_page(draft, window):
+    from uuid import uuid4
+    from railway_engine.runtime.routing.document_checks import validate_document_answer
+    from railway_engine.api.stream.display import resolve_document_display
+    second=deepcopy(window)
+    second.update(document_id=str(uuid4()), passage_id=str(uuid4()), evidence_id=str(uuid4()))
+    reads={'first':window, 'second':second}
+    claim=deepcopy(draft['claims'][0])
+    claim.update(id='c2', evidence_ids=[second['evidence_id']])
+    claim['quote_refs'][0]['passage_id']=second['passage_id']
+    draft['claims'].append(claim)
+    async def resolve(pid, lo, hi, *, read_handles):
+        found=next(w for w in reads.values() if w['passage_id']==pid)
+        return dict(text=found['text'][lo:hi], passage_id=pid, start=lo, end=hi,
+            offset_unit='unicode_code_point', evidence_ids=[found['evidence_id']])
+    checked=asyncio.run(validate_document_answer(draft,resolve,read_handles=reads,widgets=[],
+        document_id=[window['document_id'],second['document_id']]))
+    display=resolve_document_display(checked,resolve,reads)
+    assert len(display['claims'])==2
+    assert [c['segments'][0]['evidence_ids'] for c in display['claims']]==[[window['evidence_id']],[second['evidence_id']]]
+    with pytest.raises(ValueError):
+        asyncio.run(validate_document_answer(draft,resolve,read_handles=reads,widgets=[],document_id=[window['document_id']]))

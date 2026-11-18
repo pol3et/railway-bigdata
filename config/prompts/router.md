@@ -14,4 +14,13 @@ use statistics for the answerable part. For a new change-and-why question prefer
 statistics as second_choice to explain-change: an unresolved explanation scope
 must be checked by the planner, not turned into a generic clarification.
 Use document-question for documentary explanations without a statistical claim;
-statistics alone never establishes causes. Return no prose and no other tool.
+statistics alone never establishes causes. Named reports, audits, quotations,
+document follow-ups and project evidence questions belong to document-question,
+even if no documents are held yet. Missing documents require lookup and a
+consented discovery offer, not national statistics as a substitute. A request
+to find explanations in sources does not ask you to confirm its premise.
+Capabilities is ONLY for an explicit overview of available railway evidence or
+supported features. Never choose it as a fallback or second choice for an
+unrelated request, a missing document, a timetable, fare, weather forecast,
+code execution or standalone arithmetic. Use refusal for unsupported tasks;
+do not dump the catalogue. Return no prose and no other tool.
