@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "edac551aa726692f6f230d0bf47db38965185eca083a0d8db563ddb07c99a8d3",
+  "contract_digest": "0105b95573229841b7128c700ed3651973acdf719f7bfdd2c4e9443a78186531",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -101,7 +101,7 @@
     "contracts/schema/project-audit.schema.json": "814464802ecf5a9c12a692947092465490b303e7d1f289639111bb6e6dc2cc85",
     "contracts/schema/publication.schema.json": "2c15d089bf4e2d5836f1659f787fc4286de93da1ab79e5c6ae8863b214628c9a",
     "contracts/schema/record.schema.json": "8e1165931461b60b7ea5a1bcc848f83b724a2f9a1859a1fa038679c6c784b653",
-    "contracts/schema/report-history.schema.json": "7048ee3f6bb1551e1fa6d8bf09e7b8f5e7a7a8b6389b1ba4c58b2fd55de176ab",
+    "contracts/schema/report-history.schema.json": "502a982e1a5e86bcf1f6e3b44df14f59ca79d2d9b94a72e08453f4da7018606c",
     "contracts/schema/report-list.schema.json": "61db057589f36cc179a351c5137b52d3a5c0d2b5a8f79fd655f6d3b05f91da50",
     "contracts/schema/report-workspace.schema.json": "bd5f28bce82695451b0ba095f1afea7f1e07290f07f4116b0798de483348e6cb",
     "contracts/schema/request-context.schema.json": "1c4e4acfefe65e4abbd5bbe54c2b6bc4e7e5a7d1238c4eb7a2b88d8340f103a6",
