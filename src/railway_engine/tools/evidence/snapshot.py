@@ -138,7 +138,7 @@ def _persist(db, context, manifest, rows, extra, expires_at, cancel):
     return handle
 
 
-def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
+def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos=()):
     """Caller supplies a connection with no open transaction; commits before G."""
     if db.info.transaction_status != TransactionStatus.IDLE:
         raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
@@ -147,6 +147,9 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None):
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         guard(db, context, expires_at)
+        if widget_ref is not None:
+            from .edit_snapshot import freeze_selected
+            return freeze_selected(db, context, widget_ref, expires_at=expires_at, cancel=cancel, append_geos=append_geos)
         manifest = dict(version=2, source_asof=context["source_asof"], system_asof=context["system_asof"],
                         catalogue={}, readings=[], captures=[], decisions=[], representations={}, selected_results=[])
         for family in ("catalogue", "statistics", "records", "documents", "decisions"):
