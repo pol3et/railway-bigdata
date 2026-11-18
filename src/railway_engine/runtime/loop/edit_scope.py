@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from railway_engine.catalogue.service import periods
 from railway_engine.runtime.routing.edit_request import EditSlots, EditOperation, resolve_edit_request
-from railway_engine.runtime.routing.statistics import ScopeError
+from railway_engine.statistics.types import ScopeError
 
 
 @dataclass(frozen=True)
@@ -55,8 +55,12 @@ def bind_edit_scope(slots: EditSlots, *, widget: dict, source: dict, manifest_ha
         if (not widget['ok'] or spec['id'] != slots.widget_id or spec['version'] != slots.version
                 or widget['presentation']['render_hash'] != slots.render_hash):
             raise ScopeError('STALE_VERSION', 'The selected widget has changed.')
-        if (source['kind'] != 'stats_query' or spec['sources'][0]['handle'] != source['handle']
-                or query['tool'] != 'stats_query' or meta['value_field'] != 'value'
+        derived=source['kind']=='analysis' and bool(extra.get('pipeline_sha256'))
+        if derived and any(op.kind not in ('status','unsupported') for op in slots.operations):
+            mismatch('Select the original native series for arithmetic edits; this analysis supports status marks.')
+        if (source['kind'] not in ('stats_query','analysis') or (source['kind']=='analysis' and not derived)
+                or spec['sources'][0]['handle'] != source['handle']
+                or query['tool'] != 'stats_query' or (meta['value_field'] != 'value' and not derived)
                 or meta['period_field'] != 'period' or list(meta['series_key']) != ['geo']
                 or list(meta['row_key']) != ['geo', 'period']):
             mismatch('This saved source has no supported native statistical edit scope.')

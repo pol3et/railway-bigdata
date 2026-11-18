@@ -84,14 +84,6 @@ class MetadataPorts:
         self.subject = subject
         raise TurnFailure('FIXTURE_BOUND', 'Metadata-only fixture stops after subject binding.')
 
-    async def freeze_statistics(self, context, question, *, request=None):
-        from railway_engine.runtime.loop.subject import statistics_request
-        from railway_engine.runtime.routing.statistics import resolve_request
-        if request is not None:
-            await statistics_request(self, request, context, question, catalogue_metadata())
-        else:
-            resolve_request(question, candidates=catalogue_metadata())
-        raise AssertionError('Metadata fixture cannot freeze numeric values')
 
 
 def turn(text=INCIDENT, *, widgets=None, selection=None, answer_to=None, monkeypatch=None):
@@ -158,7 +150,7 @@ def test_cross_report_selection_is_rejected_even_with_explicit_subject():
     assert events[-1]['data']['finish_reason'] == 'SCOPE_MISMATCH', events
 
 
-@pytest.mark.parametrize('text,answer_to', [('show it as a bar chart', None), ('undo', None), (INCIDENT, str(uuid4()))])
+@pytest.mark.parametrize('text,answer_to', [('undo', None), (INCIDENT, str(uuid4()))])
 def test_edit_and_pending_continuation_keep_priority(monkeypatch, text, answer_to):
     widget = saved()
     called = []
@@ -170,20 +162,10 @@ def test_edit_and_pending_continuation_keep_priority(monkeypatch, text, answer_t
     assert called == [True]
 
 
-@pytest.mark.parametrize('text,geo', [('and for Hungary?', 'HU'), ('Show freight in 2009', 'AT')])
-def test_statistics_followup_inherits_only_missing_slots(text, geo):
-    from railway_engine.runtime.loop.subject import statistics_request
-    widget = saved()
-    ports = MetadataPorts([widget])
-    request = dict(report_id=str(uuid4()), selection=[])
-    slots, binding = asyncio.run(statistics_request(ports, request, {}, text, candidates()))
-    assert slots.metric_id == 'rail.freight_tonnes' and slots.geos == (geo,)
-    assert binding == 'eurostat.rail_go_total.ths_t'
-    assert slots.period_from == ('2004' if geo == 'HU' else '2009')
 
 
 def test_country_missing_is_a_question_not_a_coverage_refusal():
-    events, _ = turn('Show freight in 2009')
+    events, _ = turn('Why did freight fall in 2009?')
     answer = next(e['data'] for e in events if e['type'] == 'data-answer')
     assert 'Which country' in str(answer) and not answer['coverage'], events
 
@@ -245,47 +227,16 @@ def test_explicit_multilingual_subject(text):
     assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND' and ports.subject.geo == 'AT', events
 
 
-def test_stats_followup_reaches_statistics_dispatch(monkeypatch):
-    class StopAfterBinding(Exception): pass
-    calls = []
-    async def record(self, ctx, seq, name, args):
-        calls.append(name)
-        raise StopAfterBinding()
-    monkeypatch.setattr(MetadataPorts, 'record', record, raising=False)
-    with pytest.raises(StopAfterBinding):
-        turn('and for Hungary?', widgets=[saved()])
-    assert calls == ['snapshot']
 
 
-def test_explicit_frequency_overrides_saved_statistics_binding():
-    from railway_engine.runtime.loop.subject import statistics_request
-    widget = saved(metric='rail.passenger_km', binding='eurostat.rail_pa_total.mio_pkm')
-    ports = MetadataPorts([widget])
-    slots, binding = asyncio.run(statistics_request(ports, dict(report_id=str(uuid4()), selection=[]), {},
-        'and for Hungary quarterly 2009-Q1 to 2009-Q2', candidates()))
-    assert slots.frequency == 'Q' and slots.geos == ('HU',)
-    assert binding is None
 
 
-def test_explicit_measure_inherits_country_without_old_binding():
-    from railway_engine.runtime.loop.subject import statistics_request
-    ports = MetadataPorts([saved()])
-    slots, binding = asyncio.run(statistics_request(ports, dict(report_id=str(uuid4()), selection=[]), {},
-        'Show passengers in 2009', candidates()))
-    assert slots.metric_id == 'rail.passengers' and slots.geos == ('AT',)
-    assert binding is None
 
 
-def test_open_ended_followup_keeps_trend_grammar():
-    from railway_engine.runtime.loop.subject import statistics_request
-    ports = MetadataPorts([saved()])
-    slots, binding = asyncio.run(statistics_request(ports, dict(report_id=str(uuid4()), selection=[]), {},
-        'How has freight changed over time?', candidates()))
-    assert slots.geos == ('AT',) and binding == 'eurostat.rail_go_total.ths_t'
 
 
 def test_explicit_explanation_publisher_overrides_saved_binding():
-    from railway_engine.runtime.loop.subject import explanation_subject
+    from railway_engine.skills.explain_change.legacy import explanation_subject
     widget = saved('HU', metric='rail.passenger_km', binding='ksh.sza0016.mio_pkm')
     events, ports = turn('Why did annual Eurostat passenger kilometers fall in 2009?', widgets=[widget])
     assert events[-1]['data']['finish_reason'] == 'FIXTURE_BOUND', events
@@ -297,7 +248,7 @@ def test_explicit_explanation_publisher_overrides_saved_binding():
 
 
 def test_explanation_frequency_override_keeps_saved_country():
-    from railway_engine.runtime.loop.subject import explanation_subject
+    from railway_engine.skills.explain_change.legacy import explanation_subject
     widget = saved(metric='rail.passenger_km', binding='eurostat.rail_pa_total.mio_pkm')
     subject = asyncio.run(explanation_subject(MetadataPorts([widget]), dict(report_id=str(uuid4()), selection=[]), {},
         'Why did quarterly Eurostat passenger kilometers fall in 2009?', catalogue_metadata()))

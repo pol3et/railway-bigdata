@@ -32,6 +32,13 @@ class CatalogueTurn:
 
 
 @dataclass(frozen=True)
+class PlannedPipeline:
+    """Checked values at the admitted cut, without a persisted manifest."""
+    pipeline: Pipeline
+    snapshot: dict
+
+
+@dataclass(frozen=True)
 class FrozenPipeline:
     pipeline: Pipeline
     snapshot: dict
@@ -197,7 +204,7 @@ def _manifest(ctx, cat, rows):
         decisions=[], selected_results=[], representations=representations)
 
 
-def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
+def _prepare_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
                        expires_at, cancel=None):
     if skill is None or skill.skill_id != ask.get('skill'):
         raise CompileError('SKILL_POLICY_MISMATCH')
@@ -205,29 +212,46 @@ def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
     lookup = _lookup(turn, ctx)
     reference = ReferenceData.from_lookup(lookup)
     selectors = _selectors(ask, lookup)
+    _guard(db, ctx, expires_at, cancel)
+    cat = _read_catalogue(db, ctx, selectors)
+    cat['lookup_data'] = deepcopy(turn.lookup_data)
+    kwargs = dict(question=question, trusted_context=trusted_context, reference=reference, skill=skill)
+    # A provisional Ask can itself be rule-blocked (normalization/future
+    # period). Read bounded requested history first so the original Ask's
+    # normal compiler can issue genuinely value-checked alternatives.
+    selected = _candidate_cells(Catalogue(cat), selectors)
+    _guard(db, ctx, expires_at, cancel)
+    read = db.execute('SELECT agent_v.ask_cells(%s,%s)', (Jsonb(ctx), Jsonb(selected))).fetchone()[0]
+    rows = {(r['series_id'],r['period_key']):r for r in read['observations']}
+    if set(rows) != {(c['series_id'],c['period']) for c in selected}:
+        raise CompileError('COVERAGE_INCOMPLETE')
+    cat['observations'] = [o | rows.get((o['series_id'],o['period_key']), {}) for o in cat['observations']]
+    cat['captures'] = read['captures']
+    final = compile_ask(ask, cat, **kwargs)
+    known = {(o['series_id'],o['period_key']) for o in cat['observations']}
+    required = {(c['series_id'],c['period']) for c in _cells(final, Catalogue(cat))} & known
+    if not required <= set(rows):
+        raise CompileError('COMPILE_SCOPE_CHANGED')
+    return final, cat, read
+
+
+def preview_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
+                       expires_at, cancel=None):
     _idle(db)
     with db.transaction():
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-        _guard(db, ctx, expires_at, cancel)
-        cat = _read_catalogue(db, ctx, selectors)
-        cat['lookup_data'] = deepcopy(turn.lookup_data)
-        kwargs = dict(question=question, trusted_context=trusted_context, reference=reference, skill=skill)
-        # A provisional Ask can itself be rule-blocked (normalization/future
-        # period). Read bounded requested history first so the original Ask's
-        # normal compiler can issue genuinely value-checked alternatives.
-        selected = _candidate_cells(Catalogue(cat), selectors)
-        _guard(db, ctx, expires_at, cancel)
-        read = db.execute('SELECT agent_v.ask_cells(%s,%s)', (Jsonb(ctx), Jsonb(selected))).fetchone()[0]
-        rows = {(r['series_id'],r['period_key']):r for r in read['observations']}
-        if set(rows) != {(c['series_id'],c['period']) for c in selected}:
-            raise CompileError('COVERAGE_INCOMPLETE')
-        cat['observations'] = [o | rows.get((o['series_id'],o['period_key']), {}) for o in cat['observations']]
-        cat['captures'] = read['captures']
-        final = compile_ask(ask, cat, **kwargs)
-        known = {(o['series_id'],o['period_key']) for o in cat['observations']}
-        required = {(c['series_id'],c['period']) for c in _cells(final, Catalogue(cat))} & known
-        if not required <= set(rows):
-            raise CompileError('COMPILE_SCOPE_CHANGED')
+        final, cat, _ = _prepare_statistics(db, ctx, turn, ask, question=question,
+            trusted_context=trusted_context, skill=skill, expires_at=expires_at, cancel=cancel)
+    return PlannedPipeline(final, cat)
+
+
+def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
+                       expires_at, cancel=None):
+    _idle(db)
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        final, cat, read = _prepare_statistics(db, ctx, turn, ask, question=question,
+            trusted_context=trusted_context, skill=skill, expires_at=expires_at, cancel=cancel)
         manifest = _manifest(ctx, cat, read['observations'])
         extra = dict(manifest=manifest, widget_selection={}, snapshot_data=pack([cat,read['captures']], compress=True),
                      pipeline_sha256=final.sha256,

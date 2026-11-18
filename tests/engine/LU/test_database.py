@@ -6,39 +6,52 @@ import pytest
 import psycopg
 from railway_engine.tools.evidence.snapshot import freeze, load
 from railway_engine.tools.evidence.service import EvidenceTools
-from railway_engine.runtime.routing.statistics import resolve_request, ScopeError
-from railway_engine.runtime.loop.statistics_scope import bind_scope, check_results
+from railway_engine.ask.compile import compile_ask,CompileError
+from tests.engine.SS.fixtures import ask_value,freeze_planned,trusted
 
 
-def frozen(db,ctx,question='AT rail passenger kilometres 2014'):
+def frozen(db,ctx,*,geo='AT',period='2014',publisher=False):
+    from types import SimpleNamespace
+    from railway_engine.ask.storage import execute_statistics
+    from railway_engine.db.serving import ServingStore
+    from railway_engine.widgets.versions.storage import read_complete
+    value=ask_value(geos=(geo,),first=period,last=period,frequency='Q' if '-Q' in period else 'A')
     expires=(datetime.now(UTC)+timedelta(seconds=60)).isoformat()
-    handle=freeze(db,ctx,expires_at=expires);manifest=load(db,ctx,handle)
-    scope=bind_scope(resolve_request(question,candidates=manifest['catalogue']),manifest=manifest,manifest_handle=handle)
-    tool=EvidenceTools(db,manifest_handle=handle,expires_at=expires)
-    args=dict(metric_id=scope.metric_id,binding_id=scope.binding_id,geo=list(scope.geos),frequency=scope.frequency,
-        period_from=scope.period_from,period_to=scope.period_to,rollup_to=None,dim1=None,values1=[],dim2=None,values2=[],group_by=['geo'],other_publishers='none',as_of=None)
-    result=tool.call('stats_query',args,ctx|{'idempotency_key':str(uuid4())});assert result['ok'],result
-    return scope,tool.result(ctx,result['handle']),manifest,tool,args
+    frozen=freeze_planned(db,ctx,value)
+    manifest=load(db,ctx,frozen.manifest_handle)
+    stored=execute_statistics(db,ctx,frozen,expires_at=expires)
+    result=read_complete(ServingStore(db),ctx,stored.sources[0]['handle'])
+    args=result['render_tables']['query_ref']['arguments']
+    scope=SimpleNamespace(recipe='lookup',metric_id=args['metric_id'],geos=tuple(args['geo']),
+        frequency=args['frequency'],period_from=args['period_from'],period_to=args['period_to'],
+        binding_id=args['binding_id'],manifest_handle=frozen.manifest_handle)
+    tool=EvidenceTools(db,manifest_handle=frozen.manifest_handle,expires_at=expires)
+    return scope,result,manifest,tool,args
 
 
 def test_database_bound_native_and_named_publisher(db,ctx,runtime_db):
-    scope,result,manifest,tool,args=frozen(runtime_db,ctx,'AT rail passenger kilometres 2014 Eurostat')
+    scope,result,manifest,tool,args=frozen(runtime_db,ctx,publisher=True)
     assert scope.recipe=='lookup' and scope.period_from==scope.period_to=='2014'
-    assert check_results(scope,result,None).status=='completed'
+    assert result['data'][0]['cells']['value']['value'] is not None
     assert len(result['data'])==1 and result['data'][0]['values']['value']=='11981'
     assert result['render_tables']['manifest_handle']==scope.manifest_handle
     assert result['render_tables']['captures'][0]['reading_id']
     missing=deepcopy(manifest);missing['catalogue']['bindings']=[]
-    with pytest.raises(ScopeError) as error:
-        bind_scope(scope,manifest=missing,manifest_handle=scope.manifest_handle)
-    assert error.value.code=='NO_EVIDENCE'
+    with pytest.raises(CompileError):
+        compile_ask(ask_value(geos=('AT',),first='2014',last='2014'),missing['catalogue'])
 
 
-@pytest.mark.parametrize('question,reason',[('HU rail passenger kilometres 2023','suppressed'),('AT rail passenger kilometres 1900','outside_span')])
-def test_database_missing_preserved(db,ctx,runtime_db,question,reason):
-    scope,result,*_=frozen(runtime_db,ctx,question)
+@pytest.mark.parametrize('geo,period,reason',[('HU','2023','suppressed'),('AT','1900','outside_span')])
+def test_database_missing_preserved(db,ctx,runtime_db,geo,period,reason):
+    if reason=='outside_span':
+        with pytest.raises(CompileError) as error:
+            frozen(runtime_db,ctx,geo=geo,period=period)
+        assert any(v['rule']=='P-PER-1' for v in error.value.violations)
+        assert db.execute('SELECT count(*) FROM serve.derived_result').fetchone()[0]==0
+        return
+    scope,result,*_=frozen(runtime_db,ctx,geo=geo,period=period)
     assert result['data'][0]['cells']['value']['missing_reason']==reason
-    assert check_results(scope,result,None).finish_reason=='LOOKUP_'+reason.upper()
+    assert result['data'][0]['cells']['value']['value'] is None
 
 
 def test_database_foreign_and_reader_writes(db,ctx,runtime_db):

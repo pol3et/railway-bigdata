@@ -2,6 +2,7 @@
 import asyncio
 import json
 import time
+from types import SimpleNamespace
 from uuid import uuid4
 
 from railway_engine.runtime.loop.ports import Ports
@@ -13,36 +14,28 @@ from railway_engine.widgets.versions import WidgetVersions
 
 
 class Scripted:
-    def __init__(self, *, missing=False, poison=False, unknown_usage=False):
-        self.missing,self.poison=missing,poison
-        self.unknown_usage=unknown_usage
+    planning_qualified=True
+    settings=SimpleNamespace(role=lambda role:{'priority':'interactive'})
+    def __init__(self,*,missing=False,poison=False,unknown_usage=False):
+        from tests.engine.SS.fixtures import ask_value
+        self.missing,self.poison,self.unknown_usage=missing,poison,unknown_usage
         self.calls=0
+        self.value=ask_value(geos=('HU',) if missing else ('HU','AT'),last='2023' if missing else '2014')
+        self.value['measures'][0]['from']={'heard':'rail passenger-kilometres'}
+        self.value['geos']=[{'id':g,'from':{'heard':name}} for g,name in [('HU','Hungary'),('AT','Austria')] if g in ('HU',) or not missing]
+        self.value['period']['origin']={'heard':'2010 to '+self.value['period']['to']}
 
-    def complete(self,role,messages,tools,output_schema,images,run_ref,priority,**kwargs):
+    def complete(self,role,messages,tools,*args,**kwargs):
+        from railway_engine.ask.wire import encode_ask
         self.calls+=1
-        history=[json.loads(m["content"]) for m in messages if m["role"]=="tool"]
-        n=len(history)
-        if n==0:
-            name="catalog_search"
-            args=dict(query="passenger kilometres",kind="metrics",metric_id=None,binding_id=None,dimension_id=None,limit=8,cursor=None,as_of=None)
-        elif n==1:
-            name="stats_query"
-            args=dict(metric_id="rail.passenger_km",binding_id=None,geo=["HU"] if self.missing else ["HU","AT"],frequency="A",period_from="2010",
-                period_to="2023" if self.missing else "2014",rollup_to=None,dim1=None,values1=[],dim2=None,values2=[],group_by=[],other_publishers="none",as_of=None)
-        elif n==2:
-            name="analyze"
-            args=dict(handle=history[1]["result"]["handle"],recipe="difference",left_row_id=None,right_row_id=None,from_period="2010",
-                to_period="2023" if self.missing else "2014",base_period=None,per=["geo"])
-        elif n==3:
-            name="render_widget"
-            args=dict(handle=history[1]["result"]["handle"],preset="line",title=None)
+        if self.calls==1:
+            name='catalogue_search';arguments={'lookups':[{'text':'rail passenger kilometres','kind':'metric'}]}
+        elif self.poison:
+            name='final_answer';arguments={'claims':[{'text':'999999'}]}
         else:
-            name="final_answer"
-            widget=history[3]["result"]["data"]
-            args=dict(status="completed",reason=None,answer_type="comparison",claims=history[2]["metadata"]["railway/claims"],
-                verdicts=[],coverage=[],widget_refs=[dict(widget_id=widget["widget_id"],version=widget["version"])],limitations=[],question=None,next_actions=[])
-            if self.poison: args["claims"][0]["text"]="The value is 999999."
-        return dict(tool_call=dict(name=name,arguments=args,call_id="script-"+str(n)),cost={"settled":None if self.unknown_usage else 0})
+            name='submit_plan';arguments=dict(ask=encode_ask(self.value),patch=None,base_ref=None)
+        return dict(tool_call=dict(name=name,arguments=arguments,call_id=str(uuid4())),
+            cost={'settled':None if self.unknown_usage else 0})
 
 
 class LocalPorts(Ports):
@@ -64,15 +57,22 @@ class LocalPorts(Ports):
         return result,meta
 
 
-async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_usage=False):
+async def exercise(db,ctx,*,missing=False,poison=False,cancelled=False,unknown_usage=False,request=None):
     cancel=asyncio.Event()
     if cancelled: cancel.set()
     deadline=time.monotonic()+45
     model=Scripted(missing=missing,poison=poison,unknown_usage=unknown_usage)
     ports=LocalPorts(db,db,db,model,evidence_url="",workspace_url="",cancel=cancel,deadline=deadline)
     question="Compare annual rail passenger-kilometres in Hungary from 2010 to 2023" if missing else "Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014"
-    message=dict(conversation_id=ctx["conversation_id"],client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None,report_id=None)
-    events=[event async for event in Loop(ports).run(ctx["workspace_id"],ctx["conversation_id"],message,context=ctx,cancel=cancel,deadline=deadline)]
+    from railway_engine.api.stream.store import Store
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    if request is None:
+        boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Runtime numeric proof'))
+        message=boot|dict(client_request_id=str(uuid4()),message=dict(id=str(uuid4()),text=question),selection=[],answer_to=None)
+        ctx.update(stream.admit(message)['context'])
+    else:
+        message=request
+    events=[event async for event in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=cancel,deadline=deadline)]
     if cancelled: assert model.calls==0
     if unknown_usage: assert model.calls==1
     return events

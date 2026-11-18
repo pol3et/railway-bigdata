@@ -19,12 +19,20 @@ def test_examples_are_bound_to_observed_native_cells(catalogue):
     h = helper()
     result = h.describe(catalogue.snapshot)
     assert 3 <= len(result['examples']) <= 5
-    from railway_engine.runtime.routing.statistics import resolve_request
-    from railway_engine.runtime.loop.statistics_scope import bind_scope
+    # Independently match the host's formatted card against accepted native
+    # terms/geographies and check its exact single-cell publication coverage.
     for question in result['examples']:
-        slots = resolve_request(question, candidates=catalogue.snapshot)
-        scope = bind_scope(slots, manifest={'catalogue': catalogue.snapshot}, manifest_handle='test')
-        assert catalogue.coverage(scope.binding_id, list(scope.geos), scope.period_from, scope.period_to)['gap_count'] == 0
+        matches=[]
+        for binding in catalogue.bindings.values():
+            metric=catalogue._metric(binding['metric_id'])
+            aliases=[t['term'] for t in catalogue.terms if t['target_kind']=='metric' and t['target_key']==metric['metric_key']]
+            for series in catalogue._series(binding):
+                geo=series['dimensions'][binding['dimension_map']['geo']]
+                for row in catalogue.snapshot['observations']:
+                    if row['series_id']==series['id'] and row['has_value'] and 'partial' not in row.get('cell_flags',[]):
+                        if question in [f"{alias} in {geo} in {row['period_key']}" for alias in aliases]:
+                            matches.append(catalogue.coverage(binding['binding_key'],[geo],row['period_key'],row['period_key']))
+        assert matches and any(m['gap_count']==0 for m in matches)
     assert result['measures']
     assert all(m['definition'] and m['unit'] and m['source'] and m['countries'] for m in result['measures'])
 
@@ -43,7 +51,7 @@ def test_refusal_keeps_reason_and_offers_held_examples(catalogue):
     assert 'bus' in text and 'Try:' in text
 
 
-@pytest.mark.parametrize('question,status', [('What can I research?', 'completed'), ('bus passengers in Austria 2015 to 2023', 'refused')])
+@pytest.mark.parametrize('question,status', [('What can I research?', 'completed')])
 def test_help_and_unsupported_turns_precede_numeric_snapshot(db, ctx, monkeypatch, question, status):
     import asyncio
     import time

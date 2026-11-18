@@ -1,128 +1,105 @@
+"""The checked Pipeline fixes native rows, operations, empty reasons and lineage."""
 from copy import deepcopy
-from dataclasses import replace
 import pytest
-from .fixtures import frozen_results, query_args, analysis_args
+from railway_engine.ask.compile import CompileError
+from railway_engine.ask.execute import execute_pipeline,check_results
+from railway_engine.ask.wire import decode_plan_call
+from tests.engine.SS.fixtures import ask_value,freeze_planned
 
 
-def test_admission_rejects_each_changed_slot_before_mutation(db, ctx):
-    from railway_engine.runtime.loop.statistics_scope import admit_call
-    from railway_engine.runtime.routing.statistics import ScopeError
-    scope, source, analysis, manifest = frozen_results(db, ctx, "2023")
-    admit_call(scope, "stats_query", query_args("2023"), source_handle=None)
-    for override in (dict(metric_id="rail.passengers"), dict(geo=["HU"]), dict(frequency="Q"),
-                     dict(period_from="2011"), dict(period_to="2014"), dict(binding_id="national"),
-                     dict(rollup_to="A"), dict(other_publishers="check"), dict(dim1="unit", values1=["THS_PAS"])):
-        with pytest.raises(ScopeError, match="scope"):
-            admit_call(scope, "stats_query", query_args("2023") | override, source_handle=None)
-    args = analysis_args(source["handle"], "2023")
-    for override in (dict(handle="foreign"), dict(to_period="2014"), dict(recipe="percent_change"), dict(per=[])):
-        with pytest.raises(ScopeError):
-            admit_call(scope, "analyze", args | override, source_handle=source["handle"])
-    assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == 0
+def computed(db,ctx,end='2014'):
+    frozen=freeze_planned(db,ctx,ask_value(last=end))
+    return frozen,execute_pipeline(frozen.pipeline,frozen.snapshot,db)
 
 
-def test_full_results_and_frozen_defaults(db, ctx):
-    from railway_engine.runtime.loop.statistics_scope import check_results, bind_scope
-    from railway_engine.runtime.routing.statistics import resolve_request, candidate_projection
-    scope, source, analysis, manifest = frozen_results(db, ctx)
-    checked = check_results(scope, source, analysis)
-    assert checked.status == "completed" and checked.successful_countries == ("AT", "HU")
-    default = bind_scope(resolve_request("Compare passenger traffic HU and AT", candidates=candidate_projection(manifest["catalogue"])),
-        manifest=manifest, manifest_handle=scope.manifest_handle)
-    assert default.frequency == "A" and default.assumptions
-    assert default.binding_version_id == scope.binding_version_id
-    assert default.period_from == "2004"  # Public binding includes held years before the example.
+def test_admission_rejects_each_changed_slot_before_mutation(db,ctx):
+    from railway_engine.ask.wire import plan_tools
+    assert not {'stats_query','analyze','render_widget'} & {t['name'] for t in plan_tools()}
+    for args in ({'metric_id':'rail.passengers'},{'geo':['HU']},{'frequency':'Q'},
+                 {'period_from':'2011'},{'period_to':'2014'},{'binding_id':'national'},
+                 {'rollup_to':'A'},{'other_publishers':'check'},{'dim1':'unit','values1':['THS_PAS']}):
+        with pytest.raises(ValueError):decode_plan_call('stats_query',args)
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0
 
 
-def test_missing_endpoints_keep_full_grid_and_all_gaps(db, ctx):
-    from railway_engine.runtime.loop.statistics_scope import check_results
-    scope, source, analysis, _ = frozen_results(db, ctx, "2023")
-    check = check_results(scope, source, analysis)
-    assert check.status == "partial" and check.finish_reason == "PARTIAL_COVERAGE"
-    assert len(source["data"]) == 28
-    assert len(check.missing_cells) > 8
-    assert {row[0] for row in check.missing_cells} == {"HU"}
-    assert check.refused_countries == ("HU",)
-    assert check.successful_countries == ("AT",)
-    assert any("2023" in row["detail"] for row in check.coverage)
+def test_full_results_and_frozen_defaults(db,ctx):
+    frozen,answer=computed(db,ctx)
+    assert check_results(frozen.pipeline,answer,frozen.snapshot)
+    assert answer['status']=='completed'
+    assert {r['values']['geo'] for r in answer['steps'][0]['table']}=={'AT','HU'}
+    assert {r['values']['difference'] for r in answer['steps'][0]['table']}=={'57','1718'}
+    assert frozen.pipeline.frequency=='A'
+    assert frozen.pipeline.sources[0]['binding_id']=='eurostat.rail_pa_total.mio_pkm'
 
 
-def test_duplicate_stale_foreign_and_omitted_rows_rejected(db, ctx):
-    from railway_engine.runtime.loop.statistics_scope import check_results
-    from railway_engine.runtime.routing.statistics import ScopeError
-    scope, source, analysis, _ = frozen_results(db, ctx)
-    broken = []
-    a = deepcopy(source); a["data"].append(a["data"][0]); broken.append((a, analysis))
-    a = deepcopy(source); a["data"].pop(); broken.append((a, analysis))
-    a = deepcopy(analysis); a["data"].append(a["data"][0]); broken.append((source, a))
-    a = deepcopy(analysis); a["render_tables"]["calculation"]["arguments"]["handle"] = "old"; broken.append((source, a))
-    a = deepcopy(source); a["render_tables"]["manifest_handle"] = "foreign"; broken.append((a, analysis))
-    a = deepcopy(source); a["render_tables"]["binding"]["binding_version_id"] = "foreign"; broken.append((a, analysis))
-    a = deepcopy(analysis); a["render_tables"]["row_lineage"] = {}; broken.append((source, a))
-    for s, a in broken:
-        with pytest.raises(ScopeError): check_results(scope, s, a)
+def test_missing_endpoints_keep_full_grid_and_all_gaps(db,ctx):
+    frozen,answer=computed(db,ctx,'2023')
+    assert answer['status']=='partial'
+    assert len(answer['sources'][0]['table'])==28
+    missing=frozen.pipeline.coverage['missing']
+    assert len(missing)>8 and {r['geo'] for r in missing}=={'HU'}
+    assert any(r['period']=='2023' for r in missing)
+    rows=answer['steps'][0]['table']
+    assert next(r['values']['difference'] for r in rows if r['values']['geo']=='AT')=='4172'
+    assert next(r['values']['difference'] for r in rows if r['values']['geo']=='HU') is None
 
 
-def test_value_distinctions_and_coverage_overflow(db, ctx):
-    """SYNTHETIC mutations of stored rows exercise checker boundaries, not public facts."""
-    from railway_engine.runtime.loop.statistics_scope import check_results
-    from railway_engine.runtime.routing.statistics import ScopeError
-    scope, source, analysis, _ = frozen_results(db, ctx)
-    for reason in ("not_applicable", "incomplete_period", "suppressed"):
-        s = deepcopy(source)
-        row = next(r for r in s["data"] if r["values"] == dict(geo="HU", period="2012", value=r["values"]["value"]))
-        row["values"]["value"] = None
-        row["cells"]["value"].update(value=None, value_status=None, missing_reason=reason)
-        checked = check_results(scope, s, analysis)
-        assert checked.status == ("completed" if reason == "not_applicable" else "partial")
-        assert checked.successful_countries == ("AT", "HU")
-        assert ("HU", "2012", reason) in checked.missing_cells if reason != "not_applicable" else not checked.missing_cells
+@pytest.mark.parametrize('damage',['duplicate','omit','duplicate_step','pipeline','snapshot','lineage','columns','foreign_row'])
+def test_duplicate_stale_foreign_and_omitted_rows_rejected(db,ctx,damage):
+    frozen,answer=computed(db,ctx);answer=deepcopy(answer);snap=deepcopy(frozen.snapshot)
+    if damage=='duplicate':answer['sources'][0]['table'].append(deepcopy(answer['sources'][0]['table'][0]))
+    if damage=='omit':answer['sources'][0]['table'].pop()
+    if damage=='duplicate_step':answer['steps'][0]['table'].append(deepcopy(answer['steps'][0]['table'][0]))
+    if damage=='pipeline':answer['pipeline_sha256']='f'*64
+    if damage=='snapshot':snap['observations'][0]['value_num']='999999'
+    if damage=='lineage':answer['sources'][0]['row_lineage']={}
+    if damage=='columns':answer['sources'][0]['columns'][2]['unit_code']='other'
+    if damage=='foreign_row':answer['sources'][0]['table'][0]['row_id']='foreign'
+    with pytest.raises(CompileError):check_results(frozen.pipeline,answer,snap)
 
 
-def test_empty_and_unrepresentable_grid_refuse_before_writes(db, ctx):
-    from railway_engine.runtime.loop.statistics_scope import check_results
-    from railway_engine.runtime.routing.statistics import ScopeError
-    scope, source, _, _ = frozen_results(db, ctx)
-    s = deepcopy(source)
-    for row in s["data"]:
-        row["values"]["value"] = None
-        row["cells"]["value"].update(value=None, value_status=None, missing_reason="not_observed")
-    with pytest.raises(ScopeError) as exc: check_results(scope, s, None)
-    assert exc.value.code == "NO_EVIDENCE"
-    scope = replace(scope, period_from="1900", period_to="1999")
-    s = deepcopy(source); s["data"] = []
-    s["render_tables"]["query_ref"]["arguments"].update(period_from="1900", period_to="1999")
-    for geo in scope.geos:
-        for year in range(1900, 2000):
-            row = deepcopy(source["data"][0]); row["row_id"] = f"{geo}:{year}"
-            row["values"].update(geo=geo, period=str(year))
-            if year > 1900:
-                row["values"]["value"] = None
-                row["cells"]["value"].update(value=None, value_status=None, missing_reason="suppressed" if year % 2 else "not_observed")
-            s["data"].append(row)
-            s["render_tables"]["row_lineage"][row["row_id"]] = source["render_tables"]["row_lineage"][source["data"][0]["row_id"]]
-    with pytest.raises(ScopeError) as exc: check_results(scope, s, None)
-    assert exc.value.code == "REQUEST_SCOPE_TOO_LARGE"
+@pytest.mark.parametrize('reason',['not_applicable','incomplete_period','suppressed'])
+def test_value_distinctions_survive_without_zero_substitution(db,ctx,reason):
+    from tests.engine.AP.fixtures import snapshot,ask,TERRITORIES,Q1
+    from railway_engine.ask.catalogue import ReferenceData
+    from railway_engine.ask.compile import compile_ask
+    data=snapshot()
+    original=compile_ask(ask(),data,question=Q1,reference=ReferenceData(territories=TERRITORIES))
+    execution=execute_pipeline(original,data,db)
+    selected=next(r for r in execution['sources'][0]['table'] if r['values']['geo']=='HU' and r['values']['period']=='2012')
+    row=next(r for r in data['observations'] if r['record_id']==selected['row_id'])
+    row.update(has_value=False,value_num=None,value_status=None,missing_reason=reason)
+    plan=compile_ask(ask(),data,question=Q1,reference=ReferenceData(territories=TERRITORIES))
+    answer=execute_pipeline(plan,data,db)
+    cells=[c for source in answer['sources'] for r in source['table'] for c in r['cells'].values()]
+    assert any(c['value'] is None and c['missing_reason']==reason for c in cells)
+    assert check_results(plan,answer,data)
 
 
-@pytest.mark.parametrize("variant,reason", [("partial", "PARTIAL_ENDPOINT"), ("incomplete_period", "ENDPOINT_MISSING"), ("zero", "BASE_ZERO")])
-def test_synthetic_endpoint_refusals_keep_other_country(db, ctx, variant, reason):
-    from railway_engine.calculations import Executor, Source
-    from railway_engine.runtime.loop.statistics_scope import check_results
-    scope, source, analysis, _ = frozen_results(db, ctx)
-    source, analysis = deepcopy(source), deepcopy(analysis)
-    row = next(r for r in source["data"] if r["values"]["geo"] == "HU" and r["values"]["period"] == "2010")
-    if variant == "partial": row["cells"]["value"]["cell_flags"].append("partial")
-    elif variant == "zero":
-        row["cells"]["value"]["value"] = row["values"]["value"] = "0"
-        scope = replace(scope, recipe="percent_change")
+def test_empty_and_unrepresentable_grid_refuse_before_writes(db,ctx):
+    from railway_engine.ask.compile import compile_ask
+    from tests.engine.AP.fixtures import snapshot,ask,TERRITORIES,Q1
+    from railway_engine.ask.catalogue import ReferenceData
+    data=snapshot()
+    for row in data['observations']:row.update(has_value=False,value_num=None,value_status=None,missing_reason='not_observed')
+    with pytest.raises(CompileError):
+        compile_ask(ask(),data,question=Q1,reference=ReferenceData(territories=TERRITORIES))
+    value=ask_value(first='1800',last='2026')
+    with pytest.raises(CompileError):freeze_planned(db,ctx,value)
+    assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0
+
+
+@pytest.mark.parametrize('variant,reason',[('partial','PARTIAL_ENDPOINT'),('incomplete_period','ENDPOINT_MISSING'),('zero','BASE_ZERO')])
+def test_synthetic_endpoint_refusals_keep_other_country(db,ctx,variant,reason):
+    from railway_engine.calculations import Executor,Source
+    from .fixtures import frozen_results,analysis_args
+    _,source,_,_=frozen_results(db,ctx)
+    row=next(r for r in source['data'] if r['values']['geo']=='HU' and r['values']['period']=='2010')
+    if variant=='partial':row['cells']['value']['cell_flags'].append('partial')
+    elif variant=='zero':row['cells']['value']['value']=row['values']['value']='0'
     else:
-        row["cells"]["value"].update(value=None, value_status=None, missing_reason=variant)
-        row["values"]["value"] = None
-    args = analysis_args(source["handle"]) | dict(recipe=scope.recipe)
-    computed = Executor(db).analyze(Source(source["data"], source["columns"], source["render_tables"]["row_lineage"], **source["render_tables"]["source_metadata"]), args)
-    analysis["data"] = computed["rows"]
-    analysis["render_tables"].update(calculation=dict(arguments=args, refused=computed["refused"]), row_lineage=computed["row_lineage"])
-    check = check_results(scope, source, analysis)
-    assert check.status == "partial" and check.successful_countries == ("AT",) and check.refused_countries == ("HU",)
-    assert computed["refused"][0]["reason"] == reason
+        row['values']['value']=None;row['cells']['value'].update(value=None,value_status=None,missing_reason=variant)
+    args=analysis_args(source['handle'])|dict(recipe='percent_change' if variant=='zero' else 'difference')
+    result=Executor(db).analyze(Source(source['data'],source['columns'],source['render_tables']['row_lineage'],**source['render_tables']['source_metadata']),args)
+    assert result['refused'][0]['reason']==reason
+    assert {r['values']['geo'] for r in result['rows']}=={'AT'}

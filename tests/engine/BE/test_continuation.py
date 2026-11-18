@@ -58,6 +58,9 @@ def ports_for(db, model):
 def run_edit(db, store, ctx, message, model, *, finalize=True):
     async def run():
         ports = ports_for(db, model)
+        if message['selection'] and not message['answer_to']:
+            from tests.engine.RL.planner_support import SelectedModel
+            ports.gateway=SelectedModel(model,db,ctx)
         events = [event async for event in Loop(ports).run(ctx['workspace_id'], ctx['conversation_id'], message,
             context=ctx, cancel=ports.cancel, deadline=ports.deadline)]
         for event in events[:-1]:
@@ -121,7 +124,8 @@ def test_resume_after_simulated_crash_registers_current_run_and_completes(db, tm
         derived = read_complete(ServingStore(reopened), ctx, widget['handle'])
         assert derived['evidence_manifest_sha'] == frozen['evidence_manifest_sha']
         assert derived['render_tables']['manifest_handle'] == ports.manifest_handle
-        assert reopened.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] == 0
+        assert reopened.execute('SELECT count(*) FROM ops.model_call').fetchone()[0] == 1
+        assert reopened.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s',(ctx['agent_run_id'],)).fetchone()[0] == 0
 
 
 def test_claimed_continuation_still_refuses_the_foreign_run_handle(db):

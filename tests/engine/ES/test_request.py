@@ -35,7 +35,7 @@ def test_no_partial_clause_interpretation(text):
     (';'.join(['show estimates']*9),'REQUEST_SCOPE_TOO_LARGE'),
     ('index to 2010 and index to 2011','REQUEST_SCOPE_AMBIGUOUS')])
 def test_unresolvable(text, code):
-    from railway_engine.runtime.routing.statistics import ScopeError
+    from railway_engine.statistics.types import ScopeError
     with pytest.raises(ScopeError) as error: resolve(text)
     assert error.value.code == code
 
@@ -47,10 +47,10 @@ def test_independent_unsupported_and_duplicates():
 
 @pytest.mark.parametrize('field,value', [('row_ids',['a']),('keys',{'geo':'HU'}),('column','value'),('kind','mark')])
 def test_whole_widget_only(field,value):
-    from railway_engine.runtime.routing.statistics import ScopeError
+    from railway_engine.statistics.types import ScopeError
     with pytest.raises(ScopeError): resolve('index to 2010', [SELECTION[0] | {field:value}])
 
 @pytest.mark.parametrize('selection', [[],[SELECTION[0],SELECTION[0]],[{}]])
 def test_exactly_one_complete_selection(selection):
-    from railway_engine.runtime.routing.statistics import ScopeError
+    from railway_engine.statistics.types import ScopeError
     with pytest.raises(ScopeError): resolve('index to 2010',selection)
