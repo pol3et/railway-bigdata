@@ -44,6 +44,7 @@ class Store:
             (os.environ['RAIL_WORKSPACE_DATABASE_URL'],['rail_widget_writer','rail_result_reader','rail_step_runner'])]
         for url,roles in connections:
             with psycopg.connect(url,connect_timeout=3) as db: verify_role(db,roles)
+        self.capabilities()  # Validate start-page promises against held evidence at startup.
 
     def call(self,name,*args,producer=False,deadline=None,cancel=None):
         # Function names are internal constants, never client input.
@@ -55,10 +56,17 @@ class Store:
 
     def capabilities(self):
         from railway_engine.catalogue import Catalogue
-        from railway_engine.runtime.routing.capabilities import describe
+        from railway_engine.runtime.routing.capabilities import describe_measures
+        from railway_engine.skills.registry import default_registry
+        from .start_examples import checked_examples, read_inventory
         from railway_engine.models.bounded_io import connect
         with connect(os.environ['RAIL_EVIDENCE_DATABASE_URL'], time.monotonic()+3) as db:
-            return describe(Catalogue.from_connection(db).snapshot)
+            with db.transaction():
+                db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+                snapshot = Catalogue.from_connection(db).snapshot
+                inventory = read_inventory(db)
+                return dict(measures=describe_measures(snapshot),
+                            examples=checked_examples(snapshot, default_registry(), inventory))
 
     def bootstrap(self,payload): return self.call('stream_bootstrap',self.scope,payload)
     def admit(self,request,seconds=45,*,deadline=None,cancel=None):
