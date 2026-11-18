@@ -166,7 +166,7 @@
       const section = document.createElement("details"); section.open = true; source.append(section);
       const resolution = wire.evidence[id];
       const page = resolution?.viewer_payload.locator?.page;
-      setText(section, "summary", reviewer ? (page ? `Source page ${page}` : "Source") : `Evidence ${id}`);
+      setText(section, "summary", reviewer ? "Source document" : `Evidence ${id}`);
       if (!resolution) { setText(section, "p", "Source not included in this offline packet. Use unsure if the source is needed."); continue; }
       const title = reviewer ? wire.reviewer_source_titles[id] : resolution.source.title;
       if (reviewer) setText(section, "h2", `${resolution.source.publisher_label} · ${title}${page ? ` · page ${page}` : ""}`);
@@ -356,7 +356,7 @@
     selectedCell = annotation.cells?.length ? 0 : -1;
     const assisted = !blind && Boolean(proposal(item));
     $("correct").hidden = reviewer || !assisted;
-    $("assistance").textContent = assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
+    $("assistance").textContent = reviewer ? "Read the statement and source, then choose your label." : assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
     renderSource(item); renderModeFields(); editable(reviewer || editing); renderList(); drawBoxes();
     $("previous").disabled = state.index === 0; $("next").disabled = state.index === items.length - 1;
     ready = true;

@@ -112,6 +112,7 @@ def test_visible_review_has_no_engineering_detail(page, built, role):
             assert not re.search(pattern, visible), pattern
         expect(page.locator('#case-card')).to_contain_text('The system read this statement as a cost-overrun finding about the Example railway project.')
         expect(page.locator('#case-card')).to_contain_text('Audit office · Audit report · page 42')
+        assert visible.count('page 42') == 2  # Once in the card and once in the source line.
         expect(page.locator('#items')).to_contain_text('Statement 2')
         assert page.get_by_label('Import return JSON').is_hidden()
         assert page.locator('#change').is_hidden()
