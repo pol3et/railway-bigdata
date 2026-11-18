@@ -42,6 +42,16 @@ class ProjectProvider:
             arguments = dict(skill_id=skill, second_choice=None, lookups=[])
         elif tools and tools[0]['parameters'].get('required') == ['ok']:
             arguments = {'ok': True}
+        elif any(tool['name'] == 'submit_plan' for tool in tools):
+            # The startup now qualifies planning as well as routing (#136).
+            # Supply a real strict Ask through the same offline provider seam.
+            from railway_engine.ask.wire import encode_ask
+            from tests.engine.AP.fixtures import ask
+            value = ask()
+            value.update(geos=[{'id': 'HU', 'from': {'heard': 'Hungary'}}], steps=[],
+                         period={'from': '2010', 'to': '2014', 'origin': {'heard': '2010 to 2014'}},
+                         outputs=[{'show': 'series'}])
+            name, arguments = 'submit_plan', dict(ask=encode_ask(value), patch=None, base_ref=None)
         elif not tools:
             name, arguments = None, None
         else:
@@ -143,6 +153,7 @@ def test_startup_qualification_and_project_dispatch(project_runtime, db, tmp_pat
         monkeypatch.setenv('RAIL_QUALIFICATION_PREFLIGHT', identity_sha256(profile))
         bootstrap.qualify_model()
     record = json.loads(qualification.read_text())
+    assert record['outcomes']['forced_plan'] is True
     if stale:
         record['routing_schema_sha256'] = '0' * 64
         qualification.write_text(json.dumps(record))

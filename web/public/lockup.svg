@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 48" width="196" height="48" role="img" aria-labelledby="t">
+  <title id="t">Railway</title>
+  <!-- Mark plus monoline wordmark. The wordmark is drawn with the same pen as the mark
+       (round caps, one stroke weight), so no font is needed and it never reflows. -->
+  <style>
+    .track { stroke: #14191b; }
+    .dot { fill: #14191b; }
+    .source { stroke: #0b6e66; }
+    @media (prefers-color-scheme: dark) {
+      .track { stroke: #e8ecea; }
+      .dot { fill: #e8ecea; }
+      .source { stroke: #46c2b1; }
+    }
+  </style>
+  <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path class="track" d="M5 25V35M5 30H17L28 19H32.5"/>
+    <circle class="source" cx="38.5" cy="19" r="5.5"/>
+  </g>
+  <g transform="translate(58 -1)" fill="none" class="track" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 16V34M2 25C2 19.5 5.5 16 11 16"/>
+    <circle cx="28" cy="25" r="9"/>
+    <path d="M37 16V34"/>
+    <path d="M45.5 16V34"/>
+    <path d="M55.5 7V34"/>
+    <path d="M62 16L67.5 34L73 21L78.5 34L84 16"/>
+    <circle cx="100" cy="25" r="9"/>
+    <path d="M109 16V34"/>
+    <path d="M116 16L125 34M134 16L121 42"/>
+  </g>
+  <circle class="dot" cx="103.5" cy="8.5" r="2.3"/>
+</svg>

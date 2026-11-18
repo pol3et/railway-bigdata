@@ -1228,6 +1228,209 @@
                 "minItems": 0,
                 "maxItems": 3,
                 "uniqueItems": true
+              },
+              "gap": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "const": "statistics-gap/1"
+                  },
+                  "metricId": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "metricLabel": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "geo": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "bindingId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bindingVersionId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "publisher": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "frequency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "missingReason": {
+                    "type": "string",
+                    "enum": [
+                      "not_observed",
+                      "not_applicable",
+                      "not_covered",
+                      "not_yet_published",
+                      "outside_span",
+                      "not_known_at_date",
+                      "suppressed",
+                      "source_failed",
+                      "undefined_calculation",
+                      "undefined_precision",
+                      "below_coverage_floor",
+                      "incomplete_period"
+                    ]
+                  },
+                  "ranges": {
+                    "type": "array",
+                    "maxItems": 50000,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "cells": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50000,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "period": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "field": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "handle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rowId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "missingReason": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "not_observed",
+                                "not_applicable",
+                                "not_covered",
+                                "not_yet_published",
+                                "outside_span",
+                                "not_known_at_date",
+                                "suppressed",
+                                "source_failed",
+                                "undefined_calculation",
+                                "undefined_precision",
+                                "below_coverage_floor",
+                                "incomplete_period"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "missingDetail": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cellFlags": {
+                          "type": "array",
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        }
+                      },
+                      "required": [
+                        "period",
+                        "field",
+                        "handle",
+                        "rowId",
+                        "missingReason",
+                        "missingDetail",
+                        "cellFlags"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "version",
+                  "metricId",
+                  "metricLabel",
+                  "geo",
+                  "bindingId",
+                  "bindingVersionId",
+                  "publisher",
+                  "frequency",
+                  "missingReason",
+                  "ranges",
+                  "cells"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1236,10 +1439,13 @@
               "detail",
               "fetchCandidates"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-optional": [
+              "gap"
+            ]
           },
           "minItems": 0,
-          "maxItems": 100
+          "maxItems": 50000
         },
         "widgetRefs": {
           "type": "array",
@@ -1361,6 +1567,9 @@
           },
           "minItems": 0,
           "maxItems": 20
+        },
+        "limitation": {
+          "$ref": "https://railway.invalid/contracts/schema/statistics-limitation.schema.json"
         }
       },
       "required": [
@@ -1376,7 +1585,10 @@
         "nextActions"
       ],
       "additionalProperties": false,
-      "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks."
+      "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks.",
+      "x-optional": [
+        "limitation"
+      ]
     },
     "Question": {
       "anyOf": [

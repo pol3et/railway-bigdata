@@ -1,61 +1,125 @@
-/* Design tokens. One small system for the whole workspace.
-   - Colour roles keep their historic names (page, surface, ink, hairline, accent, series,
-     status) because widgets and the chart theme read them by name.
-   - Light is the default; explicit choices override the operating system.
-   - Motion tokens collapse to instant under prefers-reduced-motion (see the end of shell.css). */
+/* Railway brand tokens: "Through line".
+   Drop-in replacement for web/src/design/tokens.css. Every historic name is kept,
+   so adoption is a file swap plus the font link. New names are marked NEW.
+
+   Theme pattern
+   - :root holds light values (the default).
+   - @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) } follows the OS.
+   - :root[data-theme="dark"] wins when the person picks dark.
+   - Non-colour tokens live once, in :root.
+
+   Mapping to the current tokens (web/src/design/tokens.css)
+   | Current name            | Brand role                | Change                                   |
+   |-------------------------|---------------------------|------------------------------------------|
+   | --page                  | Ballast (page)            | cooler neutral, no warm cream            |
+   | --surface               | Sleeper (widget, card)    | pure white in light; validated chart bg  |
+   | --surface-2             | Ballast-2 (wells, chips)  | value only                               |
+   | --surface-raised        | Raised (menus, popovers)  | value only                               |
+   | --ink, --ink-2, --ink-3 | Graphite inks             | cool graphite, contrast checked          |
+   | --hairline(-strong)     | Rule                      | value only                               |
+   | --accent (+hover/ink)   | Line (brand teal)         | blue becomes teal; no longer a data hue  |
+   | --accent-soft           | Line wash                 | same formula                             |
+   | --series-1..8           | Data palette              | new hues and order, validated (see below)|
+   | --good/warning/serious/critical | Status            | stepped so text passes 4.5:1             |
+   | --evidence(-edge/-ink)  | Lamp (evidence highlight) | same amber family, kept                  |
+   | --missing, --partial, --estimate, --pending | Honesty marks | pending now = Line           |
+   | --font-ui               | Archivo                   | system stack becomes Archivo + fallback  |
+   | --text-*, --space-*, --radius-*, --elevation-* | same names | small value changes        |
+   | --motion-*, --ease-*    | Motion                    | kept; NEW draw, stagger, loop, track     |
+   NEW: --brand-line, --brand-lamp, --font-display, --font-figures, --text-figure, --text-figure-lg,
+        --stretch-*, --line-weight, --motion-draw, --motion-stagger, --motion-loop, --motion-value,
+        --ease-track, --series-gap, --seq-1..7, --div-*.
+
+   Data palette check (dataviz validate_palette.js, run 2026-11-18)
+   Light on #ffffff: 8 slots pass band, chroma, CVD (worst adjacent dE 8.7 deutan), normal (21.7), contrast >= 3:1.
+   Dark on #151a1b:  8 slots pass band, chroma, CVD (worst adjacent dE 8.2 deutan), normal (21.7), contrast >= 3:1.
+   Slots 1-3 also pass all-pairs in both modes (CVD 13.9 light / 12.4 dark), so up to three
+   series can cross freely (country comparisons). Four or more: keep line labels on. */
+
 :root {
   color-scheme: light;
 
-  /* One palette: light-dark() selects values using the scheme selectors below. */
-  --page: light-dark(#f9f9f7, #111214);
-  --surface: light-dark(#fcfcfb, #17181b);
-  --surface-2: light-dark(#f1f1ee, #202125);
-  --surface-raised: light-dark(#ffffff, #1c1d21);
-  --ink: light-dark(#0b0b0b, #ececea);
-  --ink-2: light-dark(#52514e, #b4b2ac);
-  --ink-3: light-dark(#6f6d68, #8e8c86); /* small secondary text */
-  --hairline: light-dark(rgba(11, 11, 11, .10), rgba(255, 255, 255, .10));
-  --hairline-strong: light-dark(rgba(11, 11, 11, .18), rgba(255, 255, 255, .18));
-  --accent: light-dark(#2a5bd7, #7ea2ff);
-  --accent-hover: light-dark(#214bb8, #9ab6ff);
-  --accent-ink: light-dark(#ffffff, #0b0f1a);
+  /* Brand constants (NEW). Use the role tokens below in UI code; these exist for the logo. */
+  --brand-line: #0b6e66;
+  --brand-lamp: #e9a514;
+
+  /* Neutrals: ballast, sleeper, graphite. */
+  --page: #f3f4f2;
+  --surface: #ffffff;
+  --surface-2: #ebedea;
+  --surface-raised: #ffffff;
+  --ink: #14191b;          /* 17.7:1 on surface */
+  --ink-2: #475053;        /* 8.3:1 on surface */
+  --ink-3: #5f686b;        /* 5.7:1 on surface, 5.2:1 on page */
+  --hairline: rgba(20, 25, 27, .10);
+  --hairline-strong: rgba(20, 25, 27, .19);
+  --scrim: rgba(20, 25, 27, .30);
+
+  /* Line: the one brand colour. Interactive, focus, the working line, provenance. */
+  --accent: #0b6e66;       /* 6.1:1 on surface, also passes as text */
+  --accent-hover: #085a53;
+  --accent-ink: #ffffff;   /* 6.1:1 on accent */
   --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
-  --scrim: light-dark(rgba(11, 11, 11, .28), rgba(0, 0, 0, .55));
-  --series-1: light-dark(#2a78d6, #5f9ff0);
-  --series-2: light-dark(#eb6834, #f4874f);
-  --series-3: light-dark(#12875f, #35c792);
-  --series-4: light-dark(#a66c00, #f2b739);
-  --series-5: light-dark(#bd4778, #f093b7);
-  --series-6: light-dark(#008300, #3db33d);
-  --series-7: light-dark(#6250d6, #8f80ee);
-  --series-8: light-dark(#e34948, #f06463);
-  --good: light-dark(#0a7f0a, #4cc44c);
-  --warning: #fab219;
-  --serious: #ec835a;
-  --critical: light-dark(#c23333, #f06a6a);
   --info: var(--accent);
+  --pending: var(--accent);
+
+  /* Data palette, fixed order. Colour follows the entity, never its rank. */
+  --series-1: #2f6fdb;     /* cobalt */
+  --series-2: #c08a00;     /* ochre */
+  --series-3: #d2487e;     /* magenta */
+  --series-4: #3c8a2e;     /* green */
+  --series-5: #8a4fd0;     /* violet */
+  --series-6: #e2662b;     /* vermilion */
+  --series-7: #1d94c9;     /* sky */
+  --series-8: #a65a3a;     /* clay */
+  --series-gap: var(--surface); /* 2px spacer between adjacent fills */
+
+  /* Sequential (one hue, light to dark) and diverging (cobalt - grey - vermilion). NEW */
+  --seq-1: #d6e6ff; --seq-2: #b3ccf5; --seq-3: #8dafe8; --seq-4: #6792da;
+  --seq-5: #3e72ca; --seq-6: #0d50b9; --seq-7: #00388f;
+  --div-neg-2: #0d50b9; --div-neg-1: #8dafe8; --div-mid: #d9dcda; --div-pos-1: #dc8f6f; --div-pos-2: #9c3a00;
+
+  /* Status: reserved, always with an icon and a word. */
+  --good: #1f7a3a;
+  --warning: #e9a514;      /* fills and icons only */
+  --warning-ink: #7a5200;  /* NEW: warning text, 6.9:1 */
+  --serious: #d4682f;
+  --critical: #b42f2f;     /* 6.2:1 */
   --good-soft: color-mix(in srgb, var(--good) 9%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
   --critical-soft: color-mix(in srgb, var(--critical) 8%, transparent);
-  --missing: light-dark(#c3c2b7, #5d5c57);
+
+  /* Honesty marks: gaps, estimates, partial results. */
+  --missing: #c4c8c5;
   --missing-failed: var(--missing);
   --estimate: currentColor;
   --partial: .45;
-  --pending: var(--accent);
-  --evidence: light-dark(rgba(250, 178, 25, .35), rgba(250, 178, 25, .22));
-  --evidence-edge: light-dark(#c98500, #e0a53a);
-  --evidence-ink: light-dark(#172528, #f6e7c8);
 
-  /* Type: system UI stack, a 1.2-ish scale in px for crisp small text. */
-  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Lamp: evidence highlight. Never used as a line or series colour. */
+  --evidence: rgba(233, 165, 20, .30);
+  --evidence-edge: #b57f00;
+  --evidence-ink: #1d1a12;
+
+  /* Type: one family, Archivo (OFL, variable weight 100-900, width 62-125, has tnum). */
+  --font-ui: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Evidence fetch controls used these names before the brand adoption. */
+  --border: var(--hairline-strong);
+  --muted: var(--ink-2);
+  --font-display: var(--font-ui);                 /* NEW: same family, narrower */
+  --font-figures: var(--font-ui);                 /* NEW: pair with font-variant-numeric: tabular-nums */
+  --stretch-ui: 100%;                             /* NEW */
+  --stretch-display: 87.5%;                       /* NEW: semi-condensed titles, wordmark-adjacent */
+  --stretch-figure: 80%;                          /* NEW: board numbers, timetable feel */
   --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
-  --text-2xl: 28px;
+  --text-2xl: 26px;
   --text-3xl: clamp(30px, 5vw, 40px);
+  --text-figure: 32px;                            /* NEW: stat tile value */
+  --text-figure-lg: 48px;                         /* NEW: hero number */
   --leading-tight: 1.2;
   --leading: 1.5;
   --weight-medium: 500;
@@ -70,46 +134,150 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Shape and elevation */
+  /* Shape. Radii step with size: controls 6, cards 10, sheets 14. */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
   --radius-tile: 10px;
-  --elevation-1: 0 1px 2px light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, .4)), 0 1px 3px light-dark(rgba(0, 0, 0, .03), transparent);
-  --elevation-2: 0 4px 16px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .45)), 0 1px 3px light-dark(rgba(0, 0, 0, .05), transparent);
-  --elevation-lift: 0 12px 32px light-dark(rgba(0, 0, 0, .14), rgba(0, 0, 0, .55)), 0 2px 6px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .4));
-  --elevation-overlay: 0 24px 64px light-dark(rgba(0, 0, 0, .18), rgba(0, 0, 0, .6)), 0 4px 12px light-dark(rgba(0, 0, 0, .08), transparent);
+  --line-weight: 2px;                             /* NEW: chart lines, the working line, focus */
 
-  /* Focus: a two-ring indicator that shows on any background. */
+  /* Elevation: low and tight. Widgets sit on hairlines, not shadows. */
+  --elevation-1: 0 1px 2px rgba(20, 25, 27, .05);
+  --elevation-2: 0 6px 18px rgba(20, 25, 27, .09), 0 1px 3px rgba(20, 25, 27, .05);
+  --elevation-lift: 0 14px 34px rgba(20, 25, 27, .14), 0 2px 6px rgba(20, 25, 27, .06);
+  --elevation-overlay: 0 24px 64px rgba(20, 25, 27, .18), 0 4px 12px rgba(20, 25, 27, .08);
+
+  /* Focus: two rings, surface then Line, visible on any background. */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
   --focus-outline: 2px solid var(--accent);
 
-  /* Motion. Springs are sampled damped-spring curves expressed with linear(). */
-  --motion-instant: 90ms;
-  --motion-quick: 160ms;
-  --motion-enter: 220ms;
-  --motion-exit: 140ms;
-  --motion-layout: 280ms;
+  /* Motion. Quiet and fast by default; one signature (draw) for the line becoming the chart. */
+  --motion-instant: 90ms;    /* press feedback */
+  --motion-quick: 140ms;     /* hover, chip, toggles, chevrons */
+  --motion-enter: 220ms;     /* things arriving */
+  --motion-exit: 140ms;      /* things leaving: faster than entering */
+  --motion-layout: 280ms;    /* panels, sidebar, board reflow */
   --motion-settle: 220ms;
+  --motion-value: 180ms;     /* NEW: a number changing */
+  --motion-draw: 640ms;      /* NEW: the signature line draw, the only long one */
+  --motion-stagger: 60ms;    /* NEW: between series or between widgets, max 4 steps */
+  --motion-loop: 1400ms;     /* NEW: one lap of the working line */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-glide: cubic-bezier(.22, 1, .36, 1);
   --ease-spring: cubic-bezier(.22, 1, .36, 1);
+  --ease-track: cubic-bezier(.55, 0, .25, 1); /* NEW: pull away, run, brake into the station */
   --enter-distance: 6px;
 }
+
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
     /* zeta 0.95: settles without overshoot */
     --ease-glide: linear(0, .111, .318, .518, .678, .794, .873, .924, .956, .975, .987, .993, .997, .998, .999, 1, 1);
-    /* zeta 0.82: about 1% overshoot, a physical but calm settle */
+    /* zeta 0.82: about 1% overshoot */
     --ease-spring: linear(0, .095, .288, .492, .667, .799, .891, .95, .984, 1.002, 1.009, 1.011, 1.01, 1.008, 1.006, 1.004, 1.002, 1.001, 1);
   }
 }
 
-/* These selectors also set native controls/scrollbars and resolve the palette. */
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { color-scheme: dark; }
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0f1314;
+    --surface: #151a1b;
+    --surface-2: #1f2526;
+    --surface-raised: #1b2123;
+    --ink: #e8ecea;
+    --ink-2: #b1b9b7;
+    --ink-3: #9aa3a1;
+    --hairline: rgba(232, 236, 234, .10);
+    --hairline-strong: rgba(232, 236, 234, .18);
+    --scrim: rgba(0, 0, 0, .55);
+    --accent: #46c2b1;
+    --accent-hover: #6fd3c4;
+    --accent-ink: #06201d;
+    --series-1: #4287fc;
+    --series-2: #c08a01;
+    --series-3: #e5518b;
+    --series-4: #4ba03c;
+    --series-5: #a466f0;
+    --series-6: #e86422;
+    --series-7: #149ed8;
+    --series-8: #bb6642;
+    --seq-1: #12284d; --seq-2: #173a72; --seq-3: #1f4f99; --seq-4: #2f68c4;
+    --seq-5: #4f86e3; --seq-6: #82a9ef; --seq-7: #b9cff7;
+    --div-neg-2: #82a9ef; --div-neg-1: #2f68c4; --div-mid: #3a4142; --div-pos-1: #b0532a; --div-pos-2: #f0a27c;
+    --good: #5cc27a;
+    --warning: #f0b73a;
+    --warning-ink: #f2c25a;
+    --serious: #ef8a55;
+    --critical: #f07a72;
+    --missing: #4d5455;
+    --evidence: rgba(240, 183, 58, .22);
+    --evidence-edge: #e0a53a;
+    --evidence-ink: #f6e7c8;
+    --elevation-1: 0 1px 2px rgba(0, 0, 0, .45);
+    --elevation-2: 0 6px 18px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+    --elevation-lift: 0 14px 34px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
+    --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .6), 0 4px 12px rgba(0, 0, 0, .4);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f1314;
+  --surface: #151a1b;
+  --surface-2: #1f2526;
+  --surface-raised: #1b2123;
+  --ink: #e8ecea;
+  --ink-2: #b1b9b7;
+  --ink-3: #9aa3a1;
+  --hairline: rgba(232, 236, 234, .10);
+  --hairline-strong: rgba(232, 236, 234, .18);
+  --scrim: rgba(0, 0, 0, .55);
+  --accent: #46c2b1;
+  --accent-hover: #6fd3c4;
+  --accent-ink: #06201d;
+  --series-1: #4287fc;
+  --series-2: #c08a01;
+  --series-3: #e5518b;
+  --series-4: #4ba03c;
+  --series-5: #a466f0;
+  --series-6: #e86422;
+  --series-7: #149ed8;
+  --series-8: #bb6642;
+  --seq-1: #12284d; --seq-2: #173a72; --seq-3: #1f4f99; --seq-4: #2f68c4;
+  --seq-5: #4f86e3; --seq-6: #82a9ef; --seq-7: #b9cff7;
+  --div-neg-2: #82a9ef; --div-neg-1: #2f68c4; --div-mid: #3a4142; --div-pos-1: #b0532a; --div-pos-2: #f0a27c;
+  --good: #5cc27a;
+  --warning: #f0b73a;
+  --warning-ink: #f2c25a;
+  --serious: #ef8a55;
+  --critical: #f07a72;
+  --missing: #4d5455;
+  --evidence: rgba(240, 183, 58, .22);
+  --evidence-edge: #e0a53a;
+  --evidence-ink: #f6e7c8;
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, .45);
+  --elevation-2: 0 6px 18px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+  --elevation-lift: 0 14px 34px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
+  --elevation-overlay: 0 24px 64px rgba(0, 0, 0, .6), 0 4px 12px rgba(0, 0, 0, .4);
+}
+
+/* Reduced motion: durations collapse, loops stop, the draw becomes a cross-fade.
+   Components must also check this media query before starting JS-driven motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-instant: 0ms;
+    --motion-quick: 0ms;
+    --motion-enter: 120ms;   /* opacity only */
+    --motion-exit: 0ms;
+    --motion-layout: 0ms;
+    --motion-settle: 0ms;
+    --motion-value: 0ms;
+    --motion-draw: 160ms;    /* opacity fade of the finished chart */
+    --motion-stagger: 0ms;
+    --motion-loop: 0ms;      /* working line shows static step dots instead */
+    --enter-distance: 0px;
+  }
 }

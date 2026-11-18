@@ -65,6 +65,7 @@ def validate_project_answer(
         draft["verdicts"]
         or draft["coverage"]
         or draft["limitations"]
+        or "limitation" in draft
         or draft["next_actions"]
         or draft["question"]
         or draft["status"] != "completed"

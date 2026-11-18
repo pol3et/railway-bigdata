@@ -10,6 +10,8 @@ import '../src/widgets/widgets.css';
 // stylesheets are not imported: they transition width and height on every item.
 import '../src/design/board.css';
 import '../src/board/tile.css';
+import '../src/design/brand.css';
+import '../src/design/working-line.css';
 
 export const metadata = { title: 'Railway · Evidence workspace', description: 'Railway questions with their sources.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

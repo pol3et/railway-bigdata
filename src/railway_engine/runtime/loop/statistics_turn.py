@@ -13,6 +13,7 @@ from .ports import TurnFailure
 from .publication import StatisticsPublisher
 from .questions import question_offers
 from .turn_state import BudgetedPorts
+from .limitations import statistics_limitation, limitation_answer
 
 
 async def run_statistics(ports, request, context, *, turn, skill_run=None, observation=None,
@@ -182,11 +183,10 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             yield event('data-progress', dict(operation_id=run_id, tool_call_id=None, slot_id=None, stage='analysis',
                 status='failed', label=label, elapsed_ms=turn.elapsed_ms,
                 completed=None, total=None, placement=None), 'op:')
-        if reason == 'NO_EVIDENCE' and skill_run.skill.id == 'refusal':
-            from railway_engine.runtime.routing.capabilities import describe, answer
-            coverage = answer(describe(await ports.catalogue(ctx)))
-            yield event('data-answer', coverage, 'a:')
-            status, reason = 'completed', 'supported_coverage'
+        limitation = statistics_limitation(reason, planning=True,
+            unsupported=skill_run.skill.id == 'refusal' and not getattr(ports, 'statistics_limitation', None))
+        if limitation and status != 'cancelled':
+            yield event('data-answer', limitation_answer(limitation, status=status, widgets=publisher.widgets), 'a:')
         elif status in ('partial','refused'):
             from .service import local_answer
             text = str(exc) if isinstance(exc, TurnFailure) else 'The requested reading failed its checks. Please narrow the scope or choose a saved option.'

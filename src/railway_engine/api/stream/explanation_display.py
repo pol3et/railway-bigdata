@@ -66,7 +66,7 @@ def format_change(display, numeric, resolve):
         raise ValueError('Explanation countries differ')
     start, end = (row['values']['period'] for row in rows)
     if start >= end: raise ValueError('Explanation periods are not ordered')
-    delta = Decimal(chips[1]['text']) - Decimal(chips[0]['text'])
+    delta = Decimal(chips[1]['cell']['value']) - Decimal(chips[0]['cell']['value'])
     verb = 'fell' if delta < 0 else 'rose' if delta > 0 else 'stayed unchanged'
     country = GEO_LABELS.get(rows[0]['values']['geo'], rows[0]['values']['geo'])
     unit = UNIT_LABELS.get(source['render_tables']['binding']['unit'], source['render_tables']['binding']['unit'])
@@ -77,7 +77,7 @@ def format_change(display, numeric, resolve):
             if (calc['handle'] != source['handle'] or calc['from_period'] != start or calc['to_period'] != end
                     or calc['recipe'] != ('difference' if i == 2 else 'percent_change')):
                 raise ValueError('Explanation calculation differs from endpoints')
-        chip['text'] = format_number(chip['text'], signed=i >= 2, percent=i == 3)
+        chip['text'] = format_number(chip['cell']['value'], signed=i >= 2, percent=i == 3)
     def text(value): return dict(kind='text', text=value)
     display['claims'][0]['segments'] = [text(f"{country}'s {label} {verb} from "), chips[0], text(f' {unit} in {start} to ')]
     display['claims'][1]['segments'] = [chips[1], text(f' in {end}' + (': ' if len(chips) > 2 else '. Change unavailable.'))]

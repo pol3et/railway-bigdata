@@ -16,6 +16,7 @@ from railway_engine.contracts import RequestContext, StreamChatRequest, StreamEv
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.run import SkillRun, bind_run
 from .ports import TurnFailure, open_ports
+from .limitations import statistics_ineligibility, statistics_limitation, limitation_answer
 from railway_engine.statistics.types import ScopeError, MissingScope
 
 TOOL_NAMES=("catalog_search","stats_query","record_get","analyze","render_widget","final_answer")
@@ -47,6 +48,14 @@ def definitions(names=TOOL_NAMES):
     tools = [dict(name=name,description=TOOL_DESCRIPTIONS.get(name,"Typed selected-widget edit operation."),parameters=expand(json.loads((ROOT/"contracts/tools"/f"{name}.model.schema.json").read_text()))) for name in names]
     for tool in tools:
         if tool['name'] == 'final_answer':
+            # Statistics presentation metadata is written only by checked host
+            # publication. Legacy model tools retain their closed wire shape.
+            properties = tool['parameters']['properties']
+            properties.pop('limitation', None)
+            properties['coverage']['items']['properties'].pop('gap', None)
+            properties['coverage']['maxItems'] = 100
+            tool['parameters'].pop('x-optional', None)
+            properties['coverage']['items'].pop('x-optional', None)
             # Paid actions are appended only by the checked host offer hook.
             # Preserve the existing model wire contract and replay prefixes.
             kind = tool['parameters']['properties']['next_actions']['items']['properties']['kind']
@@ -97,6 +106,7 @@ class Loop:
             heard=user_message['message']['text'] if user_message.get('message') else [])
         ports = self.ports if isinstance(self.ports,BudgetedPorts) else BudgetedPorts(self.ports,turn)
         ports.turn_observation = observation
+        ports.statistics_limitation = None
         reason, complete = 'INTERNAL_ERROR', False
         routed = None
         choice = None
@@ -137,6 +147,7 @@ class Loop:
             if routed is None:
                 raise TurnFailure('INVALID_MODEL_OUTPUT','No recorded second choice exists.')
             facts=await routing_facts(ports,ctx,user_message)
+            ports.statistics_limitation=statistics_ineligibility(default_registry(),facts)
             choice=switch_selection(routed,target,registry=default_registry(),facts=facts)
             turn.switch(target)
             async with aclosing(dispatch(choice,ctx)) as stream:
@@ -150,6 +161,7 @@ class Loop:
             choice=typed_selection(user_message,registry=registry)
             if choice is None:
                 facts=await routing_facts(ports,context,user_message)
+                ports.statistics_limitation=statistics_ineligibility(registry,facts)
                 routed=await select(user_message,ports=ports,context=context,registry=registry,facts=facts,
                                     turn=turn,observation=observation,on_selection=bind_choice)
                 choice, context=routed.selection,routed.context
@@ -174,7 +186,12 @@ class Loop:
                     'CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE'):
                 status='partial' if reason in ('TIMEOUT','BUDGET_REACHED') else 'refused'
             from railway_engine.skills.explain_change.legacy import SubjectChoice
-            if status in ('refused','partial'):
+            limitation=statistics_limitation(reason)
+            if limitation and status != 'cancelled':
+                notice=turn.event('data-answer',limitation_answer(limitation,status=status),'a:'+context['agent_run_id'])
+                observation.event(notice)
+                yield notice
+            elif status in ('refused','partial'):
                 answer=local_answer(status,'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,[],
                     str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else 'The proposed answer failed the implemented checks.')
                 if isinstance(exc,(MissingScope,SubjectChoice)):
@@ -238,6 +255,11 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
     except (TurnFailure,ValueError,KeyError,OSError,psycopg.Error) as exc:
         if started: raise
         reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING'
+        limitation=statistics_limitation(reason)
+        if limitation:
+            notice=turn.event('data-answer',limitation_answer(limitation),'a:'+context['agent_run_id'])
+            observation.event(notice)
+            yield notice
         if reason in ('MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','CONFIGURATION_MISSING'):
             notice=turn.event('data-progress',dict(operation_id=context['agent_run_id'],tool_call_id=None,slot_id=None,
                 stage='analysis',status='failed',label='The analysis model is unavailable. Saved options do not need the model.',

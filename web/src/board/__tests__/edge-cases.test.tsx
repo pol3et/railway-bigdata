@@ -125,7 +125,13 @@ test('aspect_summary_and_distinct_coverage_refusals', () => {
 test('pointer_drag_updates_layout_and_resize_stops_at_minimum', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.org', pretendToBeVisual: true });
   const rect = { x: 0, y: 0, width: 1280, height: 900, top: 0, left: 0, right: 1280, bottom: 900, toJSON() {} };
-  Object.defineProperty(dom.window.HTMLElement.prototype, 'getBoundingClientRect', { value: () => rect });
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'getBoundingClientRect', { value() {
+    if (this.classList.contains('board-end-drop')) {
+      const top = Number.parseFloat(this.style.top);
+      return { ...rect, top, y: top, height: 168, bottom: top + 168 };
+    }
+    return rect;
+  } });
   Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { get: () => 1280 });
   Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetParent', { get: () => dom.window.document.body });
   class ResizeObserver { observe() {} unobserve() {} disconnect() {} }

@@ -52,9 +52,9 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
   const saveLabel = { saved: 'Saved', saving: 'Saving…', retrying: 'Save failed · retrying', unavailable: "Layout won't be saved in this browser", conflict:'Layout changed · draft retained', paused:'Save refused · draft retained' }[saveState];
   return <div className="workspace-shell" ref={shell} data-chat-open={chatOpen || undefined}
     style={{ '--chat-width': `${chatWidth}px` } as React.CSSProperties}>
-    <nav className="navigation-rail" aria-label="Main navigation"><a href="/" aria-label="Ask a new question" className="rail-logo">R</a><span aria-hidden="true">▦</span></nav>
+    <nav className="navigation-rail" aria-label="Main navigation"><a href="/" aria-label="Ask a new question" className="rail-logo"><img src="/mark.svg" width="30" height="30" alt="" /></a><span aria-hidden="true">▦</span></nav>
     <div className="workspace-main">
-      <header className="report-header"><div><span className="eyebrow">RAILWAY / REPORT</span><h1>{title}</h1></div>
+      <header className="report-header"><div><img className="report-lockup" src="/lockup.svg" width="98" height="24" alt="Railway" /><h1>{title}</h1></div>
         <span className="save-state" role="status" data-state={readOnly ? 'read-only' : saveState}>{readOnly ? 'Saved results · layout editing not in this version' : saveLabel}</span>
         <ThemeSwitch />
         <button type="button" className="chat-toggle" aria-controls="conversation-panel" aria-expanded={chatOpen}

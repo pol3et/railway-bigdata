@@ -82,6 +82,7 @@ def normalize(payload):
 
 
 class TavilyProvider:
+    name = 'tavily'
     def __init__(self,key,*,client=None):
         self._key=key
         self.client=client or httpx.AsyncClient(timeout=httpx.Timeout(10,connect=3,pool=3),follow_redirects=False,trust_env=False)

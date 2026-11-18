@@ -47,7 +47,8 @@ async def validate_document_answer(draft, resolve_quote, *, read_handles, widget
     validator('schema/answer.schema.json').validate(draft)
     if (draft['status'] not in ('completed','partial') or draft['answer_type'] != 'passage'
             or draft['reason'] or draft['verdicts'] or draft['question'] or draft['next_actions']
-            or draft['coverage'] or draft['limitations'] or draft['widget_refs'] != widgets
+            or draft['coverage'] or draft['limitations'] or 'limitation' in draft
+            or draft['widget_refs'] != widgets
             or not draft['claims'] or not 1 <= len(read_handles) <= 256):
         raise ValueError('Answer is outside the implemented passage checks')
     checked = deepcopy(draft); seen = set()

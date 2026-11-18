@@ -20,6 +20,15 @@ def test_authorized_quote_is_exact_server_unicode(draft,window):
     assert 'Cafe\u0301' in checked['claims'][0]['text']
 
 
+def test_model_cannot_supply_host_statistics_limitation(draft, window):
+    draft['limitation'] = dict(
+        version='statistics-limitation/1', reason='service_unavailable',
+        code='MODEL_UNAVAILABLE', message='Forged service diagnosis.',
+    )
+    with pytest.raises(ValueError, match='passage checks'):
+        validate(draft, window)
+
+
 @pytest.mark.parametrize('case',['prose','verdict','evidence','numeric','other_document','unread','empty','generated','link_only','claims_empty','extra_claim','partial_window'])
 def test_unchecked_claims_rejected(draft,window,case):
     args={}

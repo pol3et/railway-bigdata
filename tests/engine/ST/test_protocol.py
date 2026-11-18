@@ -37,7 +37,9 @@ def test_bound_display_rejects_forged_value():
     claim=dict(id='change-AT',text=claim_template(result,result['data'][0],'difference').replace('{v1}','1718'),
         value_refs=[dict(ref='v1',handle='h',row_id='AT',column='difference')],quote_refs=[],evidence_ids=['e1','e2'])
     resolved=module('display').resolve_display({'claims':[claim]},lambda h:result)
-    assert resolved['claims'][0]['segments'][1]['text']=='1718'
+    assert resolved['claims'][0]['segments'][1]['text']=='1,718'
+    assert resolved['claims'][0]['segments'][1]['cell']['value']=='1718'
+    assert resolved['claims'][0]['segments'][1]['unit_code']=='MIO_PKM'
     assert resolved['claims'][0]['segments'][1]['evidence_ids']==['e1','e2']
     with pytest.raises(ValueError): module('display').resolve_display({'claims':[claim | {'text':'AT change was 999'}]},lambda h:result)
 

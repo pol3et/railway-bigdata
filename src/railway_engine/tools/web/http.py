@@ -16,7 +16,7 @@ PROTOCOL_VERSION='2025-11-25'
 def failure(exc):
     if isinstance(exc,psycopg.errors.InsufficientPrivilege):return 'UNAVAILABLE','Search unavailable.',404
     if isinstance(exc,psycopg.errors.SerializationFailure):return 'REQUEST_CONFLICT','This answer has changed.',409
-    if isinstance(exc,psycopg.errors.ProgramLimitExceeded):return 'BUDGET_REACHED','Web search spending limit reached.',409
+    if isinstance(exc,psycopg.errors.ProgramLimitExceeded):return 'BUDGET_REACHED','Web search limit reached.',409
     if isinstance(exc,psycopg.errors.LockNotAvailable):return 'RUN_ACTIVE','A web search is already running.',409
     if isinstance(exc,(TimeoutError,psycopg.errors.QueryCanceled)):return 'TIMEOUT','Search timed out.',504
     if isinstance(exc,psycopg.Error):return 'STORAGE_UNAVAILABLE','Search storage unavailable.',503

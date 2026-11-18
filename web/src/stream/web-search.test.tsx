@@ -29,3 +29,22 @@ test('web leads spend only on click; reopen reads; Keep stays pending and source
   assert.equal([...document.querySelectorAll('button')].filter(b=>b.textContent==='Search the web').length,0);
   await act(async()=>root.unmount());dom.window.close();
 });
+
+test('DuckDuckGo consent shows free search and request limits before clicking',async()=>{
+  const {WebSearch}=await import('../conversation/cards/WebSearch');
+  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'});
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
+  let calls=0;
+  const view:any={offer:{offer_version:1},attempts:[],keeps:[],availability:'available',budget:{
+    provider:'duckduckgo',call_credits:0,session_remaining:3,campaign_remaining:0,campaign_searches_remaining:50,reserved_credits:0}};
+  const root=createRoot(document.getElementById('root')!);
+  await act(async()=>root.render(<WebSearch reportId="report" offerId="offer" onReadWebSearch={async()=>view}
+    onWebSearch={async()=>{calls++;return {} as any;}}/>));
+  assert.equal(calls,0);
+  assert.match(document.body.textContent!,/DuckDuckGo/);
+  assert.match(document.body.textContent!,/Free/);
+  assert.match(document.body.textContent!,/50 campaign searches/);
+  assert.doesNotMatch(document.body.textContent!,/Uses up to 2 credits/);
+  assert.equal(document.querySelector('button')?.disabled,false);
+  await act(async()=>root.unmount());dom.window.close();
+});
