@@ -15859,6 +15859,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 2048
+        },
+        "statistics_gap": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/statistics-gap-offer.schema.json#/$defs/WebAdmission"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -15871,7 +15881,8 @@
         "answer_hash",
         "query",
         "policy_sha256",
-        "created_at"
+        "created_at",
+        "statistics_gap"
       ],
       "additionalProperties": false,
       "x-key": [

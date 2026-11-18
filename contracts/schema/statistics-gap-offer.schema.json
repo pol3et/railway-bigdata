@@ -1,0 +1,528 @@
+{
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "statistics-gap-offer/1"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "separate_source",
+            "common_interval",
+            "web_discovery",
+            "return"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "consequence": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "binding_id": {
+          "type": "string"
+        },
+        "geos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 40
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "A",
+            "Q",
+            "M"
+          ]
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "metric_id": {
+                "type": "string"
+              },
+              "geo": {
+                "type": "string"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "metric_id",
+              "geo",
+              "binding_id",
+              "period",
+              "field"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50000
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "label",
+        "consequence",
+        "publisher",
+        "definition",
+        "binding_id",
+        "geos",
+        "frequency",
+        "ranges",
+        "addresses"
+      ],
+      "additionalProperties": false
+    },
+    "action": {
+      "anyOf": [
+        {
+          "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipAction"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "web_offer_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "metadata",
+    "action",
+    "web_offer_id"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/statistics-gap-offer.schema.json",
+  "title": "StatisticsGapOffer",
+  "$defs": {
+    "Proof": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "gap-offer-proof/1"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "separate_source",
+            "common_interval",
+            "return"
+          ]
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contract_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "rules_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "skill_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "compile_context": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "trusted_context": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "x-map": true
+            }
+          },
+          "required": [
+            "question",
+            "trusted_context"
+          ],
+          "additionalProperties": false
+        },
+        "parent_context": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "trusted_context": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "x-map": true
+            }
+          },
+          "required": [
+            "question",
+            "trusted_context"
+          ],
+          "additionalProperties": false
+        },
+        "parent_ask": {
+          "$ref": "https://railway.invalid/contracts/schema/ask.schema.json"
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-gap-offer/1"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "separate_source",
+                "common_interval",
+                "web_discovery",
+                "return"
+              ]
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "consequence": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "publisher": {
+              "type": "string"
+            },
+            "definition": {
+              "type": "string"
+            },
+            "binding_id": {
+              "type": "string"
+            },
+            "geos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 40
+            },
+            "frequency": {
+              "type": "string",
+              "enum": [
+                "A",
+                "Q",
+                "M"
+              ]
+            },
+            "ranges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "addresses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "metric_id": {
+                    "type": "string"
+                  },
+                  "geo": {
+                    "type": "string"
+                  },
+                  "binding_id": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "field": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "metric_id",
+                  "geo",
+                  "binding_id",
+                  "period",
+                  "field"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50000
+            }
+          },
+          "required": [
+            "version",
+            "kind",
+            "label",
+            "consequence",
+            "publisher",
+            "definition",
+            "binding_id",
+            "geos",
+            "frequency",
+            "ranges",
+            "addresses"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "expires_at",
+        "contract_digest",
+        "rules_sha256",
+        "skill_sha256",
+        "evidence_sha256",
+        "compile_context",
+        "parent_context",
+        "parent_ask",
+        "metadata"
+      ],
+      "additionalProperties": false
+    },
+    "Metadata": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "statistics-gap-offer/1"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "separate_source",
+            "common_interval",
+            "web_discovery",
+            "return"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "consequence": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "binding_id": {
+          "type": "string"
+        },
+        "geos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 40
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "A",
+            "Q",
+            "M"
+          ]
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "metric_id": {
+                "type": "string"
+              },
+              "geo": {
+                "type": "string"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "metric_id",
+              "geo",
+              "binding_id",
+              "period",
+              "field"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50000
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "label",
+        "consequence",
+        "publisher",
+        "definition",
+        "binding_id",
+        "geos",
+        "frequency",
+        "ranges",
+        "addresses"
+      ],
+      "additionalProperties": false
+    },
+    "WebAdmission": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "statistics-gap-admission/1"
+        },
+        "metric_id": {
+          "type": "string"
+        },
+        "geo": {
+          "type": "string"
+        },
+        "binding_id": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "A",
+            "Q",
+            "M"
+          ]
+        },
+        "period_from": {
+          "type": "string"
+        },
+        "period_to": {
+          "type": "string"
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 1200
+        }
+      },
+      "required": [
+        "version",
+        "metric_id",
+        "geo",
+        "binding_id",
+        "frequency",
+        "period_from",
+        "period_to",
+        "periods"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

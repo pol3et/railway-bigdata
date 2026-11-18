@@ -208,6 +208,33 @@ def outputs(target="all"):
     sys.path.insert(0, str(ROOT / 'src'))
     from railway_engine.ask.wire import generated_tools
     projected = generated_tools(ROOT)
+    # New answer capabilities are optional for saved-event compatibility.
+    # Derive their client projection here, so the canonical shared schemas and
+    # the camel-case chip-action transport cannot drift independently.
+    answer = json.loads((ROOT / 'contracts/schema/answer.schema.json').read_text())
+    client_path = 'contracts/schema/stream-client.schema.json'
+    client = json.loads((ROOT / client_path).read_text())
+    def camel(key):
+        return re.sub(r'_([a-z])', lambda match: match[1].upper(), key)
+    def projection(node):
+        if isinstance(node, list): return [projection(x) for x in node]
+        if not isinstance(node, dict): return node
+        if node.get('$ref') == BASE+'schema/statistics-gap-offer.schema.json':
+            shared = json.loads((ROOT / 'contracts/schema/statistics-gap-offer.schema.json').read_text())
+            return projection({k:v for k,v in shared.items() if k not in ('$id','$schema','$defs','title')})
+        result = {k:projection(v) for k,v in node.items()}
+        if 'properties' in node: result['properties'] = {camel(k):projection(v) for k,v in node['properties'].items()}
+        for key in ('required', 'x-optional'):
+            if key in node: result[key] = [camel(k) for k in node[key]]
+        if node.get('$ref', '').startswith(BASE+'schema/stream.schema.json#'):
+            result['$ref'] = node['$ref'].replace('stream.schema.json#', 'stream-client.schema.json#')
+        return result
+    for key in ('summary','gap_offers','linked_view'):
+        if key in answer['properties']:
+            client['$defs']['Answer']['properties'][camel(key)] = projection(answer['properties'][key])
+            optional = client['$defs']['Answer'].setdefault('x-optional', [])
+            if camel(key) not in optional: optional.append(camel(key))
+    projected[client_path] = json.dumps(client, indent=2, ensure_ascii=False)+'\n'
     manifest = digest_manifest(projected)
     digest = manifest["contract_digest"]
     generator = Generator(projected)

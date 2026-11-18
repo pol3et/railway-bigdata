@@ -472,6 +472,57 @@
     },
     "limitation": {
       "$ref": "https://railway.invalid/contracts/schema/statistics-limitation.schema.json"
+    },
+    "summary": {
+      "$ref": "https://railway.invalid/contracts/schema/statistics-summary.schema.json"
+    },
+    "gap_offers": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "statistics-gap-offers/1"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/statistics-gap-offer.schema.json"
+          },
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "linked_view": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "statistics-linked-view/1"
+        },
+        "parent_ref": {
+          "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/StoredAskRef"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "return_action": {
+          "$ref": "https://railway.invalid/contracts/schema/stream.schema.json#/$defs/ChipAction"
+        }
+      },
+      "required": [
+        "version",
+        "parent_ref",
+        "publisher",
+        "definition",
+        "return_action"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -886,6 +937,9 @@
   },
   "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks.",
   "x-optional": [
-    "limitation"
+    "limitation",
+    "summary",
+    "gap_offers",
+    "linked_view"
   ]
 }

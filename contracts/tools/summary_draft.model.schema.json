@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/summary_draft.model.schema.json",
+  "title": "SummaryDraft",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "summary-draft/1",
+      "type": "string"
+    },
+    "sentences": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "fact_id": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "point",
+              "value_first"
+            ]
+          },
+          "segments": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "value_ref",
+                    "citation_ref"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "text",
+                "ref"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "fact_id",
+          "form",
+          "segments"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "sentences"
+  ],
+  "additionalProperties": false
+}

@@ -381,6 +381,10 @@
     {
       "file": "0049b_web_providers.sql",
       "sha256": "677a65ebb095b721bf23b8c7ecd01a1e9cec2edac1873f354dcd45c3ea3cbc04"
+    },
+    {
+      "file": "0049c_collaborative_answers.sql",
+      "sha256": "b6f288e609280e2c9723e4f5d2f0cb0fbed5455ab8a5aadbf0d0036a04807de2"
     }
   ]
 }

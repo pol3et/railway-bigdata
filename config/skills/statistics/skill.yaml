@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.8",
+  "version": "1.9",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -40,10 +40,13 @@
       "decline",
       "catalogue_search",
       "catalogue_coverage",
-      "wrong_skill"
+      "wrong_skill",
+      "summary_draft"
     ],
     "first": null,
-    "notes": {}
+    "notes": {
+      "summary_draft": "Final phase only, after checked results. Select up to three supplied facts and copy a supported sentence form exactly; all quantities, periods, units, relations and citations are references. Chips use no model."
+    }
   },
   "widgets": {
     "presets": [

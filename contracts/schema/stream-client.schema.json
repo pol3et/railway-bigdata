@@ -1570,6 +1570,196 @@
         },
         "limitation": {
           "$ref": "https://railway.invalid/contracts/schema/statistics-limitation.schema.json"
+        },
+        "summary": {
+          "$ref": "https://railway.invalid/contracts/schema/statistics-summary.schema.json"
+        },
+        "gapOffers": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-gap-offers/1"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "metadata": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "const": "statistics-gap-offer/1"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "separate_source",
+                          "common_interval",
+                          "web_discovery",
+                          "return"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "consequence": {
+                        "type": "string",
+                        "maxLength": 4000
+                      },
+                      "publisher": {
+                        "type": "string"
+                      },
+                      "definition": {
+                        "type": "string"
+                      },
+                      "bindingId": {
+                        "type": "string"
+                      },
+                      "geos": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 40
+                      },
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "Q",
+                          "M"
+                        ]
+                      },
+                      "ranges": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 100
+                      },
+                      "addresses": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "metricId": {
+                              "type": "string"
+                            },
+                            "geo": {
+                              "type": "string"
+                            },
+                            "bindingId": {
+                              "type": "string"
+                            },
+                            "period": {
+                              "type": "string"
+                            },
+                            "field": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "metricId",
+                            "geo",
+                            "bindingId",
+                            "period",
+                            "field"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 50000
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "kind",
+                      "label",
+                      "consequence",
+                      "publisher",
+                      "definition",
+                      "bindingId",
+                      "geos",
+                      "frequency",
+                      "ranges",
+                      "addresses"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "action": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipAction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "webOfferId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "metadata",
+                  "action",
+                  "webOfferId"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "version",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "linkedView": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-linked-view/1"
+            },
+            "parentRef": {
+              "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/StoredAskRef"
+            },
+            "publisher": {
+              "type": "string"
+            },
+            "definition": {
+              "type": "string"
+            },
+            "returnAction": {
+              "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipAction"
+            }
+          },
+          "required": [
+            "version",
+            "parentRef",
+            "publisher",
+            "definition",
+            "returnAction"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1587,7 +1777,10 @@
       "additionalProperties": false,
       "description": "T 3.9/F8. Number/quote placeholders are resolved by the validator; no model-written summary verdict. Evidence membership, quote equality and strength/link eligibility are runtime checks.",
       "x-optional": [
-        "limitation"
+        "limitation",
+        "summary",
+        "gapOffers",
+        "linkedView"
       ]
     },
     "Question": {
@@ -2336,7 +2529,7 @@
         "consequence": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 80
+          "maxLength": 4000
         },
         "action": {
           "$ref": "https://railway.invalid/contracts/schema/stream-client.schema.json#/$defs/ChipAction"
