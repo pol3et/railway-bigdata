@@ -32,12 +32,15 @@ def test_outer_close_retains_statistics_evidence_before_ports_close(monkeypatch,
     @asynccontextmanager
     async def ports(*args, observation_sink, **kwargs):
         try:
-            yield SimpleNamespace(check=lambda reserve=0: None, observe=observation_sink)
+            from tests.engine.RL.test_routed_turn import RouteLoopPorts
+            value=RouteLoopPorts(route='statistics')
+            value.observe=observation_sink
+            yield value
         finally:
             order.append('ports_closed')
     async def bind(ports, context, skill_run):
         return skill_run
-    async def statistics(ports, message, ctx, *, turn, skill_run, observation=None):
+    async def statistics(ports, message, ctx, *, turn, skill_run, observation=None, **kwargs):
         observation = observation or ObservationBuilder(ctx['agent_run_id'], turn, heard=Q1)
         observation.record['skill_id'] = 'statistics'
         observation.compiled(pipeline)
@@ -84,7 +87,7 @@ def test_outer_close_retains_statistics_evidence_before_ports_close(monkeypatch,
         assert len(records) == 1
         record = records[0]
         assert record['ask'] == pipeline.ask and record['pipeline'] == json.loads(json.dumps(pipeline.to_dict()))
-        assert record['skill_id'] == 'statistics' and record['phases'][0]['model_attempt_id'] == ident(7)
+        assert record['skill_id'] == 'statistics' and record['phases'][1]['model_attempt_id'] == ident(7)
         assert bool(record['cells']) == (stage == 'widget')
         assert record['events'] == emitted  # shared observers must not double-record events
         assert record['terminal_reason'] == 'CANCELLED' and not record['complete']
