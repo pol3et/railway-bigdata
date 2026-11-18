@@ -183,7 +183,7 @@ class Loop:
             logging.getLogger(__name__).debug('Turn stopped',exc_info=True)
             reason=exc.code if isinstance(exc,(TurnFailure,ScopeError)) else 'TIMEOUT' if isinstance(exc,TimeoutError) else 'CHECK_FAILED'
             status='cancelled' if reason=='CANCELLED' else 'failed'
-            if choice is not None and reason not in ('CANCELLED','MODEL_UNAVAILABLE','MODEL_UNQUALIFIED',
+            if choice is not None and reason not in ('CANCELLED','MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','BUDGET_EXHAUSTED',
                     'CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE'):
                 status='partial' if reason in ('TIMEOUT','BUDGET_REACHED') else 'refused'
             from railway_engine.skills.explain_change.legacy import SubjectChoice

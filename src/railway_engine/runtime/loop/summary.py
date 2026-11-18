@@ -120,7 +120,10 @@ def model_input(facts):
 async def summarize(ports, context, answer, results, *, turn, chip=False):
     facts = summary_facts(answer, results)
     draft = default_draft(facts); source = 'fallback'
-    if not chip and facts and len(turn.models) < turn.model_limit and turn.deadline-turn.clock() > 8:
+    fits = turn.model_fits('final') if not chip and facts else False
+    if not chip and facts and not fits:
+        answer['limitations'].append('Time was reserved to return the checked results; the summary uses checked facts without model narration.')
+    if not chip and facts and len(turn.models) < turn.model_limit and fits:
         try:
             reply = await ports.complete([
                 dict(role='system', content='Select up to three checked facts. Copy a supplied sentence form exactly. '
