@@ -81,3 +81,64 @@ def test_malformed_route_stops_without_binding_or_keyword_fallback():
     assert events[-1]['data']['spend_micros']==7
     assert not ports.selections and not ports.records
     assert len(ports.observations)==1 and len(ports.observations[0]['model_calls'])==1
+
+
+def test_provider_rejection_retains_settled_route_cost():
+    error=TurnFailure('INVALID_MODEL_OUTPUT','Rejected result',model_attempt_id=str(uuid4()),
+                      model_cost=dict(reserved=40,settled=7))
+    ports=RouteLoopPorts(error=error)
+    events=asyncio.run(exercise(ports))
+    assert events[-1]['data']['spend_micros']==7
+    assert events[-1]['data']['budget']=='settled'
+    record=ports.observations[0]
+    assert len(ports.observations)==1 and record['phases'][0]['cost_micro_usd']==7
+    assert record['model_calls'][0]['attempt_id']==error.model_attempt_id
+    assert not ports.selections and not ports.records
+
+
+def test_absent_provider_receipt_is_unknown_spend_without_dispatch():
+    class Empty(RouteLoopPorts):
+        async def complete(self,*args,**kwargs):return None
+    ports=Empty()
+    events=asyncio.run(exercise(ports))
+    assert events[-1]['data']['finish_reason']=='INVALID_MODEL_OUTPUT'
+    assert events[-1]['data']['spend_micros'] is None and events[-1]['data']['budget']=='reserved'
+    assert not ports.selections and not ports.records
+    assert len(ports.observations)==1 and len(ports.observations[0]['model_calls'])==1
+
+
+def test_lookup_outage_preserves_the_valid_primary_route_before_execution():
+    class LookupOutage(RouteLoopPorts):
+        async def complete(self,*args,**kwargs):
+            reply=await super().complete(*args,**kwargs)
+            reply['tool_call']['arguments']['lookups']=[dict(text='Austria',kind='geo')]
+            return reply
+        async def catalogue_lookup(self,*args):
+            raise TurnFailure('TOOL_UNAVAILABLE','Catalogue unavailable')
+    ports=LookupOutage()
+    events=asyncio.run(exercise(ports))
+    assert events[-1]['data']['finish_reason']=='TOOL_UNAVAILABLE'
+    assert len(ports.selections)==1 and ports.selections[0]['skill_id']=='capabilities'
+    assert [record['name'] for record in ports.records]==['route_decision','catalogue_search']
+    assert ports.observations[0]['skill_id']=='capabilities'
+    assert ports.observations[0]['phases'][0]['accepted']
+
+
+def test_cancellation_after_provider_settlement_retains_receipt_and_stops_dispatch():
+    from railway_engine.runtime.loop.turn_state import TurnState
+    cancel=asyncio.Event()
+    class Cancelled(RouteLoopPorts):
+        async def complete(self,*args,**kwargs):
+            result=await super().complete(*args,**kwargs)
+            cancel.set()
+            return result
+    ports=Cancelled()
+    ctx,request=input_for(ports)
+    turn=TurnState(deadline=ports.deadline,cancel=cancel)
+    async def run():
+        return [event async for event in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],request,
+            context=ctx,cancel=cancel,deadline=ports.deadline,turn=turn)]
+    events=asyncio.run(run())
+    assert events[-1]['data']['status']=='cancelled' and events[-1]['data']['spend_micros']==7
+    assert not ports.selections and not ports.records
+    assert len(ports.observations)==1 and len(ports.observations[0]['model_calls'])==1

@@ -20,7 +20,8 @@ CASES = {
     'migration': ['tests/engine/RL/test_model_route_recording.py'],
     'scripted': ['tests/engine/RR/test_model_routing.py', 'tests/engine/RR/test_route_switch.py',
                  'tests/engine/RR/test_typed_routing.py', 'tests/engine/RL/test_routing_ports.py',
-                 'tests/engine/RL/test_routed_turn.py'],
+                 'tests/engine/RL/test_routed_turn.py', 'tests/engine/RL/test_route_switch_turn.py',
+                 'tests/engine/RL/test_planner_runtime.py'],
     'outage': ['tests/engine/RL/test_route_outage.py'],
 }
 

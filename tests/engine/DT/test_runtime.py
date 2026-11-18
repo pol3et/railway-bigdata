@@ -22,6 +22,7 @@ class Ports:
         return dict(representations=dict(documents=docs),evidence_manifest_sha='a'*64)
     async def complete(self,messages,tools,c,step):
         self.model_calls+=1
+        step=self.model_calls-1  # Executor script position; the host step includes routing.
         assert {t['name'] for t in tools}=={'docs_search','docs_read','render_widget','final_answer'}
         if self.mode=='provider': raise RuntimeError('private provider details MUST NOT LEAK')
         if self.mode=='late_model': await asyncio.sleep(30)
@@ -99,8 +100,8 @@ def test_refusals_and_terminal_safety(window,stored,hit,draft,search_args,mode,s
 
 
 def test_routing_depends_on_current_user_text_only():
-    from railway_engine.runtime.routing.document_checks import is_document_question,select_document,DocumentChoice
-    assert is_document_question('Where is the audit report passage?')
-    assert not is_document_question('Compare rail traffic in Hungary and Austria')
+    from railway_engine.runtime.routing.document_checks import select_document,DocumentChoice
+    from railway_engine.runtime.routing import document_checks
+    assert not hasattr(document_checks,'is_document_question')
     with pytest.raises(DocumentChoice): select_document(['a','b'])
     assert select_document(['a','b'],'b')=='b'

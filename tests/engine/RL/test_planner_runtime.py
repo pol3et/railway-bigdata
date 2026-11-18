@@ -44,14 +44,14 @@ def plan_calls(value):
         dict(name='submit_plan',arguments=dict(ask=encode_ask(value),patch=None,base_ref=None))]
 
 
-async def run_request(db,stream,request,calls=()):
+async def run_request(db,stream,request,calls=(),*,route='statistics',second_choice=None):
     admission=stream.admit(request)
     assert 'error' not in admission,admission
     context=admission['context']
     records=[]
     ports=ScriptedPorts(db,calls,records)
     from .routing_support import routed_ports
-    routed_ports(ports,'statistics')
+    routed_ports(ports,route,second_choice=second_choice)
     events=[]
     async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],request,
             context=context,cancel=ports.cancel,deadline=ports.deadline):
@@ -62,6 +62,38 @@ async def run_request(db,stream,request,calls=()):
     assert len(records)==1 and records[0]['events']==events,events
     validator('schema/agentic-observation.schema.json').validate(records[0])
     return events,context,ports,records[0]
+
+
+def test_recorded_refusal_second_choice_can_publish_statistics_once(db,ctx):
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Recorded switch proof'))
+    calls=[dict(name='wrong_skill',arguments={'skill_id':'statistics'}),plan_calls(planned_ask())[-1]]
+    events,live,ports,observation=asyncio.run(run_request(db,stream,text_request(boot),calls,
+        route='refusal',second_choice='statistics'))
+    assert events[-1]['data']['status']=='completed',events
+    assert ports.model_calls==2 and len(ports.route_calls)==1
+    assert observation['skill_id']=='refusal' and len(observation['model_calls'])==3
+    chain=db.execute('SELECT route_plans FROM conv.agent_run WHERE id=%s',(live['agent_run_id'],)).fetchone()[0]
+    assert [(entry['skill_id'],entry['chain_index']) for entry in chain]==[('refusal',0),('statistics',1)]
+    assert chain[0]['last_tool_seq']==2 and chain[1]['first_tool_seq']>2
+    assert observation['cells'] and all(cell['input_refs'] for cell in observation['cells'] if cell['value'] is not None)
+
+
+def test_refusal_offers_checked_choices_without_numeric_execution(db,ctx):
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Refusal choices proof'))
+    calls=[dict(name='decline',arguments=dict(reason='unchecked 999999',
+        alternatives=[dict(label='unchecked 888888',ask=encode_ask(planned_ask()))]))]
+    events,live,ports,observation=asyncio.run(run_request(db,stream,text_request(boot),calls,route='refusal'))
+    assert events[-1]['data']['status']=='needs_input',events
+    assert not any(event['type']=='data-widget' for event in events)
+    assert '999999' not in str(events) and '888888' not in str(events)
+    choices=next(event['data']['options'] for event in events if event['type']=='data-question')
+    assert len(choices)>=2 and observation['skill_id']=='refusal'
+    assert not observation['cells']
+    chip=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=choices[0]['action'])
+    answered,_,chip_ports,_=asyncio.run(run_request(db,stream,chip))
+    assert answered[-1]['data']['status']=='completed' and chip_ports.model_calls==0 and not chip_ports.route_calls
 
 
 def test_real_text_publication_reopen_and_model_free_older_chip(db,ctx):

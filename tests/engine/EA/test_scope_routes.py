@@ -32,21 +32,20 @@ async def drive(db, context, model, arm, monkeypatch, *, text=None, selection=No
     cancel = cancel or asyncio.Event()
     deadline = deadline or time.monotonic()+45
     message=request(context,text or 'Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014',selection=selection)
-    from railway_engine.skills.selection import select
-    if select(message).route=='statistics':
-        if not message['selection']:
-            from railway_engine.api.stream.store import Store
-            stream=Store(db.info.dsn,db.info.dsn,context['workspace_id'],context['user_id'])
-            boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Checkpoint planner treatment'))
-            message.update(boot)
-            context=stream.admit(message)['context']
-        elif not getattr(model,'planning_qualified',False):
-            from tests.engine.RL.planner_support import SelectedModel
-            model=SelectedModel(model,db,context)
-    captures=[]; opened=[]
+    from tests.engine.RL.planner_support import RoutedModel
+    # Explicit fixture identity; no question classifier is part of the test arm.
+    ident='project-finding' if isinstance(model,ProjectModel) else 'widget-edit' if selection else 'statistics'
+    model=RoutedModel(model,ident)
+    if not message['selection']:
+        from railway_engine.api.stream.store import Store
+        stream=Store(db.info.dsn,db.info.dsn,context['workspace_id'],context['user_id'])
+        boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Checkpoint routed treatment'))
+        message.update(boot)
+        context=stream.admit(message)['context']
+    captures=[]; route_captures=[]; opened=[]
     original_complete=model.complete
     def complete(role,messages,*args,**kwargs):
-        captures.append(deepcopy(messages))
+        (route_captures if kwargs.get('tool_choice')=='route_decision' else captures).append(deepcopy(messages))
         return original_complete(role,messages,*args,**kwargs)
     model.complete=complete
     @asynccontextmanager
@@ -59,7 +58,7 @@ async def drive(db, context, model, arm, monkeypatch, *, text=None, selection=No
     policy=EvaluationPolicy(arm,arm=='engine',arm=='engine','a'*64)
     events=[e async for e in service.run_turn(context['workspace_id'],context['conversation_id'],message,
         context=context,cancel=cancel,deadline=deadline,evaluation_policy=policy)]
-    return dict(events=events,captures=captures,ports=opened[0],context=context)
+    return dict(events=events,captures=captures,route_captures=route_captures,ports=opened[0],context=context)
 
 
 def final(result):

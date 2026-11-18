@@ -29,7 +29,9 @@ async def routing_facts(ports, context, request):
     for pin in request['selection']:
         ports.check()
         full = await ports.widget(context, pin['widget_id'], None)
-        if (not full.get('ok') or full['spec']['version'] != pin['version']
+        if not full.get('ok'):
+            raise TurnFailure('SCOPE_MISMATCH', 'The selected widget is unavailable in this request scope.')
+        if (full['spec']['version'] != pin['version']
                 or full['presentation']['render_hash'] != pin['render_hash']):
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version.')
         if pin.get('kind') not in kinds:
@@ -140,7 +142,7 @@ def route_name(skill_id):
             'project-finding':'project','refusal':'unavailable'}.get(skill_id, skill_id)
 
 
-async def select(request, *, ports, context, registry, facts, turn=None, observation=None):
+async def select(request, *, ports, context, registry, facts, turn=None, observation=None, on_selection=None):
     phase = None
     if observation is not None:
         if turn is None:
@@ -153,7 +155,7 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
         observation.record['pins']['catalogue'] = catalogue.lookup_sha256
     try:
         result = await _select(request, ports=ports, context=context, registry=registry, facts=facts,
-                               turn=turn, phase=phase)
+                               turn=turn, phase=phase, on_selection=on_selection)
         if observation is not None:
             observation.record['lookups'].extend(deepcopy(result.lookups))
         return result
@@ -171,7 +173,7 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
             observation.record['phases'].append(phase)
 
 
-async def _select(request, *, ports, context, registry, facts, turn=None, phase=None):
+async def _select(request, *, ports, context, registry, facts, turn=None, phase=None, on_selection=None):
     question = request['message']['text']
     if not isinstance(question, str) or not question.strip() or len(question) > 20000:
         raise TurnFailure('INVALID_ARGUMENT', 'A nonempty bounded question is required.')
@@ -186,6 +188,8 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
         raise TurnFailure('MODEL_UNQUALIFIED', 'Routing requires current forced-route qualification.')
     ports.routing_registry_digest = registry.digest
     reply = await ports.complete(messages, definitions, context, 0, phase='route', tool_choice='route_decision')
+    if not isinstance(reply, dict):
+        raise TurnFailure('INVALID_MODEL_OUTPUT', 'The model returned no structured route receipt.')
     if phase is not None:
         phase['cost_micro_usd'] = reply.get('cost', {}).get('settled')
     if reply.get('cost', {}).get('settled') is None:
@@ -208,6 +212,8 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     result = RouteResult(selection, args['second_choice'], ctx, reply=reply)
     if phase is not None:
         phase['accepted'] = True
+    if on_selection is not None:
+        await on_selection(selection,ctx)
     if args['lookups']:
         arguments = dict(lookups=args['lookups'])
         ctx = await ports.record(ctx, 0, 'catalogue_search', arguments)

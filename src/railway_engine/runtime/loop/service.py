@@ -90,17 +90,29 @@ class Loop:
         from railway_engine.runtime.routing.model import select, routing_facts, switch_selection
         from .skill_dispatch import DISPATCH
         from .statistics_turn import run_statistics
-        turn = turn or TurnState(deadline=deadline,cancel=cancel)
+        turn = turn or TurnState(deadline=deadline,cancel=cancel,model_limit=20,tool_limit=16)
         owns_observation = observation is None
         observation = observation or ObservationBuilder(context['agent_run_id'],turn,
             heard=user_message['message']['text'] if user_message.get('message') else [])
         ports = self.ports if isinstance(self.ports,BudgetedPorts) else BudgetedPorts(self.ports,turn)
+        ports.turn_observation = observation
         reason, complete = 'INTERNAL_ERROR', False
         routed = None
+        choice = None
+
+        async def bind_choice(selected, ctx):
+            nonlocal choice
+            choice=selected
+            if choice.skill.id in ('statistics','refusal'):
+                turn.narrow_limits(6,8)
+            observation.record['skill_id'] = observation.record['skill_id'] or choice.skill.id
+            current=getattr(ports,'skill_run',None)
+            if current is not None and current.selection==choice:
+                return current
+            return await bind_run(ports,ctx,SkillRun(choice))
 
         async def dispatch(choice, ctx):
-            skill_run = await bind_run(ports,ctx,SkillRun(choice))
-            observation.record['skill_id'] = observation.record['skill_id'] or choice.skill.id
+            skill_run = await bind_choice(choice,ctx)
             if choice.route in ('statistics','unavailable'):
                 async for update in run_statistics(ports,user_message,ctx,turn=turn,skill_run=skill_run,
                         observation=observation,second_choice=routed.second_choice if routed and not turn.switches else None,
@@ -135,7 +147,7 @@ class Loop:
             if choice is None:
                 facts=await routing_facts(ports,context,user_message)
                 routed=await select(user_message,ports=ports,context=context,registry=registry,facts=facts,
-                                    turn=turn,observation=observation)
+                                    turn=turn,observation=observation,on_selection=bind_choice)
                 choice, context=routed.selection,routed.context
             async for update in dispatch(choice,context):
                 observation.event(update)
@@ -152,11 +164,24 @@ class Loop:
             logging.getLogger(__name__).debug('Turn stopped',exc_info=True)
             reason=exc.code if isinstance(exc,(TurnFailure,ScopeError)) else 'TIMEOUT' if isinstance(exc,TimeoutError) else 'CHECK_FAILED'
             status='cancelled' if reason=='CANCELLED' else 'failed'
-            notice=turn.event('data-progress',dict(operation_id=context['agent_run_id'],tool_call_id=None,slot_id=None,
-                stage='analysis',status='failed',label=str(exc)[:200] if isinstance(exc,TurnFailure) else 'The requested turn failed its checks.',
-                elapsed_ms=turn.elapsed_ms,completed=None,total=None,placement=None),'op:'+context['agent_run_id'])
-            observation.event(notice)
-            yield notice
+            if choice is not None and reason not in ('CANCELLED','MODEL_UNAVAILABLE','MODEL_UNQUALIFIED',
+                    'CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE'):
+                status='partial' if reason in ('TIMEOUT','BUDGET_REACHED') else 'refused'
+            from railway_engine.skills.explain_change.legacy import SubjectChoice
+            if status in ('refused','partial'):
+                answer=local_answer(status,'budget_reached' if reason in ('TIMEOUT','BUDGET_REACHED') else None,[],
+                    str(exc) if isinstance(exc,(TurnFailure,ScopeError)) else 'The proposed answer failed the implemented checks.')
+                if isinstance(exc,(MissingScope,SubjectChoice)):
+                    answer['answer_type']='clarification'
+                clarification=turn.event('data-answer',answer,'a:'+context['agent_run_id'])
+                observation.event(clarification)
+                yield clarification
+            else:
+                notice=turn.event('data-progress',dict(operation_id=context['agent_run_id'],tool_call_id=None,slot_id=None,
+                    stage='analysis',status='failed',label=str(exc)[:200] if isinstance(exc,TurnFailure) else 'The requested turn failed its checks.',
+                    elapsed_ms=turn.elapsed_ms,completed=None,total=None,placement=None),'op:'+context['agent_run_id'])
+                observation.event(notice)
+                yield notice
             terminal=turn.event('data-run',dict(status=status,finish_reason=reason,widget_ids=[],
                 latency_ms=turn.elapsed_ms,first_widget_ms=None,spend_micros=turn.cost,
                 budget='reserved' if turn.cost is None else 'settled'),'r:'+context['agent_run_id'])
@@ -177,7 +202,7 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
     from .turn_state import TurnState
     from .observation import ObservationBuilder
     from railway_engine.ask.observations import ObservationSink
-    turn=TurnState(deadline=deadline,cancel=cancel)
+    turn=TurnState(deadline=deadline,cancel=cancel,model_limit=20,tool_limit=16)
     deadline=turn.deadline
     sink=ObservationSink(observation_sink)
     observation=ObservationBuilder(context['agent_run_id'],turn,

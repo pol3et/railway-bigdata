@@ -4,6 +4,15 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 
+def fixture_selection(skill_id):
+    """A direct legacy-attribution fixture, not a production text selector."""
+    from railway_engine.skills.registry import default_registry
+    from railway_engine.skills.selection import Selection
+    from railway_engine.runtime.routing.model import route_name
+    registry=default_registry()
+    return Selection(registry.skills[skill_id],registry.digest,route_name(skill_id),'direct','fixture')
+
+
 def routed_ports(ports, skill_id, *, second_choice=None, evidence=('statistics','documents')):
     """Prepend a provider result; preserve the original executor fake unchanged."""
     original = ports.complete

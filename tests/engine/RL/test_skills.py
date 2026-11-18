@@ -8,25 +8,28 @@ import pytest
 from .skill_replay import BASELINE, CASES, replay
 
 
-@pytest.mark.parametrize('name', [name for name in CASES if not name.startswith('explanation') and name not in {'statistics','lookup','unsupported','edit'}])
-def test_existing_route_events_and_call_prefix_are_identical(name):
-    assert asyncio.run(replay(name)) == json.loads(BASELINE.read_text())[name]
+@pytest.mark.parametrize('name',['capability','capability_selected','sources','undo','pending_answer',
+    'pending_beats_help','pending_beats_undo','document_question','project','project_narrow'])
+def test_existing_executor_payloads_preserved_after_explicit_route(name):
+    result=asyncio.run(replay(name))
+    assert result.pop('route_calls')==int(not name.startswith('pending'))
+    # Only the recorded route prefix and its authorized selection read are new.
+    if 'route_decision' in result['calls']:
+        result['calls'].remove('route_decision')
+        if CASES[name][1]:result['calls'].remove('widget')
+    assert result==json.loads(BASELINE.read_text())[name]
 
 
-def test_registry_exists_and_e2_is_selectable():
-    assert importlib.util.find_spec('railway_engine.skills'), 'Skill registry is missing'
-    from railway_engine.skills.registry import load_registry
-    from railway_engine.skills.selection import select
-    registry = load_registry()
-    assert registry.skills['explain-change'].manifest['status'] == 'active'
-    assert 'explain-change' in registry.active
-    choice = select(dict(message=dict(text='Why did freight in Austria fall in 2009?'), selection=[], answer_to=None), registry=registry)
-    assert choice.skill.id == 'explain-change' and choice.route == 'explanation'
+def test_registry_explanation_is_available_without_a_text_selector():
+    from railway_engine.skills.registry import default_registry
+    from railway_engine.skills import selection
+    assert 'explain-change' in default_registry().active
+    assert not hasattr(selection,'select') and not hasattr(selection,'RULES')
 
 
-@pytest.mark.parametrize('name',['statistics','lookup','unsupported'])
+@pytest.mark.parametrize('name',['statistics','lookup','unsupported','sources_missing_selection','edit_missing_selection'])
 def test_changed_routes_force_model_interpretation(name):
     result=asyncio.run(replay(name))
-    assert result['calls']==['complete']
+    assert result['route_calls']==1 and result['prefixes']
+    assert result['calls'][0]=='route_decision'
     assert result['events'][-1]['data']['finish_reason']=='INVALID_MODEL_OUTPUT'
-    assert result['prefixes']

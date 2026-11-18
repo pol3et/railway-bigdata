@@ -109,10 +109,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 if len(selected) != 1: raise TurnFailure('INVALID_ARGUMENT', 'Select one saved widget.')
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
-                # Independent unsupported clauses stay in the ledger. Do not let the
-                # older keyword router discard a supported clause in the same request.
-                if route == 'unavailable' and len(selected) == 1 and not selected[0]:
-                    raise TurnFailure('UNSUPPORTED_FEATURE', 'This edit is not available in this version.')
+                # B4 owns this bounded executor binder; it never selects a skill.
                 slots = skill_run.binder(text, selection=selected)
                 pinned = {k: getattr(slots, k) for k in ('widget_id','version','render_hash')}
         # Task state budgets 15s of active work. Ports.complete reserves another
