@@ -89,7 +89,21 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
             for kind, data in parts.items():
                 event = turn.event(kind, data, prefixes[kind]+context['agent_run_id'])
                 validator('schema/stream.schema.json').validate(event)
-                store.sql('stream_append', context, event, None)
+                display=None
+                if kind=='data-answer':
+                    from railway_engine.api.stream.display import resolve_display
+                    from railway_engine.db.serving import ServingStore
+                    from railway_engine.widgets.versions.storage import read_complete
+                    def resolve(handle):
+                        result=read_complete(ServingStore(ports.api),context,handle)
+                        if result['agent_run_id']!=context['agent_run_id']:
+                            raise ValueError('Wrong answer result run')
+                        return result
+                    # Publish the same checked display the HTTP host will
+                    # resolve, so delivery is an idempotent append, not a second
+                    # answer event that shifts the persisted sequence.
+                    display=resolve_display(data,resolve)
+                store.sql('stream_append', context, event, display)
                 events.append(event)
             return ref, events
     return await stored_call(ports, turn, publish)

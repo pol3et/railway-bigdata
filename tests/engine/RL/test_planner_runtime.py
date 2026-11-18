@@ -79,6 +79,16 @@ def test_recorded_refusal_second_choice_can_publish_statistics_once(db,ctx):
     assert observation['cells'] and all(cell['input_refs'] for cell in observation['cells'] if cell['value'] is not None)
 
 
+def test_answer_journal_matches_observation_and_has_one_checked_display(db,ctx):
+    stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+    boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Answer journal proof'))
+    events,live,_,observation=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(planned_ask())))
+    journal=stream.read(live['agent_run_id'])['events']
+    assert [row['event'] for row in journal]==events==observation['events']
+    answers=[row for row in journal if row['event']['type']=='data-answer']
+    assert len(answers)==1 and answers[0]['display']['claims']
+
+
 def test_refusal_offers_checked_choices_without_numeric_execution(db,ctx):
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Refusal choices proof'))
