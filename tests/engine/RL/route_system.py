@@ -40,6 +40,22 @@ def prepare(url,data,out):
         db.execute("INSERT INTO ops.admin_action(workspace_id,action,target_kind,target_id,request_id,params,reason,result) "
             "VALUES(%s,'set_policy','model_policy','gateway',%s,%s,'SYNTHETIC ordinary routing system policy','{}')",
             (workspace,str(uuid4()),Jsonb(load_settings().data)))
+        # Fixture-only audit seam: the eval role intentionally cannot SELECT
+        # conv tables. Keep its durable-chain assertion scoped to the caller.
+        db.execute("""CREATE FUNCTION eval.route_system_chain(c jsonb) RETURNS jsonb
+            LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+            DECLARE value jsonb;
+            BEGIN
+              PERFORM serve._context(c);
+              SELECT a.route_plans INTO value FROM conv.agent_run a
+                JOIN conv.conversation cv ON cv.id=a.conversation_id AND cv.workspace_id=a.workspace_id
+                WHERE a.id=(c->>'agent_run_id')::uuid AND a.workspace_id=(c->>'workspace_id')::uuid
+                  AND a.conversation_id=(c->>'conversation_id')::uuid AND cv.created_by=(c->>'user_id')::uuid;
+              IF NOT FOUND THEN RAISE EXCEPTION 'unavailable route audit' USING ERRCODE='42501'; END IF;
+              RETURN value;
+            END $$""")
+        db.execute('REVOKE ALL ON FUNCTION eval.route_system_chain(jsonb) FROM PUBLIC')
+        db.execute('GRANT EXECUTE ON FUNCTION eval.route_system_chain(jsonb) TO rail_eval_runner')
         save(out/'publications.json',[publish_demo_cells(db,rank=False),publish_demo_cells(db,rank=True)])
     path=out/'scripted-qualification.json';record=json.loads(path.read_text())
     record['outcomes']['forced_plan']=True
@@ -131,7 +147,7 @@ def inside(out):
                 receipts=db.execute('SELECT eval.agentic_receipts(%s)',(Jsonb(contexts[run]),)).fetchone()[0]
                 # Every actual transport call has a settled ledger receipt.
                 assert receipts['complete'] and len(receipts['attempts'])==len(observation['model_calls'])
-                chain=db.execute('SELECT route_plans FROM conv.agent_run WHERE id=%s',(run,)).fetchone()[0]
+                chain=db.execute('SELECT eval.route_system_chain(%s)',(Jsonb(contexts[run]),)).fetchone()[0]
                 if skill:
                     assert chain[0]['skill_id']==skill and chain[0]['selected_by']=='model',(name,chain)
                     assert receipts['attempts'][0]['role_label']=='router'
