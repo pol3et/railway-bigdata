@@ -239,7 +239,8 @@ test('start_page_only_advertises_examples_returned_by_coverage', async () => {
   Object.assign(globalThis, { window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
   const original = globalThis.fetch;
-  const questions = ['rail freight tonnes in AT in 2023', 'passengers in HU in 2010'];
+  const questions = [{id:'change',kind:'change',skill:'statistics',text:'How did rail freight in Austria change from 2019 to 2020?',shows:'Change'},
+    {id:'compare',kind:'compare',skill:'statistics',text:'Compare passengers in Hungary and Austria in 2010.',shows:'Two countries'}];
   globalThis.fetch = async (url) => {
     assert.equal(url, '/api/capabilities');
     return new Response(JSON.stringify({ examples: questions }), { status: 200 });
@@ -247,7 +248,7 @@ test('start_page_only_advertises_examples_returned_by_coverage', async () => {
   const root = createRoot(document.getElementById('root')!);
   try {
     await act(async () => root.render(<Start />));
-    assert.deepEqual([...document.querySelectorAll('.example-questions button')].map(b => b.textContent?.replace(' ↗', '')), questions);
+    assert.deepEqual([...document.querySelectorAll('.example-questions .example-text')].map(b => b.textContent), questions.map(q => q.text));
     assert.doesNotMatch(document.body.textContent!, /Koralm|Brenner|late openings/);
   } finally {
     await act(async () => root.unmount()); globalThis.fetch = original; dom.window.close();
