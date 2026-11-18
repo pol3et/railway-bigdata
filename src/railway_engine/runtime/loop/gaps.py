@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from railway_engine.catalogue.service import CatalogueError, periods
 from railway_engine.contracts.display_labels import GEO_LABELS
+from .statistics_subject import subject as row_subject
 
 
 def period_ranges(values, frequency):
@@ -63,7 +64,7 @@ def gap_coverage(pipeline, results):
                     continue
                 if cell['value'] is not None and 'partial' not in cell['cell_flags']:
                     continue
-                geo, period = row['values']['geo'], row['values']['period']
+                geo, period = row_subject(result, row), row['values']['period']
                 # Replace only the corresponding native compiler placeholder;
                 # distinct output cells and fields always remain inspectable.
                 if result['kind'] == 'stats_query':

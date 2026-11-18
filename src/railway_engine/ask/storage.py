@@ -73,6 +73,11 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 native_handles=[item['handle'] for item in sources] if step is not None else [])
             extra['cell_metadata']=cell_metadata(source)
             if step is not None:
+                operation=plan.steps[step]
+                if operation['op']=='roll_up':
+                    extra['label']='Derived quarterly sum of '+extra['label']
+                elif operation['op']=='aggregate':
+                    extra['label']=operation['fn']+' across '+operation['across']+' of '+extra['label']
                 extra['calculation'] = dict(step=step,pipeline_sha256=plan.sha256,operation=plan.steps[step]['op'],
                     output_shape=asdict(plan.step_shapes[step]),operands=[{
                         k:getattr(item,k) for k in ('metric_id','definition_id','publisher_id','binding_id','binding_version_id','dataset_id','frequency','value_field')}

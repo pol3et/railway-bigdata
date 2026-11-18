@@ -14,6 +14,7 @@ from railway_engine.ask.compile import digest
 from railway_engine.calculations.contracts import validator
 from railway_engine.contracts.display_labels import GEO_LABELS, UNIT_LABELS
 from railway_engine.runtime.routing.checks import claim_template
+from .statistics_subject import subject
 
 
 def summary_tool():
@@ -62,10 +63,12 @@ def summary_facts(answer, results):
         note = {'observed': '', 'provisional': ' Publisher status: provisional.',
                 'estimated_publisher': ' Publisher status: estimated by publisher.'}[cell['value_status']]
         if 'break' in cell['cell_flags']: note += ' Publisher marks a break in series.'
+        caveats=result['render_tables']['source_metadata'].get('caveats', [])
+        if caveats: note += ' '+' '.join(caveats)
         facts[claim['id']] = dict(id=claim['id'], relation=claim['relation'], ref=deepcopy(ref),
             evidence_ids=deepcopy(row['evidence_ids']), cell=deepcopy(cell), unit_code=unit,
-            values=dict(subject=GEO_LABELS.get(row['values']['geo'], row['values']['geo']), metric=label,
-                period=row['values']['period'], value=format(Decimal(cell['value']), ',f'),
+            values=dict(subject=subject(result, row, display=True), metric=label,
+                period=row['values'].get('extreme_periods') or row['values']['period'], value=format(Decimal(cell['value']), ',f'),
                 unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
     return facts
 

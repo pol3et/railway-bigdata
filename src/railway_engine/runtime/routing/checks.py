@@ -41,8 +41,9 @@ def claim_template(result, row, field, ref="v1"):
 
 
 def derived_title(result, *, legacy=False):
+    from railway_engine.runtime.loop.statistics_subject import subject
     rows = result["data"]
-    geos = sorted({r["values"]["geo"] for r in rows})
+    geos = sorted({subject(result, r) for r in rows})
     periods = sorted({r["values"]["period"] for r in rows})
     if not periods:
         raise CalculationError("ITEM_NOT_FOUND", "No statistical rows to draw.")
@@ -50,7 +51,7 @@ def derived_title(result, *, legacy=False):
     label = result['render_tables'].get('label', 'Rail statistics')
     if legacy:
         return f"{label}: {', '.join(geos)} ({span})"[:120]
-    names = ', '.join(GEO_LABELS.get(geo, geo) for geo in geos)
+    names = ', '.join(sorted({subject(result, r, display=True) for r in rows}))
     return f"{label}: {names}, {span}"[:120]
 
 
@@ -64,14 +65,14 @@ def check_widget(full, source_result, versions, context):
     if not full["ok"]:
         return
     if not is_derived_title(full["spec"]["title"], source_result):
-        raise CalculationError("INVALID_ARGUMENT", "Widget title is not derived from the selected evidence.")
+        raise CalculationError("CHECK_FAILED:widget_title:source_mismatch", "Widget title is not derived from the selected evidence.")
     expected = {r["row_id"]: r for r in source_result["data"]}
     rows = full["execution"]["table"]
     if len(rows) != len(expected) or any(r != expected.get(r["row_id"]) for r in rows):
-        raise CalculationError("INVALID_ARGUMENT", "Chart values differ from frozen observations.")
+        raise CalculationError("CHECK_FAILED:widget_values:source_mismatch", "Chart values differ from frozen observations.")
     # Re-materialize from the immutable version and source; this also checks
     # calculated summary text, cell values and country labels before commit.
     from railway_engine.tools.workspace.rendering import materialize
     checked = materialize(versions, versions.read(context, full["spec"]["id"], full["version"]["version"]), context)
     if checked["presentation"] != full["presentation"]:
-        raise CalculationError("INVALID_ARGUMENT", "Widget presentation differs from the checked version.")
+        raise CalculationError("CHECK_FAILED:widget_presentation:version_mismatch", "Widget presentation differs from the checked version.")

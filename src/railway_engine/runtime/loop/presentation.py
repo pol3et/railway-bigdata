@@ -1,5 +1,6 @@
 """Project a compiled reading onto durable chip actions; no model prose."""
 from copy import deepcopy
+from .statistics_subject import subject
 
 
 def cell_claim_template(result, row, field, ref='v1'):
@@ -21,7 +22,9 @@ def cell_claim_template(result, row, field, ref='v1'):
             note += ' Publisher marks a break in series.'
         label = labels[field] + result['render_tables']['label']
         unit = '' if field == 'rank' else ' ' + column['unit_code']
-        return f"{row['values']['geo']}: {label} in {row['values']['period']} was {{{ref}}}{unit}." + note
+        caveats = result['render_tables']['source_metadata'].get('caveats', [])
+        period = row['values'].get('extreme_periods') or row['values']['period']
+        return f"{subject(result, row)}: {label} in {period} was {{{ref}}}{unit}." + note + (' ' + ' '.join(caveats) if caveats else '')
     except (KeyError, TypeError):
         raise ValueError('The persisted numeric claim metadata is incomplete.') from None
 
