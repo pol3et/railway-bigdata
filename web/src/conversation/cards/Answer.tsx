@@ -2,7 +2,7 @@
 import React from 'react';
 import type { Display, Segment } from '../../stream/types';
 import type { AnswerBindings, AnswerPart } from '../../board/types';
-import { placeLabel, unitLabel, unitTitle } from '../../widgets/format';
+import { groupDigits, placeLabel, unitLabel, unitTitle } from '../../widgets/format';
 import { WebSearch, type WebSearchActions } from './WebSearch';
 import {Interpretation, StatisticsSuggestions, type InterpretationProps} from '../Interpretation';
 
@@ -50,7 +50,7 @@ function Claim({ claim, bindings, onEvidence }: { claim: AnswerPart['claims'][nu
         const ref = claim.valueRefs.find(value => value.ref === key);
         const cell = ref && bindings?.value(ref);
         return cell ? <span className="value-chip" data-value-ref={key} key={i} title={cell.unit_label && unitLabel(cell.unit_label) !== cell.unit_label ? `Unit code: ${cell.unit_label}` : undefined}>
-          {placeLabel(cell.display)}{cell.unit_label ? ` ${unitLabel(cell.unit_label)}` : ''}</span>
+          {groupDigits(placeLabel(cell.display))}{cell.unit_label ? ` ${unitLabel(cell.unit_label)}` : ''}</span>
           : <span className="notice" key={i}>Value unavailable</span>;
       }
       return <span className="notice" key={i}>Quote unavailable: server display is required</span>;
@@ -69,13 +69,21 @@ export function Answer({ answer, bindings, onEvidence, onWidget, renderFetch, di
   const segmentView = (segment: Segment, i: number) => segment.kind === 'text'
     ? <React.Fragment key={i}>{placeLabel(segment.text)}</React.Fragment>
     : <button key={i} className="value-chip"
-        title={segment.cell ? `Exact value: ${segment.cell.value} ${unitTitle(segment.cell.unit_label)}`.trim() : undefined}
+        title={segment.cell ? `Exact value: ${segment.cell.value} ${unitTitle(segment.unit_code ?? segment.cell.unit_label)}`.trim() : undefined}
         onClick={() => onBoundValue ? onBoundValue(segment) : onEvidence?.(segment.evidence_ids?.[0] ?? '')}>{segment.kind === 'quote' ? segment.text : placeLabel(segment.text)}</button>;
   const coverageNotes = !!coverage.length && <div className="coverage-list" aria-label="Coverage">{coverage.map((item, i) =>
     <Note key={i} tone={coverageTone[item.state] ?? 'neutral'} icon={item.state === 'covered' ? '✓' : 'i'}
-      title={answer.answerType === 'coverage' ? item.scope
+      title={item.gap || answer.answerType === 'coverage' ? item.scope
         : answer.answerType === 'passage' && item.scope === 'Statistics' ? 'The change could not be checked'
-        : coverageLabels[item.state] ?? 'Coverage limit'}><CoverageDetail detail={item.detail} /></Note>)}</div>;
+        : coverageLabels[item.state] ?? 'Coverage limit'}><CoverageDetail detail={item.detail} />
+        {item.gap && <details><summary>Missing values and reasons ({item.gap.cells.length})</summary>
+          <p>{item.gap.publisher} · {item.gap.bindingId ?? 'Binding unavailable'} · {item.gap.frequency ?? 'Frequency unavailable'}</p>
+          <table><thead><tr><th>Period</th><th>Field</th><th>Reason</th><th>Detail</th></tr></thead>
+            <tbody>{item.gap.cells.map((cell, index) => <tr key={index}>
+              <td>{cell.period}</td><td>{cell.field}</td><td>{cell.missingReason ?? item.gap!.missingReason}</td>
+              <td>{cell.missingDetail}{cell.cellFlags.length ? ` (${cell.cellFlags.join(', ')})` : ''}</td>
+            </tr>)}</tbody></table>
+        </details>}</Note>)}</div>;
   return <article className="answer-card" aria-label="Assistant answer">
     <Interpretation {...reading} reportId={reportId ?? ''}/>
     {!!answer.verdicts.length && <div className="verdicts" aria-label="Verdicts">

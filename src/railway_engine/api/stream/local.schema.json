@@ -69,6 +69,9 @@
         "claims"
       ],
       "properties": {
+        "version": {
+          "const": "statistics-display/1"
+        },
         "claims": {
           "type": "array",
           "items": {
@@ -106,6 +109,9 @@
                     },
                     "cell": {
                       "type": "object"
+                    },
+                    "unit_code": {
+                      "type": ["string", "null"]
                     },
                     "evidence_ids": {
                       "type": "array",

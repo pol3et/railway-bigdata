@@ -330,6 +330,9 @@
             "minItems": 0,
             "maxItems": 3,
             "uniqueItems": true
+          },
+          "gap": {
+            "$ref": "https://railway.invalid/contracts/schema/statistics-gap.schema.json"
           }
         },
         "required": [
@@ -341,7 +344,7 @@
         "additionalProperties": false
       },
       "minItems": 0,
-      "maxItems": 100
+      "maxItems": 50000
     },
     "widget_refs": {
       "type": "array",
@@ -815,6 +818,9 @@
           "minItems": 0,
           "maxItems": 3,
           "uniqueItems": true
+        },
+        "gap": {
+          "$ref": "https://railway.invalid/contracts/schema/statistics-gap.schema.json"
         }
       },
       "required": [
