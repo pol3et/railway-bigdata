@@ -4,6 +4,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBoardStore } from '../store';
 import { Workspace } from '../Workspace';
+import { AppShellFrame } from '../../shell/AppShellFrame';
 import { WorkspaceProvider, type WorkspaceServices } from '../WorkspaceProvider';
 import { Start } from '../../conversation/Start';
 import { Inspector } from '../../stream/Inspector';
@@ -27,6 +28,7 @@ window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   if (url.includes('/api/capabilities')) return json({ examples });
+  if (url.startsWith('/api/reports?')) return json({ schema_version: 1, items: [], next_cursor: null });
   if (url.includes('/api/editions/')) return json({ schema_version: 1, target, unavailable: null, window: {
     header: ['geo', 'TIME_PERIOD', 'OBS_VALUE', 'OBS_FLAG'], rows: [['AT', '2023', '92,400', ''], ['AT', '2024', '94,400', 'p'], ['AT', '2025', '96,162', 'p']],
     focus: { r: 2, c: 2 }, source_hash: target.artifact_sha, flags_legend: { p: 'Provisional' } } });
@@ -111,19 +113,20 @@ function report(f: Fixtures, kind: string) {
 
 window.screen_ = (name, f) => {
   const root = createRoot(document.getElementById('root')!);
+  const render = (children: React.ReactNode) => root.render(<AppShellFrame pathname={name.startsWith('start') ? '/' : '/r/fixture'} navigate={() => {}}>{children}</AppShellFrame>);
   if (name === 'start') {
     const services = { startReport: () => new Promise<string>(() => {}) } as unknown as WorkspaceServices;
-    root.render(<WorkspaceProvider value={services}><Start /></WorkspaceProvider>);
+    render(<WorkspaceProvider value={services}><Start /></WorkspaceProvider>);
     return;
   }
-  if (name === 'start-offline') { root.render(<WorkspaceProvider value={null}><Start /></WorkspaceProvider>); return; }
+  if (name === 'start-offline') { render(<WorkspaceProvider value={null}><Start /></WorkspaceProvider>); return; }
   if (name === 'evidence') {
-    root.render(<>{report(f, 'evidence')}<Inspector onClose={() => {}} data={{ calculation: { formula: 'b - a', arguments: { from_period: '2004', to_period: '2025' } },
+    render(<>{report(f, 'evidence')}<Inspector onClose={() => {}} data={{ calculation: { formula: 'b - a', arguments: { from_period: '2004', to_period: '2025' } },
       captures: [{ publisher: 'Statistical office', title: 'Rail freight transport by country, annual', artifact_available: true,
         captured_at: '2026-11-10T08:00:00Z', requested_uri: 'https://example.org/table', record_id: 'rec-1', reading_id: target.reading_id,
         fetch_id: target.fetch_id, source_target: target,
         observation: { metric: 'Rail freight', geo: 'AT', period_key: '2025', value_num: '96162', unit: 'THS_T', status: 'provisional' } }] }} /></>);
     return;
   }
-  root.render(report(f, name));
+  render(report(f, name));
 };
