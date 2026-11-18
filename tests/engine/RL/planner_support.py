@@ -4,9 +4,18 @@ from uuid import uuid4
 from railway_engine.ask.wire import encode_ask
 
 
+def summary_reply(messages):
+    import json
+    payload = json.loads(messages[-1]['content'])
+    return dict(cost={'settled':0}, model_attempt_id=str(uuid4()), tool_call=dict(
+        name='summary_draft', call_id=str(uuid4()), arguments=dict(version='summary-draft/1', sentences=[
+            dict(fact_id=payload['facts'][0]['id'], form='point', segments=payload['forms']['point'])])))
+
+
 class RoutedModel:
     """One explicit scripted route, followed by the original executor script."""
     planning_qualified=True
+    summary_qualified=True
     routing_qualified=True
     profile=SimpleNamespace(capabilities=dict(named_tool_choice=True,tool_calling=True))
     settings=SimpleNamespace(role=lambda role:{'priority':'interactive'})
@@ -16,6 +25,8 @@ class RoutedModel:
         self.preflights=0
 
     def complete(self,role,messages,tools,*args,**kwargs):
+        if kwargs.get('tool_choice')=='summary_draft':
+            return summary_reply(messages)
         if kwargs.get('tool_choice')=='route_decision':
             self.preflights+=1
             assert self.preflights==1
@@ -38,6 +49,7 @@ class SelectedModel(RoutedModel):
 class PlannedModel:
     """The supplied Ask is the scripted interpretation, never derived from prose."""
     planning_qualified=True
+    summary_qualified=True
     settings=SimpleNamespace(role=lambda role:{'priority':'interactive'})
     def __init__(self,value,*,failure=None):
         self.value,self.failure=value,failure
@@ -46,6 +58,7 @@ class PlannedModel:
     def complete(self,role,messages,tools,*args,**kwargs):
         from railway_engine.runtime.loop.ports import TurnFailure
         self.calls+=1
+        if kwargs.get('tool_choice')=='summary_draft':return summary_reply(messages)
         if self.failure=='provider':raise TurnFailure('MODEL_UNAVAILABLE','Scripted unavailable')
         if self.failure=='malformed':return dict(cost={'settled':0})
         if self.calls==1:
