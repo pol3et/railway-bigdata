@@ -140,7 +140,9 @@ def test_imported_series_supports_revision_and_reparse_asof(db, store, manifest)
         "SELECT id FROM raw.source WHERE source_key='legacy:rail_go_total'"
     ).fetchone()[0]
     dataset = db.execute(
-        "SELECT id FROM core.dataset WHERE publisher_code='rail_go_total'"
+        # The catalogue also seeds rail_go_total under its own publisher source.
+        "SELECT id FROM core.dataset WHERE publisher_code='rail_go_total' AND source_id=%s",
+        (source,),
     ).fetchone()[0]
     series = writer.create_series(
         {

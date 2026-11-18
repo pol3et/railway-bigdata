@@ -121,6 +121,13 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
             expected = db.execute("SELECT agent_v.record_captures(%s)", (Jsonb(selection),)).fetchone()[0]
             expected_catalogue = Catalogue.from_connection(db, source_asof=ctx["source_asof"],
                 system_asof=ctx["system_asof"]).snapshot
+            # Runtime snapshots also pin the reviewed lookup configuration. Include
+            # those exact values in the oracle; retain the full equality assertion.
+            expected_catalogue["lookup_data"] = {
+                key: json.loads((ROOT / "config/catalogue" / filename).read_text())
+                for key, filename in (("territories", "territories.json"),
+                    ("geo_sets", "geo-sets.json"), ("geographies", "geographies.json"))
+            }
             timed = TimedConnection(db)
             start = time.monotonic()
             handle = freeze(timed, ctx, expires_at=(datetime.now(UTC) + timedelta(seconds=60)).isoformat())
