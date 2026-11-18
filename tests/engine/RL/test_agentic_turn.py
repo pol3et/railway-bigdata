@@ -92,7 +92,8 @@ def test_closing_generator_after_progress_still_observes_cancellation_once():
 
 
 @pytest.mark.parametrize('chip',[False,True])
-def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observation(monkeypatch,chip):
+@pytest.mark.parametrize('unheld',[False,True])
+def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observation(monkeypatch,chip,unheld):
     from railway_engine.runtime.loop import statistics_turn
     from railway_engine.runtime.loop.publication import selected_outputs, answer_projection
     from railway_engine.runtime.loop.presentation import presentation_parts
@@ -107,16 +108,20 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     from railway_engine.calculations.contracts import validator
     from tests.engine.AP.fixtures import ask, snapshot, TERRITORIES, Q2
     data=snapshot(); reference=ReferenceData(territories=TERRITORIES)
+    value=ask(2)
+    if unheld:
+        value['not_applied']=[dict(text='Russia',why='territory_not_held')]
+    question=Q2+' compared with Russia' if unheld else Q2
     records=[]; executed=[]; published=[]; sequence=iter(range(20,100))
     async def no_base(*args,**kwargs):return None
     monkeypatch.setattr(statistics_turn,'selected_reading',no_base)
     async def load(*args,**kwargs):
-        return LoadedAction(ask(2),ask(2),Q2,{},dict(ask_id=str(UUID(int=900)),version=1),[])
+        return LoadedAction(value,value,question,{},dict(ask_id=str(UUID(int=900)),version=1),[])
     monkeypatch.setattr(statistics_turn,'load_action',load)
     class Ports:
         def __init__(self):
             self.replies=[dict(name='catalogue_search',arguments={'lookups':[{'text':'rail passenger kilometres','kind':'metric'}]}),
-                          dict(name='submit_plan',arguments=dict(ask=encode_ask(ask(2)),patch=None,base_ref=None))]
+                          dict(name='submit_plan',arguments=dict(ask=encode_ask(value),patch=None,base_ref=None))]
             self.results={}
         def check(self,reserve=0):pass
         def observe(self,record):records.append(record)
@@ -172,15 +177,19 @@ def test_scripted_ranking_turn_uses_real_decode_compile_execution_and_observatio
     skill=SimpleNamespace(skill=SimpleNamespace(id='statistics',version='1.1',operations=EXECUTABLE_OPERATIONS,
         rules=('plan',),pins_sha256='a'*64,recipes=()),instructions='Use the typed statistics tools.')
     async def run():
-        return [e async for e in statistics_turn.run_statistics(raw,dict(message=None if chip else {'text':Q2},selection=[],
+        return [e async for e in statistics_turn.run_statistics(raw,dict(message=None if chip else {'text':question},selection=[],
             action={'kind':'ask_patch'} if chip else None),
             context,turn=turn,skill_run=skill)]
     events=asyncio.run(run())
-    assert events[-1]['data']['status']=='completed',events[-1]
+    assert events[-1]['data']['status']==('partial' if unheld else 'completed'),events[-1]
     assert len(executed)==1 and len(published)==1
     assert 'EU27_2020' not in published[0].geos
     assert len(turn.models)==(0 if chip else 2) and len(turn.tools)==(3 if chip else 4)
     assert len(records)==1 and records[0]['events']==events
+    if unheld:
+        answer=next(e['data'] for e in events if e['type']=='data-answer')
+        assert answer['claims'] and any(c['scope']=='Russia' and c['state']=='not_covered' for c in answer['coverage'])
+        assert not any(e['type']=='data-question' for e in events)
     validator('schema/agentic-observation.schema.json').validate(records[0])
     understood=next(e for e in events if e['type']=='data-understood')
     assert len(understood['data']['focus_claim_ids'])==2

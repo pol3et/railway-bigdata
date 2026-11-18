@@ -112,7 +112,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             return choices
 
         if frozen is not None and request.get('action') is None and (
-                sum(bool(a['material']) for a in frozen.pipeline.assumptions)>2 or frozen.pipeline.not_applied):
+                sum(bool(a['material']) for a in frozen.pipeline.assumptions)>2 or
+                any(item['why'] != 'territory_not_held' for item in frozen.pipeline.not_applied)):
             options = await alternatives(frozen, 'Proceed with this supported reading')
             question = 'Review the disclosed assumptions and unsupported qualifiers, then choose a checked reading.'
             frozen = None
