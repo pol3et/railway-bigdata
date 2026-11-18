@@ -45,4 +45,5 @@
 .composer-footer { min-height: 32px; }
 .composer-footer > button { margin-left: auto; }
 .question-card > .chip { margin-top: 10px; }
+.question-card > strong { display: block; }
 @media(max-width:700px) { .conversation-history { padding: 16px; } .work-timeline { padding-left: 10px; } .checked-values { min-width: 360px; } }
