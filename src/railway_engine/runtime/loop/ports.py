@@ -438,7 +438,10 @@ class Ports:
                 # Authorized widget reads also serve completed turns. Bound
                 # SQL time without applying the running-write fence here. A
                 # committed mutation still needs its receipt after cancellation.
-                timeout=str(max(1,min(3000,int((self.deadline-time.monotonic())*1000))))
+                # The admitted SQL expiry retains the finishing reserve when
+                # an executor stops further work immediately after a commit.
+                remaining=(datetime.fromisoformat(self.expires_at)-datetime.now(UTC)).total_seconds()
+                timeout=str(max(1,min(3000,int(remaining*1000))))
                 self.workspace.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true)",
                                    (timeout,timeout))
                 return WorkspaceTools(WidgetVersions(self.workspace)).read(ctx,widget_id,version)

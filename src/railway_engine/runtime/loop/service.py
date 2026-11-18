@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import time
 import logging
+from contextlib import aclosing
 from collections.abc import AsyncIterator
 from jsonschema import ValidationError
 import httpx
@@ -114,10 +115,11 @@ class Loop:
         async def dispatch(choice, ctx):
             skill_run = await bind_choice(choice,ctx)
             if choice.route in ('statistics','unavailable'):
-                async for update in run_statistics(ports,user_message,ctx,turn=turn,skill_run=skill_run,
+                async with aclosing(run_statistics(ports,user_message,ctx,turn=turn,skill_run=skill_run,
                         observation=observation,second_choice=routed.second_choice if routed and not turn.switches else None,
-                        route_lookups=routed.lookups if routed else (),switch=switch):
-                    yield update
+                        route_lookups=routed.lookups if routed else (),switch=switch)) as stream:
+                    async for update in stream:
+                        yield update
             else:
                 handler=DISPATCH.get(choice.route)
                 if handler is None:
@@ -127,8 +129,9 @@ class Loop:
                 # durable order and total spend at their one dispatch boundary.
                 def local_event(kind,data,part):
                     return dict(seq=1,type=kind,data=data,part_id=part)
-                async for update in handler(ports,user_message,ctx,cancel,turn.deadline,skill_run,local_event,time.monotonic()):
-                    yield turn.delegated_event(update,offset_ms=offset)
+                async with aclosing(handler(ports,user_message,ctx,cancel,turn.deadline,skill_run,local_event,time.monotonic())) as stream:
+                    async for update in stream:
+                        yield turn.delegated_event(update,offset_ms=offset)
 
         async def switch(target, ctx):
             if routed is None:
@@ -136,8 +139,9 @@ class Loop:
             facts=await routing_facts(ports,ctx,user_message)
             choice=switch_selection(routed,target,registry=default_registry(),facts=facts)
             turn.switch(target)
-            async for update in dispatch(choice,ctx):
-                yield update
+            async with aclosing(dispatch(choice,ctx)) as stream:
+                async for update in stream:
+                    yield update
 
         try:
             guard_request(workspace_id,conversation_id,user_message,context)
@@ -149,11 +153,12 @@ class Loop:
                 routed=await select(user_message,ports=ports,context=context,registry=registry,facts=facts,
                                     turn=turn,observation=observation,on_selection=bind_choice)
                 choice, context=routed.selection,routed.context
-            async for update in dispatch(choice,context):
-                observation.event(update)
-                if update['type']=='data-run':
-                    reason, complete=update['data']['finish_reason'],True
-                yield update
+            async with aclosing(dispatch(choice,context)) as stream:
+                async for update in stream:
+                    observation.event(update)
+                    if update['type']=='data-run':
+                        reason, complete=update['data']['finish_reason'],True
+                    yield update
             if not complete:
                 raise TurnFailure('CHECK_FAILED','The selected skill did not terminate.')
         except (GeneratorExit,asyncio.CancelledError):
@@ -222,12 +227,13 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
                                 observation_sink=sink) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
-            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn,observation=observation):
-                observation.event(event)
-                if event['type']=='data-run':
-                    reason=event['data']['finish_reason']
-                    complete=True
-                yield event
+            async with aclosing(Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn,observation=observation)) as stream:
+                async for event in stream:
+                    observation.event(event)
+                    if event['type']=='data-run':
+                        reason=event['data']['finish_reason']
+                        complete=True
+                    yield event
     except (TurnFailure,ValueError,KeyError,OSError,psycopg.Error) as exc:
         if started: raise
         reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING'

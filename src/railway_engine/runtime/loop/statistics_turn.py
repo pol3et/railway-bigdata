@@ -1,5 +1,6 @@
 """One cumulative statistics turn: interpret, check, execute, publish, observe."""
 import asyncio
+from contextlib import aclosing
 from copy import deepcopy
 
 from railway_engine.ask.compile import CompileError, apply_patch
@@ -83,14 +84,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if outcome.switch:
                 if switch is None:
                     raise TurnFailure('INVALID_MODEL_OUTPUT', 'No recorded route permits a switch.')
-                async for update in switch(outcome.switch, ctx):
-                    update = capture(update)
-                    if update['type']=='data-run':
-                        reason, status = update['data']['finish_reason'], update['data']['status']
-                        if owns_observation:
-                            observation.finish(reason, sink=ports.observe, complete=True)
-                        terminal_emitted = True
-                    yield update
+                async with aclosing(switch(outcome.switch, ctx)) as stream:
+                    async for update in stream:
+                        update = capture(update)
+                        if update['type']=='data-run':
+                            reason, status = update['data']['finish_reason'], update['data']['status']
+                            if owns_observation:
+                                observation.finish(reason, sink=ports.observe, complete=True)
+                            terminal_emitted = True
+                        yield update
                 if not terminal_emitted:
                     raise TurnFailure('CHECK_FAILED', 'The selected edit did not terminate.')
                 return

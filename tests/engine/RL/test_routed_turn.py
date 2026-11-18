@@ -143,3 +143,50 @@ def test_cancellation_after_provider_settlement_retains_receipt_and_stops_dispat
     assert not ports.selections and not ports.records
     assert len(ports.observations)==1 and len(ports.observations[0]['model_calls'])==1
     assert ports.observations[0]['phases'][0]['cost_micro_usd']==7
+
+
+@pytest.mark.parametrize('skill',['statistics','capabilities'])
+@pytest.mark.parametrize('stop',['aclose','host_cancel'])
+def test_routed_executor_closes_before_ports_and_observation(monkeypatch,skill,stop):
+    from contextlib import asynccontextmanager,aclosing
+    from railway_engine.runtime.loop import service,statistics_turn,skill_dispatch
+    value=RouteLoopPorts(route=skill)
+    ctx,request=input_for(value)
+    order,observations=[],[]
+    @asynccontextmanager
+    async def opened(*args,observation_sink,**kwargs):
+        value.observe=observation_sink
+        try:yield value
+        finally:order.append('ports_closed')
+    async def delegated(*args,**kwargs):
+        try:
+            yield dict(seq=1,type='data-progress',part_id='op:'+ctx['agent_run_id'],data=dict(
+                operation_id=ctx['agent_run_id'],tool_call_id=None,slot_id=None,stage='evidence',
+                status='running',label='Checked work',elapsed_ms=0,completed=None,total=None,placement=None))
+        finally:order.append('executor_closed')
+    monkeypatch.setattr(service,'open_ports',opened)
+    monkeypatch.setattr(statistics_turn,'run_statistics',delegated)
+    monkeypatch.setitem(skill_dispatch.DISPATCH,'capability',delegated)
+    async def run():
+        cancel=asyncio.Event()
+        stream=service.run_turn(ctx['workspace_id'],ctx['conversation_id'],request,
+            context=ctx,cancel=cancel,deadline=value.deadline,observation_sink=observations.append)
+        if stop=='aclose':
+            await anext(stream)
+            await stream.aclose()
+        else:
+            reached=asyncio.Event()
+            async def host():
+                async with aclosing(stream):
+                    async for event in stream:
+                        reached.set()
+                        await asyncio.Event().wait()
+            pending=asyncio.create_task(host())
+            await reached.wait()
+            pending.cancel()
+            await asyncio.gather(pending,return_exceptions=True)
+        assert order==['executor_closed','ports_closed']
+        assert len(observations)==1 and observations[0]['terminal_reason']=='CANCELLED'
+        assert not observations[0]['complete'] and observations[0]['skill_id']==skill
+        assert len(observations[0]['model_calls'])==1 and len(observations[0]['events'])==1
+    asyncio.run(run())
