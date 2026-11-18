@@ -63,4 +63,3 @@ def test_dataset_titles_match_for_live_reopened_and_history_without_rewriting_ev
         if item['part']['type'] in ('data-source', 'data-widget'):
             assert item['part'] == live_by_id[item['part']['id']]
     assert [w['spec'] for w in saved['widgets']] == [w['data']['spec'] for w in original if w['type'] == 'data-widget']
-
