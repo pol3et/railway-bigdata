@@ -9,6 +9,7 @@ import { SIDEBAR_WIDTH } from './panelPreferences';
 import { ShellIcon } from './ShellIcon';
 import { ShellMenu } from './ShellMenu';
 import { ReportTitleEditor } from './ReportTitleEditor';
+import { useMotionPreference } from './motionPreference';
 
 function dayGroup(value: string) {
   const now = new Date(), date = new Date(value);
@@ -63,6 +64,7 @@ export function Sidebar({ shell, pathname, width, collapsed, onWidth, onToggle, 
   const reports = useReportList()!, actions = useAppShell()!;
   const [search, setSearch] = useState('');
   const [focusId, setFocusId] = useState<string>();
+  const motion = useMotionPreference();
   const searchRef = useRef<HTMLInputElement>(null);
   const items = (reports.view === 'active' ? reports.activeItems : reports.trashedItems)
     .filter(item => item.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
@@ -104,7 +106,10 @@ export function Sidebar({ shell, pathname, width, collapsed, onWidth, onToggle, 
     </div>
     <footer className="sidebar-footer">
       <button type="button" className="sidebar-trash" aria-label="Trash" title="Trash" onClick={() => { onExpand(); reports.setView('trashed'); setSearch(''); }}><ShellIcon name="trash" />{!collapsed && <span>Trash</span>}</button>
-      <ShellMenu label="Settings" icon={<ShellIcon name="settings" />} dialog><h2>Settings</h2><p>Colour theme</p><ThemeSwitch /><p className="settings-motion">Motion follows your system setting.</p></ShellMenu>
+      <ShellMenu label="Settings" icon={<ShellIcon name="settings" />} dialog><h2>Settings</h2><p>Colour theme</p><ThemeSwitch />
+        <label className="settings-motion">Motion<select aria-label="Motion" value={motion.motion} onChange={e => motion.update(e.currentTarget.value)}>
+          <option value="system">Follow system</option><option value="reduce">Reduce motion</option></select></label>
+      </ShellMenu>
     </footer>
     <PanelResizer width={width} onChange={onWidth} shell={shell} controls="sidebar" side="left" limits={SIDEBAR_WIDTH}
       variable="--sidebar-width" label="Resize sidebar" collapsed={collapsed} collapsedWidth={56} onToggle={onToggle} />

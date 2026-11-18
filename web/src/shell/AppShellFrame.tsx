@@ -26,7 +26,7 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
   const [toast, setToast] = useState<{ item: ReportListItem; error: string; busy: boolean }>();
   const [online, setOnline] = useState(true);
   const shell = useRef<HTMLDivElement>(null), mobileTrigger = useRef<HTMLButtonElement>(null);
-  const closeSidebar = () => { setMobileOpen(false); mobileTrigger.current?.focus(); };
+  const closeSidebar = () => { setMobileOpen(false); requestAnimationFrame(() => mobileTrigger.current?.focus()); };
   const toggleSidebar = () => {
     if (window.innerWidth < 1024) setMobileOpen(open => !open);
     else setSidebar(s => ({ ...s, collapsed: !s.collapsed }));

@@ -13,29 +13,36 @@ const initial = () => [ { ...item('current', 'Rail passengers'), running: true }
   item('week', 'Rail investment', 4), item('old', 'Rail network', 20) ];
 const wait = async () => { await act(async () => { await new Promise(r => setTimeout(r, 30)); }); };
 
-async function setup(t: any, options: { failed?: boolean; blockedStorage?: boolean; workspace?: boolean; items?: ReportListItem[] } = {}) {
+async function setup(t: any, options: { failed?: boolean; blockedStorage?: boolean; workspace?: boolean; items?: ReportListItem[];
+  storage?: Record<string, string>; shellWidth?: number; pageSize?: number } = {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://railway.test/r/current', pretendToBeVisual: true });
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
     IS_REACT_ACT_ENVIRONMENT: true, ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window) });
   Object.defineProperty(dom.window, 'innerWidth', { value: 1440, configurable: true });
+  if (options.shellWidth) Object.defineProperty(dom.window.HTMLElement.prototype, 'getBoundingClientRect', {
+    value: () => ({ width: options.shellWidth, left: 0, right: options.shellWidth, top: 0, bottom: 800, height: 800 }) });
+  for (const [key, value] of Object.entries(options.storage ?? {})) dom.window.localStorage.setItem(key, value);
   const { createRoot } = await import('react-dom/client');
   const { AppShellFrame } = await import('./AppShellFrame');
   const { Workspace } = await import('../board/Workspace');
   const { QueryClient } = await import('@tanstack/react-query');
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
   if (options.blockedStorage) Object.defineProperty(dom.window, 'localStorage', { get() { throw Error('storage denied'); } });
-  let rows = options.items ?? initial(), listFailed = options.failed ?? false, renameFailed = false;
+  let rows = options.items ?? initial(), listFailed = options.failed ?? false, renameFailed = false, conflict = false;
   const requests: { method: string; path: string; body: any }[] = [];
   t.mock.method(globalThis, 'fetch', async (input: any, init: any) => {
     const url = new URL(String(input), 'http://railway.test');
     const body = init?.body ? JSON.parse(init.body) : undefined;
     requests.push({ method: init?.method ?? 'GET', path: url.pathname, body });
-    if (url.pathname === '/api/reports') return new Response(JSON.stringify(listFailed ? {} : {
-      schema_version: 1, items: rows.filter(r => r.status === url.searchParams.get('status')), next_cursor: null,
-    }), { status: listFailed ? 503 : 200 });
+    if (url.pathname === '/api/reports') {
+      const all = rows.filter(r => r.status === url.searchParams.get('status')), start = Number(url.searchParams.get('cursor') ?? 0), count = options.pageSize ?? all.length;
+      return new Response(JSON.stringify(listFailed ? {} : { schema_version: 1, items: all.slice(start, start + count),
+        next_cursor: start + count < all.length ? String(start + count) : null }), { status: listFailed ? 503 : 200 });
+    }
     const id = url.pathname.split('/')[3], row = rows.find(r => r.report_id === id)!;
     if (init.method === 'PATCH') {
+      if (conflict) { conflict = false; row.report_version++; return Response.json({ code: 'STALE_HEAD', expected_head: body.expected_head, actual_head: row.report_version }, { status: 409 }); }
       if (renameFailed) return new Response('{}', { status: 503 });
       row.title = body.title || 'Server title';
       return Response.json({ schema_version: 1, report_id: id, title: row.title, report_version: row.report_version });
@@ -67,6 +74,7 @@ async function setup(t: any, options: { failed?: boolean; blockedStorage?: boole
   };
   return { dom, requests, navigations, button, click, key, input, store,
     failList: (failed: boolean) => { listFailed = failed; }, failRename: (failed: boolean) => { renameFailed = failed; },
+    conflict: () => { conflict = true; },
     remount: async () => { await act(async () => root.unmount()); root = createRoot(document.getElementById('root')!); await act(async () => render()); await wait(); } };
 }
 
@@ -160,4 +168,57 @@ test('empty report list offers a first question without hiding the shell', async
   const ui = await setup(t, { items: [] });
   assert.match(document.body.textContent!, /No reports yet. Ask your first question./);
   await ui.click('New report'); assert.deepEqual(ui.navigations, ['/']);
+});
+
+test('remembered conversation width fits the available board while keeping the preference', async t => {
+  const ui = await setup(t, { workspace: true, shellWidth: 1000, storage: { 'railway.chat': JSON.stringify({ width: 720, collapsed: false }) } });
+  const split = document.querySelector('[aria-label="Resize conversation panel"]')!;
+  assert.equal(split.getAttribute('aria-valuenow'), '520');
+  assert.equal(split.getAttribute('aria-valuemax'), '520');
+  await ui.click('Close conversation'); await ui.click('Conversation');
+  assert.equal(split.getAttribute('aria-valuenow'), '520');
+  assert.equal(JSON.parse(window.localStorage.getItem('railway.chat')!).width, 720);
+});
+
+test('paging reveals more reports and client filtering covers all loaded pages', async t => {
+  const ui = await setup(t, { pageSize: 2 });
+  assert.equal(document.querySelectorAll('.sidebar .report-row').length, 2);
+  await ui.click('Load more reports');
+  assert.equal(document.querySelectorAll('.sidebar .report-row').length, 4);
+  await ui.input('Search reports', 'investment');
+  assert.equal(document.querySelectorAll('.sidebar .report-row').length, 1);
+  assert.match(document.querySelector('.sidebar .report-row')!.textContent!, /Rail investment/);
+});
+
+test('stale rename refreshes the head, retains draft and retries explicitly', async t => {
+  const ui = await setup(t);
+  await ui.click('Actions for Freight'); await ui.click('Rename'); ui.conflict();
+  const field = await ui.input('Rename report', 'My freight report'); await ui.key(field, 'Enter');
+  assert.equal(field.value, 'My freight report'); assert.match(document.body.textContent!, /changed in another tab/);
+  await ui.key(field, 'Enter');
+  const writes = ui.requests.filter(r => r.method === 'PATCH');
+  assert.deepEqual(writes.map(r => r.body.expected_head), [3, 4]);
+  assert.notEqual(writes[0].body.client_request_id, writes[1].body.client_request_id);
+  assert.match(document.body.textContent!, /My freight report/);
+});
+
+test('shortcuts leave text entry alone; report arrows and menu Escape return focus', async t => {
+  const ui = await setup(t);
+  const input = await ui.input('Search reports', 'Rail');
+  await ui.key(input, 'b', { ctrlKey: true }); await ui.key(input, 'o', { metaKey: true, shiftKey: true });
+  assert.deepEqual(ui.navigations, []); assert.equal(document.querySelector('.app-shell')!.getAttribute('data-sidebar-collapsed'), 'false');
+  const link = document.querySelector<HTMLAnchorElement>('.report-row > a')!;
+  await ui.key(link, 'ArrowDown'); assert.equal(document.activeElement?.getAttribute('href'), '/r/week');
+  await ui.click('Actions for Rail investment'); await ui.key(document.activeElement!, 'Escape');
+  assert.equal(document.activeElement, ui.button('Actions for Rail investment'));
+});
+
+test('Settings offers theme and a persistent motion preference', async t => {
+  const ui = await setup(t); await ui.click('Settings');
+  assert.deepEqual([...document.querySelectorAll('.shell-menu-panel input[type=radio]')].map(el => el.getAttribute('aria-label')),
+    ['System theme', 'Light theme', 'Dark theme']);
+  const select = document.querySelector<HTMLSelectElement>('select[aria-label="Motion"]'); assert.ok(select);
+  await act(async () => { select.value = 'reduce'; select.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); });
+  assert.equal(document.documentElement.getAttribute('data-reduce-motion'), 'true');
+  await ui.remount(); assert.equal(document.documentElement.getAttribute('data-reduce-motion'), 'true');
 });

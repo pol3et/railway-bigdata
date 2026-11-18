@@ -7,10 +7,10 @@
 .sidebar-brand img { display: block; }
 .shell-icon-button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; width: 32px; height: 32px; min-height: 32px; padding: 4px; flex: none; border: 0; background: transparent; color: var(--ink-2); border-radius: var(--radius-sm); }
 .shell-icon-button:hover { color: var(--ink); background: var(--surface-2); }
-.sidebar-new { min-height: 38px; width: 100%; justify-content: flex-start; gap: 8px; }
+.sidebar-new { min-height: 38px; width: 100%; justify-content: flex-start; gap: 8px; font-size: 14px; }
 .sidebar-search { position: relative; display: flex; align-items: center; margin: 16px 0 12px; }
 .sidebar-search svg { position: absolute; left: 9px; color: var(--ink-3); pointer-events: none; width: 16px; }
-.sidebar-search input { height: 34px; min-width: 0; padding: 6px 8px 6px 32px; background: var(--page); font-size: 13px; }
+.sidebar-search input { width: 100%; height: 34px; min-width: 0; padding: 6px 8px 6px 32px; background: var(--page); font-size: 13px; }
 .sidebar-scroll { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; margin: 0 -4px; padding: 0 4px 24px; scrollbar-width: thin; }
 .report-group h2 { color: var(--ink-3); font-size: 11px; font-weight: 500; margin: 16px 8px 6px; }
 .report-group ul, .recent-reports ul { list-style: none; padding: 0; margin: 0; }
@@ -56,6 +56,9 @@
 .shell-menu-panel .theme-choice { flex: 1; }
 .shell-menu-panel .theme-icon { width: 100%; }
 .shell-menu-panel .theme-tooltip { position: static; display: block; transform: none; background: none; border: 0; box-shadow: none; padding: 4px 0 0; font-size: 11px; text-align: center; }
+.settings-motion { display: grid; gap: 6px; font-size: 12px; color: var(--ink-2); margin-top: 16px; }
+.settings-motion select { min-height: 32px; max-width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-sm); padding: 4px; }
+:root[data-reduce-motion=true] *, :root[data-reduce-motion=true] *::before, :root[data-reduce-motion=true] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 .report-title-editor { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; padding: 4px; }
 .report-title-editor input { width: 100%; min-width: 0; font-size: 13px; padding: 6px; }
 .report-title-editor button { font-size: 12px; padding: 4px 8px; min-height: 30px; }

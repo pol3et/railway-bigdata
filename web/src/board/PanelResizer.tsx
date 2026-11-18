@@ -1,23 +1,13 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
 
-export const CHAT_WIDTH = { default: 400, min: 320, max: 720, step: 16, boardMin: 480, storageKey: 'railway.chatWidth' };
+export const CHAT_WIDTH = { default: 400, min: 320, max: 720, step: 16, boardMin: 480 };
 
 /** Clamp to the panel limits and leave the board at least its minimum width. */
 export function clampChatWidth(width: number, shellWidth?: number) {
-  const room = shellWidth ? shellWidth - 56 - CHAT_WIDTH.boardMin : CHAT_WIDTH.max;
+  const room = shellWidth ? shellWidth - CHAT_WIDTH.boardMin : CHAT_WIDTH.max;
   const max = Math.max(CHAT_WIDTH.min, Math.min(CHAT_WIDTH.max, room));
   return Math.round(Math.min(max, Math.max(CHAT_WIDTH.min, Number.isFinite(width) ? width : CHAT_WIDTH.default)));
-}
-export function readChatWidth(): number | null {
-  try {
-    const raw = window.localStorage.getItem(CHAT_WIDTH.storageKey);
-    const value = raw === null ? NaN : Number(raw);
-    return Number.isFinite(value) ? clampChatWidth(value) : null;
-  } catch { return null; }
-}
-export function storeChatWidth(width: number) {
-  try { window.localStorage.setItem(CHAT_WIDTH.storageKey, String(width)); } catch { /* private mode or quota: keep the in-memory width */ }
 }
 
 /**
@@ -73,6 +63,7 @@ export function PanelResizer({ width, onChange, shell, controls, side = 'right',
       shell.current?.removeAttribute('data-panel-resizing');
       paint(collapsed ? collapsedWidth : width);
       event.currentTarget.setAttribute('aria-valuenow', String(collapsed ? collapsedWidth : width));
+      event.currentTarget.setAttribute('aria-valuetext', collapsed ? 'Collapsed' : `${width} pixels`);
     }}
     onDoubleClick={() => { if (collapsed) onToggle?.(); commit(limits.default); }}
     onKeyDown={event => {
