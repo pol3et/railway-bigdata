@@ -5,6 +5,21 @@ or stored evidence. A saved, authorized offer and an explicit click are required
 Replays read the existing receipt. Keep records a pending acquisition request;
 capture, rights checks and later evidence use retain their existing boundaries.
 
+## Service operation
+
+Start with `python -m railway_engine.tools.web serve --host 0.0.0.0 --port 8003`.
+Compose supplies `RAIL_WEB_SEARCH_DATABASE_URL` for the restricted executor.
+The browser sends IDs only; the API supplies the saved public query and
+authenticated scope. The host-only `web-search` skill pins one tool, no model
+role or model budget, and a twenty-second deadline. Model tool builders reject
+exposing `web_search`; a committed ledger reservation authorizes dispatch.
+
+For Tavily, Compose mounts the owner-managed `RAIL_TAVILY_ENV_FILE` only into
+`rail-web`, which receives its path as `RAIL_WEB_ENV_FILE`. The sole accepted
+credential name remains `TAVILY_KEY`, without aliases or environment-value
+fallback. Never mount the credential file into a model service. A missing key
+disables Tavily. Health reports local configuration, not upstream reachability.
+
 ## Provider configuration
 
 `config/roles.yaml` → `external_search.provider` selects exactly `duckduckgo`
@@ -21,6 +36,11 @@ that bounded search, so DuckDuckGo's default ceiling is at most two network
 attempts per reserved search. SQL serializes reservation/settlement and allows
 only one search at a time per campaign. A missing settlement blocks further
 dispatch instead of silently releasing it.
+
+Unknown paid usage retains its reservation; a reported paid overrun stops
+further campaign admission. An unfinished attempt requires receipt-backed
+administrative reconciliation through `ops.web_reconcile`. Restarting the
+service does not reset limits or release that attempt.
 
 | Provider | Conversation | Campaign | Credit reservation | Execution |
 | --- | ---: | ---: | ---: | --- |
@@ -64,6 +84,11 @@ responses and real disposable PostgreSQL databases for authorization, separate
 provider limits, upgrades and the API → MCP → ledger → Keep path. The standalone
 `tests/engine/WS/ddg_smoke.py` checks the real headless worker and native dependency
 in a network-disabled container using `recorded_ddg_worker.py` as its network double.
+
+The existing Tavily proof remains `tests/engine/WS/proof.py --case all --out
+<text-evidence-directory>`. Its separate `--case live` requires an explicitly
+authorized two-credit cap and an attempt marker preventing accidental reruns;
+never delete that marker to retry uncertain billing. This lane did not run it.
 
 Optional real-network check (never required by the deterministic suite):
 
