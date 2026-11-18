@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readStream } from './transport';
-import { Inspector, safeLink } from './Inspector';
+import { EvidencePanel as Inspector, safeLink } from '../evidence/EvidencePanel';
 import { Answer } from '../conversation/cards/Answer';
 
 test('fragmented UTF-8 CRLF and duplicates retain external cursor', async () => {
