@@ -35,6 +35,7 @@ class PlanOutcome:
     partial_reason: str | None = None
     explanations: list = field(default_factory=list)
     qualification: str | None = None
+    not_held: dict | None = None
 
 
 def policy_for(skill_run):
@@ -47,7 +48,7 @@ def metadata(catalogue):
     # series, review history and compiler policy rows can exceed the gateway's
     # conservative context bound. Catalogue tools supply scoped availability.
     columns={
-        'metrics':('id','metric_key','label','description'),
+        'metrics':('id','metric_key','label','description','definition'),
         'semantics':('id','unit_code','unit_dimension','measure_kind','time_rollup','geo_rollup','additive_axes'),
         'bindings':('binding_key','metric_id','frequency','publisher_id','publisher_label','semantics_id','comparability_class'),
         'terms':('term','language','target_kind','target_key','is_default'),
@@ -294,6 +295,26 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 if name == 'wrong_skill':
                     phase_row['accepted'] = True
                     return PlanOutcome(switch=args['skill_id'], context=ctx)
+                if name == 'report_not_held':
+                    from .not_held import check_missing_measure
+                    missing = check_missing_measure(args, catalogue, question)
+                    frozen = None
+                    if args['answerable_ask'] is not None:
+                        from railway_engine.ask.requirements import check_requested
+                        check_requested(args['answerable_ask'], required=True)
+                        frozen = await compile_value(args['answerable_ask'])
+                        check_requested(args['answerable_ask'], pipeline=frozen.pipeline)
+                        if skill_run.skill.id == 'refusal':
+                            # Refusal can only offer checked destination choices.
+                            # Mixed execution requires the existing wrong_skill
+                            # switch before a terminal planning call. Preserve
+                            # coverage if the model missed that instruction.
+                            frozen = None
+                    if frozen is not None:
+                        observation.compiled(frozen.pipeline)
+                    phase_row['accepted'] = True
+                    return PlanOutcome(frozen=frozen, context=ctx, compile_context=deepcopy(compile_context),
+                                       not_held=missing)
                 if name == 'submit_plan':
                     if args['patch'] is not None:
                         if base is None or args['base_ref'] != base['stored_ask_ref']:

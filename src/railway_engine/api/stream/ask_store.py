@@ -145,7 +145,7 @@ class AskStore:
             yield
             check(caller)
 
-    def publish(self,caller,report_id,pipeline,compile_context,offers,*,parent_ref=None,replace_ref=None,mode='answer'):
+    def publish(self,caller,report_id,pipeline,compile_context,offers,*,parent_ref=None,replace_ref=None,mode='answer',understood_text=None):
         """Persist the reading and all offers atomically with data-understood.
 
         Additional presentation parts can be appended inside the caller's outer
@@ -166,7 +166,8 @@ class AskStore:
             with self.transaction(caller):
                 ref=self.sql('ask_put',caller.context,payload)
                 event=dict(seq=1,part_id='ud:'+caller.context['agent_run_id'],type='data-understood',
-                           data=dict(stored_ask_ref=ref,text=pipeline.understood_as,not_applied=pipeline.ask['not_applied'],focus_claim_ids=[]))
+                           data=dict(stored_ask_ref=ref,text=pipeline.understood_as if understood_text is None else understood_text,
+                                     not_applied=pipeline.ask['not_applied'],focus_claim_ids=[]))
                 client_part(event)
                 self.sql('stream_append',caller.context,event,None)
                 return ref

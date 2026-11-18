@@ -85,6 +85,25 @@ budgets, cancellations, failed checks/plans, unavailable data, model qualificati
 service failure and unsupported requests. Version 1 remains readable. Legacy answers omit both fields and
 remain valid. These fields are excluded from model answer tools.
 
+A clear place with an unavailable measure uses `report_not_held`, not an
+ambiguity refusal. The model reviews the accepted measure definitions and
+returns the requested measure and verbatim request spans. The host checks the
+place identity, complete reviewed catalogue and any answerable Ask. The optional
+host-owned `unheld_measure` field records `statistics-gap-admission/2`; unlike
+version 1 it needs no invented binding or period. Held alternative spans come
+from checked observations, and saved choices require an explicit click.
+Web discovery uses the existing M41 offer and consent path. Before spending,
+the database rechecks the parent answer, request spans and accepted metric
+versions. A changed catalogue invalidates the offer. Explanations require
+documentary evidence; the missing-measure response asserts no causes.
+
+Skill manifests may declare `scope_fallback` for a legacy binder's unresolved
+scope. It can use only the router's recorded second choice, before output or a
+prior switch, retaining the original deadline and budgets. The subsequent
+planner determines whether the request is ambiguous, held or not held.
+Mixed numeric answers execute only in the statistics skill. Refusal must use
+the recorded switch before terminal planning, or retain coverage and choices.
+
 Stream protocol 7 allows one to four checked question options, with free text
 always available. Optional `explanations` contain host rule rejection sentences.
 The host states the choice from compiled alternatives; unchecked planner questions

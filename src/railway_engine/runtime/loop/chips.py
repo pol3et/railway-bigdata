@@ -63,7 +63,8 @@ async def load_action(ports, request, context, *, turn):
 
 
 async def publish_reading(ports, request, context, pipeline, offers, compile_context, *, turn,
-                          parent_ref=None, question=None, explanations=(), focus_claim_ids=(), answer=None, fetch_handles=(), web_gap=None, linked=None):
+                          parent_ref=None, question=None, explanations=(), focus_claim_ids=(), answer=None, fetch_handles=(), web_gap=None, linked=None,
+                          not_held=None, alternatives_only=False):
     """The Ask and its presentation commit before any action reference escapes."""
     from railway_engine.calculations.contracts import validator
     from .offers import attach_actions
@@ -75,11 +76,15 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
             from railway_engine.api.evidence import fetch_offers
             links = fetch_offers.candidates(ports.api,context,pipeline,fetch_handles) if answer is not None else []
             retry = fetch_offers.retry_patch(pipeline) if links else None
+            understood_text = answer['limitations'][0] if alternatives_only else None
             ref = store.publish(owner, request['report_id'], pipeline, compile_context,
                 [o['stored'] for o in offers]+([retry] if retry else []), parent_ref=parent_ref,
-                mode='question' if question is not None else 'answer')
+                mode='question' if question is not None else 'answer', understood_text=understood_text)
             attached = attach_actions(offers, ref)
-            parts = presentation_parts(pipeline, ref, attached, focus_claim_ids=focus_claim_ids)
+            parts = {} if alternatives_only else presentation_parts(pipeline, ref, attached, focus_claim_ids=focus_claim_ids)
+            if alternatives_only:
+                parts['data-understood'] = dict(stored_ask_ref=ref, text=understood_text,
+                    not_applied=pipeline.ask['not_applied'], focus_claim_ids=[])
             if question is not None:
                 parts['data-question'] = dict(kind='ask_patch', question_id=context['agent_run_id'],
                     text=question[:200], options=[option(o) for o in attached if o['kind']=='question_option'],
@@ -101,6 +106,9 @@ async def publish_reading(ports, request, context, pipeline, offers, compile_con
                     from railway_engine.tools.web.offers import attach_statistics_search
                     data = attach_statistics_search(ports.api, context, data, web_gap)
                     parts['data-answer'] = data
+                if not_held:
+                    from .not_held import attach_search
+                    parts['data-answer'] = attach_search(ports.api, context, data, not_held)
                 prefixes['data-answer'] = 'a:'
             events = []
             for kind, data in parts.items():

@@ -1,0 +1,18 @@
+{
+  "run_id": "89c3500d-653a-468b-9892-f99d5b544c78",
+  "question": "Km of rails in austria overtime and why",
+  "route": {
+    "lookups": [
+      {"kind": "metric", "text": "railway track length (km) Austria"},
+      {"kind": "geo", "text": "Austria"}
+    ],
+    "skill_id": "explain-change",
+    "second_choice": "statistics"
+  },
+  "observed_finish_reason": "REQUEST_SCOPE_AMBIGUOUS",
+  "variants": [
+    {"question": "Km of rails in austria overtime and why", "heard": "Km of rails", "geo_heard": "austria"},
+    {"question": "Show Austria's rail network length through the years and explain the changes", "heard": "rail network length", "geo_heard": "Austria"},
+    {"question": "How has the length of railway lines in Austria evolved, and what explains it?", "heard": "length of railway lines", "geo_heard": "Austria"}
+  ]
+}
