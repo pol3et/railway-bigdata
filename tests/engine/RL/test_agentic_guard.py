@@ -44,39 +44,33 @@ def test_chip_dispatch_never_opens_model_ports(monkeypatch):
     assert calls == ['data', 'dispatch']
 
 
-def test_selection_does_not_capture_statistics_followup():
-    from railway_engine.skills.selection import select
-    request = dict(message={'text': 'now only EU members'}, selection=[{'widget_id': 'w'}], answer_to=None)
-    assert select(request).route == 'statistics'
+def test_selection_does_not_assign_any_free_text_skill():
+    from railway_engine.skills.continuations import typed_selection
+    from railway_engine.skills.registry import default_registry
+    for text in ('now only EU members','index both to 2015','What sources support this chart?'):
+        request=dict(message={'text':text},selection=[{'widget_id':'w'}],answer_to=None)
+        assert typed_selection(request,registry=default_registry()) is None
 
 
 def test_production_loop_delegates_statistics_with_the_original_turn(monkeypatch):
-    from railway_engine.runtime.loop import service, statistics_turn
-    from railway_engine.runtime.loop.turn_state import TurnState, BudgetedPorts
-    from railway_engine.skills.selection import Selection
-    from railway_engine.skills.registry import default_registry
-    from railway_engine.runtime.loop.host import request
-    ident=lambda n:str(UUID(int=n))
-    context=dict(workspace_id=ident(1),user_id=ident(2),conversation_id=ident(3),agent_run_id=ident(4),
-        task_id=ident(5),turn_id=ident(5),tool_call_id=None,idempotency_key='wire',origin='chat',
-        base_version=None,task=None,source_asof='2026-11-17T00:00:00Z',system_asof='2026-11-17T00:00:00Z')
-    message=request(context,'an arbitrary multilingual question','wire')
-    turn=TurnState(deadline=time.monotonic()+30,cancel=asyncio.Event())
-    selection=Selection(default_registry().skills['statistics'], 'a'*64,'statistics','rule','statistics.fallback')
-    monkeypatch.setattr(service,'select',lambda request:selection)
-    async def bind(ports,ctx,skill_run):return skill_run
-    monkeypatch.setattr(service,'bind_run',bind)
-    monkeypatch.setattr(service,'SkillRun',lambda choice:SimpleNamespace(selection=choice))
-    async def run(ports,request,ctx,**kwargs):
-        assert isinstance(ports,BudgetedPorts) and kwargs['turn'] is turn
-        assert ctx is context and request is message
-        yield {'type':'delegated'}
+    from railway_engine.runtime.loop import statistics_turn
+    from railway_engine.runtime.loop.turn_state import TurnState,BudgetedPorts
+    from .test_routed_turn import RouteLoopPorts,input_for
+    from railway_engine.runtime.loop.service import Loop
+    ports=RouteLoopPorts(route='statistics')
+    context,message=input_for(ports)
+    turn=TurnState(deadline=ports.deadline,cancel=asyncio.Event())
+    async def run(p,request,ctx,**kwargs):
+        assert isinstance(p,BudgetedPorts) and kwargs['turn'] is turn and request is message
+        assert ctx['agent_run_id']==context['agent_run_id']
+        yield turn.event('data-run',dict(status='completed',finish_reason='answered',widget_ids=[],
+            latency_ms=0,first_widget_ms=None,spend_micros=turn.cost,budget='settled'),'r:'+ctx['agent_run_id'])
     monkeypatch.setattr(statistics_turn,'run_statistics',run)
     async def execute():
-        return [e async for e in service.Loop(SimpleNamespace(check=lambda:None,deadline=turn.deadline)).run(
-            context['workspace_id'],context['conversation_id'],message,context=context,cancel=turn.cancel,
-            deadline=turn.deadline,turn=turn)]
-    assert asyncio.run(execute())==[{'type':'delegated'}]
+        return [event async for event in Loop(ports).run(context['workspace_id'],context['conversation_id'],message,
+            context=context,cancel=turn.cancel,deadline=turn.deadline,turn=turn)]
+    assert asyncio.run(execute())[-1]['data']['spend_micros']==7
+    assert len(ports.calls)==1 and turn.model_limit==6 and turn.tool_limit==8
 
 
 def test_setup_failure_observes_once_with_an_honest_visible_notice(monkeypatch):
@@ -106,18 +100,12 @@ def test_setup_failure_observes_once_with_an_honest_visible_notice(monkeypatch):
     validator('schema/agentic-observation.schema.json').validate(records[0])
 
 
-def test_selected_edit_needs_model_switch_but_other_routes_survive():
-    from railway_engine.skills.selection import select
-    request = dict(message={'text': 'index both to 2015'}, selection=[{'widget_id': 'w'}], answer_to=None)
-    assert select(request).route == 'statistics'
-    assert select(request | {'message': {'text': 'What sources support this chart?'}}).route == 'sources'
-
-
-def test_typed_document_continuation_keeps_existing_selection_precedence():
-    from railway_engine.skills.selection import select
-    request = dict(message={'text': 'document:00000000-0000-4000-8000-000000000012'},
-                   selection=[{'widget_id': 'w'}], answer_to='pending-question')
-    assert select(request).route == 'edit'
+def test_typed_document_continuation_has_explicit_precedence():
+    from railway_engine.skills.continuations import typed_selection
+    from railway_engine.skills.registry import default_registry
+    request=dict(message={'text':'document:00000000-0000-4000-8000-000000000012'},
+                 selection=[{'widget_id':'w'}],answer_to='pending-question')
+    assert typed_selection(request,registry=default_registry()).route=='document'
 
 
 @pytest.mark.parametrize('damage,code', [('empty', 'INVALID_ARGUMENT'), ('large', 'INVALID_ARGUMENT'),

@@ -2,16 +2,24 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.2",
+  "version": "1.4",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Edit a selected widget or resume a pending edit choice.",
-    "examples": [],
-    "not_for": []
+    "description": "Change the selected widget: index its series, append a supported series, or annotate status.",
+    "examples": [
+      "Index this chart to 2010",
+      "Append Austria to this widget",
+      "Mark estimates on the selected chart"
+    ],
+    "not_for": [
+      "A new analysis while a widget is selected",
+      "Undo the previous edit",
+      "Sources behind these numbers"
+    ]
   },
   "requires": {
-    "selection": "none",
+    "selection": "widget",
     "evidence": [],
     "network": "none",
     "model": [
@@ -35,7 +43,6 @@
     "profile": "edit",
     "allowed": [
       "final_answer",
-      "route_decision",
       "catalog_search",
       "stats_query",
       "step_rescale",
@@ -45,7 +52,6 @@
     "first": null,
     "notes": {
       "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
-      "route_decision": "Typed selected-widget edit operation.",
       "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
       "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
       "step_rescale": "Typed selected-widget edit operation.",

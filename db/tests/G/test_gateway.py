@@ -143,7 +143,9 @@ def test_gateway_qualification_probe_uses_ledger(db, gateway):
     obj,ref,_ = gateway
     def transport(profile,payload):
         if 'tool_choice' in payload:
-            return {'tool_call':{'name':payload['tool_choice']['function']['name'],'arguments':{'ok':True}},
+            name=payload['tool_choice']['function']['name']
+            arguments=dict(skill_id='statistics',second_choice=None,lookups=[]) if name=='route_decision' else {'ok':True}
+            return {'tool_call':{'name':name,'arguments':arguments},
                     'usage':None}
         return {'output':'{"ok":true}','usage':None}
     obj.transport = transport

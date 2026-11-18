@@ -1666,18 +1666,14 @@
       "schema": "tools/route_decision.model.schema.json",
       "valid": true,
       "instance": {
-        "intent": "discovery",
-        "answer_type": "coverage",
-        "target_widget": null,
-        "metric_text": null,
-        "project_text": null,
-        "document_text": null,
-        "publisher_text": null,
-        "geos": [],
-        "period_from": null,
-        "period_to": null,
-        "ambiguity": "none",
-        "question_for_user": null
+        "skill_id": "statistics",
+        "second_choice": "refusal",
+        "lookups": [
+          {
+            "text": "Hungary",
+            "kind": "geo"
+          }
+        ]
       }
     },
     {
@@ -1789,18 +1785,14 @@
       "valid": true,
       "instance": {
         "arguments": {
-          "intent": "discovery",
-          "answer_type": "coverage",
-          "target_widget": null,
-          "metric_text": null,
-          "project_text": null,
-          "document_text": null,
-          "publisher_text": null,
-          "geos": [],
-          "period_from": null,
-          "period_to": null,
-          "ambiguity": "none",
-          "question_for_user": null
+          "skill_id": "statistics",
+          "second_choice": "refusal",
+          "lookups": [
+            {
+              "text": "Hungary",
+              "kind": "geo"
+            }
+          ]
         },
         "context": {
           "workspace_id": "00000000-0000-4000-8000-000000000001",

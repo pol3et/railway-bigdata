@@ -67,11 +67,6 @@ class EngineStore(Journal):
         context,selection,self.aliases=await reset_state(self,state,corpus=self.suite['corpus'])
         context,request=self.start_run(context,row,question)
         request['selection']=selection
-        from railway_engine.skills.selection import select
-        from railway_engine.skills.run import SkillRun
-        with self.api.transaction():
-            self.api.execute('SELECT conv.record_skill_selection(%s,%s)',
-                (Jsonb(context),Jsonb(SkillRun(select(request)).record())))
         return context,request
 
     async def empty_conversation(self):

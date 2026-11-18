@@ -86,7 +86,6 @@ def _contract_files(root, allowed):
 
 
 def load_registry(root=ROOT, *, check_versions=True):
-    from .selection import RULE_NAMES
     root = Path(root)
     folder = root / 'config/skills'
     schema = json.loads((root / 'contracts/schema/skill.schema.json').read_text())
@@ -105,7 +104,10 @@ def load_registry(root=ROOT, *, check_versions=True):
         ident = manifest['id']
         if ident != path.parent.name or ident in skills: raise ValueError('Skill id/folder mismatch or duplicate')
         legacy = manifest['schema_version'] == 'skill/1'
-        if legacy and manifest['trigger']['rule'] not in RULE_NAMES | {None}: raise ValueError('Unknown skill rule')
+        requires = manifest['requires']
+        if (not set(requires['evidence']) <= {'statistics','documents'}
+                or not set(requires['model']) <= {'named_tools','forced_plan'}):
+            raise ValueError('Unknown structural skill requirement')
         names = [manifest['handler']['validator'], *manifest['handler']['done_checks']]
         if legacy: names.insert(0, manifest['handler']['binder'])
         if manifest['status'] != 'disabled':
@@ -182,7 +184,7 @@ def load_registry(root=ROOT, *, check_versions=True):
         for ident, skill in skills.items():
             if pins.get(ident, {}).get(skill.version) != skill.digest:
                 raise ValueError('Changed skill digest requires a new version and pin: ' + ident)
-    # There is no selector prompt in E1: no classifier is constructed or called.
+    # Legacy trigger fields are historical metadata, never routing authority.
     return Registry(MappingProxyType(skills), digest({k: v.digest for k, v in skills.items()}))
 
 

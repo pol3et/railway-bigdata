@@ -14,7 +14,7 @@ from tests.engine.AP.fixtures import ask
 @pytest.mark.parametrize('adapter', ['chat', 'responses'])
 def test_required_choice_is_literal_and_parallel_disabled(adapter):
     profile = Profile('course', 'synthetic', 'model', None, adapter=adapter)
-    tools = plan_tools(OPERATIONS, phase='lookup', has_selection=True)
+    tools = plan_tools(OPERATIONS, phase='lookup', second_choice='widget-edit')
     payload = build_request(profile, [], tools, None, None, 2048, 'required')
     assert payload['tool_choice'] == 'required'
     assert payload['parallel_tool_calls'] is False
@@ -44,7 +44,7 @@ def test_gateway_validates_each_required_tool_and_host_invariants(tool):
         'wrong_skill': {'skill_id': 'widget-edit'},
         'catalogue_search': {'lookups': [{'text': 'Hungary', 'kind': 'geo'}]},
     }[tool]
-    tools = plan_tools(OPERATIONS, phase='lookup', has_selection=True) if tool in ('wrong_skill', 'catalogue_search') else plan_tools(OPERATIONS)
+    tools = plan_tools(OPERATIONS, phase='lookup', second_choice='widget-edit') if tool in ('wrong_skill', 'catalogue_search') else plan_tools(OPERATIONS)
     gateway.validate_tool_result({'tool_call': {'name': tool, 'arguments': args}}, tools, 'required', None)
     for bad in ({}, {'tool_call': {'name': 'missing', 'arguments': {}}}, {'validation_error': 'multiple calls'}):
         with pytest.raises(ValueError): gateway.validate_tool_result(bad, tools, 'required', None)
@@ -113,4 +113,4 @@ def test_adapter_requires_exactly_one_call_for_required_choice(adapter, count):
         'choices': [{'message': {'tool_calls': [{'function': call}] * count}}]}
     parsed = normalize_response(profile, raw)
     with pytest.raises(ValueError):
-        validate_tool_result(parsed, plan_tools(phase='lookup', has_selection=True), 'required', None)
+        validate_tool_result(parsed, plan_tools(phase='lookup', second_choice='widget-edit'), 'required', None)

@@ -30,7 +30,8 @@ def planning(gateway, *, deadline_window=None):
     raw.planning_context = catalogue
     observation = ObservationBuilder(CONTEXT['agent_run_id'], turn, heard='passengers')
     skill = SimpleNamespace(skill=SimpleNamespace(id='statistics', version='1.3',
-        operations=('select_point',), rules=('plan',), pins_sha256='a'*64, recipes=()), instructions='Use typed tools.')
+        operations=('select_point',), rules=('plan',), pins_sha256='a'*64, recipes=()), instructions='Use typed tools.',
+        tools=('catalogue_search','catalogue_coverage','submit_plan','ask_user','decline'))
     async def run():
         return await plan_statistics(BudgetedPorts(raw, turn),
             {'message': {'text': 'passengers'}, 'selection': []}, CONTEXT,
@@ -53,6 +54,7 @@ def test_settled_gateway_failure_retains_phase_and_model_receipt(error_type, unr
     with pytest.raises(TurnFailure) as caught:
         asyncio.run(run())
     record = observation.finish(caught.value.code)
+    assert caught.value.code == ('TIMEOUT' if error_type is TimeoutError else 'INVALID_MODEL_OUTPUT')
     assert record['model_calls'][0]['attempt_id'] == ATTEMPT
     assert record['phases'][0]['model_attempt_id'] == ATTEMPT
     assert record['phases'][0]['cost_micro_usd'] is None and turn.cost is None
@@ -147,6 +149,10 @@ def test_outer_turn_keeps_ports_open_until_gateway_worker_exits(monkeypatch):
         async def open_local(ctx, cancel, deadline, *, observation_sink):
             raw = Ports(None, None, None, Gateway(), evidence_url='', workspace_url='',
                 cancel=cancel, deadline=deadline, observation_sink=observation_sink)
+            raw.gateway.routing_qualified=raw.gateway.planning_qualified=True
+            raw.gateway.profile=SimpleNamespace(capabilities=dict(named_tool_choice=True,tool_calling=True))
+            async def availability(ctx):return dict(statistics=True,documents=False)
+            raw.routing_availability=availability
             async def catalogue(ctx):
                 return SimpleNamespace(catalogue={}, lookup_data={}, lookup_sha256='b'*64)
             raw.planning_context = catalogue

@@ -10,9 +10,8 @@ def helper():
     return capabilities
 
 
-@pytest.mark.parametrize('question', ['What can I research?', 'What data do you have?', 'help', 'What can I research then'])
-def test_help_intents(question):
-    assert helper().is_capability_question(question)
+def test_help_has_no_host_predicate():
+    assert not hasattr(helper(),'is_capability_question')
 
 
 def test_examples_are_bound_to_observed_native_cells(catalogue):
@@ -42,7 +41,6 @@ def test_unpublished_or_missing_values_never_advertised(catalogue):
     snap = deepcopy(catalogue.snapshot)
     snap['observations'] = []
     assert h.describe(snap) == {'measures': [], 'examples': []}
-    assert not h.is_capability_question('What was rail passenger traffic in Austria in 2010?')
 
 
 def test_refusal_keeps_reason_and_offers_held_examples(catalogue):
@@ -69,9 +67,16 @@ def test_help_and_unsupported_turns_precede_numeric_snapshot(db, ctx, monkeypatc
         ports = LocalPorts(db, db, db, model, evidence_url='', workspace_url='', cancel=cancel, deadline=deadline)
         message = dict(conversation_id=ctx['conversation_id'], client_request_id=str(uuid4()),
                        message=dict(id=str(uuid4()), text=question), selection=[], answer_to=None, report_id=None)
-        events = [e async for e in Loop(ports).run(ctx['workspace_id'], ctx['conversation_id'], message,
-                                                context=ctx, cancel=cancel, deadline=deadline)]
-        assert model.calls == 0
+        from .routing_support import routed_ports
+        routed_ports(ports,'capabilities')
+        from railway_engine.api.stream.store import Store
+        stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
+        boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Capabilities route proof'))
+        message.update(boot)
+        live=stream.admit(message)['context']
+        events = [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], message,
+                                                context=live, cancel=cancel, deadline=deadline)]
+        assert model.calls == 0 and len(ports.route_calls)==1
         for event in events:
             validator('schema/stream.schema.json').validate(event)
         assert events[-1]['data']['status'] == status

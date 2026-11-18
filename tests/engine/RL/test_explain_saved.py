@@ -71,6 +71,8 @@ def test_saved_report_missing_predecessor_only_adds_widget_when_unselected(db, c
             for connection, role in zip((api, workspace), roles):
                 connection.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(role)))
             ports = LocalPorts(api, db, workspace, NoModel(), evidence_url='', workspace_url='', cancel=asyncio.Event(), deadline=time.monotonic()+45)
+            from .routing_support import routed_ports
+            routed_ports(ports,'explain-change')
             return [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
                 context=live, cancel=ports.cancel, deadline=ports.deadline)]
     try:
@@ -84,7 +86,7 @@ def test_saved_report_missing_predecessor_only_adds_widget_when_unselected(db, c
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before + int(not selected)
     assert sum(e['type'] == 'data-widget' for e in events) == int(not selected)
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 0
-    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 2 + int(not selected)
+    assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 3 + int(not selected)
 
 
 def test_real_report_scope_rejects_another_report(db, ctx):
@@ -97,6 +99,8 @@ def test_real_report_scope_rejects_another_report(db, ctx):
     live = stream.admit(request(other))['context']
     async def execute():
         ports = Ports(db, db, db, NoModel(), evidence_url='', workspace_url='', cancel=asyncio.Event(), deadline=time.monotonic()+45)
+        from .routing_support import routed_ports
+        routed_ports(ports,'explain-change')
         return [e async for e in Loop(ports).run(live['workspace_id'], live['conversation_id'], req,
             context=live, cancel=ports.cancel, deadline=ports.deadline)]
     events = asyncio.run(execute())

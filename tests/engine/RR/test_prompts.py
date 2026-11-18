@@ -17,7 +17,7 @@ def test_router_rejects_prompt_marked_unused(tmp_path, monkeypatch):
         service.router_messages("Compare railway traffic", task=None, selection=[])
 
 
-@pytest.mark.parametrize("name", ["router.md", "final.md"])
+@pytest.mark.parametrize("name", ["final.md"])
 def test_archived_runtime_prompt_is_rejected(name):
     with pytest.raises(ValueError, match="Unused prompt"):
         load_prompt(service.ROOT / "config/prompts" / name)

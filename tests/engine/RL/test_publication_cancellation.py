@@ -51,8 +51,9 @@ def test_committed_widget_survives_cancellation_and_exact_replay(db, ctx, monkey
                 return full
         @asynccontextmanager
         async def open_local(context, cancel, deadline, *, observation_sink):
-            yield Local(db, db, db, model, evidence_url='', workspace_url='', cancel=cancel,
-                        deadline=deadline, observation_sink=observation_sink)
+            from tests.engine.RL.routing_support import routed_ports
+            yield routed_ports(Local(db, db, db, model, evidence_url='', workspace_url='', cancel=cancel,
+                        deadline=deadline, observation_sink=observation_sink),'statistics')
         monkeypatch.setattr(service, 'open_ports', open_local)
         async def entry(workspace, conversation, message, **kwargs):
             from contextlib import aclosing
@@ -99,8 +100,9 @@ def test_top_level_close_after_real_publication_retains_evidence(db, ctx, monkey
     context = stream.admit(message)['context']
     @asynccontextmanager
     async def open_local(context, cancel, deadline, *, observation_sink):
-        yield LocalPorts(db, db, db, Scripted(), evidence_url='', workspace_url='', cancel=cancel,
-            deadline=deadline, observation_sink=observation_sink)
+        from tests.engine.RL.routing_support import routed_ports
+        yield routed_ports(LocalPorts(db, db, db, Scripted(), evidence_url='', workspace_url='', cancel=cancel,
+            deadline=deadline, observation_sink=observation_sink),'statistics')
     monkeypatch.setattr(service, 'open_ports', open_local)
     async def exercise():
         generator = service.run_turn(context['workspace_id'], context['conversation_id'], message,
