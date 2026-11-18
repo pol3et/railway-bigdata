@@ -1,0 +1,147 @@
+{
+  "geos": [
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Austria"
+      }
+    },
+    {
+      "id": "HU",
+      "from": {
+        "heard": "Hungary"
+      }
+    }
+  ],
+  "skill": "statistics",
+  "steps": [
+    {
+      "op": "change.pct",
+      "from": "2019",
+      "to": "2020",
+      "by": "geo",
+      "input": {
+        "kind": "native",
+        "index": 0
+      }
+    },
+    {
+      "op": "change.pct",
+      "from": "2020",
+      "to": "2021",
+      "by": "geo",
+      "input": {
+        "kind": "native",
+        "index": 0
+      }
+    },
+    {
+      "op": "rank",
+      "order": "desc",
+      "input": {
+        "kind": "step",
+        "index": 0
+      }
+    },
+    {
+      "op": "rank",
+      "order": "desc",
+      "input": {
+        "kind": "step",
+        "index": 1
+      }
+    }
+  ],
+  "period": {
+    "to": "2021",
+    "from": "2019",
+    "origin": {
+      "heard": "2019\u20132021"
+    }
+  },
+  "schema": "ask/2",
+  "geo_set": null,
+  "missing": "keep_gaps",
+  "outputs": [
+    {
+      "show": "series",
+      "source": 0
+    },
+    {
+      "show": "step",
+      "step": 2
+    },
+    {
+      "show": "step",
+      "step": 3
+    }
+  ],
+  "measures": [
+    {
+      "from": {
+        "heard": "rail freight tonne-km"
+      },
+      "metric": "rail.freight_tonne_km"
+    }
+  ],
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "highlight": [],
+  "publisher": null,
+  "assumptions": [],
+  "not_applied": [],
+  "requested": [
+    {
+      "operation": "series",
+      "source": 0,
+      "geos": [
+        "AT",
+        "HU"
+      ],
+      "references": [],
+      "start": "2019",
+      "end": "2021",
+      "frequency": null,
+      "unit": null,
+      "fn": null,
+      "across": null,
+      "order": null,
+      "n": null,
+      "input_operation": null
+    },
+    {
+      "operation": "rank",
+      "source": 0,
+      "geos": [],
+      "references": [],
+      "start": "2019",
+      "end": "2020",
+      "frequency": null,
+      "unit": null,
+      "fn": null,
+      "across": null,
+      "order": null,
+      "n": null,
+      "input_operation": "change.pct"
+    },
+    {
+      "operation": "rank",
+      "source": 0,
+      "geos": [],
+      "references": [],
+      "start": "2020",
+      "end": "2021",
+      "frequency": null,
+      "unit": null,
+      "fn": null,
+      "across": null,
+      "order": null,
+      "n": null,
+      "input_operation": "change.pct"
+    }
+  ]
+}

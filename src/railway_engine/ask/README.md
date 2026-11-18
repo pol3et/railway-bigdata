@@ -29,10 +29,23 @@ patches. `--auto-repair` enables declared safe repairs with stated assumptions.
 Operations: series can be indexed, appended where compatible, selected at a
 point, summarized, or changed between exact endpoints. A cross-section can be
 ranked and a ranked table reduced to top N. `change.pct → rank → top_n` is valid.
-Unsupported operations and incompatible shapes fail before execution. This
-version has no operation producing a scalar. Missing endpoints remain explicit
+Country aggregates return a scalar for one native period; time aggregates
+return one statistic per country, with extrema periods retained. Time sums need
+complete additive flows. `unit_scale` uses reviewed mass scales from
+`config/calculations/unit-scales.json`; no model-supplied factor is accepted.
+Unsupported operations and incompatible shapes fail before execution. Missing endpoints remain explicit
 empty cells; they never become zero. Competition ranks share ties and use a
 deterministic country order for display; top N keeps exactly N available rows.
+
+New text submissions must include `requested`, an independent checklist of
+requested operations, source indices, scope, endpoints and units. The
+`ask.requested` done-check follows selected output dependencies and checks this
+checklist before publication. Repairs retain the first declared checklist.
+Language interpretation remains the model's job: this gate proves coverage of
+declared intent, not that the model correctly understood every word. Legacy
+saved Asks remain readable, and explicit user-selected continuations authorize
+their own changed scope. Repeated rejected plans stop with checked native
+evidence and the named omitted calculation, where any evidence is available.
 
 Rule packs in `config/rules/` are schema-validated, have immutable version pins,
 and are included in the contract digest. Offered repair patches are compiled

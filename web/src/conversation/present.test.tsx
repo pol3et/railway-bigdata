@@ -18,6 +18,14 @@ test('terminal timeout names time rather than workspace coverage',()=>{
  store.dispose();
 });
 
+test('named check terminal retains its cause-specific message',()=>{
+ const store=createBoardStore({reportId});
+ store.getState().applyPart({type:'data-run',id:'r',data:{status:'refused',finishReason:'CHECK_FAILED:widget_values:source_mismatch',widgetIds:[],latencyMs:1,firstWidgetMs:null,spendMicros:0,budget:'settled'}},'run');
+ const html=renderToStaticMarkup(<Dock store={store}/>);
+ assert.match(html,/failed its checks/);assert.doesNotMatch(html,/data is unavailable/);
+ store.dispose();
+});
+
 test('not applied explanation is visible outside collapsed work details',()=>{
  const store=createBoardStore({reportId});
  store.getState().applyPart({type:'data-understood',id:'u',data:{text:'Rail passengers; Austria',storedAskRef:{askId:'00000000-0000-4000-8000-000000000001',version:1},notApplied:[{text:'per person',why:'unsupported_operation'}],focusClaimIds:[]}},'run');

@@ -73,7 +73,24 @@
           ],
           "missing": "keep_gaps",
           "not_applied": [],
-          "assumptions": []
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "series",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
         },
         "patch": null,
         "base_ref": null
@@ -152,7 +169,24 @@
           ],
           "missing": "keep_gaps",
           "not_applied": [],
-          "assumptions": []
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "rank",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
         },
         "patch": null,
         "base_ref": null
@@ -219,7 +253,24 @@
               "why": "territory_not_held"
             }
           ],
-          "assumptions": []
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "series",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
         },
         "patch": null,
         "base_ref": null
@@ -256,7 +307,7 @@
     }
   },
   "patch_note": "For a selected-Ask follow-up, copy the actual selected_ask.stored_ask_ref into base_ref; the UUID here is illustrative. Set ask=null and patch to only changed fields. Never send ask and patch together. Unchanged fields retain their original provenance through the stored base.",
-  "alternatives_note": "For an unheld territory, use decline with explicit complete alternatives whose origins cite catalogue.alternative supplied by catalogue_search. Keep requested-period literals. Offer different named held countries, never a correction to a near name. For a missing measure, lookup possible metrics, then ask_user once with 2–4 metric patches; their origins cite catalogue.alternative. An implicit period uses anchor latest, from=null, to=null, origin default period.latest; annual uses frequency.annual. Do not hard-code a guessed latest year. Prefer dissimilar held-country alternatives over near-name search candidates. A similarly spelled country is not a correction or a substitute for the unheld country.",
+  "alternatives_note": "For an unheld territory, use decline with explicit complete alternatives whose origins cite catalogue.alternative supplied by catalogue_search. Keep requested-period literals. Offer different named held countries, never a correction to a near name. For a missing measure, lookup possible metrics, then ask_user once with 2\u20134 metric patches; their origins cite catalogue.alternative. An implicit period uses anchor latest, from=null, to=null, origin default period.latest; annual uses frequency.annual. Do not hard-code a guessed latest year. Prefer dissimilar held-country alternatives over near-name search candidates. A similarly spelled country is not a correction or a substitute for the unheld country.",
   "range_scope": "Narrow Ask for a country-series comparison across a stated range: steps=[] and outputs=[{\"show\":\"series\"}]. The native series themselves answer the comparison in any language. Do not add endpoint arithmetic, summary, top_n or ranking unless requested. Keep suppressed cells as gaps; do not label an ordinary native comparison unsupported.",
   "mixed_scope": "For a mixed held/unheld request, submit_plan for the held part with the unheld territory in not_applied, why=territory_not_held. This is a partial answer, not a decline or a request to reconfirm the held country. Use the catalogue default metric if the words have one. The concrete mixed-scope example shows this."
 }

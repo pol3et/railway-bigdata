@@ -5885,7 +5885,8 @@
           ],
           "missing": "keep_gaps",
           "not_applied": [],
-          "assumptions": []
+          "assumptions": [],
+          "requested": null
         },
         "patch": null,
         "base_ref": null
@@ -5969,7 +5970,8 @@
             ],
             "missing": "keep_gaps",
             "not_applied": [],
-            "assumptions": []
+            "assumptions": [],
+            "requested": null
           },
           "patch": null,
           "base_ref": null
@@ -6069,7 +6071,8 @@
           ],
           "missing": "keep_gaps",
           "not_applied": [],
-          "assumptions": []
+          "assumptions": [],
+          "requested": null
         },
         "options": [
           {
@@ -6178,7 +6181,8 @@
             ],
             "missing": "keep_gaps",
             "not_applied": [],
-            "assumptions": []
+            "assumptions": [],
+            "requested": null
           },
           "options": [
             {
@@ -6305,7 +6309,8 @@
               ],
               "missing": "keep_gaps",
               "not_applied": [],
-              "assumptions": []
+              "assumptions": [],
+              "requested": null
             }
           }
         ]
@@ -6393,7 +6398,8 @@
                 ],
                 "missing": "keep_gaps",
                 "not_applied": [],
-                "assumptions": []
+                "assumptions": [],
+                "requested": null
               }
             }
           ]

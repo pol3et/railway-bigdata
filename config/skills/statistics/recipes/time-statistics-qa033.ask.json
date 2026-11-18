@@ -1,0 +1,138 @@
+{
+  "geos": [
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Austria"
+      }
+    }
+  ],
+  "skill": "statistics",
+  "steps": [
+    {
+      "op": "aggregate",
+      "fn": "count",
+      "across": "time",
+      "missing": "available",
+      "input": {
+        "kind": "native",
+        "index": 0
+      }
+    },
+    {
+      "op": "aggregate",
+      "fn": "min",
+      "across": "time",
+      "missing": "available",
+      "input": {
+        "kind": "native",
+        "index": 0
+      }
+    },
+    {
+      "op": "aggregate",
+      "fn": "max",
+      "across": "time",
+      "missing": "available",
+      "input": {
+        "kind": "native",
+        "index": 0
+      }
+    }
+  ],
+  "period": {
+    "to": "2014",
+    "from": "2010",
+    "origin": {
+      "heard": "2010 through 2014"
+    }
+  },
+  "schema": "ask/2",
+  "geo_set": null,
+  "missing": "keep_gaps",
+  "outputs": [
+    {
+      "show": "step",
+      "step": 0
+    },
+    {
+      "show": "step",
+      "step": 1
+    },
+    {
+      "show": "step",
+      "step": 2
+    }
+  ],
+  "measures": [
+    {
+      "from": {
+        "heard": "rail freight tonnes"
+      },
+      "metric": "rail.freight_tonnes"
+    }
+  ],
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "default": "frequency.annual"
+    }
+  },
+  "highlight": [],
+  "publisher": null,
+  "assumptions": [],
+  "not_applied": [],
+  "requested": [
+    {
+      "operation": "aggregate",
+      "source": 0,
+      "geos": [
+        "AT"
+      ],
+      "references": [],
+      "start": "2010",
+      "end": "2014",
+      "frequency": null,
+      "unit": null,
+      "fn": "count",
+      "across": "time",
+      "order": null,
+      "n": null,
+      "input_operation": null
+    },
+    {
+      "operation": "aggregate",
+      "source": 0,
+      "geos": [
+        "AT"
+      ],
+      "references": [],
+      "start": "2010",
+      "end": "2014",
+      "frequency": null,
+      "unit": null,
+      "fn": "min",
+      "across": "time",
+      "order": null,
+      "n": null,
+      "input_operation": null
+    },
+    {
+      "operation": "aggregate",
+      "source": 0,
+      "geos": [
+        "AT"
+      ],
+      "references": [],
+      "start": "2010",
+      "end": "2014",
+      "frequency": null,
+      "unit": null,
+      "fn": "max",
+      "across": "time",
+      "order": null,
+      "n": null,
+      "input_operation": null
+    }
+  ]
+}

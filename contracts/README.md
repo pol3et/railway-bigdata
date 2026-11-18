@@ -96,6 +96,15 @@ labels without changing scale. Each value segment keeps its exact source cell
 and `unit_code`; raw claims are still checked before display formatting. Saved
 displays without a version remain readable.
 
+The additive `x-version` revisions Ask 2.1, SkillManifest 2.1 and
+AgenticObservation 1.1 retain their persisted envelope tags. Ask adds optional
+`requested` output requirements, patch replacement of those requirements,
+time statistics and reviewed unit scaling. The statistics skill requires the
+checklist for new text plans and retains it during repair; legacy saved Asks
+remain valid. Observation check records add an optional failure reason. The
+schema digest and generated tool schemas pin these revisions; changed skill
+bundles receive new versions in `config/skills/versions.json`.
+
 New persisted statistics results carry `presentation_version: 2`. Calculation
 metadata retains the checked step parameters and operand measure descriptions;
 claims, summaries and widget annotations use these to name growth rates, windows,
@@ -104,3 +113,5 @@ templates and display rounding (at most one decimal, two for ratios, and no adde
 native precision for means/differences). Raw cells and lineage stay exact. Summary
 version 1 is validated with its original templates for replay. Numerical widget
 annotations cite the input evidence of their own series.
+Reviewed unit scaling shifts displayed decimal places to retain equivalent native
+precision: 96162 thousand tonnes can display as 96.162 million tonnes.

@@ -75,7 +75,7 @@ def inside(out):
     from railway_engine.evaluation.agentic.transport import ScriptedTransport
     from railway_engine.runtime.loop import ports
     from railway_engine.runtime.loop.service import run_turn
-    from railway_engine.ask.wire import encode_ask
+    from tests.engine.RL.planner_support import encode_ask
     from tests.engine.AP.fixtures import ask,Q1
     bindings=json.loads(Path(os.environ['RAIL_EVAL_BINDINGS_PATH']).read_text())
     store=Store(os.environ['RAIL_API_DATABASE_URL'],os.environ['RAIL_AGENT_DATABASE_URL'],

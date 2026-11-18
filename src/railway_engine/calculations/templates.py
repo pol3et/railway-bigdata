@@ -166,6 +166,7 @@ class PostgresTemplates:
         expressions = {'sum':'total','mean':_ROUNDED,'median':_ROUNDED,
                        'min':'minimum','max':'maximum','count':'amount::numeric',
                        'geo_difference':'first_value-last_value','ratio':_ROUNDED,'share':_ROUNDED,
+                       'unit_scale':'first_value*%(unit_factor)s::numeric',
                        'cagr':"round(100::numeric*(power(last_value/first_value::numeric(1000,500), %(exponent)s::numeric)-1),12)"}
         if fn not in expressions: raise CalculationError('INVALID_ARGUMENT','Unknown arithmetic formula.')
         n = 'total' if fn=='mean' else 'middle_sum' if fn=='median' else 'first_value*%(left_scale)s::numeric'
@@ -192,6 +193,9 @@ class PostgresTemplates:
                 factor=1 if params['basis']=='period' else {'A':1,'Q':4,'M':12}[frequency]
                 exponent=format(Decimal(factor)/Decimal(_period_number(params['to'],frequency)-_period_number(params['from'],frequency)),'f')
         bound=dict(left_scale=scales[0],right_scale=scales[-1],exponent=exponent)
+        if operation=='unit_scale':
+            from .unit_scales import factor
+            bound['unit_factor']=factor(scales[0],params['unit'])
         with self._rows(rows) as table:
             output=self.connection.execute(sql.SQL(query).format(table=table,numerator=sql.SQL(n),
                 denominator=sql.SQL(d),expression=sql.SQL(expressions[fn])),bound).fetchall()

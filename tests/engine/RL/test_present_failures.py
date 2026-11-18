@@ -29,11 +29,12 @@ def test_terminal_cause_has_plain_message_and_next_step(monkeypatch, code, words
             dict(message={'text':'held passengers'}, selection=[], action=None),
             {'agent_run_id':str(UUID(int=1))}, turn=turn, skill_run=skill)]
     events = asyncio.run(run())
-    assert events[-1]['data']['finish_reason'] == code
+    terminal_code = 'CHECK_FAILED:selected_reading:TurnFailure' if code == 'CHECK_FAILED' else code
+    assert events[-1]['data']['finish_reason'] == terminal_code
     answer = next((e['data'] for e in events if e['type']=='data-answer'), None)
     assert answer and answer.get('limitation'), events
     notice = answer['limitation']
-    assert notice['code'] == code and words in notice['message']
+    assert notice['code'] == terminal_code and words in notice['message']
     assert any(word in notice['message'].lower() for word in ('retry', 'try again', 'choose', 'narrow', 'ask again'))
     assert 'not held' not in notice['message'] and 'No accepted statistics' not in notice['message']
     assert 'private implementation detail' not in str(events)

@@ -80,6 +80,11 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 extra['display_decimals'] = min(1, min((max(0, -Decimal(row['cells'][source.value_field]['value']).as_tuple().exponent)
                     for row in source.table if row['cells'][source.value_field]['value'] is not None), default=1))
             if step is not None:
+                if plan.steps[step]['op'] == 'unit_scale':
+                    input_column = next(c for c in inputs[0].columns if c['name'] == inputs[0].value_field)
+                    output_column = next(c for c in source.columns if c['name'] == source.value_field)
+                    shift = Decimal(output_column['scale_to_base']).adjusted() - Decimal(input_column['scale_to_base']).adjusted()
+                    extra['display_decimals'] = min(12, max(0, descriptions[id(inputs[0])]['decimals'] + shift))
                 extra['calculation'] = dict(step=step,pipeline_sha256=plan.sha256,operation=plan.steps[step]['op'],
                     parameters=deepcopy(plan.steps[step]),
                     output_shape=asdict(plan.step_shapes[step]),operands=[{

@@ -16,7 +16,7 @@ from railway_engine.ask.wire import SUPPORTED_OPERATIONS
 
 @pytest.fixture
 def tree(tmp_path):
-    for name in ('config/skills', 'contracts/tools', 'contracts/schema', 'config/rules'):
+    for name in ('config/skills', 'contracts/tools', 'contracts/schema', 'contracts/jobs', 'config/rules'):
         shutil.copytree(ROOT / name, tmp_path / name)
     for name in ('config/roles.yaml', 'config/evaluation/defense.json'):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
@@ -105,5 +105,7 @@ def test_v2_activated_bundle_has_no_e1_binder_requirement(tree):
     assert run.phase_role('plan') == 'analyst'
     assert run.phase_role('repair') == 'repair'
     assert run.binder is None
-    assert {t['name'] for t in run.definitions()} == set(run.tools) - {'wrong_skill'}
+    # Summary is final-phase only; the planning phase cannot narrate values.
+    assert {t['name'] for t in run.definitions()} == set(run.tools) - {'wrong_skill','summary_draft'}
+    assert set(run.checks)=={'ask.requested'}
     with pytest.raises(ValueError): run.phase_role('unknown')

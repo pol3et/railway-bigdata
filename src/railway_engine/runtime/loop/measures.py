@@ -72,9 +72,15 @@ def measure(result, field=None):
         elif len(operands) > 1:
             description['decimals'] = min(description['decimals'], operands[1].get('measure', {}).get('decimals', 1))
     elif op == 'roll_up':
-        description['label'] = f"annual {params.get('fn', 'total')} of {label} from quarters"
+        description['label'] = f"Derived quarterly {params.get('fn', 'sum')} of {label}"
     elif op == 'aggregate':
-        description['label'] = f"{params.get('fn', 'summary')} of {label} across reporting countries"
+        axis = 'time' if params.get('across') == 'time' else 'reporting countries'
+        description['label'] = f"{params.get('fn', 'summary')} across {axis} of {label}"
+        if params.get('fn') == 'count': description['decimals'] = 0
+    elif op == 'unit_scale':
+        # Storage derives the equivalent precision from checked operand/output
+        # scales; converting thousands to millions must retain the input digits.
+        description = dict(left, decimals=extra.get('display_decimals', left.get('decimals', 1)))
     if field == 'rank':
         description['label'] = 'rank of '+description['label']
         description['decimals'] = 0

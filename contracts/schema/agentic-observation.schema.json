@@ -242,6 +242,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
           "id": {
             "type": "string"
           },
@@ -267,6 +271,9 @@
           "id",
           "passed",
           "evidence_refs"
+        ],
+        "x-optional": [
+          "reason"
         ]
       }
     },
@@ -1464,5 +1471,6 @@
         "fix_options"
       ]
     }
-  }
+  },
+  "x-version": "1.1"
 }

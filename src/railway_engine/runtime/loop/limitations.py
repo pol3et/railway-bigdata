@@ -3,6 +3,8 @@ from copy import deepcopy
 
 
 def statistics_limitation(code, *, planning=False, unsupported=False):
+    original_code = code
+    code = code.split(':', 1)[0]
     saved = ' Saved options do not need the model.'
     stops = {
         'TIMEOUT': ('deadline_reached', 'The analysis reached its time limit. Retry, or narrow the question to fewer countries or periods.'),
@@ -39,7 +41,7 @@ def statistics_limitation(code, *, planning=False, unsupported=False):
         message = 'Statistics could not run because this request is not supported. Choose a supported alternative or narrow the question.'
     else:
         return None
-    return dict(version='statistics-limitation/2', reason=reason, code=code, message=message)
+    return dict(version='statistics-limitation/2', reason=reason, code=original_code, message=message)
 
 
 def statistics_ineligibility(registry, facts):

@@ -1,0 +1,13 @@
+{
+  "id": "requested-unit",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Convert a mass measure to the explicitly requested reviewed scale.",
+  "question": "Austria: rail freight tonnes in 2025, in millions of tonnes.",
+  "asks": [
+    "recipes/requested-unit-qa003.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Declare requested outputs first. Every operation must reach a selected output; a native series or endpoint summary does not replace it."
+}

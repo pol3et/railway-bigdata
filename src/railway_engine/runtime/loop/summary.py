@@ -15,6 +15,7 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.contracts.display_labels import GEO_LABELS, UNIT_LABELS
 from railway_engine.runtime.routing.checks import claim_template
 from .measures import measure, period_text, subject, display_value
+from .statistics_subject import subject as row_subject
 
 
 def summary_tool():
@@ -64,10 +65,12 @@ def summary_facts(answer, results, *, legacy=False):
         note = {'observed': '', 'provisional': ' Publisher status: provisional.',
                 'estimated_publisher': ' Publisher status: estimated by publisher.'}[cell['value_status']]
         if 'break' in cell['cell_flags']: note += ' Publisher marks a break in series.'
+        caveats=result['render_tables']['source_metadata'].get('caveats', [])
+        if caveats: note += ' '+' '.join(caveats)
         facts[claim['id']] = dict(id=claim['id'], relation=claim['relation'], ref=deepcopy(ref),
             evidence_ids=deepcopy(row['evidence_ids']), cell=deepcopy(cell), unit_code=unit,
-            values=dict(subject=subject(row['values']), metric=label,
-                period=row['values']['period'] if legacy else period_text(description,row['values']['period']),
+            values=dict(subject=row_subject(result,row,display=True) if legacy else subject(row['values']), metric=label,
+                period=(row['values'].get('extreme_periods') or row['values']['period']) if legacy else period_text(description,row['values'].get('extreme_periods') or row['values']['period']),
                 value=format(Decimal(cell['value']), ',f') if legacy else display_value(cell['value'], decimals=description.get('decimals', 1)),
                 unit=UNIT_LABELS.get(unit, unit) or '', qualification=note))
     return facts

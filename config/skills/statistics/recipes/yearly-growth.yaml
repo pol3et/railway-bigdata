@@ -1,0 +1,13 @@
+{
+  "id": "yearly-growth",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Compute each adjacent-year growth on its own native branch, then compare the growth within each year.",
+  "question": "For Austria and Hungary, show annual rail freight tonne-km in 2019\u20132021 and the year-on-year percentage change for 2020 and 2021. Which country grew faster in each year?",
+  "asks": [
+    "recipes/yearly-growth-qa036.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Declare requested outputs first. Every operation must reach a selected output; a native series or endpoint summary does not replace it."
+}

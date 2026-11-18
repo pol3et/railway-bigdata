@@ -70,7 +70,7 @@ def inside(out):
     from railway_engine.evaluation.agentic.transport import ScriptedTransport
     from railway_engine.runtime.loop import ports
     from railway_engine.runtime.loop.service import run_turn
-    from railway_engine.ask.wire import encode_ask
+    from tests.engine.RL.planner_support import encode_ask
     from psycopg.types.json import Jsonb
     from tests.engine.AP.fixtures import ask,Q1,Q2
     QUESTION='rail passenger kilometres AT 2010-2014'
