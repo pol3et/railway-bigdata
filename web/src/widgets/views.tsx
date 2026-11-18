@@ -10,6 +10,7 @@ import { annotationText, periodLabel, placeLabel, roundPercents, unitLabel } fro
 import * as adapter from './adapter/vega';
 import {TileContext} from '../board/TileContext';
 import {SourceIcon} from './SourceIcon';
+import {ArrivalContext} from '../design/motion';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
   const text = layer.encoding.text;
@@ -145,6 +146,7 @@ function chartSize(container: HTMLElement, fallback: ViewRendererProps['size']) 
 const MIN_CHART_HEIGHT = 96;
 
 export function ChartView(props: ViewRendererProps) {
+  const arrival = useContext(ArrivalContext);
   const tile=useContext(TileContext);
   const theme = useResolvedTheme();
   const element = useRef<HTMLDivElement>(null), current = useRef(props);
@@ -175,6 +177,7 @@ export function ChartView(props: ViewRendererProps) {
       handle.current = result;
       adapter.on(result, 'open', ({row, layerId, column}) => open(current.current, row, layerId, column, 'point'));
       adapter.highlight(result, current.current.highlight);
+      if (arrival) adapter.animateArrival(result, arrival);
       setReady(true);
       schedule.current(); // the box may have changed while the view was compiling
     }).catch(e => {if (!cancelled) setError(e instanceof Error ? e.message : 'Chart unavailable');});

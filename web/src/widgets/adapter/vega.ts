@@ -4,13 +4,15 @@ import type { ExecutionRow, SelectionMarkKey, ViewIR, ViewPixelSize, ViewRenderT
 import { defaultTokens } from '../theme';
 import { markers } from '../markers';
 import { placeLabel, sentenceCase, unitCodeFor, unitLabel } from '../format';
+import { consumeArrival, motionMilliseconds, reducedMotion, watchMotion, type Arrival } from '../../design/motion';
 
 type Layer = ViewIR['layers'][number];
 type Channel = Layer['encoding']['x'];
 type Draft = {row: ExecutionRow; layerId: string; column: string | null};
 export type ChartHandle = {view: View; container: HTMLElement; listeners: Set<(draft: Draft) => void>; dispose: () => void;
   tokens: ViewThemeTokens; prefix: string; bound: WeakSet<Element>; size: ViewPixelSize;
-  resizing?: Promise<void>; next?: ViewPixelSize; disposed?: boolean};
+  resizing?: Promise<void>; next?: ViewPixelSize; disposed?: boolean; stopArrival?: () => void;
+  gapRows?: ExecutionRow[]; series?: string[]};
 // Library-specific options and SVG scene-item access are confined to this adapter.
 type Options = Record<string, any>;
 
@@ -251,6 +253,44 @@ function enhance(handle: ChartHandle) {
       element.parentNode?.append(label);
     }
   }
+  gapSegments(handle);
+}
+
+function gapSegments(handle: ChartHandle) {
+  if (!handle.gapRows?.length) return;
+  const marks = [...handle.container.querySelectorAll<SVGPathElement>('.mark-symbol.role-mark path')];
+  const parent = marks[0]?.parentElement?.parentElement;
+  if (!parent) return;
+  const group = decor(document.createElementNS(svgNS,'g'));
+  group.setAttribute('aria-hidden','true'); group.setAttribute('pointer-events','none');
+  const scale = handle.view.scale('x');
+  const halfBand = typeof scale.bandwidth === 'function' ? scale.bandwidth()/2 : 0;
+  const drawn = new Set<string>();
+  for (const row of handle.gapRows) {
+    const series = placeLabel(String(row.values._vw_series));
+    const x = scale(placeLabel(String(row.values._vw_x))) + halfBand;
+    if (!Number.isFinite(x)) continue;
+    const points = marks.flatMap(mark => {
+      const item = (mark as unknown as {__data__?:{x:number;y:number}}).__data__;
+      return datumOf(mark)?._vw_series === series && item && Number.isFinite(item.x) && Number.isFinite(item.y) ? [item] : [];
+    }).sort((a,b)=>a.x-b.x);
+    const before = points.filter(point=>point.x<x).at(-1), after = points.find(point=>point.x>x);
+    // Internal gaps join existing endpoint pixels only. At an open end, put a
+    // dashed interval on the baseline; never suggest a value for an absent point.
+    const x1 = before?.x ?? x-halfBand, x2 = after?.x ?? x+halfBand;
+    const y1 = before && after ? before.y : handle.view.height();
+    const y2 = before && after ? after.y : handle.view.height();
+    const key = JSON.stringify([series,x1,x2]);
+    if (drawn.has(key)) continue;
+    drawn.add(key);
+    const path = document.createElementNS(svgNS,'path');
+    path.setAttribute('data-gap-segment',series);
+    path.setAttribute('d',`M${x1},${y1}L${x2},${y2}`);
+    path.setAttribute('fill','none'); path.setAttribute('stroke',handle.tokens.missing);
+    path.setAttribute('stroke-width','2'); path.setAttribute('stroke-dasharray','4 4');
+    group.append(path);
+  }
+  parent.append(group);
 }
 
 export async function render(ir: ViewIR, tables: ViewRenderTables, supplied: ViewThemeTokens, container: HTMLElement, size: ViewPixelSize): Promise<ChartHandle> {
@@ -264,7 +304,9 @@ export async function render(ir: ViewIR, tables: ViewRenderTables, supplied: Vie
   const mount = document.createElement('div'); container.append(mount);
   const view = new View(parse(compiled), {renderer: 'svg', container: mount, hover: true});
   const handle: ChartHandle = {view, container: mount, listeners: new Set(), tokens, prefix: `vw-${++sequence}`, bound: new WeakSet(), size,
-    dispose() {this.disposed = true; view.finalize(); mount.remove(); this.listeners.clear();}};
+    gapRows: ir.layers.some(layer=>layer.mark==='line') ? tables.gaps : undefined,
+    series: ir.scales.color?.domain?.map(value=>placeLabel(String(value))),
+    dispose() {this.disposed = true; this.stopArrival?.(); view.finalize(); mount.remove(); this.listeners.clear();}};
   try {await view.runAsync(); enhance(handle); return handle;}
   catch (error) {handle.dispose(); throw error;}
 }
@@ -277,6 +319,7 @@ export function resize(handle: ChartHandle, size: ViewPixelSize): Promise<void> 
     while (handle.next && !handle.disposed) {
       const next: ViewPixelSize = handle.next; handle.next = undefined;
       if (next.width === handle.size.width && next.height === handle.size.height) continue;
+      handle.stopArrival?.();
       handle.size = next;
       strip(handle);
       await handle.view.width(next.width).height(next.height).resize().runAsync();
@@ -296,3 +339,87 @@ export function highlight(handle: ChartHandle, selection: SelectionMarkKey[]) {
 }
 export function on(handle: ChartHandle, _kind: 'open', callback: (draft: Draft) => void) {handle.listeners.add(callback); return () => handle.listeners.delete(callback);}
 export function dispose(handle: ChartHandle) {handle.dispose();}
+
+/** The signature decorates Vega's rendered pixels, never its data or source rows.
+ * Dashed paths reveal through a clip so their missing/estimated pattern stays honest. */
+export function animateArrival(handle: ChartHandle, arrival: Arrival) {
+  const document = handle.container.ownerDocument;
+  const noop = () => {};
+  if (!consumeArrival(document, 'line-to-chart', arrival.widgetId, arrival.live)
+    || reducedMotion(document) || handle.disposed) return noop;
+  const paths = [...handle.container.querySelectorAll<SVGPathElement>('.mark-line path,[data-gap-segment]')];
+  if (!paths.length || !paths[0].animate) return noop;
+  const style = document.defaultView!.getComputedStyle(handle.container.parentElement!);
+  const ms = (token: `--motion-${string}`) => motionMilliseconds(handle.container.parentElement!, token);
+  const draw = ms('--motion-draw'), quick = ms('--motion-quick'), stagger = ms('--motion-stagger');
+  // Missing tokens are a still chart, never an unbounded or arbitrary animation.
+  if (![draw, quick, stagger].every(Number.isFinite) || !draw) return noop;
+  const track = style.getPropertyValue('--ease-track').trim(), out = style.getPropertyValue('--ease-out').trim();
+  const coordinates = (path: SVGPathElement) => [...(path.getAttribute('d') ?? '').matchAll(/([ML])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)[, ]+([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)/gi)]
+    .map(match => ({x:Number(match[2]), y:Number(match[3])}));
+  const xs = paths.flatMap(path => coordinates(path).map(point => point.x));
+  const left = Math.min(...xs), right = Math.max(...xs);
+  const progress = (x: number) => Math.max(0, Math.min(1, (x-left) / Math.max(1,right-left)));
+  const animations: Animation[] = [], restores: (() => void)[] = [];
+  const series = new Map<string, number>((handle.series ?? []).map((name,i)=>[name,i]));
+  const morphing = new Set<string>();
+  let finished = false;
+  let unwatch = noop;
+  const stop = () => {if (finished) return; finished = true; animations.forEach(a => a.cancel()); restores.forEach(restore => restore()); unwatch();};
+  handle.stopArrival = stop;
+  const animate = (node: Element, frames: Keyframe[], duration: number, delay = 0, easing = track) => {
+    animations.push(node.animate(frames, {id:'line-to-chart', duration, delay, easing, fill:'backwards'}));
+  };
+  try {
+    for (const node of handle.container.querySelectorAll('.role-axis,.role-legend')) animate(node, [{opacity:0},{opacity:1}], quick, 0, out);
+    paths.forEach(path => {
+      const color = path.getAttribute('stroke') ?? '';
+      const datum = datumOf(path);
+      const key = path.getAttribute('data-gap-segment') ?? String(datum?._vw_series ?? color);
+      if (!series.has(key)) series.set(key, series.size);
+      const delay = Math.min(series.get(key)!, 4) * stagger;
+      const points = coordinates(path);
+      const start = points.length ? progress(Math.min(...points.map(point=>point.x))) : 0;
+      const end = points.length ? progress(Math.max(...points.map(point=>point.x))) : 1;
+      const timeline = (from: Keyframe, to: Keyframe): Keyframe[] => [from, {...from, offset:start}, {...to, offset:end}, to];
+      const dash = path.getAttribute('stroke-dasharray');
+      const dashed = dash && !/^1[, ]+0$/.test(dash);
+      const d = path.getAttribute('d') ?? '';
+      // Vega's default linear interpolation uses absolute M/L commands. Other
+      // interpolators use the same draw without morphing incompatible commands.
+      const canMorph = series.get(key) === 0 && /^[ML\d.,eE+\s-]+$/.test(d)
+        && document.defaultView?.CSS?.supports?.('d', `path("${d}")`);
+      const flat = d.replace(/([ML])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)[, ]+([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)/gi,
+        (_match,command,x) => `${command}${x},${handle.view.height() * .62}`);
+      if (canMorph) {
+        morphing.add(key);
+        // Keep the completed working track visible as it bends. Normalising its
+        // dash length here would turn missing/estimated intervals into solids.
+        const missing = path.hasAttribute('data-gap-segment');
+        animate(path,[{d:`path("${flat}")`,...(!missing?{stroke:style.getPropertyValue('--accent').trim()}:{})},
+          {d:`path("${d}")`,...(!missing?{stroke:color}:{})}],draw,delay);
+        return;
+      }
+      if (dashed) {
+        // clip-path operates on SVG geometry, leaving stroke-dasharray untouched.
+        animate(path, timeline({clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}), draw, delay);
+        return;
+      }
+      const length = path.getAttribute('pathLength');
+      const oldDash = path.style.strokeDasharray;
+      path.setAttribute('pathLength','1'); path.style.strokeDasharray = '1';
+      restores.push(() => {if (length === null) path.removeAttribute('pathLength'); else path.setAttribute('pathLength',length); path.style.strokeDasharray = oldDash;});
+      animate(path, timeline({strokeDashoffset:1},{strokeDashoffset:0}), draw, delay);
+    });
+    for (const mark of handle.container.querySelectorAll<SVGGraphicsElement>('.mark-symbol.role-mark path')) {
+      const datum = datumOf(mark), key = String(datum?._vw_series ?? mark.getAttribute('stroke') ?? mark.getAttribute('fill'));
+      const delay = Math.min(series.get(key) ?? 0, 4) * stagger;
+      const item = (mark as unknown as {__data__?:{x?:number}}).__data__;
+      const fraction = morphing.has(key) ? .99 : Math.min(.99, progress(item?.x ?? left));
+      animate(mark,[{opacity:0},{opacity:0,offset:fraction},{opacity:1,offset:Math.min(1,fraction+.01)},{opacity:1}],draw,delay);
+    }
+    unwatch = watchMotion(document, () => {if (reducedMotion(document)) stop();});
+    void Promise.all(animations.map(animation => animation.finished)).then(stop, stop);
+  } catch {stop();} // A browser without a supported effect still gets the complete chart.
+  return stop;
+}
