@@ -8,6 +8,7 @@ from datetime import datetime, UTC
 import argparse
 import asyncio
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -24,11 +25,12 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from release_receipt import artifact, atomic_json, atomic_text, digest, inventory, make_receipt, write_receipt
+from release_receipt import artifact, atomic_json, atomic_text, digest, inventory, make_receipt, write_receipt, valid_project
 
 OWNED = {'tests/integration/checkpoint/release.py', 'tests/integration/checkpoint/release_browser.py',
          'tests/integration/checkpoint/release_receipt.py', 'tests/integration/checkpoint/release_cases.json',
-         'tests/engine/Z/test_release_driver.py', 'tests/engine/Z/test_release_receipt.py'}
+         'tests/engine/Z/test_release_driver.py', 'tests/engine/Z/test_release_receipt.py',
+         'tests/engine/Z/test_release_environment.py'}
 PROJECT = 'b-release'
 BUDGET_PATH = Path.home()/'t9/<user>/data/RAILWAY/b-release/budget-state.json'
 SMOKES = {'retained':['tests/engine/BS/test_retained.py'],
@@ -37,6 +39,18 @@ SMOKES = {'retained':['tests/engine/BS/test_retained.py'],
 
 
 def now(): return datetime.now(UTC).isoformat()
+
+
+def configure_project(project):
+    global PROJECT, BUDGET_PATH
+    if not valid_project(project): raise ValueError('invalid or protected release project')
+    PROJECT = project
+    BUDGET_PATH = Path.home()/'t9/<user>/data/RAILWAY'/project/'budget-state.json'
+
+
+def ports():
+    return {'RAIL_POSTGRES_PORT': os.environ.get('RAIL_POSTGRES_PORT', '55488'),
+            'RAIL_WEB_PORT': os.environ.get('RAIL_WEB_PORT', '3488')}
 
 
 def git(root, *args):
@@ -130,10 +144,20 @@ def run_command(argv, root, log, *, timeout=900, env=None, junit=None, require_n
                 code=child.returncode
                 output.write('\nrelease runner: '+reason+'\n')
     counts=junit_counts(junit)
+    not_run=[]
+    if junit is not None and Path(junit).is_file():
+        try:
+            for case in ET.parse(junit).getroot().findall('.//testcase'):
+                skipped=case.find('skipped')
+                if skipped is not None:
+                    not_run.append({'test':case.get('classname','')+'::'+case.get('name',''),
+                                    'reason':skipped.get('message') or skipped.text or 'unspecified'})
+        except ET.ParseError: pass
     if counts['skipped'] and (require_no_skips or counts['collected']==counts['skipped']):
         status='blocked' if status=='pass' else status
     if counts['collected']==0 and junit is not None: status='fail'
     return dict(argv=list(map(str,argv)),exit_code=code,status=status,reason=reason,**counts,
+                not_run=not_run,required_skipped=(counts['skipped'] or 0) if require_no_skips else 0,
                 log_path=str(log.resolve()),log_sha256=digest(log),started_at=started,finished_at=now())
 
 
@@ -186,19 +210,21 @@ def guarded_docker(argv):
 
 
 def test_environment(shared_id=None):
-    env=dict({k:v for k,v in os.environ.items() if not any(word in k for word in ('API_KEY','TOKEN','SECRET','PASSWORD','ENV_FILE'))},RAIL_TEST_POSTGRES_PORT='55430',
+    env=dict({k:v for k,v in os.environ.items() if not any(word in k for word in ('API_KEY','TOKEN','SECRET','PASSWORD','ENV_FILE'))},
              RAIL_TEST_DATABASE_URL='postgresql://postgres@127.0.0.1:55430/postgres',RAIL_TEST_LANE=PROJECT,
-             COMPOSE_PROJECT_NAME=PROJECT, RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
+             COMPOSE_PROJECT_NAME=PROJECT, **ports(),
              RAIL_RELEASE_COMPONENT_CHECK='1',RAIL_EVAL_SYSTEM='0',RAIL_EVAL_LIVE='0',RAIL_LEXICAL_LIVE='0',
-             PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',PYTEST_ADDOPTS='-p no:cacheprovider')
-    folder=Path.home()/'.cache/agents/release/docker-guard';folder.mkdir(parents=True,exist_ok=True)
+             PYTHONDONTWRITEBYTECODE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',PYTEST_ADDOPTS='-p no:cacheprovider',
+             PYTHONPATH=str(ROOT/'src')+os.pathsep+str(ROOT),HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
+    env.pop('RAIL_TEST_POSTGRES_PORT',None)
+    folder=Path.home()/'.cache/agents/release'/PROJECT/'docker-guard';folder.mkdir(parents=True,exist_ok=True)
     wrapper=folder/'docker'
     binary=shutil.which('docker')
     atomic_text(wrapper,'#!'+sys.executable+'\nimport os,sys\nos.environ[\"RAIL_RELEASE_DOCKER_BINARY\"]='+repr(binary)+'\nos.environ[\"RAIL_RELEASE_COMPONENT_CHECK\"]=\"1\"\nos.environ[\"RAIL_RELEASE_SHARED_CONTAINER_ID\"]='+repr(shared_id or '')+'\nsys.path.insert(0,'+
-                repr(str(Path(__file__).resolve().parent))+')\nfrom release import guarded_docker\nraise SystemExit(guarded_docker(sys.argv[1:]))\n')
+                repr(str(Path(__file__).resolve().parent))+')\nimport release\nrelease.configure_project('+repr(PROJECT)+')\nraise SystemExit(release.guarded_docker(sys.argv[1:]))\n')
     wrapper.chmod(0o700)
     env['RAIL_RELEASE_DOCKER_BINARY']=binary
-    temporary=Path.home()/'.cache/agents/release/tmp';temporary.mkdir(parents=True,exist_ok=True)
+    temporary=Path.home()/'.cache/agents/release'/PROJECT/'tmp';temporary.mkdir(parents=True,exist_ok=True)
     env['TMPDIR']=str(temporary)
     env['PATH']=str(folder)+os.pathsep+str(ROOT/'.venv/bin')+os.pathsep+env.get('PATH','')
     env['RAIL_TEST_OCR_CONTAINER']=PROJECT+'-ocr'
@@ -234,7 +260,7 @@ def ocr_helper(out):
 @contextmanager
 def check_services(out):
     if any(owned_resources().values()):
-        raise ValueError('existing b-release resources; do not risk a prior paid ledger')
+        raise ValueError('existing release project resources; do not risk a prior paid ledger')
     try:
         with ocr_helper(out): yield
     finally:
@@ -254,12 +280,13 @@ def run_checks(root, head, out):
             junit=out/'checks'/(scope+'.xml') if scope not in ('U','bindings') else None
             env=test_environment(shared['id'] if shared else None)
             if junit:
-                temporary=Path.home()/'.cache/agents/release/pytest'/scope
+                temporary=Path.home()/'.cache/agents/release'/PROJECT/'pytest'/scope
                 temporary.parent.mkdir(parents=True,exist_ok=True)
                 # CLI-only options must not leak into pytest subprocesses launched
                 # by component tests from inside their own temporary directories.
                 argv=[*argv,'--basetemp',str(temporary),'--junitxml',str(junit.resolve())]
-            record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit)
+            record=run_command(argv,root,out/'checks'/(scope+'.txt'),env=env,junit=junit,
+                               require_no_skips=scope in ('AD','E','F','I','Q'))
             record.update(scope=scope,head=head,harness_head=harness)
             records.append(record);atomic_json(out/'checks.json',records)
             if record['reason']=='interrupted': break
@@ -278,8 +305,25 @@ def smoke(case, head, out):
     raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'t9/<user>/data/RAILWAY/raw')).resolve()
     marker=Path.home()/'t9/README.md'
     if not marker.is_file() or not raw.is_dir(): raise ValueError('retained mount/T9 missing')
+    # Imports write provenance attachments. Copy only verified retained originals
+    # into this attempt's owned drive, preserving the shared raw landing unchanged.
+    from railway_engine.bootstrap.retained import default_manifest
+    from railway_engine.storage import Storage
+    attempt=hashlib.sha256(str(Path(out).resolve()).encode()).hexdigest()[:16]
+    drive=marker.parent/'<user>/data/RAILWAY'/PROJECT/'smoke'/attempt/case
+    drive.mkdir(parents=True,exist_ok=True)
+    inputs=[]
+    for item in default_manifest()['captures']:
+        key=Storage.key(item['sha256']);source=raw/key;target=drive/'raw'/key
+        if source.stat().st_size!=item['byte_count'] or digest(source)!=item['sha256']:
+            raise ValueError('retained smoke input hash/size differs: '+item['item_key'])
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(source,target)
+        if digest(target)!=item['sha256']: raise ValueError('retained smoke copy differs')
+        inputs.append(dict(item_key=item['item_key'],sha256=item['sha256'],byte_count=item['byte_count']))
     name=PROJECT+'-smoke-'+case
     folder=Path(out)/'smoke'/case;folder.mkdir(parents=True,exist_ok=True)
+    atomic_json(folder/'inputs.json',dict(drive=str(drive),captures=inputs))
     argv=['docker','run','--rm','--pull','never','--name',name,'--network',next(iter(shared['networks'])),
           '--label','com.docker.compose.project='+PROJECT,'--label','io.railway.lane='+PROJECT,
           '--workdir','/app','--env','RAIL_TEST_DATABASE_URL=postgresql://postgres@'+shared['name'].lstrip('/')+':5432/postgres',
@@ -288,14 +332,15 @@ def smoke(case, head, out):
           '--env','PYTHONDONTWRITEBYTECODE=1','--env','PYTEST_DISABLE_PLUGIN_AUTOLOAD=1']
     for part in ('src','tests','db','contracts','config','infra','pyproject.toml'):
         argv+=['--mount',f'type=bind,src={ROOT/part},dst=/app/{part},readonly']
-    for src,dst in [(raw,'/drive/raw'),(marker.resolve(),'/drive/README.md'),(folder.resolve(),'/results')]:
-        argv+=['--mount',f'type=bind,src={src},dst={dst}'+('' if dst=='/results' else ',readonly')]
+    for src,dst in [(drive,'/drive'),(marker.resolve(),'/drive/README.md'),(folder.resolve(),'/results')]:
+        argv+=['--mount',f'type=bind,src={src},dst={dst}'+(',readonly' if dst=='/drive/README.md' else '')]
     for module in ('pytest','_pytest','pluggy','iniconfig','packaging','pygments'):
         path=Path(importlib.util.find_spec(module).origin).parent
         argv+=['--mount',f'type=bind,src={path},dst=/test-deps/{module},readonly']
     py=Path(importlib.util.find_spec('py').origin)
+    bootstrap="from pathlib import Path; import sys; (Path.home()/'t9').symlink_to('/drive', target_is_directory=True); import pytest; raise SystemExit(pytest.main(sys.argv[1:]))"
     argv+=['--mount',f'type=bind,src={py},dst=/test-deps/py.py,readonly',image_id,
-           'python','-m','pytest','-q','-p','no:cacheprovider','--junitxml=/results/results.xml',*SMOKES[case]]
+           'python','-c',bootstrap,'-q','-p','no:cacheprovider','--junitxml=/results/results.xml',*SMOKES[case]]
     try:
         record=run_command(argv,ROOT,folder/'output.txt',timeout=600,junit=folder/'results.xml',require_no_skips=True)
     finally:
@@ -306,7 +351,7 @@ def smoke(case, head, out):
     spec=next(c for c in inventory()['cases'] if c['id']==case)
     return dict(spec,status=record['status'],terminal=record['exit_code']==0,
                 reason='Docker fixtures; injected model transport; '+record['reason'],head=head,harness_head=harness,
-                artifacts=[artifact(folder/'execution.json'),artifact(folder/'output.txt')]+(
+                artifacts=[artifact(folder/'execution.json'),artifact(folder/'output.txt'),artifact(folder/'inputs.json')]+(
                     [artifact(folder/'results.xml')] if (folder/'results.xml').is_file() else []))
 
 
@@ -336,16 +381,17 @@ def manifest_for(head, out, media):
                page_qualification={'status':'blocked','reason':'not yet available per lane rulings'},preflight_errors=[],
                reproduction=shlex.join([sys.executable,str(Path(__file__).resolve()),'all','--head',head,'--out','<new-attempt>','--media',str(media or '<T9-directory>')]))
     value['environment']={key:os.environ.get(key) for key in (
-        'RAIL_IMAGES_MANIFEST','RAIL_RELEASE_TEST_IMAGE','RAIL_RELEASE_OCR_IMAGE','RAIL_RAW_ROOT','RAIL_MODEL_CACHE_ROOT')}
+        'RAIL_IMAGES_MANIFEST','RAIL_RELEASE_TEST_IMAGE','RAIL_RELEASE_OCR_IMAGE',
+        'RAIL_RAW_ROOT','RAIL_MODEL_CACHE_ROOT','RAIL_LEGACY_MANIFEST','RAIL_TEST_CHROMIUM_EXECUTABLE','RAIL_TF_FULL_FREIGHT')}
     from importlib.metadata import version, PackageNotFoundError
     value['test_packages']={}
     for package in ('pytest','psycopg','playwright','pdfplumber','docling','lxml',
                     'lingua-language-detector','sentence-transformers','transformers'):
         try: value['test_packages'][package]=version(package)
         except PackageNotFoundError: value['test_packages'][package]=None
-    value['environment'].update(COMPOSE_PROJECT_NAME=PROJECT,RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
+    value['environment'].update(COMPOSE_PROJECT_NAME=PROJECT,**ports(),
         RAIL_MODEL_PROFILE='hosted',RAIL_HOSTED_MODEL='gpt-6-luna',RAIL_HOSTED_REASONING_EFFORT='low',
-        RAIL_MODEL_BUDGET_SCOPE='b-release-live',RAIL_MODEL_SCOPE_CAP_MICRO_USD='200000')
+        RAIL_MODEL_BUDGET_SCOPE=PROJECT+'-live',RAIL_MODEL_SCOPE_CAP_MICRO_USD='200000')
     return value
 
 
@@ -376,11 +422,11 @@ def live_system(head, out, media, manifest, checks, cases):
     if not media: raise ValueError('--media required')
     marker=Path.home()/'t9/README.md'
     if not marker.is_file(): raise ValueError('T9 missing')
-    media=Path(media).resolve();allowed=(Path.home()/'t9/<user>/data/RAILWAY/b-release').resolve()
-    if not media.is_relative_to(allowed): raise ValueError('media must be in b-release T9 directory')
+    media=Path(media).resolve();allowed=(Path.home()/'t9/<user>/data/RAILWAY'/PROJECT).resolve()
+    if not media.is_relative_to(allowed): raise ValueError('media must be in assigned release T9 directory')
     images=verified_images()
     manifest['image_ids']={k:v['id'] for k,v in images['images'].items() if k in ('runtime','web')}
-    if any(owned_resources().values()): raise ValueError('existing b-release resources; retain ledger and reconcile before fresh run')
+    if any(owned_resources().values()): raise ValueError('existing release resources; retain ledger and reconcile before fresh run')
     if not os.environ.get('RAIL_HOSTED_ENV_FILE'): raise ValueError('owner-supplied RAIL_HOSTED_ENV_FILE required')
     budget_path=BUDGET_PATH
     prior=json.loads(budget_path.read_text()) if budget_path.exists() else dict(settled_micro_usd=0,reserved_micro_usd=0,unresolved_attempts=0)
@@ -391,9 +437,10 @@ def live_system(head, out, media, manifest, checks, cases):
     media.mkdir(parents=True,exist_ok=True)
     reserved=dict(prior,reserved_micro_usd=allowance,unresolved_attempts=1,head=head,attempt=str(out))
     atomic_json(budget_path,reserved);manifest['ledger']=reserved
-    env=dict(os.environ,COMPOSE_PROJECT_NAME=PROJECT,RAIL_POSTGRES_PORT='55488',RAIL_WEB_PORT='3488',
-             RAIL_PUBLIC_ORIGIN='http://localhost:3488',RAIL_MODEL_PROFILE='hosted',RAIL_HOSTED_MODEL='gpt-6-luna',
-             RAIL_HOSTED_REASONING_EFFORT='low',RAIL_RUNTIME='engine',RAIL_MODEL_BUDGET_SCOPE='b-release-live',
+    origin='http://localhost:'+ports()['RAIL_WEB_PORT']
+    env=dict(os.environ,COMPOSE_PROJECT_NAME=PROJECT,**ports(),
+             RAIL_PUBLIC_ORIGIN=origin,RAIL_MODEL_PROFILE='hosted',RAIL_HOSTED_MODEL='gpt-6-luna',
+             RAIL_HOSTED_REASONING_EFFORT='low',RAIL_RUNTIME='engine',RAIL_MODEL_BUDGET_SCOPE=PROJECT+'-live',
              RAIL_MODEL_SCOPE_CAP_MICRO_USD=str(allowance),RAIL_MODEL_RUN_CAP_MICRO_USD=str(allowance),
              RAIL_OUTPUT_ROOT=str(media),RAIL_RUNTIME_IMAGE=images['images']['runtime']['ref'],
              RAIL_WEB_IMAGE=images['images']['web']['ref'])
@@ -405,7 +452,7 @@ def live_system(head, out, media, manifest, checks, cases):
         qualification=media/'checkpoint/stream/qualification/hosted.json'
         manifest['profile_identity_sha256']=json.loads(qualification.read_text())['identity_sha256']
         atomic_json(Path(out)/'qualification.json',json.loads(qualification.read_text()))
-        return asyncio.run(journey('http://localhost:3488',PROJECT,Path(out),media))
+        return asyncio.run(journey(origin,PROJECT,Path(out),media))
     finally:
         reconciled=False
         try:
@@ -427,18 +474,27 @@ def main(argv=None):
     parser.add_argument('command',choices=['checks','smoke','system','receipt','all'])
     parser.add_argument('--head',required=True);parser.add_argument('--out',required=True,type=Path)
     parser.add_argument('--media',type=Path);parser.add_argument('--case',choices=list(SMOKES))
+    parser.add_argument('--project',default='b-release')
+    parser.add_argument('--offline',action='store_true',help='block the live journey before any paid start')
     args=parser.parse_args(argv)
     out=args.out.expanduser().resolve();out.mkdir(parents=True,exist_ok=True)
     if args.command=='smoke' and not args.case: parser.error('smoke requires --case')
     if args.command in ('all','system') and not args.media: parser.error('--media required')
     lockdir=Path.home()/'.cache/agents/release'
     try:
+        configure_project(args.project)
         with project_lock(lockdir,PROJECT):
             if (out/'manifest.json').exists():
                 manifest=json.loads((out/'manifest.json').read_text())
                 if manifest['head']!=args.head or manifest['harness_head']!=verify_checkout(ROOT,args.head):
                     raise ValueError('attempt belongs to a different revision; use a new --out directory')
             else: manifest=manifest_for(args.head,out,args.media)
+            if manifest.get('project',PROJECT)!=PROJECT:
+                raise ValueError('attempt belongs to a different project')
+            manifest['offline_only']=args.offline
+            manifest['reproduction']=shlex.join([sys.executable,str(Path(__file__).resolve()),'all',
+                '--project',PROJECT,*(['--offline'] if args.offline else []),'--head',args.head,
+                '--out','<new-attempt>','--media','<new-T9-attempt>'])
             checks=json.loads((out/'checks.json').read_text()) if (out/'checks.json').exists() else []
             cases=json.loads((out/'cases.json').read_text()) if (out/'cases.json').exists() else []
             operation_failed=False
@@ -454,6 +510,7 @@ def main(argv=None):
                         atomic_json(out/'cases.json',cases)
                 if args.command in ('all','system'):
                     try:
+                        if args.offline: raise ValueError('offline-only: live journey blocked before paid start')
                         rows=live_system(args.head,out,args.media,manifest,checks,cases)
                         atomic_json(out/'system.json',{'status':'executed','cases':[{k:c[k] for k in ('id','status','reason')} for c in rows]})
                         for row in rows: row.update(head=args.head,harness_head=manifest['harness_head'])
