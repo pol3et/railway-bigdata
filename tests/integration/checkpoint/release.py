@@ -312,6 +312,8 @@ def smoke(case, head, out):
     attempt=hashlib.sha256(str(Path(out).resolve()).encode()).hexdigest()[:16]
     drive=marker.parent/'<user>/data/RAILWAY'/PROJECT/'smoke'/attempt/case
     drive.mkdir(parents=True,exist_ok=True)
+    # Docker Desktop needs the nested file mountpoint to exist in the bind root.
+    shutil.copyfile(marker,drive/'README.md')
     inputs=[]
     for item in default_manifest()['captures']:
         key=Storage.key(item['sha256']);source=raw/key;target=drive/'raw'/key
