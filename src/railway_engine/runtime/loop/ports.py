@@ -366,6 +366,10 @@ class Ports:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
                 return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
         skill_run=self.skill_run
+        summary = phase == 'final' and any(t['name'] == 'summary_draft' for t in tools)
+        if summary:
+            if not getattr(self.gateway, 'summary_qualified', False):
+                raise TurnFailure('MODEL_UNQUALIFIED', 'Narration requires current forced-summary qualification.')
         routing = phase == 'route'
         if routing:
             if (skill_run is not None or len(tools) != 1 or tools[0]['name'] != 'route_decision'
@@ -389,7 +393,7 @@ class Ports:
         try:
             return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
-                reuse=False,deadline=self.deadline-6,cancel=self.cancel,
+                reuse=False,deadline=min(self.deadline-8,time.monotonic()+5) if summary else self.deadline-6,cancel=self.cancel,
                 **({'tool_choice':tool_choice} if tool_choice else {'tool_choice':tools[0]['name']} if len(tools)==1 else {}),
                 **({'prompt_version':'routing/1:'+self.routing_registry_digest,'max_output_tokens':2048} if routing else
                    {'prompt_version':skill_run.prompt_version,'max_output_tokens':skill_run.limits['output_tokens']} if skill_run else

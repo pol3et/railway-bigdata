@@ -111,7 +111,10 @@
                       "type": "object"
                     },
                     "unit_code": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "evidence_ids": {
                       "type": "array",
@@ -128,6 +131,239 @@
               }
             }
           }
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-summary/1"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "model",
+                "fallback"
+              ]
+            },
+            "draft": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "$id": "https://railway.invalid/contracts/tools/summary_draft.model.schema.json",
+              "title": "SummaryDraft",
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": "summary-draft/1",
+                  "type": "string"
+                },
+                "sentences": {
+                  "type": "array",
+                  "maxItems": 3,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fact_id": {
+                        "type": "string"
+                      },
+                      "form": {
+                        "type": "string",
+                        "enum": [
+                          "point",
+                          "value_first"
+                        ]
+                      },
+                      "segments": {
+                        "type": "array",
+                        "maxItems": 16,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "text",
+                                "value_ref",
+                                "citation_ref"
+                              ]
+                            },
+                            "text": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "text",
+                            "ref"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "fact_id",
+                      "form",
+                      "segments"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "version",
+                "sentences"
+              ],
+              "additionalProperties": false
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fact_id": {
+                    "type": "string"
+                  },
+                  "segments": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "text"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "value_ref"
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "field": {
+                              "type": "string",
+                              "enum": [
+                                "subject",
+                                "metric",
+                                "period",
+                                "value",
+                                "unit",
+                                "qualification"
+                              ]
+                            },
+                            "ref": {
+                              "type": "object",
+                              "properties": {
+                                "ref": {
+                                  "type": "string",
+                                  "pattern": "^v[1-9][0-9]*$"
+                                },
+                                "handle": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "row_id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "column": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                }
+                              },
+                              "required": [
+                                "ref",
+                                "handle",
+                                "row_id",
+                                "column"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "evidence_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "maxItems": 256
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "text",
+                            "field",
+                            "ref",
+                            "evidence_ids"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "citation_ref"
+                            },
+                            "evidence_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "maxItems": 256
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "evidence_ids"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "maxItems": 16
+                  }
+                },
+                "required": [
+                  "fact_id",
+                  "segments"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "version",
+            "source",
+            "draft",
+            "sentences"
+          ],
+          "additionalProperties": false,
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "$id": "https://railway.invalid/contracts/schema/statistics-summary.schema.json",
+          "title": "StatisticsSummary"
         }
       }
     },

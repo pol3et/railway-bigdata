@@ -2,11 +2,14 @@
 
 Patch dialect ``ask-field-merge/1`` is the compiler's field merge: objects merge,
 arrays replace, and explicit null is a value. It is not RFC 7396.
+``ask-replay/1`` replaces the complete Ask with a compiled, proof-bearing gap
+choice; it never merges two publishers or inherits comparison calculations.
 """
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, is_dataclass
 import json
 import time
+from copy import deepcopy
 from uuid import UUID
 
 import psycopg
@@ -100,21 +103,25 @@ def validate_publish(pipeline,context,offers):
         UUID(off['patch_id'])
         if off['patch_id'] in ids: raise PatchError('INVALID_ARGUMENT')
         ids.add(off['patch_id'])
-        if off['kind'] not in {'undo','alternative','suggestion','question_option'} or off['patch_format']!='ask-field-merge/1': raise PatchError('INVALID_ARGUMENT')
+        if off['kind'] not in {'undo','alternative','suggestion','question_option'} or off['patch_format'] not in ('ask-field-merge/1','ask-replay/1'): raise PatchError('INVALID_ARGUMENT')
         if not isinstance(off['label'],str) or not 1<=len(off['label'])<=2000 or size(off['patch'])>16384: raise PatchError('INVALID_ARGUMENT')
-        validator('schema/ask.schema.json#/$defs/Patch').validate(off['patch'])
+        replay = off['patch_format'] == 'ask-replay/1'
+        validator('schema/ask.schema.json' if replay else 'schema/ask.schema.json#/$defs/Patch').validate(off['patch'])
         proof=off['proof']
         if not isinstance(proof,list): raise PatchError('INVALID_ARGUMENT')
         if off['validation']=='compiled':
-            validate_ask(merge_patch(value,off['patch']))
+            validate_ask(off['patch'] if replay else merge_patch(value,off['patch']))
             if len(proof)!=1 or proof[0].get('patch')!=off['patch']: raise PatchError('INVALID_ARGUMENT')
         elif off['validation']=='needs_question':
             if off['kind']!='undo' or not 2<=len(proof)<=4: raise PatchError('INVALID_ARGUMENT')
         else: raise PatchError('INVALID_ARGUMENT')
         for item in proof:
-            if set(item)!={'patch','pipeline_sha256','snapshot_sha256','observed_cells'}: raise PatchError('INVALID_ARGUMENT')
-            validator('schema/ask.schema.json#/$defs/Patch').validate(item['patch'])
-            validate_ask(merge_patch(value,item['patch']))
+            keys={'patch','pipeline_sha256','snapshot_sha256','observed_cells'}
+            if set(item) != keys | ({'gap_offer'} if replay else set()): raise PatchError('INVALID_ARGUMENT')
+            validator('schema/ask.schema.json' if replay else 'schema/ask.schema.json#/$defs/Patch').validate(item['patch'])
+            validate_ask(item['patch'] if replay else merge_patch(value,item['patch']))
+            if replay:
+                validator('schema/statistics-gap-offer.schema.json#/$defs/Proof').validate(item['gap_offer'])
             if type(item['observed_cells']) is not int or item['observed_cells']<1: raise PatchError('INVALID_ARGUMENT')
             for field in ('pipeline_sha256','snapshot_sha256'):
                 if not isinstance(item[field],str) or len(item[field])!=64 or any(c not in '0123456789abcdef' for c in item[field]): raise PatchError('INVALID_ARGUMENT')
@@ -188,7 +195,7 @@ class AskStore:
             if not needs_question: validate_ask(receipt['patched_ask'])
             return receipt['patched_ask']
         if record['current_version']!=record['version']: raise PatchError('STALE_VERSION')
-        patched=merge_patch(record['ask'],offer['patch'])
+        patched=deepcopy(offer['patch']) if offer['patch_format']=='ask-replay/1' else merge_patch(record['ask'],offer['patch'])
         if patched.get('schema')!='ask/2': raise PatchError('INVALID_ARGUMENT')
         if not needs_question: validate_ask(patched)
         return patched

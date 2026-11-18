@@ -435,6 +435,29 @@
         "version": {
           "type": "string",
           "const": "statistics-display/1"
+        },
+        "summary": {
+          "$ref": "https://railway.invalid/contracts/schema/statistics-summary.schema.json"
+        },
+        "gap_offers": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-gap-offers/1"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "https://railway.invalid/contracts/schema/statistics-gap-offer.schema.json"
+              },
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "version",
+            "items"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -442,7 +465,9 @@
       ],
       "additionalProperties": false,
       "x-optional": [
-        "version"
+        "version",
+        "summary",
+        "gap_offers"
       ]
     },
     "RestoreExpectedHead": {

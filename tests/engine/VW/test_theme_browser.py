@@ -33,7 +33,7 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
         "web/src/design/tokens.css", "web/src/design/components.css", "web/src/design/shell.css",
         "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css", "web/src/board/tile.css",
         "web/src/design/brand.css",
-        "web/src/shell/sidebar.css", "web/src/shell/report-header.css",
+        "web/src/shell/sidebar.css", "web/src/shell/report-header.css", "web/src/evidence/evidence-panel.css",
     ))
     # Actual bootstrap runs during HTML parsing. React bundle can be withheld to
     # verify the first-paint colours independently from the application's effects.
@@ -145,19 +145,18 @@ def test_theme_charts_inspector_and_pdf_chrome(theme_page):
         assert proof["tooltip"], "Native SVG exact-value tooltip retained"
         assert page.locator(".conversation-dock").is_visible()
         page.screenshot(path=str(SHOTS / f"{theme.lower()}-board.png"))
-        # Use the existing panel resize control so part of the conversation remains
-        # visible beside the existing 500px inspector overlay (no layout overrides).
+        # Evidence uses the conversation slot; the board stays visible.
         page.get_by_role("separator", name="Resize conversation panel").press("End")
         page.evaluate("window.themeHarness.inspector()")
-        page.get_by_text("Capture identity", exact=True).click()
-        expect(page.get_by_role("dialog", name="Evidence inspector")).to_have_css("background-color", proof["tokens"]["surface"])
-        expect(page.locator(".stream-inspector code")).to_have_css("color", proof["tokens"]["ink"])
-        expect(page.locator(".stream-inspector summary")).to_have_css("color", proof["tokens"]["ink_2"])
+        page.get_by_text("Technical details", exact=True).click()
+        expect(page.get_by_role("region", name="Evidence", exact=True)).to_have_css("background-color", proof["tokens"]["surface"])
+        expect(page.locator(".evidence-technical code")).to_have_css("color", proof["tokens"]["ink_2"])
+        expect(page.locator(".evidence-technical summary")).to_have_css("color", proof["tokens"]["ink_2"])
         page.screenshot(path=str(SHOTS / f"{theme.lower()}-inspector.png"))
-        page.get_by_role("button", name="Close evidence inspector").click()
+        page.get_by_role("button", name="Close evidence", exact=True).click()
         page.get_by_role("separator", name="Resize conversation panel").dblclick()
         page.evaluate("window.themeHarness.document()")
-        page.get_by_role("button", name="Open stored page").click()
+        page.get_by_role("button", name="Open page 1", exact=True).click()
         expect(page.get_by_role("dialog")).to_have_css("background-color", proof["tokens"]["surface"])
         expect(page.get_by_role("dialog")).to_have_css("color", proof["tokens"]["ink"])
         page.screenshot(path=str(SHOTS / f"{theme.lower()}-pdf-chrome.png"))

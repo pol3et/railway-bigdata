@@ -4,7 +4,7 @@ import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
 import {SourceWindow, type SourceTarget, type SourceWindowResponse} from './SourceWindow';
-import {Inspector} from '../stream/Inspector';
+import {EvidencePanel as Inspector} from './EvidencePanel';
 import {createServices} from '../stream/services';
 
 const target:SourceTarget={run_id:'00000000-0000-4000-8000-000000000001',evidence_id:'00000000-0000-4000-8000-000000000002',edition_id:'00000000-0000-4000-8000-000000000003',reading_id:'00000000-0000-4000-8000-000000000004',fetch_id:'00000000-0000-4000-8000-000000000005',artifact_sha:'a'.repeat(64)};
@@ -22,6 +22,17 @@ test('open stored copy highlights exact cell, preserves flags, and Back restores
  assert.ok(ui.node.textContent?.includes('Confidential'));assert.ok(ui.node.textContent?.includes(':'));
  assert.equal(ui.node.querySelectorAll('th[scope="col"]').length,3);
  await click(ui.node,'Back to source details');assert.equal(document.activeElement?.textContent,'Open stored copy');
+ }finally{await ui.close();}
+});
+
+test('P6 stored cell centres in both axes and publisher column codes stay in tooltips',async()=>{
+ const ui=setup();const scrolls:unknown[]=[];
+ (window.HTMLElement.prototype as any).scrollIntoView=function(options:unknown){scrolls.push(options);};
+ try{await act(async()=>ui.root.render(<SourceWindow target={target} load={async()=>response()}/>));await click(ui.node,'Open stored copy');
+ assert.deepEqual(scrolls.at(-1),{block:'center',inline:'center',behavior:'instant',container:'nearest'});
+ assert.equal(ui.node.querySelector('th[title="OBS_VALUE"]')?.textContent,'Value');
+ assert.equal(ui.node.querySelector('th[title="geo"]')?.textContent,'Country');
+ assert.equal(ui.node.querySelector('th[title="OBS_FLAG"]')?.textContent,'Status flags');
  }finally{await ui.close();}
 });
 
@@ -52,7 +63,7 @@ test('unavailable window retains capture details and safe secondary publisher li
  try{
  await act(async()=>ui.root.render(<Inspector data={{captures:[{source_target:target,publisher:'Publisher',title:'Rows',requested_uri:'https://example.test/',observation:{value_num:'7710'},record:{}}],calculation:{formula:'difference'}}} onClose={()=>{}}/>));
  await click(ui.node,'Open stored copy');assert.ok(ui.node.textContent?.includes('Stored bytes are unavailable'));assert.ok(ui.node.textContent?.includes('Recorded calculation'));
- assert.equal(ui.node.querySelector('a')?.textContent,'Publisher source');assert.ok(ui.node.textContent?.includes('7710'));
+ assert.equal(ui.node.querySelector('a')?.textContent,'At publisher');assert.ok(ui.node.textContent?.includes('7,710'));
  }finally{globalThis.fetch=original;await ui.close();}
 });
 

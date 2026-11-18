@@ -2,7 +2,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './screens-harness';
-import { Inspector } from '../../stream/Inspector';
+import { EvidencePanel as Inspector } from '../../evidence/EvidencePanel';
 import { PassageView, type DocumentInspection } from '../../evidence/PassageView';
 import { themeTokens } from '../../widgets/theme';
 import { THEME_BOOTSTRAP } from '../../design/theme-store';
@@ -20,6 +20,7 @@ const themeHarness = {
   bootstrap: THEME_BOOTSTRAP,
   tokens: () => themeTokens(document.querySelector('.vw-chart') ?? document.documentElement),
   inspector() {
+    document.querySelector('.dock-slot')?.append(overlay);
     root.render(<Inspector onClose={close} data={{
       calculation: { formula: 'b - a', arguments: { from_period: '2010', to_period: '2012' } },
       captures: [{ publisher: 'Test publisher', title: 'Synthetic rail observations', artifact_available: true,
@@ -27,7 +28,7 @@ const themeHarness = {
         observation: { metric: 'Passenger-kilometres', geo: 'Austria', period_key: '2012', value_num: '103', unit: 'MIO_PKM', status: 'observed' } }],
     }}/>);
   },
-  document() { root.render(<PassageView entry={documentEntry} loadImage={() => new Promise(() => {})}/>); },
+  document() { document.body.append(overlay);root.render(<PassageView entry={documentEntry} loadImage={() => new Promise(() => {})}/>); },
   close,
 };
 declare global { interface Window { themeHarness: typeof themeHarness } }

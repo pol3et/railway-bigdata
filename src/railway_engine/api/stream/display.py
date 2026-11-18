@@ -49,4 +49,13 @@ def resolve_display(answer, resolve):
             dict(kind='value',text=format(Decimal(value), ',f'),ref=ref,cell=row['cells'][ref['column']],
                  unit_code=unit,evidence_ids=row['evidence_ids'],
                  **({'calculation':result['render_tables']['calculation']} if 'calculation' in result['render_tables'] else {})),dict(kind='text',text=after)]))
-    return dict(version='statistics-display/1',claims=claims)
+    display = dict(version='statistics-display/1',claims=claims)
+    if 'summary' in answer:
+        from railway_engine.runtime.loop.summary import summary_facts, resolve_summary
+        results = {ref['handle']: resolve(ref['handle']) for claim in answer['claims'] for ref in claim['value_refs']}
+        summary = answer['summary']
+        sentences = resolve_summary(summary['draft'], summary_facts(answer, list(results.values())))
+        if summary['version'] != 'statistics-summary/1' or sentences != summary['sentences']:
+            raise ValueError('Unchecked summary display')
+        display['summary'] = summary
+    return display

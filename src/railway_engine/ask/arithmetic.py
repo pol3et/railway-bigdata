@@ -55,7 +55,8 @@ def inputs_for(step,native,steps,references,current):
 
 
 def source_shape(source,cat):
-    sem=cat.semantics[cat._binding(source['binding_id'])['semantics_id']]
+    from .native import native_semantics
+    sem=native_semantics(cat,cat._binding(source['binding_id']))
     return SourceShape('series',source['frequency'],('geo',),('geo','period'),'value',json.dumps(sem,sort_keys=True),source['metric_id'],source['comparability_class'])
 
 

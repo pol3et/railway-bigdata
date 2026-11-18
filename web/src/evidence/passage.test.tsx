@@ -24,6 +24,13 @@ test('server quote and normalized locator remain exact, unsafe markup stays text
  const url=pageUrl(entry);assert.ok(url?.includes('/pages/3?'));assert.ok(url?.includes('read_handle='+target.read_handle));assert.ok(!url?.includes('bbox'));
 });
 
+test('P6 passage opens through a named button chip and dates use UTC words',()=>{
+ const html=renderToStaticMarkup(<PassageView entry={entry}/>);
+ assert.match(html,/class="chip passage-chip"/);assert.match(html,/Open page 3/);
+ assert.match(html,/15 Nov 2026, 00:00 UTC/);assert.doesNotMatch(html,/2026-11-15T/);
+ assert.match(html,/Technical details/);
+});
+
 test('news shows excerpt and link; generated/link-only policy hides quote and image',()=>{
  const news={...resolution,display:'excerpt',viewer_payload:{kind:'news',text:resolution.quote_exact,xpath:'/p',publisher_url:resolution.publisher_url}};
  const html=renderToStaticMarkup(<PassageView entry={{target,resolution:news}}/>);

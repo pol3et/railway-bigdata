@@ -129,6 +129,34 @@ class CatalogueLookup:
             raise CatalogueError('INVALID_GEO_SET')
         return item
 
+    def alternative_coverage(self, metric, geo, period_from, period_to, frequency, *, exclude_binding):
+        """Host-only accepted binding coverage, including different definitions.
+
+        Only hydrated observed cells count. A span or metadata witness cannot
+        establish coverage, and this seam never selects or merges sources.
+        """
+        axis = periods(frequency, period_from, period_to)
+        metric_id = self.cat._metric(metric)['id']
+        candidates = []
+        for binding in self.cat.bindings.values():
+            if (binding['metric_id'] != metric_id or binding['frequency'] != frequency
+                    or binding['binding_key'] == exclude_binding):
+                continue
+            series = [s for s in self.cat._series(binding) if s['dimensions'][binding['dimension_map']['geo']] == geo]
+            if len(series) != 1:
+                continue
+            cells = []
+            for period in axis:
+                row = self.cat.observations.get((series[0]['id'], period), {})
+                observed = (row.get('has_value') is True and row.get('value_num') is not None
+                            and 'partial' not in row.get('cell_flags', []))
+                cells.append(dict(period=period, observed=observed))
+            candidates.append(dict(binding_id=binding['binding_key'], binding_version_id=binding['id'],
+                publisher_id=binding['publisher_id'], publisher=binding['publisher_label'],
+                comparability_class=binding['comparability_class'],
+                definition=' '.join(v for v in (binding.get('population_note'), binding.get('definition_note')) if v), cells=cells))
+        return sorted(candidates, key=lambda c: c['binding_id'])
+
     def catalogue_coverage(self, metric, geos, geo_set, period_from, period_to, frequency):
         axis = periods(frequency, period_from, period_to)
         if (geos is None) == (geo_set is None):

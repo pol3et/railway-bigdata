@@ -1,10 +1,11 @@
 import type {AnswerBindings, AnswerPart, WidgetPart} from '../board/types';
-import type {CellView, ExecutionRow, StreamClientSource} from '../generated/contracts';
+import type {CellView, StatisticsSummary, StreamClientSource} from '../generated/contracts';
 import type {Display, Segment} from '../stream/types';
 import {groupDigits, placeLabel, unitLabel} from '../widgets/format';
 
 export type ValueRef = AnswerPart['claims'][number]['valueRefs'][number];
 export type SummarySegment = {kind:'text';text:string} | {kind:'value';ref:ValueRef;series:string;period:string;evidenceIds:string[]}
+  | {kind:'resolved_value';text:string;ref:ValueRef;series:string;period:string;unit:string;qualification:string;evidenceIds:string[]}
   | {kind:'citation';evidenceIds:string[]};
 export type SourceGroup = {number:number;publisher:string;title:string;edition:string;url?:string;evidenceIds:string[]};
 export type CheckedValue = {key:string;ref:ValueRef;series:string;period:string;evidenceIds:string[]};
@@ -24,6 +25,8 @@ export function groupSources(sources:StreamClientSource[], answer?:AnswerPart, w
   for(const s of sources)add(s.evidenceId,s.publisher,s.title,s.editionRef,s.publisherUrl);
   for(const w of widgets)for(const cell of w.cells)for(const c of cell.citations)add(c.evidence_id,c.publisher,c.title,c.edition);
   for(const c of answer?.claims??[])for(const id of c.evidenceIds)add(id,'Stored source','Source details','');
+  for(const sentence of answer?.summary?.sentences??[])for(const segment of sentence.segments)
+    if(segment.kind!=='text')for(const id of segment.evidence_ids)add(id,'Stored source','Source details','');
   return groups;
 }
 export function sourceFor(id:string,groups:SourceGroup[]) {return groups.find(g=>g.evidenceIds.includes(id));}
@@ -61,7 +64,23 @@ export function checkedValues(answer:AnswerPart,widgets:WidgetPart[]):CheckedVal
   }
   return all;
 }
+/** Adapt the checked contract for both screen and clipboard; never resolve or format numbers. */
+export function resolvedSummary(summary:StatisticsSummary):SummarySegment[][] {
+  return summary.sentences.slice(0,3).map(sentence=>{
+    const field=(name:string)=>sentence.segments.find(s=>s.kind==='value_ref'&&s.field===name);
+    const text=(name:string)=>{const s=field(name);return s?.kind==='value_ref'?s.text:'';};
+    return sentence.segments.map(s=>{
+      if(s.kind==='citation_ref')return {kind:'citation',evidenceIds:s.evidence_ids};
+      if(s.kind==='text'||s.field!=='value')return {kind:'text',text:s.text};
+      return {kind:'resolved_value',text:s.text,ref:{ref:s.ref.ref,handle:s.ref.handle,rowId:s.ref.row_id,column:s.ref.column},
+        evidenceIds:s.evidence_ids,series:text('subject'),period:text('period'),unit:text('unit'),qualification:text('qualification')};
+    });
+  });
+}
 export function summaryFromNotes(answer:AnswerPart,widgets:WidgetPart[],bindings:AnswerBindings):SummarySegment[][] {
+  // The clipboard's existing entry point shares the stored summary. Only old
+  // answers without this field reach the historical annotation fallback below.
+  if(answer.summary)return resolvedSummary(answer.summary);
   const checked=checkedValues(answer,widgets),sentences:SummarySegment[][]=[];
   for(const w of widgets)for(const annotation of w.renderTables.annotations){
     const v=annotation.values;if(v._vw_kind!=='summary'||typeof v._vw_series_label!=='string'||typeof v._vw_first_period!=='string'||typeof v._vw_last_period!=='string')continue;
@@ -85,6 +104,7 @@ export function summaryText(sentences:SummarySegment[][],bindings:AnswerBindings
   const cited=new Set<number>();
   const text=sentences.map(sentence=>sentence.map(s=>{
     if(s.kind==='text')return s.text;
+    if(s.kind==='resolved_value')return s.text;
     if(s.kind==='value'){const c=bindings.value(s.ref);return c?cellText(c):'Value unavailable';}
     const numbers=[...new Set(s.evidenceIds.map(id=>sourceFor(id,sources)?.number).filter((n):n is number=>!!n))];
     return numbers.map(n=>{cited.add(n);return ` [${n}]`;}).join('');
@@ -92,6 +112,7 @@ export function summaryText(sentences:SummarySegment[][],bindings:AnswerBindings
   return text+(cited.size?'\n\n'+sources.filter(s=>cited.has(s.number)).map(s=>`[${s.number}] ${s.publisher} · ${s.title}${s.edition?` · ${s.edition}`:''}${s.url?` · ${s.url}`:''}`).join('\n'):'');
 }
 export function claimsText(answer:AnswerPart,bindings:AnswerBindings,sources:SourceGroup[],display?:Display):string {
+  if(answer.summary)return summaryText(resolvedSummary(answer.summary),bindings,sources);
   const cited=new Set<number>();
   const body=answer.claims.slice(0,3).flatMap(claim=>{
     const resolved=display?.claims.find(c=>c.claim_id===claim.id);
