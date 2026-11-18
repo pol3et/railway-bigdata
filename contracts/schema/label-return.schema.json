@@ -122,6 +122,17 @@
                     },
                     "human_confirmed": {
                       "type": "boolean"
+                    },
+                    "problem": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 10000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -137,7 +148,10 @@
                     "confirmation",
                     "human_confirmed"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "x-optional": [
+                    "problem"
+                  ]
                 },
                 {
                   "type": "object",
@@ -220,6 +234,17 @@
                     "annotation_sha256": {
                       "type": "string",
                       "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "problem": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 10000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -236,7 +261,10 @@
                     "human_confirmed",
                     "annotation_sha256"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "x-optional": [
+                    "problem"
+                  ]
                 }
               ]
             },
@@ -377,6 +405,17 @@
             },
             "human_confirmed": {
               "type": "boolean"
+            },
+            "problem": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -392,7 +431,10 @@
             "confirmation",
             "human_confirmed"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "problem"
+          ]
         },
         {
           "type": "object",
@@ -475,6 +517,17 @@
             "annotation_sha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            },
+            "problem": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -491,10 +544,13 @@
             "human_confirmed",
             "annotation_sha256"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "x-optional": [
+            "problem"
+          ]
         }
       ]
     }
   },
-  "description": "R 3.1.6. H validates issued hash, assignment, membership, increasing revision and per-kind label space; duplicate return imports are no-ops. Human confirmation is never inferred from proposal acceptance."
+  "description": "R 3.1.6. H validates issued hash, assignment, membership, increasing revision and per-kind label space; duplicate return imports are no-ops. Human confirmation is never inferred from proposal acceptance. Return extension v1: optional problem records task usability feedback; retained in review.verdict.sub_labels.return_row. Return extension v1: optional problem records task usability feedback; retained in review.verdict.sub_labels.return_row."
 }

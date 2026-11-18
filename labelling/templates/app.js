@@ -7,6 +7,7 @@
   const {bundle, mode, issued_sha256: issuedHash} = wire;
   const items = bundle.items;
   const blind = bundle.mode === "blind";
+  const reviewer = bundle.assignee_role === "reviewer";
   const contract = (name, value) => validateContract(name, value, wire.schemas);
   function proposal(item) {
     if (blind || !item.prelabel || item.prelabel.abstained) return null;
@@ -72,7 +73,7 @@
   function captureDraft() {
     if (!ready) return;
     state.drafts[current().item_id] = {
-      label: $("label").value, note: $("note").value, unsure_reason: $("reason").value,
+      label: $("label").value, note: $("note").value, problem: $("problem").value, unsure_reason: $("reason").value,
       annotation_text: $("annotation").value, editing,
     };
   }
@@ -93,7 +94,7 @@
       const unsure = ["unsure", "cannot_tell"].includes(label?.label);
       if (label) completed += 1;
       if (filter === "done" && !label || filter === "todo" && label || filter === "unsure" && !unsure) return;
-      const button = setText($("items"), "button", `${label ? unsure ? "?" : "✓" : "○"} ${item.item_id}`);
+      const button = setText($("items"), "button", `${label ? unsure ? "?" : "✓" : "○"} ${reviewer ? `Statement ${index + 1}` : item.item_id}`);
       button.setAttribute("aria-current", String(index === state.index));
       button.addEventListener("click", () => navigate(index));
     });
@@ -102,22 +103,44 @@
   function renderSource(item) {
     const source = $("source"), payload = item.payload.data;
     source.replaceChildren(); $("page-view").replaceChildren();
-    if (payload.subject_label || payload.object_label) {
+    const context = item.payload.review_context;
+    if (context) {
+      const cardData = reviewer ? wire.reviewer_cards[item.item_id] : context.case_card;
+      const card = document.createElement("section"); card.id = "case-card"; source.append(card);
+      setText(card, "h2", cardData.project);
+      setText(card, "p", cardData.claim);
+      setText(card, "p", `${cardData.publisher} · ${cardData.document_title} · page ${cardData.page}`);
+      setText(card, "p", cardData.decision);
+      for (const [index, passage] of context.passages.entries()) {
+        if (reviewer && index > 0) setText(source, "h2", "Page context the system used to link the statement to the project");
+        const columns = document.createElement("div"); columns.className = "pair"; source.append(columns);
+        const original = document.createElement("section"); columns.append(original);
+        setText(original, "h3", `Original (${passage.language})`);
+        setText(original, "blockquote", passage.original);
+        if (passage.english) {
+          const english = document.createElement("section"); columns.append(english);
+          setText(english, "h3", passage.english.origin === "machine" ? "English · machine translation, for reading only" : "English · publisher");
+          setText(english, "p", passage.english.text);
+        }
+      }
+    }
+    if (!context && (payload.subject_label || payload.object_label)) {
       const pair = document.createElement("div"); pair.className = "pair"; source.append(pair);
       for (const [name, record] of [["Left", {id: payload.subject_id, label: payload.subject_label}], ["Right", {id: payload.object_id, label: payload.object_label}]]) {
         const column = document.createElement("section"); pair.append(column);
-        setText(column, "h2", name); setText(column, "pre", record || {});
+        setText(column, "h2", name); setText(column, "pre", reviewer ? record.label : record || {});
       }
     }
     if (payload.answer) { setText(source, "h2", "Candidate answer"); setText(source, "pre", payload.answer); }
-    for (const claim of payload.claims || []) {
+    for (const [index, claim] of (payload.claims || []).entries()) {
       const section = document.createElement("section"); section.tabIndex = -1;
       section.dataset.claim = claim.id; source.append(section);
-      const focus = setText(section, "button", `Review claim ${claim.id}`);
+      const claimName = reviewer ? String(index + 1) : claim.id;
+      const focus = setText(section, "button", `Review claim ${claimName}`);
       focus.onclick = () => section.focus();
       setText(section, "blockquote", claim.text);
       const wrapper = document.createElement("label"); wrapper.htmlFor = `claim-${claim.id}`;
-      wrapper.textContent = `Claim ${claim.id} judgement`; section.append(wrapper);
+      wrapper.textContent = `Claim ${claimName} judgement`; section.append(wrapper);
       const select = document.createElement("select"); select.id = `claim-${claim.id}`;
       select.add(new Option("Choose a claim label", ""));
       for (const label of ["supports", "not_supported", "cannot_tell", "partial"]) select.add(new Option(label.replaceAll("_", " "), label));
@@ -127,33 +150,47 @@
       if (select.value) state.claim_votes[current().item_id][claim.id] = select.value;
       select.onchange = () => { state.claim_votes[current().item_id][claim.id] = select.value; persist(); };
       section.append(select);
-      if (claim.evidence_ids.length) setText(section, "pre", {evidence_ids: claim.evidence_ids, quote_refs: claim.quote_refs});
+      if (!reviewer && claim.evidence_ids.length) setText(section, "pre", {evidence_ids: claim.evidence_ids, quote_refs: claim.quote_refs});
     }
     for (const evidence of payload.evidence || []) {
       const section = document.createElement("details");
       section.open = true;
       source.append(section);
-      setText(section, "summary", evidence.id || "Evidence");
+      setText(section, "summary", reviewer ? "Evidence" : evidence.id || "Evidence");
       setText(section, "blockquote", evidence.text || evidence);
-      if (evidence.locator) setText(section, "pre", evidence.locator);
+      if (!reviewer && evidence.locator) setText(section, "pre", evidence.locator);
       if (evidence.id) evidenceOpened.add(evidence.id);
     }
     const ids = new Set([...(payload.evidence_ids || []), ...(payload.claims || []).flatMap(claim => claim.evidence_ids)]);
     for (const id of ids) {
       const section = document.createElement("details"); section.open = true; source.append(section);
-      setText(section, "summary", `Evidence ${id}`);
       const resolution = wire.evidence[id];
+      const page = resolution?.viewer_payload.locator?.page;
+      setText(section, "summary", reviewer ? "Source document" : `Evidence ${id}`);
       if (!resolution) { setText(section, "p", "Source not included in this offline packet. Use unsure if the source is needed."); continue; }
-      setText(section, "h2", resolution.source.title);
-      setText(section, "p", `${resolution.source.publisher_label} · captured ${resolution.known_from}`);
-      setText(section, "span", resolution.strength.replaceAll("_", " "), "badge");
-      setText(section, "pre", resolution.selector);
+      const title = reviewer ? wire.reviewer_source_titles[id] : resolution.source.title;
+      if (reviewer) setText(section, "h2", `${resolution.source.publisher_label} · ${title}${page ? ` · page ${page}` : ""}`);
+      else {
+        setText(section, "h2", title);
+        setText(section, "p", `${resolution.source.publisher_label} · captured ${resolution.known_from}`);
+        setText(section, "span", resolution.strength.replaceAll("_", " "), "badge");
+        setText(section, "pre", resolution.selector);
+      }
       setText(section, "p", resolution.publisher_url);
       const viewer = resolution.viewer_payload;
       if (resolution.display === "link_only") { setText(section, "p", "Display is limited to the publisher link."); continue; }
       if (viewer.kind === "unavailable") { setText(section, "p", `Unavailable: ${viewer.reason}`); continue; }
-      if (resolution.quote_exact !== null) setText(section, "blockquote", resolution.quote_exact);
-      else if (viewer.kind === "news") setText(section, "blockquote", viewer.text);
+      if (!context) {
+      if (resolution.quote_exact !== null) {
+        setText(section, "blockquote", resolution.quote_exact);
+        const english = context?.passages.find(p => p.original === resolution.quote_exact)?.english;
+        if (english) {
+          setText(section, "h3", english.origin === "machine" ? "English · machine translation, for reading only" : "English · publisher");
+          setText(section, "p", english.text);
+        }
+      }
+        else if (viewer.kind === "news") setText(section, "blockquote", viewer.text);
+      }
       if (viewer.kind === "cell_window") {
         const table = document.createElement("table"); section.append(table);
         const header = document.createElement("tr"); table.append(header);
@@ -164,13 +201,13 @@
         });
       }
       if (viewer.kind === "document" && resolution.display === "full" && wire.images[viewer.image_sha_view]) {
-        const img = document.createElement("img"); img.className = "source-image"; img.alt = resolution.source.title; img.src = wire.images[viewer.image_sha_view]; section.append(img);
+        const img = document.createElement("img"); img.className = "source-image"; img.alt = title; img.src = wire.images[viewer.image_sha_view]; section.append(img);
       }
       evidenceOpened.add(id);
     }
     const shown = new Set(["question", "left", "right", "answer", "claims", "evidence", "image_data"]);
     const rest = Object.fromEntries(Object.entries(payload).filter(([name]) => !shown.has(name)));
-    if (Object.keys(rest).length) setText(source, "pre", rest);
+    if (bundle.assignee_role !== "reviewer" && Object.keys(rest).length) setText(source, "pre", rest);
     if (mode === "pages") {
       const image = wire.images[payload.image_sha_view];
       if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(image)) {
@@ -302,23 +339,25 @@
     const item = current(), saved = state.labels[item.item_id], draft = state.drafts[item.item_id];
     selectedCell = -1;
     annotation = clone(saved?.annotation || proposal(item)?.annotation || item.payload.data);
-    $("question").textContent = item.payload.data.question || item.payload.data.subject_label || (mode === "pages" ? `Source page ${item.payload.data.page_no}` : "Baseline answer review");
+    $("question").textContent = item.payload.review_context ? "Review this statement" : item.payload.data.question || item.payload.data.subject_label || (mode === "pages" ? `Source page ${item.payload.data.page_no}` : "Baseline answer review");
     $("label").replaceChildren(new Option("Choose a label", ""), ...options().map(value => new Option(value.replaceAll("_", " "), value)));
     $("label").value = saved?.label || defaultLabel(item);
     $("note").value = saved?.note || ""; $("reason").value = saved?.unsure_reason || "";
+    $("problem").value = saved?.problem || "";
     syncAnnotation();
     editing = !proposal(item) || blind || Boolean(saved);
     if (draft) {
       $("label").value = draft.label; $("note").value = draft.note; $("reason").value = draft.unsure_reason;
+      $("problem").value = draft.problem || "";
       $("annotation").value = draft.annotation_text;
       try { readAnnotation(); } catch (_) { /* Keep invalid unfinished text in the draft. */ }
       editing = draft.editing;
     }
     selectedCell = annotation.cells?.length ? 0 : -1;
     const assisted = !blind && Boolean(proposal(item));
-    $("correct").hidden = !assisted;
-    $("assistance").textContent = assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
-    renderSource(item); renderModeFields(); editable(editing); renderList(); drawBoxes();
+    $("correct").hidden = reviewer || !assisted;
+    $("assistance").textContent = reviewer ? "Read the statement and source, then choose your label." : assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
+    renderSource(item); renderModeFields(); editable(reviewer || editing); renderList(); drawBoxes();
     $("previous").disabled = state.index === 0; $("next").disabled = state.index === items.length - 1;
     ready = true;
   }
@@ -365,7 +404,7 @@
         if (mode === "pages") annotation.revision = previous ? previous.revision + 1 : item.revision;
         validateAnnotation(annotation);
       }
-      const row = {item_id: item.item_id, revision: previous ? previous.revision + 1 : item.revision, label, unsure_reason: $("reason").value || null, related_kind: null, note, evidence_opened: [...evidenceOpened], time_spent_ms: (previous?.time_spent_ms || 0) + Math.round(performance.now() - opened), blind, confirmation: ["unsure", "cannot_tell"].includes(label) ? "unsure" : confirmedCorrect ? "correct" : "needs_change", human_confirmed: true, annotation: clone(annotation)};
+      const row = {item_id: item.item_id, revision: previous ? previous.revision + 1 : item.revision, label, unsure_reason: $("reason").value || null, related_kind: null, note, problem: $("problem").value || null, evidence_opened: [...evidenceOpened], time_spent_ms: (previous?.time_spent_ms || 0) + Math.round(performance.now() - opened), blind, confirmation: ["unsure", "cannot_tell"].includes(label) ? "unsure" : confirmedCorrect ? "correct" : "needs_change", human_confirmed: true, annotation: clone(annotation)};
       if (mode === "pages") row.annotation_sha256 = await hash(row.annotation);
       const wireRow = clone(row); delete wireRow.annotation;
       contract("label-return", {schema_version: "railway-label-return-v1", bundle_sha256: issuedHash, labeller: bundle.assignee, exported_utc: new Date().toISOString(), sessions: [{kind: mode, input_sha256: issuedHash, labels: [wireRow]}], conflicts: []});
@@ -397,9 +436,13 @@
     validateAnnotation(value);
     return value;
   }
-  $("export-payload").hidden = !["pages", "cases"].includes(mode);
-  $("payload-import-label").hidden = !["pages", "cases"].includes(mode);
-  $("annotation-label").hidden = !["pages", "cases"].includes(mode);
+  const engineering = bundle.assignee_role !== "reviewer";
+  for (const id of ["assignment", "mode", "return-import-label", "change"]) $(id).hidden = reviewer;
+  if (reviewer) document.querySelector("footer").textContent = "1/2/3 label · E evidence · N note · J/K next/previous · Ctrl/Cmd+Enter save and next · Ctrl/Cmd+S resume · X export";
+  $("export-payload").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("payload-import-label").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("annotation-label").hidden = !engineering || !["pages", "cases"].includes(mode);
+  $("annotation-hint").hidden = !engineering;
   $("export-payload").onclick = () => {
     try { download(JSON.stringify(correctedPayload(), null, 2), "application/json", `corrected-${current().item_id}.json`); }
     catch (cause) { error(cause.message); }
@@ -434,7 +477,7 @@
         const item = items.find(item => item.item_id === row.item_id);
         if (!item || seen.has(row.item_id)) throw new Error("Unknown or repeated return item");
         seen.add(row.item_id);
-        const fields = ["item_id", "revision", "label", "unsure_reason", "related_kind", "note", "evidence_opened", "time_spent_ms", "blind", "confirmation", "human_confirmed"];
+        const fields = ["item_id", "revision", "label", "unsure_reason", "related_kind", "note", "problem", "evidence_opened", "time_spent_ms", "blind", "confirmation", "human_confirmed"];
         if (Object.keys(row).some(key => !fields.includes(key))) throw new Error("Unknown return label field");
         if (!Number.isInteger(row.revision) || row.revision < item.revision || !options(item).includes(row.label) || row.blind !== blind) throw new Error("Invalid return label or revision");
         if (["unsure", "cannot_tell"].includes(row.label) && !row.unsure_reason) throw new Error("Return label needs an unsure reason");
@@ -480,7 +523,7 @@
       claim.querySelector("select").value = claimLabel; persist(); return;
     }
     const actions = {
-      c: () => { if (!$("correct").hidden) save(true); }, m: () => $("change").click(),
+      c: () => { if (!$("correct").hidden) save(true); }, m: () => { if (!$("change").hidden) $("change").click(); },
       j: () => navigate(state.index + 1), k: () => navigate(state.index - 1),
       x: exportReturn, n: () => $("note").focus(),
       e: () => { $("evidence").focus(); $("source").querySelectorAll("details").forEach(node => node.open = !node.open); },

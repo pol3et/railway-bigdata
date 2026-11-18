@@ -85,13 +85,19 @@ def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tm
         rows.append(dict(id=rid, kind=kind, lineage_key=rid, evidence_id=selected['evidence_id'], data=data))
     writer.publish_reading(reading, {'records':rows})
     review = Review(db, actor_id=f['owner'], workspace_id=f['workspace'])
-    args = dict(review=review, writer=writer, storage=f['storage'], out=tmp_path/'packet')
+    class TranslationGateway:
+        def complete(self, *args, **kwargs):
+            inputs = json.loads(args[1][1]['content'])
+            return dict(model_id='scripted', tool_call=dict(arguments={'english':['Synthetic English passage' for _ in inputs]}))
+    args = dict(review=review, writer=writer, storage=f['storage'], out=tmp_path/'packet',
+                translation_gateway=TranslationGateway())
     if not complete:
         with pytest.raises(ValueError, match='complete current attributed assertion'):
             packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
         assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 0
         return
-    result = packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args)
+    claims = {'status':'succeeded','claim_ids':[cid], 'run_id':str(uuid4())}
+    result = packet(selected, identity, claims, **args)
     bundle = json.loads((tmp_path/'packet/bundle.json').read_text())
     label = bundle['items'][0]['payload']['data']['subject_label']
     assert selected['quote']['text'] in label
@@ -100,7 +106,7 @@ def test_real_packet_contains_both_pages_and_signed_caveat(db, published_pdf, tm
     html = (tmp_path/'packet/review.html').read_text()
     assert 'This page has other blocks that need review' in html
     assert len(result['pages']) == 2
-    assert packet(selected, identity, {'status':'succeeded','claim_ids':[cid]}, **args) == result
+    assert packet(selected, identity, claims, **args) == result
     assert db.execute('SELECT count(*) FROM review.bundle').fetchone()[0] == 1
     assert db.execute('SELECT count(*) FROM review.decision').fetchone()[0] == 0
 

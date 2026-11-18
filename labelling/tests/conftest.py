@@ -27,9 +27,9 @@ def example(name):
     return copy.deepcopy(next(entry['instance'] for entry in manifest['examples'] if entry['name'] == name and entry['valid']))
 
 
-def make_bundle(mode='pairs', count=3):
+def make_bundle(mode='pairs', count=3, role='editor'):
     result = example('review_bundle')
-    result.update(mode='assisted', assignee='labeller-1', assignee_role='reviewer', pool='dev')
+    result.update(mode='assisted', assignee='labeller-1', assignee_role=role, pool='dev')
     template = result['items'][0]
     result['items'] = []
     for number in range(1, count + 1):

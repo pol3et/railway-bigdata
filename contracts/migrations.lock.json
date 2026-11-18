@@ -397,6 +397,10 @@
     {
       "file": "0050c_unheld_measure.sql",
       "sha256": "c7df46f4d5034021bffdc0bab8bb00c27f9ed700bd5e1eaf5fb45ed27fdcb359"
+    },
+    {
+      "file": "0050d_display_translation.sql",
+      "sha256": "7460e87e19227c64dcbca5a2b3c055616b045d4435b1a24f3fadce0b5346de51"
     }
   ]
 }

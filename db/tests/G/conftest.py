@@ -48,7 +48,7 @@ def request_factory(db):
         return dict(workspace_id=str(workspace), role='eval.case', profile='hosted',
                     provider='synthetic', model_id='synthetic', prompt_version='test',
                     input_digest=uuid4().hex * 2, prefix_hash='b'*64,
-                    role_setting_version='2026-11-15.1', capability_record_sha=None,
+                    role_setting_version=db.execute("SELECT ops.model_config()->>'version'").fetchone()[0], capability_record_sha=None,
                     run_ref={'kind':'job','run_id':str(run_id),'step':'test'},
                     priority='batch', input_bound=100, max_output_tokens=100,
                     attempt_no=1, retry_reason=None, **changes)

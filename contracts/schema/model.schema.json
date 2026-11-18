@@ -16,7 +16,8 @@
         "judge",
         "triage",
         "label.prelabel",
-        "eval.case"
+        "eval.case",
+        "display.translation"
       ]
     },
     "messages": {

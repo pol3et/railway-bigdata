@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-15.1",
+  "version": "2026-11-18.display-translation.1",
   "profiles": {
     "course": {
       "adapter": "chat",
@@ -175,6 +175,21 @@
       "cap_micro_usd": null,
       "calls_per_day": 1000,
       "max_output_tokens": 2048,
+      "concurrency": 1
+    },
+    "display.translation": {
+      "label": "display.translation",
+      "priority": "batch",
+      "queue": "batch.display.translation",
+      "profile_order": [
+        "course",
+        "hosted"
+      ],
+      "hosted_allowed": true,
+      "allowance": "pipeline",
+      "cap_micro_usd": null,
+      "calls_per_day": 1000,
+      "max_output_tokens": 1024,
       "concurrency": 1
     }
   },

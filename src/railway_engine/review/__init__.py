@@ -80,8 +80,13 @@ def blind_payload(value):
         }
         if forbidden.intersection(value):
             raise ValueError("blind payload contains proposal/model identity")
-        for child in value.values():
-            blind_payload(child)
+        for key, child in value.items():
+            if key == 'review_context':
+                # Strict schema confines model identity to reading-only translation
+                # provenance. It carries no proposal or label model output.
+                validate('review-bundle', child, '#/$defs/ReviewContext')
+            else:
+                blind_payload(child)
     elif isinstance(value, list):
         for child in value:
             blind_payload(child)
