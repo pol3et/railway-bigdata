@@ -2,26 +2,24 @@
   "schema_version": "skill/1",
   "id": "document-question",
   "label": "Read stored documents",
-  "version": "1.12",
+  "version": "1.13",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Answer a question about held documents using checked verbatim quotations.",
+    "description": "Look up named reports, audits, project evidence and documentary explanations, including follow-ups and reports not yet held. Quote checked passages or offer consented search after an empty lookup.",
     "examples": [
       "What does the stored report say about railway reliability?",
       "Quote the audit passage about delays"
     ],
     "not_for": [
-      "Amounts reported for one named project",
+      "A checked whole-project verdict or arithmetic on project amounts",
       "The publisher of a selected chart",
       "A new statistical comparison"
     ]
   },
   "requires": {
     "selection": "any",
-    "evidence": [
-      "documents"
-    ],
+    "evidence": [],
     "network": "none",
     "model": [
       "named_tools"

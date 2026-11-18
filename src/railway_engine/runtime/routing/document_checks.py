@@ -32,7 +32,8 @@ def select_document(candidates, selected=None):
 def checked_window(window, document_id):
     validator('schema/document-read.schema.json').validate(window)
     _available(window)
-    if (window['document_id'] != document_id or window['end'] < window['start']
+    ids = (document_id,) if isinstance(document_id, str) else tuple(document_id)
+    if (window['document_id'] not in ids or window['end'] < window['start']
             or len(window['text']) != window['end']-window['start']):
         raise ValueError('Read differs from the selected report or exact Unicode window')
     return window
