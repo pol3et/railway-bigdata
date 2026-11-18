@@ -6,6 +6,70 @@ The planner must retain them during repair. Saved legacy Asks may lack them.
 from .compile import CompileError
 
 
+def available_operations():
+    from .wire import SUPPORTED_OPERATIONS
+    return ('series', *SUPPORTED_OPERATIONS)
+
+
+class RequestCoverageError(CompileError):
+    """Internal repair facts and host-owned disclosure have separate channels."""
+    def __init__(self, missing, *, declaration=False, available=None, missing_operations=()):
+        operations = tuple(available or available_operations())
+        self.feedback = dict(missing=missing, available_operations=list(operations),
+                             declaration_invalid=declaration, missing_operations=list(missing_operations))
+        labels = {'series':'observed values', 'select_point':'values for the selected period',
+                  'rank':'ranking', 'top_n':'top countries', 'change.pct':'percentage change',
+                  'change.diff':'difference', 'summary':'endpoint changes', 'aggregate':'aggregate statistic',
+                  'cagr':'compound growth rate', 'window':'trailing statistic', 'filter':'filtered values',
+                  'sort':'ordered values', 'unit_scale':'unit conversion', 'roll_up':'quarterly total',
+                  'ratio':'ratio', 'share':'share', 'geo_difference':'country difference',
+                  'rescale.index_base':'index', 'append':'combined series'}
+        unsupported = any(r['operation'] not in operations for r in missing)
+        self.unsupported = unsupported
+        if unsupported:
+            self.user_message = 'The requested operation is not supported. I can show observed values or calculate supported comparisons instead.'
+        else:
+            names = ', '.join(dict.fromkeys(labels[r['operation']] for r in missing))
+            self.user_message = ('I could not validate the requested '+names+'. '
+                                 'I can show the checked observed values; the requested calculation remains unapplied.')
+        super().__init__('REQUEST_COVERAGE: '+'; '.join(
+            f"requested[{r['index']}] {r['operation']} scope/unit/output is absent" for r in missing))
+
+
+def check_declaration(ask, unit_codes, *, available=None):
+    """Validate codes before retaining intent; never interpret a prose alias."""
+    operations = tuple(available or available_operations())
+    invalid = []
+    for i, req in enumerate(ask.get('requested') or []):
+        fields = invalid_declaration_fields(req, unit_codes, operations)
+        if fields: invalid.append(dict(req,index=i,invalid_fields=fields))
+    if invalid:
+        error = RequestCoverageError(invalid,declaration=True,available=operations)
+        error.feedback['unit_codes'] = sorted(unit_codes)
+        raise error
+
+
+def invalid_declaration_fields(req, unit_codes, operations):
+    domains = dict(operation=operations, input_operation=(None,*operations), unit=(None,*unit_codes),
+                   fn=(None,'count','min','max','sum','mean','median'), across=(None,'time','geo'),
+                   order=(None,'asc','desc'))
+    return [key for key, values in domains.items() if req[key] not in values]
+
+
+def retain_requested(previous, proposed, unit_codes):
+    """Only invalid code fields may change; every valid obligation survives."""
+    from copy import deepcopy
+    retained = deepcopy(previous)
+    for i, req in enumerate(retained):
+        if i >= len(proposed): continue
+        # A known but disabled operation is still a valid obligation. Its
+        # absence from this skill must never authorize replacing it with series.
+        for key in invalid_declaration_fields(req,unit_codes,available_operations()):
+            if key=='unit' and proposed[i][key] is None: continue
+            req[key] = proposed[i][key]
+    return retained
+
+
 def check_requested(ask, *, required=False, pipeline=None):
     requirements = ask.get('requested')
     if not requirements:
@@ -55,18 +119,35 @@ def check_requested(ask, *, required=False, pipeline=None):
         scope = (ask['measures'][source].get('scope') or ask) if source < len(ask['measures']) else None
         covered = False
         for chain, sources, output_index in outputs:
-            if scope is None or source not in sources or not set(req['geos']) <= geos or not set(req['references']) <= references:
+            requested_geos = set(req['geos'])
+            group = (ask.get('geo_set') or {}).get('id')
+            if group and group in requested_geos:
+                requested_geos.remove(group)
+                requested_geos.update(geos)
+            # An empty declaration inherits the plan's selections, including
+            # explicit filters; only named countries/groups constrain them.
+            if scope is None or source not in sources or not requested_geos <= geos or not set(req['references']) <= references:
                 continue
             if req['frequency'] is not None and scope['frequency']['value'] != req['frequency']:
                 continue
-            if req['operation']=='series':
-                matches = [{}] if not chain else []
+            selections = ('select_point','filter','sort')
+            if req['operation'] in ('series','select_point'):
+                matches = [{}] if all(s['op'] in selections for s in chain) else []
             else:
                 matches = [s for s in chain if s['op']==req['operation']]
             for match in matches:
-                if any(req[k] is not None and match.get(k) != req[k] for k in ('fn','across','order','n')):
+                upstream = chain[chain.index(match)+1:] if match else chain
+                parameters = dict(match)
+                if req['operation'] in ('rank','top_n'):
+                    parameters['across'] = 'geo'
+                if req['operation']=='window': parameters['across']='time'
+                if req['operation']=='top_n':
+                    parameters['order']=next((s.get('order','desc') for s in upstream if s['op']=='rank'),None)
+                if any(req[k] is not None and parameters.get(k) != req[k] for k in ('fn','across','order','n')):
                     continue
-                if req['input_operation'] is not None and not any(s['op']==req['input_operation'] for s in chain[1:]):
+                input_op = req['input_operation']
+                native_input = input_op=='series' and all(s['op'] in selections for s in upstream)
+                if input_op is not None and not native_input and not any(s['op']==input_op for s in upstream):
                     continue
                 from railway_engine.catalogue.service import periods as period_axis
                 axis=None
@@ -84,9 +165,10 @@ def check_requested(ask, *, required=False, pipeline=None):
                         other=ask['measures'][step['source']].get('scope') or ask
                         if other['period'].get('from') and other['period'].get('to'):
                             axis.update(period_axis(other['frequency']['value'],other['period']['from'],other['period']['to']))
-                if not set(req['geos']) <= selected_geos: continue
+                if not requested_geos <= selected_geos: continue
+                if req['operation']=='select_point' and axis is not None and len(axis)!=1: continue
                 if (req['start'] and req['end'] and axis is not None
-                        and (req['operation'] in ('series','unit_scale') or
+                        and (req['operation'] in ('series','select_point','unit_scale') or
                              req['operation']=='aggregate' and req['across']=='time')):
                     try: expected=set(period_axis(scope['frequency']['value'],req['start'],req['end']))
                     except ValueError: continue
@@ -102,12 +184,21 @@ def check_requested(ask, *, required=False, pipeline=None):
                     else:
                         unit=next((s.get('unit') for s in chain if s['op']=='unit_scale'),None)
                     # Native units are bound by the compiler, never guessed.
-                    if (pipeline or unit is not None) and unit != req['unit']: continue
+                    units = {unit}
+                    # Summary exposes both difference (native unit) and
+                    # percent_change. Its primary shape describes only the former.
+                    if chain and chain[0]['op']=='summary': units.add('percent')
+                    if (pipeline or unit is not None) and req['unit'] not in units: continue
                 covered = True
                 break
             if covered: break
         if not covered:
-            failures.append(f"requested[{index}] {req['operation']} scope/unit/output is absent")
+            failures.append(dict(req,index=index))
     if failures:
-        raise CompileError('REQUEST_COVERAGE: '+'; '.join(failures))
+        delivered = {s['op'] for chain,_,_ in outputs for s in chain}
+        if any(not chain or all(s['op'] in ('select_point','filter','sort') for s in chain) for chain,_,_ in outputs):
+            delivered.add('series')
+        missing_operations = list(dict.fromkeys(op for req in failures
+            for op in (req['operation'],req['input_operation']) if op is not None and op not in delivered))
+        raise RequestCoverageError(failures,missing_operations=missing_operations)
     return True

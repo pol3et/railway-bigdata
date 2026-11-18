@@ -27,6 +27,12 @@ def cell_claim_template(result, row, field, ref='v1'):
         caveats = result['render_tables']['source_metadata'].get('caveats', [])
         if caveats: note += ' ' + ' '.join(caveats)
         period = row['values'].get('extreme_periods') or row['values']['period']
+        if field=='rank' and result['render_tables'].get('rank_context'):
+            from .measures import ordinal_suffix
+            ranked = measure(result)
+            population = result['render_tables']['rank_context']['population']
+            return (f"{subject(row['values'])} ranks {{{ref}}}{ordinal_suffix(cell['value'])} of {population} "
+                    f"by {ranked['label']} {period_text(ranked,period)}."+note)
         if not result['render_tables'].get('presentation_version') and 'parameters' not in (result['render_tables'].get('calculation') or {}):
             return f"{row_subject(result, row)}: {labels[field] + result['render_tables']['label']} in {period} was {{{ref}}}{unit}." + note
         return f"{subject(row['values'])}: the value of {label} {period_text(description, period)} was {{{ref}}}{unit}." + note

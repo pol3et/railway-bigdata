@@ -319,6 +319,9 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
                 completed=None, total=None, placement=None), 'op:')
         limitation = statistics_limitation(reason, planning=True,
             unsupported=skill_run.skill.id == 'refusal' and not getattr(ports, 'statistics_limitation', None))
+        if limitation and reason.startswith('NO_PROGRESS:REQUEST_COVERAGE'):
+            limitation['code'] = 'NO_PROGRESS'
+            if isinstance(exc,TurnFailure): limitation['message'] = str(exc)
         if answer is not None and reason == 'BUDGET_REACHED':
             status = 'partial'
             yield event('data-answer', answer, 'a:')

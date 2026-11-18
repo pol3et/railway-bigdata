@@ -26,6 +26,11 @@ def display_value(value, *, decimals=1):
     return format(rounded, ',f')
 
 
+def ordinal_suffix(value):
+    number = int(Decimal(value))
+    return 'th' if 10 <= number % 100 <= 20 else {1:'st',2:'nd',3:'rd'}.get(number % 10,'th')
+
+
 def measure(result, field=None):
     extra = result['render_tables']
     field = field or extra['source_metadata']['value_field']

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/schema/ask.schema.json",
   "title": "Ask",
-  "description": "ask/2 contract revision 2.1: explicit requested-output checks and typed time statistics/unit conversion. New text submissions declare requested; legacy saved Asks remain readable.",
+  "description": "ask/2 contract revision 2.2: requested operations and catalogue output unit codes; legacy saved Asks remain readable.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -277,7 +277,8 @@
           "operation": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 240
+            "maxLength": 240,
+            "description": "Exact Ask operation code. A point is select_point; series is native values; statistics use aggregate with fn/across; trailing calculations use window. Never put a sentence here. Name unsupported operations explicitly."
           },
           "source": {
             "type": "integer",
@@ -291,7 +292,8 @@
               "minLength": 1,
               "maxLength": 240
             },
-            "maxItems": 40
+            "maxItems": 40,
+            "description": "Country codes; [] inherits the selected countries or named geo_set."
           },
           "references": {
             "type": "array",
@@ -348,7 +350,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Catalogue output unit CODE, never a display label. Derived growth uses percent, count uses count; rank/top_n uses the ranked quantity unit. Null only if unspecified."
           },
           "fn": {
             "anyOf": [
@@ -360,7 +363,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Aggregate/window function code: sum, count, min, max, mean or median; otherwise null."
           },
           "across": {
             "anyOf": [
@@ -372,7 +376,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Axis code geo or time; otherwise null."
           },
           "order": {
             "anyOf": [
@@ -396,7 +401,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Exact upstream Ask operation code or null. Native values are series; percentage growth is change.pct."
           },
           "n": {
             "anyOf": [
@@ -1518,7 +1524,8 @@
               "operation": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 240
+                "maxLength": 240,
+                "description": "Exact Ask operation code. A point is select_point; series is native values; statistics use aggregate with fn/across; trailing calculations use window. Never put a sentence here. Name unsupported operations explicitly."
               },
               "source": {
                 "type": "integer",
@@ -1532,7 +1539,8 @@
                   "minLength": 1,
                   "maxLength": 240
                 },
-                "maxItems": 40
+                "maxItems": 40,
+                "description": "Country codes; [] inherits the selected countries or named geo_set."
               },
               "references": {
                 "type": "array",
@@ -1589,7 +1597,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "Catalogue output unit CODE, never a display label. Derived growth uses percent, count uses count; rank/top_n uses the ranked quantity unit. Null only if unspecified."
               },
               "fn": {
                 "anyOf": [
@@ -1601,7 +1610,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "Aggregate/window function code: sum, count, min, max, mean or median; otherwise null."
               },
               "across": {
                 "anyOf": [
@@ -1613,7 +1623,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "Axis code geo or time; otherwise null."
               },
               "order": {
                 "anyOf": [
@@ -1637,7 +1648,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "Exact upstream Ask operation code or null. Native values are series; percentage growth is change.pct."
               },
               "n": {
                 "anyOf": [
@@ -1857,5 +1869,5 @@
       ]
     }
   },
-  "x-version": "2.1"
+  "x-version": "2.2"
 }

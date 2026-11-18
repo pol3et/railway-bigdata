@@ -55,6 +55,7 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
         citations = {c['evidence_id']:c for c in answer['citations']}
         captures = {c['record_id']:c for c in snap['captures']}
         descriptions = {}
+        rank_contexts = {}
 
         def save(result, source, binding, kind, key, *, step=None, inputs=()):
             used = {e for row in result['table'] for e in row['evidence_ids']}
@@ -85,6 +86,13 @@ def execute_statistics(db, ctx, frozen, *, expires_at, cancel=None):
                 extra['display_decimals'] = min(1, min((max(0, -Decimal(row['cells'][source.value_field]['value']).as_tuple().exponent)
                     for row in source.table if row['cells'][source.value_field]['value'] is not None), default=1))
             if step is not None:
+                if plan.steps[step]['op']=='rank':
+                    rank_contexts[id(source)] = dict(population=sum(
+                        row['cells']['rank']['value'] is not None for row in source.table))
+                elif inputs and id(inputs[0]) in rank_contexts and any(c['name']=='rank' for c in source.columns):
+                    rank_contexts[id(source)] = deepcopy(rank_contexts[id(inputs[0])])
+                if id(source) in rank_contexts:
+                    extra['rank_context'] = deepcopy(rank_contexts[id(source)])
                 if plan.steps[step]['op'] == 'unit_scale':
                     input_column = next(c for c in inputs[0].columns if c['name'] == inputs[0].value_field)
                     output_column = next(c for c in source.columns if c['name'] == source.value_field)

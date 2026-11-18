@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railway.invalid/contracts/tools/summary_draft.model.schema.json",
   "title": "SummaryDraft",
+  "x-version": "1.1",
   "type": "object",
   "properties": {
     "version": {
@@ -21,7 +22,8 @@
             "type": "string",
             "enum": [
               "point",
-              "value_first"
+              "value_first",
+              "rank"
             ]
           },
           "segments": {

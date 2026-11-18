@@ -97,6 +97,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     last_ask = None
     violations = []
     last_failure_code = 'PLANNING_FAILED'
+    last_failure = None
     alternative_ids = []
     unheld_labels = []
     def remember_lookup(result):
@@ -140,14 +141,16 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         partial=deepcopy(ask)
         partial.update(steps=[], outputs=[{'show':'series'}])
         partial.pop('requested',None)
+        message = getattr(last_failure,'user_message',
+            'I could not validate the requested calculation. I can show the checked observed values instead.')
         partial['not_applied']=list(partial.get('not_applied',[]))+[
-            dict(text=('Requested calculation: '+reason)[:240],why='unsupported_operation')]
+            dict(text=message[:240],why='unsupported_operation' if getattr(last_failure,'unsupported',True) else 'not_understood')]
         try:
             checked=await compile_value(partial)
         except CompileError:
-            raise TurnFailure(('NO_PROGRESS:'+reason)[:120],'Repeated plan failed: '+reason[:140]) from None
+            raise TurnFailure(('NO_PROGRESS:'+reason)[:120],message) from None
         if checked.pipeline.coverage['observed']<1:
-            raise TurnFailure(('NO_PROGRESS:'+reason)[:120],'Repeated plan has no checked partial: '+reason[:130])
+            raise TurnFailure(('NO_PROGRESS:'+reason)[:120],message)
         observation.compiled(checked.pipeline)
         return PlanOutcome(frozen=checked,context=ctx,compile_context=deepcopy(compile_context),partial_reason=reason)
 
@@ -329,24 +332,31 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     else:
                         last_ask = args['ask']
                     try:
-                        from railway_engine.ask.requirements import check_requested
+                        from railway_engine.ask.requirements import check_requested, check_declaration, retain_requested
+                        from railway_engine.calculations.unit_scales import UNITS
+                        unit_codes = set(UNITS) | {s['unit_code'] for s in catalogue.catalogue.get('semantics',[])}
+                        unit_codes.update(('percent','ratio','index','rank','count'))
                         if declared_request is None and last_ask.get('requested'):
                             declared_request=deepcopy(last_ask['requested'])
                         if declared_request is not None:
+                            declared_request=retain_requested(declared_request,last_ask.get('requested') or [],unit_codes)
                             last_ask=deepcopy(last_ask)|{'requested':deepcopy(declared_request)}
+                        check_declaration(last_ask,unit_codes,available=('series',*policy.operations))
                         check_requested(last_ask, required='ask.requested' in getattr(skill_run,'checks',{}))
                         frozen = await compile_value(last_ask)
                         check_requested(last_ask, pipeline=frozen.pipeline)
                     except InvalidProposal:
                         raise
                     except CompileError as exc:
+                        last_failure = exc
                         last_failure_code = exc.code
                         violations = exc.violations
                         codes = list(dict.fromkeys(v['rule'] for v in violations)) or [exc.code]
                         observation.rejected(codes)
                         observation.failed_check('plan_compile', exc.code)
                         phase_row['violation_codes'] = codes
-                        tool_history(messages, call, dict(accepted=False, violations=violations, code=exc.code))
+                        tool_history(messages, call, dict(accepted=False, violations=violations, code=exc.code,
+                            **({'request_coverage':exc.feedback} if hasattr(exc,'feedback') else {})))
                         key=signature(last_ask)
                         if key in rejected_plans:
                             outcome=await checked_partial(last_ask,exc.code)
