@@ -11,6 +11,9 @@
 .work-timeline { list-style: none; border-left: 1px solid var(--hairline); margin: 6px 0 12px 8px; padding: 2px 0 2px 16px; }
 .work-timeline > li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; overflow-wrap: anywhere; }
 .work-timeline > li > .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.work-step-icon { display: inline-flex; flex: none; margin-top: 2px; }
+.work-step-icon .icon { width: 16px; height: 16px; }
+.work-timeline :is([data-step-status=failed], [data-step-status=timed_out], [data-step-status=stopped]) .work-step-icon { color: var(--critical); }
 .work-timeline > li > div { min-width: 0; flex: 1; }
 .work .ask-understood, .work .ask-reading-note { background: transparent; border: 0; border-radius: 0; margin: 0; }
 .work .ask-understood p, .work .ask-reading-note p { margin: 0; }
@@ -34,6 +37,10 @@
 .gap-callout .next-actions { margin-top: 10px; }
 .conversation-turn .run-status { flex-wrap: wrap; font-size: 12px; line-height: 1.5; padding: 6px 0; }
 .conversation-turn .run-status > span::before { display: none; }
+.conversation-turn .run-status > .icon { flex: none; width: 16px; height: 16px; align-self: flex-start; margin-top: 2px; }
+.conversation-turn .run-status > span:first-of-type { flex: 1; min-width: 0; }
+.conversation-turn .run-status:is([data-status=failed], [data-status=refused]) > .icon { color: var(--critical); }
+.conversation-turn .run-status .ask-suggestions { flex-basis: 100%; }
 .conversation-dock .composer textarea { min-height: 0; max-height: none; resize: none; line-height: 21px; padding: 10px 12px; }
 .composer-footer { min-height: 32px; }
 .composer-footer > button { margin-left: auto; }
