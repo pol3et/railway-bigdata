@@ -147,7 +147,7 @@ def test_start_live_reopened_report_and_expanded_chat_have_no_visible_codes(db, 
         expect(page.locator('.vw-chart[data-ready="true"]')).to_have_count(2)
         expect(page.locator('.history-version')).to_contain_text('Version 3')
         scan('reopened')
-        page.get_by_role('button', name='Report versions', exact=True).click()
+        page.get_by_role('button', name='Report versions: Version 3', exact=True).click()
         scan('history')
         screenshots('reopened')
         assert errors == [], errors

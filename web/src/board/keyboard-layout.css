@@ -1,0 +1,6 @@
+button.tile-drag { min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink-3); }
+button.tile-drag[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: var(--focus-ring); }
+button.tile-drag:focus-visible, .shortcuts-dialog :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.conversation-size { display: flex; min-height: 0; grid-column: 2; grid-row: 1; }
+.shell-workspace[data-chat-collapsed=true] > .conversation-size { display: none; }
+@media(max-width: 1023px) { .conversation-size { display: none; } }

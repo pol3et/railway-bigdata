@@ -23,7 +23,7 @@ async function setup(t:TestContext, fixture=historyFixture()) {
   await act(async()=>root.render(<Workspace store={store}/>));
   t.after(async()=>{store.dispose();await act(async()=>root.unmount());dom.window.close();});
   const tick=async(ms:number)=>act(async()=>{t.mock.timers.tick(ms);});
-  const button=(label:string)=>[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===label||b.textContent===label);
+  const button=(label:string)=>[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===label||b.textContent===label||(label==='Report versions'&&/^Report versions: (Version \d+|No changes yet|Initial report|Loading history…|History unavailable)$/.test(b.getAttribute('aria-label')??'')));
   const click=async(label:string)=>{const target=button(label);assert.ok(target,`Missing ${label} control`);await act(async()=>target.click());};
   const key=async(key:string,options:KeyboardEventInit={},target:EventTarget=document)=>act(async()=>target.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...options})));
   const remove=async()=>{await click('Widget menu');await click('Remove from report');await tick(160);};

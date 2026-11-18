@@ -34,6 +34,7 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
         "web/src/design/board.css", "web/src/design/theme.css", "web/src/widgets/widgets.css", "web/src/board/tile.css",
         "web/src/design/brand.css",
         "web/src/shell/sidebar.css", "web/src/shell/report-header.css", "web/src/evidence/evidence-panel.css",
+        "web/src/board/keyboard-layout.css", "web/src/shell/shortcuts.css",
     ))
     # Actual bootstrap runs during HTML parsing. React bundle can be withheld to
     # verify the first-paint colours independently from the application's effects.

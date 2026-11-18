@@ -21,6 +21,8 @@ import '../src/shell/sidebar.css';
 import '../src/shell/report-header.css';
 import '../src/design/motion-states.css';
 import '../src/evidence/evidence-panel.css';
+import '../src/shell/shortcuts.css';
+import '../src/board/keyboard-layout.css';
 
 export const metadata = { title: 'Railway · Evidence workspace', description: 'Railway questions with their sources.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

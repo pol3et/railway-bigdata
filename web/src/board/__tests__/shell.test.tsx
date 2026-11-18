@@ -28,7 +28,7 @@ test('board_replays_each_example', () => {
       assert.equal(dom.window.document.querySelectorAll('[data-aspect]').length, 3);
       assert.match(markup, /excerpt-based/);
     }
-    if (example.name === 'widget-followup') assert.match(markup, /Version 4/);
+    if (example.name === 'widget-followup') assert.match(markup, /History: version 4 actions/);
     if (example.name === 'document-question') assert.match(markup, /Synthetic document/);
   }
 });

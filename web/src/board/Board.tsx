@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import GridLayout, { useContainerWidth, verticalCompactor, type Layout, type ResizeHandleAxis } from 'react-grid-layout';
+import GridLayout, { useContainerWidth, verticalCompactor, noCompactor, type Layout, type ResizeHandleAxis } from 'react-grid-layout';
 import { useStore } from 'zustand';
 import { Tile } from './Tile';
 import type { BoardStore } from './store';
@@ -137,7 +137,7 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
     data-history-static={state.historyQuietWidgets.includes(item.item_id)||undefined}
     data-motion={state.removingItem===item.item_id?'tile-exit':state.historyMotion?.changed.includes(item.item_id)?state.historyMotion.name:undefined}
     className={settling === item.item_id ? 'tile-settling' : undefined}>
-    <ArrivalContext.Provider value={{widgetId:item.item_id,live}}>{state.widgets[item.item_id] ? <Tile entry={state.widgets[item.item_id]} rendererHost={rendererHost}
+    <ArrivalContext.Provider value={{widgetId:item.item_id,live}}>{state.widgets[item.item_id] ? <Tile store={store} entry={state.widgets[item.item_id]} rendererHost={rendererHost}
       readOnly={locked} onRemove={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}
       historyItems={<UndoNotice history={{canUndo:!locked&&state.history?.undo_to!=null,onBack:()=>state.restore('undo')}}/>}
       menuItems={<button type="button" data-tile-action disabled={locked||!state.history} onClick={()=>void state.removeItem(item.item_id,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}>Remove from report</button>}
@@ -148,9 +148,9 @@ export function Board({ store, rendererHost, readOnly }: { readOnly?: boolean; s
   </div>;});
   return <section className="board-region" aria-label="Report board" ref={containerRef} data-history-preview={state.historyPreview!==null||undefined}>
     <div className="board-canvas" style={dragging ? { minHeight: Math.max(0, ...beforeDrag.current.map(i => i.y + i.h)) * 84 + 180 } : undefined}>
-    {mounted ? <GridLayout width={width} compactor={verticalCompactor}
+    {mounted ? <GridLayout width={width} compactor={dragging||settling?verticalCompactor:noCompactor}
       gridConfig={{ cols: 12, rowHeight: 72, margin: [12, 12], containerPadding: [12, 12] }}
-      dragConfig={{ handle: '.tile-header', cancel: 'button', enabled: !locked }}
+      dragConfig={{ handle: '.tile-header', cancel: 'button:not(.tile-drag)', enabled: !locked }}
       resizeConfig={{ enabled: !locked, handles: narrow ? ['s'] : ['e', 's', 'se'], handleComponent: resizeHandle }}
       layout={preview ?? gridLayout}
       onDragStart={(layout, item) => {
