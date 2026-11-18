@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import time
 import logging
+from contextlib import aclosing
 from collections.abc import AsyncIterator
 from jsonschema import ValidationError
 import httpx
@@ -83,7 +84,7 @@ def strict_parameters(schema):
 class Loop:
     def __init__(self, ports): self.ports=ports
 
-    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline,turn=None):
+    async def run(self,workspace_id,conversation_id,user_message,*,context,cancel,deadline,turn=None,observation=None):
         from .turn_state import TurnState, BudgetedPorts
         turn = turn or TurnState(deadline=deadline,cancel=cancel)
         start=time.monotonic(); seq=0; widgets=[]; cost=0; known=True; first_widget=None
@@ -117,15 +118,18 @@ class Loop:
                 from .statistics_turn import run_statistics
                 ports=BudgetedPorts(self.ports,turn)
                 skill_run=await bind_run(ports,context,SkillRun(choice))
-                async for update in run_statistics(ports,user_message,context,turn=turn,skill_run=skill_run):
-                    yield update
+                async with aclosing(run_statistics(ports,user_message,context,turn=turn,
+                        skill_run=skill_run,observation=observation)) as stream:
+                    async for update in stream:
+                        yield update
                 return
             skill_run = await bind_run(self.ports, context, SkillRun(choice))
             deadline = min(deadline, self.ports.deadline)
             handler = DISPATCH.get(choice.route)
             if handler is not None:
-                async for update in handler(self.ports, user_message, context, cancel, deadline, skill_run, event, start):
-                    yield update
+                async with aclosing(handler(self.ports, user_message, context, cancel, deadline, skill_run, event, start)) as stream:
+                    async for update in stream:
+                        yield update
                 return
         except (TurnFailure,TimeoutError,ValueError,KeyError,TypeError,ValidationError,httpx.HTTPError,psycopg.Error) as exc:
             logging.getLogger(__name__).debug("Turn stopped", exc_info=True)
@@ -171,12 +175,14 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
                                 observation_sink=sink) as ports:
             ports.evaluation_policy=evaluation_policy
             started=True
-            async for event in Loop(ports).run(workspace_id,conversation_id,user_message,context=context,cancel=cancel,deadline=deadline,turn=turn):
-                observation.event(event)
-                if event['type']=='data-run':
-                    reason=event['data']['finish_reason']
-                    complete=True
-                yield event
+            async with aclosing(Loop(ports).run(workspace_id,conversation_id,user_message,
+                    context=context,cancel=cancel,deadline=deadline,turn=turn,observation=observation)) as stream:
+                async for event in stream:
+                    observation.event(event)
+                    if event['type']=='data-run':
+                        reason=event['data']['finish_reason']
+                        complete=True
+                    yield event
     except (TurnFailure,ValueError,KeyError,OSError,psycopg.Error) as exc:
         if started: raise
         reason=exc.code if isinstance(exc,TurnFailure) else 'CONFIGURATION_MISSING'
