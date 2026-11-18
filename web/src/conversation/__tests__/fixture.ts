@@ -1,21 +1,22 @@
 // UI fixture over the existing recorded Eurostat CSV. Scope IDs/stream events are synthetic.
 import {readFileSync} from 'node:fs';
-import {answer as baseAnswer, widget as baseWidget, cell, source, part, progress, run} from '../board/__tests__/fixtures';
-import {action} from '../stream/agentic-fixtures';
-import type {AnswerBindings, ShellPart} from '../board/types';
+import {answer as baseAnswer, widget as baseWidget, cell, source, part, progress, run} from '../../board/__tests__/fixtures';
+import {action} from '../../stream/agentic-fixtures';
+import type {AnswerBindings, ShellPart} from '../../board/types';
 
 export function chatFixture() {
-  const csv = readFileSync(new URL('../../../tests/fixtures/K/rail_pa_total.csv', import.meta.url), 'utf8');
+  const csv = readFileSync(new URL('../../../../tests/fixtures/K/rail_pa_total.csv', import.meta.url), 'utf8');
   const records = csv.trim().split(/\r?\n/).slice(1).map(line => line.split(','))
     .filter(r => r[3] === 'THS_PAS' && ['AT','HU'].includes(r[4]) && r[5] >= '2010' && r[5] <= '2020');
   const widget = baseWidget(); widget.spec!.title = 'Rail passengers, Austria and Hungary';
+  widget.spec!.sources[0].handle='result';
   widget.cells = records.map(r => ({...cell(r[6] || null), unit_label:'THS_PAS',
     missing_reason: r[6] ? null : 'suppressed' as const, display:r[6] || 'Suppressed',
     citations:[{evidence_id:`ev-${r[4]}-${r[5]}`, kind:'table_cell' as const, publisher:'Eurostat',
       title:'Rail passengers by country', edition:'2026', known_from:'2026-10-29', locator_summary:`${r[4]}, ${r[5]}`,
       open_route:'https://ec.europa.eu/eurostat/databrowser/view/rail_pa_total/default/table'}]}));
   widget.renderTables.main = records.map((r,i) => ({row_id:`${r[4]}:${r[5]}`, values:{geo:r[4],period:r[5],value:r[6]||null,
-    _vw_series:r[4],_vw_x:r[5],_vw_column:'value',_vw_cell_value:i,_vw_y:r[6]||null,_vw_unit:'THS_PAS',_vw_render_hash:'fixture-hash'},
+    _vw_series:r[4],_vw_x:r[5],_vw_column:'value',_vw_cell_value:i,_vw_y:r[6]||null,_vw_unit:'THS_PAS',_vw_render_hash:'a'.repeat(64),_vw_widget_id:widget.widgetId,_vw_version:widget.version,_vw_row_id:`${r[4]}:${r[5]}`},
     cells:{},evidence_ids:[`ev-${r[4]}-${r[5]}`]}));
   widget.renderTables.annotations = ['AT','HU'].map(geo => {
     const rows = records.filter(r => r[4] === geo);
