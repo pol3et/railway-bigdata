@@ -372,6 +372,12 @@
                               "$ref": "https://railway.invalid/contracts/schema/report-history.schema.json#/$defs/PipelineCalculation"
                             }
                           ]
+                        },
+                        "unit_code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -383,7 +389,8 @@
                       ],
                       "additionalProperties": false,
                       "x-optional": [
-                        "calculation"
+                        "calculation",
+                        "unit_code"
                       ]
                     },
                     {
@@ -424,12 +431,19 @@
             ],
             "additionalProperties": false
           }
+        },
+        "version": {
+          "type": "string",
+          "const": "statistics-display/1"
         }
       },
       "required": [
         "claims"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "version"
+      ]
     },
     "RestoreExpectedHead": {
       "type": "object",
