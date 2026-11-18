@@ -250,7 +250,8 @@ def make_live_factory(configuration,store):
             async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:
                 ports.gateway.interactive_window=False
                 binding=TrialBinding(TrialIdentity(**{k:v for k,v in identity.items() if k!='arm'}),pins,
-                    digest(state),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']])
+                    digest(state),profile_digest(ports.gateway.profile),store.exposure_receipts[context['agent_run_id']],
+                    report_id=store.reports[context['conversation_id']])
                 def record(value):
                     store.append('lexical.jsonl',dict(run_id=context['agent_run_id'],record=value))
                     if value.get('kind')=='retrieval':store.retrieved_passage_ids=value['passage_ids']

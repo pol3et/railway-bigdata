@@ -78,7 +78,7 @@ def preflight(binding, gateway, workspace, conversation, request, context):
     if (
         request["selection"]
         or request["answer_to"]
-        or request["report_id"]
+        or request["report_id"] != binding.report_id
         or context["task"] is not None
     ):
         raise Failure("CORPUS_MISMATCH")
