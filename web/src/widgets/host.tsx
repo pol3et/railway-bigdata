@@ -1,5 +1,6 @@
 'use client';
-import React, {useEffect,useState} from 'react';
+import React, {useEffect,useState,useSyncExternalStore} from 'react';
+import type {ViewRendererProps} from '../generated/view-module';
 import type { RendererHost, TileControlSlots } from '../board/types';
 import type { Selection, SelectionMarkKey, StreamClientWidget, ViewThemeTokens, WidgetSpecView, WidgetInteractionInteraction } from '../generated/contracts';
 import { registry } from './registry';
@@ -18,8 +19,17 @@ export type HostOptions = {
 };
 const noTokens: ViewThemeTokens = {};
 const noHighlight: SelectionMarkKey[] = [];
-export function createRendererHost(options: HostOptions): RendererHost {
+export function createRendererHost(options: HostOptions): RendererHost & {setHighlight:(marks:SelectionMarkKey[])=>void} {
+  let highlights=options.highlight??noHighlight;
+  const listeners=new Set<()=>void>();
+  const subscribe=(listener:()=>void)=>{listeners.add(listener);return ()=>{listeners.delete(listener);};};
+  const snapshot=()=>highlights;
+  function HighlightedView({Renderer,...props}:ViewRendererProps & {Renderer:React.ComponentType<ViewRendererProps>}) {
+    const highlight=useSyncExternalStore(subscribe,snapshot,snapshot);
+    return <Renderer {...props} highlight={highlight}/>;
+  }
   return {
+    setHighlight(marks){highlights=marks;listeners.forEach(listener=>listener());},
     supports: (preset, version = 1) => preset in registry && version === 1,
     skeleton: () => <Skeleton/>,
     render(widget, size) {
@@ -28,8 +38,8 @@ export function createRendererHost(options: HostOptions): RendererHost {
       if (!widget.spec) return <Skeleton/>;
       const module = registry[widget.spec.view.preset];
       if (!module) return <Failure message="This view is not available in this build."/>;
-      return <div className="vw-root"><module.Renderer ir={widget.spec.view.ir} tables={widget.renderTables} cells={widget.cells}
-        size={size} tokens={options.tokens ?? noTokens} highlight={options.highlight ?? noHighlight}
+      return <div className="vw-root"><HighlightedView Renderer={module.Renderer} ir={widget.spec.view.ir} tables={widget.renderTables} cells={widget.cells}
+        size={size} tokens={options.tokens ?? noTokens} highlight={highlights}
         onSelect={options.onSelect} onOpenMark={options.onOpenMark}/></div>;
     },
     controls(widget, layout) {

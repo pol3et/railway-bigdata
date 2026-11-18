@@ -7,7 +7,7 @@ import { Workspace } from '../Workspace';
 import { AppShellFrame } from '../../shell/AppShellFrame';
 import { WorkspaceProvider, type WorkspaceServices } from '../WorkspaceProvider';
 import { Start } from '../../conversation/Start';
-import { Inspector } from '../../stream/Inspector';
+import { EvidencePanel as Inspector } from '../../evidence/EvidencePanel';
 import { createRendererHost } from '../../widgets/host';
 import type { AnswerPart, RendererHost, ShellPart, WidgetPart } from '../types';
 import type { CellView, FeedbackEvent, WidgetInteractionInteraction } from '../../generated/contracts';import keyPacket from '../../../../tests/fixtures/VW/key_number.json';

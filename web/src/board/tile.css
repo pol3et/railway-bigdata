@@ -26,7 +26,7 @@
 .tile .vw-chart {flex:1;min-height:240px;height:auto}
 .tile .vw-data {flex:none;max-height:none;min-height:0;margin:0}
 .tile .vw-data:not([data-open])>.vw-data-toggle {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
-.tile .vw-data[data-open] {position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;background:var(--surface);border-top:0;animation:tile-values-in var(--motion-enter,220ms) var(--ease-out,ease)}
+.tile .vw-data[data-open] {position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;background:var(--surface);border-top:0;animation:tile-values-in var(--motion-enter) var(--ease-out)}
 .tile .vw-data[data-open]>.vw-data-toggle {flex:none;padding:8px;min-height:36px;border-bottom:1px solid var(--hairline)}
 .tile .vw-data-body {flex:1;min-height:0;display:flex;flex-direction:column}
 .tile .vw-data-body[hidden] {display:none}
@@ -45,8 +45,8 @@ button.tile-chip:hover {border-color:var(--accent);color:var(--accent)}
 .tile-chip strong {font-weight:600}
 .tile-provenance {min-width:0;max-width:100%}
 .tile-provenance .tile-chip>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile-provenance-card {position:absolute;z-index:9;left:12px;bottom:48px;max-width:calc(100% - 24px);padding:10px 12px;border:1px solid var(--hairline-strong);border-radius:var(--radius-md,10px);background:var(--surface);color:var(--ink);box-shadow:var(--elevation-2);font-size:12px;line-height:1.6;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--motion-quick,140ms),visibility 0s .1s}
-.tile-provenance:hover .tile-provenance-card,.tile-provenance:focus-within .tile-provenance-card {opacity:1;visibility:visible;transition-delay:.3s}
+.tile-provenance-card {position:absolute;z-index:9;left:12px;bottom:48px;max-width:calc(100% - 24px);padding:10px 12px;border:1px solid var(--hairline-strong);border-radius:var(--radius-md,10px);background:var(--surface);color:var(--ink);box-shadow:var(--elevation-2);font-size:12px;line-height:1.6;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--motion-quick) var(--ease-out),visibility var(--motion-quick) var(--ease-out)}
+.tile-provenance:hover .tile-provenance-card,.tile-provenance:focus-within .tile-provenance-card {opacity:1;visibility:visible;transition-delay:var(--motion-quick)}
 .tile-provenance-card>span,.tile-provenance-card>b {display:block}
 .tile-provenance[data-dismissed=true] .tile-provenance-card {opacity:0;visibility:hidden}
 .tile :focus-visible {outline:2px solid var(--accent);outline-offset:2px}

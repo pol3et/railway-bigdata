@@ -9,6 +9,7 @@ import { newer } from '../reports/feedback';
 import { layoutRepository } from '../reports/repository';
 import { createRendererHost, type HostOptions } from '../widgets/host';
 import {boundMark} from './bound-values';
+import {markFor} from '../widgets/selection';
 import { readStream } from './transport';
 import type { Display, Inspection, Segment, Snapshot } from './types';
 import {clientAction, wireAction, type ChipAction, type WireChipAction} from './agentic';
@@ -19,7 +20,7 @@ async function json(url:string, payload?:unknown, signal?:AbortSignal){
   if(!response.ok)throw new Error(`Request failed (${response.status})`);
   return response.json();
 }
-export function createServices(inspect:(data:Inspection)=>void):WorkspaceServices{
+export function createServices(inspect:(data:Inspection)=>void):WorkspaceServices & {closeEvidence:()=>void}{
   let board:BoardStore|undefined;
   const attempts=new Map<string,{id:string;hash:string}>();
   const reports=new Map<string,Snapshot>();
@@ -45,11 +46,28 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     return {conversation_id:report.conversation_id,report_id:reportId,client_request_id:webRequests.get(key)!};
   }
   let inspectionRequest=0;let inspectionAbort:AbortController|undefined;
-  async function open(ids:string[],run:string,calculation?:unknown){
+  function evidenceMarks(ids:string[],run:string):SelectionMarkKey[]{
+    return [...widgets.values()].filter(hit=>hit.run===run&&board?.getState().displayed[hit.widget.widgetId]===hit.widget.version).flatMap(({widget})=>
+      widget.renderTables.main.flatMap(row=>{
+        const fields:(string|null)[]=Object.entries(row.values).filter(([key,index])=>key.startsWith('_vw_cell_')&&typeof index==='number'&&widget.cells[index]?.citations.some(c=>ids.includes(c.evidence_id))).map(([key])=>key.slice('_vw_cell_'.length));
+        if(!fields.length&&row.evidence_ids.some(id=>ids.includes(id)))fields.push(typeof row.values._vw_column==='string'?row.values._vw_column:null);
+        try{return fields.flatMap(field=>widget.spec?.view.ir.layers.filter(layer=>['point','bar','line','text','cell','quote'].includes(layer.mark)).map(layer=>markFor(row,layer.id,field))??[]);}catch{return [];}
+      }));
+  }
+  function showMarks(marks:SelectionMarkKey[]){
+    renderer.setHighlight(marks);
+    const widgetId=marks[0]?.widget_id;
+    if(widgetId&&typeof document!=='undefined')document.getElementById(`widget-${widgetId}`)?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+  }
+  function closeEvidence(){++inspectionRequest;inspectionAbort?.abort();showMarks([]);}
+  async function open(ids:string[],run:string,calculation?:unknown,marks=evidenceMarks(ids,run),opener=typeof document==='undefined'?null:document.activeElement as HTMLElement){
     const request=++inspectionRequest;inspectionAbort?.abort();const controller=new AbortController();inspectionAbort=controller;
+    showMarks(marks);
+    const retry=()=>{void open(ids,run,calculation,marks,opener);};
+    inspect({captures:[],loading:true,opener});
     const values=await Promise.allSettled(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`,undefined,controller.signal)));
     if(request!==inspectionRequest||controller.signal.aborted)return;
-    inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,
+    inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,opener,retry,
       documents:values.flatMap(v=>v.status==='fulfilled'?(v.value.documents??[]):[]),
       unavailableSources:values.filter(v=>v.status==='rejected').length});
   }
@@ -113,7 +131,11 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const hit=widgets.get(mark.widget_id);
     if(!hit||hit.widget.version!==mark.version)return;
     const row=Object.values(hit.widget.renderTables).flat().find(r=>r.row_id===mark.row_id);
-    if(row?.evidence_ids.length)void open(row.evidence_ids,hit.run);
+    if(!row)return;
+    const cells=Object.entries(row.values).filter(([key,index])=>key.startsWith('_vw_cell_')&&typeof index==='number'&&(!mark.column||key==='_vw_cell_'+mark.column));
+    const citations=cells.flatMap(([,index])=>hit.widget.cells[Number(index)]?.citations.map(c=>c.evidence_id)??[]);
+    const ids=[...new Set(citations.length?citations:row.evidence_ids)];
+    if(ids.length)void open(ids,hit.run);
   }
   async function change(action:{widget_id:string;base_version:number;kind?:'view'|'base_period';preset?:any;base_period?:string|null;scope?:'turn'|'call'}){
     if(!board)throw new Error('Report unavailable');const reportId=board.getState().reportId,report=reports.get(reportId)!;
@@ -138,6 +160,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const reply=await readInteraction(widget.widgetId,report.conversation_id,rid);if(!reply.ok)throw new Error(reply.error.message);return reply.interaction;}};
   const renderer=createRendererHost(rendererOptions);
   return {
+    closeEvidence,
     readOnly:false,
     async onReadWebSearch(reportId,offerId){
       const report=reports.get(reportId);if(!report)throw new Error('Report unavailable');
@@ -154,7 +177,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const report=reports.get(body.report_id);if(report)report.feedback=fresh.feedback;
       return newer(reply,fresh.feedback?.find(f=>f.run_id===body.run_id)??reply);
     },
-    rendererHost:{...renderer,attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store)board=undefined;};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
+    rendererHost:{...renderer,attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store){closeEvidence();board=undefined;}};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
     layoutRepository:layoutRepository(),
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
       // Older snapshots contain display text only, which may be a chip's label.
@@ -211,8 +234,8 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const pinned=[...widgets.values()].filter(hit=>hit.run===run&&answerWidgets.get(run)?.some(ref=>ref.widgetId===hit.widget.widgetId&&ref.version===hit.widget.version)
         &&board?.getState().displayed[hit.widget.widgetId]===hit.widget.version).map(hit=>hit.widget);
       const found=boundMark(segment,pinned);
-      if(found){rendererOptions.highlight=found.marks;selections.set(found.selection.widget_id,found.selection);board?.getState().select({widgetId:found.selection.widget_id,version:found.selection.version});}
-      if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation);
+      if(found){selections.set(found.selection.widget_id,found.selection);board?.getState().select({widgetId:found.selection.widget_id,version:found.selection.version});}
+      if(segment.evidence_ids?.length)void open(segment.evidence_ids,run,segment.calculation,found?.marks??[]);
     },
     async onStop(run){await json(`/api/runs/${run}/cancel`,{});},
     async onRetry(run,reportId){const previous=inputs.get(run);

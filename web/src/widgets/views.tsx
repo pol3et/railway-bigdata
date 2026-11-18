@@ -10,6 +10,7 @@ import { annotationText, periodLabel, placeLabel, roundPercents, unitLabel } fro
 import * as adapter from './adapter/vega';
 import {TileContext} from '../board/TileContext';
 import {SourceIcon} from './SourceIcon';
+import {ArrivalContext} from '../design/motion';
 
 function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
   const text = layer.encoding.text;
@@ -18,6 +19,9 @@ function fieldOf(layer: ViewRendererProps['ir']['layers'][number]) {
 function cellOf(props: ViewRendererProps, row: ExecutionRow, field: string) {
   const index = row.values['_vw_cell_' + field];
   return typeof index === 'number' ? props.cells[index] : undefined;
+}
+function evidenceHighlight(props:ViewRendererProps,row:ExecutionRow) {
+  return (props.highlight??[]).some(mark=>mark.widget_id===row.values._vw_widget_id&&mark.version===row.values._vw_version&&mark.row_id===row.row_id);
 }
 function open(props: ViewRendererProps, row: ExecutionRow, layerId: string, field: string | null,
   kind: 'point' | 'row' | 'cell' = 'cell') {
@@ -55,7 +59,7 @@ export function TableView(props: ViewRendererProps) {
     <table className="vw-table"><thead><tr>{fields.map(({field}) => <th key={field} scope="col">{field.replaceAll('_', ' ')}
       {cellOf(props, props.tables.main[0], field)?.unit_label && <small className="vw-unit-heading"><Unit code={cellOf(props, props.tables.main[0], field)!.unit_label}/></small>}
     </th>)}<th scope="col">Evidence</th></tr></thead>
-      <tbody>{props.tables.main.map(row => <tr key={row.row_id} data-row-id={row.row_id} data-focus={row.values._vw_highlight === 'selected' || undefined}>
+      <tbody>{props.tables.main.map(row => <tr key={row.row_id} data-row-id={row.row_id} data-evidence-highlight={evidenceHighlight(props,row)||undefined} data-focus={row.values._vw_highlight === 'selected' || undefined}>
         {fields.map(({field, layer}, index) => {
           const cell = cellOf(props, row, field);
           const text = String(row.values[field] ?? '—');
@@ -145,6 +149,7 @@ function chartSize(container: HTMLElement, fallback: ViewRendererProps['size']) 
 const MIN_CHART_HEIGHT = 96;
 
 export function ChartView(props: ViewRendererProps) {
+  const arrival = useContext(ArrivalContext);
   const tile=useContext(TileContext);
   const theme = useResolvedTheme();
   const element = useRef<HTMLDivElement>(null), current = useRef(props);
@@ -175,6 +180,7 @@ export function ChartView(props: ViewRendererProps) {
       handle.current = result;
       adapter.on(result, 'open', ({row, layerId, column}) => open(current.current, row, layerId, column, 'point'));
       adapter.highlight(result, current.current.highlight);
+      if (arrival) adapter.animateArrival(result, arrival);
       setReady(true);
       schedule.current(); // the box may have changed while the view was compiling
     }).catch(e => {if (!cancelled) setError(e instanceof Error ? e.message : 'Chart unavailable');});
@@ -247,7 +253,7 @@ function ValuesAndSources({props}: {props: ViewRendererProps}) {
       <div className="vw-table-scroll" ref={scroller} tabIndex={0} role="region" aria-label={`Values and sources, ${count} rows`}>
         <table className="vw-table"><thead><tr><th scope="col">Series / period</th><th scope="col">Value</th><th scope="col">Evidence</th></tr></thead>
           <tbody>{props.tables.main.map(row => {const field = String(row.values._vw_column ?? ''); const cell = cellOf(props, row, field);
-            return <tr key={row.row_id} data-focus={row.values._vw_highlight === 'selected' || undefined}><th scope="row">{placeLabel(String(row.values._vw_label))}
+            return <tr key={row.row_id} data-row-id={row.row_id} data-evidence-highlight={evidenceHighlight(props,row)||undefined} data-focus={row.values._vw_highlight === 'selected' || undefined}><th scope="row">{placeLabel(String(row.values._vw_label))}
               {row.values._vw_highlight === 'selected' && <span className="vw-focus-badge">Focus country</span>}</th><td>{cell && <Value cell={cell}/>}</td>
               <td><SourceButton props={props} row={row} field={field}/></td></tr>;})}</tbody></table></div>
     </div>
