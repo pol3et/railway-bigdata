@@ -170,7 +170,7 @@ def check_manifests(ownership):
             or profiles.get('routing') != ['route_decision']
             or 'route_decision' in profiles['evidence'] + profiles['edit']):
         raise ValueError("Cut tool profile size drift")
-    if set(profiles.get('planning', [])) != {'submit_plan', 'ask_user', 'decline', 'wrong_skill', 'catalogue_search', 'catalogue_coverage', 'summary_draft'}:
+    if set(profiles.get('planning', [])) != {'submit_plan', 'ask_user', 'decline', 'report_not_held', 'wrong_skill', 'catalogue_search', 'catalogue_coverage', 'summary_draft'}:
         raise ValueError('Planning tool profile drift')
     tools = set(profiles["evidence"] + profiles["edit"] + profiles['planning'] + profiles['routing'] + profiles.get('web', []))
     if set(profiles["servers"]) != tools or profiles["servers"]["render_widget"] != "rail-workspace":

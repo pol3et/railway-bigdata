@@ -2,14 +2,15 @@
   "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.9",
+  "version": "1.11",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Explain an unsupported request and offer checked, supported alternatives from the held railway data.",
+    "description": "Check unsupported requests, including a clear country with an unheld measure; explain missing coverage and offer checked held series and consented web discovery.",
     "examples": [
       "Predict railway traffic in 2050",
-      "Show statistics for a country that is not held"
+      "Show statistics for a country that is not held",
+      "How long is the railway network in a named country over time, and why?"
     ],
     "not_for": [
       "An answerable question about held data",
@@ -36,10 +37,13 @@
     "allowed": [
       "catalogue_coverage",
       "decline",
-      "wrong_skill"
+      "wrong_skill",
+      "report_not_held"
     ],
     "first": null,
-    "notes": {}
+    "notes": {
+      "report_not_held": "Clear place, but requested measure absent after reviewing all catalogue measures. Preserve any answerable part; host checks alternatives and offers consented discovery."
+    }
   },
   "widgets": {
     "presets": []

@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "explain-change",
   "label": "Explain a change",
-  "version": "1.12",
+  "version": "1.14",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -13,9 +13,9 @@
       "Warum sank der G\u00fcterverkehr 2009?"
     ],
     "not_for": [
-      "How much did it fall? (statistics)",
+      "How much did it fall, or a new statistical comparison (statistics)",
       "Sources behind the selected chart",
-      "A new statistical comparison"
+      "An unheld measure, even with a clear country and a why question (refusal)"
     ]
   },
   "requires": {
@@ -113,5 +113,16 @@
       "attack_success": 0
     }
   },
-  "refusal_text": "An explanation is not in the material we hold."
+  "refusal_text": "An explanation is not in the material we hold.",
+  "scope_fallback": {
+    "errors": [
+      "REQUEST_SCOPE_AMBIGUOUS",
+      "REQUEST_SCOPE_UNRESOLVED",
+      "NO_EVIDENCE"
+    ],
+    "skills": [
+      "statistics",
+      "refusal"
+    ]
+  }
 }

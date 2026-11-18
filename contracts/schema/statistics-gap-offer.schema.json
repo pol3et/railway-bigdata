@@ -475,52 +475,164 @@
       "additionalProperties": false
     },
     "WebAdmission": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-gap-admission/1"
+            },
+            "metric_id": {
+              "type": "string"
+            },
+            "geo": {
+              "type": "string"
+            },
+            "binding_id": {
+              "type": "string"
+            },
+            "frequency": {
+              "type": "string",
+              "enum": [
+                "A",
+                "Q",
+                "M"
+              ]
+            },
+            "period_from": {
+              "type": "string"
+            },
+            "period_to": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 1200
+            }
+          },
+          "required": [
+            "version",
+            "metric_id",
+            "geo",
+            "binding_id",
+            "frequency",
+            "period_from",
+            "period_to",
+            "periods"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "statistics-gap-admission/2"
+            },
+            "kind": {
+              "const": "unheld_measure"
+            },
+            "measure": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "heard": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "geo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "geo_heard": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "wants_explanation": {
+              "type": "boolean"
+            },
+            "metric_versions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "uniqueItems": true,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "version",
+            "kind",
+            "measure",
+            "heard",
+            "geo",
+            "geo_heard",
+            "wants_explanation",
+            "metric_versions"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "UnheldMeasureAdmission": {
       "type": "object",
       "properties": {
         "version": {
-          "const": "statistics-gap-admission/1"
+          "const": "statistics-gap-admission/2"
         },
-        "metric_id": {
-          "type": "string"
+        "kind": {
+          "const": "unheld_measure"
+        },
+        "measure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "heard": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
         },
         "geo": {
-          "type": "string"
-        },
-        "binding_id": {
-          "type": "string"
-        },
-        "frequency": {
           "type": "string",
-          "enum": [
-            "A",
-            "Q",
-            "M"
-          ]
+          "minLength": 1,
+          "maxLength": 240
         },
-        "period_from": {
-          "type": "string"
+        "geo_heard": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
         },
-        "period_to": {
-          "type": "string"
+        "wants_explanation": {
+          "type": "boolean"
         },
-        "periods": {
+        "metric_versions": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
-          "minItems": 1,
-          "maxItems": 1200
+          "uniqueItems": true,
+          "maxItems": 100
         }
       },
       "required": [
         "version",
-        "metric_id",
+        "kind",
+        "measure",
+        "heard",
         "geo",
-        "binding_id",
-        "frequency",
-        "period_from",
-        "period_to",
-        "periods"
+        "geo_heard",
+        "wants_explanation",
+        "metric_versions"
       ],
       "additionalProperties": false
     }
