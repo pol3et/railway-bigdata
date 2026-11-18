@@ -28,6 +28,22 @@ def test_cli_has_lease_and_durable_replay(db, ctx):
                       (first['run_id'],)).fetchone()[0] == 1
 
 
+def test_safe_model_failure_detail_is_persisted_and_replayed(db, ctx):
+    ctx = fresh_context(db, ctx)
+    detail = dict(exception_class='ModelUnavailable', message='Request exceeds conservative input capacity')
+    async def entry(*args, context, **kwargs):
+        event = terminal(context['agent_run_id'], 'failed', 'MODEL_UNAVAILABLE')
+        event['data']['failure_detail'] = detail
+        yield event
+    client = str(uuid4())
+    first = asyncio.run(host.ask(db, ctx, 'Statistics admission proof', client, entry=entry))
+    replay = asyncio.run(host.ask(db, ctx, 'Statistics admission proof', client, entry=entry))
+    assert first['events'][-1]['data']['failure_detail'] == detail
+    assert replay['replayed'] and replay['events'] == first['events']
+    assert db.execute("SELECT totals->'failure_detail' FROM conv.agent_run WHERE id=%s",
+                      (first['run_id'],)).fetchone()[0] == detail
+
+
 @pytest.mark.parametrize('question', ['', '   ', None, 'x'*20001], ids=['empty','blank','missing','long'])
 def test_invalid_question_never_admitted(db, ctx, question):
     ctx = fresh_context(db, ctx)

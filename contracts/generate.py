@@ -230,6 +230,7 @@ def outputs(target="all"):
             result['$ref'] = node['$ref'].replace('stream.schema.json#', 'stream-client.schema.json#')
         return result
     stream = json.loads((ROOT / 'contracts/schema/stream.schema.json').read_text())
+    client['$defs']['Run'] = projection(stream['$defs']['Run'])
     client['$defs']['AskQuestion'] = projection(stream['$defs']['AskQuestion'])
     for key in ('summary','gap_offers','linked_view'):
         if key in answer['properties']:
