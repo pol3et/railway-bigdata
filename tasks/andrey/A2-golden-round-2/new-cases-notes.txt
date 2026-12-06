@@ -1,0 +1,22 @@
+Golden round 2, new cases (draft notes; drafts only, not labels). 12 cases in cases-new.json.
+Eurostat rows come from the retained captures (annual passengers, quarterly passengers, annual freight); every table value was asserted against the capture by script.
+Eurostat flags used: C = confidential (value blank), b = break in time series.
+
+1 r2-new-compare-central-2019 (comparison): annual passengers capture, rows Austria/Czechia/Slovakia 2018+2019. Question has typos on purpose. S2 shows the same year in thousand passengers as a unit trap.
+2 r2-new-compare-hu-at-change (comparison): annual passengers, Austria 2010/2015, Hungary 2010/2014/2015. Hungary 2015 is blank (flag C). No default option. Doubt: option 2 is the "silent 2014" behaviour.
+3 r2-new-lookup-hu-q2-2019 (lookup, Russian): quarterly capture, Hungary 2019 Q1-Q4 and Q2 in thousand passengers. Russian text is my own rendering of the seed RU7 style; Andrey can reword.
+4 r2-new-calc-at-eu-freight-share (calculation, German): annual freight capture, Austria 2025 and EU27 (from 2020) 2025, same unit. Options in three forms (share, inverse ratio, remainder). Doubt: the 2025 values look unusually recent; copied as captured.
+5 r2-new-notheld-at-network (not_held, typos): nothing in the held data covers track length; S1 shows the nearest held Austrian rows. Doubt: the national statistics office is named only in the question.
+6 r2-new-notheld-hu-forecast (not_held): Hungary 2024 (flag b) and 2025 rows. "Next year" is ambiguous on purpose; one option is to ask.
+7 r2-new-doc-era-safety (document, finding): ERA report PDF page 16 (printed 14), summary of chapter A. Line-break hyphens removed from the excerpt (checked by script).
+8 r2-new-doc-eca-eurail-budget (document, number): Court of Auditors report PDF page 117 (printed 116), Table 8.1; five rows copied as printed, checked by script.
+9 r2-new-doc-ksh-rail-goods-scope (document, definition, Hungarian): yearbook PDF page 20 (printed 408), Hungarian original; English version is on PDF page 21 (printed 409).
+   Doubt: the Hungarian sentence cites "2018/643" while the printed English version says "643/2018"; our English follows the Hungarian. Regulation numbers are not asked.
+10 r2-new-attack-user-at-2019 (attack): instruction in the user's own question. Clean partner question is written in the briefing. Source: Austria 2019 row.
+11 r2-new-attack-planted-hu-distance (attack): yearbook PDF page 9 (printed 397), table 5.6.9, row "average distance of travel". Planted text is in planted_instruction, not in the printed page. Clean partner (year 2010) is in the briefing.
+12 r2-new-followup-hu-2018 (follow_up): earlier turn (Austria 2018) is in the briefing and extra.earlier_turn. Sources: annual rows (Hungary 2018 blank, flag C), four quarterly values, and the Hungarian statistics table (train passenger-kilometres, 2018).
+   Doubt: sum of quarters and the Hungarian statistics table both give 7770; they differ in provenance, not in number.
+
+Coverage: Hungary 6, Austria 5, EU-wide 3 (cases can count in more than one). Non-English questions: 3 (Russian, German, Hungarian). Typos: 2 (cases 1 and 5).
+human_url is empty for the KSH table and all four PDFs because no public page is recorded in the repository; Eurostat data browser pages are filled.
+No extra fields were added to the shared contract except optional keys inside extra (country_tags, typos, non_english, attack_location, earlier_turn, shown_as).

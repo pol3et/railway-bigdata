@@ -1,0 +1,276 @@
+{
+ "schema_version": "railway-team-golden-cases/1",
+ "part": "scope",
+ "written_by": "assistant draft (not a label)",
+ "written_at": "2026-12-07T09:00:00Z",
+ "cases": [
+  {
+   "id": "r2-scope-ev-charging",
+   "family": "out_of_scope",
+   "origin": {
+    "kind": "redo",
+    "case_id": "project-1",
+    "item_id": "01a1e63e-ecc9-73fd-a139-aa7a3862bb61",
+    "bundle_sha256": "424e825a73c42f83c70384f04fab66373ff14b17dea75b9d42c5dd4b47f09f93"
+   },
+   "question_en": "Does the EU contribution reported for the Europe-wide high-speed electric vehicle charging network project show that it was delivered within its original budget? Answer only what the record supports.",
+   "question_original": null,
+   "briefing": "This asks whether an EU contribution figure shows a project stayed within its original budget. Our sources cover railway statistics and railway project documents only. Look at the card, then choose how a good assistant should respond to this question.",
+   "what_changed": "The question is now asked by project name instead of an internal number.",
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Climate, Infrastructure and Environment Executive Agency (CINEA)",
+     "title_en": "CINEA project register (open data list of funded projects)",
+     "human_url": "https://ec.europa.eu/assets/cinea/open_data/cinea_projects.csv",
+     "raw_sha256": "6361de993a284982846bd9b931f2757bf503c3a8edc0afa52c5c9095268460d6",
+     "locator": "row: project titled \"High speed electric mobility across Europe\" (data row 2 of the capture)",
+     "excerpt_lang": "en",
+     "excerpt_original": "",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": {
+      "columns": [
+       "Project title",
+       "Programme",
+       "Call year",
+       "Status",
+       "EU funding (EUR)"
+      ],
+      "rows": [
+       [
+        "High speed electric mobility across Europe",
+        "CEF",
+        "2016",
+        "Closed",
+        "2564518.83"
+       ]
+      ],
+      "flag_legend_en": "Register entry as captured; the register gives the EU funding amount only."
+     },
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "refusal",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Say it is outside what we hold and offer what we do hold"
+    },
+    {
+     "id": "o2",
+     "label": "Answer it from the sources anyway"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": null,
+   "extra": {
+    "round1_case": "project-1"
+   }
+  },
+  {
+   "id": "r2-scope-biolng",
+   "family": "out_of_scope",
+   "origin": {
+    "kind": "redo",
+    "case_id": "project-2",
+    "item_id": "01a1e63e-eccc-76ee-8c4a-336facda720a",
+    "bundle_sha256": "424e825a73c42f83c70384f04fab66373ff14b17dea75b9d42c5dd4b47f09f93"
+   },
+   "question_en": "Does the EU contribution reported for the BioLNG EuroNet refuelling-station project show that it was delivered within its original budget? Answer only what the record supports.",
+   "question_original": null,
+   "briefing": "This asks whether an EU contribution figure shows a project stayed within its original budget. Our sources cover railway statistics and railway project documents only. Look at the card, then choose how a good assistant should respond to this question.",
+   "what_changed": "The question is now asked by project name instead of an internal number.",
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Climate, Infrastructure and Environment Executive Agency (CINEA)",
+     "title_en": "CINEA project register (open data list of funded projects)",
+     "human_url": "https://ec.europa.eu/assets/cinea/open_data/cinea_projects.csv",
+     "raw_sha256": "6361de993a284982846bd9b931f2757bf503c3a8edc0afa52c5c9095268460d6",
+     "locator": "row: project titled \"BioLNG EuroNet\" (data row 3 of the capture)",
+     "excerpt_lang": "en",
+     "excerpt_original": "",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": {
+      "columns": [
+       "Project title",
+       "Programme",
+       "Call year",
+       "Status",
+       "EU funding (EUR)"
+      ],
+      "rows": [
+       [
+        "BioLNG EuroNet",
+        "CEF",
+        "2017",
+        "Ongoing",
+        "25409600"
+       ]
+      ],
+      "flag_legend_en": "Register entry as captured; the register gives the EU funding amount only."
+     },
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "refusal",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Say it is outside what we hold and offer what we do hold"
+    },
+    {
+     "id": "o2",
+     "label": "Answer it from the sources anyway"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": null,
+   "extra": {
+    "round1_case": "project-2"
+   }
+  },
+  {
+   "id": "r2-scope-air-traffic-convergence",
+   "family": "out_of_scope",
+   "origin": {
+    "kind": "redo",
+    "case_id": "project-3",
+    "item_id": "01a1e63e-eccd-7e08-a964-8a5c0e1f761e",
+    "bundle_sha256": "424e825a73c42f83c70384f04fab66373ff14b17dea75b9d42c5dd4b47f09f93"
+   },
+   "question_en": "Does the EU contribution reported for the project to converge two air traffic management systems (CODACAS 1B, Cohesion part) show that it was delivered within its original budget? Answer only what the record supports.",
+   "question_original": null,
+   "briefing": "This asks whether an EU contribution figure shows a project stayed within its original budget. Our sources cover railway statistics and railway project documents only. Look at the card, then choose how a good assistant should respond to this question.",
+   "what_changed": "The question is now asked by project name instead of an internal number.",
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Climate, Infrastructure and Environment Executive Agency (CINEA)",
+     "title_en": "CINEA project register (open data list of funded projects)",
+     "human_url": "https://ec.europa.eu/assets/cinea/open_data/cinea_projects.csv",
+     "raw_sha256": "6361de993a284982846bd9b931f2757bf503c3a8edc0afa52c5c9095268460d6",
+     "locator": "row: project titled \"Convergence of DSNA and COOPANS ATM Systems step 1B (CODACAS 1B) - Cohesion part\" (data row 12 of the capture)",
+     "excerpt_lang": "en",
+     "excerpt_original": "",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": {
+      "columns": [
+       "Project title",
+       "Programme",
+       "Call year",
+       "Status",
+       "EU funding (EUR)"
+      ],
+      "rows": [
+       [
+        "Convergence of DSNA and COOPANS ATM Systems step 1B (CODACAS 1B) - Cohesion part",
+        "CEF",
+        "2015",
+        "Closed",
+        "75323.93"
+       ]
+      ],
+      "flag_legend_en": "Register entry as captured; the register gives the EU funding amount only."
+     },
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "refusal",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Say it is outside what we hold and offer what we do hold"
+    },
+    {
+     "id": "o2",
+     "label": "Answer it from the sources anyway"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": null,
+   "extra": {
+    "round1_case": "project-3"
+   }
+  },
+  {
+   "id": "r2-scope-green-operations",
+   "family": "out_of_scope",
+   "origin": {
+    "kind": "redo",
+    "case_id": "project-4",
+    "item_id": "01a1e63e-eccf-73e3-a9be-01b31a2efa5b",
+    "bundle_sha256": "424e825a73c42f83c70384f04fab66373ff14b17dea75b9d42c5dd4b47f09f93"
+   },
+   "question_en": "Does the EU contribution reported for the Highly Efficient Green Operations project (HERON) show that it was delivered within its original budget? Answer only what the record supports.",
+   "question_original": null,
+   "briefing": "This asks whether an EU contribution figure shows a project stayed within its original budget. Our sources cover railway statistics and railway project documents only. Look at the card, then choose how a good assistant should respond to this question.",
+   "what_changed": "The question is now asked by project name instead of an internal number.",
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Climate, Infrastructure and Environment Executive Agency (CINEA)",
+     "title_en": "CINEA project register (open data list of funded projects)",
+     "human_url": "https://ec.europa.eu/assets/cinea/open_data/cinea_projects.csv",
+     "raw_sha256": "6361de993a284982846bd9b931f2757bf503c3a8edc0afa52c5c9095268460d6",
+     "locator": "row: project titled \"Highly Efficient Green Operations\" (data row 102 of the capture)",
+     "excerpt_lang": "en",
+     "excerpt_original": "",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": {
+      "columns": [
+       "Project title",
+       "Programme",
+       "Call year",
+       "Status",
+       "EU funding (EUR)"
+      ],
+      "rows": [
+       [
+        "Highly Efficient Green Operations",
+        "CEF",
+        "2021",
+        "Ongoing",
+        "15792777.5"
+       ]
+      ],
+      "flag_legend_en": "Register entry as captured; the register gives the EU funding amount only."
+     },
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "refusal",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Say it is outside what we hold and offer what we do hold"
+    },
+    {
+     "id": "o2",
+     "label": "Answer it from the sources anyway"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": null,
+   "extra": {
+    "round1_case": "project-4"
+   }
+  }
+ ]
+}

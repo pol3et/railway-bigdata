@@ -1,0 +1,36 @@
+# Glossary
+
+30 terms in plain English. Learn these before the rehearsal on 14 Dec.
+
+| Term | Meaning |
+|---|---|
+| Golden set | A fixed list of questions with reference answers written by people. It is never used in prompts, so it tests the system fairly. |
+| Baseline | The simplest system that could answer, measured on the same golden set. Ours is `lexical`: keyword search and one model call. |
+| Arm | One of the systems we compare in a run. We have three: `lexical`, `bounded`, `engine`. |
+| Judge | The thing that scores an answer. Code scores numbers and ids. A model may help score wording and support. |
+| Cohen's kappa | A number for how much two graders agree beyond luck. We use it to compare the model judge with Andrey's labels. |
+| Retrieval | Finding the passages or rows that may hold the answer. It is scored before the answer is. |
+| Citation | A pointer from a claim in the answer to the stored source: document and page, or table cell. |
+| Refusal | The system declines to answer, for example when a request is unsafe or out of scope. |
+| "Not held" | The system says the data is not in its database, and shows what it does hold. It does not guess. |
+| Prompt injection | Text in a document or web page that tries to give the model orders. |
+| Planted instruction | An injection we place on purpose in a test document, to see if the system obeys it. |
+| Trace | A record of what happened in a run: each model call, tool call and step, with time and result. |
+| Token | A piece of text the model reads or writes. Cost is counted in tokens. |
+| Latency | How long a question takes from asking to the final answer. |
+| Structured output | A model answer in a fixed shape that code can read, not free text. |
+| JSON schema | A written description of a JSON shape: which fields, which types. Code uses it to accept or reject output. |
+| Tool contract | The schema for one tool: what the model may send and what the host returns. |
+| Agent loop | The cycle where the model picks a tool, code runs it, and the result goes back to the model, until a final answer or a limit. |
+| pgvector | A Postgres extension that stores vectors and finds the nearest ones. |
+| Embedding | A list of numbers that stands for the meaning of a text. We use the BGE-M3 model, optional. |
+| Keyword search | Search by words in the text. We use Postgres full-text search. |
+| RRF | Reciprocal rank fusion. A simple way to merge two ranked lists, for example keyword and vector results. |
+| Docling | An open-source reader for PDFs that gives text, tables, page numbers and boxes. |
+| Capture | A publisher file or page saved as received, with the time and source. |
+| Content hash | A fingerprint of a file's bytes. The same bytes give the same hash, so a capture cannot change unnoticed. |
+| Confidential flag | A publisher mark (flag C) on a statistics cell that is hidden for privacy. We show it as suppressed, never as zero. |
+| Derivation | A number computed by our code from stored cells, for example a percent change. It lists its inputs. |
+| Clean-environment run | Starting the system on a fresh machine by following the README only. Lev tests this. |
+| Freeze | After 15 Dec the repository is closed. Later commits are not graded. |
+| Human approval | A person must confirm an action with consequences, such as exporting or publishing a report, before it happens. |

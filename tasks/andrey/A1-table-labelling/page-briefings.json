@@ -1,0 +1,181 @@
+{
+ "schema_version": "railway-page-briefings/1",
+ "pages": {
+  "DE1": {
+   "publisher_en": "Austrian Court of Audit (Rechnungshof)",
+   "title_en": "Audit report on the Koralm railway project (2025)",
+   "what_this_page_shows": "A page of an audit report. A small table compares what the building contractor claimed with what the railway infrastructure company valued, for one cost-overrun claim. Text above and below explains it.",
+   "table_title_en": "Table 2: Additional-cost claim no. 65 - amount and valuation of the part payments (until December 2015)",
+   "glossary": [
+    {"printed": "Sphäre", "english": "Sphere (who is responsible for the item)"},
+    {"printed": "Betrag", "english": "Amount"},
+    {"printed": "Vergleich zur Bewertung ÖBB-Infrastruktur AG", "english": "Comparison with the valuation by the railway infrastructure company"},
+    {"printed": "in Mio. EUR", "english": "in million EUR"},
+    {"printed": "in %", "english": "in percent"},
+    {"printed": "Forderung Auftragnehmer", "english": "Claim by the contractor"},
+    {"printed": "Bewertung ÖBB-Infrastruktur AG", "english": "Valuation by the railway infrastructure company"},
+    {"printed": "Akontozahlungen (auf Vorschlag Gutachter)", "english": "Part payments (on the expert's proposal)"},
+    {"printed": "Differenz Forderung zu Akontozahlungen", "english": "Difference between claim and part payments"}
+   ],
+   "metric_suggestions": ["contractor's claim", "valuation by the infrastructure company", "part payments", "difference between claim and part payments", "additional interest", "total cost", "percentage of final invoice"],
+   "unit_suggestions": ["million EUR", "billion EUR", "%"]
+  },
+  "DE2": {
+   "publisher_en": "Austrian Court of Audit (Rechnungshof)",
+   "title_en": "Audit report on the Koralm railway project (2025)",
+   "what_this_page_shows": "Running text only, no table. It explains what construction interest is and how the railway infrastructure company handled additional construction interest on the Koralm project.",
+   "table_title_en": null,
+   "glossary": [
+    {"printed": "Zusätzliche Bauzinsen", "english": "Additional construction interest"},
+    {"printed": "Bauzinsen", "english": "Construction interest (financing cost for the contractor)"},
+    {"printed": "Akontozahlungen", "english": "Part payments"},
+    {"printed": "Mehrkostenforderung", "english": "Additional-cost claim"},
+    {"printed": "Auftragnehmer / Auftraggeber", "english": "Contractor / client"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  },
+  "HU1": {
+   "publisher_en": "Hungarian Central Statistical Office (KSH)",
+   "title_en": "Statistical Yearbook of Hungary 2022 - Transport chapter",
+   "what_this_page_shows": "Two statistical tables, each with Hungarian and English text. The first covers the public railway network and rolling stock. The second covers goods transport by public railways by distance zone. Columns are years.",
+   "table_title_en": "5.6.6 Public railway network and rolling stock; 5.6.7 Goods transport by public railways by kilometre-zone (thousand tonnes)",
+   "glossary": [
+    {"printed": "Megnevezés / Denomination", "english": "Item name (first column)"},
+    {"printed": "A működtetett vasútvonalak hossza, kilométer", "english": "Length of railway lines operated, in kilometres"},
+    {"printed": "Ebből", "english": "Of which"},
+    {"printed": "két- vagy többvágányú", "english": "double or multi-track"},
+    {"printed": "villamosított", "english": "electrified"},
+    {"printed": "A működtetett vonalak vágányhossza, kilométer", "english": "Length of rail tracks operated, in kilometres"},
+    {"printed": "Járműállomány, darab", "english": "Rolling stock, number of vehicles"},
+    {"printed": "mozdony", "english": "locomotive"},
+    {"printed": "motorkocsi (motorvonattal együtt)", "english": "rail cars (including motor trains)"},
+    {"printed": "személykocsi", "english": "passenger carriage"},
+    {"printed": "teherkocsi", "english": "freight wagon"},
+    {"printed": "ezer tonna", "english": "thousand tonnes"},
+    {"printed": "távolságra", "english": "distance (goods carried over this distance)"},
+    {"printed": "Összesen", "english": "Total"}
+   ],
+   "metric_suggestions": ["length of railway operated", "double or multi-track length", "electrified length", "length of rail tracks operated", "number of locomotives", "number of rail cars", "number of passenger carriages", "number of freight wagons", "goods transported, under 50 km", "goods transported, 50-149 km", "goods transported, 150-299 km", "goods transported, 300 km and more", "goods transported, total"],
+   "unit_suggestions": ["km", "pieces", "thousand tonnes"]
+  },
+  "HU2": {
+   "publisher_en": "Hungarian Central Statistical Office (KSH)",
+   "title_en": "Statistical Yearbook of Hungary 2022 - Transport chapter",
+   "what_this_page_shows": "Two statistical tables. The first lists international goods traffic by railway, by partner country, split into imports and exports. The second lists passengers by railway by distance zone, with a total and the average travel distance. Columns are years.",
+   "table_title_en": "5.6.8 International goods transport by public railways by country (thousand tonnes); 5.6.9 Passenger transport by public railways by kilometre-zone (thousand persons)",
+   "glossary": [
+    {"printed": "Ország / Country", "english": "Country (first column)"},
+    {"printed": "Behozatali forgalom", "english": "Import traffic"},
+    {"printed": "Kiviteli forgalom", "english": "Export traffic"},
+    {"printed": "Összesen", "english": "Total"},
+    {"printed": "Ebből", "english": "Of which"},
+    {"printed": "Ausztria", "english": "Austria"},
+    {"printed": "Csehország", "english": "Czechia"},
+    {"printed": "Horvátország", "english": "Croatia"},
+    {"printed": "Lengyelország", "english": "Poland"},
+    {"printed": "Németország", "english": "Germany"},
+    {"printed": "Olaszország", "english": "Italy"},
+    {"printed": "Románia", "english": "Romania"},
+    {"printed": "Svájc", "english": "Switzerland"},
+    {"printed": "Szlovákia", "english": "Slovakia"},
+    {"printed": "Szlovénia", "english": "Slovenia"},
+    {"printed": "Távolság, kilométer", "english": "Distance, kilometres"},
+    {"printed": "ezer fő", "english": "thousand persons"},
+    {"printed": "Átlagos utazási távolság, kilométer/fő", "english": "Average travel distance, kilometres per person"}
+   ],
+   "metric_suggestions": ["goods imported by rail, total", "goods exported by rail, total", "goods imported from a country", "goods exported to a country", "passengers, distance 1-30 km", "passengers, distance 31-49 km", "passengers, distance 50-99 km", "passengers, distance 100-299 km", "passengers, distance 300 km and more", "passengers, total", "average travel distance"],
+   "unit_suggestions": ["thousand tonnes", "thousand persons", "km per person"]
+  },
+  "EN1": {
+   "publisher_en": "European Court of Auditors",
+   "title_en": "Annual report on EU Joint Undertakings, financial year 2021",
+   "what_this_page_shows": "One wide table listing the nine EU Joint Undertakings (shared research bodies, one of them for rail). For each it gives the research area, the budget and staff numbers for two years, the funding programme and the responsible Commission department.",
+   "table_title_en": "Table 1.1 - Joint Undertakings' payment budgets and human resources in 2021",
+   "glossary": [
+    {"printed": "Joint Undertaking", "english": "Joint Undertaking (an EU research partnership body)"},
+    {"printed": "Research area", "english": "Research area"},
+    {"printed": "Final Budget (in € million)", "english": "Final budget, in million euro (one column for each of two years)"},
+    {"printed": "Total staff end (TA, CA, SNE)", "english": "Total staff at year end: temporary agents, contract agents, seconded national experts (one column for each of two years)"},
+    {"printed": "Research and innovation programme with payments", "english": "Research and innovation programme that made payments"},
+    {"printed": "Parent DG", "english": "Parent Directorate-General (responsible Commission department)"}
+   ],
+   "metric_suggestions": ["final budget", "total staff at year end", "payment budget", "number of staff"],
+   "unit_suggestions": ["million EUR", "persons"]
+  },
+  "EN2": {
+   "publisher_en": "European Court of Auditors",
+   "title_en": "Annual report on EU Joint Undertakings, financial year 2021",
+   "what_this_page_shows": "A landscape page with three text columns. Each column summarises one other audit product from the same auditors. No table.",
+   "table_title_en": null,
+   "glossary": [
+    {"printed": "ECA special report", "english": "Special report of the European Court of Auditors"},
+    {"printed": "ECA review", "english": "Review published by the European Court of Auditors"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  },
+  "SC1": {
+   "publisher_en": "Hungarian Electronic Library (OSZK), digitised old book",
+   "title_en": "The railway policy of Transylvania (old printed book, early 20th century)",
+   "what_this_page_shows": "A scanned title page on aged paper with the book title in italic type and a small page number at the bottom. A test of reading old printed text from a photograph-like scan.",
+   "table_title_en": null,
+   "glossary": [
+    {"printed": "Erdély", "english": "Transylvania"},
+    {"printed": "vasut-politikája", "english": "railway policy (old spelling)"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  },
+  "CH1": {
+   "publisher_en": "Hungarian Central Statistical Office (KSH)",
+   "title_en": "Transport performance, second quarter of 2019 (Statistical Mirror)",
+   "what_this_page_shows": "A news-style page with text, a stacked bar chart of rail goods performance by type of traffic (domestic, export, import, transit), a pie chart of passenger performance by transport mode, and a column chart of passenger performance by quarter since 2010. Boxes here are on text and chart labels, not on a table.",
+   "table_title_en": "Chart 5: Rail goods transport performance (million tonne-kilometres); Chart 7: Distribution of long-distance passenger performance, Q2 2019 (million passenger-kilometres); Chart 6: Development of long-distance passenger performance (billion passenger-kilometres)",
+   "glossary": [
+    {"printed": "Belföldi", "english": "Domestic"},
+    {"printed": "Kiviteli", "english": "Export"},
+    {"printed": "Behozatali", "english": "Import"},
+    {"printed": "Átmenő", "english": "Transit"},
+    {"printed": "Autóbusz", "english": "Bus"},
+    {"printed": "Repülőgép", "english": "Aeroplane"},
+    {"printed": "Vasút", "english": "Railway"},
+    {"printed": "negyedév", "english": "quarter of the year"},
+    {"printed": "millió árutonna-kilométer", "english": "million tonne-kilometres"},
+    {"printed": "milliárd utaskilométer", "english": "billion passenger-kilometres"},
+    {"printed": "Szezonálisan kiigazított adat", "english": "Seasonally adjusted data"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  },
+  "WEB1": {
+   "publisher_en": "Austrian national railway group, press office",
+   "title_en": "Press release: Two cities, one celebration - start of the Koralm railway in Graz and Klagenfurt",
+   "what_this_page_shows": "A screenshot of a press-release web page. Navigation menus at the top, then the headline, a photo of a train on a bridge, the release text about the opening events on 12 December, and links and footer at the bottom.",
+   "table_title_en": null,
+   "glossary": [
+    {"printed": "Presse", "english": "Press"},
+    {"printed": "Pressetext", "english": "Press text"},
+    {"printed": "Eröffnung", "english": "Opening"},
+    {"printed": "Bühnenprogramm", "english": "Stage programme"},
+    {"printed": "Fahrplanwechsel", "english": "Timetable change"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  },
+  "WEB2": {
+   "publisher_en": "Austrian public broadcaster (ORF), news website",
+   "title_en": "News article: \"Koralmjet\" rings in a new era (opening of the Koralm tunnel)",
+   "what_this_page_shows": "A screenshot of a news article about the first official train through the Koralm tunnel from Graz to Klagenfurt, with quotes from politicians and the railway chief. Navigation menus at the top and links at the bottom. Photos did not load, so there are large blank areas.",
+   "table_title_en": null,
+   "glossary": [
+    {"printed": "Tunnel eröffnet", "english": "Tunnel opened"},
+    {"printed": "Politprominenz", "english": "Prominent politicians"},
+    {"printed": "Vorbereitet", "english": "Prepared"},
+    {"printed": "Mehr zum Thema", "english": "More on this topic"}
+   ],
+   "metric_suggestions": [],
+   "unit_suggestions": []
+  }
+ }
+}

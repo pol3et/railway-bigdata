@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "railway-findings/1",
+  "type": "object",
+  "required": ["schema_version", "tester", "script_version", "system_url", "system_commit", "exported_at", "asked", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "railway-findings/1"},
+    "tester": {"enum": ["andrey", "lev", "nikita", "other"]},
+    "tester_name": {"type": "string", "minLength": 1},
+    "script_version": {"type": "string", "minLength": 1},
+    "system_url": {"type": ["string", "null"]},
+    "system_commit": {"type": ["string", "null"]},
+    "exported_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"},
+    "asked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question_id", "status", "asked_text", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "question_id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["ok", "finding", "skipped"]},
+          "asked_text": {"type": "string"},
+          "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question_id", "asked_text", "what_happened", "what_should_happen", "kind", "severity", "screenshot_file", "answer_text", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z]+-[0-9]{3,}$"},
+          "question_id": {"type": ["string", "null"]},
+          "asked_text": {"type": "string", "minLength": 1},
+          "what_happened": {"type": "string", "minLength": 1},
+          "what_should_happen": {"type": "string"},
+          "kind": {"enum": ["wrong number", "wrong or missing source", "should have said not held", "refused but should answer", "wrong chart", "slow or stuck", "confusing wording", "crash or error", "safety", "other"]},
+          "severity": {"enum": ["blocker", "serious", "minor"]},
+          "screenshot_file": {"type": ["string", "null"]},
+          "answer_text": {"type": ["string", "null"]},
+          "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"}
+        }
+      }
+    }
+  },
+  "$comment": "tester_name is an optional extension used only when tester is other. Rule checked by build_form.py --check-export: a question with status finding has at least one finding, and nothing is exported when asked and findings are both empty."
+}

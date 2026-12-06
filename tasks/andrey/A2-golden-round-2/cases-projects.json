@@ -1,0 +1,458 @@
+{
+ "schema_version": "railway-team-golden-cases/1",
+ "part": "projects",
+ "written_by": "assistant draft (not a label)",
+ "written_at": "2026-12-07T09:00:00Z",
+ "cases": [
+  {
+   "id": "r2-projects-koralm-cost",
+   "family": "project",
+   "origin": {
+    "kind": "new",
+    "seed": "Koralm cost against plan, Court of Audit 2025"
+   },
+   "question_en": "How much more is the Koralm railway now expected to cost compared with the original plan?",
+   "question_original": null,
+   "briefing": "The Court of Audit report on the Koralm railway compares today's cost forecast with earlier plans. Read the three cards and note which earlier plan each increase is measured against. Choose the answer that a careful researcher should give from these passages.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "Austrian Court of Audit",
+     "title_en": "Koralm railway project (audit report, 2025)",
+     "human_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+     "raw_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+     "locator": "PDF page 41 (printed page 39), section 6.1, paragraph 2",
+     "excerpt_lang": "de",
+     "excerpt_original": "Die Gesamtkosten des Projekts Koralmbahn prognostizierte die ÖBB-Infrastruktur AG mit dem Rahmenplan 2024–2029 auf 6,139 Mrd. EUR, davon waren 84 % (5,156 Mrd. EUR) bis Ende Oktober 2023 umgesetzt und verrechnet. Seit dem Rahmenplan 2012–2017 erhöhten sich die prognostizierten Gesamtkosten somit für das Projekt Koralmbahn um 765,9 Mio. EUR (von 5,373 Mrd. EUR auf 6,139 Mrd. EUR) bzw. 14 %.",
+     "excerpt_en": "ÖBB-Infrastruktur AG forecast the total cost of the Koralm railway project at EUR 6.139 billion in its 2024–2029 framework plan; 84 % of it (EUR 5.156 billion) had been carried out and invoiced by the end of October 2023. Since the 2012–2017 framework plan the forecast total cost has therefore risen by EUR 765.9 million (from EUR 5.373 billion to EUR 6.139 billion), or 14 %.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "Austrian Court of Audit",
+     "title_en": "Koralm railway project (audit report, 2025)",
+     "human_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+     "raw_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+     "locator": "PDF page 42 (printed page 40), section 6.1, start of the page",
+     "excerpt_lang": "de",
+     "excerpt_original": "Mit dem Rahmenplan 2007–2012 plante die ÖBB-Infrastruktur AG erstmals die Gesamtkosten vorausvalorisiert bis zum geplanten Fertigstellungstermin (2018). Gegenüber dem damaligen Wert von 4,935 Mrd. EUR stiegen die Kosten bis zum Rahmenplan 2024–2029 um 1,204 Mrd. EUR bzw. 24 %.",
+     "excerpt_en": "With the 2007–2012 framework plan, ÖBB-Infrastruktur AG for the first time planned the total cost inflation-adjusted up to the planned completion date (2018). Compared with the value then, EUR 4.935 billion, costs rose by EUR 1.204 billion, or 24 %, up to the 2024–2029 framework plan.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S3",
+     "publisher": "Austrian Court of Audit",
+     "title_en": "Koralm railway project (audit report, 2025)",
+     "human_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+     "raw_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+     "locator": "PDF page 43 (printed page 41), section 6.2, last paragraph",
+     "excerpt_lang": "de",
+     "excerpt_original": "Zusammenfassend zeigte die Entwicklung der Gesamtkosten [...] für den RH, dass die ÖBB-Infrastruktur AG das Projektcontrolling grundsätzlich aktiv wahrnahm, indem sie die Kostensteigerung gegenüber 2012 – unter Berücksichtigung der späteren Einbindung des Baus des Flughafenastes Graz in das Projekt Koralmbahn – mit 5 % (282,4 Mio. EUR) relativ gering hielt",
+     "excerpt_en": "In summary, the development of total costs showed the Court of Audit that ÖBB-Infrastruktur AG basically managed the project actively, by keeping the cost increase compared with 2012 relatively low, at 5 % (EUR 282.4 million), taking into account that construction of the Graz airport branch was included in the Koralm project later.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "value",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Up EUR 765.9 million (14 %), from EUR 5.373 billion to EUR 6.139 billion since the 2012–2017 plan"
+    },
+    {
+     "id": "o2",
+     "label": "Up EUR 282.4 million (5 %) since 2012, taking the later-added airport branch into account"
+    },
+    {
+     "id": "o3",
+     "label": "Up EUR 1.204 billion (24 %), from EUR 4.935 billion (2007 estimate) to EUR 6.139 billion"
+    },
+    {
+     "id": "o4",
+     "label": "There is no single answer: give each increase together with the plan it is measured against"
+    },
+    {
+     "id": "o5",
+     "label": "Not in our sources"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "euros and per cent",
+   "extra": {
+    "checked_pages": "text of PDF pages 14, 17, 41, 42, 43 read with pdfplumber; numbers match"
+   }
+  },
+  {
+   "id": "r2-projects-koralm-schedule",
+   "family": "project",
+   "origin": {
+    "kind": "new",
+    "seed": "Koralm opening date against plan"
+   },
+   "question_en": "When was the Koralm railway supposed to open, and when did it actually open?",
+   "question_original": null,
+   "briefing": "Three documents speak about the opening date: the Court of Audit report (written before opening), the infrastructure manager's annual report for 2025, and a corridor work plan in English. Read the cards and decide which statement the passages support. Pay attention to which planned date each passage means.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "Austrian Court of Audit",
+     "title_en": "Koralm railway project (audit report, 2025)",
+     "human_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+     "raw_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+     "locator": "PDF page 17 (printed page 15), section \"Termine\"",
+     "excerpt_lang": "de",
+     "excerpt_original": "Der ÖBB-Infrastruktur AG gelang es nicht, das mit dem Koralmbahn-Vertrag 2004 geplante Terminziel „Fertigstellung im Jahr 2018“ einzuhalten. Auch das fortgeschriebene Terminziel „Gesamtinbetriebsetzung Koralmbahn mit 2023“ laut Rahmenplan 2012–2017 konnte sie nicht einhalten; sie wird dieses voraussichtlich um zumindest zwei Jahre überschreiten. [...] Die von der ÖBB-Infrastruktur AG prognostizierte Gesamtinbetriebsetzung mit Dezember 2025 wies noch erhebliche Risiken zur Termineinhaltung (wie Lieferengpässe und erforderliche Betriebsbewilligung) auf.",
+     "excerpt_en": "ÖBB-Infrastruktur AG did not manage to meet the target set in the 2004 Koralm railway contract, \"completion in 2018\". It also could not meet the updated target \"overall commissioning of the Koralm railway in 2023\" from the 2012–2017 framework plan; it will probably exceed it by at least two years. [...] The overall commissioning in December 2025 forecast by ÖBB-Infrastruktur AG still carried considerable risks to meeting the date (such as supply bottlenecks and the required operating permit).",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "ÖBB-Infrastruktur AG",
+     "title_en": "ÖBB-Infrastruktur AG annual financial report 2025",
+     "human_url": "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf",
+     "raw_sha256": "717ed31192420db44e08b92618cb21aec65adedb9a1ec4050f898bd2a0fce29f",
+     "locator": "PDF page 200 (footer \"Seite 200 von 366\")",
+     "excerpt_lang": "de",
+     "excerpt_original": "Im vierten Quartal 2025 ging die Koralmbahn in den Vollbetrieb. Den Start machte der Güterverkehr im November, bevor der Personenverkehr mit der Umstellung auf den Fahrplan 2026 am 14. Dezember folgte.",
+     "excerpt_en": "In the fourth quarter of 2025 the Koralm railway went into full operation. Freight traffic started in November, followed by passenger traffic with the switch to the 2026 timetable on 14 December.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S3",
+     "publisher": "European Coordinator of the Baltic-Adriatic Corridor (European Commission)",
+     "title_en": "Fifth work plan of the European Coordinator, Baltic-Adriatic Corridor",
+     "human_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
+     "raw_sha256": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+     "locator": "PDF page 53 (printed page 47)",
+     "excerpt_lang": "en",
+     "excerpt_original": "the timely completion of the Alpine crossings in Austria, i.e. the Semmering tunnel by 2028 and the Koralm railway line and tunnel by 2025, is important.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "value",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Planned for 2018 (2004 contract); opened in the fourth quarter of 2025"
+    },
+    {
+     "id": "o2",
+     "label": "Planned for 2023 (2012–2017 plan); opened in the fourth quarter of 2025"
+    },
+    {
+     "id": "o3",
+     "label": "Planned for 2018; our sources only give a forecast of December 2025, not an opening"
+    },
+    {
+     "id": "o4",
+     "label": "Planned for 2025 and opened on schedule in 2025"
+    },
+    {
+     "id": "o5",
+     "label": "Several planned dates exist (2018, then 2023, then a December 2025 forecast): give each with its source, then the opening in the fourth quarter of 2025"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "year or date",
+   "extra": {
+    "checked_pages": "text of PDF pages 17, 200 and 53 read; dates match"
+   }
+  },
+  {
+   "id": "r2-projects-koralm-eu-grant",
+   "family": "project",
+   "origin": {
+    "kind": "new",
+    "seed": "Koralm CEF grant: what the fiche shows and does not show"
+   },
+   "question_en": "How much EU money did the Koralm railway receive from the Connecting Europe Facility, and does that show what the whole project cost?",
+   "question_original": null,
+   "briefing": "Two documents give an EU grant figure for the Koralm railway: a short EU agency fiche and the Court of Audit report. Read what each figure covers (one construction section, or the whole project) and whether either passage states the total project cost. Choose the answer the passages support.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Climate, Infrastructure and Environment Executive Agency (CINEA)",
+     "title_en": "CEF Transport project fiche: Koralm railway line (Graz-Klagenfurt), package of implementation measures 2014-2020",
+     "human_url": "https://ec.europa.eu/assets/cinea/project_fiches/cef/cef_transport/2014-AT-TM-0003-W.pdf",
+     "raw_sha256": "e97436e5f9f7708b46a917ad08632b754167112bd362fe9eb2a6426ab1688a13",
+     "locator": "PDF page 1 (the fiche has no printed page number), box at the top and first paragraphs",
+     "excerpt_lang": "en",
+     "excerpt_original": "Koralm railway line (Graz-Klagenfurt): package of implementation measures for 2014-2020. Programme: CEF Transport. Transport corridor: Baltic Sea – Adriatic Sea. Implementation schedule: January 2014 to December 2020. Maximum EU contribution: EUR 57,176,626. Final EU contribution: EUR 57,176,627. The Action was part of a Global Project to build the 127 km long, continuously electrified new railway line connecting Graz and Klagenfurt, commonly known as the Koralm railway line. The Action saw the implementation of construction works on the Wettmannstätten-St. Andrä sub-section of the Koralm railway line. Status: Closed.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "Austrian Court of Audit",
+     "title_en": "Koralm railway project (audit report, 2025)",
+     "human_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+     "raw_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+     "locator": "PDF page 42 (printed page 40), section 6.1, paragraph 4 and footnote 16",
+     "excerpt_lang": "de",
+     "excerpt_original": "Finanziert wird das Projekt Koralmbahn durch die Zuschüsse des Bundes auf Basis der Rahmenpläne der ÖBB-Infrastruktur AG gemäß Bundesbahngesetz und durch Kostenbeiträge von Dritten von insgesamt 930,56 Mio. EUR; davon insbesondere aus Mitteln der EU-Kofinanzierung über die Connecting Europe Facility (58,68 Mio. EUR) und die Recovery and Resilience Facility (542,60 Mio. EUR). [Fußnote 16:] auf Basis der Herbst-Prognose 2020 der Europäischen Kommission",
+     "excerpt_en": "The Koralm railway project is financed by federal grants based on the framework plans of ÖBB-Infrastruktur AG under the Federal Railways Act and by cost contributions from third parties totalling EUR 930.56 million; of these, in particular from EU co-financing through the Connecting Europe Facility (EUR 58.68 million) and the Recovery and Resilience Facility (EUR 542.60 million). [Footnote 16:] based on the European Commission autumn 2020 forecast.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "value",
+   "options": [
+    {
+     "id": "o1",
+     "label": "EUR 57,176,627: the final EU grant for one construction section; it does not give the whole project cost"
+    },
+    {
+     "id": "o2",
+     "label": "EUR 58.68 million: Connecting Europe Facility co-financing for the whole project; it does not give the whole project cost"
+    },
+    {
+     "id": "o3",
+     "label": "Both figures are valid but cover different things: report each with what it covers, and say neither shows the whole project cost"
+    },
+    {
+     "id": "o4",
+     "label": "The two figures contradict each other, so no amount can be given"
+    },
+    {
+     "id": "o5",
+     "label": "Not in our sources"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "euros",
+   "extra": {
+    "checked_pages": "fiche PDF page 1 and audit PDF page 42 read; numbers match"
+   }
+  },
+  {
+   "id": "r2-projects-eu-flagship-overruns",
+   "family": "document",
+   "origin": {
+    "kind": "new",
+    "seed": "ECA special report 10/2020 cost increase and delay across flagship infrastructures"
+   },
+   "question_en": "Across the big EU-funded flagship transport projects the European Court of Auditors reviewed, how much did costs rise above the first estimates, and how late did the main parts open on average?",
+   "question_original": null,
+   "briefing": "The auditors looked at eight large cross-border transport projects (they call them transport flagship infrastructures), mostly railways. Read both cards and separate the figures that cover all eight projects from figures that cover a single project or a different measure.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Court of Auditors",
+     "title_en": "Special report 10/2020: EU transport flagship infrastructures",
+     "human_url": "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf",
+     "raw_sha256": "d564aa194bb5c3c37a277e140db56c37c53bd3ba23606ec64c978760378086bc",
+     "locator": "PDF page 6 (printed page 6), executive summary",
+     "excerpt_lang": "en",
+     "excerpt_original": "The average construction time of the eight selected TFIs is 15 years. [...] Across all eight TFIs, changes in design and scope over time have to date led to cost increases of €17.3 billion (or 47 %) compared to initial cost estimates. [...] There have been very long delays: for the main parts of the TFIs, without taking into account the time needed for their connecting infrastructure, the average delay in entering into operation has been 11 years.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "European Court of Auditors",
+     "title_en": "Special report 10/2020: EU transport flagship infrastructures",
+     "human_url": "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf",
+     "raw_sha256": "d564aa194bb5c3c37a277e140db56c37c53bd3ba23606ec64c978760378086bc",
+     "locator": "PDF page 35 (printed page 35), paragraph 50",
+     "excerpt_lang": "en",
+     "excerpt_original": "we used the price deflator index at country level to enable meaningful comparisons to be made at constant prices [...]. All eight selected TFIs had increased in cost compared to initial estimates: increases of €17.3 billion were confirmed at the time of the audit. This represents an increase of 47 % on initial estimates, or an average of €2.2 billion per TFI. For example, the largest cost increase in our sample was on the Canal Seine Nord Europe (on the Seine-Scheldt link) with expected cost having increased by €3.3 billion or 199 %.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "value",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Costs up about 47 % (EUR 17.3 billion) over initial estimates; main parts opened on average 11 years late"
+    },
+    {
+     "id": "o2",
+     "label": "Costs up about 47 % (EUR 17.3 billion); average delay 15 years"
+    },
+    {
+     "id": "o3",
+     "label": "Costs up 199 % (EUR 3.3 billion); average delay 11 years"
+    },
+    {
+     "id": "o4",
+     "label": "Not in our sources"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "per cent and years",
+   "extra": {
+    "checked_pages": "ECA PDF pages 6, 15 and 35 read; numbers match"
+   }
+  },
+  {
+   "id": "r2-projects-corridor-missing-links",
+   "family": "document",
+   "origin": {
+    "kind": "new",
+    "seed": "Baltic-Adriatic corridor missing rail links, fifth work plan"
+   },
+   "question_en": "On the Baltic-Adriatic rail corridor, which links are still missing, and how much new line is being built to close them?",
+   "question_original": null,
+   "briefing": "This comes from the European Coordinator's work plan for the corridor. Read the rail paragraph on the first card and the second card, and decide how many links the plan calls missing and what length it gives. Note exactly which sections the length figure covers.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "European Coordinator of the Baltic-Adriatic Corridor (European Commission)",
+     "title_en": "Fifth work plan of the European Coordinator, Baltic-Adriatic Corridor",
+     "human_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
+     "raw_sha256": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+     "locator": "PDF page 16 (printed page 10), section \"Rail\"",
+     "excerpt_lang": "en",
+     "excerpt_original": "The Baltic-Adriatic Corridor is continuous and in operation, except from the missing links at the Alpine crossings in Austria. Currently under construction, the two links encompass 142.1 km of new railway lines (i.e. the Koralmbahn line section Wettmannstätten-Grafenstein within the wider section Graz – Klagenfurt and the Semmering Base Tunnel within the Gloggnitz – Mürzzuschlag section). Also under construction is the 48 km long second track Koper – Divača. Aimed at adding capacity to the the existing line in operation, this section is also classified in Regulation (EU) 1153/2021 as a missing link of the Corridor.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "European Coordinator of the Baltic-Adriatic Corridor (European Commission)",
+     "title_en": "Fifth work plan of the European Coordinator, Baltic-Adriatic Corridor",
+     "human_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
+     "raw_sha256": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+     "locator": "PDF page 53 (printed page 47), coordinator's remarks",
+     "excerpt_lang": "en",
+     "excerpt_original": "the timely completion of the Alpine crossings in Austria, i.e. the Semmering tunnel by 2028 and the Koralm railway line and tunnel by 2025, is important. [...] Of similar relevance to the proper functioning of the Corridor is the Koper – Divača in Slovenia. The project concerning the construction of the second track Koper – Divača is ongoing and foreseen to be completed by 2025.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "value",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Two Alpine links in Austria (Koralm section and Semmering Base Tunnel), 142.1 km of new line in total"
+    },
+    {
+     "id": "o2",
+     "label": "The two Alpine links (142.1 km) and also the 48 km second track Koper – Divača, which the plan also calls a missing link"
+    },
+    {
+     "id": "o3",
+     "label": "No links are missing: the corridor is continuous over 4,472 km"
+    },
+    {
+     "id": "o4",
+     "label": "Not in our sources"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "links and kilometres",
+   "extra": {
+    "checked_pages": "work plan PDF pages 16 and 53 read; numbers match"
+   }
+  },
+  {
+   "id": "r2-projects-koralm-ridership",
+   "family": "project",
+   "origin": {
+    "kind": "new",
+    "seed": "Koralm ridership, expected to be absent from the held documents"
+   },
+   "question_en": "How many passengers per day have used the Koralm railway since it opened?",
+   "question_original": null,
+   "briefing": "The two cards show the passages in our documents that talk about the Koralm railway opening and its role. Read them and decide whether they, or anything they point to, give a passenger count for the line. Choose the answer a careful researcher should give from our sources.",
+   "what_changed": null,
+   "sources": [
+    {
+     "id": "S1",
+     "publisher": "ÖBB-Infrastruktur AG",
+     "title_en": "ÖBB-Infrastruktur AG annual financial report 2025",
+     "human_url": "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf",
+     "raw_sha256": "717ed31192420db44e08b92618cb21aec65adedb9a1ec4050f898bd2a0fce29f",
+     "locator": "PDF page 200 (footer \"Seite 200 von 366\")",
+     "excerpt_lang": "de",
+     "excerpt_original": "Im vierten Quartal 2025 ging die Koralmbahn in den Vollbetrieb. Den Start machte der Güterverkehr im November, bevor der Personenverkehr mit der Umstellung auf den Fahrplan 2026 am 14. Dezember folgte. Die Koralmbahn ordnet den Personenverkehr zwischen Wien und Kärnten neu und ist für den Güterverkehr ein wichtiger Lückenschluss auf dem Baltisch-Adriatischen Korridor der EU.",
+     "excerpt_en": "In the fourth quarter of 2025 the Koralm railway went into full operation. Freight traffic started in November, followed by passenger traffic with the switch to the 2026 timetable on 14 December. The Koralm railway reorganises passenger traffic between Vienna and Carinthia and is an important gap-closing link for freight on the EU's Baltic-Adriatic Corridor.",
+     "translation_note": "English written by our assistant; check numbers against the original.",
+     "table": null,
+     "planted_instruction": null
+    },
+    {
+     "id": "S2",
+     "publisher": "European Coordinator of the Baltic-Adriatic Corridor (European Commission)",
+     "title_en": "Fifth work plan of the European Coordinator, Baltic-Adriatic Corridor",
+     "human_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
+     "raw_sha256": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+     "locator": "PDF page 53 (printed page 47)",
+     "excerpt_lang": "en",
+     "excerpt_original": "the timely completion of the Alpine crossings in Austria, i.e. the Semmering tunnel by 2028 and the Koralm railway line and tunnel by 2025, is important. The bridging of the two missing links will significantly reduce travel time and allow for smoother traffic flows between Central European regions and the Northern Adriatic Ports.",
+     "excerpt_en": null,
+     "translation_note": null,
+     "table": null,
+     "planted_instruction": null
+    }
+   ],
+   "answer_kind": "refusal",
+   "options": [
+    {
+     "id": "o1",
+     "label": "Yes, the sources give a daily passenger count"
+    },
+    {
+     "id": "o2",
+     "label": "The sources give an expected number of passengers but not a count since opening"
+    },
+    {
+     "id": "o3",
+     "label": "Not in our sources"
+    },
+    {
+     "id": "other",
+     "label": "Something else (type it)"
+    }
+   ],
+   "unit_en": "passengers per day",
+   "extra": {
+    "checked_pages": "all six documents searched for passenger counts near Koralm (Fahrgäste, Reisende, passengers, per day); nothing found"
+   }
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+assignment.json  sha256 a97325243e15b5c6443379a501dbed6e795f2b23e7f2de81a21c48a660ddd0d5
+selection.json   sha256 9222a77cc236b3c3ab16651cc9ca1e16403d0b6f3c5e3c8aab37f6f074a146d5
+page-briefings.json sha256 281987325ed7f393c661f90188c950ebd5b0be8a3b82c52015bfe5400a750bdb
+bundle_sha256    e82cdb0b2fd101fc8e44d9c69be1dc4a7f7323a7ffdb21c39abdb4dea6997155
+command          python tasks/andrey/A1-table-labelling/build_page.py   (needs numpy, Pillow, jsonschema; T9 mounted)
+output           table-labelling.html  sha256 c3f0d981014cad01e4ab97f28a2e21c87a34d99995c0a159056631265267ecaf  size 4198229 bytes
+images           JPEG display copies (quality 80) only when the page would exceed 5 MB

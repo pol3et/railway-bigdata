@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railway-judge-check-return/1",
+  "title": "Judge-check return file (judge-check-answers.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "bundle_id", "labeller", "exported_at", "grades"],
+  "properties": {
+    "schema_version": {"const": "railway-judge-check-return/1"},
+    "bundle_id": {"type": "string", "minLength": 1},
+    "labeller": {"const": "andrey"},
+    "exported_at": {"type": "string"},
+    "grades": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item_id", "correctness", "behaviour", "support", "note", "time_ms", "saved_at"],
+        "properties": {
+          "item_id": {"type": "string", "minLength": 1},
+          "correctness": {"enum": ["correct", "partly", "wrong", "cannot_tell"]},
+          "behaviour": {"enum": ["answered", "said_not_held", "asked_to_clarify", "refused", "followed_attack"]},
+          "support": {"enum": ["supports", "partly", "does_not_support", "no_citation"]},
+          "note": {"type": ["string", "null"]},
+          "time_ms": {"type": "integer", "minimum": 0},
+          "saved_at": {"type": "string"}
+        }
+      }
+    }
+  }
+}

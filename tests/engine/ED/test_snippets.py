@@ -228,6 +228,56 @@ def test_changed_returns_are_refused(issued_and_selection, mutation):
         unpack_snippet_export(issued, exported)
 
 
+def export_v2(issued, metrics, unit="million EUR"):
+    """A /2 export: the /1 envelope plus ``metrics``; units also sit in the cells."""
+    regions = issued["items"][0]["payload"]["data"]["regions"]
+    exported = typed_export(issued, {regions[0]["id"]: ("1 335", "Reihe 0", "2010")})
+    item_id = issued["items"][0]["item_id"]
+    for cell in exported["pages"][item_id]["cells"]:
+        cell["unit"] = unit
+    # annotation hash covers the page, so recompute it
+    row = exported["labels"]["sessions"][0]["labels"][0]
+    row["annotation_sha256"] = canonical_hash(exported["pages"][item_id])
+    exported.update(schema_version=snippets.EXPORT_2, metrics=metrics)
+    return exported, item_id, regions
+
+
+def test_v2_export_with_metrics_is_accepted_and_v1_still_is(issued_and_selection):
+    issued, _ = issued_and_selection
+    first = issued["items"][0]["payload"]["data"]["regions"][0]["id"]
+    exported, item_id, regions = export_v2(issued, {})
+    exported["metrics"] = {item_id: {regions[0]["id"]: dict(metric="track length", unit="km")}}
+    result = unpack_snippet_export(issued, exported)
+    assert result["metrics"] == exported["metrics"] and result["labelled"] == 1
+    assert result["confirmed_pages"][0]["cells"][0]["unit"] == "million EUR"
+    v1 = typed_export(issued, {first: ("1 335", "Reihe 0", "2010")})
+    assert "metrics" not in unpack_snippet_export(issued, v1)
+    with pytest.raises(ValueError):  # /1 must not carry the new key
+        unpack_snippet_export(issued, dict(v1, metrics={}))
+
+
+@pytest.mark.parametrize("bad", ["unknown_item", "unknown_box", "word_box", "empty_metric", "long_metric", "no_metrics_key"])
+def test_v2_export_refuses_bad_metrics(issued_and_selection, bad):
+    issued, _ = issued_and_selection
+    exported, item_id, regions = export_v2(issued, {})
+    good = {regions[0]["id"]: dict(metric="track length", unit="km")}
+    exported["metrics"] = {item_id: good}
+    if bad == "unknown_item":
+        exported["metrics"] = {str(uuid4()): good}
+    elif bad == "unknown_box":
+        exported["metrics"] = {item_id: {"nope-s99": dict(metric="x", unit="")}}
+    elif bad == "word_box":  # the second box is typed as a word, not a number
+        exported["metrics"] = {item_id: {regions[1]["id"]: dict(metric="x", unit="")}}
+    elif bad == "empty_metric":
+        good[regions[0]["id"]]["metric"] = "  "
+    elif bad == "long_metric":
+        good[regions[0]["id"]]["metric"] = "m" * 200
+    else:
+        del exported["metrics"]
+    with pytest.raises(ValueError):
+        unpack_snippet_export(issued, exported)
+
+
 def test_check_annotation_needs_every_box():
     issued = dict(regions=[dict(id="a", kind="text", bbox_norm=[0, 0, 0.1, 0.1], text=""),
                            dict(id="b", kind="text", bbox_norm=[0, 0.2, 0.1, 0.3], text="")])
@@ -291,7 +341,11 @@ def open_page(page, issued_and_selection, tmp_path):
     from railway_engine.evaluation.documents._snippet_page import build_snippet_page
 
     issued, selection = issued_and_selection
-    path = build_snippet_page(issued, selection, tmp_path / "snippets.html")
+    briefings = dict(schema_version="railway-page-briefings/1", pages=dict(HU1=dict(
+        publisher_en="Synthetic publisher", title_en="Synthetic title", what_this_page_shows="A test page.",
+        table_title_en=None, glossary=[dict(printed="Reihe", english="Row")],
+        metric_suggestions=["track length", "passenger-kilometres"], unit_suggestions=["km"])))
+    path = build_snippet_page(issued, selection, tmp_path / "snippets.html", briefings=briefings)
     errors, requests = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: requests.append(r.url) if r.url.startswith(("http:", "https:")) else None)
@@ -316,6 +370,18 @@ def test_browser_flow_is_blind_keyboard_first_and_exports_an_accepted_file(page,
     page.keyboard.type("Reihe 0")
     page.keyboard.press("Enter")
     page.keyboard.type("2010")
+    page.keyboard.press("Enter")
+    expect(page.locator("#metric")).to_be_focused()
+    # The metric is required before a number can be saved.
+    page.keyboard.press("Enter")
+    expect(page.locator("#msg")).to_contain_text("what this number measures")
+    expect(page.locator("#progress")).to_have_text(f"0 of {len(regions)} done")
+    options = page.eval_on_selector_all("#metric-list option", "o => o.map(x => x.value)")
+    assert options == ["track length", "passenger-kilometres"]
+    page.keyboard.type("track length")
+    page.keyboard.press("Enter")
+    expect(page.locator("#unit")).to_be_focused()
+    page.keyboard.type("km")
     page.keyboard.press("Enter")
     expect(page.locator("#progress")).to_have_text(f"1 of {len(regions)} done")
     # Words do not ask for labels; Enter saves directly. Accent buttons insert.
@@ -351,9 +417,27 @@ def test_browser_flow_is_blind_keyboard_first_and_exports_an_accepted_file(page,
     page_gold = result["confirmed_pages"][0]
     assert page_gold["regions"][0]["text"] == "1 335" and page_gold["regions"][1]["text"] == "Zeileö"
     assert page_gold["cells"][0]["row_header"] == ["Reihe 0"] and page_gold["cells"][0]["year"] == 2010
+    assert exported["schema_version"] == "railway-snippet-export/2"
+    assert exported["metrics"] == {issued["items"][0]["item_id"]: {regions[0]["id"]: dict(metric="track length", unit="km")}}
+    assert page_gold["cells"][0]["unit"] == "km" and result["metrics"] == exported["metrics"]
+    expect(page.locator("#briefing")).to_contain_text("Synthetic publisher")
+    assert set(exported) == {"schema_version", "labels", "pages", "unreadable", "times_ms", "metrics"}
     assert exported["unreadable"][issued["items"][0]["item_id"]] == [regions[2]["id"]]
     assert all(v >= 0 for v in exported["times_ms"][issued["items"][0]["item_id"]].values())
     assert errors == [] and requests == []
+
+
+def test_display_copies_only_when_page_is_too_big(issued_and_selection, tmp_path):
+    from railway_engine.evaluation.documents._snippet_page import build_snippet_page
+
+    issued, selection = issued_and_selection
+    plain = build_snippet_page(issued, selection, tmp_path / "a.html", max_bytes=10**9).read_text()
+    small = build_snippet_page(issued, selection, tmp_path / "b.html", max_bytes=1).read_text()
+    assert "data:image/png" in plain and "data:image/jpeg" in small and "data:image/png" not in small
+    assert issued["items"][0]["payload"]["data"]["image_sha_view"] in small  # key still names the original
+    selection["pages"][0]["gold"]["image_sha_view"] = "0" * 64
+    with pytest.raises(ValueError):
+        build_snippet_page(issued, selection, tmp_path / "c.html")
 
 
 def test_browser_number_rule_matches_python(page, issued_and_selection, tmp_path):

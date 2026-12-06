@@ -11,7 +11,7 @@ import hashlib
 from pathlib import Path
 
 from ._assignment import PUBLISHERS
-from .snippets import EXPORT, PLAN, asks_labels, check_issued
+from .snippets import EXPORT_2, PLAN, asks_labels, check_issued
 
 LANGUAGES = {"de": "German", "hu": "Hungarian", "en": "English"}
 
@@ -51,6 +51,14 @@ button:disabled{opacity:.5;cursor:default}
 .done td,.done th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
 .done tr.go{cursor:pointer}.done tr.go:hover{background:var(--soft)}
 .status{font-size:14px;color:var(--muted)}
+details.brief{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px;font-size:15px}
+details.brief summary{cursor:pointer;font-weight:600}
+details.brief dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
+details.brief dt{color:var(--muted)}details.brief dd{margin:0}
+details.brief table{border-collapse:collapse;margin-top:6px;font-size:14px}
+details.brief td,details.brief th{border-bottom:1px solid var(--line);padding:2px 10px 2px 0;text-align:left;vertical-align:top}
+.notes{color:var(--muted);font-size:13px;margin:8px 0 0}
+.foot{color:var(--muted);font-size:13px;margin:16px 0 0}
 """
 
 BODY = """
@@ -59,12 +67,14 @@ BODY = """
   <span id="progress" role="status" class="status">Loading…</span>
   <div class="bar" aria-hidden="true"><span id="bar"></span></div>
   <button id="download" class="primary">Download my answers</button></div>
- <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box. Your answers show us how well two programs read these pages. Aim for about 25 seconds per box.</p>
- <p class="lede">The German, Hungarian and English text on these pages is what the two programs must read, so boxes in every language are part of the test.</p>
+ <p class="lede">Each red box marks a few words or one number on a real document page. Type exactly what is inside the box, as printed. Your answers show us how well two programs read these pages. The whole task takes about 35 minutes.</p>
+ <p class="lede">For a number in a table, you also say what the number measures, in plain English. The page has an English briefing to help.</p>
 </header>
 <main>
  <section id="work">
   <p class="meta" id="meta"></p>
+  <details class="brief" id="briefing" hidden><summary>English briefing for this page</summary><div id="briefing-body"></div>
+   <p class="notes">English notes written by our assistant from the page image. Type the boxes exactly as printed.</p></details>
   <div class="viewer" id="viewer" aria-label="Source page, red box marks what to type"><img id="page" alt="Source page"><div class="box" id="box"></div></div>
   <div class="tools"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><span>Scroll the page view to see more of the page.</span></div>
   <label for="answer">What is inside the red box</label>
@@ -76,7 +86,13 @@ BODY = """
    <input type="text" id="row-label" autocomplete="off" spellcheck="false">
    <label for="col-label">Column label: the header line right above this number, for example 2015</label>
    <input type="text" id="col-label" autocomplete="off" spellcheck="false">
-   <p class="hint">Scroll the page view up or left to find them. Leave a field empty if there is no such label.</p>
+   <label for="metric">Metric: what this number measures, in plain English (required)</label>
+   <input type="text" id="metric" list="metric-list" maxlength="150" autocomplete="off" spellcheck="false" placeholder="for example: passenger-kilometres">
+   <datalist id="metric-list"></datalist>
+   <label for="unit">Unit, as printed or in words (optional)</label>
+   <input type="text" id="unit" list="unit-list" maxlength="150" autocomplete="off" spellcheck="false" placeholder="for example: million EUR, km, %">
+   <datalist id="unit-list"></datalist>
+   <p class="hint">Scroll the page view up or left to find the row and column labels. Leave a label empty if there is none. Use the English briefing above to work out the metric and unit.</p>
   </div>
   <label for="problem">Problem with this task</label><input type="text" id="problem" maxlength="10000" autocomplete="off">
   <p class="msg" id="msg" role="alert"></p>
@@ -85,10 +101,11 @@ BODY = """
  </section>
  <section id="finish" class="done" hidden>
   <h2 id="finish-title">All done</h2>
-  <p>Press <b>Download my answers</b> and send the file <code>snippet-labels.json</code> to the lead. Click a row below to change an answer first.</p>
+  <p>Press <b>Download my answers</b> and send the file <code>snippet-labels.json</code> to Nikita. Click a row below to change an answer first.</p>
   <button id="download-2" class="primary">Download my answers</button>
   <table><thead><tr><th>#</th><th>Page</th><th>Your answer</th></tr></thead><tbody id="review"></tbody></table>
  </section>
+ <p class="foot">Page images are display copies; hashes refer to the retained originals.</p>
 </main>
 """
 
@@ -128,8 +145,41 @@ function numberValue(text, language) {
 }
 
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function done() { return steps.filter(s => state.answers[s.region.id]).length; }
+// A number on a table page is only done once it has its metric (older saves may lack it).
+function needsMetric(step, a) { return step.ctx.labels && !a.unreadable && numberValue(a.text, step.item.payload.data.language) !== null; }
+function isDone(step) { const a = state.answers[step.region.id]; return !!a && !(needsMetric(step, a) && !(a.metric || '').trim()); }
+const stepOf = {}; steps.forEach(s => { stepOf[s.region.id] = s; });
+function done() { return steps.filter(isDone).length; }
 function asksLabels(step) { return step.ctx.labels && numberValue($('answer').value, step.item.payload.data.language) !== null; }
+
+function fillList(id, values) {
+  const list = $(id); list.textContent = '';
+  for (const v of values || []) { const o = document.createElement('option'); o.value = v; list.append(o); }
+}
+function showBriefing(step, first) {
+  const b = DATA.briefings[step.ctx.slot], box = $('briefing'), body = $('briefing-body');
+  fillList('metric-list', b && b.metric_suggestions); fillList('unit-list', b && b.unit_suggestions);
+  box.hidden = !b; if (!b) return;
+  body.textContent = '';
+  const dl = document.createElement('dl');
+  for (const [k, v] of [['Publisher', b.publisher_en], ['Document', b.title_en], ['This page', b.what_this_page_shows], ['Table title', b.table_title_en]]) {
+    if (!v) continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
+  }
+  body.append(dl);
+  if (b.glossary && b.glossary.length) {
+    const table = document.createElement('table'), head = document.createElement('tr');
+    for (const h of ['Printed on the page', 'In English']) { const th = document.createElement('th'); th.textContent = h; head.append(th); }
+    table.append(head);
+    for (const g of b.glossary) {
+      const tr = document.createElement('tr');
+      for (const v of [g.printed, g.english]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+      table.append(tr);
+    }
+    body.append(table);
+  }
+  if (first) box.open = true;
+}
 
 function place(step) {
   const img = $('page'), [x0, y0, x1, y1] = step.region.bbox_norm, w = step.ctx.width * zoom, h = step.ctx.height * zoom;
@@ -150,13 +200,15 @@ function render() {
   $('problem').value = state.problems[step.item.item_id] || '';
   $('meta').textContent = `Box ${state.pos + 1} of ${steps.length} · page ${ctx.slot} · ${ctx.language} · ${ctx.source}`;
   const img = $('page');
-  if (img.dataset.sha !== ctx.image) { img.onload = () => place(steps[state.pos]); img.src = DATA.images[ctx.image]; img.dataset.sha = ctx.image; }
+  if (img.dataset.sha !== ctx.image) { img.onload = () => { if (steps[state.pos]) place(steps[state.pos]); }; img.src = DATA.images[ctx.image]; img.dataset.sha = ctx.image; }
   const px = (step.region.bbox_norm[3] - step.region.bbox_norm[1]) * ctx.height;
   zoom = Math.min(3, Math.max(1, 34 / Math.max(px, 1)));
   place(step);
   $('answer').value = saved.unreadable ? '' : (saved.text || '');
   $('row-label').value = saved.row || ''; $('col-label').value = saved.col || '';
+  $('metric').value = saved.metric || ''; $('unit').value = saved.unit || '';
   $('labels').hidden = !asksLabels(step);
+  showBriefing(step, step.item.payload.data.regions[0].id === step.region.id);
   $('msg').textContent = saved.unreadable ? 'You marked this box as unreadable. Type the text to change that.' : '';
   $('back').disabled = state.pos === 0;
   shownAt = performance.now();
@@ -172,15 +224,18 @@ function record(answer) {
   persist(); render();
 }
 function nextOpen(from) {
-  for (let i = from; i < steps.length; i++) if (!state.answers[steps[i].region.id]) return i;
-  for (let i = 0; i < from && i < steps.length; i++) if (!state.answers[steps[i].region.id]) return i;
+  for (let i = from; i < steps.length; i++) if (!isDone(steps[i])) return i;
+  for (let i = 0; i < from && i < steps.length; i++) if (!isDone(steps[i])) return i;
   return steps.length;
 }
 function save() {
   const text = $('answer').value.trim();
   if (!text) { $('msg').textContent = "Type what is in the box, or press Can't read it."; return; }
   const step = steps[state.pos], labels = asksLabels(step);
-  record({text, row: labels ? $('row-label').value.trim() : '', col: labels ? $('col-label').value.trim() : '', unreadable: false});
+  const metric = labels ? $('metric').value.trim() : '';
+  if (labels && !metric) { $('msg').textContent = 'Say what this number measures, in plain English (for example: passenger-kilometres).'; $('metric').focus(); return; }
+  record({text, row: labels ? $('row-label').value.trim() : '', col: labels ? $('col-label').value.trim() : '',
+    metric, unit: labels ? $('unit').value.trim() : '', unreadable: false});
 }
 
 function finish() {
@@ -190,17 +245,18 @@ function finish() {
   steps.forEach((s, i) => {
     const a = state.answers[s.region.id], tr = document.createElement('tr');
     tr.className = 'go'; tr.onclick = () => { state.pos = i; persist(); render(); };
-    const text = !a ? '(not done yet)' : a.unreadable ? "(can't read it)" : a.text + (a.row || a.col ? `  · row: ${a.row || '-'} · column: ${a.col || '-'}` : '');
+    const text = !a ? '(not done yet)' : a.unreadable ? "(can't read it)" : !isDone(s) ? a.text + '  (metric missing, click to add)'
+      : a.text + (a.row || a.col || a.metric ? `  · row: ${a.row || '-'} · column: ${a.col || '-'} · metric: ${a.metric || '-'} · unit: ${a.unit || '-'}` : '');
     for (const v of [String(i + 1), s.ctx.slot, text]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
     body.append(tr);
   });
 }
 
 async function exportAnswers() {
-  const labels = [], pages = {}, unreadable = {}, times = {};
+  const labels = [], pages = {}, unreadable = {}, times = {}, metrics = {};
   for (const item of B.items) {
     const data = item.payload.data, regions = data.regions;
-    if (!regions.every(r => state.answers[r.id])) continue;
+    if (!regions.every(r => isDone(stepOf[r.id]))) continue;
     const page = JSON.parse(JSON.stringify(data)), typed = [], cells = [], skipped = [], ms = {};
     let latest = '';
     for (const r of regions) {
@@ -211,8 +267,9 @@ async function exportAnswers() {
       if (DATA.pages[item.item_id].labels && value !== null) {
         const row = a.row ? [a.row] : [], col = a.col ? [a.col] : [];
         const year = col.length && /^(19|20)\d\d$/.test(col[0]) ? Number(col[0]) : null;
-        cells.push({table_id: r.id, r: 0, c: 0, bbox_norm: r.bbox_norm, text: a.text, value_num: value, unit: null,
+        cells.push({table_id: r.id, r: 0, c: 0, bbox_norm: r.bbox_norm, text: a.text, value_num: value, unit: a.unit || null,
                     row_header: row, col_header: col, year, year_required: false});
+        (metrics[item.item_id] ??= {})[r.id] = {metric: a.metric, unit: a.unit || ''};
       }
     }
     const sure = typed.length > 0;
@@ -229,7 +286,7 @@ async function exportAnswers() {
   const ret = {schema_version: 'railway-label-return-v1', bundle_sha256: B.bundle_sha256, labeller: B.assignee,
     exported_utc: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
     sessions: [{kind: 'pages', input_sha256: B.bundle_sha256, labels}], conflicts: []};
-  const out = {schema_version: DATA.export, labels: ret, pages, unreadable, times_ms: times};
+  const out = {schema_version: DATA.export, labels: ret, pages, unreadable, times_ms: times, metrics};
   downloadPortable(JSON.stringify(out, null, 1), 'application/json', 'snippet-labels.json');
 }
 
@@ -251,9 +308,15 @@ $('answer').addEventListener('keydown', e => {
   if (!$('labels').hidden && !$('row-label').value.trim() && $('answer').value.trim()) $('row-label').focus(); else save();
 });
 $('row-label').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('col-label').focus(); } });
-$('col-label').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+$('col-label').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('metric').focus(); } });
+$('metric').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return; e.preventDefault();
+  if ($('metric').value.trim()) $('unit').focus(); else save();
+});
+$('metric').addEventListener('input', () => { $('msg').textContent = ''; });
+$('unit').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
 $('next').onclick = save;
-$('unreadable').onclick = () => record({text: '', row: '', col: '', unreadable: true});
+$('unreadable').onclick = () => record({text: '', row: '', col: '', metric: '', unit: '', unreadable: true});
 $('back').onclick = () => { if (state.pos > 0) { state.pos = (state.pos >= steps.length ? steps.length : state.pos) - 1; persist(); render(); } };
 $('zoom-in').onclick = () => { zoom = Math.min(4, zoom * 1.25); place(steps[state.pos]); };
 $('zoom-out').onclick = () => { zoom = Math.max(0.5, zoom / 1.25); place(steps[state.pos]); };
@@ -264,15 +327,36 @@ render();
 """
 
 
-def build_snippet_page(issued: dict, selection: dict, out) -> Path:
+def _display_copy(data: bytes) -> str:
+    """JPEG copy at the same pixel size, so normalised box coordinates still fit."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as image:
+        buffer = io.BytesIO()
+        image.convert("RGB").save(buffer, "JPEG", quality=80, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def build_snippet_page(issued: dict, selection: dict, out, *, briefings: dict | None = None,
+                       max_bytes: int | None = None) -> Path:
+    """Build the page. With ``max_bytes``, page images become JPEG display copies when needed.
+
+    The original bytes are always hash-checked here; ``image_sha_view`` keeps
+    naming the original. ``briefings`` is a railway-page-briefings/1 object.
+    """
     from PIL import Image
 
     from labelling import build_pages
     from labelling.portable import script_json
 
     check_issued(issued)
+    if briefings is not None and briefings.get("schema_version") != "railway-page-briefings/1":
+        raise ValueError("page briefings schema")
     by_id = {e["gold"]["page_id"]: e for e in selection["pages"]}
-    pages, images = {}, {}
+    pages, images, originals = {}, {}, {}
     for item in issued["items"]:
         page = item["payload"]["data"]
         entry = by_id[page["page_id"]]
@@ -282,6 +366,7 @@ def build_snippet_page(issued: dict, selection: dict, out) -> Path:
         if hashlib.sha256(data).hexdigest() != page["image_sha_view"]:
             raise ValueError("assignment image changed")
         images[page["image_sha_view"]] = build_pages._raster(data)
+        originals[page["image_sha_view"]] = data
         with Image.open(entry["image_path"]) as image:
             width, height = image.size
         slot = entry.get("slot", page["page_id"])
@@ -292,8 +377,23 @@ def build_snippet_page(issued: dict, selection: dict, out) -> Path:
             source=named[1] if named else entry.get("dataset_title", ""))
     helpers = (build_pages.ROOT / "templates/golden.js").read_text().split("(() => {", 1)[0]
     portable = (build_pages.ROOT / "templates/portable.js").read_text()
-    data = dict(bundle=issued, pages=pages, images=images, export=EXPORT)
-    html = (
+    briefs = dict((briefings or {}).get("pages", {}))
+
+    def render(images):
+        data = dict(bundle=issued, pages=pages, images=images, export=EXPORT_2, briefings=briefs)
+        return _html(data, script_json, portable, helpers)
+
+    html = render(images)
+    if max_bytes is not None and len(html.encode("utf-8")) > max_bytes:
+        html = render({sha: _display_copy(raw) for sha, raw in originals.items()})
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    return out
+
+
+def _html(data, script_json, portable, helpers) -> str:
+    return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; '
@@ -303,7 +403,3 @@ def build_snippet_page(issued: dict, selection: dict, out) -> Path:
         f'<script type="application/json" id="snippet-data">{script_json(data)}</script>'
         f"<script>{portable}\n{helpers}\n{SCRIPT}</script></body></html>"
     )
-    out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    return out

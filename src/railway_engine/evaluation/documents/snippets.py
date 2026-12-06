@@ -31,6 +31,8 @@ import numpy as np
 
 SAMPLER = "railway-snippets/1"
 EXPORT = "railway-snippet-export/1"
+EXPORT_2 = "railway-snippet-export/2"  # /1 plus ``metrics`` (what each typed number measures)
+MAX_METRIC = 200
 TILE = 24
 STROKE = 15  # morphology window, wider than any printed stroke at 150 dpi
 CONTRAST = 60
@@ -384,15 +386,40 @@ def check_annotation(issued_page: dict, page: dict, unreadable: list[str]) -> No
         raise ValueError("snippet keys carry no reading order")
 
 
+def check_metrics(metrics, pages: dict, items: dict) -> None:
+    """``/2`` metrics: {item_id: {box_id: {metric, unit}}} for typed number boxes only."""
+    if not isinstance(metrics, dict):
+        raise ValueError("metrics must be an object")
+    for item_id, boxes in metrics.items():
+        if item_id not in items or item_id not in pages or not isinstance(boxes, dict):
+            raise ValueError("metrics for an unknown item")
+        numbers = {c["table_id"] for c in pages[item_id]["cells"]}
+        for box_id, entry in boxes.items():
+            if box_id not in numbers:
+                raise ValueError("metric on a box that is not a typed number")
+            if not isinstance(entry, dict) or set(entry) != {"metric", "unit"}:
+                raise ValueError("metric entry needs metric and unit")
+            metric, unit = entry["metric"], entry["unit"]
+            if not isinstance(metric, str) or not metric.strip() or len(metric) >= MAX_METRIC:
+                raise ValueError("metric must be a short non-empty string")
+            if not isinstance(unit, str) or len(unit) >= MAX_METRIC:
+                raise ValueError("unit must be a short string")
+
+
 def unpack_snippet_export(issued: dict, exported: dict, *, existing=None) -> dict:
     """One download carries the label return, the PageGold pages and skipped boxes."""
     from .labels import intake
 
     check_issued(issued)
-    if set(exported) != {"schema_version", "labels", "pages", "unreadable", "times_ms"} \
-            or exported["schema_version"] != EXPORT:
+    keys = {"schema_version", "labels", "pages", "unreadable", "times_ms"}
+    version = exported.get("schema_version")
+    if version == EXPORT_2:
+        keys = keys | {"metrics"}
+    if set(exported) != keys or version not in (EXPORT, EXPORT_2):
         raise ValueError("snippet export envelope")
     items = {i["item_id"]: i for i in issued["items"]}
+    if version == EXPORT_2:
+        check_metrics(exported["metrics"], exported["pages"], items)
     for item_id, page in exported["pages"].items():
         if item_id not in items:
             raise ValueError("unknown item")
@@ -401,6 +428,8 @@ def unpack_snippet_export(issued: dict, exported: dict, *, existing=None) -> dic
         raise ValueError("unreadable list for an unsaved page")
     result = intake(issued, exported["labels"], exported["pages"], existing=existing)
     result["sampler"] = SAMPLER
+    if version == EXPORT_2:
+        result["metrics"] = exported["metrics"]
     result["unreadable"] = (existing or {}).get("unreadable", {}) | exported["unreadable"]
     result["times_ms"] = (existing or {}).get("times_ms", {}) | exported["times_ms"]
     return result

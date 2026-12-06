@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railway-team-golden-return/1",
+  "title": "Golden round 2 answer export",
+  "type": "object",
+  "required": ["schema_version", "labeller", "page_build_sha256", "case_files", "exported_at", "answers"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "railway-team-golden-return/1"},
+    "labeller": {"type": "string", "minLength": 1},
+    "page_build_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "case_files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "exported_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"},
+    "answers": {"type": "array", "items": {"$ref": "#/$defs/answer"}}
+  },
+  "$defs": {
+    "answer": {
+      "type": "object",
+      "required": ["case_id", "realistic", "reword", "option_id", "other_value", "reason", "supporting_sources", "unsure", "note", "time_ms", "saved_at"],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {"type": "string", "pattern": "^r2-(redo|projects|new)-[a-z0-9-]+$"},
+        "realistic": {"enum": ["yes", "reword", "no"]},
+        "reword": {"type": ["string", "null"]},
+        "option_id": {"type": ["string", "null"]},
+        "other_value": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "supporting_sources": {"type": "array", "items": {"type": "string", "pattern": "^S[0-9]+$"}},
+        "unsure": {"type": "boolean"},
+        "note": {"type": ["string", "null"]},
+        "time_ms": {"type": "integer", "minimum": 0},
+        "saved_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"unsure": {"const": true}}, "required": ["unsure"]},
+          "then": {"properties": {"note": {"type": "string", "minLength": 1}}}
+        },
+        {
+          "if": {"properties": {"option_id": {"const": "other"}}, "required": ["option_id"]},
+          "then": {"properties": {"other_value": {"type": "string", "minLength": 1}}}
+        },
+        {
+          "if": {"properties": {"realistic": {"const": "reword"}}, "required": ["realistic"]},
+          "then": {"properties": {"reword": {"type": "string", "minLength": 1}}}
+        }
+      ]
+    }
+  }
+}
