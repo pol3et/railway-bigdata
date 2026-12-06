@@ -10,12 +10,10 @@ This helps the course criteria about real documents and about citing sources. A 
 
 ## What you need
 
-- The page: [koralm-passage.html](A3-koralm-passage/koralm-passage.html)
-- Nikita also sends the page file in Telegram. Use that copy if GitHub does not open for you.
+- The page: [koralm-passage.html](https://pol3et.github.io/railway-bigdata/tasks/andrey/A3-koralm-passage/koralm-passage.html) (opens directly in the browser)
+- Nikita also sends the page file in Telegram. Use that copy if the link does not open for you.
 
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox.
-
-**Your answer is saved in the browser.** If you close the tab, open the same file again in the same browser.
+**Your answer is saved in the browser** and never leaves your computer. If you close the tab, open the same file again in the same browser.
 
 ## Steps
 
@@ -23,7 +21,7 @@ This helps the course criteria about real documents and about citing sources. A 
 2. Read the case card (it is in English) and the passage with its English text beside it.
 3. Choose one: about the Koralm project, not about it, or unsure.
 4. Add a short note if you chose "unsure".
-5. Press "Export". A JSON file is downloaded.
+5. Press "Export". A JSON file is downloaded to your computer.
 
 ## What to send back
 

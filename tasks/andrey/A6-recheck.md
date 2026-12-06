@@ -10,14 +10,12 @@ This helps the course criteria about error analysis and safety. The before-and-a
 
 ## What you need
 
-- The findings form you used in A4: [findings-form.html](../team/testing-kit/findings-form.html). Use its "re-check" filter.
+- The findings form you used in A4: [findings-form.html](https://pol3et.github.io/railway-bigdata/tasks/team/testing-kit/findings-form.html) (opens directly in the browser). Use its "re-check" filter.
 - Your question script: [question-script.md](../team/testing-kit/question-script.md)
-- The address and password of the updated shared demo. Nikita posts them in Telegram.
-- Nikita also sends the form in Telegram.
+- The address of the updated shared demo. Nikita posts it in Telegram. Tailscale is already set up from [A4](A4-testing-round.md). If not: install Tailscale (free), accept Nikita's device share, then open the address. You see only that one machine.
+- Nikita also sends the form in Telegram, as a fallback.
 
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox.
-
-**Your marks are saved in the browser.** Use "Save resume copy" when you stop.
+**Your marks are saved in the browser** and never leave your computer. Use "Save resume copy" when you stop.
 
 ## Steps
 

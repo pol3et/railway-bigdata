@@ -21,12 +21,10 @@ When two sources disagree (for example Eurostat and the Hungarian statistics off
 
 ## What you need
 
-- The page: [golden-round-2.html](A2-golden-round-2/golden-round-2.html)
-- Nikita also sends the page file in Telegram. Use that copy if GitHub does not open for you.
+- The page: [golden-round-2.html](https://pol3et.github.io/railway-bigdata/tasks/andrey/A2-golden-round-2/golden-round-2.html) (opens directly in the browser)
+- Nikita also sends the page file in Telegram. Use that copy if the link does not open for you.
 
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox.
-
-**Your answers are saved in the browser** as you work. If you close the tab, open the same file in the same browser and carry on. Press "Save resume copy" now and then for a backup file.
+**Your answers are saved in the browser** as you work and never leave your computer. If you close the tab, open the same file in the same browser and carry on. Press "Save resume copy" now and then for a backup file.
 
 Every case has a short English briefing. Any non-English text has English beside it. You never need to read German or Hungarian.
 

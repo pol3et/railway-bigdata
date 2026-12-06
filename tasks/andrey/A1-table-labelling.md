@@ -10,17 +10,15 @@ This helps the course criterion about real documents. Graders want to see that w
 
 ## What you need
 
-- The page: [table-labelling.html](A1-table-labelling/table-labelling.html)
+- The page: [table-labelling.html](https://pol3et.github.io/railway-bigdata/tasks/andrey/A1-table-labelling/table-labelling.html) (opens directly in the browser)
 - The page notes (English text for each page): [page-briefings.json](A1-table-labelling/page-briefings.json). You do not need to open this; it is already inside the page.
-- Nikita also sends the page file in Telegram. Use that copy if GitHub does not open for you.
+- Nikita also sends the page file in Telegram. Use that copy if the link does not open for you.
 
-**How to open an HTML file from GitHub:** open the file on GitHub, press "Download raw file" (the download icon at the top right of the file), then open the downloaded file in Chrome or Firefox. GitHub does not show the page itself, only the text inside it.
-
-**Your answers are saved in the browser** as you type. If you close the tab by mistake, open the same file again in the same browser and your answers are still there. To be safe, press "Save resume copy" now and then. This downloads a small file you can load back later.
+**Your answers are saved in the browser** as you type and never leave your computer. If you close the tab by mistake, open the same file again in the same browser and your answers are still there. To be safe, press "Save resume copy" now and then. This downloads a small file you can load back later.
 
 ## Steps
 
-1. Open the page in Chrome or Firefox (see above).
+1. Open the page link above in Chrome or Firefox.
 2. Read the short English briefing at the top of the first page.
 3. Look at the red box. Type exactly what is in the box. Copy the characters; you do not need to understand German or Hungarian.
 4. If the box is a number in a table, also fill in:
@@ -30,7 +28,7 @@ This helps the course criterion about real documents. Graders want to see that w
    - the unit, for example "million", "km" or "EUR".
 5. If you truly cannot read the box, press "Can't read it". Do not guess.
 6. Do this for all 37 boxes on the 10 pages.
-7. Press "Export". A file called `snippet-labels.json` is downloaded.
+7. Press "Export". A file called `snippet-labels.json` is downloaded to your computer.
 
 ## What to send back
 

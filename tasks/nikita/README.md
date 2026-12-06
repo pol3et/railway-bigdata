@@ -1,6 +1,6 @@
 # Nikita's tasks
 
-People-side tasks for Nikita. The build items (I1 to I21) are in [implementation.md](implementation.md).
+People-side tasks for Nikita. The build items (I1 to I23) are in [implementation.md](implementation.md).
 
 | Order | Task | Time | When |
 |---|---|---|---|

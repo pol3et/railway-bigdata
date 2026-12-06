@@ -23,4 +23,4 @@ The teammates start from zero. The call explains what we defend, shows the syste
 ## Done when
 
 - Both teammates know their first task and when each one unlocks.
-- Decisions D2, D4, D6 and D12 are noted in T1.
+- Decisions D2, D4, D6 and D12 are confirmed and noted in T1.

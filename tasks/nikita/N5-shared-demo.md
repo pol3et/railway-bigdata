@@ -4,14 +4,15 @@
 
 ## What this is and why
 
-Andrey tests on a shared copy of the system running on your laptop behind a password-protected tunnel (item I11, decision D7). It is open only in testing windows, with a spend cap.
+Andrey tests on a shared copy of the system running on your laptop, shared through Tailscale (item I11, decision D7). Andrey sees only that one machine. It is open only in testing windows, with a spend cap.
 
 ## Steps
 
-1. Start the stack (item I1) and the tunnel. Check the spend cap is set.
-2. Post the address, the password and the version (commit) in Telegram.
+0. Once: share your laptop with Andrey from the Tailscale admin page (Machines, Share). Andrey installs Tailscale (free) and accepts the share. Andrey's steps are in [A4](../andrey/A4-testing-round.md).
+1. Start the stack (item I1) and expose the app with `tailscale serve`. Check the spend cap is set.
+2. Post the address and the version (commit) in Telegram.
 3. Check the first question works before you post.
-4. Close the tunnel at the end of the window and stop the stack.
+4. At the end of the window run `tailscale serve reset` and stop the stack.
 
 ## Done when
 

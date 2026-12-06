@@ -13,14 +13,14 @@ Three runs:
 | Run | When | What |
 |---|---|---|
 | Dry run | Thu 10 Dec, evening, about 1 hour | 10 cases only, to find problems early |
-| Run 1 | Fri 11 Dec, about 1.5 hours including waiting | All three arms, full golden set, any working model |
+| Run 1 | Fri 11 Dec, about 1.5 hours including waiting | All three arms, full golden set, the model you chose |
 | Final run | Sun 13 Dec, about 1 hour | Same, with the frozen config Nikita announces |
 
 ## What you need
 
 - The one command, written by Nikita (item I7, ready Thu 10 Dec, 12:00). Nikita posts how to run it in Telegram.
 - The golden set imported (item I5, Wed 9 Dec).
-- A working model profile. **Model rule: any OpenAI-compatible model that works for you. The course model through the university VPN is welcome but optional.** If the VPN does not work, use the profile Nikita gives you. Write down which model you used.
+- A working model. **Model rule: you do not get Nikita's API key. Run the measurement with the course model (Qwen, through the university VPN) or with your own key, on any OpenAI-compatible model.** The judge must be a different model from the answering model. Write down which models you used (answering and judge).
 - Your own working install from [L2](L2-clean-install.md).
 
 ## Steps

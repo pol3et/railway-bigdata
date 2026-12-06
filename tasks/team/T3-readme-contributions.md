@@ -20,7 +20,7 @@ The README has a table of who did what. Graders read it to see that every member
 Suggested content:
 
 - **Andrey:** labelling of the table pages and the golden questions, the testing round, the judge check, the re-check.
-- **Lev:** parsers (pull request #164 and its rebase), the clean install, the measurement runs, the safety and LLMOps review.
+- **Lev:** parsers (pull request #164 reopened in parts), the clean install, the measurement runs, the safety and LLMOps review.
 - **Nikita:** the engine, the evaluation command, the fixes, the plan, the report and the slides.
 
 ## Done when

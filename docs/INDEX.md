@@ -24,7 +24,8 @@ This documentation set is the project-local starting point for agents and contri
 | `GAP_TASKS.md` | Per-gap implementation specs — one pick-up-cold task each (context, steps, Definition-of-Done contract, verification), grouped by urgency. |
 | `STATE_AND_ROADMAP.md` | Authoritative state snapshot, data inventory, task 9-12 status, completion roadmap, and big-data engine decision. |
 | `TASKS.md` | Canonical named task board (stable slug names cross-linked to chat, roadmap phases, and gap IDs). |
-| `index.html` | Compact visual status dashboard (pipeline line, inventory, fan-out/fan-in stages, engine). Served live via GitHub Pages at https://pol3et.github.io/railway-bigdata/ ; or open `docs/index.html` locally. |
+| `index.html` | Team defense plan (goals, grading map, route to 16 Dec, each person's list). Served via GitHub Pages at https://pol3et.github.io/railway-bigdata/ . |
+| `pipeline.html` | Former visual status dashboard (pipeline line, inventory, stages, engine). |
 | `ORGANIZATION_PLAN.md` | Staged plan to turn the dump into a clean repo. |
 | `MERGE_STRATEGY.md` | Clean GitHub repo merge plan and gap register. |
 | `TEST_FIRST_INTEGRATION_PLAN.md` | Next-session plan to add tests before merging code. |

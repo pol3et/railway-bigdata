@@ -3051,3 +3051,35 @@ Status: done
   One luna-low translation call, 0.000087 USD.
 - Evidence: orchestration lane record `b-label-context` (a1–a3).
 - Next: publisher English editions as a soft priority, GitHub issue #165.
+
+## 2026-12-06 - Team handoffs, public repository, defense plan
+
+Status: done (preparation); implementation follows
+
+Changed:
+- `tasks/`: task files for Andrey, Lev, Nikita and the team (7-16 Dec), Andrey's labelling pages (table labelling with
+  the measured metric, golden round 2 with 35 cases, Koralm passage, grader check), the testing kit (58-question
+  script, data we hold, findings form) and the defense kit. Snippet export `railway-snippet-export/2` adds metric and unit.
+- Machine paths, private names and personal emails removed; one data root setting `RAIL_DATA_ROOT`
+  (`src/railway_engine/data_root.py`).
+- The repository was republished with rewritten history; the original is a private archive with all PRs and reviews.
+  Issue #165 is now #1.
+- `docs/index.html` is now the team defense plan; the former status dashboard moved to `docs/pipeline.html`.
+  `.github/workflows/pages.yml` publishes `docs/` and `tasks/` to GitHub Pages.
+
+Findings:
+- All 8 statistics captures already load through bootstrap; the data gap is about 10 usable PDF reports.
+- Andrey's 44 round-1 labels (16 Nov) were never imported: 25 are clean, 13 come back fixed in round 2, the 6 project
+  cases are replaced by railway ones and 4 off-topic ones become an "outside our topic" family.
+- Decisions: no hard-coded source ranking (show every publisher's value, state the choice, flag the difference);
+  teammates use the course model or their own keys; Tailscale share for testing; Lev's PR #164 reopens in parts with
+  CI; all eight finished lane branches get merged after live re-tests; web cache, then claim-vs-actual, after the
+  urgent first days; Pydantic AI migration after the defense; OpenTelemetry spans planned.
+
+Evidence:
+- `python3 tasks/check_links.py` (0 broken); snippet tests 53 passed; history scans (secret scanner: only hash false
+  positives; no private names, home paths or personal emails).
+
+Next:
+- Kickoff call Mon 7 Dec; quickstart and data bundle by Tue 8 noon; stack rebuild, document load, label import,
+  evaluation command, approval step, threat model (plan: `tasks/nikita/implementation.md`).

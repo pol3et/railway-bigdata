@@ -9,17 +9,17 @@ Andrey and Lev have seen nothing for two weeks. These task files are what they o
 ## What you need
 
 - The ten build briefs finished and checked (item I20: assemble the team materials).
-- The plan page (fill in `PLAN_PAGE_URL` in [../README.md](../README.md)).
-- D12 done: Andrey and the lecturers added as read collaborators (the repo is private). Ask Andrey for his GitHub login.
+- The new public repository https://github.com/pol3et/railway-bigdata, with GitHub Pages switched on. The plan page is the site root and the task pages sit under `/tasks/`.
+- Lev invited as a collaborator on the new repository (Lev must accept before L1).
 
 ## Steps
 
 1. Merge the `tasks/` folder to main.
-2. Publish the plan page and put its address into `tasks/README.md`.
-3. Post in Telegram: the plan link, each person's README ([Andrey](../andrey/README.md), [Lev](../lev/README.md)) and the files themselves: A1 and A3 on Sun/Mon, A2 on Tue 8 Dec.
-4. Send the HTML files as files in Telegram, because Andrey may not get GitHub access in time.
+2. Check the plan page opens at https://pol3et.github.io/railway-bigdata/ and that an HTML task page opens directly, for example https://pol3et.github.io/railway-bigdata/tasks/andrey/A1-table-labelling/table-labelling.html.
+3. Post in Telegram: the plan link, each person's README ([Andrey](../andrey/README.md), [Lev](../lev/README.md)) and the page links: A1 and A3 on Sun/Mon, A2 on Tue 8 Dec.
+4. Also send the HTML files as files in Telegram, as a fallback if a link does not open.
 
 ## Done when
 
 - `tasks/` is on main.
-- Both teammates have their README link and the HTML files in Telegram.
+- Both teammates have their README link and the page links in Telegram, with the files as fallback.

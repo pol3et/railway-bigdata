@@ -2,9 +2,7 @@
 
 Hi Andrey. This is your list, in the order you do it. Each task is one file with the steps, the files you need and what to send back. You need no code and no German or Hungarian: English is beside every text. Total time is about 8.5 hours over 9 days, including calls and rehearsals.
 
-Nikita also sends every file in Telegram. If GitHub does not open for you, use the Telegram copy.
-
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox. Your answers are saved in the browser as you work. Use "Save resume copy" to keep a backup file.
+Your pages open directly in the browser from the links in each task (they start with `https://pol3et.github.io/railway-bigdata/tasks/`). Your answers stay in your browser as you work; use "Save resume copy" to keep a backup file. At the end each page exports a JSON file. Nikita also sends every file in Telegram. Use that copy if a link does not open.
 
 **Send results** to Nikita in Telegram. Every return is one file.
 

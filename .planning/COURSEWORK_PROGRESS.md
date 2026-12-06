@@ -1,5 +1,15 @@
 # Coursework Progress
 
+## 2026-12-06 - Defense preparation and team handoffs
+
+Status: preparation done; implementation next.
+
+- Defense Wed 16 Dec 20:25; freeze Tue 15 Dec 20:00. Plan: `docs/index.html` (GitHub Pages), tasks in `tasks/`.
+- Grading map: weakest criteria are evaluation (golden set, judge, baseline and two versions), clean-environment run,
+  safety (threat model, attacks before and after) and the defense itself.
+- Next implementation (Nikita with agents): quickstart and data bundle, stack rebuild, document load, label import,
+  one evaluation command, human approval step, threat model, tracing, report; then web cache and claim-vs-actual.
+
 ## 2026-06-25 - GAP-031 GDELT GKG Parser And Passthrough
 
 Status: done; shipping via PR.

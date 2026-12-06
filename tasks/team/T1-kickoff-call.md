@@ -1,17 +1,17 @@
 # T1 · Kickoff call
 
-**Owner:** Nikita leads; Andrey, Lev and Nikita all join · **Time:** 45 minutes · **Starts:** Mon 7 Dec, evening (Nikita confirms the time zone) · **Send back by:** notes written in this file the same evening
+**Owner:** Nikita leads; Andrey, Lev and Nikita all join · **Time:** 45 minutes · **Starts:** Mon 7 Dec, evening, 45 minutes (Nikita confirms the time zone) · **Send back by:** notes written in this file the same evening
 
 ## What this is and why
 
-You have seen nothing for two weeks. This call explains what we defend on Wed 16 Dec, shows the system, and gives each person the first task and its unlock times. It also settles four decisions that need all of you.
+You have seen nothing for two weeks. This call explains what we defend on Wed 16 Dec, shows the system, and gives each person the first task and its unlock times. It also confirms four decisions that touch all of you.
 
 ## What you need
 
 - [what-we-defend.md](defense-kit/what-we-defend.md)
-- The plan page: `PLAN_PAGE_URL` (Nikita fills it in)
+- The plan page: https://pol3et.github.io/railway-bigdata/
 - [grading-map.md](grading-map.md) and [schedule.md](schedule.md)
-- The A1 page, opened together: [table-labelling.html](../andrey/A1-table-labelling/table-labelling.html)
+- The A1 page, opened together: [table-labelling.html](https://pol3et.github.io/railway-bigdata/tasks/andrey/A1-table-labelling/table-labelling.html)
 - Nikita also sends all files in Telegram.
 
 ## Agenda (45 minutes)
@@ -36,10 +36,10 @@ You have seen nothing for two weeks. This call explains what we defend on Wed 16
 
 | Id | Question | Who answers | State |
 |---|---|---|---|
-| D2 | When two sources disagree (for example Eurostat and the Hungarian office), the system shows every publisher's value and definition, says which it uses and why, and flags the difference. No fixed ranking in code. | Andrey (what he expects as the right answer) | Settled by Nikita on 6 Dec; Andrey's labels set the expected behaviour |
-| D4 | Scope of PR #164 before the freeze | Lev | pending Nikita's decision D4 (PR #164 scope) |
-| D6 | Model access: can Lev reach the course model through the university VPN? | Lev | pending Nikita's decision D6 (models) |
-| D12 | GitHub access for Andrey and the lecturers (the repo is private) | Andrey gives his login | pending Nikita's decision D12 (GitHub access) |
+| D2 | When two sources disagree (for example Eurostat and the Hungarian office), the system shows every publisher's value and definition, says which it uses and why, and flags the difference. No fixed ranking in code. | Andrey (what they expect as the right answer) | Settled by Nikita on 6 Dec; Andrey's labels set the expected behaviour |
+| D4 | PR #164 is reopened in the new repository in three parts, most important first (see [L1](../lev/L1-rebase-pr-164.md)) | Lev | Settled |
+| D6 | Model access: Lev runs the measurement with the course model (Qwen, university VPN) or Lev's own key; nobody gets Nikita's key; the judge is a different model | Lev (can the VPN reach it?) | Settled; Lev confirms the VPN |
+| D12 | Repository access: the repository is public. Lev accepts the collaborator invite and re-clones. | Lev | Settled |
 
 ## Notes from the call
 

@@ -20,7 +20,7 @@ It covers the last course criterion: the defense, with a story told with numbers
 ## Steps
 
 1. Read what-we-defend and the talk outline. Find your parts: parsers, clean install, measurement, and safety and LLMOps.
-2. Write your row in the README contributions table: what you did (parsers, rebase of PR #164, clean install, measurement, safety review), where in the repo, and a link as evidence. See [T3](../team/T3-readme-contributions.md).
+2. Write your row in the README contributions table: what you did (parsers, reopened PR #164 in parts, clean install, measurement, safety review), where in the repo, and a link as evidence. See [T3](../team/T3-readme-contributions.md).
 3. Mark the 8 questions in the likely-questions list where you are first answerer. Practise each in under one minute, in your own words.
 4. Join [T4 · Rehearsal 1](../team/T4-rehearsal-1.md) (Mon 14 Dec, evening) and [T5 · Rehearsal 2](../team/T5-rehearsal-2-and-freeze.md) (Tue 15 Dec, 18:00).
 

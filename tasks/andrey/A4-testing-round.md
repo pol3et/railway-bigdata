@@ -12,13 +12,19 @@ This helps three course criteria. The findings feed the error analysis (why answ
 
 - The question script: [question-script.md](../team/testing-kit/question-script.md)
 - What data the system holds: [data-we-hold.md](../team/testing-kit/data-we-hold.md). Read this first, so you know which questions should be answered and which should get "we do not hold this".
-- The findings form: [findings-form.html](../team/testing-kit/findings-form.html)
-- The address and password of the shared demo. Nikita posts them in Telegram on Wed 9 Dec at 10:00. The demo is open only in testing windows.
-- Nikita also sends these files in Telegram.
+- The findings form: [findings-form.html](https://pol3et.github.io/railway-bigdata/tasks/team/testing-kit/findings-form.html) (opens directly in the browser)
+- The address of the shared demo. Nikita posts it in Telegram on Wed 9 Dec at 10:00 (see "Get access" below). The demo is open only in testing windows.
+- Nikita also sends these files in Telegram, as a fallback.
 
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox.
+**Your ticks and findings are saved in the browser** and never leave your computer. Use "Save resume copy" at the end of each sitting.
 
-**Your ticks and findings are saved in the browser.** Use "Save resume copy" at the end of each sitting.
+## Get access to the shared demo (once, about 5 minutes)
+
+The system runs on Nikita's laptop and is shared through Tailscale, a free tool. You will see only that one machine, nothing else.
+
+1. Install Tailscale from tailscale.com/download and sign in (a Google or GitHub account is enough).
+2. Nikita shares the laptop with you. Accept the device share when Tailscale or the email asks.
+3. Nikita posts the demo address in Telegram. Open it in your browser.
 
 ## Steps
 
@@ -29,7 +35,7 @@ This helps three course criteria. The findings feed the error analysis (why answ
 5. Read the answer. In the form, tick one of: fine, broken, skipped.
 6. If something is wrong, write a finding (see below) and attach a screenshot.
 7. Do about half on Wed 9 Dec and the rest on Thu 10 Dec.
-8. Press "Export" in the form. A file `findings-andrey-<date>.json` is downloaded. Save your screenshots in one folder.
+8. Press "Export" in the form. A file `findings-andrey-<date>.json` is downloaded to your computer. Save your screenshots in one folder.
 
 **What a good finding looks like**
 

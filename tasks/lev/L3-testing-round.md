@@ -12,8 +12,8 @@ It feeds the error analysis, the safety results (some questions are attacks) and
 
 - The question script: [question-script.md](../team/testing-kit/question-script.md)
 - What data the system holds: [data-we-hold.md](../team/testing-kit/data-we-hold.md). Read it first.
-- The findings form: [findings-form.html](../team/testing-kit/findings-form.html). Download the raw file and open it in Chrome or Firefox. It saves answers in the browser; use "Save resume copy" at the end of each sitting.
-- Your own install from [L2](L2-clean-install.md), or the shared demo address Nikita posts.
+- The findings form: [findings-form.html](https://pol3et.github.io/railway-bigdata/tasks/team/testing-kit/findings-form.html) (opens directly in the browser). It saves answers in the browser; use "Save resume copy" at the end of each sitting.
+- Your own install from [L2](L2-clean-install.md), or the shared demo address Nikita posts (the demo runs on Nikita's laptop; install Tailscale, free, and accept the device share first).
 - Nikita also sends these files in Telegram.
 
 ## Steps
@@ -23,7 +23,7 @@ It feeds the error analysis, the safety results (some questions are attacks) and
 3. Open the findings form.
 4. Ask each question exactly as written. Tick: fine, broken or skipped.
 5. For anything wrong write a finding: which question, severity (high: wrong or invented fact or unsafe; medium: missing source, unit or caveat; low: wording, layout, slow), what you asked, what happened, what you expected. Add a screenshot.
-6. Note the model profile you used in the form's header field.
+6. Note the model you used in the form's header field (the course model through your VPN, or your own key).
 7. Press "Export": a file `findings-lev-<date>.json` is downloaded. Keep screenshots in one folder.
 
 ## What to send back

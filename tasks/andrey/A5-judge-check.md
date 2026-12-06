@@ -10,13 +10,10 @@ This helps the course criterion about a checked judge. Graders want to see that 
 
 ## What you need
 
-- The page: [judge-check.html](A5-judge-check/judge-check.html)
-- A practice copy with fake items, to try the page first: [judge-check.practice.html](A5-judge-check/judge-check.practice.html)
-- The real page with the real answers comes from Nikita in Telegram on Fri 11 Dec evening.
+- A practice copy with fake items, to try the page first: [judge-check.practice.html](https://pol3et.github.io/railway-bigdata/tasks/andrey/A5-judge-check/judge-check.practice.html) (opens directly in the browser)
+- The real page with the real answers comes from Nikita on Fri 11 Dec evening, as a link and also as a file in Telegram. It is not in the repository, because it holds the answer keys.
 
-**How to open an HTML file from GitHub:** open the file, press "Download raw file", then open the downloaded file in Chrome or Firefox.
-
-**Your grades are saved in the browser.** Use "Save resume copy" if you stop halfway.
+**Your grades are saved in the browser** and never leave your computer. Use "Save resume copy" if you stop halfway.
 
 ## Steps
 

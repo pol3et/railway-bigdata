@@ -1,715 +1,180 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Railway Engine — Main Runtime</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Defense Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --ground:#0D1B2A; --ground-2:#0A1521; --surface:#15273B; --surface-2:#1B3047;
-    --line:rgba(79,176,201,0.16); --line-strong:rgba(79,176,201,0.40);
-    --text:#E6EDF3; --muted:#8AA0B4; --faint:#5E748A;
-    --accent:#4FB0C9; --green:#46C07A; --amber:#E8A23A; --red:#E0584F;
-    --bronze:#C8854A; --silver:#9FB3C8;
-    --display:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  }
-  * { box-sizing:border-box; }
-  body {
-    margin:0; background-color:var(--ground);
-    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-    background-size:28px 28px; background-position:-1px -1px;
-    color:var(--text); font-family:var(--display); line-height:1.5; -webkit-font-smoothing:antialiased;
-  }
-  .wrap { max-width:1080px; margin:0 auto; padding:0 22px 64px; }
-  .eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--accent); margin:0 0 8px; }
-  h1,h2 { font-weight:800; letter-spacing:-0.01em; }
-  h2 { font-size:clamp(19px,2.6vw,26px); margin:0; text-transform:uppercase; }
-  .mono { font-family:var(--mono); }
-  .muted { color:var(--muted); }
-  .small { font-size:12.5px; }
-
-  header.board { border-bottom:1px solid var(--line-strong); background:linear-gradient(180deg,var(--ground-2),transparent); padding:28px 0 22px; }
-  .board-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 28px; justify-content:space-between; }
-  .board h1 { font-size:clamp(26px,5vw,46px); line-height:0.98; text-transform:uppercase; margin:4px 0 0; }
-  .board h1 span { color:var(--accent); }
-  .status-pill { font-family:var(--mono); font-size:12px; border:1px solid var(--line-strong); border-radius:2px; padding:8px 12px; background:var(--surface); white-space:normal; }
-  .status-pill b { color:var(--amber); }
-
-  section { margin-top:42px; }
-  .sec-head { display:flex; align-items:baseline; gap:12px; margin-bottom:16px; border-bottom:1px solid var(--line); padding-bottom:10px; }
-  .sec-no { font-family:var(--mono); font-size:13px; color:var(--faint); letter-spacing:0.1em; }
-
-  /* pipeline line */
-  .track { overflow-x:auto; padding:10px 4px 16px; }
-  .rail { display:grid; grid-template-columns:repeat(5,minmax(140px,1fr)); min-width:720px; position:relative; }
-  .rail::before { content:""; position:absolute; top:23px; left:10%; right:10%; height:3px; background:var(--accent); }
-  .stn { position:relative; text-align:center; padding:0 8px; }
-  .node { width:46px; height:46px; border-radius:50%; margin:0 auto 10px; background:var(--surface); border:3px solid var(--faint); display:grid; place-items:center; position:relative; z-index:2; font-family:var(--mono); font-size:17px; font-weight:700; }
-  .node.green { border-color:var(--green); color:var(--green); box-shadow:0 0 0 4px rgba(70,192,122,0.12); }
-  .node.amber { border-color:var(--amber); color:var(--amber); box-shadow:0 0 0 4px rgba(232,162,58,0.12); }
-  .node.red   { border-color:var(--red);   color:var(--red);   box-shadow:0 0 0 4px rgba(224,88,79,0.10); }
-  .stn-code { font-family:var(--mono); font-size:10.5px; letter-spacing:0.16em; color:var(--accent); text-transform:uppercase; }
-  .stn-name { font-weight:800; font-size:14px; text-transform:uppercase; margin:3px 0 4px; }
-  .stn-note { font-size:11.5px; color:var(--muted); line-height:1.35; }
-  .here { position:absolute; top:-6px; left:50%; transform:translateX(-50%); font-family:var(--mono); font-size:9px; letter-spacing:0.12em; color:var(--ground); background:var(--amber); padding:2px 6px; border-radius:2px; white-space:nowrap; font-weight:700; }
-  .train { position:absolute; top:12px; left:87%; z-index:3; font-size:19px; color:var(--amber); animation:idle 2.4s ease-in-out infinite; }
-  @keyframes idle { 0%,100%{transform:translateY(0);opacity:1;} 50%{transform:translateY(-2px);opacity:0.55;} }
-
-  /* metrics */
-  .grid { display:grid; gap:12px; grid-template-columns:repeat(4,1fr); }
-  .card { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:3px; padding:14px 15px; }
-  .card .big { font-family:var(--mono); font-size:clamp(24px,3.4vw,32px); font-weight:700; line-height:1; }
-  .card .cap { font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-top:8px; }
-  .card.green { border-left-color:var(--green); } .card.green .big { color:var(--green); }
-  .card.amber { border-left-color:var(--amber); } .card.amber .big { color:var(--amber); }
-  .card.red   { border-left-color:var(--red); }   .card.red .big   { color:var(--red); }
-
-  /* table */
-  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:3px; }
-  table { border-collapse:collapse; width:100%; min-width:680px; font-size:13px; }
-  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  thead th { font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent); background:var(--ground-2); }
-  tbody tr:last-child td { border-bottom:none; }
-  td .src { font-family:var(--mono); font-weight:700; }
-  .sig { display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:11px; white-space:nowrap; }
-  .dot { width:9px; height:9px; border-radius:50%; flex:none; }
-  .dot.green{background:var(--green);} .dot.amber{background:var(--amber);} .dot.red{background:var(--red);}
-  .sig.green{color:var(--green);} .sig.amber{color:var(--amber);} .sig.red{color:var(--red);}
-
-  /* parser cards (per-source x level + sample) */
-  .pcards { display:grid; gap:12px; grid-template-columns:repeat(2,1fr); }
-  .pcard { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:13px 14px; }
-  .pcard-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .pcard .src { font-family:var(--mono); font-weight:700; font-size:14px; }
-  .plevels { display:flex; gap:5px; }
-  .lvl { font-family:var(--mono); font-size:10.5px; font-weight:700; width:23px; height:23px; display:grid; place-items:center; border-radius:3px; border:1px solid var(--line-strong); color:var(--faint); }
-  .lvl.green { color:var(--green); border-color:var(--green); background:rgba(70,192,122,0.10); }
-  .lvl.amber { color:var(--amber); border-color:var(--amber); background:rgba(232,162,58,0.10); }
-  .lvl.red   { color:var(--red);   border-color:rgba(224,88,79,0.45); background:rgba(224,88,79,0.06); }
-  .lvlnote { font-size:11px; color:var(--muted); margin:8px 0 9px; line-height:1.4; }
-  .sample { background:var(--ground-2); border:1px solid var(--line); border-radius:3px; padding:9px 10px; overflow-x:auto; }
-  .sample .sl { font-family:var(--mono); font-size:11px; line-height:1.6; white-space:nowrap; }
-  .sample .k { color:var(--accent); font-weight:700; }
-  .sample .c { color:var(--faint); }
-  .sample .x { color:var(--red); font-weight:700; }
-
-  /* gaps & tasks by level */
-  .legend { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:-4px 0 18px; font-size:12px; color:var(--muted); }
-  .u { font-family:var(--mono); font-size:10px; font-weight:700; padding:2px 7px; border-radius:2px; letter-spacing:0.03em; white-space:nowrap; }
-  .u.urgent { color:#fff; background:var(--red); }
-  .u.high { color:var(--ground); background:var(--amber); }
-  .u.mid { color:var(--ground); background:var(--accent); }
-  .u.done { color:var(--ground); background:var(--green); }
-  .u.low { color:var(--muted); border:1px solid var(--line-strong); }
-  .ucols { display:grid; gap:12px; grid-template-columns:repeat(4,1fr); align-items:start; }
-  .ucol { background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:3px; padding:12px 13px; }
-  .ucol h3 { margin:0 0 4px; font-family:var(--mono); font-size:12.5px; letter-spacing:0.06em; text-transform:uppercase; }
-  .ucol.bronze { border-top-color:var(--bronze); } .ucol.bronze h3 { color:var(--bronze); }
-  .ucol.silver { border-top-color:var(--silver); } .ucol.silver h3 { color:var(--silver); }
-  .ucol.gold   { border-top-color:var(--amber); }  .ucol.gold h3 { color:var(--amber); }
-  .ucol.cross  { border-top-color:var(--faint); }  .ucol.cross h3 { color:var(--muted); }
-  .uitem { display:flex; gap:7px; align-items:flex-start; padding:7px 0; border-bottom:1px solid var(--line); font-size:12px; line-height:1.45; }
-  .uitem:last-child { border-bottom:none; }
-  .uitem .ug { color:var(--muted); }
-  .uitem .ug b { color:var(--text); font-family:var(--mono); font-size:11px; }
-
-  /* execution waves */
-  .wave { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:3px; padding:11px 13px; }
-  .wave.fast { border-left-color:var(--green); }
-  .wave.full { border-left-color:var(--amber); }
-  .wave.defer { border-left-color:var(--faint); opacity:0.85; }
-  .wave-head { display:flex; align-items:baseline; gap:10px; margin-bottom:9px; flex-wrap:wrap; }
-  .wave-no { font-family:var(--mono); font-size:11px; font-weight:700; color:var(--accent); }
-  .wave-title { font-weight:700; font-size:13px; }
-  .wave-par { font-family:var(--mono); font-size:10px; color:var(--faint); margin-left:auto; }
-  .wbatch { display:flex; flex-wrap:wrap; gap:7px; }
-  .wtask { font-family:var(--mono); font-size:11.5px; background:var(--ground-2); border:1px solid var(--line); border-radius:3px; padding:6px 9px; }
-  .wtask .pl { color:var(--faint); padding:0 4px; }
-  .contract { border:1px dashed var(--line-strong); border-radius:3px; background:var(--surface-2); padding:9px 12px; }
-  .contract .ctitle { font-family:var(--mono); font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber); }
-  .contract .cbody { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.45; }
-  .milestone { text-align:center; font-family:var(--mono); font-size:12px; font-weight:700; color:var(--green); border:1px solid var(--green); border-radius:3px; padding:8px; background:rgba(70,192,122,0.08); }
-  .flow { text-align:center; color:var(--faint); font-family:var(--mono); font-size:14px; margin:7px 0; }
-  .exec { display:flex; flex-direction:column; gap:0; }
-  .exec > * + * { margin-top:7px; }
-
-  /* engine */
-  .callout { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--green); border-radius:3px; padding:16px 18px; }
-  .callout p { margin:0 0 10px; font-size:13.5px; }
-  .callout p:last-child { margin:0; }
-  .callout b { color:var(--text); }
-  .pillrow { display:flex; flex-wrap:wrap; gap:7px; }
-  .lib { font-family:var(--mono); font-size:11px; padding:4px 9px; border:1px solid var(--line-strong); border-radius:2px; color:var(--muted); }
-  .lib b { color:var(--text); }
-
-  .note { font-family:var(--mono); font-size:12px; color:var(--faint); margin-top:30px; border-top:1px solid var(--line); padding-top:14px; line-height:1.5; }
-  a { color:var(--accent); }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-
-  /* news preprocessing pipeline diagram */
-  .pipe-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:3px; background:var(--ground-2); padding:18px 16px; }
-  .pipe { display:grid; gap:14px 18px; min-width:880px;
-    grid-template-columns:repeat(5,1fr);
-    grid-template-areas:"input input gpu merge gold" "input input enc merge gold"; align-items:stretch; }
-  .pstage { border:1px solid var(--line); border-radius:3px; background:var(--surface); padding:11px 12px; display:flex; flex-direction:column; gap:5px; position:relative; }
-  .pstage .ptitle { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; }
-  .pstage .pbody { font-size:11px; color:var(--muted); line-height:1.42; }
-  .pstage .pfields { font-family:var(--mono); font-size:10px; color:var(--silver); line-height:1.5; }
-  .pstage.gpu  { border-left:3px solid var(--amber); grid-area:gpu; } .pstage.gpu .ptitle { color:var(--amber); }
-  .pstage.cpu  { border-left:3px solid var(--accent); grid-area:enc; } .pstage.cpu .ptitle { color:var(--accent); }
-  .pstage.input { border-left:3px solid var(--silver); grid-area:input; } .pstage.input .ptitle { color:var(--silver); }
-  .pstage.merge { border-left:3px solid var(--green); grid-area:merge; } .pstage.merge .ptitle { color:var(--green); }
-  .pstage.gold  { border-left:3px solid var(--green); grid-area:gold; background:rgba(70,192,122,0.07); } .pstage.gold .ptitle { color:var(--green); }
-  .pstage .pgkg { margin-top:6px; border:1px dashed var(--line-strong); border-radius:3px; padding:7px 8px; background:var(--surface-2); }
-  .pstage .pgkg .gkgt { font-family:var(--mono); font-size:10px; font-weight:700; color:var(--bronze); text-transform:uppercase; letter-spacing:0.04em; }
-  .pstage .pgkg .gkgb { font-size:10.5px; color:var(--muted); line-height:1.4; margin-top:3px; }
-  .penc { display:flex; flex-direction:column; gap:6px; }
-  .penc .estep { font-family:var(--mono); font-size:10.5px; color:var(--text); }
-  .penc .estep span { color:var(--faint); }
-  .parrow { font-family:var(--mono); color:var(--faint); font-size:13px; align-self:center; }
-  .plegend { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:12px; font-size:11px; color:var(--muted); }
-  .plegend .lk { display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); }
-  .plegend .sw { width:11px; height:11px; border-radius:2px; flex:none; }
-  .pcap { font-size:11.5px; color:var(--faint); margin-top:10px; font-family:var(--mono); line-height:1.5; }
-  @media (max-width:760px) {
-    .pipe { grid-template-columns:1fr; grid-template-areas:"input" "gpu" "enc" "merge" "gold"; }
-  }
-
-  @media (max-width:860px) { .ucols { grid-template-columns:1fr 1fr; } }
-  @media (max-width:760px) {
-    .grid { grid-template-columns:1fr 1fr; }
-    .pcards { grid-template-columns:1fr; }
-    .ucols { grid-template-columns:1fr; }
-  }
-  /* Stack current status rows on phones; retain the historical layout. */
-  @media (max-width:760px) {
-    .current .scroll { overflow-x:visible; border:0; }
-    .current table, .current tbody, .current tr, .current td { display:block; width:100%; min-width:0; }
-    .current thead { display:none; }
-    .current tr { border:1px solid var(--line); border-radius:3px; margin-bottom:12px; background:var(--surface); }
-    .current td { border:0; padding:6px 12px; overflow-wrap:anywhere; }
-    .current td:first-child { font-weight:700; padding-top:12px; }
-    .current td:last-child { padding-bottom:12px; }
-  }
-  @media (prefers-reduced-motion:reduce) { .train { animation:none; } }
-</style>
-</head>
-<body>
-
-<header class="board">
-  <div class="wrap">
-    <div class="board-row">
-      <div>
-        <p class="eyebrow">Railway Big-Data Course Project · railway_engine</p>
-        <h1>Engine <span>Main Runtime</span></h1>
-      </div>
-      <div class="status-pill">MERGED ENGINE · <b>QUALITY GATES PENDING</b> · 2026-11-18</div>
-    </div>
-  </div>
-</header>
-
+/* VOICE: calm, plain English, one instruction per line; honest about what is missing.
+   IDEA: a train line from today to the defense; each stop is one thing the team does, linked to its task file.
+   PICTURE: the vertical line itself, stops as cards, today and the defense as end stations.
+   COLOUR and TYPE: warm white, ink, one signal red; Space Grotesk headings, Inter text.
+   LAYOUT: four goals, a short map to a top mark, the line, each person's list, the week, known limits. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#121212);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#1a1a1a,#ececec);--mute:light-dark(#6d6a64,#a09d97);--line:light-dark(#e6e2da,#2c2c2c);--red:#d72631;--soft:light-dark(#fbe9ea,#3a1d20);--green:#2e9e5b;--amber:#d98e04}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(28px,5vw,64px) max(16px,5vw)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+h2{font-size:24px;font-weight:700;margin:56px 0 18px}
+a{color:inherit}
+.lead{color:var(--mute);font-size:17px;margin:12px 0 0;max-width:60ch}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:28px}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.goal b{display:block;font-family:"Space Grotesk";font-size:18px;margin-bottom:4px}
+.goal span{color:var(--mute);font-size:14px}
+.sub{color:var(--mute);font-size:15px;margin:-8px 0 16px;max-width:64ch}
+.map{display:grid;gap:8px}
+.gh{font:700 13px "Space Grotesk";letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:14px 0 0}
+.row{display:grid;grid-template-columns:28px 1fr auto;gap:4px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.row .n{font:700 17px "Space Grotesk";color:var(--mute)}
+.row .w{font-size:15px}
+.row .c{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.st{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;grid-row:1;grid-column:3}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--green);flex:none}
+.st.if .dot{background:var(--amber)}.st.gap .dot{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend span{display:flex;align-items:center;gap:6px}
+.miss{margin-top:18px;background:var(--soft);border-radius:14px;padding:14px 18px}
+.miss b{font-family:"Space Grotesk";font-size:17px}
+.miss ul,.lim ul{margin:6px 0 0;padding-left:20px}.miss li,.lim li{margin:4px 0;font-size:15px}
+.route{list-style:none;margin:0;padding:0;position:relative}
+.route:before{content:"";position:absolute;left:15px;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--ink)}
+.stop{position:relative;padding:0 0 22px 52px}
+.stop:before{content:"";position:absolute;left:6px;top:14px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.stop.end:before{background:var(--red);border-color:var(--red);border-radius:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.when{font-size:14px;color:var(--mute);white-space:nowrap}
+h3{font-size:19px;font-weight:700}
+.card p{margin:6px 0 0}
+.done{font-size:14px;color:var(--mute);margin-top:8px}
+.done b{color:var(--ink);font-weight:600}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.p{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--line)}
+.p.Lev{background:light-dark(#e3f1e8,#1d3326)}.p.Andrey{background:light-dark(#e5ecfb,#1d2740)}.p.Nikita{background:var(--soft)}
+a.t{font-size:13px;font-weight:500;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);text-decoration:none;white-space:nowrap}
+a.t b{font-weight:700;margin-right:4px}
+a.t:hover,a.t:focus-visible{border-color:var(--red);outline:none}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.people .card ol{margin:8px 0 0;padding-left:20px}.people li{margin:7px 0;font-size:15px}
+.people li a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.people li a:hover{text-decoration-color:var(--red)}
+.people h3{display:flex;justify-content:space-between;align-items:baseline}.people h3 small{font:500 13px Inter;color:var(--mute)}
+.note{color:var(--mute);font-size:14px}
+.good{border-left:4px solid var(--green)}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+@media(min-width:900px){.week{grid-template-columns:repeat(7,1fr)}}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;font-size:13px;line-height:1.45}
+.day h4{font:700 14px "Space Grotesk";margin:0 0 6px}
+.day div{margin:4px 0}
+.day i{font-style:normal;font-weight:700}
+.day .N{color:var(--red)}.day .A{color:light-dark(#2e5bd1,#8aa8f0)}.day .L{color:light-dark(#2e8b57,#6fcf97)}.day .T{color:var(--mute)}
+.lim{margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+.lim b{font-family:"Space Grotesk";font-size:17px}
+footer{margin-top:36px;color:var(--mute);font-size:14px}
+@media(max-width:560px){.row{grid-template-columns:24px 1fr}.st{grid-column:2;grid-row:auto}.row .c{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.stop{animation:in .5s both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style></head><body>
 <main class="wrap">
-  <section class="current" aria-labelledby="engine-current">
-    <div class="sec-head"><h2 id="engine-current">What you can do today</h2></div>
-    <p>The default runtime is <code>railway_engine</code>. This snapshot covers code merged through PR #130 (<code>2179f89</code>). See the <a href="TASKS.md">current task board</a> for the full status.</p>
-    <div class="grid">
-      <div class="card green"><div class="big">24 / 24</div><div class="cap">live planner runs passed</div></div>
-      <div class="card green"><div class="big">60</div><div class="cap">cases in pinned PR subset</div></div>
-      <div class="card amber"><div class="big">Partial</div><div class="cap">six hard gates incomplete</div></div>
-      <div class="card amber"><div class="big">Pending</div><div class="cap">human labels · course model</div></div>
-    </div>
-    <p class="small muted">The 18 November live planner receipt covers the small hosted development model at <code>771168f</code>, before later integration. It is not a course-model or final release result. The measured evaluation did not complete its hard gates. <a href="PROGRESS_LOG.md#2026-11-18---public-dashboard-refresh-b-dash-1118">Evidence handoff</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/eval/subsets.json">Pinned subset</a>.</p>
-    <div class="scroll"><table><thead><tr><th>Capability</th><th>Available behavior</th><th>Evidence</th></tr></thead><tbody>
-      <tr><td>Statistics from chat</td><td>Ask free-text statistics questions. The model uses catalogue tools and submits a typed Ask. Code compiles it, checks safeguard rules and returns cited values and charts. Missing cells stay visible.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/runtime/loop/planning.py">Planner</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/ask/compile.py">Compiler</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/RL/test_planner_runtime.py">Chat checks</a>.</td></tr>
-      <tr><td>Corrections, suggestions and follow-ups</td><td>Click a correction, Undo or a suggested reading. Each action replays a stored Ask with zero model calls. Selected results supply checked context for follow-ups. Country names are readable; Enter submits and Shift+Enter adds a line.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/runtime/loop/chips.py">Stored actions</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/RL/test_agentic_chips.py">Replay checks</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/web/src/board/__tests__/question-keyboard.test.tsx">Keyboard checks</a>.</td></tr>
-      <tr><td>Checked arithmetic</td><td>Request supported differences, ratios, shares, growth rates, windows, rollups and summaries. Unit, frequency, denominator and coverage rules can block a request or offer a checked alternative. Empty cells never become zero.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/AP/test_arithmetic_compile.py">Arithmetic checks</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/AP/test_arithmetic_execute.py">Execution checks</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/rules/plan.yaml">Rule pack</a>.</td></tr>
-      <tr><td>Sources and saved boards</td><td>Open the retained source at a cited cell or passage. Save charts, edit supported views and undo changes. Frozen snapshots keep answers tied to their evidence. Grouped inputs must be sealed before use.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/web/src/evidence/SourceWindow.tsx">Source viewer</a>, <a href="https://github.com/pol3et/railway-bigdata/tree/2179f89/tests/engine/SS/">Snapshot checks</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/BE/test_actions.py">Edit checks</a>.</td></tr>
-      <tr><td>Stored document questions</td><td>Ask about readable documents already loaded into the workspace. Get checked quotations and passage tables. Open the cited page and region. Choose a report when several match.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/documents/load/README.md">Document journey</a>.</td></tr>
-      <tr><td>Explain a change and search the web</td><td>Get the exact change and a bounded search of held documents. If checked numbers have no stored explanation, an explicit web-search button can offer public leads. Limits are 3 searches per conversation and 50 credits per campaign, with 2 credits reserved per search. Kept leads show “capture pending”.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/tools/web/README.md">Web-search boundary</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/roles.yaml">Search limits</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/RL/test_explanation_text.py">Explanation checks</a>.</td></tr>
-      <tr><td>Fetch a linked source</td><td>A checked answer can offer a held source link for capture. Click to queue it, inspect progress and use Ask again when ready. The offer comes from saved cell lineage; it does not accept arbitrary pasted URLs or rewrite the original answer.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/api/evidence/fetch_offers.py">Fetch offers</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/JS/test_fetch_offers.py">Fetch checks</a>.</td></tr>
-      <tr><td>Evaluation and labelling</td><td>Run the real conversation loop against a pinned 60-case subset. Keep observations, model receipts, unrun cases and replayable reports. Document snippet returns feed scoring. Draft labels and scripted-model runs do not establish model quality.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/evaluation/agentic/README.md">Evaluation harness</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/eval/subsets.json">Pinned subset</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/ED/test_snippet_bridge.py">Snippet scoring</a>.</td></tr>
-      <tr><td>Review and refresh controls</td><td>Prepare Koralmbahn passages for blind human review. Configure, start, pause and inspect Eurostat refresh. Human acceptance and live scheduled-window proof remain separate gates. Ordinary startup does not activate the timer.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/project_real/packet.py">Review packet</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/refresh/README.md">Refresh</a>.</td></tr>
-      <tr><td>Light and dark themes</td><td>Choose System, Light or Dark. The saved choice applies to the report workspace and the start screen.</td><td><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/web/src/design/theme-store.ts">Theme store</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/web/src/conversation/Start.tsx">Start screen</a>.</td></tr>
-    </tbody></table></div>
-  </section>
-  <section class="current" aria-labelledby="engine-direction">
-    <div class="sec-head"><h2 id="engine-direction">Analytics engine direction</h2></div>
-    <p><strong>Wave 2 has landed.</strong> Free-text statistics questions now use the model planner, catalogue tools, typed Ask, compilation, declarative safeguards and cited execution. The hand-written statistics request grammar is deleted. Code calculates the values.</p>
-    <div class="wave fast">
-      <div class="wave-head"><span class="wave-no">WAVE 2</span><span class="wave-title">Chat planning and checked actions merged</span></div>
-      <div class="wbatch">
-        <span class="wtask"><span class="sig green"><span class="dot green"></span>A2 · model planner</span></span>
-        <span class="wtask"><span class="sig green"><span class="dot green"></span>B2 · stored Asks and chips</span></span>
-        <span class="wtask"><span class="sig green"><span class="dot green"></span>C2 · real-loop evaluation</span></span>
-      </div>
-    </div>
-    <div class="pillrow" style="margin-top:12px">
-      <span class="lib"><b>Wave 1</b> merged</span><span class="lib"><b>B3a</b> safeguards merged</span><span class="lib"><b>B3b</b> arithmetic merged</span><span class="lib"><b>A3</b> routing merged</span><span class="lib"><b>Later work</b> still gated</span>
-    </div>
-    <p>Safeguards check units, frequencies, definitions, endpoints, denominators and future-value requests. Repairs must compile and have held coverage. Routing selects an eligible skill and allows one recorded second choice within the same budget. Stored Ask actions use zero model calls.</p>
-    <p>Both once-refused demo questions now work through chat planning:</p>
-    <ul><li>“passengers in hungurary in 2010-2015 vs austria”</li><li>“rail passenger kilometres in AT in 2025 in all countries”</li></ul>
-    <p>Each passed <strong>3 of 3 live runs on 18 November</strong>, within the <strong>24 of 24</strong> planner result. This is hosted development-model proof, beyond scripted tests. It does not establish course-model quality or current live dataset counts. Cost and latency gate 9 remains partial.</p>
-    <p class="small muted"><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/RL/planner_system.py">Scripted chat proof</a> uses synthetic cells. <a href="PROGRESS_LOG.md#2026-11-18---public-dashboard-refresh-b-dash-1118">Live evidence handoff</a>. <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/AP/test_remaining_rules.py">B3a checks</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/AP/test_arithmetic_compile.py">B3b checks</a> · <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/skills/README.md">Routing boundary</a>.</p>
-    <p>The evaluation harness runs the real loop with saved observations and receipts over a pinned 60-case subset. The first measured report used an earlier planner; all six hard gates lack complete measurement. Sealed golden cases need the course model.</p>
-  </section>
-  <section class="current" aria-labelledby="engine-sources">
-    <div class="sec-head"><h2 id="engine-sources">Current source status</h2></div>
-    <div class="scroll"><table><thead><tr><th>Source</th><th>What is available</th><th>Status and evidence</th></tr></thead><tbody>
-      <tr><td><span class="src">Eurostat</span></td><td>Native passenger and freight statistics feed checked, frozen answers. Catalogue tools expose held coverage; gaps remain explicit.</td><td><span class="sig green"><span class="dot green"></span>Available</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/sources/statistics.yaml">Source definitions</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/catalogue/README.md">Catalogue</a>.</td></tr>
-      <tr><td><span class="src">KSH</span></td><td>Configured passenger statistics retain their own source and population scope. Comparability rules prevent silently mixing them into Eurostat series.</td><td><span class="sig green"><span class="dot green"></span>Scoped</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/sources/statistics.yaml">Source definitions</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/rules/plan.yaml">Rules</a>.</td></tr>
-      <tr><td><span class="src">Stored documents</span></td><td>Retained PDFs support quotations and page inspection. Held source links can offer capture and progress. Koralmbahn findings still need human acceptance.</td><td><span class="sig amber"><span class="dot amber"></span>Review gated</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/documents/load/README.md">Document loader</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/tests/engine/JS/test_fetch_offers.py">Fetch checks</a>.</td></tr>
-      <tr><td><span class="src">RSS feeds</span></td><td>Feed discovery is configured. A complete, fresh and reviewed explanation corpus is not yet established.</td><td><span class="sig amber"><span class="dot amber"></span>Configured</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/sources/feeds.yaml">Feed configuration</a>.</td></tr>
-      <tr><td><span class="src">Web search</span></td><td>Explicit search offers are wired after an empty held-document search. Leads are references, not evidence. Keeping a lead records consent; web-lead capture has no worker yet.</td><td><span class="sig amber"><span class="dot amber"></span>Wired; capture pending</span><br><a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/tools/web/README.md">Web-search boundary</a>.</td></tr>
-    </tbody></table></div>
-  </section>
-  <section class="current" aria-labelledby="engine-gates">
-    <div class="sec-head"><h2 id="engine-gates">Gated or pending</h2></div>
-    <ul>
-      <li><strong>Measured quality:</strong> All six evaluation hard gates still lack complete measurement. Silent narrowing is not confirmed on draft labels. The first measured run stopped before completing the pinned subset; it does not certify the later planner or current integration.</li>
-      <li><strong>Catalogue and golden cases:</strong> The measured evaluation corpus had no accepted catalogue IDs. Owner-reviewed catalogue publication and refreshed frozen inputs are needed before numeric remeasurement. The sealed golden cases need the course model.</li>
-      <li><strong>Human labels and project findings:</strong> No human labels have returned, per the 18 November handoff. Stored-document answering and snippet scoring are implemented. Broad answer quality and human-approved Koralmbahn findings remain unproven.</li>
-      <li><strong>Course model:</strong> The endpoint is not reachable yet; VPN access is pending. Qualification and a measured course-model baseline remain pending. Hosted development checks do not qualify the course model.</li>
-      <li><strong>Live planner accounting:</strong> The 18 November live check passed its functional cases, but cost and latency gate 9 remains partial. An unreceipted reservation still needs reconciliation.</li>
-      <li><strong>Release and refresh:</strong> The earlier offline release receipt passed 64 of 64 checks at cc3a49e, merged in PR #126. The final-head release receipt is still pending. Unattended refresh still needs real scheduled-window proof.</li>
-      <li><strong>Further work:</strong> A3 routing, B3a safeguards and B3b arithmetic are merged. Explanation subject binding and capability example matching still await their redesigns. Capturing kept web leads also remains pending.</li>
-    </ul>
-    <p class="small muted">Evidence: <a href="PROGRESS_LOG.md#2026-11-18---public-dashboard-refresh-b-dash-1118">18 November handoff</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/evaluation/agentic/README.md">evaluation boundary</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/refresh/live-proof.md">refresh proof still required</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/config/skills/README.md">routing boundary</a>, <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/src/railway_engine/tools/web/README.md">web capture boundary</a>.</p>
-  </section>
-  <section class="current" aria-labelledby="engine-start">
-    <div class="sec-head"><h2 id="engine-start">Start the engine</h2></div>
-    <p>Mount the T9 drive, install dependencies and select verified runtime/web images, then run <code>./scripts/dev</code>. The explicit synthetic smoke mode is <code>RAIL_MODEL_PROFILE=scripted ./scripts/dev</code>; open <code>http://localhost:3000</code>.</p>
-    <p>The <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/README.md#try-the-demo">demo wrapper</a> uses the hosted profile and owner-managed configuration. Course use waits for endpoint access. Select <code>RAIL_MODEL_PROFILE=course</code> and supply the endpoint, model, key, input bound and budget scope/caps. Startup qualification still applies. See the <a href="https://github.com/pol3et/railway-bigdata/blob/2179f89/infra/config/README.md#portable-browser-bootstrap">configuration runbook</a>.</p>
-  </section>
-  <details style="margin-top:42px"><summary>Historical lakehouse snapshot — 2026-06-25 (not current engine status)</summary>
+<h1>Getting to an excellent mark</h1>
+<p class="lead">Defense on Wednesday 16 December; the repository freezes with a tag on Tuesday 15 December at 20:00. To earn a top mark, the team has to show four things.</p>
+<div class="goals">
+<div class="goal"><b>It works</b><span>One measured run on labelled questions, with a short report</span></div>
+<div class="goal"><b>Anyone can run it</b><span>A teammate installs it from the README alone</span></div>
+<div class="goal"><b>It is safe</b><span>Attacks tested, with results before and after</span></div>
+<div class="goal"><b>We can show it</b><span>Real documents, slides, a demo, a backup video; everyone can answer</span></div>
+</div>
 
+<h2>How this gets a top mark</h2>
+<p class="sub">Graders score eight things, 0 to 5 each. Here is what they check, which steps cover it, and how sure we are.</p>
+<div class="map" id="map"></div>
+<div class="legend"><span><i class="dot"></i>covered</span><span><i class="dot" style="background:var(--amber)"></i>covered if on time</span><span><i class="dot" style="background:var(--red)"></i>gap</span></div>
+<div class="miss"><b>Still missing</b><ul id="miss"></ul></div>
 
-  <section style="margin-top:26px;">
-    <div class="track" role="img" aria-label="Pipeline as a railway line: Bronze operational, Silver and Gold partial, Spark evidence written, Report draft built.">
-      <div class="rail">
-        <div class="train" aria-hidden="true">▸▮</div>
-        <div class="stn"><div class="node green">B</div><div class="stn-code">stop 01</div><div class="stn-name">Bronze</div><div class="stn-note">Raw landing works. 4 of 8 sources scheduled.</div></div>
-        <div class="stn"><div class="node amber">S</div><div class="stn-code">stop 02</div><div class="stn-name">Silver</div><div class="stn-note">Normalize + Parquet persist; round-trip proven.</div></div>
-        <div class="stn"><div class="node amber">G</div><div class="stn-code">stop 03</div><div class="stn-name">Gold</div><div class="stn-note">Real stats evidence plus wide news rollups.</div></div>
-        <div class="stn"><div class="node green">S</div><div class="stn-code">stop 04</div><div class="stn-name">Spark</div><div class="stn-note">Coverage evidence plus guarded analysis snapshot.</div></div>
-        <div class="stn"><span class="here" aria-hidden="true">YOU ARE HERE</span><div class="node green">R</div><div class="stn-code">stop 05</div><div class="stn-name">Report</div><div class="stn-note">Drafts cite evidence and pass link checks.</div></div>
-      </div>
-    </div>
-  </section>
+<h2>The route</h2>
+<ol class="route" id="route"></ol>
 
-  <section>
-    <div class="sec-head"><span class="sec-no">01</span><h2>At a glance</h2></div>
-    <div class="grid">
-      <div class="card green"><div class="big">301</div><div class="cap">tests passing · 4 skipped</div></div>
-      <div class="card amber"><div class="big">14,903×12</div><div class="cap">real Gold · WB macro · 315 geos</div></div>
-      <div class="card green"><div class="big">40</div><div class="cap">real NewsFeature rows · live qwen3:4b</div></div>
-      <div class="card green"><div class="big">44-field</div><div class="cap">wide NewsFeature contract</div></div>
-      <div class="card green"><div class="big">MinIO</div><div class="cap">live · s3fs round-trip</div></div>
-      <div class="card green"><div class="big">3</div><div class="cap">Spark jobs · guarded</div></div>
-    </div>
-    <p class="small muted" style="margin-top:10px;">The largest committed Gold is World Bank-only macro: <span class="mono">macro-indicators-gap045/railway_ml.parquet</span> — <b>14,903 × 12</b>, 315 geos (country / aggregate / region), 1960–2025. Eurostat is a proven 2nd stats spine (committed Gold sample); a unified multi-source Gold (eurostat + WB + ksh + uic + statistik_austria) is still pending. <b>40</b> real NewsFeature rows are live-proven through qwen3:4b, and the deterministic <span class="mono">aggregate_news</span> rollup produces the wide <span class="mono">news_*</span> Gold block. Spark reads the real Gold and writes guarded evidence; next is the Spark EDA → hypotheses → report finale (GAP-046–049).</p>
-  </section>
+<h2>Your list</h2>
+<div class="people" id="people"></div>
+<p class="note" style="margin-top:18px">Agents build the quickstart, data loading, fixes, evaluation and report; Nikita reviews and merges.</p>
 
-  <section>
-    <div class="sec-head"><span class="sec-no">02</span><h2>What we collect</h2></div>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Source</th><th>Collected</th><th>Bronze</th><th>Silver → rows</th></tr></thead>
-        <tbody>
-          <tr><td><span class="src">eurostat</span></td><td>curated rail/economy/population/living + transport SDMX (TSV)</td><td><span class="sig green"><span class="dot green"></span>live-proven</span></td><td><span class="sig green"><span class="dot green"></span>StatFact → Gold sample ✓ (2nd spine)</span></td></tr>
-          <tr><td><span class="src">worldbank</span></td><td>EU-stats indicators + discovered rail IDs + GAP-045 macro ids (JSON) · global</td><td><span class="sig green"><span class="dot green"></span>live-proven</span></td><td><span class="sig green"><span class="dot green"></span>StatFact → Gold ✓ (14,903×12)</span></td></tr>
-          <tr><td><span class="src">rss_media</span></td><td>17 HU/AT feeds (XML)</td><td><span class="sig green"><span class="dot green"></span>live-proven</span></td><td><span class="sig green"><span class="dot green"></span>ArticleRecord → NewsFeature → Gold</span></td></tr>
-          <tr><td><span class="src">gdelt</span></td><td>rail news lists (JSON) · HU/AT</td><td><span class="sig amber"><span class="dot amber"></span>live partial (429 on AT)</span></td><td><span class="sig amber"><span class="dot amber"></span>NewsFeature sample · GKG passthrough</span></td></tr>
-          <tr><td><span class="src">ksh</span></td><td>6 STADAT tables (XLSX) · HU</td><td><span class="sig amber"><span class="dot amber"></span>reader · no Bronze committed</span></td><td><span class="sig amber"><span class="dot amber"></span>XLSX reader; Gold-with-KSH pending</span></td></tr>
-          <tr><td><span class="src">statistik_austria</span></td><td>5 rail files (ODS) · AT</td><td><span class="sig amber"><span class="dot amber"></span>reader · unscheduled</span></td><td><span class="sig green"><span class="dot green"></span>ODS → StatFact reader done; not in Gold</span></td></tr>
-          <tr><td><span class="src">uic</span></td><td>2 RAILISA pubs (PDF) · global</td><td><span class="sig amber"><span class="dot amber"></span>live · unscheduled</span></td><td><span class="sig green"><span class="dot green"></span>StatFact + staging (81 geos); Gold pending</span></td></tr>
-          <tr><td><span class="src">past_recordings</span></td><td>GDELT history (JSON · GKG zip) — volume play</td><td><span class="sig amber"><span class="dot amber"></span>CLI · unscheduled</span></td><td><span class="sig amber"><span class="dot amber"></span>DOC ok · GKG zip wired; not in stats Gold</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+<h2>This week</h2>
+<p class="sub">One line per person per day. Everyone posts three lines at 21:00 in Telegram: done, next, blocked (<span id="t2"></span>).</p>
+<div class="week" id="week"></div>
 
-  <section>
-    <div class="sec-head"><span class="sec-no">03</span><h2>Per parser · level + stored sample</h2></div>
-    <p class="small muted" style="margin:-6px 0 14px;">For each source: how far it gets (<b>B</b>ronze landing → <b>S</b>ilver rows → <b>G</b>old matrix) and a real sample of what is actually stored at the deepest working level. <span class="lvl green" style="display:inline-grid;width:18px;height:18px;vertical-align:middle;">B</span> works · <span class="lvl amber" style="display:inline-grid;width:18px;height:18px;vertical-align:middle;">S</span> partial · <span class="lvl red" style="display:inline-grid;width:18px;height:18px;vertical-align:middle;">G</span> missing. Samples are real rows from the 2026-06-23 live run / committed fixtures.</p>
+<div class="lim"><b>Known limits</b>
+<ul>
+<li>Promised versus actual (a news claim with its quote next to the matching statistic, in a table and a chart) is planned, not done. It starts after the urgent first days: first a web cache (a page found by web search is fetched once, stored and searched first next time), then claim versus actual for any stored document. Koralm documents are the first test. If no statistic matches, the system says so. It lands only if time allows before the freeze.</li>
+<li>English-first sources (issue 165) are designed, not built.</li>
+<li>Statistik Austria, World Bank and UIC statistics are not in the system; news is captured but not published.</li>
+</ul></div>
 
-    <div class="pcards">
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">worldbank</span>
-          <div class="plevels"><span class="lvl green" title="Bronze: works">B</span><span class="lvl green" title="Silver: works">S</span><span class="lvl green" title="Gold: works">G</span></div></div>
-        <div class="lvlnote">Full spine. Live JSON → StatFact → Gold. GAP-045 maps World Bank PPP and passenger-car ids; PPP reaches AT/HU, while current WB car data has zero AT/HU non-null rows.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw JSON · {"countryiso3code":"AUT","date":"2021","value":4962,"indicator":{"id":"IS.RRS.TOTL.KM"}}</div>
-          <div class="sl"><span class="k">S</span> StatFact · AT 1995 rail_network_length_km 5672 worldbank_native IS.RRS.TOTL.KM</div>
-          <div class="sl"><span class="k">G</span> matrix · AT 2021 → PPP 0.72035 · cars NaN (upstream no AT/HU)</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">eurostat</span>
-          <div class="plevels"><span class="lvl green" title="Bronze: live, hardened">B</span><span class="lvl green" title="Silver: dataset-aware mapping">S</span><span class="lvl green" title="Gold: 8 mapped features">G</span></div></div>
-        <div class="lvlnote">Now the 2nd full spine (GAP-023, PR #21). Coded SDMX headers are parsed dataset-aware: per-dimension filters keep the right rows and the unit code maps to a canonical feature. 6 national datasets → 8 Gold features.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw TSV · header "freq,unit,geo\TIME_PERIOD" · UA+retry session</div>
-          <div class="sl"><span class="k">S</span> StatFact · rail_go_total MIO_TKM → rail_freight_tonne_km (9,744 rows)</div>
-          <div class="sl"><span class="k">G</span> matrix · HU 2024 → freight 10397 · network 7437 · electrified 3367</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">rss_media</span>
-          <div class="plevels"><span class="lvl green" title="Bronze: works">B</span><span class="lvl green" title="Silver: ArticleRecord + NewsFeature sample">S</span><span class="lvl green" title="Gold: wide deterministic rollups">G</span></div></div>
-        <div class="lvlnote">Live feeds → ArticleRecord → bounded NewsFeature sample. GAP-040 adds deterministic language/confidence/rail-line rollups and robust mixed date parsing; GAP-043 adds the harness, while real report-grade quality awaits a labeled title/body corpus.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">S</span> ArticleRecord · source=hu_telex  published=2026-06-22</div>
-          <div class="sl"><span class="c">     title="RSS rail upgrade announced"  id=…/rss-rail-upgrade</span></div>
-          <div class="sl"><span class="k">G</span> sample — NewsFeature rows now aggregate into wide news_* columns when dates/country are usable</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">gdelt</span>
-          <div class="plevels"><span class="lvl amber" title="Bronze: partial live pull">B</span><span class="lvl green" title="Silver: ArticleRecord + NewsFeature sample">S</span><span class="lvl green" title="Gold: GKG-ready rollups">G</span></div></div>
-        <div class="lvlnote">Bounded live pull landed one country artifact; the second hit HTTP 429. GAP-033 ran 25 GDELT rows through qwen3:4b; GAP-040 now aggregates persisted GKG tone/token fields, and GAP-043 can score future labeled sparse-snippet quality.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">S</span> ArticleRecord · source=gdelt  published=2020-04-01</div>
-          <div class="sl"><span class="c">     title="RailCargo investment announced"  id=…/rail-investment</span></div>
-          <div class="sl"><span class="k">G</span> sample — HU 2026 news aggregate row written; real quality gate awaits labeled corpus</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">ksh</span>
-          <div class="plevels"><span class="lvl green" title="Bronze: live-validated">B</span><span class="lvl green" title="Silver: XLSX reader">S</span><span class="lvl red" title="Gold: not rerun with KSH">G</span></div></div>
-        <div class="lvlnote">Hungary STADAT. Bronze lands raw XLSX (live-validated); XLSX→StatFact reader is implemented, but KSH-to-Gold evidence is still pending.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw XLSX · bronze/stats/ksh/&lt;table&gt;/ingest_date=…/&lt;table&gt;.xlsx</div>
-          <div class="sl"><span class="c">     6 STADAT rail tables · 92,509 B · HTTP 200</span></div>
-          <div class="sl"><span class="k">S</span> StatFact · deterministic XLSX layouts parsed</div>
-          <div class="sl"><span class="x">G</span> — Gold rerun with KSH pending</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">uic</span>
-          <div class="plevels"><span class="lvl green" title="Bronze: live-validated">B</span><span class="lvl green" title="Silver: PDF table reader">S</span><span class="lvl red" title="Gold: not rerun with UIC">G</span></div></div>
-        <div class="lvlnote">UIC RAILISA. Bronze lands public PDFs (live-validated); Synopsis → StatFact, widened to ~92 geos in code (81 geos in committed staging) without the old AT/HU-only parser gate. Traffic Trends has no country-level synopsis table, so its text is staged for audit/future parsing.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw PDF · bronze/stats/uic/&lt;pub&gt;/ingest_date=…/&lt;pub&gt;.pdf</div>
-          <div class="sl"><span class="c">     2 public RAILISA PDFs · 2,109,240 B · %PDF- validated</span></div>
-          <div class="sl"><span class="k">S</span> StatFact · uic-proof-of-widen 747×16 · 81 geos · 2018–2024</div>
-          <div class="sl"><span class="k">S</span> staging · silver/uic_staging · table rows + text chunks</div>
-          <div class="sl"><span class="x">G</span> — Gold rerun with UIC pending</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">statistik_austria</span>
-          <div class="plevels"><span class="lvl amber" title="Bronze: live raw ODS evidence, unscheduled">B</span><span class="lvl green" title="Silver: ODS StatFact reader">S</span><span class="lvl amber" title="Gold: available after next matrix refresh">G</span></div></div>
-        <div class="lvlnote">Austria ODS. Ingest is coded but not in live_check; ODS→StatFact reader parses freight totals and rolling-stock counts.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw ODS · 5 rail .ods resources (kind="ods" validated)</div>
-          <div class="sl"><span class="c">     live raw ODS evidence exists; scheduler pending</span></div>
-          <div class="sl"><span class="k">S</span> ODS → StatFact · geo=AT</div>
-        </div>
-      </div>
-
-      <div class="pcard">
-        <div class="pcard-top"><span class="src">past_recordings</span>
-          <div class="plevels"><span class="lvl amber" title="Bronze: CLI one-off">B</span><span class="lvl amber" title="Silver: DOC ok, GKG zip production-wired">S</span><span class="lvl red" title="Gold: live volume missing">G</span></div></div>
-        <div class="lvlnote">GDELT history (the volume play). DOC pages → ArticleRecord works; GKG csv.zip now parses to transient NewsFeature passthrough through the production reader; live volume evidence remains deferred.</div>
-        <div class="sample">
-          <div class="sl"><span class="k">B</span> raw JSON · GDELT DOC history pages (CLI; not scheduled)</div>
-          <div class="sl"><span class="k">S</span> DOC→ArticleRecord ok · GKG csv.zip parser production-wired</div>
-          <div class="sl"><span class="x">G</span> — volume track (deferred)</div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><span class="sec-no">04</span><h2>The final dataset · Gold feature matrix</h2></div>
-    <p class="small muted" style="margin:-6px 0 12px;">The deliverable is a <b>wide feature matrix</b> (not StatFact): <b>one row per <span class="mono">(geo, year)</span></b>, <b>one column per canonical feature</b>. <span class="mono">StatFact</span> is the <b>Silver</b> shape — a long table, one row per observation, carrying <span class="mono">source_system</span>. Gold is built by pivoting StatFact long→wide (<span class="mono">gold/build.py · pivot_stats</span>); when the same <span class="mono">(geo, year, feature)</span> comes from more than one source, a priority policy (<span class="mono">eurostat &gt; uic &gt; ksh &gt; statistik_austria &gt; worldbank</span>) keeps one value, and the <span class="mono">source_system</span> column is then <b>dropped</b> — so Gold itself stores no source column. The <span class="mono">source</span> tag below is reconstructed from Silver provenance, for illustration only.</p>
-
-    <h3 class="small" style="margin:14px 0 6px;font-weight:700;">Schema — <span class="mono">railway_ml.parquet</span></h3>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Column</th><th>Type</th><th>Role · unit</th><th>Source(s)</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">geo</td><td>string</td><td>key · ISO-2 (WB) / Eurostat geo code</td><td>all</td></tr>
-          <tr><td class="mono">geo_level</td><td>string</td><td>key · country / aggregate / region</td><td>all</td></tr>
-          <tr><td class="mono">year</td><td>Int64</td><td>key · observation year</td><td>all</td></tr>
-          <tr><td class="mono">rail_freight_tonne_km</td><td>float64</td><td>feature · million t-km</td><td><span class="src">worldbank</span> <span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_network_length_km</td><td>float64</td><td>feature · km</td><td><span class="src">worldbank</span> <span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_passenger_km</td><td>float64</td><td>feature · million p-km</td><td><span class="src">worldbank</span> <span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">ppp_conversion_factor</td><td>float64</td><td>feature · LCU per international $</td><td><span class="src">worldbank</span></td></tr>
-          <tr><td class="mono">cars_per_1000</td><td>float64</td><td>feature · passenger cars / 1,000 people</td><td><span class="src">worldbank</span> · no current AT/HU rows</td></tr>
-          <tr><td class="mono">gdp_current_usd</td><td>float64</td><td>feature · current US$ (GAP-045)</td><td><span class="src">worldbank</span></td></tr>
-          <tr><td class="mono">gdp_growth_pct</td><td>float64</td><td>feature · annual % (GAP-045)</td><td><span class="src">worldbank</span></td></tr>
-          <tr><td class="mono">gdp_per_capita_usd</td><td>float64</td><td>feature · current US$ (GAP-045)</td><td><span class="src">worldbank</span></td></tr>
-          <tr><td class="mono">gni_per_capita_usd</td><td>float64</td><td>feature · current US$ (GAP-045)</td><td><span class="src">worldbank</span></td></tr>
-          <tr><td class="mono">rail_passengers</td><td>float64</td><td>feature · thousand</td><td><span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_electrified_km</td><td>float64</td><td>feature · km</td><td><span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_locomotives</td><td>float64</td><td>feature · count</td><td><span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_wagons</td><td>float64</td><td>feature · count</td><td><span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">rail_freight_tonnes</td><td>float64</td><td>feature · thousand t</td><td><span class="src">eurostat</span></td></tr>
-          <tr><td class="mono">news_*</td><td>float/int/string</td><td>feature block · per geo-year or optional year-month · language/confidence/rail_lines/GKG</td><td><span class="src">rss_media</span> <span class="src">gdelt</span> · deterministic Gold rollups</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3 class="small" style="margin:18px 0 6px;font-weight:700;">Stratified sample — real rows, by source</h3>
-    <p class="small muted" style="margin:-2px 0 10px;">Blank cell = <span class="mono">NaN</span> (feature not measured for that geo-year — never coerced to 0). WB rows from <span class="mono">inventory-live-2026-06-23/railway_ml.parquet</span>; Eurostat rows from <span class="mono">eurostat-silver-gold/gold_sample_at_hu.csv</span>.</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>source*</th><th>geo</th><th>year</th><th>freight<br>t-km</th><th>network<br>km</th><th>passenger<br>p-km</th><th>passengers<br>(k)</th><th>electrified<br>km</th><th>locos</th><th>wagons</th><th>freight<br>(kt)</th></tr></thead>
-        <tbody>
-          <tr><td><span class="src">worldbank</span></td><td>CN</td><td>2019</td><td>3,018,200</td><td>102,462</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-          <tr><td><span class="src">worldbank</span></td><td>US</td><td>2021</td><td>2,239,401</td><td>148,553</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-          <tr><td><span class="src">worldbank</span></td><td>DE</td><td>2021</td><td>123,067</td><td>33,401</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-          <tr><td><span class="src">worldbank</span></td><td>FR</td><td>2021</td><td>35,751</td><td>27,716</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-          <tr><td><span class="src">eurostat</span></td><td>HU</td><td>2024</td><td>10,397</td><td>7,437</td><td>14,988</td><td>304,902</td><td>3,367</td><td>1,176</td><td>9,807</td><td>45,708</td></tr>
-          <tr><td><span class="src">eurostat</span></td><td>HU</td><td>2023</td><td>10,460</td><td>7,437</td><td>—</td><td>—</td><td>3,368</td><td>1,195</td><td>10,058</td><td>45,762</td></tr>
-          <tr><td><span class="src">eurostat</span></td><td>HU</td><td>2020</td><td>11,595</td><td>7,787</td><td>—</td><td>—</td><td>3,111</td><td>1,154</td><td>8,640</td><td>51,892</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="small muted" style="margin-top:10px;">The canonical committed Gold is World Bank macro <span class="mono">macro-indicators-gap045/railway_ml.parquet</span> — <b>14,903×12</b>, 315 geos, 1960–2025 (supersedes the earlier WB-only <b>2,968×4</b>, 151 geos, 1995–2021). GAP-045 adds <span class="mono">ppp_conversion_factor</span> for AT/HU (36 rows each) plus the four GDP indicators, and wires <span class="mono">cars_per_1000</span> — but the current WB API has 0 AT/HU car rows. Eurostat is the proven 2nd stats spine, integrated through the same StatFact→pivot path (committed Gold sample <span class="mono">gold_sample_at_hu.csv</span>). No committed artifact yet combines ≥2 stats sources into one Gold; a unified multi-source Gold (eurostat + WB + ksh + uic + statistik_austria) and the full MinIO/Ollama/news/Spark E2E are still pending. <b>Grain</b>: default <span class="mono">(geo, year)</span>; news aggregation can also emit <span class="mono">(geo, year, month)</span>. <b>Missing-value rule</b>: statistical features stay <span class="mono">NaN</span> when unmeasured; news count columns fill to 0, while sentiment/tone means stay <span class="mono">NaN</span> if unmeasured.</p>
-  </section>
-
-  <section>
-    <div class="sec-head"><span class="sec-no">05</span><h2>News &amp; model preprocessing pipeline</h2></div>
-    <p class="small muted" style="margin:-6px 0 14px;">How one <span class="mono">ArticleRecord</span> becomes a 44-field <span class="mono">NewsFeature</span> row, then the wide Gold <span class="mono">news_*</span> block. One GPU/LLM stage (qwen3:4b) plus deterministic CPU encoders running in parallel; GDELT rows carrying GKG fields take a no-LLM passthrough.</p>
-    <div class="pipe-wrap" role="img" aria-label="News preprocessing pipeline: ArticleRecord input branches to a GKG deterministic passthrough for GDELT+GKG rows; the main path runs the qwen3:4b LLM on GPU in parallel with deterministic CPU encoders (lingua, XLM-R, e5, dedup); outputs merge into the 44-field NewsFeature, which aggregates into the ~55-column Gold news block at geo-year grain.">
-      <div class="pipe">
-
-        <div class="pstage input">
-          <div class="ptitle">① Input · ArticleRecord</div>
-          <div class="pbody">{article_id, source, title, url, published_date, body}. <b>RSS</b> = full body. <b>GDELT</b> = snippet only (lower-trust prompt).</div>
-          <div class="pgkg">
-            <div class="gkgt">GDELT + GKG → passthrough</div>
-            <div class="gkgb">Deterministic, <b>no LLM</b>: gkg_themes / persons / organizations / locations / tone / emotions / tone_source; tone → sentiment by rule.</div>
-          </div>
-        </div>
-
-        <div class="pstage gpu">
-          <div class="ptitle">② LLM · qwen3:4b (GPU)</div>
-          <div class="pbody">The one GPU/LLM stage. Produces only:</div>
-          <div class="pfields">is_rail_related · country (HU/AT/other) · event_type (10-way) · summary_en · monetary_raw · monetary_amount_eur (EUR-stated only, no FX) · 3× confidence</div>
-          <div class="pbody">Explicitly NOT sentiment / language / operators / rail_lines.</div>
-        </div>
-
-        <div class="pstage cpu">
-          <div class="ptitle">③ Deterministic encoders (CPU) ‖</div>
-          <div class="penc">
-            <div class="estep">lingua <span>→</span> language (+language_detected_code)</div>
-            <div class="estep">XLM-R <span>→</span> sentiment / _label / _score / _confidence</div>
-            <div class="estep">e5-base <span>→</span> text_embedding</div>
-            <div class="estep">union-find dedup τ=0.95 <span>→</span> cross_lingual_dedup_id / is_duplicate</div>
-          </div>
-        </div>
-
-        <div class="pstage merge">
-          <div class="ptitle">④ NewsFeature · 44-field wide</div>
-          <div class="pbody">All layers merged into one article-grain row: LLM extraction + lingua language + XLM-R sentiment + e5 embedding + dedup markers + (GDELT) GKG block.</div>
-        </div>
-
-        <div class="pstage gold">
-          <div class="ptitle">⑤ Gold · aggregate_news</div>
-          <div class="pbody">~55 <span class="mono">news_*</span> columns at <span class="mono">(geo, year)</span> [optional <span class="mono">(geo, year, month)</span>]: counts, sentiment mean, share-negative, investment sum, per-language block, confidence stats/bins, rail-line rollup, GKG tone stats, per-event-type &amp; per-operator counts. Only rail-related HU/AT rows with a usable date.</div>
-        </div>
-
-      </div>
-      <div class="plegend" aria-hidden="true">
-        <span class="lk"><span class="sw" style="background:var(--amber);"></span>LLM · GPU (1 model resident)</span>
-        <span class="lk"><span class="sw" style="background:var(--accent);"></span>deterministic CPU encoder</span>
-        <span class="lk"><span class="sw" style="background:var(--bronze);"></span>GKG passthrough (no LLM)</span>
-        <span class="lk"><span class="sw" style="background:var(--green);"></span>merge / aggregation</span>
-      </div>
-      <div class="pcap"><b>operators</b> are filled only by deterministic GKG org-match (MÁV / GYSEV / ÖBB / Westbahn / RailCargo) on GDELT rows — no NER yet. Reserved &amp; not populated in production (future NER/FX pass): rail_lines (+ ner_model/confidence), monetary_raw_parsed_eur, language_confidence, cluster_id.</div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><span class="sec-no">06</span><h2>Open gaps &amp; tasks by level</h2></div>
-    <p class="small muted" style="margin:-6px 0 14px;">Truly-open work only. Everything closed (GAP-007/009/011/012/013/017/018/019/020 and all of WAVE 6) is recorded as <span class="mono">done</span> in the execution plan (§07) and in <span class="mono">docs/WAVE_LOG.md</span>.</p>
-    <div class="legend">
-      <span><span class="u high">HIGH</span> needed for a <em>full</em> report</span>
-      <span><span class="u mid">MID</span> should-have; defer only if short on time</span>
-      <span><span class="u low">LOW</span> nice-to-have</span>
-    </div>
-    <div class="ucols">
-
-      <div class="ucol bronze">
-        <h3>Bronze</h3>
-        <div class="uitem"><span class="u high">HIGH</span><span class="ug"><b>GAP-005</b> schedule KSH / Statistik Austria / UIC in <span class="mono">bronze/run.py</span>.</span></div>
-        <div class="uitem"><span class="u mid">MID</span><span class="ug"><b>GAP-010</b> full MinIO / Ollama / news / Spark E2E still unproven end-to-end.</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-024</b> Bronze same-day overwrite vs "auditable" docstring.</span></div>
-      </div>
-
-      <div class="ucol silver">
-        <h3>Silver</h3>
-        <div class="uitem"><span class="u mid">MID</span><span class="ug"><b>GAP-006</b> news extraction-failure accounting (stats parsers all done).</span></div>
-        <div class="uitem"><span class="u mid">MID</span><span class="ug"><b>GAP-032</b> RSS / GDELT capture widening.</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-021</b> crosswalk "unmapped" is terminal — add retry/rebuild.</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-023</b> Eurostat geo filter silently drops EU27/EA aggregates.</span></div>
-      </div>
-
-      <div class="ucol gold">
-        <h3>Gold</h3>
-        <div class="uitem"><span class="u mid">MID</span><span class="ug"><b>GAP-015</b> normalize units in Gold (the contract promises it; nothing does).</span></div>
-      </div>
-
-      <div class="ucol cross">
-        <h3>Spark · Report · Ops</h3>
-        <div class="uitem"><span class="u high">HIGH</span><span class="ug"><b>GAP-046</b> Spark EDA harness (all-pairs corr + YoY + lag + panels + coverage).</span></div>
-        <div class="uitem"><span class="u high">HIGH</span><span class="ug"><b>GAP-047</b> analysis_artifacts inbox + claim verifier vs current Gold.</span></div>
-        <div class="uitem"><span class="u high">HIGH</span><span class="ug"><b>GAP-048</b> form hypotheses FROM the EDA artifacts.</span></div>
-        <div class="uitem"><span class="u high">HIGH</span><span class="ug"><b>GAP-049</b> final report, evidence-checked (dashboard-actuality audit).</span></div>
-        <div class="uitem"><span class="u mid">MID</span><span class="ug"><b>GAP-028</b> CI runs pytest on PRs.</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-027</b> note MinIO default creds are local-only.</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-030</b> fix pipeline docstring (compose ships MinIO, not Ollama).</span></div>
-        <div class="uitem"><span class="u low">LOW</span><span class="ug"><b>GAP-043 owner action</b> real golden-set re-extraction (title/body) for labeled quality numbers.</span></div>
-      </div>
-
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><span class="sec-no">07</span><h2>Execution plan · batched waves</h2></div>
-    <p class="small muted" style="margin:-6px 0 16px;">Run top to bottom. Tasks inside a wave run <b>in parallel</b> (<span class="mono">‖</span>). Each <span style="color:var(--amber);">dashed bar</span> is a <b>STOP &amp; SYNC</b>: merge everything, then verify the wave <b>contract</b> before the next wave. Green = fast track to Spark; amber = fills out the report; faint = deferred. Contracts are tracked as audit items in <span class="mono">docs/TASKS.md</span>.</p>
-
-    <div class="exec">
-
-      <div class="wave fast">
-        <div class="wave-head"><span class="wave-no">WAVE 1</span><span class="wave-title">Unblock &amp; pin</span><span class="wave-par">4 closed · merged</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-012 regen recipe fixed (#16)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-017/018 Spark 4.1 stack pinned + pandas/pyarrow bounded (#15, #14)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-020 s3 read-back (#17)</span>
-        </div>
-      </div>
-      <div class="contract"><div class="ctitle">Contract A — passed</div><div class="cbody">Clean-checkout regen writes the real Gold + <span class="mono">counts.json</span> (2,139×3); <span class="mono">.[spark]</span> resolves pyspark 4.1.2 + delta-spark 4.1.0; GAP-009 provisioned JDK 21 for the local Spark evidence run.</div></div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave fast">
-        <div class="wave-head"><span class="wave-no">WAVE 2</span><span class="wave-title">Spark fast track</span><span class="wave-par">2 closed · merged</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-009 spark/evidence-job (2,968×4 → evidence)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> PR #27 correlation/regional analysis snapshot</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-007 Gold ← persisted Silver</span>
-        </div>
-      </div>
-      <div class="contract"><div class="ctitle">✅ Contract B — passed</div><div class="cbody">Spark 4.1.2 reads the real Gold Parquet and writes <span class="mono">output/evidence/spark/</span> (version, in/out row+col counts, files); counts match Gold and the job is independently re-runnable (re-run 2,968×4 → 2,968×5 verified). PR #27 adds correlation/regional jobs plus a committed analysis snapshot; those jobs fail loudly unless passed a Gold with investment/regional columns. Bonus done: Gold built from persisted Silver via <span class="mono">gold.run</span> (GAP-007).</div></div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave fast">
-        <div class="wave-head"><span class="wave-no">WAVE 3</span><span class="wave-title">Report kickoff</span><span class="wave-par">closed · merged</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-011 report/draft on Spark + Gold evidence</span>
-        </div>
-      </div>
-      <div class="milestone">🏁 END OF FAST TRACK — Spark evidence exists, report drafts are evidence-linked</div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave full">
-        <div class="wave-head"><span class="wave-no">WAVE 4</span><span class="wave-title">Make the report full</span><span class="wave-par">4 closed · merged</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> eurostat→Gold mapping — 2nd source, 8 feats (GAP-023, PR #21)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> ollama-model + GAP-033 first live news LLM evidence</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-013 live-MinIO World Bank wired into stats read</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-019 deployable auto-updates (preflight-degrade + Compose + systemd/cron)</span>
-        </div>
-      </div>
-      <div class="contract"><div class="ctitle">⛔ Stop &amp; sync — Contract C</div><div class="cbody">Gold carries ≥2 stats sources + <span class="mono">news_*</span> columns in one refreshed report-grade matrix; a live MinIO Bronze→Silver→Gold run completes end-to-end; a scheduled run lands fresh Bronze. GAP-033 proves a bounded news-only Gold traceability path, not the full Contract C matrix.</div></div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave fast">
-        <div class="wave-head"><span class="wave-no">WAVE 5</span><span class="wave-title">Test-run + orchestrator harness</span><span class="wave-par">closed · merged</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> end-to-end test-run hardening</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> orchestrator harness: strict output schemas + tiered Opus review (8bcff0f)</span>
-        </div>
-      </div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave full">
-        <div class="wave-head"><span class="wave-no">WAVE 6</span><span class="wave-title">News &amp; model preprocessing</span><span class="wave-par">13 closed · GAP-037/038 deferred</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-039 44-field NewsFeature contract + digest cache</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-050 LLM pipeline + production entrypoints (prompt+cache+retries+lifecycle+manifest)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-033 live qwen3:4b extraction → first real news Gold row</span>
-        </div>
-        <div class="wbatch" style="margin-top:7px;">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-035 deterministic Lingua lang-id (EN/DE/HU, no LLM)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-034 XLM-R sentiment encoder (deterministic CPU)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-036 e5-base embeddings + dedup markers (τ=0.95)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-031 GKG csv.zip parser + deterministic passthrough</span>
-        </div>
-        <div class="wbatch" style="margin-top:7px;">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-040 widen Gold news aggregation</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-043 eval harness</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-044 parser audit + field matrix</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-045 WB macro indicators (PPP + GDP; cars caveat)</span>
-        </div>
-        <div class="wbatch" style="margin-top:7px;">
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-041 UIC widen+stage → table rows + Traffic Trends text</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig green"><span class="dot green"></span>closed</span> GAP-042 StatAustria ODS reader</span>
-        </div>
-        <div class="wbatch" style="margin-top:7px;">
-          <span class="wtask"><span class="sig amber"><span class="dot amber"></span>deferred</span> GAP-037 Spark clustering (manual_skip)</span><span class="wtask"><span class="pl">‖</span></span>
-          <span class="wtask"><span class="sig amber"><span class="dot amber"></span>deferred</span> GAP-038 NER operators/rail_lines (manual_skip)</span>
-        </div>
-        <div style="margin-top:9px;" class="small muted">Single box (Ryzen 5 1600 / GTX 1060 6 GB): Ollama on GPU (Qwen3-4B q4), torch encoders CPU-first (Py 3.14 = no CUDA wheels), one GPU model resident at a time. GAP-036 invokes deterministic local dedup markers in production Silver extraction at τ=0.95 when embeddings are present. GAP-037 (Spark clustering) and GAP-038 (NER) are owner-deferred (manual_skip), not blocked. Design + 8 review blockers: <span class="mono">docs/SPEC_NEWS_PREPROCESSING.md</span> and <span class="mono">docs/LLM_EXTRACTION_DESIGN.md</span>.</div>
-      </div>
-      <div class="contract"><div class="ctitle">✅ Stop &amp; sync — Contract D</div><div class="cbody">Real <span class="mono">NewsFeature</span> rows reach Gold from a live Ollama run (GAP-033); GKG zip passthrough is production-wired with fixture coverage (GAP-031); GAP-043 reports per-feature metrics on a parameterized TEST fixture with bootstrap CIs. One item remains an owner action: the real golden-set labeling awaits the Option-A title/body re-extraction decision.</div></div>
-
-      <div class="flow">↓</div>
-
-      <div class="wave full">
-        <div class="wave-head"><span class="wave-no">WAVE 7</span><span class="wave-title">Spark EDA → hypotheses → analysis → report</span><span class="wave-par">GAP-046…049 · open · the finale</span></div>
-        <div class="wbatch">
-          <span class="wtask"><span class="u high">P1</span> GAP-046 iterative Spark EDA → artifacts only (all-pairs corr + YoY deltas + lag + panels + coverage)</span>
-        </div>
-        <div class="wbatch" style="margin-top:7px;">
-          <span class="wtask"><span class="u high">P1</span> GAP-047 analysis_artifacts/ + verify teammate claims vs current Gold</span><span class="wtask"><span class="pl">→</span></span>
-          <span class="wtask"><span class="u high">P1</span> GAP-048 form hypotheses FROM EDA → Spark analyses</span><span class="wtask"><span class="pl">→</span></span>
-          <span class="wtask"><span class="u high">P1</span> GAP-049 final report (evidence-checked)</span>
-        </div>
-        <div style="margin-top:9px;" class="small muted">Hypotheses are formed FROM the EDA artifacts (GAP-048), never pre-listed. Investment X = Eurostat rail_investment (dense); news money secondary. GAP-049 (final report) runs a full <b>dashboard-actuality audit</b> — every number &amp; sample re-verified against current Gold/evidence (release gate). Plan: <span class="mono">docs/ROADMAP_NEWS_TO_REPORT.md</span> · run: <span class="mono">docs/OVERNIGHT_READINESS.md</span>.</div>
-      </div>
-      <div class="contract"><div class="ctitle">⛔ Stop &amp; sync — Contract F</div><div class="cbody">Every report claim cites a committed <span class="mono">output/evidence/eda|analysis/</span> artifact; teammate analyses re-verified vs current Gold; hypotheses trace to EDA artifacts; limitations honest.</div></div>
-
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><span class="sec-no">08</span><h2>Engine</h2></div>
-    <div class="callout">
-      <p><b>Apache Spark (PySpark)</b> — rubric-aligned (course names MapReduce/Spark/Storm), scales laptop→cluster. Run local now, then a standalone cluster to prove horizontal scaling. Write Gold as <b>Delta Lake</b> on Parquet; keep <b>DuckDB/Polars</b> as an EDA + benchmark sidecar. Raise real volume via the GDELT backfill so Spark is justified.</p>
-      <div class="pillrow">
-        <span class="lib"><b>pyspark</b> 4.1.* <span style="color:var(--amber);">(Py 3.14 — GAP-017)</span></span>
-        <span class="lib"><b>delta-spark</b> 4.1.x</span>
-        <span class="lib"><b>s3a Maven</b> org.apache.hadoop:hadoop-aws:3.4.1,software.amazon.awssdk:bundle:2.24.6</span>
-        <span class="lib">JDK <b>17 / 21</b></span>
-        <span class="lib">winutils <b>3.4.x</b></span>
-        <span class="lib">news LLM: <b>Qwen3-4B</b> q4_K_M (6 GB fit)</span>
-        <span class="lib">sentiment: <b>XLM-R encoder</b> deterministic CPU</span>
-      </div>
-    </div>
-  </section>
-
-  <p class="note">Grounded in docs/GAP_REGISTER.md (GAP-001…050), the source adapters &amp; Silver parsers, and committed output/evidence/ artifacts — including the canonical World Bank macro Gold (<span class="mono">macro-indicators-gap045/</span>, 14,903×12), Spark evidence under <span class="mono">output/evidence/spark/</span>, the Spark correlation/regional analysis snapshot under <span class="mono">output/evidence/analysis-artifacts/</span> (PR #27), the live MinIO smoke, the GAP-033 live qwen3:4b NewsFeature evidence (40 rows), the GAP-044 parser field matrix under <span class="mono">docs/PARSER_FIELD_COVERAGE.md</span>, and the GAP-011 report/presentation drafts. WAVES 1–6 are closed (GAP-031…045/050 implemented; GAP-037/038 owner-deferred); GAP-043's eval harness reports TEST-fixture metrics, while real labeled quality numbers remain an owner follow-up. WAVE 7 (Spark EDA → hypotheses → report, GAP-046…049) is the open finale. See <span class="mono">docs/ROADMAP_NEWS_TO_REPORT.md</span> + <span class="mono">docs/SPEC_NEWS_PREPROCESSING.md</span> + <span class="mono">docs/LLM_EXTRACTION_DESIGN.md</span> + <span class="mono">docs/GAP_TASKS.md</span>. Per-parser samples are real rows from committed runs / fixtures. Task slugs &amp; wave contracts match docs/TASKS.md. Snapshot 2026-06-25.</p>
-
-  </details>
+<footer><p>Tasks live in the repository's <a id="tl" href="#" target="_blank" rel="noopener"><code>tasks/</code></a> folder. Ask in the team chat.</p><p>Repository: <a href="https://github.com/pol3et/railway-bigdata" target="_blank" rel="noopener">github.com/pol3et/railway-bigdata</a> · Tasks: <a href="https://github.com/pol3et/railway-bigdata/tree/main/tasks" target="_blank" rel="noopener">tasks/ folder</a></p><p>Updated 6 Dec 2026</p></footer>
 </main>
-</body>
-</html>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B='https://github.com/pol3et/railway-bigdata/blob/main/tasks/';
+const T={
+A1:['andrey/A1-table-labelling.md','Table labelling'],A2:['andrey/A2-golden-round-2.md','Golden round 2'],A3:['andrey/A3-koralm-passage.md','Koralm passage'],A4:['andrey/A4-testing-round.md','Testing round'],A5:['andrey/A5-judge-check.md','Judge check'],A6:['andrey/A6-recheck.md','Re-check'],A7:['andrey/A7-defense-prep.md','Defense prep'],
+L1:['lev/L1-rebase-pr-164.md','Reopen PR 164'],L2:['lev/L2-clean-install.md','Clean install'],L3:['lev/L3-testing-round.md','Testing round'],L4:['lev/L4-measurement-run.md','Measurement run'],L5:['lev/L5-safety-and-llmops.md','Safety and LLMOps'],L6:['lev/L6-readme-and-defense.md','README and defense'],
+T1:['team/T1-kickoff-call.md','Kickoff call'],T2:['team/T2-daily-checkin.md','Daily check-in'],T3:['team/T3-readme-contributions.md','README contributions'],T4:['team/T4-rehearsal-1.md','Rehearsal 1'],T5:['team/T5-rehearsal-2-and-freeze.md','Rehearsal 2 and freeze'],T6:['team/T6-defense-day.md','Defense day'],
+N:['nikita/README.md','Nikita’s tasks']};
+const href=k=>B+T[k][0];
+const pill=k=>`<a class="t" target="_blank" rel="noopener" href="${esc(href(k))}"><b>${esc(k==='N'?'N':k)}</b>${esc(T[k][1])}</a>`;
+const tlink=(k,txt)=>`<a target="_blank" rel="noopener" href="${esc(href(k))}">${esc(txt)}</a>`;
+document.getElementById('tl').href=B.replace('blob/main/tasks/','blob/main/tasks/README.md');
+document.getElementById('t2').innerHTML=tlink('T2','daily check-in');
+
+// criteria: number, goal group, plain words, steps, status
+const G=[
+['It works',[[1,'A named user, and model answers that follow a checked structure',['L4'],'ok'],[2,'50+ labelled cases, a checked grader, a baseline and two versions compared',['A2','A5','L4'],'if'],[4,'Answers cite sources, retrieval is scored apart, and it refuses when data is missing',['A2','L4'],'ok']]],
+['Anyone can run it',[[6,'Runs from a clean laptop by the README; every model call traced',['L2','L4'],'if']]],
+['It is safe',[[5,'Tools have contracts and consequential actions need a human to approve',['L5','N'],'gap'],[7,'A threat model, attacks in the test set, results before and after guards',['A2','L5'],'if']]],
+['We can show it',[[3,'Real documents parsed, with quality measured against human labels',['A1','N'],'if'],[8,'A story with numbers, a live demo plus backup video, everyone answers',['A7','L6','T4','T5'],'if']]]];
+const SL={ok:['covered',''],if:['if on time','if'],gap:['gap','gap']};
+document.getElementById('map').innerHTML=G.map(g=>`<div class="gh">${esc(g[0])}</div>`+g[1].map(r=>`<div class="row"><span class="n">${r[0]}</span><span class="w">${esc(r[1])}</span><span class="st ${SL[r[3]][1]}"><i class="dot"></i>${esc(SL[r[3]][0])}</span><span class="c">${r[2].map(pill).join('')}</span></div>`).join('')).join('');
+document.getElementById('miss').innerHTML=[
+'No approval step for exports yet: Nikita adds it by Thu 10.',
+'Share of valid structured answers is not measured yet: Nikita adds it from the Friday run.',
+'The grader check rests on about 30 answers, so we report how uncertain it is.',
+'Real-document labels cover only 10 pages, and the attack set has about 8 cases.',
+'The README still needs Nikita’s external drive: the new quickstart fixes that by Tue 8, and Lev’s clean install is the proof.',
+'Promised versus actual (Andrey’s use case) is planned, not done: a web cache first, then claim versus actual. It lands only if time allows before the freeze.',
+'Nobody gets Nikita’s model key. Lev needs the course model (university VPN) or Lev's own key, and the judge must be a different model.'
+].map(x=>`<li>${esc(x)}</li>`).join('');
+
+const R=[
+{t:'Already done: Andrey labelled the 44 test questions',w:'16 Nov',p:'25 are clean and kept. 19 need a redo, and they come back in round 2.',d:'',who:[],good:1},
+{t:'Kickoff and first labelling',w:'Mon 7 Dec',p:'A 45-minute call (Monday evening) on what we defend and what each person does. Andrey starts the labelling pages that need no system; Lev accepts the invite to the new repository and reopens the pull request there, part 1 first.',d:'everyone knows their list; the table labels and the passage check are underway',who:['Nikita','Andrey','Lev'],k:['T1','A1','A3','L1']},
+{t:'Make it installable, golden round 2',w:'Tue 8 Dec',p:'Agents publish a one-page quickstart and a data bundle, and merge the eight finished work branches, each re-tested live. Lev installs from that page alone. Andrey answers 35 cases in four parts (13 asked again, 6 railway projects, 12 new, 4 outside our topic, the last four quick), about 60 minutes.',d:'Lev has an answer on Lev's own laptop; round 2 is returned by Wed morning',who:['Nikita','Andrey','Lev'],k:['L2','A2']},
+{t:'Try the real system, then fix',w:'Wed 9 to Thu 10 Dec',p:'Andrey and Lev each ask about 30 questions and note anything broken in a simple form. Andrey uses a shared copy that runs on Nikita’s laptop (through Tailscale); Lev uses their own install. Nikita ranks the findings on Thursday evening and agents start fixing.',d:'two findings files with screenshots',who:['Andrey','Lev','Nikita'],k:['A4','L3']},
+{t:'Measure it, check the grader',w:'Thu 10 to Fri 11 Dec',p:'One command runs the full question set on three systems: simple search, the agent, and the agent with safety guards. Lev runs it with the course model or Lev's own key; the judge is a different model. Andrey then grades about 30 answers, with system names hidden, to show how far the model grader can be trusted.',d:'one results table and the grader agreement',who:['Lev','Andrey'],k:['L4','A5']},
+{t:'Fixes, re-check, safety review',w:'Sat 12 Dec',p:'Agents merge the fixes. Andrey re-asks only the questions marked broken. Lev reviews the threat model and the attack results.',d:'no serious problem left open; every threat has a test and numbers',who:['Nikita','Andrey','Lev'],k:['A6','L5']},
+{t:'Final run and report',w:'Sun 13 Dec',p:'The settings are frozen and Lev runs the final measurement; the traces are saved in the repository. Agents draft the evaluation report. Andrey studies the defense kit.',d:'final results folder and the report draft',who:['Lev','Nikita','Andrey'],k:['L4','A7']},
+{t:'Slides, backup video, rehearsal 1, rehearsal 2, freeze',w:'Mon 14 to Tue 15 Dec',p:'Slides and a four-minute backup video on Monday morning; each person writes their README paragraph; rehearsal 1 on Monday evening. Fix what it shows, run rehearsal 2 on Tuesday 18:00, then tag the final commit on Tuesday at 20:00.',d:'slides, video, two rehearsals done, tag pushed',who:['Nikita','Andrey','Lev'],k:['L6','T3','T4','T5']},
+{t:'Defend',w:'Wed 16 Dec, 20:25',p:'Tech check at 19:45, then the 15-minute talk and questions. Everyone takes their own parts.',d:'',who:['Nikita','Andrey','Lev'],k:['T6'],end:1}];
+document.getElementById('route').innerHTML=R.map(s=>`<li class="stop${s.end?' end':''}"><div class="card${s.good?' good':''}"><div class="top"><h3>${esc(s.t)}</h3><span class="when">${esc(s.w)}</span></div><p>${esc(s.p)}</p>${s.d?`<div class="done">Done when: <b>${esc(s.d)}</b></div>`:''}${s.who.length?`<div class="who">${s.who.map(x=>`<span class="p ${x}">${x}</span>`).join('')}${(s.k||[]).map(pill).join('')}</div>`:''}</div></li>`).join('');
+
+const P=[
+{n:'Nikita',h:'people tasks',l:[['N','Send this page and the files; decide the open questions before the call'],['T1','Run the kickoff call (Mon 7)'],['N','Each evening at 21:00: merge green work and import returns'],['N','Share your laptop with Andrey through Tailscale and expose the app with tailscale serve; open it for the testing windows (Wed 9, Thu 10, Sat 12)'],['N','Rank the findings (Thu 10)'],['N','Slides, backup video, freeze and submit (Mon 14 to Tue 15)'],['T6','Defend (Wed 16)']]},
+{n:'Lev',h:'about 15 h',l:[['L1','Reopen your pull request in the new repo, in three parts (Mon 7 to Wed 9, 3–4 h)'],['L2','Install from the quickstart only (Tue 8, 1.5 h)'],['L3','Ask about 30 questions, log what breaks (Wed 9 to Thu 10, 2 h)'],['L4','Run the measurement with the course model or your own key (3 h)'],['L5','Review safety and tracing (Sat 12, 1.5 h)'],['L6','README paragraph and your talk part (Mon 14, 1 h)'],['T5','Rehearsal 2 and freeze (Tue 15)']]},
+{n:'Andrey',h:'about 8.5 h',l:[['A1','Table labelling with the metric (Mon 7, 35 min)'],['A3','Koralm passage check (Mon 7, 10 min)'],['A2','Golden round 2: 35 cases (Tue 8, about 60 min)'],['A4','Install Tailscale, ask about 30 questions, log what breaks (Wed 9 to Thu 10, 2 h)'],['A5','Check the grader (Fri 11, 45 min)'],['A6','Re-check your broken questions on the shared copy (Sat 12, 30 min)'],['A7','Study the defense kit, own two talk parts (Sun 13 to Tue 15, 1.5 h + rehearsals)'],['T3','Your README paragraph (Mon 14, 15 min)']]}];
+document.getElementById('people').innerHTML=P.map(x=>`<div class="card"><h3>${x.n}<small>${esc(x.h)}</small></h3><ol>${x.l.map(i=>`<li>${tlink(i[0],i[1])}</li>`).join('')}</ol></div>`).join('');
+
+const W=[
+['Mon 7','Stack up, files sent, kickoff','Table labelling, passage','Reopen PR 164, part 1','Kickoff call, evening, 45 min'],
+['Tue 8','Quickstart out, load documents, merge work branches','Golden round 2','Clean install, PR parts 2 and 3','Check-in 21:00'],
+['Wed 9','Shared copy open, import round 2','Testing, first half','Testing, first half','Check-in'],
+['Thu 10','Evaluation command ready, rank findings','Testing, second half','Testing, dry run','Check-in'],
+['Fri 11','Judge bundle ready','Check the grader','Run 1, all three systems','Check-in'],
+['Sat 12','Merge fixes, report draft','Re-check','Safety review','Check-in'],
+['Sun 13','Freeze settings, slides draft','Study defense kit','Final run','Check-in'],
+['Mon 14','Backup video, slides final','Own talk part, README','README, talk part','Rehearsal 1'],
+['Tue 15','Fix, tag at 20:00 (freeze)','Rehearsal 2','Rehearsal 2','Rehearsal 2, freeze 20:00'],
+['Wed 16','Tech check 19:45','Defend','Defend','Defend 20:25']];
+document.getElementById('week').innerHTML=W.map(d=>`<div class="day"><h4>${esc(d[0])}</h4><div><i class="N">Nikita</i> ${esc(d[1])}</div><div><i class="A">Andrey</i> ${esc(d[2])}</div><div><i class="L">Lev</i> ${esc(d[3])}</div><div><i class="T">Team</i> ${esc(d[4])}</div></div>`).join('');
+}
+</script>
+</body></html>
