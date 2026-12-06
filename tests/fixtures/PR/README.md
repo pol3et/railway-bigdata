@@ -10,7 +10,7 @@ The test and document services are disposable test runners, not added production
 For contract TypeScript checks, reuse the compiler from `railway-engine-web:local`:
 
 ```sh
-test -f "$HOME/t9/README.md"
+test -f "<data-root>/README.md"
 mkdir -p "$PR_DATA/tools/bin" "$HOME/.cache/agents/project-real/home"
 docker create --name b-project-real-tools --label com.docker.compose.project=b-project-real railway-engine-web:local
 docker cp b-project-real-tools:/usr/local/bin/node "$PR_DATA/tools/bin/node"

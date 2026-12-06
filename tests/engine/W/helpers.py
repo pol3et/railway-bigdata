@@ -156,9 +156,9 @@ class Harness:
             config_digest,
         )
 
-        assert (Path.home() / "t9/README.md").is_file()
+        assert (Path.home() / "railway-data/README.md").is_file()
         raw = (
-            Path.home() / "t9/<user>/data/RAILWAY/b-evpub/W" / conn.info.dbname / "raw"
+            Path.home() / "railway-data/b-evpub/W" / conn.info.dbname / "raw"
         )
         raw.mkdir(parents=True, exist_ok=True)
         storage = Storage(raw, conn)

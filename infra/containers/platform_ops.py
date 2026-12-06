@@ -31,7 +31,7 @@ def contained(root, relative):
 
 
 def external_paths(env):
-    marker = Path(env.get("RAIL_EXTERNAL_DRIVE_MARKER", "<data-drive>/README.md")).expanduser()
+    marker = Path(env.get("RAIL_EXTERNAL_DRIVE_MARKER") or Path(env.get("RAIL_DATA_ROOT") or "~/railway-data") / "README.md").expanduser()
     if not marker.is_file():
         raise ValueError("external drive marker missing; mount the external drive before starting")
     drive = marker.resolve().parent

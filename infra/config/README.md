@@ -301,7 +301,7 @@ or executable-loader dependency.
 
 The owner sets `RAIL_RAW_ROOT` to the retained hash store on the external drive and
 `RAIL_EXTERNAL_DRIVE_MARKER` to its marker (defaults: `<data-root>/raw`
-and `<data-drive>/README.md`). Containers use `/root/t9/raw` and `/root/t9/README.md`.
+and `<data-root>/README.md`, where `<data-root>` is `RAIL_DATA_ROOT`, default `~/railway-data`). Containers use `/root/railway-data/raw` and `/root/railway-data/README.md`.
 The packaged `railway_engine/bootstrap/demo-captures.json` names all six original
 captures. Optional `RAIL_CAPTURE_MANIFEST` is a data-only JSON override with the
 same schema and supported dataset mappings. All bytes/structures/catalogue counts

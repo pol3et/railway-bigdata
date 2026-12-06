@@ -37,7 +37,7 @@ def raw_root():
     import os
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    root = Path(os.environ.get('PR_DATA', str(Path.home()/'t9/<user>/data/RAILWAY/b-project-real')))/'tests'
+    root = Path(os.environ.get('PR_DATA', str(Path.home()/'railway-data/b-project-real')))/'tests'
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='synthetic-', dir=root) as folder:
         yield Path(folder)

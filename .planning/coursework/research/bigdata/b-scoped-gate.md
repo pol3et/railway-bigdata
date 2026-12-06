@@ -3,7 +3,7 @@
 Lane: `b-scoped-gate`; original base: `32b2fb5` (`engine/integration`).
 Integrated base after refresh merged: `31b6337`; final verification base:
 `875b7d4` (statistics-profile integration).
-Evidence directory: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
+Evidence directory: `<workspace>/.ship/orchestration/railway-design/lanes/b-scoped-gate/a1/`.
 
 ## Local research
 

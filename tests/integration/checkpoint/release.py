@@ -32,7 +32,7 @@ OWNED = {'tests/integration/checkpoint/release.py', 'tests/integration/checkpoin
          'tests/engine/Z/test_release_driver.py', 'tests/engine/Z/test_release_receipt.py',
          'tests/engine/Z/test_release_environment.py'}
 PROJECT = 'b-release'
-BUDGET_PATH = Path.home()/'t9/<user>/data/RAILWAY/b-release/budget-state.json'
+BUDGET_PATH = Path.home()/'railway-data/b-release/budget-state.json'
 SMOKES = {'retained':['tests/engine/BS/test_retained.py'],
           'safety':['tests/engine/BE/test_actions.py','tests/engine/ST/test_http.py'],
           'recovery':['tests/engine/ST/test_recovery.py','tests/engine/BR/test_lifecycle.py','tests/engine/LU/test_turn.py']}
@@ -45,7 +45,7 @@ def configure_project(project):
     global PROJECT, BUDGET_PATH
     if not valid_project(project): raise ValueError('invalid or protected release project')
     PROJECT = project
-    BUDGET_PATH = Path.home()/'t9/<user>/data/RAILWAY'/project/'budget-state.json'
+    BUDGET_PATH = Path.home()/'railway-data'/project/'budget-state.json'
 
 
 def ports():
@@ -302,15 +302,15 @@ def smoke(case, head, out):
     image=os.environ.get('RAIL_RELEASE_TEST_IMAGE') or os.environ.get('RAIL_RUNTIME_IMAGE')
     if not image: raise ValueError('RAIL_RELEASE_TEST_IMAGE required: existing test runtime, no implicit build')
     image_id=subprocess.check_output(['docker','image','inspect','--format','{{.Id}}',image],text=True).strip()
-    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'t9/<user>/data/RAILWAY/raw')).resolve()
-    marker=Path.home()/'t9/README.md'
+    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'railway-data/raw')).resolve()
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file() or not raw.is_dir(): raise ValueError('retained mount/T9 missing')
     # Imports write provenance attachments. Copy only verified retained originals
     # into this attempt's owned drive, preserving the shared raw landing unchanged.
     from railway_engine.bootstrap.retained import default_manifest
     from railway_engine.storage import Storage
     attempt=hashlib.sha256(str(Path(out).resolve()).encode()).hexdigest()[:16]
-    drive=marker.parent/'<user>/data/RAILWAY'/PROJECT/'smoke'/attempt/case
+    drive=marker.parent/PROJECT/'smoke'/attempt/case
     drive.mkdir(parents=True,exist_ok=True)
     # Docker Desktop needs the nested file mountpoint to exist in the bind root.
     shutil.copyfile(marker,drive/'README.md')
@@ -340,7 +340,7 @@ def smoke(case, head, out):
         path=Path(importlib.util.find_spec(module).origin).parent
         argv+=['--mount',f'type=bind,src={path},dst=/test-deps/{module},readonly']
     py=Path(importlib.util.find_spec('py').origin)
-    bootstrap="from pathlib import Path; import sys; (Path.home()/'t9').symlink_to('/drive', target_is_directory=True); import pytest; raise SystemExit(pytest.main(sys.argv[1:]))"
+    bootstrap="from pathlib import Path; import sys; (Path.home()/'railway-data').symlink_to('/drive', target_is_directory=True); import pytest; raise SystemExit(pytest.main(sys.argv[1:]))"
     argv+=['--mount',f'type=bind,src={py},dst=/test-deps/py.py,readonly',image_id,
            'python','-c',bootstrap,'-q','-p','no:cacheprovider','--junitxml=/results/results.xml',*SMOKES[case]]
     try:
@@ -422,9 +422,9 @@ def live_system(head, out, media, manifest, checks, cases):
     if any(by_id.get(c,{}).get('status')!='pass' for c in SMOKES):
         raise ValueError('all three Docker smoke gates must pass before live startup')
     if not media: raise ValueError('--media required')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file(): raise ValueError('T9 missing')
-    media=Path(media).resolve();allowed=(Path.home()/'t9/<user>/data/RAILWAY'/PROJECT).resolve()
+    media=Path(media).resolve();allowed=(Path.home()/'railway-data'/PROJECT).resolve()
     if not media.is_relative_to(allowed): raise ValueError('media must be in assigned release T9 directory')
     images=verified_images()
     manifest['image_ids']={k:v['id'] for k,v in images['images'].items() if k in ('runtime','web')}

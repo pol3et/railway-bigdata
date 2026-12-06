@@ -131,12 +131,12 @@ else:
     import pytest
     @pytest.mark.skipif(os.environ.get('RAIL_EVAL_SYSTEM')!='1',reason='explicit Docker system opt-in required')
     def test_scripted_full_stack():
-        root=Path.home();marker=root/'t9/README.md';assert marker.is_file(),'T9 required; no Mac fallback'
+        root=Path.home();marker=root/'railway-data/README.md';assert marker.is_file(),'T9 required; no Mac fallback'
         packet=root/'work/railway-bigdata/.ship/orchestration/railway-design'
         out=ROOT/'output/checkpoint/eval-close/system';out.mkdir(parents=True,exist_ok=True)
-        data=root/'t9/<user>/data/RAILWAY/b-eval-close';(data/'raw').mkdir(parents=True,exist_ok=True)
+        data=root/'railway-data/b-eval-close';(data/'raw').mkdir(parents=True,exist_ok=True)
         env={k:v for k,v in os.environ.items() if not any(x in k for x in ('API_KEY','TOKEN','SECRET','PASSWORD','HOSTED_ENV_FILE'))}
-        env.update(RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data.resolve()),RAIL_EVAL_CAPTURES=str((root/'t9/<user>/data/RAILWAY/raw').resolve()),RAIL_EVAL_LOADER=str(packet/'lanes/i-w4/a1/load_demo_data.py'),RAIL_EVAL_MANIFEST=str(packet/'lanes/i-w2/a1/live-capture.json'),RAIL_EVAL_T9_MARKER=str(marker.resolve()))
+        env.update(RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data.resolve()),RAIL_EVAL_CAPTURES=str((root/'railway-data/raw').resolve()),RAIL_EVAL_LOADER=str(packet/'lanes/i-w4/a1/load_demo_data.py'),RAIL_EVAL_MANIFEST=str(packet/'lanes/i-w2/a1/live-capture.json'),RAIL_EVAL_T9_MARKER=str(marker.resolve()))
         compose=['docker','compose','--env-file','/dev/null','-f',str(Path(__file__).with_name('compose.eval.yaml')),'-p','b-eval-close']
         def run(args):
             result=subprocess.run(compose+args,env=env,capture_output=True,text=True,timeout=180)

@@ -36,9 +36,9 @@ async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--out',type=Path,required=True);args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     base='http://localhost:3475'
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file(): raise ValueError('T9 marker missing')
-    screens=Path.home()/'t9/<user>/data/RAILWAY/b-bootstrap/screenshots';screens.mkdir(parents=True,exist_ok=True)
+    screens=Path.home()/'railway-data/b-bootstrap/screenshots';screens.mkdir(parents=True,exist_ok=True)
     checks={}
     async with async_playwright() as pw:
         executables=sorted((Path.home()/'Library/Caches/ms-playwright').glob('chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell'))

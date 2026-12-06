@@ -5,5 +5,5 @@
   "network_denied_replay": true,
   "restarted_replay": true,
   "ranking": null,
-  "directory": "<home>/work/wt/railway-bigdata/eng-eval-three-arms/output/evaluation/three-arms/timeout-1e460be5/runs/20261116T022214.823471Z-7a35ce12"
+  "directory": "<workspace>/eng-eval-three-arms/output/evaluation/three-arms/timeout-1e460be5/runs/20261116T022214.823471Z-7a35ce12"
 }

@@ -26,12 +26,13 @@ def configuration(source):
                        ('RAIL_MODEL_SCOPE_CAP_MICRO_USD', '500000'),
                        ('RAIL_MODEL_RUN_CAP_MICRO_USD', '40000')):
         env.setdefault(key, value)
+    data = Path(env.get('RAIL_DATA_ROOT') or '~/railway-data').expanduser()
     for key, relative in (
-        ('RAIL_RAW_ROOT', 't9/<user>/data/RAILWAY/raw'),
-        ('RAIL_MODEL_CACHE_ROOT', 't9/<user>/models/hf/railway-17nov'),
-        ('RAIL_OUTPUT_ROOT', 't9/<user>/data/RAILWAY/b-demo/output'),
+        ('RAIL_RAW_ROOT', 'raw'),
+        ('RAIL_MODEL_CACHE_ROOT', 'models/railway-17nov'),
+        ('RAIL_OUTPUT_ROOT', 'b-demo/output'),
     ):
-        env.setdefault(key, str(Path.home() / relative))
+        env.setdefault(key, str(data / relative))
     return env
 
 

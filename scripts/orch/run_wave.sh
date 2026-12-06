@@ -82,7 +82,7 @@ review_merge_one() {  # <gap> : review, then auto-merge or park
     orch_log "$gap: PARKED (codex review requested changes / P1-P2)"
     runstate_set "$gap" "parked_review" "$pr" "review not clean"; return 1
   fi
-  ensure_pol3et >/dev/null 2>&1 || true   # gh active account can flip back to <user> mid-run -> 403 on merge
+  ensure_pol3et >/dev/null 2>&1 || true   # gh active account can flip back to the previous account mid-run -> 403 on merge
   orch_log "$gap: clean verdict + approving review -> merging PR #$pr"
   if gh pr merge "$pr" --squash --delete-branch >/dev/null 2>"$out/merge.log"; then
     sync_main

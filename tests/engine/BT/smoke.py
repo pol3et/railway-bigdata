@@ -9,7 +9,7 @@ import sys
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[3]
-PACKET = Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design')
+PACKET = Path(os.environ.get('RAIL_PACKET_DIR', ROOT / '.ship/orchestration/railway-design'))
 ATTEMPT = PACKET / 'lanes/b-task/a2-impl'
 
 
@@ -34,11 +34,11 @@ def main():
     args = parser.parse_args()
     if args.project != 'b-task' or args.postgres_port != 55468:
         parser.error('Only project b-task and PostgreSQL port 55468 are authorized')
-    marker = Path.home() / 't9/README.md'
+    marker = Path.home() / 'railway-data/README.md'
     if not marker.is_file(): raise RuntimeError('T9 marker is unavailable')
-    data = Path.home() / 't9/<user>/data/RAILWAY/b-task'
+    data = Path.home() / 'railway-data/b-task'
     raw = data / 'raw'; raw.mkdir(parents=True, exist_ok=True)
-    captures = Path.home() / 't9/<user>/data/RAILWAY/raw'
+    captures = Path.home() / 'railway-data/raw'
     manifest = PACKET / 'lanes/i-w2/a1/live-capture.json'
     # Retained public bytes share an inode, never a second raw copy.
     for capture in json.loads(manifest.read_text())['captures']:
@@ -64,7 +64,7 @@ def main():
         RAIL_T9_MARKER=str(marker.resolve()), RAIL_SMOKE_POSTGRES_PORT='55468',
         RAIL_SMOKE_QUALIFICATION=str(qualification), RAIL_HOSTED_MODEL='gpt-6-luna',
         RAIL_HOSTED_REASONING_EFFORT='low', RAIL_HOSTED_BASE_URL='https://api.openai.com/v1',
-        RAIL_SMOKE_HOSTED_FILE='<home>/orca/workspaces/railway-bigdata/main/local.env' if args.case=='live' else '/dev/null',
+        RAIL_SMOKE_HOSTED_FILE=os.environ.get('RAIL_HOSTED_ENV_FILE','/dev/null') if args.case=='live' else '/dev/null',
         RAIL_MODEL_BUDGET_SCOPE='b-task-live', RAIL_MODEL_SCOPE_CAP_MICRO_USD='100000',
         RAIL_SMOKE_COMMIT=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip())
     for label,user in [('API','lane_api'),('EVIDENCE','lane_evidence'),('WORKSPACE','lane_workspace'),('MIGRATOR','postgres'),('DEMO_ACQ','acq_writer')]:

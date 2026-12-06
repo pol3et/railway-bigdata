@@ -14,11 +14,11 @@ services:
       RAIL_PORTS_HEAD: ${RAIL_PORTS_HEAD:-unrecorded}
       PGOPTIONS: '-c max_parallel_workers_per_gather=0 -c max_parallel_maintenance_workers=0'
       RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
-      RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/raw
-      RAIL_MOUNT_MARKER: /root/t9/README.md
+      RAIL_RAW_ROOT: /root/railway-data/b-evpub/raw
+      RAIL_MOUNT_MARKER: /root/railway-data/README.md
     volumes:
       - ${RAIL_PORTS_EVIDENCE:?absolute attempt directory}:/evidence
       - ${RAIL_PORTS_DATA:?external lane data directory}:/data
-      - ${RAIL_PORTS_DATA}/owner-fixtures:/root/<data-drive>/data/RAILWAY
-      - <data-drive>/README.md:/root/t9/README.md:ro
+      - ${RAIL_PORTS_DATA}/owner-fixtures:/root/railway-data
+      - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
     command: ['python', '-m', 'tests.engine.AP.ports_smoke', '--case', 'smoke', '--out', '/evidence/docker-smoke']

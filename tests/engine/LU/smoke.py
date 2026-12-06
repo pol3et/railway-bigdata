@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[3]
-OUT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-lookup/a2-impl')
+OUT=Path(os.environ.get('RAIL_PACKET_DIR',ROOT/'.ship/orchestration/railway-design'))/'lanes/b-lookup/a2-impl'
 sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'src'))
 
 
@@ -20,15 +20,15 @@ def main():
     p.add_argument('--postgres-port',type=int,required=True,choices=[55482])
     p.add_argument('--web-port',type=int,required=True,choices=[3482])
     a=p.parse_args()
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file():raise RuntimeError('T9 marker absent; no local fallback')
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-lookup';raw=data/'raw';raw.mkdir(parents=True,exist_ok=True)
+    data=Path.home()/'railway-data/b-lookup';raw=data/'raw';raw.mkdir(parents=True,exist_ok=True)
     from railway_engine.bootstrap.retained import default_manifest
     from railway_engine.storage import Storage
     manifest=default_manifest()
     for item in manifest['captures']:
         key=Storage.key(item['sha256']);target=raw/key;target.parent.mkdir(parents=True,exist_ok=True)
-        original=Path.home()/'t9/<user>/data/RAILWAY/raw'/key
+        original=Path.home()/'railway-data/raw'/key
         if not target.exists():os.link(original,target)
         if not os.path.samefile(original,target):raise RuntimeError('Retained inputs must share their original inode')
     from railway_engine.api.stream.bootstrap import model_environment, provision, host_url

@@ -18,8 +18,8 @@ def test_container(case):
     shared=shared_container('rail-shared',55430,allow_legacy=True)
     network=next(iter(shared['networks']))
     address=shared['name'].lstrip('/')
-    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'t9/<user>/data/RAILWAY/raw')).resolve()
-    marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',Path.home()/'t9/README.md')).resolve()
+    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'railway-data/raw')).resolve()
+    marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',Path.home()/'railway-data/README.md')).resolve()
     if not marker.is_file(): raise ValueError('T9 marker missing')
     command=['docker','run','--rm','--network',network,'--label','com.docker.compose.project=b-bootstrap',
         '--label','io.railway.repo=railway-bigdata','--label','io.railway.lifecycle=lane','--label','io.railway.lane=b-bootstrap',

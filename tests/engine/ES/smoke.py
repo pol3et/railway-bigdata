@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[3]
-ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-edit-scope/a3-dedup')
+ATTEMPT=Path(os.environ.get('RAIL_PACKET_DIR',ROOT/'.ship/orchestration/railway-design'))/'lanes/b-edit-scope/a3-dedup'
 CASES={
  'normal':['tests/engine/ES/test_request.py','tests/engine/ES/test_turn.py','-k','full_task or exact_base or design_sentence'],
  'mismatch':['tests/engine/ES/test_scope.py','tests/engine/ES/test_turn.py','-k','substitution or early_final or append or status_scope or receipt'],
@@ -23,8 +23,8 @@ def main():
     p.add_argument('--project',default='b-edit-scope');p.add_argument('--postgres-port',type=int,default=55480);p.add_argument('--web-port',type=int,default=3480)
     a=p.parse_args()
     if (a.project,a.postgres_port,a.web_port)!=('b-edit-scope',55480,3480):p.error('Only b-edit-scope on 55480/3480 is authorized')
-    if not (Path.home()/'t9/README.md').is_file(): raise RuntimeError('T9 marker is required')
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-edit-scope';data.mkdir(parents=True,exist_ok=True)
+    if not (Path.home()/'railway-data/README.md').is_file(): raise RuntimeError('T9 marker is required')
+    data=Path.home()/'railway-data/b-edit-scope';data.mkdir(parents=True,exist_ok=True)
     evidence=ATTEMPT/'evidence';evidence.mkdir(parents=True,exist_ok=True)
     password=secrets.token_hex(24)
     env={k:v for k,v in os.environ.items() if not k.startswith('RAIL_')}

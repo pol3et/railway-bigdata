@@ -2,7 +2,7 @@
 
 Scope: lane b-view-fix at integration 29e5738. No demo access, GitHub calls,
 fetch or push. Evidence and handoff live at
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-view-fix/a1/`.
 
 Local research: `widgets/versions/patches.py` replaces a null encoding with an
 entire object, while `contracts/schema/widget.schema.json` only accepts typed
@@ -75,7 +75,7 @@ Verification (all synthetic, isolated databases at 55430; no demo writes):
 - `./scripts/check W -q`: 381 passed; `TW`: 43; `VW`: 50; `C`: 64; `BE`: 37.
 - `./scripts/check U`: 38 tests passed and full web typecheck passed.
 - `./scripts/check-contracts -q`: 62 passed, including regeneration checks.
-- All commands used `PATH=<home>/work/wt/railway-bigdata/eng-demo/.venv/bin:$PATH`
+- All commands used `PATH=<workspace>/eng-demo/.venv/bin:$PATH`
   and `RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres`.
   A temporary dependency symlink reused installed web packages without copying.
 - The test server briefly went offline with Docker unavailable, then recovered;

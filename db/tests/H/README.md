@@ -9,7 +9,7 @@ databases; no production database or live data is used.
 uv venv --python 3.12 .venv
 uv sync --frozen --group dev
 RAIL_TEST_POSTGRES_PORT=55440 docker compose --env-file /dev/null -p eng-h -f infra/containers/compose.test.yaml up -d --wait
-RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/postgres ./scripts/check H -q --basetemp=<home>/.cache/agents/pytest/eng-h
+RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/postgres ./scripts/check H -q --basetemp=~/.cache/agents/pytest/eng-h
 uvx ruff check src/railway_engine/review db/tests/H --output-format concise
 .venv/bin/python -m compileall -q src/railway_engine/review db/tests/H
 RAIL_TEST_POSTGRES_PORT=55440 docker compose --env-file /dev/null -p eng-h -f infra/containers/compose.test.yaml down --volumes --remove-orphans

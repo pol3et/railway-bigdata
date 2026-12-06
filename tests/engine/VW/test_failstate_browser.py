@@ -10,13 +10,13 @@ from tests.engine.VW.test_motion_browser import all_css, executable
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-failstate'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/failstate'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/failstate'
 RUN = '50680471-f4d7-48e4-a9f4-eb83f02d95f7'
 CAUSE = 'The analysis model is unavailable. Saved options do not need the model.'
 
 
 def test_recorded_failed_turn_is_single_stopped_idle_and_reopenable():
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     events = json.loads((Path(__file__).with_name('failed-turn-events.json')).read_text())
     # Validate canonical and client contracts; keep component and browser fixtures identical.
     parts = [dict(client_part(event), seq=event['seq']) for event in events]

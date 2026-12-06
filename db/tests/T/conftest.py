@@ -33,8 +33,8 @@ class Factory:
         self.input_store=None
         if db.execute("SELECT to_regclass('raw.manifest')").fetchone()[0] is not None:
             from railway_engine.storage import Storage
-            root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/T"/db.info.dbname
-            assert (Path.home()/"t9/README.md").is_file()
+            root=Path.home()/"railway-data/b-evpub/T"/db.info.dbname
+            assert (Path.home()/"railway-data/README.md").is_file()
             root.mkdir(parents=True,exist_ok=True)
             self.input_store=Storage(root,db)
         self.source = self.scalar("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,'Synthetic T fixture','statistical') RETURNING id", (uuid4().hex,))

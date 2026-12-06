@@ -16,7 +16,7 @@ if __name__=='__main__':
     if (env['RAIL_POSTGRES_PORT'],env['RAIL_WEB_PORT'])!=(postgres_port,web_port): raise ValueError('Project ports differ from its reservation')
     env.setdefault('RAIL_RUNTIME','engine');env.setdefault('RAIL_RUNTIME_IMAGE','eng-int-runtime:local')
     env.setdefault('RAIL_PUBLIC_ORIGIN','http://localhost:'+web_port)
-    env.setdefault('RAIL_RAW_ROOT',str(Path.home()/'t9/<user>/data/RAILWAY/raw'))
+    env.setdefault('RAIL_RAW_ROOT',str(Path.home()/'railway-data/raw'))
     env.setdefault('RAIL_OUTPUT_ROOT',str(ROOT/'output'))
     loaded=json.loads((Path(env['RAIL_OUTPUT_ROOT'])/'checkpoint/stream/demo-data.json').read_text())
     env.update(RAIL_DEMO_WORKSPACE_ID=loaded['workspace_id'],RAIL_DEMO_USER_ID=loaded['actor_id'])

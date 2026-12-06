@@ -7,5 +7,5 @@ Design and decisions: main checkout .ship/orchestration/railway-design/lanes/b-e
 MCP STATUS: Context7 resolve/query succeeded. Other providers were not needed or called.
 External arithmetic reference: https://github.com/python/cpython/blob/main/Doc/library/decimal.rst — Decimal supports exact decimal construction and explicit quantization; implementation reuses the repository calculation executor and its rounding contract, not browser arithmetic.
 
-Plan and executed evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/.
+Plan and executed evidence: <workspace>/.ship/orchestration/railway-design/lanes/b-explain-e2/a1/.
 Document examples in new tests are synthetic fixtures, never captured historical sources.

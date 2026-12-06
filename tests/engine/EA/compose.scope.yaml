@@ -16,7 +16,7 @@ x-runtime: &runtime
     RAIL_EVAL_DATABASE_URL: postgresql://rail_eval_runner@database/rail_eval_three_arms
     RAIL_EVIDENCE_URL: http://rail-evidence:8001
     RAIL_WORKSPACE_URL: http://rail-workspace:8002
-    RAIL_RAW_ROOT: /root/t9/lane/raw
+    RAIL_RAW_ROOT: /root/railway-data/lane/raw
     RAIL_MODEL_PROFILE: scripted
     RAIL_HOSTED_MODEL: scripted-test
     RAIL_HOSTED_BASE_URL: http://unused.invalid
@@ -37,8 +37,8 @@ x-runtime: &runtime
     - ${RAIL_EVAL_ROOT}/labelling:/app/labelling:ro
     - ${RAIL_EVAL_ROOT}/pyproject.toml:/app/pyproject.toml:ro
     - ${RAIL_EVAL_OUT}:/evidence
-    - ${RAIL_EVAL_DATA}:/root/t9/lane
-    - ${RAIL_EVAL_T9_MARKER}:/root/t9/README.md:ro
+    - ${RAIL_EVAL_DATA}:/root/railway-data/lane
+    - ${RAIL_EVAL_T9_MARKER}:/root/railway-data/README.md:ro
 services:
   database:
     image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d

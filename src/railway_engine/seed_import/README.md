@@ -24,7 +24,7 @@ it requires P-owned wiring; lane I does not add files outside its owned package.
 
 `RAIL_MIGRATOR_DATABASE_URL` must identify the trusted migration role, which can
 `SET ROLE data_owner`. `RAIL_RAW_ROOT` must already exist on the T9 drive, with
-`<data-drive>/README.md` present. No fallback or `.env` read occurs. Apply manifest
+`<data-root>/README.md` present. No fallback or `.env` read occurs. Apply manifest
 migrations before running; do not run this command from a migration. By default
 it writes the accounting projection to `output/seed-import/accounting.json`.
 `--out` chooses another text evidence destination. `--verify-only` checks and
@@ -88,7 +88,7 @@ track `prototype/`), and a disposable server with only loopback port 55449:
 ```sh
 uv sync --frozen --group dev
 RAIL_TEST_POSTGRES_PORT=55449 docker compose --env-file /dev/null -p eng-i -f infra/containers/compose.test.yaml up -d --wait
-RAIL_LEGACY_MANIFEST=/absolute/path/to/prototype/datasets/seed.json RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55449/postgres ./scripts/check I -q --basetemp=<home>/.cache/agents/pytest/eng-i
+RAIL_LEGACY_MANIFEST=/absolute/path/to/prototype/datasets/seed.json RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55449/postgres ./scripts/check I -q --basetemp=~/.cache/agents/pytest/eng-i
 ```
 
 Only I's tests run. The database fixture delegates to P's migration runner with

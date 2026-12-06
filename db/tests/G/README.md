@@ -10,7 +10,7 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python pytest 'psycopg[binary]' jsonschema
 docker compose -p eng-g -f db/tests/G/compose.yaml up -d --wait
 .venv/bin/python -m pytest -q tests/engine/G db/tests/G \
-  --basetemp <home>/.cache/agents/pytest/eng-g --tb=short
+  --basetemp ~/.cache/agents/pytest/eng-g --tb=short
 docker compose -p eng-g -f db/tests/G/compose.yaml down -v
 ```
 

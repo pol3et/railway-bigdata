@@ -19,7 +19,7 @@ def captured(db, data, key="projects"):
     )
     from railway_engine.storage import Storage
 
-    root = Path.home() / "t9/<user>/data/RAILWAY/eng-b/tests" / uuid4().hex
+    root = Path.home() / "railway-data/eng-b/tests" / uuid4().hex
     root.mkdir(parents=True)
     store = Storage(root, db)
     artifact = store.put(
@@ -126,7 +126,7 @@ def test_cli_capture_uses_deployed_processors_without_registry_writes(
 
     from tempfile import TemporaryDirectory
 
-    parent = Path.home() / "t9/<user>/data/RAILWAY/eng-int/tests"
+    parent = Path.home() / "railway-data/eng-int/tests"
     parent.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv(
         "RAIL_DATABASE_URL", make_conninfo(db.info.dsn, user="acq_writer")

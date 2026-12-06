@@ -97,12 +97,12 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     marker = Path(
-        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", "<data-drive>/README.md")
+        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", "~/railway-data/README.md")
     ).expanduser()
     if not marker.is_file():
         raise RuntimeError("T9 marker required")
     base = Path(
-        os.environ.get("RAIL_RAW_ROOT", "<data-root>/b-grouping/raw")
+        os.environ.get("RAIL_RAW_ROOT", "~/railway-data/b-grouping/raw")
     ).expanduser()
     raw = base / ("system-" + uuid4().hex)
     raw.mkdir(parents=True)

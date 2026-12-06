@@ -35,7 +35,7 @@ def test_fetch_proof_stack_configures_the_web_search_service(tmp_path,monkeypatc
     from types import SimpleNamespace
     from tests.engine.JS.fetch_system import configuration
     monkeypatch.setattr(Path,'home',lambda:tmp_path)
-    (tmp_path/'t9').mkdir();(tmp_path/'t9/README.md').touch()
+    (tmp_path/'railway-data').mkdir();(tmp_path/'railway-data/README.md').touch()
     images=tmp_path/'images.json'
     images.write_text('{"runtime":{"ref":"runtime"},"document":{"ref":"document"},"web":{"ref":"web"}}')
     args=SimpleNamespace(project='b-fetch',db_port=55502,web_port=3502,evidence=tmp_path/'evidence',images=images)

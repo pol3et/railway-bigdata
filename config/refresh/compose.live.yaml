@@ -22,7 +22,7 @@ services:
       RAIL_JOB_BACKEND: ${RAIL_JOB_BACKEND:-thin-ledger}
       RAIL_ADMIN_RO_DATABASE_URL: ${RAIL_ADMIN_RO_DATABASE_URL:?Supply the read-only connection}
       RAIL_REFRESH_CONFIG: /rail/output/refresh/config.json
-      RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
     volumes:
       - type: bind
         source: ./src
@@ -41,7 +41,7 @@ services:
         bind: {create_host_path: false}
       - type: bind
         source: ${RAIL_EXTERNAL_DRIVE_MARKER:?T9 marker required}
-        target: /root/t9/README.md
+        target: /root/railway-data/README.md
         read_only: true
         bind: {create_host_path: false}
       - type: bind

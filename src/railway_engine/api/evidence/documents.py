@@ -8,6 +8,7 @@ from uuid import UUID
 import psycopg
 from psycopg.types.json import Jsonb
 from railway_engine.calculations.contracts import validator
+from railway_engine.data_root import default_marker
 from .statistics import SourceError
 
 IDS=('run_id','evidence_id','passage_id')
@@ -60,4 +61,4 @@ class DocumentViewer:
         resolved=await self.resolve(target,deadline)
         return await self.workers.run(dict(resolved=resolved,target=target,sha=sha,page=page,url=self.store.api_url,
             actor=self.store.scope,root=os.environ.get('RAIL_RAW_ROOT','/nonexistent'),
-            marker=os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',os.path.expanduser('<data-drive>/README.md'))),deadline=deadline,cancel=cancel)
+            marker=os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER') or default_marker()),deadline=deadline,cancel=cancel)

@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 from railway_engine.bootstrap.retained import default_manifest
 from railway_engine.storage import Storage
 
-OUT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-lookup/a2-impl')
+OUT=Path(os.environ.get('RAIL_PACKET_DIR',Path(__file__).resolve().parents[3]/'.ship/orchestration/railway-design'))/'lanes/b-lookup/a2-impl'
 BASE='http://localhost:3482'
 
 
@@ -23,7 +23,7 @@ def save(name,value):
 def native(geo,period):
     key=('rail_pa_quartal' if '-Q' in period else 'rail_pa_total')+':data'
     item=next(i for i in default_manifest()['captures'] if i['item_key']==key)
-    path=Path.home()/'t9/<user>/data/RAILWAY/raw'/Storage.key(item['sha256'])
+    path=Path.home()/'railway-data/raw'/Storage.key(item['sha256'])
     rows=list(csv.DictReader(io.StringIO(path.read_text(encoding='utf-8-sig'))))
     matches=[r for r in rows if r['geo']==geo and r['TIME_PERIOD']==period and r['unit']=='MIO_PKM']
     assert len(matches)==1,(geo,period,len(matches))
@@ -90,7 +90,7 @@ async def scenario(case,env,local,compose):
                 assert exe,'Installed browser required'
                 browser=await pw.chromium.launch(executable_path=str(exe[-1]),headless=True)
                 page=await browser.new_page(viewport={'width':1440,'height':1000})
-                images=Path.home()/'t9/<user>/data/RAILWAY/b-lookup/screenshots';images.mkdir(parents=True,exist_ok=True)
+                images=Path.home()/'railway-data/b-lookup/screenshots';images.mkdir(parents=True,exist_ok=True)
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 captured=[]
                 page.on('request',lambda r:captured.append(r.post_data_json) if r.method=='POST' and r.url.endswith('/api/chat') else None)

@@ -15,7 +15,7 @@ db = fixtures.db
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-motion'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/motion'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/motion'
 
 
 def executable(playwright):
@@ -91,7 +91,7 @@ def test_micro_interactions_follow_tokens_and_keyboard_press_stays_still():
 
 
 def test_scripted_live_answer_reopen_and_reduced_motion(db):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'), 'web/src/board/__tests__/signature-harness.tsx',

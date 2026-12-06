@@ -20,7 +20,7 @@ https://www.postgresql.org/docs/current/sql-createdatabase.html — TEMPLATE
 copies an existing DB; source sessions must be closed and CREATE DATABASE must
 run outside a transaction. Do not terminate source sessions or alter the source.
 
-Attempt evidence: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`.
+Attempt evidence: `<workspace>/.ship/orchestration/railway-design/lanes/b-golden-fix/a2/`.
 Generated artifacts: `<data-root>/b-golden-fix/a2/`.
 Mounted T9 verified; pre-existing Mac disk use is 58%, so bulk stays on T9.
 

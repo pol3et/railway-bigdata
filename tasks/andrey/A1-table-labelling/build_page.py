@@ -18,7 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from railway_engine.evaluation.documents._snippet_page import build_snippet_page  # noqa: E402
 
-ASSIGNMENT_DIR = Path.home() / "t9/<user>/data/RAILWAY/b-label-fast/assignment"
+ASSIGNMENT_DIR = Path.home() / "railway-data/b-label-fast/assignment"
 BUNDLE_SHA256 = "e82cdb0b2fd101fc8e44d9c69be1dc4a7f7323a7ffdb21c39abdb4dea6997155"
 MAX_BYTES = 5 * 1024 * 1024
 OUT = HERE / "table-labelling.html"
@@ -29,7 +29,7 @@ def sha(path: Path) -> str:
 
 
 def main() -> None:
-    if not (Path.home() / "t9/README.md").is_file():
+    if not (Path.home() / "railway-data/README.md").is_file():
         raise SystemExit("T9 drive is not mounted")
     assignment, selection = ASSIGNMENT_DIR / "assignment.json", ASSIGNMENT_DIR / "selection.json"
     briefings = HERE / "page-briefings.json"

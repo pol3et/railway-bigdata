@@ -202,7 +202,7 @@ async def journey(base_url, project, out, media):
     records={key:dict(spec,status='not_run',terminal=False,artifacts=[],reason='not executed') for key,spec in specs.items()}
     for key in ('audit','project'): records[key].update(status='blocked',reason='upstream path not available per plan rulings')
     errors=[];requests=[];screens=[];reports={};windows=[]
-    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'t9/<user>/data/RAILWAY/raw'))
+    raw=Path(os.environ.get('RAIL_RAW_ROOT',Path.home()/'railway-data/raw'))
     captures=default_manifest()['captures']
     for capture in captures:
         assert digest(raw/Storage.key(capture['sha256']))==capture['sha256'], 'retained capture changed'

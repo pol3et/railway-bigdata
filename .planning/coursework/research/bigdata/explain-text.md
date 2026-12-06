@@ -9,7 +9,7 @@ Local research, 2026-11-17, base abbd745.
 - `tools/workspace` and `widgets/presets` already compile saved line widgets and reference-line annotations. `api/stream/widget_actions.stream_widget` supplies normal board events.
 - Existing E1 replays are `tests/fixtures/skills/replay.json`; E2 synthetic and PostgreSQL fixtures are in `tests/engine/RL/test_explanation_*`.
 
-No external API or historical claims are needed. No hosted model calls are planned. Implementation plan and execution evidence are at `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
+No external API or historical claims are needed. No hosted model calls are planned. Implementation plan and execution evidence are at `<workspace>/.ship/orchestration/railway-design/lanes/b-explain-text/a1/`.
 
 Implemented and verified:
 

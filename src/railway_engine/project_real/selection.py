@@ -6,6 +6,8 @@ import re
 import time
 from uuid import UUID
 
+from railway_engine.data_root import expand
+
 CONFIG_KEYS = {'loader_config', 'capture_id', 'source_sha256', 'pdf_page', 'printed_page',
                'quote_start', 'quote_end', 'project_name', 'assignee', 'output_dir'}
 BLOCKED = 'Blocked: waiting for evpub and docs stage 2'
@@ -45,6 +47,8 @@ def read_config(path):
         if not isinstance(config[key], str) or not config[key].strip():
             raise ValueError('Nonempty configuration strings required')
     for key in ('loader_config', 'output_dir'):
+        # ${RAIL_DATA_ROOT} and ~ are expanded; the result must still be absolute.
+        config[key] = expand(config[key])
         if not Path(config[key]).is_absolute():
             raise ValueError('Absolute paths required')
     if not re.fullmatch('[0-9a-f]{64}', config['source_sha256']):

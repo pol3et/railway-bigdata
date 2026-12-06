@@ -134,7 +134,7 @@ locally without changing P's manifest. No E/Q fixture was edited.
 uv sync --python 3.12 --frozen --extra documents
 uv pip install --python .venv/bin/python lingua-language-detector==2.2.0
 RAIL_TEST_POSTGRES_PORT=55455 docker compose --env-file /dev/null -p eng-f -f infra/containers/compose.test.yaml up -d --wait
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ./scripts/check F -q -p no:cacheprovider --basetemp=<home>/.cache/agents/pytest/eng-f
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ./scripts/check F -q -p no:cacheprovider --basetemp=~/.cache/agents/pytest/eng-f
 RAIL_TEST_POSTGRES_PORT=55455 docker compose --env-file /dev/null -p eng-f -f infra/containers/compose.test.yaml down --volumes --remove-orphans
 ```
 

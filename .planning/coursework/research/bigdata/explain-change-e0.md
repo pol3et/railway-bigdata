@@ -3,7 +3,7 @@
 2026-11-17. Base `2cd7213957a7258b2c932b75c464286bf7ffba70`.
 
 The approved design is at
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-design/a1/design.md`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-explain-design/a1/design.md`.
 M23/M24 authorize E0–E6; E0 performs no web search or model calls for explanations.
 
 Local searches found selection-driven editing before statistic parsing in
@@ -13,7 +13,7 @@ source handles. `api/stream/store.py` additionally checks selected row membershi
 Existing stream/report accessors check actor/workspace/conversation ownership.
 
 Implementation plan/evidence:
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/implementation.md`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-explain-e0/a1/implementation.md`.
 External API/library changes are unnecessary; research is confined to local code and
 the approved design. Exact arithmetic and evidence citations remain E2 work.
 

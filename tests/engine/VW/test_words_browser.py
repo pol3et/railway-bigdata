@@ -18,7 +18,7 @@ from tests.engine.ST.test_recovery import db, setup
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-fix-words'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/words'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/words'
 # Shape checking belongs only in this test, never in query understanding or rendering.
 CODE = re.compile(r'\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|'
                   r'\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b(?:EUR|PKM|TKM|KM|NR|PC)\b|'
@@ -33,7 +33,7 @@ def test_visible_code_shape_guard_detects_codes(code):
 
 
 def test_start_live_reopened_report_and_expanded_chat_have_no_visible_codes(db, monkeypatch):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'), 'web/src/shell/__tests__/sidebar-harness.tsx',

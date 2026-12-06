@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from uuid import UUID
 
+from railway_engine.data_root import default_marker
 from .schedule import LOCAL_TIMES, TIMEZONE
 
 MAX_CONFIG_BYTES = 32768
@@ -60,7 +61,7 @@ def load(path):
 
 
 def require_storage():
-    marker = Path(os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", "<data-drive>/README.md")).expanduser()
+    marker = Path(os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER") or default_marker()).expanduser()
     if not marker.is_file():
         raise RuntimeError("T9 marker required for refresh")
 

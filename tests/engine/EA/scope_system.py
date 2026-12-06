@@ -27,12 +27,12 @@ def main():
     parser.add_argument('--case',choices=['normal','interrupted'],required=True)
     args=parser.parse_args()
     if (args.project,args.port)!=('b-compare-scope',55487):raise ValueError('assigned project/port required')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file():raise RuntimeError('T9 missing')
     root=ROOT/'output/evaluation/compare-scope';root.mkdir(parents=True,exist_ok=True)
     for scenario in (['normal'] if args.case=='normal' else ['crash','timeout','cancel','committed_crash','committed_timeout','committed_cancel']):
         ident=scenario+'-'+uuid4().hex[:8]
-        data=Path.home()/'t9/<user>/data/RAILWAY/b-compare-scope'/ident;data.mkdir(parents=True)
+        data=Path.home()/'railway-data/b-compare-scope'/ident;data.mkdir(parents=True)
         out=root/ident;out.mkdir()
         env=dict(os.environ,RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data),RAIL_EVAL_T9_MARKER=str(marker))
         try:

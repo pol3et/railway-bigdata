@@ -254,12 +254,12 @@ def main():
     p.add_argument('--transport',choices=['scripted'],required=True);p.add_argument('--case',choices=['normal','interrupted'],required=True)
     args=p.parse_args()
     if args.project!='b-eval-three-arms' or args.port!=55484:raise ValueError('assigned project/port required')
-    if not (Path.home()/'t9/README.md').is_file():raise RuntimeError('T9 missing')
+    if not (Path.home()/'railway-data/README.md').is_file():raise RuntimeError('T9 missing')
     root=ROOT/'output/evaluation/three-arms';root.mkdir(parents=True,exist_ok=True)
     for scenario in (['normal'] if args.case=='normal' else ['crash','timeout','cancel']):
-        data=Path.home()/'t9/<user>/data/RAILWAY/b-eval-three-arms'/uuid4().hex;data.mkdir(parents=True)
+        data=Path.home()/'railway-data/b-eval-three-arms'/uuid4().hex;data.mkdir(parents=True)
         out=root/(scenario+'-'+uuid4().hex[:8]);out.mkdir()
-        env=dict(os.environ,RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data),RAIL_EVAL_T9_MARKER=str(Path.home()/'t9/README.md'))
+        env=dict(os.environ,RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data),RAIL_EVAL_T9_MARKER=str(Path.home()/'railway-data/README.md'))
         compose(env,'down','--volumes','--remove-orphans')
         try:
             compose(env,'up','-d','--wait','--pull','never','database')

@@ -1,7 +1,7 @@
 # b-human-text: chart summaries and derived titles
 
 Local research, 2026-11-17. Base: e2a8310 (PR #84). Attempt evidence:
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-human-text/a1/`.
 
 - `widgets/presets/compiler.py` builds summary annotations from V's exact decimal
   results. `ExecutionRow.values` already supports string/number/null fields; no
@@ -63,5 +63,5 @@ Initial VW failure was the old shortened EU aggregate label assertion; it now
 uses the reviewed composition-specific name. N initially had 21 import failures
 because the shared venv lacks lxml. The final N command adds the already-cached,
 locked lxml 6.1.3 CPython 3.12 package to `PYTHONPATH`:
-`src:<home>/.cache/uv/archive-v0/2-DlNDzOHdLDS8RF`. No install or shared-venv
+`src:~/.cache/uv/archive-v0/2-DlNDzOHdLDS8RF`. No install or shared-venv
 modification was needed. All initial and final logs are retained in the attempt.

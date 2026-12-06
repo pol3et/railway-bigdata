@@ -9,16 +9,16 @@ x-check: &check
     PYTEST_ADDOPTS: "-p no:cacheprovider --basetemp=/scratch/pytest"
     RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
     RAIL_TEST_LANE: PR
-    PR_DATA: /root/<data-drive>/data/RAILWAY/b-project-real
-    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
-    RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-project-real/tests
+    PR_DATA: /root/railway-data/b-project-real
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
+    RAIL_RAW_ROOT: /root/railway-data/b-project-real/tests
   volumes:
     - ../../..:/workspace:ro
     - ${PR_EVIDENCE:?set PR_EVIDENCE}:/evidence
     - ${PR_DATA:?set PR_DATA}:/data
     - ${PR_DATA:?set PR_DATA}/tools:/opt/pr-tools:ro
-    - ${HOME}/t9:/root/t9
-    - ${HOME}/t9:${HOME}/t9:ro
+    - ${HOME}/railway-data:/root/railway-data
+    - ${HOME}/railway-data:${HOME}/railway-data:ro
     - ${HOME}/.cache/agents/project-real:/scratch
 services:
   database:

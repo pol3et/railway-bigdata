@@ -17,11 +17,11 @@ from tests.engine.RL.support import exercise
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-sidebar'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/sidebar'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/sidebar'
 
 
 def test_sidebar_report_lifecycle_resize_and_mobile(db, monkeypatch):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'), 'web/src/shell/__tests__/sidebar-harness.tsx',

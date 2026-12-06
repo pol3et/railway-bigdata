@@ -2,7 +2,7 @@
 
 Date: 2026-11-17. Base: `32b2fb5` (origin/engine/integration, merged locally).
 Authority: lane PLAN.md, stage2-common.md and stage2-brief.md under
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/`.
 
 ## Local research before changes
 
@@ -74,7 +74,7 @@ still a placeholder. S5 full app stack and S6–S8 full project journeys remain
 unproven; the authorized human stop still forbids fabricating S7.
 
 Evidence directory:
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-project-real/a3-stage2/`.
 It contains publication, source inventory, blocker rows/page metadata, ledger,
 checks, source-probe script/log and cleanup records. The bilingual note is in
 the adjacent `handoff/stage2.md`. All own containers/network/database data were

@@ -37,11 +37,11 @@ def db(database):
 @pytest.fixture
 def store(db):
     marker = Path(
-        os.environ.get("RAIL_MOUNT_MARKER", str(Path.home() / "t9/README.md"))
+        os.environ.get("RAIL_MOUNT_MARKER", str(Path.home() / "railway-data/README.md"))
     )
     parent = Path(
         os.environ.get(
-            "RAIL_RAW_ROOT", str(Path.home() / "t9/<user>/data/RAILWAY/b-evpub/tests")
+            "RAIL_RAW_ROOT", str(Path.home() / "railway-data/b-evpub/tests")
         )
     )
     assert marker.is_file()

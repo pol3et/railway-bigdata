@@ -2,7 +2,7 @@
 
 Local research only; no external library/API facts required and no hosted model calls.
 
-- Binding design: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/design/specs/agent-skills.md`, §10 steps 1–4; M18/M24 decisions and explain design E1/card.
+- Binding design: `<workspace>/.ship/orchestration/railway-design/design/specs/agent-skills.md`, §10 steps 1–4; M18/M24 decisions and explain design E1/card.
 - Baseline 875b7d4: `runtime/loop/service.py` dispatches pending answer (except document choice)/undo, capability, sources, E0 explanation refusal, edit, document, project, statistics fallback, in that order.
 - `runtime/loop/edit.py` keeps route_decision and a 15000ms active budget. Statistics keeps record_get; splitting tools/instructions belongs to step 6.
 - `runtime/loop/document.py` is live; its four tools differ from the older spec draft. Preserve actual descriptions and instructions.
@@ -10,7 +10,7 @@ Local research only; no external library/API facts required and no hosted model 
 - `models/composition.py` and `evaluation/checkpoint/freeze.py` pin prompts; both must include config/skills after moving prompt bytes.
 - Archived router/final prompts still have readers in RR tests (and router_messages); retain them.
 
-Plan/evidence directory: `<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-skills-e1/a1`.
+Plan/evidence directory: `<workspace>/.ship/orchestration/railway-design/lanes/b-skills-e1/a1`.
 
 Implementation findings:
 

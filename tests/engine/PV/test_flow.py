@@ -67,9 +67,9 @@ def chain(db, tmp_path, monkeypatch):
         )
         if i["item_key"] == "projects"
     )
-    marker = Path.home() / "t9/README.md"
+    marker = Path.home() / "railway-data/README.md"
     assert marker.is_file(), "External drive required"
-    raw = Path.home() / "t9/<user>/data/RAILWAY" / ("pv-" + uuid4().hex)
+    raw = Path.home() / "railway-data" / ("pv-" + uuid4().hex)
     raw.mkdir(parents=True)
     monkeypatch.setenv("RAIL_RAW_ROOT", str(raw))
     jobs = Jobs(db.info.dsn)

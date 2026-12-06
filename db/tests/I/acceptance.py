@@ -22,10 +22,10 @@ def main():
     parser.add_argument("--handoff", type=Path)
     parser.add_argument("--handoff-sha256")
     args = parser.parse_args()
-    marker = Path("<data-drive>/README.md").expanduser()
+    marker = Path("~/railway-data/README.md").expanduser()
     if not marker.is_file():
         raise RuntimeError("T9 required")
-    root = marker.parent / "<user>/data/RAILWAY/eng-i" / ("cli-" + uuid4().hex)
+    root = marker.parent / "eng-i" / ("cli-" + uuid4().hex)
     root.mkdir(parents=True)
     try:
         with migrated_test_database(

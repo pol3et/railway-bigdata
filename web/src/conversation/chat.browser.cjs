@@ -7,7 +7,7 @@ const {spawnSync,execFileSync}=require('node:child_process');
 async function main(){
  const root=path.resolve(__dirname,'../../..'),attempt=process.env.RAIL_CHAT_EVIDENCE,media=process.env.RAIL_CHAT_SCREENSHOTS;
  if(!attempt||!media||!path.isAbsolute(attempt)||!path.isAbsolute(media))throw Error('Set absolute RAIL_CHAT_EVIDENCE and RAIL_CHAT_SCREENSHOTS.');
- await fs.access(path.join(os.homedir(),'t9/README.md'));await fs.mkdir(media,{recursive:true});
+ await fs.access(path.join(os.homedir(),'railway-data/README.md'));await fs.mkdir(media,{recursive:true});
  const scratch=path.join(os.homedir(),'.cache/agents/playwright/b-ux-chat');await fs.mkdir(scratch,{recursive:true});
  const bundle=path.join(scratch,'chat.js');
  const build=spawnSync(path.join(root,'web/node_modules/.bin/esbuild'),['web/src/conversation/chat-browser.tsx','--bundle','--format=iife','--platform=browser','--define:process.env.NODE_ENV="production"','--outfile='+bundle],{cwd:root,stdio:'inherit'});assert.equal(build.status,0);

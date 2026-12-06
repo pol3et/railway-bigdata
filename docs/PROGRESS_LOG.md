@@ -2544,7 +2544,7 @@ Findings:
 Evidence:
 - AG 19 passed; LA 50; contracts 64; G 67; RL 157; EH 199 passed, 2 opt-in skips;
   U 64 passed plus TypeScript check. All use the lane's approved test database URL.
-- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
+- Reports: <workspace>/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
 - QA page: <data-root>/b-ag-eval/question-bank.html
 - Page SHA-256: c96be80e9582ceaa83225d078717ecc8afa732367a4284b8307310a57fc63b61
 
@@ -2762,7 +2762,7 @@ Evidence:
   test_actual_docling_rotated_cropbox_adapter (169.87399291992188 versus
   169.923 ± 0.01). E parser/tests are unmodified; no shared-parser fix attempted.
 - Evidence, exact reader items/spans and stop report:
-  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
+  <workspace>/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
 - Bilingual handoff: sibling handoff/stage2.md. Registered diagnostic images:
   <data-root>/b-project-real/stage2b-diagnostic/
 - Own containers/network/database data removed; no session PR test DBs remain.
@@ -2794,7 +2794,7 @@ Findings:
 Evidence:
 - ./scripts/check U: 64 passed plus typecheck; VW: 59 passed; contracts: 64 passed.
 - Logs, screenshots and contrast measurements:
-  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
+  <workspace>/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
 - Browser proof covers pre-paint storage, keyboard/focus, three theme states,
   live OS changes, chart/inspector/conversation, disclosures and PDF modal chrome.
   PDF fixture holds image loading pending; no real PDF-rendering claim.
@@ -2850,7 +2850,7 @@ Evidence:
 - Commands: ./scripts/check <scope> and ./scripts/check-contracts, with
   RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres and
   PYTHONPATH explicitly selecting this worktree's src for subprocesses.
-- <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-plan/a1/checks.json and test-broker-report.json.
+- <workspace>/.ship/orchestration/railway-design/lanes/b-ag-plan/a1/checks.json and test-broker-report.json.
 - Synthetic Q1: 11/12 cells and missing HU change; Q2: 32-country rank.
   Separate CLI test uses published database fixtures; no live count claim.
 - A1 table adapter tested against same-shape fixtures. No model/network publish.
@@ -2876,7 +2876,7 @@ Evidence:
 - Contract audit: 120 schemas, 123 valid/24 invalid examples, 5 fixture sets,
   90 tables, 87 migrations. Generator --check passed; git diff --check clean.
 - Red tests, green logs, CLI results and recall JSON:
-  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+  <workspace>/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
 - Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
 
 Next:

@@ -13,7 +13,7 @@ x-runtime: &runtime
     RAIL_MIGRATOR_DATABASE_URL: postgresql://postgres@db/postgres
     RAIL_EVIDENCE_URL: http://evidence:8001
     RAIL_WORKSPACE_URL: http://workspace:8002
-    RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-truth-tf/raw
+    RAIL_RAW_ROOT: /root/railway-data/b-truth-tf/raw
     RAIL_TRUTH_OUT: /evidence
   volumes:
     - ../../../src:/app/src:ro
@@ -40,7 +40,7 @@ x-runtime: &runtime
     - ../../../.venv/lib/python3.12/site-packages/packaging-26.3.dist-info:/testdeps/packaging-26.3.dist-info:ro
     - ../../../.venv/lib/python3.12/site-packages/pygments-2.21.0.dist-info:/testdeps/pygments-2.21.0.dist-info:ro
     - ${RAIL_TRUTH_EVIDENCE_DIR:?absolute evidence directory required}:/evidence
-    - ${RAIL_TRUTH_DATA:?external lane data directory required}:/root/t9
+    - ${RAIL_TRUTH_DATA:?external lane data directory required}:/root/railway-data
 services:
   tests:
     <<: *runtime

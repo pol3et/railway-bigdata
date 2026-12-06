@@ -7,12 +7,12 @@ services:
     volumes:
       - ${RAIL_DOCS_WORKTREE}/tests:/app/tests:ro
       - ${RAIL_DOCS_DATA}:/data
-      - ${RAIL_DOCS_DATA}:/root/t9/b-docs
+      - ${RAIL_DOCS_DATA}:/root/railway-data/b-docs
     environment:
       RAIL_MODEL_PROFILE: scripted
       RAIL_MODEL_QUALIFICATION: /data/scripted-qualification.json
       RAIL_DOCS_SCRIPT_DELAY: ${RAIL_DOCS_SCRIPT_DELAY:-0}
-      RAIL_RAW_ROOT: ${RAIL_DOCS_API_RAW_ROOT:-/root/t9/raw}
+      RAIL_RAW_ROOT: ${RAIL_DOCS_API_RAW_ROOT:-/root/railway-data/raw}
   rail-evidence:
     environment:
       RAIL_MODEL_CACHE_ROOT: "" # Exercise the disclosed lexical fallback in transport acceptance.
@@ -36,11 +36,11 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       RAIL_MIGRATOR_DATABASE_URL: postgresql://rail_migrator@database:5432/railway
       RAIL_EXTERNAL_DRIVE_MARKER: /drive/README.md
-      RAIL_RAW_ROOT: /drive/<user>/data/RAILWAY/raw
+      RAIL_RAW_ROOT: /drive/raw
       RAIL_MODEL_PROFILE: scripted
     volumes:
       - ${RAIL_DOCS_WORKTREE}:/workspace:ro
-      - <data-drive>:/drive
+      - ${HOME}/railway-data:/drive
       - ${RAIL_DOCS_DATA}:/data
       - ${RAIL_DOCS_EVIDENCE}:/evidence
       - ${RAIL_DOCS_CAPTURE_MANIFEST}:/captures.json:ro

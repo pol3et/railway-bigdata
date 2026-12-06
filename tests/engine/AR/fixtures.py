@@ -301,8 +301,8 @@ def input_store(db):
     import os
     from railway_engine.storage import Storage
 
-    root = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/TF" / db.info.dbname / "raw"
-    assert (Path.home() / "t9/README.md").is_file()
+    root = Path.home() / "railway-data/b-evpub/TF" / db.info.dbname / "raw"
+    assert (Path.home() / "railway-data/README.md").is_file()
     root.mkdir(parents=True, exist_ok=True)
     os.environ["RAIL_RAW_ROOT"] = str(root)
     return Storage(root, db)

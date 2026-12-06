@@ -13,7 +13,8 @@ python -m railway_engine component documents.load load --config /absolute/config
 
 The load operation requires `RAIL_DOCUMENT_LOAD_DATABASE_URL` with operator
 publication privileges, and the configured T9 marker/storage paths. The example
-configuration is `config/documents/demo.json`. Do not expose this operator
+configuration is `config/documents/demo.json`; its paths may use `${RAIL_DATA_ROOT}`
+(default `~/railway-data`). Do not expose this operator
 connection to the browser or evidence reader. Set
 `RAIL_POSTGRES_MEMORY_LIMIT=4g` before starting the database for the retained
 124-page audit: its generation validation exhausted the default 1 GiB limit in

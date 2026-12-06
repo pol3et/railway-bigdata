@@ -9,6 +9,7 @@ import sys
 from uuid import UUID, uuid5
 from urllib.parse import urlsplit,urlunsplit
 import psycopg
+from railway_engine.data_root import data_root, default_marker
 from psycopg import sql
 
 SERVICES=('rail-evidence','rail-workspace','rail-web','worker-net-express','worker-doc-express','reaper','api','web')
@@ -202,7 +203,7 @@ def scripted_qualification():
 
 
 def start(root):
-    marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',str(Path.home()/'t9/README.md'))).expanduser()
+    marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER') or default_marker()).expanduser()
     if not marker.is_file(): raise ValueError('external drive marker missing; mount the external drive before starting')
     public=model_environment(dict(os.environ),root)
     if not public.get('RAIL_RUNTIME_IMAGE'): raise ValueError('RAIL_RUNTIME_IMAGE must name the current verified runtime image')
@@ -217,7 +218,7 @@ def start(root):
     env.setdefault('COMPOSE_PROJECT_NAME','railway-engine')
     env.setdefault('RAIL_POSTGRES_PORT','55411');env.setdefault('RAIL_WEB_PORT','3000')
     env.setdefault('RAIL_RUNTIME','engine');env.setdefault('RAIL_PUBLIC_ORIGIN','http://localhost:'+env['RAIL_WEB_PORT'])
-    env.setdefault('RAIL_RAW_ROOT',str(Path.home()/'t9/<user>/data/RAILWAY/raw'))
+    env.setdefault('RAIL_RAW_ROOT',str(data_root()/'raw'))
     raw=Path(env['RAIL_RAW_ROOT']).expanduser().resolve()
     if not raw.is_dir() or not raw.is_relative_to(marker.resolve().parent): raise ValueError('raw root must stay on the external drive')
     env['RAIL_RAW_ROOT']=str(raw)

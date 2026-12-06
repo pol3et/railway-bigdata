@@ -21,8 +21,8 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ../../..:/app:ro
-      - <data-drive>/models/hf/railway-17nov:/models:ro
-      - <data-drive>/README.md:/root/t9/README.md:ro
-      - <data-root>/b-doc-quality/tests:/root/<data-drive>/data/RAILWAY/eng-q/tests
-      - <data-root>/b-doc-quality:/data
-      - <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-doc-quality/a2-impl:/evidence
+      - ${HOME}/railway-data/models/railway-17nov:/models:ro
+      - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
+      - ${HOME}/railway-data/b-doc-quality/tests:/root/railway-data/eng-q/tests
+      - ${HOME}/railway-data/b-doc-quality:/data
+      - ${RAIL_EVIDENCE_DIR:?Set RAIL_EVIDENCE_DIR}:/evidence

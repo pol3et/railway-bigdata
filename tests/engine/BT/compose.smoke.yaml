@@ -8,7 +8,7 @@ x-runtime: &runtime
     RAIL_WORKSPACE_DATABASE_URL: ${RAIL_WORKSPACE_DATABASE_URL}
     RAIL_EVIDENCE_URL: http://evidence:8001
     RAIL_WORKSPACE_URL: http://workspace:8002
-    RAIL_RAW_ROOT: /root/t9/lane/raw
+    RAIL_RAW_ROOT: /root/railway-data/lane/raw
   volumes:
     - ${RAIL_SMOKE_ROOT}/src:/app/src:ro
     - ${RAIL_SMOKE_ROOT}/contracts:/app/contracts:ro
@@ -19,11 +19,11 @@ x-runtime: &runtime
     - ${RAIL_SMOKE_ROOT}/scripts:/app/scripts:ro
     - ${RAIL_SMOKE_ROOT}/pyproject.toml:/app/pyproject.toml:ro
     - ${RAIL_SMOKE_ATTEMPT}:/evidence
-    - ${RAIL_SMOKE_DATA}:/root/t9/lane
+    - ${RAIL_SMOKE_DATA}:/root/railway-data/lane
     - ${RAIL_CAPTURE_ROOT}:/captures:ro
     - ${RAIL_SMOKE_LOADER}:/support/load_demo_data.py:ro
     - ${RAIL_SMOKE_MANIFEST}:/support/capture.json:ro
-    - ${RAIL_T9_MARKER}:/root/t9/README.md:ro
+    - ${RAIL_T9_MARKER}:/root/railway-data/README.md:ro
 services:
   db:
     image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d
@@ -85,11 +85,11 @@ services:
       - ${RAIL_SMOKE_ROOT}/scripts:/app/scripts:ro
       - ${RAIL_SMOKE_ROOT}/pyproject.toml:/app/pyproject.toml:ro
       - ${RAIL_SMOKE_ATTEMPT}:/evidence
-      - ${RAIL_SMOKE_DATA}:/root/t9/lane
+      - ${RAIL_SMOKE_DATA}:/root/railway-data/lane
       - ${RAIL_CAPTURE_ROOT}:/captures:ro
       - ${RAIL_SMOKE_LOADER}:/support/load_demo_data.py:ro
       - ${RAIL_SMOKE_MANIFEST}:/support/capture.json:ro
-      - ${RAIL_T9_MARKER}:/root/t9/README.md:ro
+      - ${RAIL_T9_MARKER}:/root/railway-data/README.md:ro
       - ${RAIL_SMOKE_HOSTED_FILE:-/dev/null}:/support/hosted.env:ro
       - ${RAIL_SMOKE_QUALIFICATION}:/support/qualification.json:ro
     command: [python, tests/engine/BT/docker_case.py, exact]

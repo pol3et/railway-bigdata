@@ -15,11 +15,11 @@ From this worktree, with the role URLs and existing `RAIL_RUNTIME_IMAGE` supplie
 by the owner:
 
 ```sh
-cd <home>/work/wt/railway-bigdata/eng-refresh
-test -f "$HOME/t9/README.md"
-export RAIL_EXTERNAL_DRIVE_MARKER="$HOME/t9/README.md"
-export RAIL_RAW_ROOT="$HOME/<data-drive>/data/RAILWAY/b-refresh/live/raw"
-export RAIL_OUTPUT_ROOT="<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-refresh/a2-impl/live"
+cd <workspace>/eng-refresh
+test -f "<data-root>/README.md"
+export RAIL_EXTERNAL_DRIVE_MARKER="<data-root>/README.md"
+export RAIL_RAW_ROOT="<data-root>/b-refresh/live/raw"
+export RAIL_OUTPUT_ROOT="<workspace>/.ship/orchestration/railway-design/lanes/b-refresh/a2-impl/live"
 export RAIL_POSTGRES_PORT=55483
 export RAIL_WEB_PORT=0
 export RAIL_JOB_BACKEND=thin-ledger

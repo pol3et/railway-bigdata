@@ -18,11 +18,11 @@ from tests.engine.RL.support import exercise
 db = fixtures.db
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-history'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/history'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/history'
 
 
 def test_history_add_resize_remove_back_forward_reload(db):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'), 'web/src/board/__tests__/history-harness.tsx',

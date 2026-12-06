@@ -7,7 +7,7 @@
     "legacy"
   ],
   "command": [
-    "<home>/work/wt/railway-bigdata/eng-audit-review/.venv/bin/python",
+    "<workspace>/eng-audit-review/.venv/bin/python",
     "-m",
     "pytest",
     "-q",
@@ -18,7 +18,7 @@
     "db/tests/AR/test_permissions.py",
     "tests/engine/AR/test_coverage.py",
     "--basetemp",
-    "<home>/.cache/agents/pytest/b-audit-review/smoke"
+    "~/.cache/agents/pytest/b-audit-review/smoke"
   ],
   "exit_code": 0,
   "synthetic": true,

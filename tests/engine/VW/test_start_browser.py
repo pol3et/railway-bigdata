@@ -15,12 +15,12 @@ from railway_engine.skills.registry import default_registry
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-start'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/start'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/start'
 
 
 @pytest.fixture
 def start_browser(held):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'),

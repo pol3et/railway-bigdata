@@ -19,10 +19,10 @@ services:
       - ../../..:/workspace:ro
       - ${RAIL_DOCS_EVIDENCE:?set absolute attempt path}:/evidence
       - ${RAIL_DOCS_DATA:?set T9 lane path}:/data
-      - <data-drive>/README.md:/drive-marker:ro
-      - <data-drive>/README.md:/root/t9/README.md:ro
+      - ${HOME}/railway-data/README.md:/drive-marker:ro
+      - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
       # EP's historical fixture path is isolated onto this lane's own T9 data.
-      - ${RAIL_DOCS_DATA}/tests/evpub:/root/<data-drive>/data/RAILWAY/b-evpub
+      - ${RAIL_DOCS_DATA}/tests/evpub:/root/railway-data/b-evpub
     tmpfs:
       - /workspace/.venv
     command: ["./scripts/check", "DV"]

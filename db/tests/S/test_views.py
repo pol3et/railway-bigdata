@@ -24,8 +24,8 @@ class Publication:
         from io import BytesIO
         from railway_engine.storage import Storage
         self.source=source
-        root=Path.home()/"t9/<user>/data/RAILWAY/b-evpub/S"/uuid4().hex
-        assert (Path.home()/"t9/README.md").is_file()
+        root=Path.home()/"railway-data/b-evpub/S"/uuid4().hex
+        assert (Path.home()/"railway-data/README.md").is_file()
         root.mkdir(parents=True)
         self.storage=Storage(root,db)
         self.sha=sha=self.storage.put(BytesIO(b"Synthetic S input "+uuid4().bytes),dict(source_id=str(source),artifact_class="publisher_response",durability="original",retention_class="original",run_id=None,media_type="text/plain"))["sha256"]

@@ -235,9 +235,9 @@ def main():
     parser.add_argument('--inside',action='store_true');args=parser.parse_args()
     if args.inside:inside(args.out);return
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file():raise RuntimeError('T9 marker missing')
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-ag2-eval'/('system-'+uuid4().hex)
+    data=Path.home()/'railway-data/b-ag2-eval'/('system-'+uuid4().hex)
     from infra.containers.image_sets import host_platform,fingerprints,_ensure,_verify,inspect_image
     # The images CLI builds OCR and web too. Use its exact provenance-checked
     # runtime implementation only, avoiding unrelated multi-GB OCR assets.

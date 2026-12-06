@@ -281,8 +281,8 @@ def test_python_client_publishes_without_committing_callers_transaction():
 
     root = Path(__file__).resolve().parents[3]
     Inputs = runpy.run_path(str(root / "tests/engine/EI/conftest.py"))["Inputs"]
-    parent = Path.home() / "t9/<user>/data/RAILWAY/b-evpub/tests"
-    assert (Path.home() / "t9/README.md").is_file()
+    parent = Path.home() / "railway-data/b-evpub/tests"
+    assert (Path.home() / "railway-data/README.md").is_file()
     parent.mkdir(parents=True, exist_ok=True)
     with (
         migrated_test_database(

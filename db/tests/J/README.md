@@ -5,10 +5,10 @@ All fixtures are synthetic. DA's real migrations are mandatory; there is no foun
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python pytest 'psycopg[binary]' pgqueuer jsonschema
-mkdir -p <home>/.cache/agents/pytest
+mkdir -p ~/.cache/agents/pytest
 docker compose -p eng-j -f db/tests/J/compose.yaml up -d --wait
-RAIL_JOB_BACKEND=thin-ledger .venv/bin/python -m pytest tests/engine/J -q --basetemp=<home>/.cache/agents/pytest/eng-j
-RAIL_JOB_BACKEND=pgqueuer .venv/bin/python -m pytest tests/engine/J -q --basetemp=<home>/.cache/agents/pytest/eng-j
+RAIL_JOB_BACKEND=thin-ledger .venv/bin/python -m pytest tests/engine/J -q --basetemp=~/.cache/agents/pytest/eng-j
+RAIL_JOB_BACKEND=pgqueuer .venv/bin/python -m pytest tests/engine/J -q --basetemp=~/.cache/agents/pytest/eng-j
 docker compose -p eng-j -f db/tests/J/compose.yaml exec -T db psql -X -U postgres -d railway_j -f - < db/tests/J/reference.sql
 docker compose -p eng-j -f db/tests/J/compose.yaml down -v
 ```

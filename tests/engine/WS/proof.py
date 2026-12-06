@@ -118,9 +118,9 @@ async def browser_proof(fixture,out):
             assert len([p for p in posts if p.endswith('/api/web-search/keep')])==1
             assert not console,console
             assert await page.locator('.value-chip').all_text_contents()==numbers
-            marker=Path.home()/'t9/README.md'
+            marker=Path.home()/'railway-data/README.md'
             assert marker.is_file(), 'T9 required for visual evidence'
-            screenshot=Path.home()/'t9/<user>/data/RAILWAY/b-web-search/browser.png'
+            screenshot=Path.home()/'railway-data/b-web-search/browser.png'
             screenshot.parent.mkdir(parents=True,exist_ok=True)
             await page.screenshot(path=str(screenshot),full_page=True)
             data=dict(search_posts=1,keep_posts=1,reopened_pending=True,checked_numbers=numbers,numbers_unchanged=True,console_errors=console,parent_before=before,visible_after=await page.locator('body').inner_text())
@@ -142,7 +142,7 @@ def main():
     if args.case=='live':
         if args.max_search_credits!=2:raise ValueError('Live proof requires exactly the authorized two-credit cap')
         if (out/'live-attempt.json').exists():raise ValueError('Live attempt already recorded; never retry uncertain billing')
-        env.update(WS_MODE='live',WS_SEARCH_ENV_FILE=os.environ.get('RAIL_HOSTED_ENV_FILE','<home>/orca/workspaces/railway-bigdata/main/local.env'))
+        env.update(WS_MODE='live',WS_SEARCH_ENV_FILE=os.environ.get('RAIL_HOSTED_ENV_FILE','/dev/null'))
     compose=['docker','compose','--env-file','/dev/null','-p','b-web-search','-f',str(ROOT/'infra/containers/compose.web-search.test.yaml')]
     def run(*cmd):
         r=subprocess.run(compose+list(cmd),env=env,text=True,capture_output=True)

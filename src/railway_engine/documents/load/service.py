@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import stat
 
+from railway_engine.data_root import expand
 from railway_engine.storage import Storage
 from railway_engine.storage.store import IntegrityError
 from .transfer import check
@@ -25,6 +26,9 @@ def read_config(path):
     if not isinstance(config['capture_ids'], list) or not config['capture_ids'] or len(set(config['capture_ids'])) != len(config['capture_ids']):
         raise ValueError('Choose unique capture IDs')
     for key in (CONFIG_KEYS - {'capture_ids'}) | (set(config) & OPTIONAL_CONFIG_KEYS):
+        if isinstance(config[key], str):
+            # ${RAIL_DATA_ROOT} and ~ are expanded; the result must still be absolute.
+            config[key] = expand(config[key])
         if not isinstance(config[key], str) or not Path(config[key]).is_absolute():
             raise ValueError('Document intake paths must be absolute')
     return config

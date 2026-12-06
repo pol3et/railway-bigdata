@@ -23,7 +23,7 @@ ensure_pol3et() {
   gh auth switch --user pol3et >/dev/null 2>&1 || true
   orch_log "gh active -> pol3et (was: ${active:-unknown})"
 }
-restore_<user>() { gh auth switch --user <user> >/dev/null 2>&1 || true; }
+restore_gh_account() { [ -n "${GH_PREVIOUS_USER:-}" ] && gh auth switch --user "$GH_PREVIOUS_USER" >/dev/null 2>&1 || true; }
 
 ensure_minio() {
   if ! docker compose -f "$REPO_ROOT/docker-compose.yml" ps 2>/dev/null | grep -q 'railway-minio'; then

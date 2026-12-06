@@ -5,5 +5,5 @@
   "network_denied_replay": true,
   "restarted_replay": true,
   "ranking": null,
-  "directory": "<home>/work/wt/railway-bigdata/eng-eval-three-arms/output/evaluation/three-arms/crash-6eca882e/runs/20261116T022205.787165Z-d8276f47"
+  "directory": "<workspace>/eng-eval-three-arms/output/evaluation/three-arms/crash-6eca882e/runs/20261116T022205.787165Z-d8276f47"
 }

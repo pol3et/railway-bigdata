@@ -121,9 +121,9 @@ def system(out):
 def qualify_live(out, cap):
     """Exactly one gateway call, with owner-configured credentials and ledger caps."""
     if cap != 50000: raise ValueError('This lane is authorized for a 50000 micro-USD cap only')
-    if os.environ.get('RAIL_HOSTED_ENV_FILE') != '<home>/orca/workspaces/railway-bigdata/main/local.env':
+    if not os.environ.get('RAIL_HOSTED_ENV_FILE'):
         raise ValueError('Use the owner-authorized hosted environment file')
-    marker = Path.home() / 't9/README.md'
+    marker = Path.home() / 'railway-data/README.md'
     if not marker.is_file(): raise ValueError('T9 marker missing')
     # Setup can fail before dispatch. Once dispatch starts, never retry it.
     if (out / 'attempt-started.json').exists(): raise ValueError('Live attempt already started')
@@ -143,7 +143,7 @@ def qualify_live(out, cap):
     profile = resolve_profile(environment, profile_name='hosted')
     if profile.reasoning_effort != 'low': raise ValueError('Only low effort is authorized')
     rate = rate_card_from_config(rate_card_path('hosted'), profile=profile)
-    raw = Path.home() / 't9/<user>/data/RAILWAY/b-ag2-found/qualification'
+    raw = Path.home() / 'railway-data/b-ag2-found/qualification'
     raw.mkdir(parents=True, exist_ok=True)
     with migrated_test_database(None, 'postgresql://postgres@127.0.0.1:55430/postgres') as database:
         with psycopg.connect(database, autocommit=True) as db:

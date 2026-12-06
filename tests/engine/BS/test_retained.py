@@ -94,11 +94,11 @@ def test_real_import_retry_and_concurrency(database):
 
     raw = Path(
         os.environ.get(
-            "RAIL_BS_RAW_ROOT", str(Path.home() / "t9/<user>/data/RAILWAY/raw")
+            "RAIL_BS_RAW_ROOT", str(Path.home() / "railway-data/raw")
         )
     )
     marker = Path(
-        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", str(Path.home() / "t9/README.md"))
+        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", str(Path.home() / "railway-data/README.md"))
     )
 
     def load():
@@ -174,12 +174,12 @@ def test_superuser_publication_refused(database):
                 raw_root=Path(
                     os.environ.get(
                         "RAIL_BS_RAW_ROOT",
-                        str(Path.home() / "t9/<user>/data/RAILWAY/raw"),
+                        str(Path.home() / "railway-data/raw"),
                     )
                 ),
                 mount_marker=Path(
                     os.environ.get(
-                        "RAIL_EXTERNAL_DRIVE_MARKER", str(Path.home() / "t9/README.md")
+                        "RAIL_EXTERNAL_DRIVE_MARKER", str(Path.home() / "railway-data/README.md")
                     )
                 ),
                 manifest=module.default_manifest(),

@@ -2,7 +2,7 @@
 
 Scope: acquisition recipes, immutable profile/job binding, media policy,
 registry evidence dispatch and generic manifest import. Approved design:
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-source-generic/a2/plan.md`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-source-generic/a2/plan.md`.
 
 Local findings: PR 2 provides locked profiles, lexical decoders and full oracles.
 Jobs/publication were v1-only; source windows guessed datasets from raw text.
@@ -20,4 +20,4 @@ was inspected locally from the PR 1 hash-verified fixtures. No network datasets,
 new format adapters, proposal generation or document routes were introduced.
 
 Executed checks and the final source snapshot are recorded in
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-sg-pr3/a1/`.

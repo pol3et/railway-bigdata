@@ -12,11 +12,11 @@ x-runtime: &runtime
     RAIL_EVAL_DATABASE_URL: postgresql://rail_eval_runner@database/rail_agentic
     RAIL_EVIDENCE_URL: http://rail-evidence:8001
     RAIL_WORKSPACE_URL: http://rail-workspace:8002
-    RAIL_RAW_ROOT: /root/t9/lane/raw
-    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    RAIL_RAW_ROOT: /root/railway-data/lane/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
     RAIL_MODEL_PROFILE: scripted
     RAIL_MODEL_QUALIFICATION: /evidence/scripted-qualification.json
-    RAIL_EVAL_BINDINGS_PATH: /root/t9/lane/fixture-bindings.json
+    RAIL_EVAL_BINDINGS_PATH: /root/railway-data/lane/fixture-bindings.json
     RAIL_MODEL_SOURCE_ID: ${RAIL_EVAL_SOURCE_ID:-}
   volumes:
     - ${RAIL_EVAL_ROOT}/src:/app/src:ro
@@ -27,8 +27,8 @@ x-runtime: &runtime
     - ${RAIL_EVAL_ROOT}/tests:/app/tests:ro
     - ${RAIL_EVAL_ROOT}/labelling:/app/labelling:ro
     - ${RAIL_EVAL_OUT}:/evidence
-    - ${RAIL_EVAL_DATA}:/root/t9/lane
-    - ${RAIL_EVAL_T9_MARKER}:/root/t9/README.md:ro
+    - ${RAIL_EVAL_DATA}:/root/railway-data/lane
+    - ${RAIL_EVAL_T9_MARKER}:/root/railway-data/README.md:ro
 services:
   database:
     image: pgvector/pgvector:0.8.2-pg18-bookworm@sha256:42e7f6b4e1eceb02ff14e3e6bc6108bbe259abbe83879dc1845d0da1ddeb555d

@@ -16,8 +16,8 @@ services:
       - ./config:/app/config:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
       - ./uv.lock:/app/uv.lock:ro
-      - ${RAIL_RAW_ROOT}:/root/t9/raw
-      - ${HOME}/t9/README.md:/root/t9/README.md:ro
+      - ${RAIL_RAW_ROOT}:/root/railway-data/raw
+      - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
       - ${RAIL_OUTPUT_ROOT}:/rail/output
       - ${RAIL_BR_DATA}:/rail/data
     environment:
@@ -32,11 +32,11 @@ services:
       RAIL_ADMIN_OPS_DATABASE_URL: ${RAIL_ADMIN_OPS_DATABASE_URL:-}
       RAIL_EVIDENCE_URL: http://rail-evidence:8001
       RAIL_WORKSPACE_URL: http://rail-workspace:8002
-      RAIL_RAW_ROOT: /root/t9/raw
+      RAIL_RAW_ROOT: /root/railway-data/raw
       RAIL_MODEL_QUALIFICATION: /rail/output/checkpoint/stream/scripted-qualification.json
       RAIL_MODEL_SOURCE_ID: ${RAIL_MODEL_SOURCE_ID:-}
       RAIL_MODEL_PROFILE: scripted
-      RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
       RAIL_HOSTED_MODEL: scripted-test
       RAIL_DEMO_WORKSPACE_ID: ${RAIL_DEMO_WORKSPACE_ID:-}
       RAIL_DEMO_USER_ID: ${RAIL_DEMO_USER_ID:-}

@@ -141,7 +141,7 @@ uv sync --python 3.12 --frozen
 uv pip install --python .venv/bin/python 'lxml==6.1.3'
 RAIL_TEST_POSTGRES_PORT=55451 docker compose --env-file /dev/null -p eng-n \
   -f infra/containers/compose.test.yaml up -d --wait
-./scripts/check N -q -p no:cacheprovider --basetemp=<home>/.cache/agents/pytest/eng-n
+./scripts/check N -q -p no:cacheprovider --basetemp=~/.cache/agents/pytest/eng-n
 RAIL_TEST_POSTGRES_PORT=55451 docker compose --env-file /dev/null -p eng-n \
   -f infra/containers/compose.test.yaml down -v
 ```

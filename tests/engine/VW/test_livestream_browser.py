@@ -11,13 +11,13 @@ from tests.engine.VW.test_motion_browser import all_css, executable
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-livestream'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/livestream'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/livestream'
 RUN = '89c3500d-653a-468b-9892-f99d5b544c78'
 
 
 @pytest.mark.parametrize('timing', ['before', 'during'])
 def test_no_step_terminal_replays_without_display_and_reopens_identically(timing):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     recorded = json.loads((ROOT / 'web/src/conversation/__tests__/clarification-turn.json').read_text())
     for part in recorded:
         validator('schema/stream-client.schema.json').validate({k: v for k, v in part.items() if k != 'seq'})

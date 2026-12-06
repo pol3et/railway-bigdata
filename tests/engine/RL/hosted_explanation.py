@@ -55,11 +55,11 @@ def main():
     args=parser.parse_args(); args.out.mkdir(parents=True,exist_ok=True)
     spend_file=args.out/'hosted-spend.json'
     if spend_file.exists(): raise SystemExit('A hosted attempt record already exists; do not repeat blindly.')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file(): raise SystemExit('T9 is required for proof artifacts.')
-    if os.environ.get('RAIL_HOSTED_ENV_FILE') != '<home>/orca/workspaces/railway-bigdata/main/local.env':
+    if not os.environ.get('RAIL_HOSTED_ENV_FILE'):
         raise SystemExit('The authorized hosted env-file path is required.')
-    root=Path.home()/'t9/<user>/data/RAILWAY/b-explain-e2'/uuid4().hex
+    root=Path.home()/'railway-data/b-explain-e2'/uuid4().hex
     root.mkdir(parents=True); (root/'model').mkdir()
     spend_file.write_text(json.dumps(dict(status='started',cap_micro_usd=500000,fixture=True))+'\n')
     summary=dict(fixture=True,cap_micro_usd=500000,calls=[])

@@ -55,7 +55,7 @@ def query_plans(db, ids, context):
 
 
 def growth(out):
-    data = Path('/data') if Path('/data').is_dir() else Path.home()/'t9/<user>/data/RAILWAY/b-scoped-snapshot'
+    data = Path('/data') if Path('/data').is_dir() else Path.home()/'railway-data/b-scoped-snapshot'
     data.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=data, prefix='growth-') as tmp:
         root = Path(tmp)

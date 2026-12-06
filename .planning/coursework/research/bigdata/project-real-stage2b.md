@@ -26,7 +26,7 @@ for prefetched models. The local wrapper additionally requires an explicit path;
 it does not read that environment variable. No models are downloaded or copied.
 
 Evidence and progress ledger:
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/`.
 Bulk evidence/database data:
 `<data-root>/b-project-real/`.
 No new lane, worktree, network acquisition or reviewer identity is needed.

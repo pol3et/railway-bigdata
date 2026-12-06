@@ -12,7 +12,7 @@ from uuid import uuid4
 ROOT=Path(__file__).resolve().parents[3]
 PACKET=Path.home()/'work/railway-bigdata/.ship/orchestration/railway-design'
 ATTEMPT=PACKET/'lanes/b-run-residual/a3-fix'
-DATA=Path.home()/'t9/<user>/data/RAILWAY/b-run-residual'
+DATA=Path.home()/'railway-data/b-run-residual'
 
 
 def run(command,env,**kwargs):
@@ -23,7 +23,7 @@ class Stack:
     def __init__(self,project='b-run-residual',port=55478):
         if project!='b-run-residual' or port!=55478:
             raise ValueError('Only the assigned project b-run-residual and port 55478 are allowed')
-        if not (Path.home()/'t9/README.md').is_file():
+        if not (Path.home()/'railway-data/README.md').is_file():
             raise RuntimeError('T9 marker missing')
         DATA.mkdir(parents=True,exist_ok=True)
         self.env=dict(os.environ)
@@ -31,8 +31,8 @@ class Stack:
         password=secrets.token_hex(20)
         self.env.update(COMPOSE_PROJECT_NAME=project,RAIL_POSTGRES_PORT=str(port),RAIL_WEB_PORT='3478',
             RAIL_POSTGRES_PASSWORD=password,RAIL_RUNTIME_IMAGE='eng-int-runtime:local',RAIL_RUNTIME='engine',
-            RAIL_RAW_ROOT=str(Path.home()/'t9/<user>/data/RAILWAY/raw'),RAIL_OUTPUT_ROOT=str(DATA/'output'),
-            RAIL_BR_DATA=str(DATA),RAIL_MODEL_PROFILE='scripted',RAIL_EXTERNAL_DRIVE_MARKER=str(Path.home()/'t9/README.md'),RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_HOSTED_ENV_FILE='/dev/null',
+            RAIL_RAW_ROOT=str(Path.home()/'railway-data/raw'),RAIL_OUTPUT_ROOT=str(DATA/'output'),
+            RAIL_BR_DATA=str(DATA),RAIL_MODEL_PROFILE='scripted',RAIL_EXTERNAL_DRIVE_MARKER=str(Path.home()/'railway-data/README.md'),RAIL_DEMO_SCRIPTED_PROVIDER='1',RAIL_HOSTED_ENV_FILE='/dev/null',
             RAIL_CONTAINER_HOSTED_ENV_FILE='',RAIL_HOSTED_API_KEY='',RAIL_COURSE_API_KEY='',
             RAIL_COURSE_ENV_FILE='/dev/null',RAIL_CONTAINER_COURSE_ENV_FILE='',RAIL_MODEL_RATE_CARD='/dev/null',
             RAIL_HOSTED_MODEL='scripted-test',RAIL_HOSTED_REASONING_EFFORT='',RAIL_STREAM_ENTRY='tests/engine/ST/test_server.py',

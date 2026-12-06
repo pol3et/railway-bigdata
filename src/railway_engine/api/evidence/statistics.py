@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from jsonschema import ValidationError
 
 from railway_engine.acquisition.stats.registry import resolve
+from railway_engine.data_root import default_marker
 from railway_engine.acquisition.stats.binding import profile_from_manifest
 from railway_engine.documents.publication.lineage import config_digest
 from railway_engine.calculations.contracts import validator
@@ -177,7 +178,7 @@ class SourceViewer:
                 raise SourceError('UNAVAILABLE', 404)
             result = await self.workers.run(dict(resolved=resolved, options=options,
                 url=os.environ.get('RAIL_EVIDENCE_DATABASE_URL',''), root=os.environ.get('RAIL_RAW_ROOT','/nonexistent'),
-                marker=os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER',os.path.expanduser('<data-drive>/README.md')),
+                marker=os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER') or default_marker(),
                 actor=self.store.scope), deadline=deadline, cancel=cancel)
             response = dict(schema_version=1, target=target | {'artifact_sha':resolved['capture']['artifact_sha']}, **result)
             if len(json.dumps(response,ensure_ascii=False).encode()) > MAX_OUTPUT: raise SourceError('TOO_LARGE',413)

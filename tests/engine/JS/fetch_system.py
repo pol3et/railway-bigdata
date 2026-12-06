@@ -13,11 +13,11 @@ ROOT = Path(__file__).resolve().parents[3]
 def configuration(args):
     if (args.project,args.db_port,args.web_port)!=('b-fetch',55502,3502):
         raise ValueError('Only the assigned fetch project and ports are allowed')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file():
         raise ValueError('T9 is required')
     args.evidence.mkdir(parents=True,exist_ok=True)
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-fetch'
+    data=Path.home()/'railway-data/b-fetch'
     for part in ('raw','output','screenshots'):
         (data/part).mkdir(parents=True,exist_ok=True)
     image_set=json.loads(args.images.read_text())

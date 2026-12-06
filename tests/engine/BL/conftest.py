@@ -238,8 +238,8 @@ def database():
 
 @pytest.fixture
 def raw_root():
-    assert (Path.home() / "t9/README.md").is_file()
-    parent = Path.home() / "t9/<user>/data/RAILWAY/b-lexical/tests"
+    assert (Path.home() / "railway-data/README.md").is_file()
+    parent = Path.home() / "railway-data/b-lexical/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=parent, prefix="synthetic-") as path:
         yield Path(path)

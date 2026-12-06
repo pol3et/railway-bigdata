@@ -110,7 +110,7 @@ uv venv --python 3.12 .venv
 uv sync --frozen --group dev
 uv pip install --python .venv/bin/python playwright==1.65.2
 RAIL_TEST_POSTGRES_PORT=55447 docker compose --env-file /dev/null -p eng-lp -f infra/containers/compose.test.yaml up -d --wait
-./scripts/check LP -q --basetemp=<home>/.cache/agents/pytest/eng-lp
+./scripts/check LP -q --basetemp=~/.cache/agents/pytest/eng-lp
 RAIL_TEST_POSTGRES_PORT=55447 docker compose --env-file /dev/null -p eng-lp -f infra/containers/compose.test.yaml down --volumes --remove-orphans
 ```
 

@@ -103,7 +103,7 @@ These are samples from the actual parse, never an all-document accuracy claim.
 uv sync --python 3.12.15 --frozen
 uv pip install --python .venv/bin/python 'pdfplumber==0.11.10' 'pypdfium2==5.15.2' 'lingua-language-detector==2.2.0' 'docling==2.150.1'
 RAIL_TEST_POSTGRES_PORT=55445 docker compose --env-file /dev/null -p eng-e -f infra/containers/compose.test.yaml up -d --wait
-./scripts/check E -q -p no:cacheprovider --basetemp=<home>/.cache/agents/pytest/eng-e
+./scripts/check E -q -p no:cacheprovider --basetemp=~/.cache/agents/pytest/eng-e
 RAIL_TEST_POSTGRES_PORT=55445 docker compose --env-file /dev/null -p eng-e -f infra/containers/compose.test.yaml down -v
 ```
 

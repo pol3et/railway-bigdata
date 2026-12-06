@@ -17,10 +17,10 @@ from railway_engine.storage import Storage
 
 
 def main():
-    marker = Path("<data-drive>/README.md").expanduser()
+    marker = Path("~/railway-data/README.md").expanduser()
     if not marker.is_file():
         raise SystemExit("Required external drive marker is missing")
-    root = marker.parent / "<user>/data/RAILWAY/eng-int" / ("acceptance-" + uuid4().hex)
+    root = marker.parent / "eng-int" / ("acceptance-" + uuid4().hex)
     root.mkdir(parents=True)
     try:
         with migrated_test_database(OWNERS, "postgresql://postgres@127.0.0.1:55422/postgres") as dsn:

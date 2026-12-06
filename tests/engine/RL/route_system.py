@@ -238,11 +238,11 @@ def main():
     parser.add_argument('--inside',action='store_true');args=parser.parse_args()
     out=args.evidence.resolve();out.mkdir(parents=True,exist_ok=True)
     if args.inside:inside(out);return
-    marker=Path.home()/'t9/README.md';assert marker.is_file(),'T9 marker missing'
+    marker=Path.home()/'railway-data/README.md';assert marker.is_file(),'T9 marker missing'
     image=json.loads((out/'images.json').read_text())
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     assert image['head']==head,'Build the current-head image first'
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-ag3-route'/('system-'+uuid4().hex);data.mkdir(parents=True)
+    data=Path.home()/'railway-data/b-ag3-route'/('system-'+uuid4().hex);data.mkdir(parents=True)
     import yaml
     compose=yaml.safe_load((ROOT/'tests/engine/EA/compose.agentic.yaml').read_text())
     compose['name']='b-ag3-route'
@@ -253,7 +253,7 @@ def main():
     # The code is baked into the head-labelled image. Mount only evidence and
     # bulk fixture storage, not another checkout or dependency directory.
     for service in ('runner','rail-evidence','rail-workspace'):
-        compose['services'][service]['volumes']=['${RAIL_EVAL_OUT}:/evidence','${RAIL_EVAL_DATA}:/root/t9/lane','${RAIL_EVAL_T9_MARKER}:/root/t9/README.md:ro']
+        compose['services'][service]['volumes']=['${RAIL_EVAL_OUT}:/evidence','${RAIL_EVAL_DATA}:/root/railway-data/lane','${RAIL_EVAL_T9_MARKER}:/root/railway-data/README.md:ro']
         compose['services'][service]['read_only']=True
         compose['services'][service]['tmpfs']=['/tmp:size=128m']
     config=out/'compose.route-system.json';save(config,compose)

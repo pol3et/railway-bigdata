@@ -27,7 +27,7 @@ from tests.engine.TF.fixtures import FixedEmbedder, context, next_call, publish_
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(os.environ.get("RAIL_TRUTH_OUT", "/evidence")) / "system"
-DATA = Path(os.environ.get("RAIL_RAW_ROOT", "/root/<data-drive>/data/RAILWAY/b-truth-tf/raw")).parent
+DATA = Path(os.environ.get("RAIL_RAW_ROOT", "/root/railway-data/b-truth-tf/raw")).parent
 REQUIRED = ["serve.register_manifest(jsonb,jsonb)", "agent_v.manifest_candidates(text,timestamp with time zone,timestamp with time zone)",
             "agent_v.manifest_rows(jsonb,text,text,uuid[])", "agent_v.manifest_search(jsonb,text,jsonb,jsonb)"]
 

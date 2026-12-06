@@ -333,7 +333,7 @@ def main():
     kind='document' if a.case in ('source','zero-text') else 'runtime'
     image=manifest['images'][kind]['ref']
     a.out.mkdir(parents=True,exist_ok=True)
-    raw=Path.home()/'t9/<user>/data/railway/b-jobs-start/raw';raw.mkdir(parents=True,exist_ok=True)
+    raw=Path.home()/'railway-data/b-jobs-start/raw';raw.mkdir(parents=True,exist_ok=True)
     with migrated_test_database(None,'postgresql://postgres@127.0.0.1:55430/postgres') as url:
         jobs=Jobs(url)
         with scoped_environment(jobs,host='host.docker.internal') as scoped:
@@ -346,7 +346,7 @@ def main():
             args=['docker','run','--rm','--name',a.project+'-'+a.case,'--label','io.railway.repo=railway-bigdata','--label','io.railway.lifecycle=lane','--label','io.railway.lane='+a.project]
             for key in scoped.keys()|{'JS_DATABASE_URL','RAIL_RAW_ROOT','RAIL_EXTERNAL_DRIVE_MARKER','JS_OUT','RAIL_JOB_BACKEND','RAIL_PARSE_CONFIG','RAIL_TABLES_CONFIG','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','JS_IMAGE_REVISION','JS_CODE_REVISION','JS_SOURCE_OVERLAY'}:
                 args+=['-e',key]
-            for local,remote in [(ROOT/'config','/app/config'),(ROOT/'contracts','/app/contracts'),(ROOT/'tests/engine/JS','/app/tests/engine/JS'),(Path.home()/'t9/README.md','/rail/README.md')]:
+            for local,remote in [(ROOT/'config','/app/config'),(ROOT/'contracts','/app/contracts'),(ROOT/'tests/engine/JS','/app/tests/engine/JS'),(Path.home()/'railway-data/README.md','/rail/README.md')]:
                 args+=['-v',str(local)+':'+remote+':ro']
             if a.case=='diagnose' or a.overlay_source:
                 args+=['-v',str(ROOT/'src')+':/app/src:ro']

@@ -9,7 +9,7 @@ import sys
 from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parents[3]
-PACKET=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design')
+PACKET=Path(os.environ.get('RAIL_PACKET_DIR',ROOT/'.ship/orchestration/railway-design'))
 
 
 def live_environment(environ):
@@ -36,7 +36,7 @@ def main():
     a=p.parse_args()
     if a.project!='b-xchain' or a.postgres_port!=55456:
         p.error('This lane owns project b-xchain and port 55456 only')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file(): raise RuntimeError('T9 marker missing')
     shared=subprocess.run(['docker','ps','--filter','label=com.docker.compose.project=rail-shared','--format','{{.Status}}'],capture_output=True,text=True,check=True).stdout
     if '(healthy)' not in shared: raise RuntimeError('Shared test server unavailable; never start or stop it here')
@@ -46,7 +46,7 @@ def main():
         print('D5 skipped: no real model call; RAIL_HOSTED_API_KEY unavailable')
         return 2
     attempt=PACKET/'lanes/b-xchain/a3-live'
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-xchain-live'
+    data=Path.home()/'railway-data/b-xchain-live'
     (data/'raw').mkdir(parents=True,exist_ok=True)
     scratch=Path.home()/'.cache/agents/b-xchain'
     scratch.mkdir(parents=True,exist_ok=True)
@@ -56,7 +56,7 @@ def main():
     with os.fdopen(fd,'w') as f: json.dump({'password':password},f)
     env=live_environment(os.environ)
     env.update(RAIL_SMOKE_PASSWORD=password,RAIL_SMOKE_ROOT=str(ROOT),RAIL_SMOKE_ATTEMPT=str(attempt),
-        RAIL_SMOKE_DATA=str(data.resolve()),RAIL_CAPTURE_ROOT=str((Path.home()/'t9/<user>/data/RAILWAY/raw').resolve()),
+        RAIL_SMOKE_DATA=str(data.resolve()),RAIL_CAPTURE_ROOT=str((Path.home()/'railway-data/raw').resolve()),
         RAIL_SMOKE_LOADER=str(PACKET/'lanes/i-w4/a1/load_demo_data.py'),RAIL_SMOKE_MANIFEST=str(PACKET/'lanes/i-w2/a1/live-capture.json'),
         RAIL_T9_MARKER=str(marker.resolve()),RAIL_SMOKE_POSTGRES_PORT=str(a.postgres_port))
     env['RAIL_SMOKE_HOSTED_FILE']=str(credentials.absolute())

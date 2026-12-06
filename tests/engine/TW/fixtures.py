@@ -157,8 +157,8 @@ class Harness:
             publisher_label="Synthetic TW",
             kind="statistical",
         )
-        assert (Path.home() / "t9/README.md").is_file()
-        raw_root = Path.home() / "t9/<user>/data/railway-design/b-train2/TW" / conn.info.dbname
+        assert (Path.home() / "railway-data/README.md").is_file()
+        raw_root = Path.home() / "railway-data/b-train2/TW" / conn.info.dbname
         raw_root.mkdir(parents=True, exist_ok=True)
         storage = Storage(raw_root, conn)
         digest = storage.put(

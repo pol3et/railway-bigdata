@@ -38,11 +38,11 @@ def chain(db, monkeypatch):
     from .support import Chain
 
     marker = Path(
-        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", "<data-drive>/README.md")
+        os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER", "~/railway-data/README.md")
     ).expanduser()
     assert marker.is_file(), "T9 marker required"
     base = Path(
-        os.environ.get("RAIL_RAW_ROOT", "<data-root>/b-grouping/raw")
+        os.environ.get("RAIL_RAW_ROOT", "~/railway-data/b-grouping/raw")
     ).expanduser()
     raw = base / ("test-" + uuid4().hex)
     raw.mkdir(parents=True)

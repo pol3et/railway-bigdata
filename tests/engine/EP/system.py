@@ -42,7 +42,7 @@ def reparse(output):
     parser = e["parser"].__wrapped__(pdf, handoff)
     parent = Path(
         os.environ.get(
-            "RAIL_RAW_ROOT", str(Path.home() / "t9/<user>/data/RAILWAY/b-evpub/system")
+            "RAIL_RAW_ROOT", str(Path.home() / "railway-data/b-evpub/system")
         )
     )
     parent.mkdir(parents=True, exist_ok=True)

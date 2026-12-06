@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from tests.engine.VW.test_motion_browser import all_css, executable
 
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-notheld'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/notheld'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/notheld'
 RUN = '2af1c1d0-50df-4a75-8318-6178b1c6ea7f'
 REPORT = 'notheld-report'
 CONVERSATION = 'notheld-conversation'
@@ -26,7 +26,7 @@ CONVERSATION = 'notheld-conversation'
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])
 def test_notheld_live_consent_search_keep_and_history(theme):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     events = json.loads(Path(__file__).with_name('notheld-events.json').read_text())
     parts = [dict(client_part(e), seq=e['seq']) for e in events]
     assert parts == json.loads(Path(__file__).with_name('notheld-turn.json').read_text())

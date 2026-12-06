@@ -66,7 +66,7 @@ def test_full_retained_statistics_fit_original_metadata_and_statement_limits(tmp
     if freight == "retained":
         from railway_engine.bootstrap.retained import default_manifest
         item = next(x for x in default_manifest()['captures'] if x['item_key'] == 'rail_go_total:data')
-        root = Path(os.environ.get('RAIL_BS_RAW_ROOT', str(Path.home()/'t9/<user>/data/RAILWAY/raw')))
+        root = Path(os.environ.get('RAIL_BS_RAW_ROOT', str(Path.home()/'railway-data/raw')))
         freight_data = (root/Storage.key(item['sha256'])).read_bytes()
         assert hashlib.sha256(freight_data).hexdigest() == item['sha256']
         expected_rows = 9968

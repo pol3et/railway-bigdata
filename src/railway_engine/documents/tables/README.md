@@ -140,7 +140,7 @@ uv sync --python 3.12 --frozen --group dev
 uv pip install --python .venv/bin/python 'docling==2.150.1' 'pdfplumber==0.11.10' 'pypdfium2==5.15.2' 'lingua-language-detector==2.2.0' ruff
 RAIL_TEST_POSTGRES_PORT=55450 docker compose --env-file /dev/null -p eng-q -f infra/containers/compose.test.yaml up -d --wait
 docker compose --env-file /dev/null -p eng-q -f tests/engine/Q/compose.ocr.yaml up -d --build
-./scripts/check Q -q -p no:cacheprovider --basetemp=<home>/.cache/agents/pytest/eng-q
+./scripts/check Q -q -p no:cacheprovider --basetemp=~/.cache/agents/pytest/eng-q
 ```
 
 The PostgreSQL tests apply the real manifest with DA/DB/DC/T/S/G/R/J/H migrations.

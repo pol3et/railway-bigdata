@@ -21,8 +21,8 @@ async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--evidence',type=Path,required=True)
     args=parser.parse_args();out=args.evidence.resolve()
     scope=json.loads((out/'system-scope.json').read_text());base='http://localhost:3502'
-    images=Path.home()/'t9/<user>/data/RAILWAY/b-fetch/screenshots'
-    assert (Path.home()/'t9/README.md').is_file();images.mkdir(parents=True,exist_ok=True)
+    images=Path.home()/'railway-data/b-fetch/screenshots'
+    assert (Path.home()/'railway-data/README.md').is_file();images.mkdir(parents=True,exist_ok=True)
     def write(name,value):(out/name).write_text(json.dumps(value,indent=2,default=str)+'\n')
     async def stack(action):
         result=await asyncio.to_thread(subprocess.run,[sys.executable,'-m','tests.engine.JS.fetch_system',action,

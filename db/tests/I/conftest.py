@@ -29,9 +29,9 @@ def db(database):
 
 @pytest.fixture
 def store(db):
-    marker = Path("<data-drive>/README.md").expanduser()
+    marker = Path("~/railway-data/README.md").expanduser()
     assert marker.is_file(), "T9 drive required; no fallback"
-    root = marker.parent / "<user>/data/RAILWAY/eng-i" / uuid4().hex
+    root = marker.parent / "eng-i" / uuid4().hex
     root.mkdir(parents=True)
     try:
         yield Storage(root, db)

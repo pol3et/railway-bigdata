@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from railway_engine.acquisition.stats.parser import decode_window
 from railway_engine.storage import Storage
 
 QUESTION='Compare annual rail passenger-kilometres in Hungary and Austria from 2010 to 2014; show both series, the visual gap, and each country\'s change.'
-ATTEMPT=Path('<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-source-viewer/a3-fix')
+ATTEMPT=Path(os.environ.get('RAIL_PACKET_DIR',Path(__file__).resolve().parents[3]/'.ship/orchestration/railway-design'))/'lanes/b-source-viewer/a3-fix'
 
 
 def ledger(project):
@@ -57,7 +58,7 @@ async def main():
                 data=await response.json();assert data['window'] is not None,data
                 t=data['target'];meta=await page.request.get(a.base_url+f"/api/evidence/{t['evidence_id']}?run_id={t['run_id']}")
                 captures=(await meta.json())['captures'];cap=next(c for c in captures if c['fetch_id']==t['fetch_id'] and c['reading_id']==t['reading_id'])
-                path=Path.home()/'t9/<user>/data/RAILWAY/raw'/Storage.key(t['artifact_sha'])
+                path=Path.home()/'railway-data/raw'/Storage.key(t['artifact_sha'])
                 assert hashlib.sha256(path.read_bytes()).hexdigest()==t['artifact_sha']
                 with path.open('rb') as source:expected=decode_window(source,cap['selector'],dict(rows_before=2,rows_after=2,columns=[]))
                 assert data['window']==expected|{'source_hash':t['artifact_sha']}

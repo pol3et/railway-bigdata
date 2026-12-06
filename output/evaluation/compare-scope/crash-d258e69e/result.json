@@ -5,7 +5,7 @@
   "network_denied_replay": true,
   "restarted_replay": true,
   "ranking": null,
-  "directory": "<home>/work/wt/railway-bigdata/eng-compare-scope/output/evaluation/compare-scope/crash-d258e69e/runs/20261116T095826.421568Z-34d95a85",
+  "directory": "<workspace>/eng-compare-scope/output/evaluation/compare-scope/crash-d258e69e/runs/20261116T095826.421568Z-34d95a85",
   "synthetic_transport": true,
   "eligible_case_ids": [
     "synthetic-ea-statistics"

@@ -3,7 +3,7 @@
   "spark_version": "4.1.2",
   "java_version": "21.0.11",
   "java_home": "C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.11.10-hotspot",
-  "hadoop_home": "C:\\Users\\<user>\\Documents\\tmp\\ai-masters\\coursework\\bigdata\\wt-gap-009\\tmp\\hadoop-3.4.0-win10-x64",
+  "hadoop_home": "<home>\\Documents\\tmp\\ai-masters\\coursework\\bigdata\\wt-gap-009\\tmp\\hadoop-3.4.0-win10-x64",
   "input_path": "output/evidence/inventory-live-2026-06-23/railway_ml.parquet",
   "input_rows": 2968,
   "input_columns": 4,

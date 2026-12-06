@@ -12,8 +12,8 @@ services:
       PYTEST_ADDOPTS: '-p no:cacheprovider --import-mode=importlib --basetemp=/data/pytest-${RAIL_SS_TEST_KEY:-default}'
       RAIL_TEST_LANE: SS
       RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
-      RAIL_RAW_ROOT: /root/<data-drive>/data/RAILWAY/b-evpub/raw
-      RAIL_MOUNT_MARKER: /root/t9/README.md
+      RAIL_RAW_ROOT: /root/railway-data/b-evpub/raw
+      RAIL_MOUNT_MARKER: /root/railway-data/README.md
     volumes:
       - ${RAIL_SS_ROOT}/src:/app/src:ro
       - ${RAIL_SS_ROOT}/tests:/app/tests:ro
@@ -27,6 +27,6 @@ services:
       - ${RAIL_SS_EVIDENCE}:/evidence
       - ${RAIL_SS_DATA}:/data
       # Owner fixtures use this container path; storage belongs to this lane.
-      - ${RAIL_SS_DATA}/owner-fixtures:/root/<data-drive>/data/RAILWAY
-      - <data-drive>/README.md:/root/t9/README.md:ro
+      - ${RAIL_SS_DATA}/owner-fixtures:/root/railway-data
+      - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
     command: ['./scripts/check', SS]

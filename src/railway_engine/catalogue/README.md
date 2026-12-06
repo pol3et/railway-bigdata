@@ -108,7 +108,7 @@ promoted to project aliases. I/E supply actual project identity/name publication
 
 ## Verification and research
 
-`./scripts/check K -q --basetemp=<home>/.cache/agents/pytest/eng-k` runs the
+`./scripts/check K -q --basetemp=~/.cache/agents/pytest/eng-k` runs the
 Python and PostgreSQL tests with real C/P/DA/DB/DC/T/S/G/R/J/H providers. Use the
 shared `infra/containers/compose.test.yaml`, project `eng-k`,
 `RAIL_TEST_POSTGRES_PORT=55454`; only loopback PostgreSQL is exposed. The test URL

@@ -190,9 +190,9 @@ def raw_root(monkeypatch):
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
-    marker = Path.home() / "t9/README.md"
+    marker = Path.home() / "railway-data/README.md"
     assert marker.is_file(), "T9 required; never use local disk for runtime files"
-    parent = Path.home() / "t9/<user>/data/RAILWAY/eng-e/tests"
+    parent = Path.home() / "railway-data/eng-e/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="synthetic-", dir=parent) as path:
         monkeypatch.setenv("RAIL_RAW_ROOT", path)

@@ -14,11 +14,11 @@ from .test_summary import summary_source
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright/eng-ux-tiles'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/tiles'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/tiles'
 
 
 def test_tile_anatomy_sources_views_and_themes(connection):
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'web/node_modules/.bin/esbuild'), 'web/src/board/__tests__/tiles-harness.tsx',

@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[3]
 
 async def run(out):
     scope=json.loads((out/'system-scope.json').read_text());base='http://localhost:3502'
-    images=Path.home()/'t9/<user>/data/RAILWAY/b-fetch/a3-finish/screenshots'/out.name;images.mkdir(parents=True,exist_ok=True)
+    images=Path.home()/'railway-data/b-fetch/a3-finish/screenshots'/out.name;images.mkdir(parents=True,exist_ok=True)
     def write(name,value):(out/name).write_text(json.dumps(value,indent=2,default=str)+'\n')
     async def stack(action):
         value=await asyncio.to_thread(subprocess.run,[sys.executable,'-m','tests.engine.JS.fetch_system',action,

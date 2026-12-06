@@ -32,9 +32,9 @@ def chain(db, monkeypatch):
     from tests.engine.BG.support import Chain
     from railway_engine.acquisition.stats.service import source_specs
 
-    marker = Path("<data-drive>/README.md").expanduser()
+    marker = Path("~/railway-data/README.md").expanduser()
     assert marker.is_file(), "T9 marker required"
-    raw = Path("<data-root>/b-refresh").expanduser() / ("test-" + uuid4().hex)
+    raw = Path("~/railway-data/b-refresh").expanduser() / ("test-" + uuid4().hex)
     raw.mkdir(parents=True)
     monkeypatch.setenv("RAIL_RAW_ROOT", str(raw))
     monkeypatch.setenv("RAIL_EXTERNAL_DRIVE_MARKER", str(marker))

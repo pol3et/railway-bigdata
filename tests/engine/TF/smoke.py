@@ -22,15 +22,15 @@ def main(argv=None):
     for package in ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments"):
         if not (ROOT / ".venv/lib/python3.12/site-packages" / package).is_dir():
             raise RuntimeError("Run uv sync --frozen --extra test --no-dev before smoke; no installation occurs in containers")
-    marker = Path.home() / "t9/README.md"
+    marker = Path.home() / "railway-data/README.md"
     if not marker.is_file():
         raise RuntimeError("T9 is unavailable; no local data fallback")
-    data = Path.home() / "t9/<user>/data/RAILWAY/b-truth-tf"
+    data = Path.home() / "railway-data/b-truth-tf"
     data.mkdir(parents=True, exist_ok=True)
     lane_marker = data / "README.md"
     if lane_marker.is_symlink():
         raise RuntimeError("Lane mount marker must not redirect to another file")
-    lane_marker.write_text("Isolated TF test data on T9; host <data-drive>/README.md checked before launch.\n")
+    lane_marker.write_text("Isolated TF test data on T9; host ~/railway-data/README.md checked before launch.\n")
     args.out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, RAIL_TRUTH_EVIDENCE_DIR=str(args.out), RAIL_TRUTH_DATA=str(data))
     compose = ["docker", "compose", "--env-file", os.devnull, "-p", PROJECT,

@@ -6,7 +6,7 @@ From an installed worktree on the configured laptop:
 COMPOSE_PROJECT_NAME=b-xweb RAIL_POSTGRES_PORT=55457 RAIL_WEB_PORT=3457 RAIL_RUNTIME=engine ./scripts/dev
 ```
 
-Open http://localhost:3457. The launcher checks `<data-drive>/README.md`, migrates a fresh
+Open http://localhost:3457. The launcher checks `<data-root>/README.md`, migrates a fresh
 volume, provisions local roles, imports verified retained statistics and accepts
 reference bindings. Original captures stay at `<data-root>/raw`.
 `RAIL_CAPTURE_MANIFEST` and `RAIL_DEMO_LOADER` override the default i-w2 manifest

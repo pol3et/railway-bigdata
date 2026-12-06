@@ -26,7 +26,7 @@ def database_evidence(report_id):
 async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--base-url',required=True);parser.add_argument('--compose-project',required=True);parser.add_argument('--cases',default='save,reload,feedback,conflict,offline,restart');parser.add_argument('--output-dir',type=Path,required=True);a=parser.parse_args()
     assert a.compose_project=='b-reports'
-    assert (Path.home()/'t9/README.md').is_file()
+    assert (Path.home()/'railway-data/README.md').is_file()
     a.output_dir.mkdir(parents=True,exist_ok=True)
     results=[];requests=[];console=[];before=None;after=None;db_before=None;db_after=None;success=False
     def write(name,value): (a.output_dir/name).write_text(json.dumps(value,indent=2)+'\n')

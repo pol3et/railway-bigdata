@@ -45,7 +45,7 @@ def test_live_compose_is_complete_without_smoke_overlay(tmp_path):
     assert api['environment'].get('RAIL_COURSE_API_KEY') is None
     assert api['environment']['RAIL_MODEL_PROFILE']=='course'
     assert not api['environment']['RAIL_MODEL_RATE_CARD']
-    assert next(v for v in api['volumes'] if v['target']=='/root/t9/README.md')['source']==str(tmp_path/'README.md')
+    assert next(v for v in api['volumes'] if v['target']=='/root/railway-data/README.md')['source']==str(tmp_path/'README.md')
 
 
 def test_no_packet_or_executable_loader_in_tracked_startup():

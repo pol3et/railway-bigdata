@@ -244,7 +244,7 @@ def main():
     args=parser.parse_args()
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
     if args.inside:inside(out);return
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     assert marker.is_file(),'T9 marker missing'
     from infra.containers.image_sets import inspect_image,_verify
     image=inspect_image('b-demo-runtime:inputs-d81dd553b71a8e0b543f211e67f725bc73d9dc4da18c99c338cdd36d95d11eb6')
@@ -256,7 +256,7 @@ def main():
     assert json.loads(subprocess.check_output(command,text=True))==pins,'Runtime dependency bytes differ'
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     save(out/'identity.json',dict(image=image['id'],dependency_sha256=pins,head=head,read_only_source_overlay=True,project=args.project))
-    data=Path.home()/'t9/<user>/data/RAILWAY'/args.project/('system-'+uuid4().hex);data.mkdir(parents=True)
+    data=Path.home()/'railway-data'/args.project/('system-'+uuid4().hex);data.mkdir(parents=True)
     env=dict(os.environ,RAIL_EVAL_ROOT=str(ROOT),RAIL_EVAL_OUT=str(out),RAIL_EVAL_DATA=str(data),
         RAIL_EVAL_T9_MARKER=str(marker),RAIL_EVAL_IMAGE=image['id'])
     # Reuse the merged private-stack shape with planner-only project and ports.

@@ -19,7 +19,7 @@ https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/ .
 The generator records content hashes and never downloads at runtime.
 
 Reports and executed logs go to
-`<home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/`.
+`<workspace>/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/`.
 
 Executed outcome: K 74, TE 18, RL 157, contracts 68 passed. All 14 lookup
 probes ranked the target first; inflected recall 4/4 at rank 1. Generator

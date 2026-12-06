@@ -70,10 +70,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    marker = Path("<data-drive>/README.md").expanduser()
+    marker = Path("~/railway-data/README.md").expanduser()
     if not marker.is_file():
         raise RuntimeError("T9 marker required")
-    raw = Path("<data-root>/b-refresh").expanduser() / ("smoke-" + uuid4().hex)
+    raw = Path("~/railway-data/b-refresh").expanduser() / ("smoke-" + uuid4().hex)
     raw.mkdir(parents=True)
     try:
         with blocked_sockets(), patch.dict(os.environ, {"RAIL_RAW_ROOT": str(raw), "RAIL_EXTERNAL_DRIVE_MARKER": str(marker)}):

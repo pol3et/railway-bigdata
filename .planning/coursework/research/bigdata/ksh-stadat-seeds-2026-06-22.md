@@ -2,7 +2,7 @@
 
 ## Scope
 
-Turn the patch at `C:\Users\<user>\Downloads\Telegram Desktop\ksh-stadat.patch`
+Turn the patch at `<home>\Downloads\Telegram Desktop\ksh-stadat.patch`
 into a GitHub PR, using repo docs and code as the roadmap source. No Linear
 ticket was used.
 

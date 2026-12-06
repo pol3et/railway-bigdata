@@ -19,7 +19,7 @@ def command(args,*,env=None):
 @contextmanager
 def stack(out):
     from infra.containers.image_sets import _verify, fingerprints, host_platform
-    if not (Path.home()/'t9/README.md').is_file(): raise RuntimeError('External drive marker is required')
+    if not (Path.home()/'railway-data/README.md').is_file(): raise RuntimeError('External drive marker is required')
     out.mkdir(parents=True,exist_ok=True)
     platform=host_platform();digest=fingerprints(ROOT,platform,None,kinds=('runtime',))['runtime']
     # Reuse only a locally verified dependency image. Current source/config are

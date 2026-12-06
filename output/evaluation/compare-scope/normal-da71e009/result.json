@@ -5,7 +5,7 @@
   "network_denied_replay": true,
   "restarted_replay": true,
   "ranking": null,
-  "directory": "<home>/work/wt/railway-bigdata/eng-compare-scope/output/evaluation/compare-scope/normal-da71e009/runs/20261116T095650.899149Z-9bba5c2a",
+  "directory": "<workspace>/eng-compare-scope/output/evaluation/compare-scope/normal-da71e009/runs/20261116T095650.899149Z-9bba5c2a",
   "synthetic_transport": true,
   "eligible_case_ids": [
     "synthetic-ea-statistics"

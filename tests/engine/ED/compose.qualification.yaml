@@ -12,18 +12,18 @@ x-runner: &runner
     RAIL_TEST_DATABASE_URL: postgresql://postgres@host.docker.internal:55430/postgres
     RAIL_TEST_LANE: b-page-qual
     RAIL_MODEL_CACHE_ROOT: /models
-    RAIL_RAW_ROOT: /root/t9/raw
-    RAIL_EXTERNAL_DRIVE_MARKER: /root/t9/README.md
+    RAIL_RAW_ROOT: /root/railway-data/raw
+    RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
     HF_HUB_OFFLINE: "1"
     TRANSFORMERS_OFFLINE: "1"
     RAIL_JOB_BACKEND: thin-ledger
   volumes:
     - ../../..:/workspace:ro
-    - <data-drive>/README.md:/root/t9/README.md:ro
-    - <data-drive>/models/hf/railway-17nov:/models:ro
-    - <data-root>/raw:/root/t9/raw
-    - <data-root>/b-page-qual:/data
-    - <data-root>/b-page-qual/tests:/root/<data-drive>/data/RAILWAY/eng-q/tests
+    - ${HOME}/railway-data/README.md:/root/railway-data/README.md:ro
+    - ${HOME}/railway-data/models/railway-17nov:/models:ro
+    - ${HOME}/railway-data/raw:/root/railway-data/raw
+    - ${HOME}/railway-data/b-page-qual:/data
+    - ${HOME}/railway-data/b-page-qual/tests:/root/railway-data/eng-q/tests
 
 services:
   runner:

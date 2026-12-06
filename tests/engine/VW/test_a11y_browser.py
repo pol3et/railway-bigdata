@@ -15,12 +15,12 @@ from .fixtures import WIDGET_ID, execution, source
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = Path.home() / '.cache/agents/playwright' / ROOT.name / 'a11y'
-SHOTS = Path.home() / 't9/<user>/data/RAILWAY/ui-ux-v2/a11y'
+SHOTS = Path.home() / 'railway-data/ui-ux-v2/a11y'
 
 
 @pytest.fixture(scope='module')
 def a11y_app():
-    assert (Path.home() / 't9/README.md').is_file(), 'T9 must be mounted'
+    assert (Path.home() / 'railway-data/README.md').is_file(), 'T9 must be mounted'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT/'web/node_modules/.bin/esbuild'), 'web/src/shell/__tests__/a11y-harness.tsx',

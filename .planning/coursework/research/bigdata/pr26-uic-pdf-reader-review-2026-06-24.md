@@ -25,7 +25,7 @@ Resolved PR:
 - PR: https://github.com/pol3et/railway-bigdata/pull/26
 - Title: Add UIC PDF Silver stats reader
 - Head: `c90709ce25e39d3e3c93bb90f768ac0919c35a98`
-- Worktree: `C:\Users\<user>\Documents\tmp\ai-masters\coursework\bigdata\worktree-pr-26`
+- Worktree: `<home>\Documents\tmp\ai-masters\coursework\bigdata\worktree-pr-26`
 - GitHub state: open, conflicting.
 
 Local evidence:

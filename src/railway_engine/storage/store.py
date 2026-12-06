@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from psycopg import Error as DatabaseError
+from railway_engine.data_root import default_marker
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
@@ -28,7 +29,7 @@ class ArtifactUnavailable(FileNotFoundError):
 class Storage:
     def __init__(self, root, connection, *, mount_marker=None):
         self.root = Path(root).absolute()
-        self.marker = Path(mount_marker or os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER") or "<data-drive>/README.md").expanduser()
+        self.marker = Path(mount_marker or os.environ.get("RAIL_EXTERNAL_DRIVE_MARKER") or default_marker()).expanduser()
         self.db = connection
         self._check_mount()
         self.device = self.root.stat().st_dev

@@ -107,7 +107,7 @@ $body = @{ model="qwen3:4b"; stream=$false; format="json"; options=@{temperature
 (GPU available), `multilingual-e5-base` encodes (768-dim). **Do NOT use `--force-reinstall` or `-U`** — they
 clobber the cu118 torch with a CPU torch and trigger a numpy ABI break. Re-create cleanly with:
 ```powershell
-$PY311 = "C:\Users\<user>\pyver\311\python.exe"
+$PY311 = "<home>\pyver\311\python.exe"
 & $PY311 -m venv --system-site-packages output\runtime\sidecar-venv
 $SC = "output\runtime\sidecar-venv\Scripts\python.exe"
 # PIN versions for the box's torch 2.1.1+cu118 — latest transformers/sentence-transformers break on

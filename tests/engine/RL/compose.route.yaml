@@ -6,7 +6,7 @@ services:
     ports:
       - "127.0.0.1:55506:5432"
     volumes:
-      - ${HOME}/<data-drive>/data/RAILWAY/b-ag3-route/postgres:/var/lib/postgresql
+      - ${HOME}/railway-data/b-ag3-route/postgres:/var/lib/postgresql
     healthcheck:
       test: [CMD, pg_isready, -U, postgres]
       interval: 1s

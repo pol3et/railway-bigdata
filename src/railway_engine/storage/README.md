@@ -2,7 +2,7 @@
 
 `Storage(root, connection)` implements the frozen `put(stream, metadata)`, `open(sha, options)` and `cleanup(options)` ports. Connections may return tuple or dictionary rows. Use autocommit connections; caller-owned publication transactions may wrap writes. Returned artifact metadata uses JSON-safe identifiers and timestamps.
 
-The root must already exist below the configured mounted-drive marker (`<data-drive>/README.md` by default), on the same device. Every operation rechecks the mount. Directory descriptors and `O_NOFOLLOW` protect path traversal. A caller can supply a different marker for a deployment mount or an isolated synthetic test, never an automatic local fallback.
+The root must already exist below the configured mounted-drive marker (`<data-root>/README.md` by default), on the same device. Every operation rechecks the mount. Directory descriptors and `O_NOFOLLOW` protect path traversal. A caller can supply a different marker for a deployment mount or an isolated synthetic test, never an automatic local fallback.
 
 Bytes stream into a temporary file on that drive. The writer fsyncs, verifies SHA-256/size, locks the hash, renames atomically and registers the artifact. Gateway publication registers the fetch in the same transaction, and handler publication shares J's fenced success transaction. A killed transaction can leave a hash-named orphan; bounded reconciliation scans at most 1,000 entries with a one-hour grace period. It hash-checks orphan bytes and removes them only during an applied sweep. Temporary capture streams are unlinked immediately; interrupted `put` staging files remain non-durable staging, never final blobs.
 

@@ -2229,7 +2229,7 @@ Status: done locally; orchestrator owns publication.
 - Own containers, network and database data removed; shared/demo untouched.
 - Research: .planning/coursework/research/bigdata/project-real-stage2b.md.
 - Evidence and exact remaining plan:
-  <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
+  <workspace>/.ship/orchestration/railway-design/lanes/b-project-real/a4-stage2b/
 - Stop for the docs owner; no bundle import/verify command can be supplied yet.
 
 ## 2026-11-17 - b-theme-switch complete
@@ -2242,7 +2242,7 @@ Status: done locally; orchestrator owns publication.
 - Chromium screenshots and measured chart contrast use synthetic fixtures only;
   PDF proof checks modal chrome, not retained document rendering.
 - Research: .planning/coursework/research/bigdata/b-theme-switch.md.
-- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
+- Evidence: <workspace>/.ship/orchestration/railway-design/lanes/b-theme-switch/a1/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
 
 ## 2026-11-17 - b-ag-plan: typed Ask and deterministic statistics
@@ -2259,7 +2259,7 @@ Evidence:
 - Commands: ./scripts/check <scope> and ./scripts/check-contracts, with
   RAIL_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55430/postgres and
   PYTHONPATH explicitly selecting this worktree's src for subprocesses.
-- <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-plan/a1/checks.json and test-broker-report.json.
+- <workspace>/.ship/orchestration/railway-design/lanes/b-ag-plan/a1/checks.json and test-broker-report.json.
 - Synthetic Q1: 11/12 cells and missing HU change; Q2: 32-country rank.
   Separate CLI test uses published database fixtures; no live count claim.
 - A1 table adapter tested against same-shape fixtures. No model/network publish.
@@ -2276,7 +2276,7 @@ Next:
 - Trade-off: no reading order, segmentation, complete tables or quote locations.
 - ED 154 passed, LA 50 passed, contracts 64 passed; Chromium check of both tabs.
 - Research: .planning/coursework/research/bigdata/b-label-fast.md.
-- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-label-fast/
+- Evidence: <workspace>/.ship/orchestration/railway-design/lanes/b-label-fast/
 - Zero hosted-model calls. Local commit for orchestrator publication; no GitHub.
 ## 2026-11-17 - b-ag-eval C1 complete
 
@@ -2289,7 +2289,7 @@ Next:
 - AG 19, LA 50, contracts 64, G 67, RL 157, EH 199 passed (2 explicit opt-in
   skips), U 64 passed plus typecheck.
 - Research: .planning/coursework/research/bigdata/b-ag-eval.md.
-- Evidence: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
+- Evidence: <workspace>/.ship/orchestration/railway-design/lanes/b-ag-eval/a1/
 - QA page: <data-root>/b-ag-eval/question-bank.html
 - Next: human labelling and wave-2 arm/fixture execution; orchestrator publication.
 ## 2026-11-17 - b-ag-catalogue A1 complete
@@ -2303,7 +2303,7 @@ Next:
 - Generator byte reproduction and contract audit pass. Shared-venv subprocess
   checks explicitly set this worktree's src on PYTHONPATH.
 - Research: .planning/coursework/research/bigdata/b-ag-catalogue.md.
-- Reports: <home>/work/railway-bigdata/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
+- Reports: <workspace>/.ship/orchestration/railway-design/lanes/b-ag-catalogue/a1/
 - No hosted-model calls or git remote operations; local commit for publication.
 
 ## 2026-11-17 - Public dashboard refresh (b-dash-1117)

@@ -11,13 +11,13 @@ ROOT=Path(__file__).resolve().parents[3]
 
 def configuration(args):
     if args.project!='b-docs':raise ValueError('Only the assigned project is allowed')
-    marker=Path.home()/'t9/README.md'
+    marker=Path.home()/'railway-data/README.md'
     if not marker.is_file():raise ValueError('T9 is required')
-    data=Path.home()/'t9/<user>/data/RAILWAY/b-docs';data.mkdir(parents=True,exist_ok=True)
+    data=Path.home()/'railway-data/b-docs';data.mkdir(parents=True,exist_ok=True)
     args.output.mkdir(parents=True,exist_ok=True)
     cfg=json.loads(args.config.read_text())
-    loadcfg=dict(cfg,capture_manifest='/captures.json',source_root='/drive/<user>/data/RAILWAY/eng-b/raw',
-        raw_root='/drive/<user>/data/RAILWAY/raw',output_dir='/data')
+    loadcfg=dict(cfg,capture_manifest='/captures.json',source_root='/drive/eng-b/raw',
+        raw_root='/drive/raw',output_dir='/data')
     (data/'load-config.json').write_text(json.dumps(loadcfg)+'\n')
     env={**os.environ, 'RAIL_DOCS_WORKTREE':str(ROOT),'RAIL_DOCS_DATA':str(data),'RAIL_DOCS_EVIDENCE':str(args.output),
         'RAIL_DOCS_CAPTURE_MANIFEST':cfg['capture_manifest'],'COMPOSE_PROJECT_NAME':'b-docs','RAIL_LANE':'b-docs','RAIL_LIFECYCLE':'system',
@@ -67,7 +67,7 @@ def main():
     elif args.action=='browser':run('run','--rm','--no-deps','browser','python','tests/engine/DV/browser_smoke.py',
         '--base-url',f'http://host.docker.internal:{args.web_port}','--output','/evidence','--media','/data/screenshots','--case',args.case)
     elif args.action in ('missing','restore'):
-        env['RAIL_DOCS_API_RAW_ROOT']='/root/t9/b-docs/missing' if args.action=='missing' else '/root/t9/raw'
+        env['RAIL_DOCS_API_RAW_ROOT']='/root/railway-data/b-docs/missing' if args.action=='missing' else '/root/railway-data/raw'
         run('up','-d','--no-build','--no-deps','--wait','api')
     elif args.action=='restart':
         run('restart','api')

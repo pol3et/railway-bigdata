@@ -6,8 +6,8 @@ Use only project `eng-r`, publishing Postgres on `127.0.0.1:55422`. Tests create
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python pytest 'psycopg[binary]' warcio jsonschema pgqueuer ruff
 docker compose -p eng-r -f db/tests/R/compose.yaml up -d --wait
-RAIL_JOB_BACKEND=thin-ledger .venv/bin/python -m pytest -q tests/engine/R db/tests/R --tb=short --basetemp=<home>/.cache/agents/pytest/eng-r
-RAIL_JOB_BACKEND=pgqueuer .venv/bin/python -m pytest -q tests/engine/R db/tests/R --tb=short --basetemp=<home>/.cache/agents/pytest/eng-r
+RAIL_JOB_BACKEND=thin-ledger .venv/bin/python -m pytest -q tests/engine/R db/tests/R --tb=short --basetemp=~/.cache/agents/pytest/eng-r
+RAIL_JOB_BACKEND=pgqueuer .venv/bin/python -m pytest -q tests/engine/R db/tests/R --tb=short --basetemp=~/.cache/agents/pytest/eng-r
 PYTHONPATH=src .venv/bin/python db/tests/R/acceptance.py
 docker compose -p eng-r -f db/tests/R/compose.yaml down -v
 ```
