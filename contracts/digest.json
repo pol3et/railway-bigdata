@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "13f95f4a9a230041ff02714fa3d4c0052632567975fa93810f344340cc306609",
+  "contract_digest": "018ec4069d69c22e55ee5ea526e68f5f42ffea7ebc361d475f8e2182b782c63e",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -132,7 +132,7 @@
     "contracts/signals.json": "55f8b478658debd81f9a8d124eaf975cbd679d7c1cf0a58fa2fc12ed7dfab74a",
     "contracts/sources.json": "953f78af4b02790753790e8e47ddd0f21141240cfaf30d401cc6307947ca7e0d",
     "contracts/stream-protocol.json": "cba1f7883fcec48e9686782b83006674e6c4c423e31a5e513031a61787a32740",
-    "contracts/table-keys.json": "bfc3ae72e760b016de534a10cea1d46dd044286a7903e918a2a6eda39a424c68",
+    "contracts/table-keys.json": "76c9ae0b6269dd46e141341324b29241b3714eaa4210393f464f9d24930e918d",
     "contracts/tools/analyze.host.schema.json": "625121573c4d85179a0102c7b68814aae26ea86e6c8138753da7d734a4e2c6b0",
     "contracts/tools/analyze.model.schema.json": "4fd7864b0464eca662fb85682a4e6307b769ddca1d44d5b66cd2af2336046fcb",
     "contracts/tools/ask_user.host.schema.json": "05259c3f791895a14efeda84115251e73f6ed03a4fc44d3c538ad4b210883612",
