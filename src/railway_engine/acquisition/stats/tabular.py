@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from decimal import Decimal
 
-from .common import Batch, Cell, NativeCell, SchemaDrift, digest, map_value, period_axis, period_range
+from .common import Batch, Cell, NativeCell, SchemaDrift, digest, map_profile_value, map_value, period_axis, period_range
 
 
 def table(data, spec):
@@ -74,7 +74,11 @@ def decode(data, spec):
             flags = ' '.join(row[c] for c in config['flag_columns'])
             if config['flag_policy'] == 'publisher-flags/1' and set(''.join(flags.lower().split())) - set('bpesfcz:'):
                 raise SchemaDrift('Unknown publisher flag semantics: ' + flags)
-            mapped = map_value(row[emission['column']], flags, national=config['numeric_locale'] == 'decimal-comma')
+            if config['flag_policy'] == 'publisher-flags/2':
+                mapped = map_profile_value(row[emission['column']], flags, config['flag_rules'],
+                                           national=config['numeric_locale'] == 'decimal-comma')
+            else:
+                mapped = map_value(row[emission['column']], flags, national=config['numeric_locale'] == 'decimal-comma')
             counters['source_values' if mapped['value_num'] is not None else 'source_missing'] += 1
             append(dims, period, mapped, locator(row, emission['column'], ordinal),
                    {c: row[c] for c in config['attribute_columns']})
@@ -133,7 +137,16 @@ def resolve(data, spec, locator, options):
         raise ValueError('Window must include known columns and focused column')
     indexes = [header.index(c) for c in columns]
     start, end = max(0, focus - options['rows_before']), min(len(rows), focus + options['rows_after'] + 1)
-    return dict(header=columns, rows=[[row[i] for i in indexes] for row in rows[start:end]],
+    result = dict(header=columns, rows=[[row[i] for i in indexes] for row in rows[start:end]],
                 focus=dict(r=focus - start, c=columns.index(locator['column'])),
                 flags_legend={'b': 'Break in series', 'p': 'Provisional', 'e': 'Publisher estimate',
                               'C': 'Confidential', 'z': 'Not applicable'})
+    if spec.config['flag_policy'] == 'publisher-flags/2':
+        labels = {'observed':'Observed', 'provisional':'Provisional', 'estimated_publisher':'Publisher estimate',
+                  'suppressed':'Confidential', 'not_observed':'Not observed', 'not_applicable':'Not applicable',
+                  'not_yet_published':'Not yet published'}
+        result['flags_legend'] = {
+            code:rule.get('label', labels.get(rule['missing_reason'] or rule['value_status'], 'Publisher flag (retained)'))
+            for code,rule in spec.config['flag_rules'].items()
+        }
+    return result

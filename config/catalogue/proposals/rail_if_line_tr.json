@@ -1,0 +1,330 @@
+{
+  "schema_version": "catalogue-proposal/1",
+  "status": "proposed",
+  "applied_to_database": false,
+  "dataset_lookup": {
+    "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+    "publisher_code": "rail_if_line_tr",
+    "release_lineage": "1"
+  },
+  "tables": {
+    "column_semantics": [
+      {
+        "id": "d9b46292-09cb-53d1-8e57-96b933d14521",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "stock_railway_route_length_km",
+        "measure_kind": "stock",
+        "unit_code": "KM",
+        "unit_dimension": "length",
+        "scale_to_base": "1000",
+        "additive_axes": [],
+        "time_rollup": "none",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true,
+          "imputation_policy": "i is a receiving-agency imputation; transport as estimated_publisher, retain i"
+        }
+      }
+    ],
+    "metric": [
+      {
+        "id": "3b9ef22a-43d8-5cab-8a2b-bcf28bfabdd5",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.route_km",
+        "label": "Railway line length",
+        "definition": "Railway line length, all numbers of tracks, national source scope; annual stock.",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521"
+      },
+      {
+        "id": "11b61304-0937-5668-b4e3-7fc107db8400",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.electrified_route_km",
+        "label": "Electrified railway line length",
+        "definition": "Electrified railway line length, all numbers of tracks, national source scope; annual stock.",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521"
+      },
+      {
+        "id": "1f0af369-292e-5544-989a-5a9dcdc69040",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.non_electrified_route_km",
+        "label": "Non-electrified railway line length",
+        "definition": "Non-electrified railway line length, all numbers of tracks, national source scope; annual stock.",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521"
+      }
+    ],
+    "metric_binding": [
+      {
+        "id": "853bf7b9-3e53-5397-be11-5c8cc13ba8ee",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_if_line_tr.total",
+        "metric_id": "3b9ef22a-43d8-5cab-8a2b-bcf28bfabdd5",
+        "dataset_lookup": {
+          "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+          "publisher_code": "rail_if_line_tr",
+          "release_lineage": "1"
+        },
+        "native_filter": {
+          "freq": "A",
+          "unit": "KM",
+          "n_tracks": "TOTAL",
+          "tra_infr": "TOTAL"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.route_km.annual.eurostat",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT"
+          ]
+        },
+        "population_note": "Railway line length, all numbers of tracks (TOTAL), national territorial source scope; annual stock, not annual construction.",
+        "definition_note": "Route-km, not individual track-km or km built during the year. Exact reference-day methodology must be confirmed before owner acceptance. Keep imputation and revision context."
+      },
+      {
+        "id": "4db69492-f347-5091-a877-e79cda1113ef",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_if_line_tr.rl_elc",
+        "metric_id": "11b61304-0937-5668-b4e3-7fc107db8400",
+        "dataset_lookup": {
+          "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+          "publisher_code": "rail_if_line_tr",
+          "release_lineage": "1"
+        },
+        "native_filter": {
+          "freq": "A",
+          "unit": "KM",
+          "n_tracks": "TOTAL",
+          "tra_infr": "RL_ELC"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.electrified_route_km.annual.eurostat",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT"
+          ]
+        },
+        "population_note": "Railway line length, all numbers of tracks (TOTAL), national territorial source scope; annual stock, not annual construction.",
+        "definition_note": "Route-km, not individual track-km or km built during the year. Exact reference-day methodology must be confirmed before owner acceptance. Keep imputation and revision context."
+      },
+      {
+        "id": "b3021ccf-a6d6-52a3-8df1-1ec9d9b92cd7",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "eurostat.rail_if_line_tr.rl_nelc",
+        "metric_id": "1f0af369-292e-5544-989a-5a9dcdc69040",
+        "dataset_lookup": {
+          "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+          "publisher_code": "rail_if_line_tr",
+          "release_lineage": "1"
+        },
+        "native_filter": {
+          "freq": "A",
+          "unit": "KM",
+          "n_tracks": "TOTAL",
+          "tra_infr": "RL_NELC"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.non_electrified_route_km.annual.eurostat",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU",
+            "AT"
+          ]
+        },
+        "population_note": "Railway line length, all numbers of tracks (TOTAL), national territorial source scope; annual stock, not annual construction.",
+        "definition_note": "Route-km, not individual track-km or km built during the year. Exact reference-day methodology must be confirmed before owner acceptance. Keep imputation and revision context."
+      }
+    ],
+    "term": [
+      {
+        "id": "af501d53-2d59-52df-ba13-2d8c2c324a62",
+        "version": 1,
+        "status": "proposed",
+        "term": "Railway line length",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "e33ccd75-f4e8-55e6-b328-8788edc70a64",
+        "version": 1,
+        "status": "proposed",
+        "term": "Протяжённость железнодорожных линий",
+        "language": "ru",
+        "target_kind": "metric",
+        "target_key": "rail.route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "303c7fa0-ac20-572e-a19e-70366988d0f0",
+        "version": 1,
+        "status": "proposed",
+        "term": "Eisenbahnstreckenlänge",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "1860319f-845b-5254-99f1-39bd52d1c2b9",
+        "version": 1,
+        "status": "proposed",
+        "term": "Vasútvonalak teljes hossza",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "8dc3fd17-b9a5-549d-a14a-85504149da0c",
+        "version": 1,
+        "status": "proposed",
+        "term": "Electrified railway line length",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "55af945f-1300-5de5-b069-f18974e8dfe3",
+        "version": 1,
+        "status": "proposed",
+        "term": "Протяжённость электрифицированных железнодорожных линий",
+        "language": "ru",
+        "target_kind": "metric",
+        "target_key": "rail.electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "dcb9ee6a-be6a-5193-94bc-5a922f0610c3",
+        "version": 1,
+        "status": "proposed",
+        "term": "Elektrifizierte Eisenbahnstreckenlänge",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "fb3fd0fa-16f0-578d-a123-ca3214ab8f78",
+        "version": 1,
+        "status": "proposed",
+        "term": "Villamosított vasútvonalak hossza",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "2b40e400-ffbc-588f-8883-60b28dd4f902",
+        "version": 1,
+        "status": "proposed",
+        "term": "Non-electrified railway line length",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.non_electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "b99c3734-8a80-5c5d-a4df-554ef43408c1",
+        "version": 1,
+        "status": "proposed",
+        "term": "Протяжённость неэлектрифицированных железнодорожных линий",
+        "language": "ru",
+        "target_kind": "metric",
+        "target_key": "rail.non_electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "f4ee4926-597a-5d1b-85bd-8bf2660037d0",
+        "version": 1,
+        "status": "proposed",
+        "term": "Nicht elektrifizierte Eisenbahnstreckenlänge",
+        "language": "de",
+        "target_kind": "metric",
+        "target_key": "rail.non_electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      },
+      {
+        "id": "cb599910-1146-5f77-b001-6d49f35831e6",
+        "version": 1,
+        "status": "proposed",
+        "term": "Nem villamosított vasútvonalak hossza",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.non_electrified_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "proposed"
+      }
+    ]
+  },
+  "application_note": "Resolve the exact source/publisher/release dataset ID after import. This file is an unapplied proposal, not an accepted reference graph or executable migration.",
+  "approval_checks": [
+    "Confirm route length population and exact annual reference day",
+    "Review imputed AT 2003-2009 values",
+    "Review translated terms",
+    "Verify actual import/publication and rendered km scale"
+  ],
+  "sources": [
+    "https://ec.europa.eu/eurostat/databrowser/view/rail_if_line_tr/default/table?lang=en"
+  ]
+}
