@@ -1,0 +1,60 @@
+{
+  "schema_version": "statistics-recipe/1",
+  "source": {
+    "source_id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+    "source_key": "eurostat-statistics",
+    "publisher": "Eurostat",
+    "home_url": "https://ec.europa.eu/eurostat/"
+  },
+  "dataset": "rail_if_line_tr",
+  "profile_digest": "1a904853d813abc3b7163a19a435168dc90c75b6065fe2b224ae12f39d1edcd4",
+  "discovery": "explicit",
+  "refresh": {
+    "strategy": "manual",
+    "scope": "dataset"
+  },
+  "completeness": "present-only",
+  "requests": [
+    {
+      "item_key": "rail_if_line_tr:data",
+      "role": "data",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_if_line_tr/A.TOTAL+RL_ELC+RL_NELC.TOTAL.KM.AT+HU",
+      "params": {
+        "format": "SDMX-CSV",
+        "compressed": "false",
+        "startPeriod": "1990",
+        "endPeriod": "2024",
+        "returnData": "DATA_ONLY"
+      },
+      "media_types": [
+        "application/vnd.sdmx.data+csv"
+      ],
+      "sha256": null
+    },
+    {
+      "item_key": "rail_if_line_tr:structure",
+      "role": "structure",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_if_line_tr/1.0",
+      "params": {
+        "references": "descendants",
+        "detail": "referencepartial"
+      },
+      "media_types": [
+        "application/vnd.sdmx.structure+xml"
+      ],
+      "sha256": "0c7cbca6361156ef364ccec82bbe4830477de913c4c0fc3ed097d9063cf194ed"
+    }
+  ],
+  "sdmx": {
+    "dataflow": {
+      "agency": "ESTAT",
+      "id": "RAIL_IF_LINE_TR",
+      "version": "1.0"
+    },
+    "structure": {
+      "agency": "ESTAT",
+      "id": "RAIL_IF_LINE_TR",
+      "version": "62.0"
+    }
+  }
+}
