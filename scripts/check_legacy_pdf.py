@@ -92,12 +92,17 @@ def main(argv=None):
         command=["docker","run","--rm","--pull=never","--name","rail-legacy-"+uuid4().hex,
             "--network=none","--read-only","--user=65532:65532","--cap-drop=ALL","--security-opt=no-new-privileges",
             "--memory=1g","--memory-swap=1g","--cpus=1","--pids-limit=64",
-            "--tmpfs","/app/output:rw,noexec,nosuid,nodev,size=134217728,mode=1777",
+            "--tmpfs","/checkout/output:rw,noexec,nosuid,nodev,size=134217728,mode=1777",
             "--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=67108864,mode=1777",
             "--env","RAIL_TEST_DATABASE_URL=","--env","OMP_NUM_THREADS=1",
+            "--workdir","/checkout","--env","PYTHONPATH=/checkout/src:/checkout",
             "--mount",f"type=bind,source={packets.resolve()},target=/qualified,readonly",
             "--mount",f"type=bind,source={output.resolve()},target=/evidence",
-            parser,"python","scripts/check_legacy_pdf_worker.py","/qualified","/evidence/worker.json"]
+        ]
+        for path in ("src", "contracts", "config", "scripts", "tests/fixtures/legacy",
+                     "infra/containers/legacy-converter.Dockerfile"):
+            command += ["--mount", f"type=bind,source={ROOT / path},target=/checkout/{path},readonly"]
+        command += [parser,"python","scripts/check_legacy_pdf_worker.py","/qualified","/evidence/worker.json"]
         result=run_isolated(command,timeout=120,limit=8192,env=minimal_environment())
         assert json.loads(result)==dict(passed=3,model_calls=0)
         report["passed"]=True

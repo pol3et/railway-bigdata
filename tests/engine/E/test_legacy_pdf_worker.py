@@ -10,11 +10,13 @@ def test_pdf_child_has_bounds_no_secrets_and_a_closed_response(tmp_path,monkeypa
     import railway_engine.documents.legacy.pdf_worker as pdf_worker
     monkeypatch.setattr(pdf_worker,"LINUX",True)
     monkeypatch.setenv("EXAMPLE_MODEL_KEY","synthetic-do-not-forward")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path / "caller-path"))
     calls=[]
     def run(command,**kwargs):
         calls.append(command)
         assert "EXAMPLE_MODEL_KEY" not in kwargs["env"]
         assert "RAIL_DATABASE_URL" not in kwargs["env"]
+        assert Path(kwargs["env"]["PYTHONPATH"]) == Path(pdf_worker.__file__).resolve().parents[3]
         assert kwargs["timeout"]<=30 and command[-1]=="768"
         kwargs["stdout"].write(json.dumps(dict(reader=pdf_worker.READER,pages=["owned synthetic text"])).encode())
         return subprocess.CompletedProcess(command,0)

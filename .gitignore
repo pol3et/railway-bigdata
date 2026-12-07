@@ -24,6 +24,9 @@ dist/
 
 # Runtime outputs and local services
 output/runtime/
+/output/evidence/legacy-formats/
+/output/evidence/legacy-isolation/
+/output/evidence/legacy-pdf/
 output/evidence/**/bronze/
 output/evidence/orch/run_state.json
 /silver/
