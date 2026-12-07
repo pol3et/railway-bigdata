@@ -1796,6 +1796,11 @@
       "path": "src/railway_engine/documents/native",
       "owner": "E",
       "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/legacy",
+      "owner": "E",
+      "kind": "tree"
     }
   ],
   "exclusions": [

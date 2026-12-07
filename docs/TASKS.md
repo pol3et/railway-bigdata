@@ -95,6 +95,10 @@ Evidence: [18 November handoff](PROGRESS_LOG.md#2026-11-18---public-dashboard-re
 [routing boundary](../config/skills/README.md),
 [web capture boundary](../src/railway_engine/tools/web/README.md).
 
+### Legacy Office documents
+
+DOC, XLS and PPT can be handled through an operator-supplied conversion packet and an explicit worker opt-in. Converted quotations carry weak transcription evidence. Numeric cells stay held. See the [legacy conversion guide](LEGACY_OFFICE_CONVERSION.md).
+
 ## Start locally
 
 Run `./scripts/dev` after mounting the T9 drive, installing dependencies and
