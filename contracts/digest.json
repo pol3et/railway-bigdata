@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "contract_digest": "5476cf836beadca6008bd104f97b27a810817aaa9e5d0325e39177e7800e4b67",
+  "contract_digest": "13f95f4a9a230041ff02714fa3d4c0052632567975fa93810f344340cc306609",
   "files": {
     "config/catalogue/geo-sets.json": "24c5a3563abacd35ab8cd24b7b6918e2dad830e9e4601c45ee5c556aae50ff7a",
     "config/catalogue/geographies.json": "14aeab0fb59fde78d2d37a4e8243010cfbd6750328ba276d7eb46a72eb8dec18",
@@ -11,7 +11,7 @@
     "config/rules/versions.json": "34ff2eede984515bebd0212d5c959fe1fa3e3a0b42c878b8dfc6be34cb5c2d0f",
     "contracts/display-labels.json": "bd0f5272b09a4104835c750159b314b42d16bf57e7fb999c73a79556d4292194",
     "contracts/endpoints.json": "44814dd3bb23c6e931a6ac63b6d67ff323540d6ff091616e2623bd6fff3e93e7",
-    "contracts/examples/manifest.json": "7e6ccf9d608b58d7eb8e9a370102b7c49f63b4b9aa5df8b343dd160575c5360e",
+    "contracts/examples/manifest.json": "fe748d8093da15c66cd464e3683aaa075888ed12229035a23e449602ed736853",
     "contracts/jobs/acq.discover.payload.schema.json": "9897a0b183af163223a4d86d671e9904a82b8ad9aec0b49380be833c80555ad4",
     "contracts/jobs/acq.discover.result.schema.json": "f38d7a69f4edb2d4218e439dee38cc3ebe52971a3227dc11c4d858d2a95b4586",
     "contracts/jobs/acq.feed_poll.payload.schema.json": "9dac34b594b4e832d678bdd28f5f22f32c1a33b6aca18eaa80337a02ee241d82",
@@ -58,7 +58,7 @@
     "contracts/migrations.json": "cdada6f505617273fbd035b1a98496cc1bb33b5ca63b17542181d0c6999c5d60",
     "contracts/migrations.lock.json": "aa0403f9d1ca93b72276e22778a4fd30ad35a6e35dcd3ddf688e91ddba2dc7f3",
     "contracts/numeric-flags.json": "c1f2d656fe13e261baa2bd0f38d8d7e5a951309ce9f22131461ee4440b787291",
-    "contracts/ownership.json": "2da9280e169dcca788b6809321e91ff4923f0bdf312008ac080f3c61798f95cd",
+    "contracts/ownership.json": "d03672a409b60bda055ee309eda5c186f16c92e78df21aa6a71329cb425c7fed",
     "contracts/ports.json": "d790b4156095ebec5e42ef5b646645ef11d929c4a17334111fdbd48557f0d9ee",
     "contracts/schema/acquisition.schema.json": "b705b4988be1e39c9f878bdec36c8fae5363edd495d9a6f8f6f829e58f5c1f42",
     "contracts/schema/agentic-case.schema.json": "2b34bd375a562fdb86165136be4ad53c1a14e7cdaff7c350fcea6165c52586df",
@@ -96,6 +96,7 @@
     "contracts/schema/label-return.schema.json": "749888f0c2b4e89dcb7b2cae101f5a36ec582c3cb77523906456692023035074",
     "contracts/schema/locator.schema.json": "c71ea635a5b03315b6d119a5129121903dbfd0588f4dc8406076331e907feb60",
     "contracts/schema/model.schema.json": "887d002e9bc7473ceb1d6e6096e7adeccc3ca7ed33495821af5ea973c7216805",
+    "contracts/schema/native-publication.schema.json": "111e6ea329937ae5bacabae9fd7dd95bc4ab7de0163b5e39e63a1400acb70d8e",
     "contracts/schema/page-gold.schema.json": "d186a6a55828e2d73ad46964e15282b79a52f33afaed265667739dc8d8dfad93",
     "contracts/schema/prelabel.schema.json": "798db4db2f60a999c7e59c5514d4977705c4111d2e3a34d56e38205a35983f3b",
     "contracts/schema/project-audit.schema.json": "814464802ecf5a9c12a692947092465490b303e7d1f289639111bb6e6dc2cc85",

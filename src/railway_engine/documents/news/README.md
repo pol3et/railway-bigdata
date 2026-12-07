@@ -37,12 +37,21 @@ with the original source URL. The model retains C's R0–R4 handoff metadata; th
 stored document carries `keep_full_show_excerpt_link`. Byline and raw issue date
 are preserved in `doc.parse_run.reader_plan.metadata`.
 
-**Integration boundary:** E currently dispatches PDFs only and its generic
-`PublishDocumentRequest.images` requires at least one page in C's
-`PageImageManifest`. N's HTML model has zero pages. E/composition must route WARC
-publication to `NewsPublisher`, or C/E must amend the generic image port to support
-HTML. N does not invent a page, edit E, or weaken the shared schema. The boundary is
-a regression test. HTML publication itself uses real R/T and is tested.
+**Job integration:** E's existing parse/on-request jobs dispatch saved WARC to
+`NewsParseService` before constructing PDF services. `NewsParser` prepares the
+verified HTML once, outside J's publication fence; `NewsPublisher` reuses it and
+persists the complete closed `ParseResult` with the reading. Publication, job
+completion and bounded embed/claim continuations share the fence. HTML has no
+page-image call; PDF keeps its existing path and image contract. Page selections
+are refused for HTML. No model role is qualified by this adapter.
+
+The two reviewed press seeds explicitly register `source_kind: news`, so fresh
+captures receive excerpt display. Seeding still uses `ON CONFLICT DO NOTHING`:
+existing source metadata and earlier capture rights are not rewritten. An older
+installation whose press rows were registered as `document` needs a reviewed,
+new correctly typed source identity before recapture; source rows are append-only.
+The parser refuses capture rights that do not permit its publication policy. Run
+`./scripts/check N` to verify HTML replay, job completion and continuation handling.
 
 ## Claims
 
@@ -68,6 +77,8 @@ at most 1,200 UTF-8 bytes with overlap; this conservatively bounds source tokens
 Text is datamarked, JSON-delimited and accompanied by metadata and language examples.
 G handles qualification, reservation, accounting, retries and response reuse. N
 never calls a provider directly or silently falls back to another profile.
+M6 explicitly requests G's saved-response reuse, including on publication retries;
+there is no private response cache or budget bypass.
 
 Quote checks apply NFC, whitespace collapse, letter-only line-end hyphen joining,
 and quote/dash unification, preserving case and digits. Unique matches map back to
@@ -141,7 +152,7 @@ uv sync --python 3.12 --frozen
 uv pip install --python .venv/bin/python 'lxml==6.1.3'
 RAIL_TEST_POSTGRES_PORT=55451 docker compose --env-file /dev/null -p eng-n \
   -f infra/containers/compose.test.yaml up -d --wait
-./scripts/check N -q -p no:cacheprovider --basetemp=~/.cache/agents/pytest/eng-n
+./scripts/check N -q -p no:cacheprovider --basetemp=<home>/.cache/agents/pytest/eng-n
 RAIL_TEST_POSTGRES_PORT=55451 docker compose --env-file /dev/null -p eng-n \
   -f infra/containers/compose.test.yaml down -v
 ```

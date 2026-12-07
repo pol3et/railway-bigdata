@@ -34,6 +34,7 @@ documents = [
   "torch==2.15.0",
   "torchvision==0.29.1",
   "docling==2.150.1",
+  "odfdo==3.27.3",
   "lingua-language-detector==2.2.0",
   "fonttools==4.68.0",
   "pypdfium2==5.15.2",
