@@ -1,0 +1,24 @@
+{
+  "version": "legacy-conversion/1",
+  "original_sha256": "4de1f0418884f569bd5fd0b4d4101a4639f3365d3e8cc9a4b2caded35b0840e6",
+  "converted_sha256": "6cc76ef680e58ece3cbe5c4267ccdac482f4a6f797012b69db311a103f75b226",
+  "converted_media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "converter_version": "LibreOffice 7.4.7.2 40(Build:2)",
+  "mode": "native",
+  "native_failure": null,
+  "original_media_type": "application/msword",
+  "image_digest": "sha256:cedbb4c57f1e8eb6158aea04eb1884ce888a95552edb060263fd17f5d044aeb8",
+  "policy": {
+    "version": "legacy-isolation/1",
+    "network": "none",
+    "memory_mib": 512,
+    "cpus": 1,
+    "pids": 64,
+    "wall_seconds": 60,
+    "file_bytes": 33554432,
+    "macro_execution": "disabled",
+    "input": "read_only"
+  },
+  "effective_strength": "text_layer_unchecked",
+  "numeric_eligibility": "unqualified"
+}

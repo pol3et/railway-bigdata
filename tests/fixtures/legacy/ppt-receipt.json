@@ -1,0 +1,24 @@
+{
+  "version": "legacy-conversion/1",
+  "original_sha256": "5e146f72e368a005b56c9afc17cf47f4b847ebebc738ef9163b70a1d47d0105c",
+  "converted_sha256": "a9b33046e90e663c23c51a615744a017ae0319dae5089f68af500d89cfa6ebd2",
+  "converted_media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "converter_version": "LibreOffice 7.4.7.2 40(Build:2)",
+  "mode": "native",
+  "native_failure": null,
+  "original_media_type": "application/vnd.ms-powerpoint",
+  "image_digest": "sha256:cedbb4c57f1e8eb6158aea04eb1884ce888a95552edb060263fd17f5d044aeb8",
+  "policy": {
+    "version": "legacy-isolation/1",
+    "network": "none",
+    "memory_mib": 512,
+    "cpus": 1,
+    "pids": 64,
+    "wall_seconds": 60,
+    "file_bytes": 33554432,
+    "macro_execution": "disabled",
+    "input": "read_only"
+  },
+  "effective_strength": "text_layer_unchecked",
+  "numeric_eligibility": "unqualified"
+}

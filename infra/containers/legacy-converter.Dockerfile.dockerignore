@@ -1,0 +1,12 @@
+*
+!src/
+!src/railway_engine/
+!src/railway_engine/documents/
+!src/railway_engine/documents/legacy/
+!src/railway_engine/documents/legacy/in_container.py
+!infra/
+!infra/containers/
+!infra/containers/legacy_controls/
+!infra/containers/legacy_controls/*.py
+!infra/containers/legacy-converter.Dockerfile
+!infra/containers/legacy-converter.Dockerfile.dockerignore
