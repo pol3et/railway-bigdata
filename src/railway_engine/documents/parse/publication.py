@@ -74,6 +74,9 @@ class DocumentPublisher:
             cursor.execute(query, params)
             return cursor.fetchone()
 
+    def _validate_publication(self, request):
+        validate("internal-ports", request, "PublishDocumentRequest")
+
     def publish_document(
         self,
         draft,
@@ -102,8 +105,7 @@ class DocumentPublisher:
         )
         validate("publication", family_update, "FamilyUpdate")
         reading_context = deepcopy(reading_context)
-        validate(
-            "internal-ports",
+        self._validate_publication(
             {
                 "draft": draft,
                 "images": images,
@@ -112,7 +114,6 @@ class DocumentPublisher:
                 "input_manifest": input_manifest,
                 "family_update": family_update,
             },
-            "PublishDocumentRequest",
         )
         sha = draft["document_key"]
         if images["artifact_sha"] != sha or draft["source"]["artifact_sha256"] != sha:

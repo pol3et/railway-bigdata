@@ -3,3 +3,12 @@
 *.parquet binary
 *.pdf binary
 *.xlsx binary
+
+# Retained inputs and generated wire contracts use byte identities.
+/db/migrations/*.sql -text
+/tests/fixtures/** -text
+/contracts/** -text
+/config/** -text
+/src/railway_engine/** -text
+/web/src/generated/** -text
+/tests/fixtures/native/synthetic.csv -text whitespace=cr-at-eol

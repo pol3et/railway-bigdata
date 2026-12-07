@@ -7528,6 +7528,2387 @@
       "instance": {
         "operations": []
       }
+    },
+    {
+      "name": "native_publication",
+      "schema": "schema/native-publication.schema.json",
+      "valid": true,
+      "instance": {
+        "draft": {
+          "schema_version": "doc-model/1",
+          "document_key": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "source": {
+            "artifact_sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+            "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "source_url": "https://example.invalid/synthetic.docx",
+            "captured_at": "2026-11-01T00:00:00Z",
+            "rights_case": "R0",
+            "retention": "original_bytes",
+            "display": "full"
+          },
+          "parse": {
+            "parse_run_id": "76f87d5c-e514-49b9-aad6-c18a800e5339",
+            "job_id": "8d37106f-c7bb-45f3-992c-8b095cba52d3",
+            "pipeline_version": "document-native/1",
+            "started_at": "2026-11-17T12:33:45.382921Z",
+            "finished_at": "2026-11-17T12:33:45.440286Z",
+            "status": "text_ready",
+            "reader_plan": []
+          },
+          "languages": [
+            {
+              "lang": "en",
+              "share": 1
+            }
+          ],
+          "pages": [],
+          "blocks": [
+            {
+              "block_id": "b0",
+              "kind": "heading",
+              "level": 1,
+              "text": "Rail plan",
+              "text_raw": "Rail plan",
+              "lang": "en",
+              "order": 0,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 0,
+                  "run_span": {
+                    "start": 0,
+                    "end": 9
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 0,
+                "end": 9
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b1",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 1,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 1,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 10,
+                "end": 54
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b2",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 2,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 2,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 55,
+                "end": 99
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b3",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Év",
+              "text_raw": "Év",
+              "lang": "en",
+              "order": 3,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 3,
+                  "run_span": {
+                    "start": 0,
+                    "end": 2
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 100,
+                "end": 102
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": "table:0",
+              "figure_id": null
+            },
+            {
+              "block_id": "b4",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Összeg EUR",
+              "text_raw": "Összeg EUR",
+              "lang": "en",
+              "order": 4,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 4,
+                  "run_span": {
+                    "start": 0,
+                    "end": 10
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 103,
+                "end": 113
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b5",
+              "kind": "paragraph",
+              "level": null,
+              "text": "2025",
+              "text_raw": "2025",
+              "lang": "en",
+              "order": 5,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 5,
+                  "run_span": {
+                    "start": 0,
+                    "end": 4
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 114,
+                "end": 118
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b6",
+              "kind": "paragraph",
+              "level": null,
+              "text": "1 234,50",
+              "text_raw": "1 234,50",
+              "lang": "en",
+              "order": 6,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 6,
+                  "run_span": {
+                    "start": 0,
+                    "end": 8
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 119,
+                "end": 127
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            }
+          ],
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                }
+              ],
+              "unit_source": null,
+              "checks": [
+                {
+                  "code": "numeric_normalization",
+                  "status": "not_run",
+                  "detail": "Lossless native cells; Q normalization and numeric eligibility pending."
+                }
+              ]
+            }
+          ],
+          "figures": []
+        },
+        "images": {
+          "artifact_sha": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "renderer_version": "unpaginated/1",
+          "pages": []
+        },
+        "normalized_tables": {
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": "Év",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "symbol_unresolved",
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "EUR",
+                  "scale": "1",
+                  "unit_source": "cell",
+                  "symbol_raw": "Összeg EUR",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "revised",
+                    "symbol_unresolved",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "2025",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "1234.50",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                }
+              ],
+              "unit_source": "cell,unknown",
+              "checks": [
+                {
+                  "code": "native_source_replay_v1",
+                  "status": "pass",
+                  "detail": "original cells and headers replayed; no page geometry"
+                },
+                {
+                  "code": "numeric_quality_v1",
+                  "status": "pass",
+                  "detail": "fresh normalization; critical flags downgrade numeric strength"
+                },
+                {
+                  "code": "unit_unknown",
+                  "status": "flag",
+                  "detail": "3 cells"
+                },
+                {
+                  "code": "table_normalization",
+                  "status": "pass",
+                  "detail": "publisher policy 1; exact decimal strings"
+                }
+              ]
+            }
+          ],
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Év",
+              "text_norm": "Év",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": "Év",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "symbol_unresolved",
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Összeg EUR",
+              "text_norm": "Összeg EUR",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "EUR",
+              "scale": "1",
+              "unit_source": "cell",
+              "symbol_raw": "Összeg EUR",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "revised",
+                "symbol_unresolved",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "2025",
+              "text_norm": "2025",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "2025",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "1 234,50",
+              "text_norm": "1 234,50",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "1234.50",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            }
+          ],
+          "evidence_selectors": [
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 3,
+              "char_start": 0,
+              "char_end": 2
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 4,
+              "char_start": 0,
+              "char_end": 10
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 5,
+              "char_start": 0,
+              "char_end": 4
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 6,
+              "char_start": 0,
+              "char_end": 8
+            }
+          ],
+          "checks": [
+            {
+              "code": "native_source_replay_v1",
+              "status": "pass",
+              "detail": "original cells and headers replayed; no page geometry"
+            },
+            {
+              "code": "numeric_quality_v1",
+              "status": "pass",
+              "detail": "fresh normalization; critical flags downgrade numeric strength"
+            },
+            {
+              "code": "unit_unknown",
+              "status": "flag",
+              "detail": "3 cells"
+            },
+            {
+              "code": "table_normalization",
+              "status": "pass",
+              "detail": "publisher policy 1; exact decimal strings"
+            }
+          ],
+          "counts": {
+            "tables": 1,
+            "cells": 4,
+            "flags": 14
+          }
+        },
+        "reading_context": {
+          "edition_id": "e8187a93-645b-45ee-b7f5-2f51766d5351",
+          "processor_key": "doc.native_parse@1",
+          "processor_version": "1",
+          "config_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "role": "primary",
+          "context": {
+            "workspace_id": "00000000-0000-0000-0000-000000000001",
+            "request_id": "7012af4e-f9ed-4f69-b522-a9f11143f524",
+            "user_id": null,
+            "conversation_id": null,
+            "agent_run_id": null,
+            "turn_id": null,
+            "root_run_id": null
+          }
+        },
+        "input_manifest": {
+          "version": 1,
+          "inputs": [
+            {
+              "sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "role": "data",
+              "version": "sha256:23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "member_path": null
+            }
+          ],
+          "parent_manifests": [],
+          "recipe": {
+            "processor_key": "doc.native_parse@1",
+            "processor_version": "1",
+            "code_sha256": "94719836133fb47846b73283886169ee984ea7c53af2dc73037da96a7b347996",
+            "models": [],
+            "pages": [],
+            "settings": {}
+          }
+        },
+        "family_update": {
+          "families": [
+            "passages",
+            "tables"
+          ],
+          "pages": null,
+          "expected_manifest_sha": null
+        }
+      }
+    },
+    {
+      "name": "native_publication_refuses_pdf",
+      "schema": "schema/native-publication.schema.json",
+      "valid": false,
+      "instance": {
+        "draft": {
+          "schema_version": "doc-model/1",
+          "document_key": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "source": {
+            "artifact_sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+            "media_type": "application/pdf",
+            "source_url": "https://example.invalid/synthetic.docx",
+            "captured_at": "2026-11-01T00:00:00Z",
+            "rights_case": "R0",
+            "retention": "original_bytes",
+            "display": "full"
+          },
+          "parse": {
+            "parse_run_id": "76f87d5c-e514-49b9-aad6-c18a800e5339",
+            "job_id": "8d37106f-c7bb-45f3-992c-8b095cba52d3",
+            "pipeline_version": "document-native/1",
+            "started_at": "2026-11-17T12:33:45.382921Z",
+            "finished_at": "2026-11-17T12:33:45.440286Z",
+            "status": "text_ready",
+            "reader_plan": []
+          },
+          "languages": [
+            {
+              "lang": "en",
+              "share": 1
+            }
+          ],
+          "pages": [],
+          "blocks": [
+            {
+              "block_id": "b0",
+              "kind": "heading",
+              "level": 1,
+              "text": "Rail plan",
+              "text_raw": "Rail plan",
+              "lang": "en",
+              "order": 0,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 0,
+                  "run_span": {
+                    "start": 0,
+                    "end": 9
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 0,
+                "end": 9
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b1",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 1,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 1,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 10,
+                "end": 54
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b2",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 2,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 2,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 55,
+                "end": 99
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b3",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Év",
+              "text_raw": "Év",
+              "lang": "en",
+              "order": 3,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 3,
+                  "run_span": {
+                    "start": 0,
+                    "end": 2
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 100,
+                "end": 102
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": "table:0",
+              "figure_id": null
+            },
+            {
+              "block_id": "b4",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Összeg EUR",
+              "text_raw": "Összeg EUR",
+              "lang": "en",
+              "order": 4,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 4,
+                  "run_span": {
+                    "start": 0,
+                    "end": 10
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 103,
+                "end": 113
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b5",
+              "kind": "paragraph",
+              "level": null,
+              "text": "2025",
+              "text_raw": "2025",
+              "lang": "en",
+              "order": 5,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 5,
+                  "run_span": {
+                    "start": 0,
+                    "end": 4
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 114,
+                "end": 118
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b6",
+              "kind": "paragraph",
+              "level": null,
+              "text": "1 234,50",
+              "text_raw": "1 234,50",
+              "lang": "en",
+              "order": 6,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 6,
+                  "run_span": {
+                    "start": 0,
+                    "end": 8
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 119,
+                "end": 127
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            }
+          ],
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                }
+              ],
+              "unit_source": null,
+              "checks": [
+                {
+                  "code": "numeric_normalization",
+                  "status": "not_run",
+                  "detail": "Lossless native cells; Q normalization and numeric eligibility pending."
+                }
+              ]
+            }
+          ],
+          "figures": []
+        },
+        "images": {
+          "artifact_sha": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "renderer_version": "unpaginated/1",
+          "pages": []
+        },
+        "normalized_tables": {
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": "Év",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "symbol_unresolved",
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "EUR",
+                  "scale": "1",
+                  "unit_source": "cell",
+                  "symbol_raw": "Összeg EUR",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "revised",
+                    "symbol_unresolved",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "2025",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "1234.50",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                }
+              ],
+              "unit_source": "cell,unknown",
+              "checks": [
+                {
+                  "code": "native_source_replay_v1",
+                  "status": "pass",
+                  "detail": "original cells and headers replayed; no page geometry"
+                },
+                {
+                  "code": "numeric_quality_v1",
+                  "status": "pass",
+                  "detail": "fresh normalization; critical flags downgrade numeric strength"
+                },
+                {
+                  "code": "unit_unknown",
+                  "status": "flag",
+                  "detail": "3 cells"
+                },
+                {
+                  "code": "table_normalization",
+                  "status": "pass",
+                  "detail": "publisher policy 1; exact decimal strings"
+                }
+              ]
+            }
+          ],
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Év",
+              "text_norm": "Év",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": "Év",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "symbol_unresolved",
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Összeg EUR",
+              "text_norm": "Összeg EUR",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "EUR",
+              "scale": "1",
+              "unit_source": "cell",
+              "symbol_raw": "Összeg EUR",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "revised",
+                "symbol_unresolved",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "2025",
+              "text_norm": "2025",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "2025",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "1 234,50",
+              "text_norm": "1 234,50",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "1234.50",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            }
+          ],
+          "evidence_selectors": [
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 3,
+              "char_start": 0,
+              "char_end": 2
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 4,
+              "char_start": 0,
+              "char_end": 10
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 5,
+              "char_start": 0,
+              "char_end": 4
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 6,
+              "char_start": 0,
+              "char_end": 8
+            }
+          ],
+          "checks": [
+            {
+              "code": "native_source_replay_v1",
+              "status": "pass",
+              "detail": "original cells and headers replayed; no page geometry"
+            },
+            {
+              "code": "numeric_quality_v1",
+              "status": "pass",
+              "detail": "fresh normalization; critical flags downgrade numeric strength"
+            },
+            {
+              "code": "unit_unknown",
+              "status": "flag",
+              "detail": "3 cells"
+            },
+            {
+              "code": "table_normalization",
+              "status": "pass",
+              "detail": "publisher policy 1; exact decimal strings"
+            }
+          ],
+          "counts": {
+            "tables": 1,
+            "cells": 4,
+            "flags": 14
+          }
+        },
+        "reading_context": {
+          "edition_id": "e8187a93-645b-45ee-b7f5-2f51766d5351",
+          "processor_key": "doc.native_parse@1",
+          "processor_version": "1",
+          "config_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "role": "primary",
+          "context": {
+            "workspace_id": "00000000-0000-0000-0000-000000000001",
+            "request_id": "7012af4e-f9ed-4f69-b522-a9f11143f524",
+            "user_id": null,
+            "conversation_id": null,
+            "agent_run_id": null,
+            "turn_id": null,
+            "root_run_id": null
+          }
+        },
+        "input_manifest": {
+          "version": 1,
+          "inputs": [
+            {
+              "sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "role": "data",
+              "version": "sha256:23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "member_path": null
+            }
+          ],
+          "parent_manifests": [],
+          "recipe": {
+            "processor_key": "doc.native_parse@1",
+            "processor_version": "1",
+            "code_sha256": "94719836133fb47846b73283886169ee984ea7c53af2dc73037da96a7b347996",
+            "models": [],
+            "pages": [],
+            "settings": {}
+          }
+        },
+        "family_update": {
+          "families": [
+            "passages",
+            "tables"
+          ],
+          "pages": null,
+          "expected_manifest_sha": null
+        }
+      }
+    },
+    {
+      "name": "native_publication_refuses_invented_page",
+      "schema": "schema/native-publication.schema.json",
+      "valid": false,
+      "instance": {
+        "draft": {
+          "schema_version": "doc-model/1",
+          "document_key": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "source": {
+            "artifact_sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+            "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "source_url": "https://example.invalid/synthetic.docx",
+            "captured_at": "2026-11-01T00:00:00Z",
+            "rights_case": "R0",
+            "retention": "original_bytes",
+            "display": "full"
+          },
+          "parse": {
+            "parse_run_id": "76f87d5c-e514-49b9-aad6-c18a800e5339",
+            "job_id": "8d37106f-c7bb-45f3-992c-8b095cba52d3",
+            "pipeline_version": "document-native/1",
+            "started_at": "2026-11-17T12:33:45.382921Z",
+            "finished_at": "2026-11-17T12:33:45.440286Z",
+            "status": "text_ready",
+            "reader_plan": []
+          },
+          "languages": [
+            {
+              "lang": "en",
+              "share": 1
+            }
+          ],
+          "pages": [],
+          "blocks": [
+            {
+              "block_id": "b0",
+              "kind": "heading",
+              "level": 1,
+              "text": "Rail plan",
+              "text_raw": "Rail plan",
+              "lang": "en",
+              "order": 0,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 0,
+                  "run_span": {
+                    "start": 0,
+                    "end": 9
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 0,
+                "end": 9
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b1",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 1,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 1,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 10,
+                "end": 54
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b2",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "text_raw": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+              "lang": "en",
+              "order": 2,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 2,
+                  "run_span": {
+                    "start": 0,
+                    "end": 44
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 55,
+                "end": 99
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b3",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Év",
+              "text_raw": "Év",
+              "lang": "en",
+              "order": 3,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 3,
+                  "run_span": {
+                    "start": 0,
+                    "end": 2
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 100,
+                "end": 102
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": "table:0",
+              "figure_id": null
+            },
+            {
+              "block_id": "b4",
+              "kind": "paragraph",
+              "level": null,
+              "text": "Összeg EUR",
+              "text_raw": "Összeg EUR",
+              "lang": "en",
+              "order": 4,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 4,
+                  "run_span": {
+                    "start": 0,
+                    "end": 10
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 103,
+                "end": 113
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b5",
+              "kind": "paragraph",
+              "level": null,
+              "text": "2025",
+              "text_raw": "2025",
+              "lang": "en",
+              "order": 5,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 5,
+                  "run_span": {
+                    "start": 0,
+                    "end": 4
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 114,
+                "end": 118
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            },
+            {
+              "block_id": "b6",
+              "kind": "paragraph",
+              "level": null,
+              "text": "1 234,50",
+              "text_raw": "1 234,50",
+              "lang": "en",
+              "order": 6,
+              "heading_path": [
+                "Rail plan"
+              ],
+              "parent_block_id": null,
+              "regions": [
+                {
+                  "kind": "office",
+                  "part": "word/document.xml",
+                  "paragraph_index": 6,
+                  "run_span": {
+                    "start": 0,
+                    "end": 8
+                  }
+                }
+              ],
+              "char_span": {
+                "start": 119,
+                "end": 127
+              },
+              "source_reader": "native-source/docx",
+              "reader_version": "native-source/1",
+              "strength": "native_verified",
+              "ocr_conf": null,
+              "flags": [],
+              "table_id": null,
+              "figure_id": null
+            }
+          ],
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "text",
+                  "value_num": null,
+                  "unit": null,
+                  "scale": null,
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": null,
+                  "locale": "en",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "native_verified",
+                  "flags": []
+                }
+              ],
+              "unit_source": null,
+              "checks": [
+                {
+                  "code": "numeric_normalization",
+                  "status": "not_run",
+                  "detail": "Lossless native cells; Q normalization and numeric eligibility pending."
+                }
+              ]
+            }
+          ],
+          "figures": []
+        },
+        "images": {
+          "artifact_sha": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+          "renderer_version": "unpaginated/1",
+          "pages": [
+            null
+          ]
+        },
+        "normalized_tables": {
+          "tables": [
+            {
+              "table_id": "table:0",
+              "block_id": "b3",
+              "title": null,
+              "pages": [],
+              "cells": [
+                {
+                  "r": 0,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Év",
+                  "text_norm": "Év",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": "Év",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "symbol_unresolved",
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 0,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "Összeg EUR",
+                  "text_norm": "Összeg EUR",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "missing",
+                  "value_num": null,
+                  "unit": "EUR",
+                  "scale": "1",
+                  "unit_source": "cell",
+                  "symbol_raw": "Összeg EUR",
+                  "missing_reason": "not_observed",
+                  "publisher_status": null,
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "revised",
+                    "symbol_unresolved",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 0,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "2025",
+                  "text_norm": "2025",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "2025",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                },
+                {
+                  "r": 1,
+                  "c": 1,
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "is_header": false,
+                  "text_raw": "1 234,50",
+                  "text_norm": "1 234,50",
+                  "bbox": null,
+                  "bbox_norm": null,
+                  "row_path": [],
+                  "col_path": [],
+                  "value_kind": "number",
+                  "value_num": "1234.50",
+                  "unit": "unknown",
+                  "scale": "1",
+                  "unit_source": "unknown",
+                  "symbol_raw": null,
+                  "missing_reason": null,
+                  "publisher_status": "observed",
+                  "locale": "hu",
+                  "footnote_refs": [],
+                  "source": "native",
+                  "strength": "text_layer_unchecked",
+                  "flags": [
+                    "unit_unknown",
+                    "header_unresolved",
+                    "year_unresolved"
+                  ]
+                }
+              ],
+              "unit_source": "cell,unknown",
+              "checks": [
+                {
+                  "code": "native_source_replay_v1",
+                  "status": "pass",
+                  "detail": "original cells and headers replayed; no page geometry"
+                },
+                {
+                  "code": "numeric_quality_v1",
+                  "status": "pass",
+                  "detail": "fresh normalization; critical flags downgrade numeric strength"
+                },
+                {
+                  "code": "unit_unknown",
+                  "status": "flag",
+                  "detail": "3 cells"
+                },
+                {
+                  "code": "table_normalization",
+                  "status": "pass",
+                  "detail": "publisher policy 1; exact decimal strings"
+                }
+              ]
+            }
+          ],
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Év",
+              "text_norm": "Év",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": "Év",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "symbol_unresolved",
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "Összeg EUR",
+              "text_norm": "Összeg EUR",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "missing",
+              "value_num": null,
+              "unit": "EUR",
+              "scale": "1",
+              "unit_source": "cell",
+              "symbol_raw": "Összeg EUR",
+              "missing_reason": "not_observed",
+              "publisher_status": null,
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "revised",
+                "symbol_unresolved",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "2025",
+              "text_norm": "2025",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "2025",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "is_header": false,
+              "text_raw": "1 234,50",
+              "text_norm": "1 234,50",
+              "bbox": null,
+              "bbox_norm": null,
+              "row_path": [],
+              "col_path": [],
+              "value_kind": "number",
+              "value_num": "1234.50",
+              "unit": "unknown",
+              "scale": "1",
+              "unit_source": "unknown",
+              "symbol_raw": null,
+              "missing_reason": null,
+              "publisher_status": "observed",
+              "locale": "hu",
+              "footnote_refs": [],
+              "source": "native",
+              "strength": "text_layer_unchecked",
+              "flags": [
+                "unit_unknown",
+                "header_unresolved",
+                "year_unresolved"
+              ]
+            }
+          ],
+          "evidence_selectors": [
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 3,
+              "char_start": 0,
+              "char_end": 2
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 4,
+              "char_start": 0,
+              "char_end": 10
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 5,
+              "char_start": 0,
+              "char_end": 4
+            },
+            {
+              "selector_type": "office_paragraph",
+              "part": "word/document.xml",
+              "paragraph_index": 6,
+              "char_start": 0,
+              "char_end": 8
+            }
+          ],
+          "checks": [
+            {
+              "code": "native_source_replay_v1",
+              "status": "pass",
+              "detail": "original cells and headers replayed; no page geometry"
+            },
+            {
+              "code": "numeric_quality_v1",
+              "status": "pass",
+              "detail": "fresh normalization; critical flags downgrade numeric strength"
+            },
+            {
+              "code": "unit_unknown",
+              "status": "flag",
+              "detail": "3 cells"
+            },
+            {
+              "code": "table_normalization",
+              "status": "pass",
+              "detail": "publisher policy 1; exact decimal strings"
+            }
+          ],
+          "counts": {
+            "tables": 1,
+            "cells": 4,
+            "flags": 14
+          }
+        },
+        "reading_context": {
+          "edition_id": "e8187a93-645b-45ee-b7f5-2f51766d5351",
+          "processor_key": "doc.native_parse@1",
+          "processor_version": "1",
+          "config_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "role": "primary",
+          "context": {
+            "workspace_id": "00000000-0000-0000-0000-000000000001",
+            "request_id": "7012af4e-f9ed-4f69-b522-a9f11143f524",
+            "user_id": null,
+            "conversation_id": null,
+            "agent_run_id": null,
+            "turn_id": null,
+            "root_run_id": null
+          }
+        },
+        "input_manifest": {
+          "version": 1,
+          "inputs": [
+            {
+              "sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "role": "data",
+              "version": "sha256:23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+              "member_path": null
+            }
+          ],
+          "parent_manifests": [],
+          "recipe": {
+            "processor_key": "doc.native_parse@1",
+            "processor_version": "1",
+            "code_sha256": "94719836133fb47846b73283886169ee984ea7c53af2dc73037da96a7b347996",
+            "models": [],
+            "pages": [],
+            "settings": {}
+          }
+        },
+        "family_update": {
+          "families": [
+            "passages",
+            "tables"
+          ],
+          "pages": null,
+          "expected_manifest_sha": null
+        }
+      }
     }
   ]
 }

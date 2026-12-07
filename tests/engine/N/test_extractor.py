@@ -5,6 +5,24 @@ from .test_publication import database  # noqa: F401
 TEXT = "Die Strecke soll im Dezember 2025 öffnen."
 
 
+def test_claim_calls_explicitly_allow_gateway_response_reuse():
+    """A parse retry must reuse the same paid response through G, not local cache."""
+    from types import SimpleNamespace
+    from railway_engine.documents.news.extractor import ClaimExtractor
+
+    class Gateway:
+        profile = SimpleNamespace(name="synthetic", model_id="synthetic")
+
+        def complete(self, *args, **kwargs):
+            assert kwargs.get("reuse") is True
+            return {"attempt_id": "synthetic-attempt", "output": {"extractions": [extraction(TEXT)]}}
+
+    result = ClaimExtractor(Gateway(), prompt_version="test/1").extract(
+        [block(TEXT)], metadata={}, run_ref={"step": "claims"},
+    )
+    assert result["counters"]["quote_verified"] == 1
+
+
 def invoke(harness, blocks=None, *, step="claims"):
     from railway_engine.documents.news.extractor import ClaimExtractor
 
