@@ -35,6 +35,7 @@ class PDFTextReader:
             root=Path(temporary)
             env={key:os.environ[key] for key in ("PATH","LANG","LC_ALL") if key in os.environ}
             env.update(PYTHONNOUSERSITE="1",PYTHONUTF8="1",OMP_NUM_THREADS="1",HOME=str(root),
+                       PYTHONPATH=str(Path(__file__).resolve().parents[3]),
                        TMPDIR=str(root),TEMP=str(root),TMP=str(root))
             with (root/"result.json").open("w+b") as output,(root/"diagnostic.txt").open("w+b") as error:
                 try:
