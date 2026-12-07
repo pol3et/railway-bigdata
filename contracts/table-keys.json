@@ -689,6 +689,9 @@
         "id"
       ],
       "record_kind": null,
+      "storage_only_columns": [
+        "settlement_basis"
+      ],
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/ops.spend_entry"
     },
     {
