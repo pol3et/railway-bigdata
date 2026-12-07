@@ -34,6 +34,7 @@ def manifests():
     from railway_engine.acquisition.projects.registry import manifests as projects
     from railway_engine.documents.images.jobs import register_processor
     from railway_engine.documents.parse.jobs import processor_manifests as parse
+    from railway_engine.documents.legacy.jobs import processor_manifests as legacy
     from railway_engine.documents.tables.jobs import processor_manifests as tables
     from railway_engine.documents.search.jobs import processor_manifests as search
     from railway_engine.documents.news.jobs import processor_manifests as news
@@ -51,7 +52,7 @@ def manifests():
         def register(self, manifest):
             items.append(manifest)
     register_processor(Collector(), contracts_root=ROOT / 'contracts')
-    return items + [processor_manifest()] + projects() + parse(config('parse')) + tables(config('tables')) + search() + news() + review()
+    return items + [processor_manifest()] + projects() + parse(config('parse')) + legacy() + tables(config('tables')) + search() + news() + review()
 
 
 def setup(jobs):
