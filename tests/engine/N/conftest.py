@@ -17,7 +17,9 @@ def database():
     from infra.containers.test_support import migrated_test_database
 
     with migrated_test_database(
-        {"DA", "DB", "DC", "T", "S", "G", "R", "J"},
+        # G's completion ledger now depends on BR's reconciliation functions.
+        # Use the integrated manifest, as G does, rather than a stale owner list.
+        None,
         "postgresql://postgres@127.0.0.1:55451/postgres",
     ) as dsn:
         yield dsn
@@ -31,8 +33,8 @@ def db(database):
 
 @pytest.fixture
 def raw_root():
-    parent = Path.home() / "railway-data/eng-n/tests"
-    assert (Path.home() / "railway-data/README.md").is_file()
+    parent = Path.home() / "t9/<user>/data/RAILWAY/eng-n/tests"
+    assert (Path.home() / "t9/README.md").is_file()
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="synthetic-", dir=parent) as path:
         yield Path(path)

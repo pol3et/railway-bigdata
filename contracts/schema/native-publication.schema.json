@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/native-publication.schema.json",
+  "title": "NativePublishDocumentRequest",
+  "description": "Closed unpaginated native publication. PDF publication retains its existing required page images.",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "$ref": "https://railway.invalid/contracts/schema/doc-model.schema.json",
+      "allOf": [{
+        "properties": {
+          "pages": {"maxItems": 0},
+          "source": {"properties": {"media_type": {"not": {"const": "application/pdf"}}}},
+          "parse": {"properties": {"pipeline_version": {"const": "document-native/1"}}}
+        }
+      }]
+    },
+    "images": {
+      "type": "object",
+      "properties": {
+        "artifact_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "renderer_version": {"type": "string", "const": "unpaginated/1"},
+        "pages": {"type": "array", "items": {"type": "null"}, "minItems": 0, "maxItems": 0}
+      },
+      "required": ["artifact_sha", "renderer_version", "pages"],
+      "additionalProperties": false
+    },
+    "normalized_tables": {"$ref": "https://railway.invalid/contracts/schema/internal-ports.schema.json#/$defs/NormalizedTables"},
+    "reading_context": {
+      "type": "object",
+      "properties": {
+        "edition_id": {"type": "string", "format": "uuid"},
+        "processor_key": {"type": "string", "minLength": 1, "maxLength": 120},
+        "processor_version": {"type": "string", "minLength": 1, "maxLength": 120},
+        "config_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "role": {"type": "string", "enum": ["primary", "shadow"]},
+        "context": {"$ref": "https://railway.invalid/contracts/schema/jobs.schema.json#/$defs/JobContext"}
+      },
+      "required": ["edition_id", "processor_key", "processor_version", "config_digest", "role", "context"],
+      "additionalProperties": false
+    },
+    "input_manifest": {"$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/InputManifest"},
+    "family_update": {"$ref": "https://railway.invalid/contracts/schema/publication.schema.json#/$defs/FamilyUpdate"}
+  },
+  "required": ["draft", "images", "normalized_tables", "reading_context", "input_manifest", "family_update"],
+  "additionalProperties": false
+}

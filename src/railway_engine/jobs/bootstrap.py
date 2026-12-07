@@ -98,7 +98,10 @@ def seed_sources(jobs):
         portfolio = yaml.safe_load((ROOT/'config/sources/projects.yaml').read_text())
         db.execute("INSERT INTO raw.source(source_key,publisher_label,kind) VALUES (%s,%s,'registry') ON CONFLICT DO NOTHING", (portfolio['source_key'],portfolio['publisher']))
         for item in yaml.safe_load((ROOT/'config/sources/documents.yaml').read_text())['documents']:
+            kind = item.get('source_kind', 'document')
+            if kind not in {'news', 'document'}:
+                raise ValueError('document seed source_kind must be news or document')
             sid = uuid5(NAMESPACE_URL, 'railway:document-source:'+item['id'])
             lid = uuid5(NAMESPACE_URL, 'railway:document-link:'+item['id'])
-            db.execute("INSERT INTO raw.source(id,source_key,publisher_label,kind,home_url,reuse_class) VALUES (%s,%s,%s,'document',%s,'public_document') ON CONFLICT DO NOTHING", (sid,'document:'+item['id'],item['publisher'],item['url']))
+            db.execute("INSERT INTO raw.source(id,source_key,publisher_label,kind,home_url,reuse_class) VALUES (%s,%s,%s,%s,%s,'public_document') ON CONFLICT DO NOTHING", (sid,'document:'+item['id'],item['publisher'],kind,item['url']))
             db.execute("INSERT INTO acq.link_ref(link_id,url,host,origin,locator) VALUES (%s,%s,%s,'registry_candidate',%s) ON CONFLICT DO NOTHING", (lid,item['url'],urlsplit(item['url']).hostname,Jsonb({'source_id':str(sid),'seed_id':item['id']})))

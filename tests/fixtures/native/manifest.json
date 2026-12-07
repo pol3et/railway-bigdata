@@ -1,0 +1,104 @@
+{
+  "purpose": "Independently authored synthetic native-format conformance; not human golden labels",
+  "fixtures": [
+    {
+      "path": "synthetic.docx",
+      "format": "docx",
+      "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sha256": "23c7a6da423445aacb8cd76a2b89c46e3a273de985ebfc883d853c55dd62ec88",
+      "bytes": 36860,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.xlsx",
+      "format": "xlsx",
+      "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "sha256": "13ae56ea857e28986aeb4d9957fbc738dedfa8ce80f79c1ffd6fd3ae195e541d",
+      "bytes": 4980,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.pptx",
+      "format": "pptx",
+      "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "sha256": "0ac3eb23a4496976ea0e2c1ee4e662cb0410ca41c7c515acf77d323f11c69b0f",
+      "bytes": 28556,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.odt",
+      "format": "odt",
+      "media_type": "application/vnd.oasis.opendocument.text",
+      "sha256": "9cbf51bbe6d1c852decae88ed2b18f8f3e4ea0f71d54acbca9b808740948bed5",
+      "bytes": 1075,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.ods",
+      "format": "ods",
+      "media_type": "application/vnd.oasis.opendocument.spreadsheet",
+      "sha256": "35c53ac49f4adf4fc349a3bc24e4971db91730e55318ec212e1e12746d5124b1",
+      "bytes": 1179,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.odp",
+      "format": "odp",
+      "media_type": "application/vnd.oasis.opendocument.presentation",
+      "sha256": "776be787cca806b2c12b269a6ee16ebf3b3aae3b32230fb6e449ba90ca7b4014",
+      "bytes": 1131,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.html",
+      "format": "html",
+      "media_type": "text/html",
+      "sha256": "5bccbff95d453bd9e51328a3a339829f56e896f4fbec24f78dc000a52beb5583",
+      "bytes": 275,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.xhtml",
+      "format": "xhtml",
+      "media_type": "application/xhtml+xml",
+      "sha256": "45dac1cb14cd6ad1defd22f062a4cc22d99817715c3a6817fb01360cd546e73c",
+      "bytes": 220,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.md",
+      "format": "md",
+      "media_type": "text/markdown",
+      "sha256": "f066c74958c8881f426caa2ceff394f89e4b836c5205b36be04a0cd6fbc90345",
+      "bytes": 118,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.csv",
+      "format": "csv",
+      "media_type": "text/csv",
+      "sha256": "1f8ee96d5a24fd51556ac9b3467821fdab1e4d7edf187d855167c156acf51100",
+      "bytes": 69,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    },
+    {
+      "path": "synthetic.epub",
+      "format": "epub",
+      "media_type": "application/epub+zip",
+      "sha256": "e1af86a0f3fbc3fe842573aa6ef7f9dc50386c7b9eff1fe45e45f68e06760520",
+      "bytes": 1584,
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "expected_pages": []
+    }
+  ]
+}

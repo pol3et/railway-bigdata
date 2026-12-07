@@ -33,13 +33,13 @@ def verdict_eligible(strength, page_status, retention, *, flags):
     )
 
 
-def numeric_quality(cell, page_status, retention):
+def numeric_quality(cell, page_status, retention, *, native_grounded=False):
     critical = critical_flags(cell.get("flags"))
     strength = cell.get("strength", "text_layer_unchecked")
     verified = bool(
         cell.get("value_num") is not None
         and strength in VERIFIED
-        and page_status in ACCEPTED
+        and (page_status in ACCEPTED or (page_status is None and native_grounded and strength == "native_verified"))
         and not critical
     )
     return {
