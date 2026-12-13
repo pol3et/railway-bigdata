@@ -410,6 +410,10 @@
     {
       "file": "0051b_eval_profiles.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0051c_document_scale.sql",
+      "owner": "EP"
     }
   ],
   "business_table_count": 101,
