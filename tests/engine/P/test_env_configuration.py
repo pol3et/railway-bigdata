@@ -154,10 +154,10 @@ def test_inspect_container_without_healthcheck():
         raise ValueError('protected demo project')
     name = project + '-no-health-' + uuid4().hex[:12]
     fixture_labels = {
-        'org.halo.lane': os.environ.get('RAIL_FIXTURE_LANE', project),
-        'org.halo.attempt': os.environ.get('RAIL_FIXTURE_ATTEMPT', 'manual'),
-        'org.halo.scope': 'fixture',
-        'org.halo.expires-at': os.environ.get('RAIL_FIXTURE_EXPIRES_AT',
+        'railway.fixture.lane': os.environ.get('RAIL_FIXTURE_LANE', project),
+        'railway.fixture.attempt': os.environ.get('RAIL_FIXTURE_ATTEMPT', 'manual'),
+        'railway.fixture.scope': 'fixture',
+        'railway.fixture.expires-at': os.environ.get('RAIL_FIXTURE_EXPIRES_AT',
             (datetime.now(UTC) + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')),
     }
     fixture_args = [arg for key, value in fixture_labels.items()

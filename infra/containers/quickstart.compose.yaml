@@ -1,9 +1,9 @@
 # R1 text layer and builtin keyword search; no OCR or dense model assets.
 x-fixture: &fixture
-  org.halo.lane: ${RAIL_FIXTURE_LANE:-quickstart}
-  org.halo.attempt: ${RAIL_FIXTURE_ATTEMPT:-manual}
-  org.halo.scope: fixture
-  org.halo.expires-at: ${RAIL_FIXTURE_EXPIRES_AT:-}
+  railway.fixture.lane: ${RAIL_FIXTURE_LANE:-quickstart}
+  railway.fixture.attempt: ${RAIL_FIXTURE_ATTEMPT:-manual}
+  railway.fixture.scope: fixture
+  railway.fixture.expires-at: ${RAIL_FIXTURE_EXPIRES_AT:-}
 
 services:
   database:
