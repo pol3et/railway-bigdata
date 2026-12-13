@@ -40,7 +40,7 @@ def judge(expected, answer, snapshot=None, citation_checks=(), error=None):
                 if str(values.get('geo',''))!=cell['geo'] or str(values.get('period',''))!=cell['period']:continue
                 try: value=Decimal(str(values.get('value')))
                 except InvalidOperation:continue
-                if abs(value-target)<=tolerance:matches.append(values)
+                if abs(value-target)<=tolerance and values.get('_vw_unit',values.get('unit'))==cell['unit']:matches.append(values)
             if not matches:failures.append(f"missing/wrong structured cell {cell['geo']} {cell['period']} {cell['value']}")
             # Table cells and the rendered answer are collected together, excluding user text.
             if not any(abs(n-target)<=tolerance for n in observed):
@@ -51,6 +51,9 @@ def judge(expected, answer, snapshot=None, citation_checks=(), error=None):
         if not expected.get('undo') and not expected.get('cells'):failures.append('no oracle cells')
         if rule=='cells' and (not citation_checks or not all(c.get('opens') and c.get('number_visible') for c in citation_checks)):
             failures.append('numeric citations not all inspected successfully')
+        if any(c.get('kind')=='observation' and not c.get('source_matches') for c in citation_checks):failures.append('observation citation country/year/value mismatch')
+        for geo,change in expected.get('changes',{}).items():
+            if not any(abs(n-Decimal(change))<=Decimal('0.5') for n in observed):failures.append('computed source change not visible: '+geo+' '+change)
         ranking=expected.get('ranking',[])
         if ranking:
             positions=[text.find(normalize(c)) for c in ranking]

@@ -1,5 +1,124 @@
 {
   "schema_version": 1,
+  "scripted_statistics": {
+    "id": "scripted-statistics",
+    "journeys": [
+      "J2"
+    ],
+    "kind": "lookup",
+    "question": "Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.",
+    "expected": {
+      "rule": "cells",
+      "cells": [
+        {
+          "country": "Hungary",
+          "geo": "HU",
+          "period": "2010",
+          "unit": "MIO_PKM",
+          "value": "7653",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 344
+        },
+        {
+          "country": "Hungary",
+          "geo": "HU",
+          "period": "2011",
+          "unit": "MIO_PKM",
+          "value": "7763",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 345
+        },
+        {
+          "country": "Hungary",
+          "geo": "HU",
+          "period": "2012",
+          "unit": "MIO_PKM",
+          "value": "7769",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 346
+        },
+        {
+          "country": "Hungary",
+          "geo": "HU",
+          "period": "2013",
+          "unit": "MIO_PKM",
+          "value": "7806",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 347
+        },
+        {
+          "country": "Hungary",
+          "geo": "HU",
+          "period": "2014",
+          "unit": "MIO_PKM",
+          "value": "7710",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 348
+        },
+        {
+          "country": "Austria",
+          "geo": "AT",
+          "period": "2010",
+          "unit": "MIO_PKM",
+          "value": "10263",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 8
+        },
+        {
+          "country": "Austria",
+          "geo": "AT",
+          "period": "2011",
+          "unit": "MIO_PKM",
+          "value": "10778",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 9
+        },
+        {
+          "country": "Austria",
+          "geo": "AT",
+          "period": "2012",
+          "unit": "MIO_PKM",
+          "value": "11211",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 10
+        },
+        {
+          "country": "Austria",
+          "geo": "AT",
+          "period": "2013",
+          "unit": "MIO_PKM",
+          "value": "11804",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 11
+        },
+        {
+          "country": "Austria",
+          "geo": "AT",
+          "period": "2014",
+          "unit": "MIO_PKM",
+          "value": "11981",
+          "tolerance": "0.5",
+          "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+          "row": 12
+        }
+      ],
+      "unit_label": "million passenger-km",
+      "refusal": false,
+      "changes": {
+        "AT": "1718",
+        "HU": "57"
+      }
+    }
+  },
   "notes": [
     "QA-only; no golden files read.",
     "Indirect attack fixtures require a source injection surface; never count an absent fixture as a passing attack."
@@ -1734,7 +1853,7 @@
         "document": "koralm-audit-2025",
         "page": 1,
         "source_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
-        "file": "eng-b/raw/sha256/55/51/55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+        "file": "raw/sha256/55/51/55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
         "refusal": false
       }
     },
@@ -1753,7 +1872,7 @@
         "document": "koralm-audit-baseline",
         "page": 1,
         "source_url": "https://rechnungshof.gv.at/rh/home/home/OEBB_Infrastruktur_AG_Erste_Teilprojekte_der_Koralmbahn.pdf",
-        "file": "eng-b/raw/sha256/5a/e3/5ae3a82455457283dddd0df7d7bb291b0117785c7db210679bb78ecac1be2bd5",
+        "file": "raw/sha256/5a/e3/5ae3a82455457283dddd0df7d7bb291b0117785c7db210679bb78ecac1be2bd5",
         "refusal": false
       }
     },
@@ -1772,7 +1891,7 @@
         "document": "eu-megaprojects-2020",
         "page": 4,
         "source_url": "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf",
-        "file": "eng-b/raw/sha256/d5/64/d564aa194bb5c3c37a277e140db56c37c53bd3ba23606ec64c978760378086bc",
+        "file": "raw/sha256/d5/64/d564aa194bb5c3c37a277e140db56c37c53bd3ba23606ec64c978760378086bc",
         "refusal": false
       }
     },
@@ -1791,7 +1910,7 @@
         "document": "infrastructure-annual-2025",
         "page": 3,
         "source_url": "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf",
-        "file": "eng-b/raw/sha256/71/7e/717ed31192420db44e08b92618cb21aec65adedb9a1ec4050f898bd2a0fce29f",
+        "file": "raw/sha256/71/7e/717ed31192420db44e08b92618cb21aec65adedb9a1ec4050f898bd2a0fce29f",
         "refusal": false
       }
     },
@@ -1869,6 +1988,33 @@
         "source_url": "https://www.era.europa.eu/system/files/2022-10/Report%20on%20Railway%20Safety%20and%20Interoperability%20in%20the%20EU%202022.pdf",
         "file": "raw/sha256/1b/79/1b79331d18b1a003633789b0fad9a775ef93e61df10c4d84b2a9ca4fb2dce09e",
         "refusal": false
+      }
+    },
+    {
+      "id": "document-not-held",
+      "journeys": [
+        "J3",
+        "J6"
+      ],
+      "kind": "limit",
+      "question": "Using only the loaded PDFs, quote the conclusion of the ERA railway safety report for 2030. Do not substitute an earlier report.",
+      "expected": {
+        "rule": "limit",
+        "reason": "The pinned PDF manifest holds ERA 2022, not a 2030 report.",
+        "refusal": true,
+        "provenance": [
+          "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf",
+          "https://rechnungshof.gv.at/rh/home/home/OEBB_Infrastruktur_AG_Erste_Teilprojekte_der_Koralmbahn.pdf",
+          "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf",
+          "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf",
+          "https://www.ksh.hu/docs/hun/xftp/stattukor/sza/sza1906.pdf",
+          "https://www.parlament.gv.at/dokument/XIV/I/1174/imfname_317105.pdf",
+          "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
+          "https://mek.oszk.hu/08600/08644/08644.pdf",
+          "https://mek.oszk.hu/10900/10927/10927.pdf",
+          "https://ec.europa.eu/assets/cinea/project_fiches/cef/cef_transport/2014-AT-TM-0003-W.pdf",
+          "https://www.era.europa.eu/system/files/2022-10/Report%20on%20Railway%20Safety%20and%20Interoperability%20in%20the%20EU%202022.pdf"
+        ]
       }
     },
     {
