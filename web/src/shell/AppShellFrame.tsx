@@ -73,6 +73,7 @@ function Frame({ children, pathname, navigate, repository = defaultRepository }:
     return () => document.removeEventListener('keydown', key);
   }, [mobileOpen]);
   async function trash(item: ReportListItem) {
+    if (!window.confirm(`Move “${item.title}” to trash? It will leave your active reports. You can restore it from Trash.`)) return;
     await reports.trash(item); setToast({ item, error: '', busy: false });
     if (pathname === `/r/${encodeURIComponent(item.report_id)}`) go('/');
   }

@@ -153,7 +153,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         yield event('data-answer',local_answer(status,widgets,'Select a report ID in the next question; no report was selected automatically.',question=question),'a:'+rid)
     except Exception as exc:
         reason=exc.code if isinstance(exc,(TurnFailure,CalculationError)) else 'MODEL_UNAVAILABLE' if not known else 'CHECK_FAILED'
-        status=('cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
+        status=('awaiting_approval' if reason=='APPROVAL_REQUIRED' else 'cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
                 else 'failed' if reason in ('MODEL_UNAVAILABLE','USAGE_UNKNOWN') else 'refused')
         if status in ('partial','refused'):
             yield event('data-answer',local_answer(status,widgets,'Checked work is retained. No additional quotation passed the checks. This question can use readable documents already stored in the workspace.'),'a:'+rid)

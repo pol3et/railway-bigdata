@@ -11,6 +11,7 @@ import '../src/widgets/widgets.css';
 // stylesheets are not imported: they transition width and height on every item.
 import '../src/design/board.css';
 import '../src/conversation/work.css';
+import '../src/conversation/approvals.css';
 import '../src/design/chips.css';
 import '../src/board/tile.css';
 import '../src/design/brand.css';

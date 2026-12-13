@@ -14,10 +14,10 @@ from .rendering import materialize, resolve_auto
 
 TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
 _DESCRIPTIONS = (
-    "Create one widget from a stored, scoped handle using a listed preset. No implicit row selection or fetching.",
-    "Index a widget to an explicit base period. Missing or zero bases refuse the edit. One version is committed on success.",
-    "Append a compatible stored result before value-changing steps. Repeated keys, units or definitions that differ refuse the edit.",
-    "Add one note, reference line or status callout to a widget. One version is committed on success.",
+    "Draft one widget from a stored, scoped handle using a listed preset. Adding it to an existing saved report returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No implicit row selection or fetching.",
+    "Propose indexing a saved widget to an explicit base period. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
+    "Propose appending a compatible stored result. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
+    "Propose a note, reference line or status callout. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
 )
 _ROOT = Path(__file__).resolve().parents[4] / "contracts"
 
@@ -248,6 +248,11 @@ class WorkspaceTools:
                         check_widget(full, source_result, self.versions, ctx)
                 if self.expires_at is not None:
                     guard(self.versions.connection, ctx, self.expires_at)
+                if name == 'render_widget':
+                    from railway_engine.approvals import propose_addition
+                    pending = propose_addition(self.versions, ctx, full)
+                    if pending is not None:
+                        return pending
                 return compact(name, full, ctx)
         except CalculationError as exc:
             return exc.as_dict()

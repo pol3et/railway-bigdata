@@ -20,6 +20,7 @@ async function setup(t: any, options: { failed?: boolean; blockedStorage?: boole
     IS_REACT_ACT_ENVIRONMENT: true, ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window) });
   Object.defineProperty(dom.window, 'innerWidth', { value: 1440, configurable: true });
+  t.mock.method(window,'confirm',()=>true);
   if (options.shellWidth) Object.defineProperty(dom.window.HTMLElement.prototype, 'getBoundingClientRect', {
     value: () => ({ width: options.shellWidth, left: 0, right: options.shellWidth, top: 0, bottom: 800, height: 800 }) });
   for (const [key, value] of Object.entries(options.storage ?? {})) dom.window.localStorage.setItem(key, value);
@@ -221,4 +222,13 @@ test('Settings offers theme and a persistent motion preference', async t => {
   await act(async () => { select.value = 'reduce'; select.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); });
   assert.equal(document.documentElement.getAttribute('data-reduce-motion'), 'true');
   await ui.remount(); assert.equal(document.documentElement.getAttribute('data-reduce-motion'), 'true');
+});
+
+test('P7 cancelling trash names the report and sends no mutation', async t => {
+  const ui = await setup(t); let preview = '';
+  t.mock.method(window, 'confirm', (message?: string) => { preview = message ?? ''; return false; });
+  await ui.click('Actions for Freight'); await ui.click('Move to trash');
+  assert.match(preview, /Freight/); assert.match(preview, /restore it from Trash/);
+  assert.equal(document.querySelector('.shell-toast'), null);
+  assert.ok(document.querySelector('a[href="/r/yesterday"]'));
 });

@@ -41,7 +41,10 @@
         "PARTIAL_ENDPOINT",
         "MEMBERSHIP_MISMATCH",
         "DECIMAL_COERCION",
-        "TIMEOUT"
+        "TIMEOUT",
+        "APPROVAL_REQUIRED",
+        "APPROVAL_REJECTED",
+        "APPROVAL_EXPIRED"
       ]
     },
     "item_id": {

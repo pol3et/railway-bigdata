@@ -47,6 +47,19 @@ def plan_calls(value):
         dict(name='submit_plan',arguments=dict(ask=encode_ask(value),patch=None,base_ref=None))]
 
 
+def accept_saved_addition(db, stream, boot, before, events, context):
+    """A separate test person accepts the one chart after the agent has stopped."""
+    from tests.engine.ES.fixtures import accept_proposal
+    assert events[-1]['data']['status']=='awaiting_approval',events
+    assert not any(e['type'] in ('data-widget','data-answer') for e in events)
+    assert stream.snapshot(boot['report_id'])['widgets']==before
+    applied=accept_proposal(db,dict(ctx=context,events=events))
+    after=stream.snapshot(boot['report_id'])['widgets']
+    assert len(after)==len(before)+1
+    assert all(widget in after for widget in before)
+    return applied['widget']
+
+
 async def run_request(db,stream,request,calls=(),*,route='statistics',second_choice=None):
     admission=stream.admit(request)
     assert 'error' not in admission,admission
@@ -142,11 +155,13 @@ def test_real_text_publication_reopen_and_model_free_older_chip(db,ctx):
     choice=next(event['data']['items'][0]['action'] for event in events
         if event['type']=='data-suggestions' and event['data']['items'])
     # A newer answer does not invalidate the older answer's own saved action.
-    newer,_,_,_=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(value)))
-    assert newer[-1]['data']['status']=='completed',newer
+    before=stream.snapshot(boot['report_id'])['widgets']
+    newer,newer_ctx,_,_=asyncio.run(run_request(db,stream,text_request(boot),plan_calls(value)))
+    accept_saved_addition(db,stream,boot,before,newer,newer_ctx)
     chip=boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=choice)
-    follow,_,chip_ports,_=asyncio.run(run_request(db,stream,chip))
-    assert follow[-1]['data']['status']=='completed',follow
+    before=stream.snapshot(boot['report_id'])['widgets']
+    follow,follow_ctx,chip_ports,_=asyncio.run(run_request(db,stream,chip))
+    accept_saved_addition(db,stream,boot,before,follow,follow_ctx)
     assert chip_ports.model_calls==0
 
 
@@ -184,8 +199,9 @@ def test_selected_followup_reuses_authorized_ask_and_stale_widget_stops(db,ctx):
     from .intent_fixtures import requirement
     calls=plan_calls(planned_ask())[:1]+[dict(name='submit_plan',arguments=dict(ask=None,
         patch=encode_patch({'outputs':[{'show':'series'}], 'requested':[requirement('series')]}),base_ref=ref))]
-    follow,_,_,record=asyncio.run(run_request(db,stream,text_request(boot,'keep the original series',[pin]),calls))
-    assert follow[-1]['data']['status']=='completed',follow
+    before=stream.snapshot(boot['report_id'])['widgets']
+    follow,follow_ctx,_,record=asyncio.run(run_request(db,stream,text_request(boot,'keep the original series',[pin]),calls))
+    accept_saved_addition(db,stream,boot,before,follow,follow_ctx)
     assert record['ask']['measures']==planned_ask()['measures']
     turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
     stale=text_request(boot,selection=[pin|dict(render_hash='0'*64)])

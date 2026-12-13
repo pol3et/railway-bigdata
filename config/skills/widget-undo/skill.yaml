@@ -2,11 +2,11 @@
   "schema_version": "skill/1",
   "id": "widget-undo",
   "label": "Undo a widget edit",
-  "version": "1.1",
+  "version": "1.2",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Restore the previous saved version of the selected widget.",
+    "description": "Propose restoring the selected widget to a previous version; a person must accept the preview.",
     "examples": [
       "Undo the last edit",
       "Restore the previous version of this chart"
@@ -60,7 +60,7 @@
   "safety": {
     "source_text": "none",
     "writes": "widget",
-    "approval": "none"
+    "approval": "saved_work"
   },
   "chain": {
     "produces": [],

@@ -1,0 +1,10 @@
+.approval-card { margin: 1rem; padding: 1rem; border: 1px solid currentColor; border-radius: .5rem; background: var(--surface, Canvas); }
+.approval-card h2 { font-size: 1.1rem; }
+.approval-list { max-height: 55vh; overflow: auto; flex-shrink: 0; }
+.approval-card h3 { font-size: 1rem; }
+.approval-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.approval-values { max-height: 14rem; overflow: auto; font-size: .8rem; }
+.approval-values table { width: 100%; border-collapse: collapse; }
+.approval-values th, .approval-values td { padding: .25rem; text-align: left; border-bottom: 1px solid var(--line, #ddd); }
+.approval-card button { padding: .5rem 1rem; border: 1px solid currentColor; border-radius: .3rem; }
+@media (max-width: 600px) { .approval-preview { grid-template-columns: 1fr; } }

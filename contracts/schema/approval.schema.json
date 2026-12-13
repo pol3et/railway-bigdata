@@ -1,0 +1,2254 @@
+{
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "conversation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "widget_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "report_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "request_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "string"
+        },
+        "before": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            },
+            "view": {
+              "type": "object",
+              "properties": {
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "key_number",
+                    "line",
+                    "bar",
+                    "table",
+                    "source_comparison"
+                  ]
+                },
+                "slots": {
+                  "type": "object",
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "x": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "series": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "facet": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256
+                    },
+                    "compare_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "statement_role",
+                            "publisher"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y_scale": {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "log"
+                      ]
+                    },
+                    "label_points": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "last",
+                        "all"
+                      ]
+                    },
+                    "decimals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "status_styling": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "x_domain": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "visible_series": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source_id",
+                    "x",
+                    "y",
+                    "series",
+                    "facet",
+                    "value",
+                    "label",
+                    "columns",
+                    "compare_by",
+                    "y_scale",
+                    "label_points",
+                    "decimals",
+                    "status_styling",
+                    "x_domain",
+                    "visible_series"
+                  ],
+                  "additionalProperties": false
+                },
+                "ir": {
+                  "$ref": "https://railway.invalid/contracts/schema/view.schema.json"
+                }
+              },
+              "required": [
+                "preset",
+                "slots",
+                "ir"
+              ],
+              "additionalProperties": false
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "append",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "right_source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "require_same": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "metric_id",
+                            "unit_id",
+                            "frequency",
+                            "definition_id",
+                            "price_basis"
+                          ]
+                        },
+                        "minItems": 5,
+                        "maxItems": 5,
+                        "uniqueItems": true
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "right_source",
+                      "require_same",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "rescale",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "method": {
+                        "const": "index_base",
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "period",
+                          "item"
+                        ]
+                      },
+                      "base_period": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "base_item": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "order_by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "minItems": 0,
+                        "maxItems": 8,
+                        "uniqueItems": true
+                      },
+                      "scale": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                        "maxLength": 256
+                      },
+                      "as": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "field",
+                      "method",
+                      "basis",
+                      "base_period",
+                      "base_item",
+                      "order_by",
+                      "per",
+                      "scale",
+                      "as",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference_line",
+                      "status_callout",
+                      "note"
+                    ]
+                  },
+                  "axis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value_end": {
+                    "type": "null"
+                  },
+                  "text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "estimated",
+                          "provisional",
+                          "break",
+                          "partial",
+                          "missing"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "row_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "evidence_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "created_by": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "agent",
+                      "system"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "axis",
+                  "value",
+                  "value_end",
+                  "text",
+                  "status",
+                  "row_ids",
+                  "evidence_ids",
+                  "created_by"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "title",
+            "view",
+            "steps",
+            "annotations"
+          ],
+          "additionalProperties": false
+        },
+        "after": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            },
+            "view": {
+              "type": "object",
+              "properties": {
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "key_number",
+                    "line",
+                    "bar",
+                    "table",
+                    "source_comparison"
+                  ]
+                },
+                "slots": {
+                  "type": "object",
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "x": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "series": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "facet": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256
+                    },
+                    "compare_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "statement_role",
+                            "publisher"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y_scale": {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "log"
+                      ]
+                    },
+                    "label_points": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "last",
+                        "all"
+                      ]
+                    },
+                    "decimals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "status_styling": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "x_domain": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "visible_series": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source_id",
+                    "x",
+                    "y",
+                    "series",
+                    "facet",
+                    "value",
+                    "label",
+                    "columns",
+                    "compare_by",
+                    "y_scale",
+                    "label_points",
+                    "decimals",
+                    "status_styling",
+                    "x_domain",
+                    "visible_series"
+                  ],
+                  "additionalProperties": false
+                },
+                "ir": {
+                  "$ref": "https://railway.invalid/contracts/schema/view.schema.json"
+                }
+              },
+              "required": [
+                "preset",
+                "slots",
+                "ir"
+              ],
+              "additionalProperties": false
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "append",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "right_source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "require_same": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "metric_id",
+                            "unit_id",
+                            "frequency",
+                            "definition_id",
+                            "price_basis"
+                          ]
+                        },
+                        "minItems": 5,
+                        "maxItems": 5,
+                        "uniqueItems": true
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "right_source",
+                      "require_same",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "rescale",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "method": {
+                        "const": "index_base",
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "period",
+                          "item"
+                        ]
+                      },
+                      "base_period": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "base_item": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "order_by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "minItems": 0,
+                        "maxItems": 8,
+                        "uniqueItems": true
+                      },
+                      "scale": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                        "maxLength": 256
+                      },
+                      "as": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "field",
+                      "method",
+                      "basis",
+                      "base_period",
+                      "base_item",
+                      "order_by",
+                      "per",
+                      "scale",
+                      "as",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference_line",
+                      "status_callout",
+                      "note"
+                    ]
+                  },
+                  "axis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value_end": {
+                    "type": "null"
+                  },
+                  "text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "estimated",
+                          "provisional",
+                          "break",
+                          "partial",
+                          "missing"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "row_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "evidence_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "created_by": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "agent",
+                      "system"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "axis",
+                  "value",
+                  "value_end",
+                  "text",
+                  "status",
+                  "row_ids",
+                  "evidence_ids",
+                  "created_by"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "title",
+            "view",
+            "steps",
+            "annotations"
+          ],
+          "additionalProperties": false
+        },
+        "before_rows": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+          },
+          "maxItems": 20
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+          },
+          "maxItems": 20
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_handle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "base_version",
+        "summary",
+        "before",
+        "after",
+        "before_rows",
+        "rows",
+        "row_count",
+        "sha256",
+        "manifest_handle"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected",
+        "expired"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decided_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "decided_by": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "applied_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "workspace_id",
+    "id",
+    "conversation_id",
+    "user_id",
+    "widget_id",
+    "report_id",
+    "request_key",
+    "preview",
+    "status",
+    "created_at",
+    "expires_at",
+    "decided_at",
+    "decided_by",
+    "applied_at"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/schema/approval.schema.json",
+  "title": "SavedWorkApproval",
+  "$defs": {
+    "Preview": {
+      "type": "object",
+      "properties": {
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "string"
+        },
+        "before": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            },
+            "view": {
+              "type": "object",
+              "properties": {
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "key_number",
+                    "line",
+                    "bar",
+                    "table",
+                    "source_comparison"
+                  ]
+                },
+                "slots": {
+                  "type": "object",
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "x": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "series": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "facet": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256
+                    },
+                    "compare_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "statement_role",
+                            "publisher"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y_scale": {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "log"
+                      ]
+                    },
+                    "label_points": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "last",
+                        "all"
+                      ]
+                    },
+                    "decimals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "status_styling": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "x_domain": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "visible_series": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source_id",
+                    "x",
+                    "y",
+                    "series",
+                    "facet",
+                    "value",
+                    "label",
+                    "columns",
+                    "compare_by",
+                    "y_scale",
+                    "label_points",
+                    "decimals",
+                    "status_styling",
+                    "x_domain",
+                    "visible_series"
+                  ],
+                  "additionalProperties": false
+                },
+                "ir": {
+                  "$ref": "https://railway.invalid/contracts/schema/view.schema.json"
+                }
+              },
+              "required": [
+                "preset",
+                "slots",
+                "ir"
+              ],
+              "additionalProperties": false
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "append",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "right_source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "require_same": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "metric_id",
+                            "unit_id",
+                            "frequency",
+                            "definition_id",
+                            "price_basis"
+                          ]
+                        },
+                        "minItems": 5,
+                        "maxItems": 5,
+                        "uniqueItems": true
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "right_source",
+                      "require_same",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "rescale",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "method": {
+                        "const": "index_base",
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "period",
+                          "item"
+                        ]
+                      },
+                      "base_period": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "base_item": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "order_by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "minItems": 0,
+                        "maxItems": 8,
+                        "uniqueItems": true
+                      },
+                      "scale": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                        "maxLength": 256
+                      },
+                      "as": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "field",
+                      "method",
+                      "basis",
+                      "base_period",
+                      "base_item",
+                      "order_by",
+                      "per",
+                      "scale",
+                      "as",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference_line",
+                      "status_callout",
+                      "note"
+                    ]
+                  },
+                  "axis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value_end": {
+                    "type": "null"
+                  },
+                  "text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "estimated",
+                          "provisional",
+                          "break",
+                          "partial",
+                          "missing"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "row_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "evidence_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "created_by": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "agent",
+                      "system"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "axis",
+                  "value",
+                  "value_end",
+                  "text",
+                  "status",
+                  "row_ids",
+                  "evidence_ids",
+                  "created_by"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "title",
+            "view",
+            "steps",
+            "annotations"
+          ],
+          "additionalProperties": false
+        },
+        "after": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            },
+            "view": {
+              "type": "object",
+              "properties": {
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "key_number",
+                    "line",
+                    "bar",
+                    "table",
+                    "source_comparison"
+                  ]
+                },
+                "slots": {
+                  "type": "object",
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "x": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "series": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "facet": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256
+                    },
+                    "compare_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "statement_role",
+                            "publisher"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "y_scale": {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "log"
+                      ]
+                    },
+                    "label_points": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "last",
+                        "all"
+                      ]
+                    },
+                    "decimals": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "status_styling": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "x_domain": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "visible_series": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source_id",
+                    "x",
+                    "y",
+                    "series",
+                    "facet",
+                    "value",
+                    "label",
+                    "columns",
+                    "compare_by",
+                    "y_scale",
+                    "label_points",
+                    "decimals",
+                    "status_styling",
+                    "x_domain",
+                    "visible_series"
+                  ],
+                  "additionalProperties": false
+                },
+                "ir": {
+                  "$ref": "https://railway.invalid/contracts/schema/view.schema.json"
+                }
+              },
+              "required": [
+                "preset",
+                "slots",
+                "ir"
+              ],
+              "additionalProperties": false
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "append",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "right_source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "require_same": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "metric_id",
+                            "unit_id",
+                            "frequency",
+                            "definition_id",
+                            "price_basis"
+                          ]
+                        },
+                        "minItems": 5,
+                        "maxItems": 5,
+                        "uniqueItems": true
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "right_source",
+                      "require_same",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "op": {
+                        "const": "rescale",
+                        "type": "string"
+                      },
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "method": {
+                        "const": "index_base",
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "period",
+                          "item"
+                        ]
+                      },
+                      "base_period": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "base_item": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "order_by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "minItems": 0,
+                        "maxItems": 8,
+                        "uniqueItems": true
+                      },
+                      "scale": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                        "maxLength": 256
+                      },
+                      "as": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "op",
+                      "source_id",
+                      "field",
+                      "method",
+                      "basis",
+                      "base_period",
+                      "base_item",
+                      "order_by",
+                      "per",
+                      "scale",
+                      "as",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference_line",
+                      "status_callout",
+                      "note"
+                    ]
+                  },
+                  "axis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value_end": {
+                    "type": "null"
+                  },
+                  "text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "estimated",
+                          "provisional",
+                          "break",
+                          "partial",
+                          "missing"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "row_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "evidence_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "created_by": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "agent",
+                      "system"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "axis",
+                  "value",
+                  "value_end",
+                  "text",
+                  "status",
+                  "row_ids",
+                  "evidence_ids",
+                  "created_by"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "title",
+            "view",
+            "steps",
+            "annotations"
+          ],
+          "additionalProperties": false
+        },
+        "before_rows": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+          },
+          "maxItems": 20
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "https://railway.invalid/contracts/schema/execution.schema.json#/$defs/Row"
+          },
+          "maxItems": 20
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_handle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "base_version",
+        "summary",
+        "before",
+        "after",
+        "before_rows",
+        "rows",
+        "row_count",
+        "sha256",
+        "manifest_handle"
+      ],
+      "additionalProperties": false
+    },
+    "Decision": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "preview_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "decision",
+        "preview_sha256"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

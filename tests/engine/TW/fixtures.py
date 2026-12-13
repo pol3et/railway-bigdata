@@ -4,6 +4,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 from uuid import uuid4
 
@@ -158,7 +159,7 @@ class Harness:
             kind="statistical",
         )
         assert (Path.home() / "railway-data/README.md").is_file()
-        raw_root = Path.home() / "railway-data/b-train2/TW" / conn.info.dbname
+        raw_root = Path(os.environ.get('RAIL_TEST_RAW_ROOT', Path.home() / "railway-data/b-train2/TW")) / conn.info.dbname
         raw_root.mkdir(parents=True, exist_ok=True)
         storage = Storage(raw_root, conn)
         digest = storage.put(

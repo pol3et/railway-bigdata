@@ -1,6 +1,7 @@
 """Synthetic rows published through T, persisted through S; no provider stand-ins."""
 
 from copy import deepcopy
+import os
 from dataclasses import asdict
 from hashlib import sha256
 from uuid import uuid4
@@ -158,7 +159,7 @@ class Harness:
 
         assert (Path.home() / "railway-data/README.md").is_file()
         raw = (
-            Path.home() / "railway-data/b-evpub/W" / conn.info.dbname / "raw"
+            Path(os.environ.get('RAIL_TEST_RAW_ROOT', Path.home() / "railway-data/b-evpub/W")) / conn.info.dbname / "raw"
         )
         raw.mkdir(parents=True, exist_ok=True)
         storage = Storage(raw, conn)
@@ -427,7 +428,7 @@ def content(spec):
     }
 
 
-def create(service, h, preset="line", handle=None):
+def create(service, h, preset="table", handle=None):
     return service.call(
         "render_widget",
         {"handle": handle or h.left, "preset": preset, "title": "Synthetic widget"},
@@ -436,15 +437,16 @@ def create(service, h, preset="line", handle=None):
 
 
 def followup(service, h):
+    from tests.engine.PA.helpers import approved_call
     first = create(service, h)
     wid = first["spec"]["id"]
-    second = service.call("step_rescale", rescale(wid), h.ctx(1))
-    third = service.call(
+    second = approved_call(service, "step_rescale", rescale(wid), h.ctx(1))
+    third = approved_call(service,
         "step_append",
         {"widget_id": wid, "position": "auto", "show": True, "handle": h.right},
         h.ctx(2, resume=True),
     )
-    fourth = service.call(
+    fourth = approved_call(service,
         "widget_annotate",
         annotation(wid, kind="status_callout", status="estimated"),
         h.ctx(3),

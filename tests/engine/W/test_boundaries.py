@@ -1,4 +1,6 @@
 """Provider boundaries that simple one-turn tests cannot catch."""
+from tests.engine.PA.helpers import approved_call
+
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -16,8 +18,8 @@ from railway_engine.calculations.contracts import validator
 def test_full_step_usages_survive_normalized_lineage(service, h):
     first = create(service, h)
     wid = first["spec"]["id"]
-    second = service.call("step_rescale", rescale(wid), h.ctx(1))
-    third = service.call("step_rescale", rescale(wid, base_period="2015"), h.ctx(2))
+    second = approved_call(service, "step_rescale", rescale(wid), h.ctx(1))
+    third = approved_call(service, "step_rescale", rescale(wid, base_period="2015"), h.ctx(2))
     assert third["ok"], third
     saved = h.store.read_result(h.context, third["handle"])
     assert saved["render_tables"]["execution"] == third["execution"]
@@ -103,11 +105,11 @@ def test_all_pages_are_saved(service, h):
 def test_repair_is_complete_and_can_be_executed(service, h):
     first = create(service, h)
     args = rescale(first["spec"]["id"], field="misspelling")
-    failed = service.call("step_rescale", args, h.ctx(1))
+    failed = approved_call(service, "step_rescale", args, h.ctx(1))
     assert failed["code"] == "COLUMN_NOT_AT_POSITION"
     assert failed["repair"] is not None
     validator("schema/model.schema.json#/$defs/ToolCall").validate(failed["repair"])
-    repaired = service.call(
+    repaired = approved_call(service,
         failed["repair"]["tool"], failed["repair"]["arguments"], h.ctx(1)
     )
     assert repaired["ok"] and repaired["version"]["version"] == 2
@@ -115,7 +117,7 @@ def test_repair_is_complete_and_can_be_executed(service, h):
 
 def test_missing_base_offers_real_usable_periods(service, h):
     first = create(service, h)
-    failed = service.call(
+    failed = approved_call(service,
         "step_rescale", rescale(first["spec"]["id"], base_period="2000"), h.ctx(1)
     )
     assert failed["ask"] is not None
@@ -127,7 +129,7 @@ def test_missing_base_offers_real_usable_periods(service, h):
 
 def test_view_metadata_uses_requested_scale(service, h):
     first = create(service, h)
-    result = service.call(
+    result = approved_call(service,
         "step_rescale", rescale(first["spec"]["id"], scale="1"), h.ctx(1)
     )
     assert result["spec"]["view"]["ir"]["axes"]["y"]["title"] == "index, 2010 = 1"
@@ -136,7 +138,7 @@ def test_view_metadata_uses_requested_scale(service, h):
 
 def test_rendering_execution_handle_keeps_visible_measure(service, h):
     first = create(service, h)
-    indexed = service.call("step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
+    indexed = approved_call(service, "step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
     rendered = create(service, h, handle=indexed["handle"])
     field = rendered["spec"]["view"]["slots"]["y"]
     assert [r["values"][field] for r in rendered["execution"]["table"]] == [
@@ -177,8 +179,8 @@ def test_only_existing_function_grants_are_required(service, h):
         assert first["ok"], first
         assert service.call("render_widget", args, create_ctx) == first
         second = service.call("step_rescale", rescale(first["spec"]["id"]), edit_ctx)
-        assert second["ok"], second
-        assert service.read(h.context, first["spec"]["id"])["version"]["version"] == 2
+        assert second["code"] == "APPROVAL_REQUIRED", second
+        assert service.read(h.context, first["spec"]["id"])["version"]["version"] == 1
         with pytest.raises(psycopg.errors.InsufficientPrivilege), h.conn.transaction():
             h.conn.execute("SELECT * FROM serve.widget_version")
     finally:
@@ -198,7 +200,7 @@ def test_two_sessions_cannot_commit_one_base_twice(database_url):
     def worker(ctx):
         with psycopg.connect(database_url, autocommit=True) as conn:
             barrier.wait(timeout=10)
-            return WidgetVersions(conn).call("widget_annotate", annotation(wid, kind="status_callout", status="estimated"), ctx)
+            return approved_call(WidgetVersions(conn), "widget_annotate", annotation(wid, kind="status_callout", status="estimated"), ctx)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(worker, contexts))
@@ -254,7 +256,7 @@ def test_killed_publication_rolls_back_result_and_can_retry(database_url):
                 return original(*a, **kw)
 
             service.store.append_widget_version = paused
-            return service.call("step_rescale", rescale(wid), ctx)
+            return approved_call(service, "step_rescale", rescale(wid), ctx)
 
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(worker)
@@ -274,7 +276,7 @@ def test_killed_publication_rolls_back_result_and_can_retry(database_url):
             == 1
         )
         service = WidgetVersions(conn)
-        result = service.call("step_rescale", rescale(wid), ctx)
+        result = approved_call(service, "step_rescale", rescale(wid), ctx)
         assert result["ok"] and result["version"]["version"] == 2
 
 
@@ -284,7 +286,7 @@ def test_foreign_conversation_cannot_read_widget_or_result(service, h):
     foreign["conversation_id"] = str(h.store.create_conversation(h.context, "Another"))
     assert service.read(foreign, result["spec"]["id"])["code"] == "SCOPE_MISMATCH"
     assert (
-        service.call(
+        approved_call(service,
             "render_widget",
             {"handle": result["handle"], "preset": "line", "title": None},
             foreign | {"origin": "template"},
@@ -299,9 +301,9 @@ def test_normalized_index_uses_latest_consuming_step(service, h):
     wid = first["spec"]["id"]
     contexts = [h.ctx(1) for _ in range(2)]
     contexts.sort(key=service._edit_id, reverse=True)
-    earlier = service.call("step_rescale", rescale(wid), contexts[0])
+    earlier = approved_call(service, "step_rescale", rescale(wid), contexts[0])
     later_ctx = contexts[1] | {"base_version": 2}
-    later = service.call("step_rescale", rescale(wid, base_period="2015"), later_ctx)
+    later = approved_call(service, "step_rescale", rescale(wid, base_period="2015"), later_ctx)
     assert earlier["ok"] and later["ok"]
     last_step = later["spec"]["steps"][-1]["id"]
     row = later["execution"]["table"][2]
@@ -379,12 +381,12 @@ def test_replay_reexecutes_data_and_metadata_hashes(service, h):
 def test_missing_eu_base_after_index_preserves_successful_head(service, h):
     first = create(service, h)
     wid = first["spec"]["id"]
-    indexed = service.call("step_rescale", rescale(wid), h.ctx(1))
+    indexed = approved_call(service, "step_rescale", rescale(wid), h.ctx(1))
     unavailable = h.source(
         [("EU", "2010", None), ("EU", "2015", "4"), ("EU", "2023", "8")]
     )
     before = h.counts()
-    refused = service.call(
+    refused = approved_call(service,
         "step_append",
         {"widget_id": wid, "position": "auto", "show": True, "handle": unavailable},
         h.ctx(2),
@@ -400,7 +402,7 @@ def test_existing_gap_reason_and_raw_flags_survive_index(service, h):
         estimated=True,
     )
     first = create(service, h, handle=source)
-    indexed = service.call("step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
+    indexed = approved_call(service, "step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
     field = indexed["spec"]["view"]["slots"]["y"]
     gap = indexed["execution"]["table"][1]["cells"][field]
     assert gap["value"] is None and gap["missing_reason"] == "not_observed"

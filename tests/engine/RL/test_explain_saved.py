@@ -53,13 +53,14 @@ async def save_report(db, stream):
 
 
 @pytest.mark.parametrize('selected', [False, True])
-def test_saved_report_missing_predecessor_only_adds_widget_when_unselected(db, ctx, selected):
+def test_saved_report_missing_predecessor_addition_requires_acceptance(db, ctx, selected):
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
     boot, full = asyncio.run(save_report(db, stream))
     selection = pin(full, render_hash=full['presentation']['render_hash'])
     req = request(boot, selection=[selection] if selected else [])
     live = stream.admit(req)['context']
     before = db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]
+    saved_widgets = stream.snapshot(boot['report_id'])['widgets']
     roles = {f'e0_api_{uuid4().hex}': ('rail_agent_writer', 'rail_result_reader', 'app_rw'),
              f'e0_workspace_{uuid4().hex}': ('rail_widget_writer', 'rail_result_reader', 'rail_step_runner')}
     for role, members in roles.items():
@@ -80,11 +81,16 @@ def test_saved_report_missing_predecessor_only_adds_widget_when_unselected(db, c
     finally:
         for role in roles:
             db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
-    assert events[-1]['data']['finish_reason'] == 'answered', events
-    assert 'No earlier period was substituted' in str(events)
-    assert 'AT' in str(events) and 'rail.freight_tonnes' in str(events)
+    if selected:
+        assert events[-1]['data']['finish_reason'] == 'answered', events
+        assert 'No earlier period was substituted' in str(events)
+        assert 'AT' in str(events) and 'rail.freight_tonnes' in str(events)
+    else:
+        from .test_planner_runtime import accept_saved_addition
+        added = accept_saved_addition(db, stream, boot, saved_widgets, events, live)
+        assert {row['values']['geo'] for row in added['render_tables']['main']} == {'AT'}
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0] == before + int(not selected)
-    assert sum(e['type'] == 'data-widget' for e in events) == int(not selected)
+    assert not any(e['type'] == 'data-widget' for e in events)
     assert db.execute('SELECT count(*) FROM ops.model_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 0
     assert db.execute('SELECT count(*) FROM conv.tool_call WHERE agent_run_id=%s', (live['agent_run_id'],)).fetchone()[0] == 3 + int(not selected)
 

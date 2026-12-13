@@ -402,9 +402,13 @@
     {
       "file": "0050d_display_translation.sql",
       "owner": "G"
+    },
+    {
+      "file": "0051a_saved_work_approval.sql",
+      "owner": "S"
     }
   ],
-  "business_table_count": 100,
+  "business_table_count": 101,
   "schema_table_counts": {
     "raw": 5,
     "acq": 7,
@@ -418,7 +422,7 @@
     "eval": 2,
     "app": 2,
     "conv": 16,
-    "serve": 10,
+    "serve": 11,
     "ops": 13
   },
   "view_schemas": [

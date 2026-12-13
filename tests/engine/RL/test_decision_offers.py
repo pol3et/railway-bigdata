@@ -139,12 +139,13 @@ def test_saved_single_country_suggestions_reopen_and_execute_their_scope_without
     assert len(items)==2
     assert any(p['part']['type']=='data-suggestions' for p in stream.snapshot(boot['report_id'])['parts'])
     for item in items:
-        child, _, ports, observation = asyncio.run(harness.run_request(db,stream,
+        before=stream.snapshot(boot['report_id'])['widgets']
+        child, child_ctx, ports, observation = asyncio.run(harness.run_request(db,stream,
             boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=item['action'])))
-        assert child[-1]['data']['status']=='completed',child[-1]
+        added=harness.accept_saved_addition(db,stream,boot,before,child,child_ctx)
         assert ports.model_calls==0
         if 'Rank' in item['label']:
-            rows = [r for e in child if e['type']=='data-widget' for r in e['data']['render_tables']['main']]
+            rows = added['render_tables']['main']
             assert len({r['values']['geo'] for r in rows})>1
             assert any(c['key'].endswith(':rank') for c in observation['cells'])
         else:

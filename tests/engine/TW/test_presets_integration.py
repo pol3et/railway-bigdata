@@ -1,4 +1,6 @@
 """Real merged VW compilation must precede publication of any widget success."""
+from tests.engine.PA.helpers import approved_call
+
 
 from copy import deepcopy
 from uuid import uuid4
@@ -11,7 +13,7 @@ from .fixtures import col
 
 
 def render(server, h, handle, preset="line"):
-    return server.call(
+    return approved_call(server,
         "render_widget",
         {"handle": handle, "preset": preset, "title": None},
         h.ctx(None),
@@ -79,10 +81,10 @@ def test_auto_uses_real_vw_choice_for_a_short_series(server, h):
     handle = h.source([("C", "2010", "20"), ("C", "2011", "30")])
     ctx = h.ctx(None)
     args = {"handle": handle, "preset": "auto", "title": None}
-    result = server.call("render_widget", args, ctx)
+    result = approved_call(server, "render_widget", args, ctx)
     assert result["ok"] and result["data"]["preset"] == "table", result
     counts = h.counts()
-    assert server.call("render_widget", args, ctx) == result
+    assert approved_call(server, "render_widget", args, ctx) == result
     assert h.counts() == counts
     assert args["preset"] == "auto"
 

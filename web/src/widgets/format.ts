@@ -75,6 +75,11 @@ function roundDecimal(text: string, places: number): string {
   return /^0(\.0+)?$/.test(result) ? result : sign + result;
 }
 
+/** Match chart display precision while leaving stored decimal strings untouched. */
+export function displayDecimal(value: string | number, places: number): string {
+  return groupDigits(roundDecimal(String(value), places));
+}
+
 export type TextPiece = { text: string; exact?: string };
 /** Split prose so long percentages show rounded to one decimal; each rounded piece keeps its exact text. */
 export function roundPercents(text: string, places = 1): TextPiece[] {

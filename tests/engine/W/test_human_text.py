@@ -1,4 +1,6 @@
 """Display changes never rewrite frozen widget specs, titles or replay hashes."""
+from tests.engine.PA.helpers import approved_call
+
 from copy import deepcopy
 
 import pytest
@@ -13,7 +15,7 @@ def test_saved_legacy_title_and_spec_hash_survive_render_and_replay(service, h):
     handle = h.source([("AT", "2010", "92930"), ("AT", "2011", "95000"), ("AT", "2012", "96162")])
     source = h.store.read_result(h.context, handle)
     legacy_title = "Rail statistics: AT (2010–2012)"
-    first = service.call("render_widget", {"handle": handle, "preset": "line", "title": legacy_title},
+    first = approved_call(service, "render_widget", {"handle": handle, "preset": "line", "title": legacy_title},
                          h.ctx(None, control=True, origin="template"))
     assert first["ok"], first
     frozen = deepcopy(first["spec"])
@@ -43,7 +45,7 @@ def test_saved_legacy_title_and_spec_hash_survive_render_and_replay(service, h):
 
 
 def test_single_point_materialization_has_no_invented_change(service, h):
-    result = service.call("render_widget", {
+    result = approved_call(service, "render_widget", {
         "handle": h.source([("AT", "2025", "96162")]), "preset": "key_number", "title": "Saved title",
     }, h.ctx(None, control=True, origin="template"))
     assert result["ok"], result

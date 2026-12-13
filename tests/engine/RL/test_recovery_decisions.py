@@ -127,9 +127,10 @@ def test_named_eurostat_gap_keeps_ksh_separate_and_earlier_common_scope(db,ctx):
     assert {o['metadata']['kind'] for o in answer['gap_offers']['items']}=={'separate_source','common_interval'}
     separate = next(o for o in answer['gap_offers']['items'] if o['metadata']['kind']=='separate_source')
     assert 'Interurban' in separate['metadata']['consequence']
-    child, _, ports, observation = asyncio.run(harness.run_request(db,stream,
+    before=stream.snapshot(boot['report_id'])['widgets']
+    child, child_ctx, ports, observation = asyncio.run(harness.run_request(db,stream,
         boot|dict(client_request_id=str(uuid4()),message=None,selection=[],answer_to=None,action=separate['action'])))
-    assert child[-1]['data']['status']=='completed'
+    harness.accept_saved_addition(db,stream,boot,before,child,child_ctx)
     assert ports.model_calls==0
     assert {c['unit'] for c in observation['cells']}=={'MIO_PAS'}
     assert {c['period'] for c in observation['cells']}=={'2015'}
