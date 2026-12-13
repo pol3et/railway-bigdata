@@ -83,7 +83,7 @@ def main():
     from railway_engine.api.stream.bootstrap import local_environment
     env = local_environment(dict(os.environ, **prepare(ROOT,args.lane)))
     env.update(RAIL_LANE=args.lane, RAIL_LIFECYCLE='lane')
-    subprocess.run(command+['run','--rm','--no-deps','--no-build','keyword-loader'],env=env,check=True)
+    subprocess.run(command+['run','--rm','--no-deps','--pull','never','keyword-loader'],env=env,check=True)
 
 
 if __name__ == '__main__':

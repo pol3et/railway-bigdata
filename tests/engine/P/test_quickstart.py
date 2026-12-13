@@ -38,3 +38,20 @@ def test_images_are_checked_against_current_inputs(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(ValueError, match='changed'):
         quickstart.image_environment(ROOT, manifest)
+
+
+def test_document_loader_options_are_accepted_by_compose(monkeypatch):
+    """Validate the actual launcher flags without creating a loader container."""
+    from railway_engine.api.stream import bootstrap
+    monkeypatch.setattr(quickstart.sys, 'argv', ['quickstart', 'load-documents', '--lane', 'd-quick'])
+    monkeypatch.setattr(quickstart, 'prepare', lambda *_: {})
+    monkeypatch.setattr(bootstrap, 'local_environment', lambda env: env)
+    run = subprocess.run
+
+    def validate_command(command, **kwargs):
+        # The real Compose parser must accept every emitted flag. Help exits
+        # before Docker creates resources or resolves any service credentials.
+        return run(command[:-1] + ['--help'], capture_output=True, text=True, **kwargs)
+
+    monkeypatch.setattr(quickstart.subprocess, 'run', validate_command)
+    quickstart.main()
