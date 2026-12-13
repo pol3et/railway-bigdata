@@ -104,6 +104,36 @@ def map_value(raw, obs_flag="", conf_status="", *, national=False):
     }
 
 
+def map_profile_value(raw, publisher_flags, rules, *, national=False):
+    """Version 2 uses reviewed whole-code effects, with no dataset inference.
+
+    Numeric text is parsed independently of flags. The full profile hash binds
+    these effects; unknown codes fail closed. A multi-character code is never
+    guessed to be a combination of individually familiar letters.
+    """
+    flags = list(dict.fromkeys(publisher_flags.split()))
+    if any(code not in rules for code in flags):
+        raise SchemaDrift("Unknown publisher flag semantics")
+    result = map_value(raw, national=national)
+    effects = [rules[code] for code in flags]
+    reasons = {effect['missing_reason'] for effect in effects if effect['missing_reason'] is not None}
+    if len(reasons) > 1:
+        raise SchemaDrift("Conflicting publisher missing flags")
+    if result['value_num'] is not None:
+        if reasons:
+            raise SchemaDrift("Numeric value conflicts with missing flag")
+        rank = {'observed':0, 'provisional':1, 'estimated_publisher':2}
+        result['value_status'] = max(
+            ['observed'] + [effect['value_status'] for effect in effects if effect['value_status'] is not None],
+            key=rank.get,
+        )
+    elif reasons:
+        result['missing_reason'] = next(iter(reasons))
+    result['flags'] = flags + [f for f in result['flags'] if f not in flags]
+    result['cell_flags'] = list(dict.fromkeys(f for effect in effects for f in effect['cell_flags']))
+    return result
+
+
 @dataclass
 class Cell:
     dimensions: dict

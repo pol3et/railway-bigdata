@@ -19,6 +19,10 @@ follows the orchestrator's update of `main`, after the release receipt is green.
 | Review and refresh controls | Prepare Koralmbahn passages for blind human review. Configure, start, pause and inspect Eurostat refresh. Human acceptance and live scheduled-window proof remain separate gates. Ordinary startup does not activate the timer. [Review packet](../src/railway_engine/project_real/packet.py), [Refresh](../src/railway_engine/refresh/README.md). |
 | Light and dark themes | Choose System, Light or Dark. The saved choice applies to the report workspace and the start screen. [Theme store](../web/src/design/theme-store.ts), [Start screen](../web/src/conversation/Start.tsx). |
 
+### Eurostat railway electrification
+
+The [manual profile](../config/statistics/rail_if_line_tr/README.md) covers Hungary and Austria from 1990 through 2024, using retained annual line-length stocks. Catalogue acceptance and scheduling are pending.
+
 ## Analytics engine direction (updated 18 November)
 
 **Wave 2 has landed.** Free-text statistics questions now go through the model

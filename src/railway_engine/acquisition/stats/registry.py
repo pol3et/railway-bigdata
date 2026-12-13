@@ -34,6 +34,12 @@ def _validate(config):
     decoder = config['decoder']
     if tuple(decoder[k] for k in ('family', 'wire_version', 'version')) not in DECODERS:
         raise SchemaDrift('Unqualified decoder version')
+    if config['flag_policy'] == 'publisher-flags/2':
+        if 'flag_rules' not in config or any(r['value_status'] is not None and r['missing_reason'] is not None
+                                             for r in config['flag_rules'].values()):
+            raise SchemaDrift('Explicit unambiguous flag rules required')
+    elif 'flag_rules' in config:
+        raise SchemaDrift('Flag rules require publisher-flags/2')
     header = config['table']['header']
     names = [d['name'] for d in config['dimensions']]
     if len(set(names)) != len(names) or not {'freq', 'unit', 'geo'} <= set(names):
@@ -73,7 +79,8 @@ class Profile:
         _validate(config)
         if digest(config) not in _locks():
             config['key_encoding'] = 'ordered-json/1'
-            config['flag_policy'] = 'publisher-flags/1'
+            if config['flag_policy'] != 'publisher-flags/2':
+                config['flag_policy'] = 'publisher-flags/1'
         object.__setattr__(self, '_canonical', json.dumps(config, sort_keys=True, separators=(',', ':'), ensure_ascii=False))
 
     @classmethod

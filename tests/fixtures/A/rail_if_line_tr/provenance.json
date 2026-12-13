@@ -1,0 +1,48 @@
+{
+  "captures": [
+    {
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_if_line_tr/A.TOTAL+RL_ELC+RL_NELC.TOTAL.KM.AT+HU",
+      "params": {
+        "format": "SDMX-CSV",
+        "compressed": "false",
+        "startPeriod": "1990",
+        "endPeriod": "2024",
+        "returnData": "DATA_ONLY"
+      },
+      "final_url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/rail_if_line_tr/A.TOTAL+RL_ELC+RL_NELC.TOTAL.KM.AT+HU?format=SDMX-CSV&compressed=false&startPeriod=1990&endPeriod=2024&returnData=DATA_ONLY",
+      "captured_at": "2026-11-17T03:28:44.017136+00:00",
+      "http_status": 200,
+      "media_type": "application/vnd.sdmx.data+csv;version=1.0.0",
+      "byte_count": 16744,
+      "sha256": "db6df837135f455dd1e6ef827b169bdd37de1d4eccd4823a22a0257d099b21bd",
+      "file": "data.csv",
+      "qualification": "Untouched bounded source capture; not runtime publication or catalogue acceptance"
+    },
+    {
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_if_line_tr/1.0",
+      "params": {
+        "references": "descendants",
+        "detail": "referencepartial"
+      },
+      "final_url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/rail_if_line_tr/1.0?references=descendants&detail=referencepartial",
+      "captured_at": "2026-11-17T03:27:52.572646+00:00",
+      "http_status": 200,
+      "media_type": "application/vnd.sdmx.structure+xml;version=2.1",
+      "byte_count": 84789,
+      "sha256": "0c7cbca6361156ef364ccec82bbe4830477de913c4c0fc3ed097d9063cf194ed",
+      "file": "structure.xml",
+      "qualification": "One-time bounded reference capture; not runtime publication or catalogue acceptance"
+    }
+  ],
+  "oracle_sha256": "5c8ccfd37a2f025480cd55ab07d994a18a1438ffaa56f8db50b5c9a6a260bcb9",
+  "metadata_definition": {
+    "flag": "i",
+    "english": "value imputed by Eurostat or other receiving agencies"
+  },
+  "observed_rows": 189,
+  "imputed_rows": 21,
+  "applied_to_database": false,
+  "exact_table_url": "https://ec.europa.eu/eurostat/databrowser/view/rail_if_line_tr/default/table?lang=en",
+  "profile_digest": "1a904853d813abc3b7163a19a435168dc90c75b6065fe2b224ae12f39d1edcd4",
+  "draft_history": "Unapplied pre-legend config archived in workspace reference; raw captures and oracle unchanged"
+}
