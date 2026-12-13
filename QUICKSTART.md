@@ -178,6 +178,23 @@ again. Run the build command again after cleaning images or changing code.
 
 ## Troubleshooting
 
+- **If package downloads are slow:** choose a public HTTPS package mirror before
+  building. Python wheels still have to match the hashes exported from `uv.lock`;
+  `npm ci` still checks `package-lock.json` integrity. A mirror does not change the
+  image input fingerprint. Never bypass a hash mismatch.
+
+  ```sh
+  export RAIL_PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+  # Optional npm mirror; the default is https://registry.npmjs.org/
+  # export RAIL_NPM_REGISTRY=https://registry.npmmirror.com/
+  ./scripts/quickstart build --lane d-quick
+  ```
+
+  If that Python mirror is unavailable, try
+  `RAIL_PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple`.
+  Unset these variables to use the official indexes. Credentials in mirror URLs
+  are not supported.
+
 - **External drive marker missing:** `RAIL_DATA_ROOT` must point to the directory
   containing the unpacked `README.md` and `raw/`, not the archive or its parent.
 - **Generic platform operation failed:** first run `uv sync --frozen` in the clone.
