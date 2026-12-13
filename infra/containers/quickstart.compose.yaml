@@ -43,7 +43,7 @@ services:
       io.railway.lane: ${RAIL_LANE}
     image: ${RAIL_RUNTIME_IMAGE}
     init: true
-    mem_limit: 3g
+    mem_limit: 4g
     read_only: true
     tmpfs: [/tmp:size=256m]
     environment:
