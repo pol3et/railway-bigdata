@@ -162,10 +162,11 @@ def test_real_e2_search_quote_persistence_and_reupload(db, ctx, tmp_path, monkey
 
 
 def test_selected_statistics_pin_does_not_pick_up_new_publication(db, ctx, tmp_path):
+    from tests.engine.RL.test_explain import pin
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot,full=asyncio.run(save_report(db,stream))  # Old manifest has no 2008/2009.
     publish_statistics(db,tmp_path/'new-stats')
-    req=request(boot,'Why did freight fall in 2009?')
+    req=request(boot,'Why did freight fall in 2009?', [pin(full, render_hash=full['presentation']['render_hash'])])
     live=stream.admit(req)['context']
     async def execute():
         p=HeldPorts(db,db,db,None,evidence_url='',workspace_url='',cancel=asyncio.Event(),deadline=time.monotonic()+45)

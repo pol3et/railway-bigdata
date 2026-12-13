@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "project-finding",
   "label": "Read project findings",
-  "version": "1.12",
+  "version": "1.13",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -79,7 +79,7 @@
   "safety": {
     "source_text": "data_only",
     "writes": "widget",
-    "approval": "none"
+    "approval": "saved_work"
   },
   "chain": {
     "produces": [],

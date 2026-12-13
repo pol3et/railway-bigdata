@@ -15,6 +15,7 @@ async function setup(t:TestContext, fixture=historyFixture()) {
     Element:dom.window.Element,Node:dom.window.Node,ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},
     requestAnimationFrame:dom.window.requestAnimationFrame.bind(dom.window),cancelAnimationFrame:dom.window.cancelAnimationFrame.bind(dom.window),IS_REACT_ACT_ENVIRONMENT:true});
   Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});
+  t.mock.method(window,'confirm',()=>true);
   t.mock.timers.enable({apis:['setTimeout']});
   const store=createBoardStore({reportId:'history',layoutRepository:fixture.layout,historyRepository:fixture.history});
   if(fixture.snapshot().widgets.length)store.getState().applyPart(part('widget',historyWidget(),'w:1'),'run');
@@ -29,6 +30,14 @@ async function setup(t:TestContext, fixture=historyFixture()) {
   const remove=async()=>{await click('Widget menu');await click('Remove from report');await tick(160);};
   return {fixture,store,root,dom,tick,button,click,key,remove};
 }
+
+test('P7 cancel removal leaves the saved report unchanged',async t=>{
+  const f=await setup(t);let preview='';
+  t.mock.method(window,'confirm',(message?:string)=>{preview=message??'';return false;});
+  await f.remove();
+  assert.match(preview,/Rail passengers/);assert.match(preview,/previous report versions remain/);
+  assert.equal(f.fixture.calls.length,0);assert.equal(f.store.getState().layout.length,1);
+});
 
 test('P4.1 menu removes with tile-exit; eight-second toast Undo restores the saved position',async t=>{
   const f=await setup(t);const before=structuredClone(f.store.getState().layout);

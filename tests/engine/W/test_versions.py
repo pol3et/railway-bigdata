@@ -1,4 +1,6 @@
 """Catch lost transactions, wrong undo boundaries, unsafe edits and lost evidence."""
+from tests.engine.PA.helpers import approved_call
+
 
 from uuid import uuid4
 
@@ -13,7 +15,7 @@ def test_three_calls_one_turn_and_replay_hashes(service, h):
 
     versions = followup(service, h)
     assert [r["version"]["version"] for r in versions] == [1, 2, 3, 4]
-    assert {r["version"]["turn_id"] for r in versions[1:]} == {h.turn}
+    assert {r["version"]["turn_id"] for r in versions[1:]} == {None}  # Human application has its own transaction.
     replay = versions[0]["spec"]
     for result in versions[1:]:
         replay = apply_patches(replay, result["version"]["operations"])
@@ -43,7 +45,7 @@ def test_turn_undo_restores_pre_turn_spec(service, h):
     ]
     event = undone["events"][1]
     assert event["type"] == "widget.reverted"
-    assert event["data"]["reverted_actor_kinds"] == ["agent"]
+    assert event["data"]["reverted_actor_kinds"] == ["user"]
     assert event["data"]["seconds_since_reverted_commit"] >= 0
 
 
@@ -59,9 +61,9 @@ def test_call_undo_distinct_from_turn_undo(service, h):
 def test_stale_version_no_write(service, h):
     first = create(service, h)
     wid = first["spec"]["id"]
-    service.call("step_rescale", rescale(wid), h.ctx(1))
+    approved_call(service, "step_rescale", rescale(wid), h.ctx(1))
     before = h.counts()
-    result = service.call("widget_annotate", annotation(wid), h.ctx(1))
+    result = approved_call(service, "widget_annotate", annotation(wid), h.ctx(1))
     assert result["code"] == "STALE_VERSION"
     validator("schema/widget-error.schema.json").validate(result)
     assert h.counts() == before
@@ -72,13 +74,13 @@ def test_duplicate_call_same_version(service, h):
 
     first = create(service, h)
     wid, ctx = first["spec"]["id"], h.ctx(1)
-    result = service.call("step_rescale", rescale(wid), ctx)
-    service.call("widget_annotate", annotation(wid), h.ctx(2))
+    result = approved_call(service, "step_rescale", rescale(wid), ctx)
+    approved_call(service, "widget_annotate", annotation(wid), h.ctx(2))
     before = h.counts()
     assert WidgetVersions(h.conn).call("step_rescale", rescale(wid), ctx) == result
     assert h.counts() == before
     assert (
-        service.call("step_rescale", rescale(wid, base_period="2015"), ctx)["code"]
+        approved_call(service, "step_rescale", rescale(wid, base_period="2015"), ctx)["code"]
         == "INVALID_ARGUMENT"
     )
     assert h.counts() == before
@@ -142,7 +144,7 @@ def test_failed_guard_no_head_change(service, h, operation):
             "UNKNOWN_STATUS_GROUP",
         )
     before = h.counts()
-    result = service.call(tool, args, h.ctx(1))
+    result = approved_call(service, tool, args, h.ctx(1))
     assert result["code"] == code, result
     assert h.counts() == before
     assert service.read(h.context, wid)["version"]["version"] == 1
@@ -151,7 +153,7 @@ def test_failed_guard_no_head_change(service, h, operation):
 def test_control_commit_has_no_turn(service, h):
     first = create(service, h)
     wid = first["spec"]["id"]
-    service.call("step_rescale", rescale(wid), h.ctx(1))
+    approved_call(service, "step_rescale", rescale(wid), h.ctx(1))
     result = service.control(
         h.ctx(2, control=True), wid, kind="base_period", preset=None, base_period="2015"
     )
@@ -198,7 +200,7 @@ def test_render_retry_recovers_original_widget(service, h):
 
     ctx = h.ctx(None, control=True, origin="template")
     args = {"handle": h.left, "preset": "line", "title": None}
-    first = service.call("render_widget", args, ctx)
+    first = approved_call(service, "render_widget", args, ctx)
     before = h.counts()
     assert WidgetVersions(h.conn).call("render_widget", args, ctx) == first
     assert h.counts() == before
@@ -223,13 +225,13 @@ def test_scope_and_context_injection_no_write(service, h):
     before = h.counts()
     ctx = h.ctx(1)
     ctx["workspace_id"] = str(uuid4())
-    result = service.call("step_rescale", rescale(first["spec"]["id"]), ctx)
+    result = approved_call(service, "step_rescale", rescale(first["spec"]["id"]), ctx)
     assert result["code"] == "SCOPE_MISMATCH"
     assert h.counts() == before
     ctx = h.ctx(1)
     ctx["turn_id"] = str(uuid4())
     assert (
-        service.call("step_rescale", rescale(first["spec"]["id"]), ctx)["code"]
+        approved_call(service, "step_rescale", rescale(first["spec"]["id"]), ctx)["code"]
         == "INVALID_ARGUMENT"
     )
 
@@ -238,7 +240,7 @@ def test_coupled_updates_inverse_and_hidden_step(service, h):
     from railway_engine.widgets.versions import apply_patches
 
     first = create(service, h)
-    result = service.call("step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
+    result = approved_call(service, "step_rescale", rescale(first["spec"]["id"]), h.ctx(1))
     assert result["version"]["coupled_updates"]
     assert result["spec"]["annotations"][0]["value"] == "100"
     assert (
@@ -246,7 +248,7 @@ def test_coupled_updates_inverse_and_hidden_step(service, h):
     )
     restored = apply_patches(result["spec"], result["version"]["inverse_operations"])
     assert content(restored) == content(first["spec"])
-    hidden = service.call(
+    hidden = approved_call(service,
         "step_rescale",
         rescale(first["spec"]["id"], show=False, base_period="2015"),
         h.ctx(2),

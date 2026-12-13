@@ -2,11 +2,11 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.15",
+  "version": "1.16",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Change the selected widget: index its series, append a supported series, or annotate status.",
+    "description": "Propose a change to the selected saved widget for human approval: index, append a supported series, or annotate status.",
     "examples": [
       "Index this chart to 2010",
       "Append Austria to this widget",
@@ -56,9 +56,9 @@
       "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
       "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
       "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
-      "step_rescale": "Typed selected-widget edit operation.",
-      "step_append": "Typed selected-widget edit operation.",
-      "widget_annotate": "Typed selected-widget edit operation."
+      "step_rescale": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
+      "step_append": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
+      "widget_annotate": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI."
     }
   },
   "widgets": {
@@ -82,7 +82,7 @@
   "safety": {
     "source_text": "data_only",
     "writes": "widget",
-    "approval": "none"
+    "approval": "saved_work"
   },
   "chain": {
     "produces": [],

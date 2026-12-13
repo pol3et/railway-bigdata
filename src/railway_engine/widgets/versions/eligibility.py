@@ -13,10 +13,11 @@ def undo(versions, history, scope, *, historical=False):
         return dict(eligible=True,code=None,dependencies=[],safe_actions=['keep_current'])
     except CalculationError as exc:
         if exc.code=='DEPENDENT_ITEMS':
-            latest=next(v for v in reversed(history) if v['turn_id'] is not None)
-            start=min(v['version'] for v in history if v['turn_id']==latest['turn_id'])
+            task=lambda v:v.get('approval_task_id') or v['turn_id']
+            latest=next(v for v in reversed(history) if task(v) is not None)
+            start=min(v['version'] for v in history if task(v)==task(latest))
             dependencies=[{k:v[k] for k in ('widget_version_id','version','origin','summary')}
-                          for v in history if v['version']>=start and v['turn_id']!=latest['turn_id']]
+                          for v in history if v['version']>=start and task(v)!=task(latest)]
         safe=['keep_current']
         if scope=='turn' and not historical and undo(versions,history,'call')['eligible']:
             safe.append('undo_call')

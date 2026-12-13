@@ -18,6 +18,7 @@ from tests.engine.BE.live_fixture import saved_widget, request, query_args
 from tests.engine.W.helpers import rescale
 from .routing_support import routed_ports
 from .recorded_cells import publish_recorded_cells
+from tests.engine.ES.fixtures import accept_proposal
 
 RECORDED = json.loads((Path(__file__).parents[2]/'fixtures/fix-followup/recorded.json').read_text())
 
@@ -40,15 +41,15 @@ def operation(kind, **values):
 
 INDEX = operation('index', base_period='2010', scale='100')
 CASES = [
-    ('QA053t2', 'Make both lines start at 100 in 2010.', [INDEX], 'completed'),
-    ('QA054t2', 'Index both to 2010 = 100.', [INDEX], 'completed'),
-    ('QA055t2', 'Index both to 2010 = 100.', [INDEX], 'completed'),
+    ('QA053t2', 'Make both lines start at 100 in 2010.', [INDEX], 'awaiting_approval'),
+    ('QA054t2', 'Index both to 2010 = 100.', [INDEX], 'awaiting_approval'),
+    ('QA055t2', 'Index both to 2010 = 100.', [INDEX], 'awaiting_approval'),
     ('QA059t3', 'Now show only 2014 in this one.', [operation('filter_period')], 'refused'),
     ('QA060t2', 'I meant passenger-kilometres, not passenger counts; keep the countries and dates.',
         [operation('swap_measure')], 'refused'),
-    ('QA062t2', 'Index both to 2010 and add the EU average.', [INDEX, operation('append')], 'needs_input'),
+    ('QA062t2', 'Index both to 2010 and add the EU average.', [INDEX, operation('append')], 'awaiting_approval'),
     ('QA062t3', 'Use the published EU-27 total, also indexed to 2010.',
-        [INDEX, operation('append', geo='EU27_2020')], 'partial'),
+        [INDEX, operation('append', geo='EU27_2020')], 'awaiting_approval'),
 ]
 
 
@@ -111,6 +112,11 @@ def test_recorded_followup_reaches_typed_edit_and_retains_checked_scope(db, case
     assert events[-1]['data']['status'] == status, json.dumps([e for e in events if e['type']!='data-widget'])
     assert ports.plans == 1
     assert events[-1]['data']['finish_reason'] != 'TIMEOUT'
+    if status == 'awaiting_approval':
+        assert WidgetVersions(db).read(ctx,selected['widget_id'])['spec']['version']==1
+        assert not any(e['type']=='data-widget' for e in events)
+        assert ports.handle is None  # No next operation before human acceptance.
+        accept_proposal(db,dict(ctx=ctx,events=events))
     head = WidgetVersions(db).read(ctx, selected['widget_id'])
     table = head['execution']['table']
     assert len(table) == 10
@@ -127,8 +133,15 @@ def test_recorded_followup_reaches_typed_edit_and_retains_checked_scope(db, case
         assert ('period' if case_id=='QA059t3' else 'measure') in explanation
         assert 'new statistics question' in explanation
     if case_id == 'QA062t3':
-        # The recorded demo and public fixture suppress the EU's 2010 base.
+        # A new follow-up after acceptance still refuses the missing EU base.
+        full = WorkspaceTools(WidgetVersions(db)).read(ctx,selected['widget_id'])
+        selected = selected | dict(version=2,render_hash=full['presentation']['render_hash'])
+        _,events,ctx = asyncio.run(run_edit(db,store,
+            request(seed,'Add the published EU-27 total.',selection=[selected]),
+            [operation('append',geo='EU27_2020')],selected))
         assert events[-1]['data']['finish_reason'] == 'BASE_MISSING'
+        head = WidgetVersions(db).read(ctx,selected['widget_id'])
+        table = head['execution']['table']
         assert {row['values']['geo'] for row in table} == {'HU','AT'}
         assert head['spec']['version'] == 2
 
@@ -137,7 +150,9 @@ def test_new_reference_uses_saved_index_and_only_the_requested_new_series(db):
     seed, selected = saved_widget(db)
     store = Store(db.info.dsn,db.info.dsn,seed['workspace_id'],seed['user_id'])
     _, events, ctx = asyncio.run(run_edit(db,store,request(seed,'Index both to 2010 = 100.',selection=[selected]),[INDEX],selected))
-    assert events[-1]['data']['status']=='completed'
+    assert events[-1]['data']['status']=='awaiting_approval'
+    assert WidgetVersions(db).read(ctx,selected['widget_id'])['spec']['version']==1
+    accept_proposal(db,dict(ctx=ctx,events=events))
     # Synthetic reference is published after the original chart. No global
     # snapshot may import it accidentally; the typed append must read it.
     publish_recorded_cells(db,dict(id='synthetic-reference',cells=[dict(geo='DE',period_key=str(year),
@@ -149,7 +164,10 @@ def test_new_reference_uses_saved_index_and_only_the_requested_new_series(db):
     plan = [operation('append',geo='DE')]
     ports, events, ctx = asyncio.run(run_edit(db,store,
         request(seed,'Add Germany using the same base and years.',selection=[selected]),plan,selected))
-    assert events[-1]['data']['status']=='completed', [e for e in events if e['type']!='data-widget']
+    assert events[-1]['data']['status']=='awaiting_approval', [e for e in events if e['type']!='data-widget']
+    assert WidgetVersions(db).read(ctx,selected['widget_id'])['spec']['version']==2
+    assert not any(e['type']=='data-widget' for e in events)
+    accept_proposal(db,dict(ctx=ctx,events=events))
     full = WidgetVersions(db).read(ctx,selected['widget_id'])
     assert full['spec']['version']==3
     assert len(full['execution']['table'])==15

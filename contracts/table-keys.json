@@ -901,6 +901,15 @@
       ],
       "record_kind": null,
       "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/acq.fetch_offer"
+    },
+    {
+      "table": "serve.approval",
+      "key": [
+        "workspace_id",
+        "id"
+      ],
+      "record_kind": null,
+      "schema": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.approval"
     }
   ],
   "deferred_references": [

@@ -119,7 +119,7 @@ def load_registry(root=ROOT, *, check_versions=True):
             if expected is None: raise ValueError('E1 binder has no compatibility constraints')
             presets, source_text, writes = expected
             if (manifest['widgets']['presets'] != presets
-                    or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='none')
+                    or manifest['safety'] != dict(source_text=source_text, writes=writes, approval='saved_work' if writes=='widget' else 'none')
                     or manifest['tools']['first'] is not None):
                 raise ValueError('E1 requires existing host write/preset/first-tool behavior')
         tools = manifest['tools']

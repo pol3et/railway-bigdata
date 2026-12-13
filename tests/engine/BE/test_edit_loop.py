@@ -1,4 +1,5 @@
 """Selected-edit routing and display boundary with deterministic inputs."""
+from tests.engine.PA.helpers import approved_call
 import importlib.util
 import pytest
 from tests.engine.W.helpers import annotation,create
@@ -12,18 +13,18 @@ def test_edit_router_has_been_removed():
 
 def test_model_status_text_is_derived_and_note_refused(h):
     service=WidgetVersions(h.conn); first=create(service,h,handle=h.right); wid=first['spec']['id']
-    result=service.call('widget_annotate',annotation(wid,kind='status_callout',status='estimated',text='FAKE claim 999'),h.ctx(1))
+    result=approved_call(service, 'widget_annotate',annotation(wid,kind='status_callout',status='estimated',text='FAKE claim 999'),h.ctx(1))
     assert result['ok'],result
     note=result['spec']['annotations'][-1]
     assert note['text']=='Estimated values are marked.'
     count=h.counts()
-    bad=service.call('widget_annotate',annotation(wid,text='Unbound claim'),h.ctx(2))
+    bad=approved_call(service, 'widget_annotate',annotation(wid,text='Unbound claim'),h.ctx(2))
     assert bad['code']=='UNSUPPORTED_FEATURE'
     assert h.counts()==count
 
 
 @pytest.mark.parametrize('scenario',['success','provider_failure','foreign_target','cancel_after_commit','slow_generation'])
-def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url,scenario,tmp_path,monkeypatch):
+def test_selected_turn_proposes_one_index_until_human_accepts(live_database_url,scenario,tmp_path,monkeypatch):
     database_url=live_database_url
     import asyncio,time
     from types import SimpleNamespace
@@ -75,15 +76,17 @@ def test_selected_turn_commits_one_index_with_scripted_gateway(live_database_url
             assert service.read(h.context,wid)['spec']['version']==1
             assert calls==1
             return
-        assert events[-1]['data']['status']==('completed' if scenario in ('success','slow_generation') else 'partial'),events
-        if scenario=='provider_failure':
-            assert events[-1]['data']['spend_micros'] is None
-            assert events[-1]['data']['budget']=='reserved'
-        updates=[e['data'] for e in events if e['type']=='data-widget']
-        assert len(updates)==1 and updates[0]['version']==2
-        assert updates[0]['placement']['mode']=='replace' and calls==(1 if scenario in ('cancel_after_commit','slow_generation') else 2)
+        assert events[-1]['data']['status']=='awaiting_approval',events
+        assert calls==1  # No second model call can claim or bypass acceptance.
+        assert not [e for e in events if e['type']=='data-widget']
+        assert service.read(h.context,wid)['spec']['version']==1
+        stream.finish(live,events[-1])
+        from tests.engine.ES.fixtures import accept_proposal
+        accept_proposal(db,dict(ctx=live,events=events))
         saved=service.read(h.context,wid)
+        assert saved['spec']['version']==2
         assert saved['execution']['table'][0]['cells'][saved['spec']['view']['slots']['y']]['value']=='100'
+
 
 
 def test_unsupported_edit_is_local_refusal():
@@ -101,16 +104,16 @@ def test_unsupported_edit_is_local_refusal():
 
 def test_status_callout_cannot_label_an_observed_row_as_estimated(h):
     service=WidgetVersions(h.conn);first=create(service,h);wid=first['spec']['id']
-    appended=service.call('step_append',dict(widget_id=wid,position='auto',show=True,handle=h.right),h.ctx(1))
+    appended=approved_call(service, 'step_append',dict(widget_id=wid,position='auto',show=True,handle=h.right),h.ctx(1))
     row=next(r for r in appended['execution']['table'] if r['values']['geo']=='A')
     before=h.counts()
-    result=service.call('widget_annotate',annotation(wid,kind='status_callout',status='estimated',row_id=row['row_id']),h.ctx(2))
+    result=approved_call(service, 'widget_annotate',annotation(wid,kind='status_callout',status='estimated',row_id=row['row_id']),h.ctx(2))
     assert result['code']=='UNKNOWN_STATUS_GROUP',result
     assert h.counts()==before
 
 
 @pytest.mark.parametrize('text',['Undo','Undo turn'])
-def test_chat_undo_uses_only_route_model_and_restores_saved_values(database_url,text):
+def test_chat_undo_requires_acceptance_before_restoring_saved_values(database_url,text):
     import asyncio,time
     from uuid import uuid4
     import psycopg
@@ -133,11 +136,14 @@ def test_chat_undo_uses_only_route_model_and_restores_saved_values(database_url,
     with psycopg.connect(database_url,autocommit=True) as db:
         h=Harness(db);h.left=h.source([('A','2010','20'),('A','2011','25'),('A','2012','30')])
         v=WidgetVersions(db);first=create(v,h);wid=first['spec']['id']
-        assert v.call('step_rescale',rescale(wid),h.ctx(1))['ok']
+        assert approved_call(v, 'step_rescale',rescale(wid),h.ctx(1))['ok']
         h.store.finish_run(h.context|dict(agent_run_id=h.run,task_id=h.turn),h.run,dict(status='completed',terminal_reason='fixture'))
         h.turn=str(uuid4());h.run=h.new_run(h.turn);h.seq=0
         events=asyncio.run(exercise(db,h,WorkspaceTools(v).read(h.context,wid)))
-        assert events[-1]['data']['status']=='completed'
+        assert events[-1]['data']['status']=='awaiting_approval'
+        assert v.read(h.context,wid)['spec']['version']==2
+        from tests.engine.ES.fixtures import accept_proposal
+        accept_proposal(db,dict(ctx=h.context|{'agent_run_id':h.run},events=events))
         assert events[-1]['data']['spend_micros']==0
         saved=v.read(h.context,wid)
         assert saved['spec']['version']==3

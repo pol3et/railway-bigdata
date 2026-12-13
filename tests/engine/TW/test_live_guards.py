@@ -1,3 +1,4 @@
+from tests.engine.PA.helpers import approved_call
 from datetime import UTC, datetime, timedelta
 from copy import deepcopy
 from uuid import uuid4
@@ -32,10 +33,10 @@ def test_live_render_derives_title_and_rejects_poison_before_commit(db,ctx):
     versions=WidgetVersions(db)
     server=WorkspaceTools(versions,expires_at=expires,manifest_handle=manifest)
     before=counts(db)
-    result=server.call("render_widget", {"handle":handle,"preset":"line","title":"Fabricated 999"},ctx)
+    result=approved_call(server, "render_widget", {"handle":handle,"preset":"line","title":"Fabricated 999"},ctx)
     assert not result["ok"] and result["code"]=="INVALID_ARGUMENT"
     assert counts(db) == before
-    result=server.call("render_widget", {"handle":handle,"preset":"line","title":None},ctx)
+    result=approved_call(server, "render_widget", {"handle":handle,"preset":"line","title":None},ctx)
     assert result["ok"],result
 
 
@@ -49,5 +50,5 @@ def test_live_render_rejects_terminal_run(db,ctx):
     ServingStore(db).finish_run(ctx,ctx["agent_run_id"],{"status":"cancelled"})
     server=WorkspaceTools(WidgetVersions(db),expires_at=expires,manifest_handle=manifest)
     with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState), db.transaction():
-        server.call("render_widget",{"handle":handle,"preset":"line","title":None},ctx)
+        approved_call(server, "render_widget",{"handle":handle,"preset":"line","title":None},ctx)
     assert counts(db) == before

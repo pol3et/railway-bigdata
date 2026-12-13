@@ -24,6 +24,10 @@ x-managed-labels: &managed-labels
   io.railway.repo: railway-bigdata
   io.railway.lifecycle: ${RAIL_LIFECYCLE:-system}
   io.railway.lane: ${RAIL_LANE:-}
+  railway.fixture.lane: ${RAIL_FIXTURE_LANE:-}
+  railway.fixture.attempt: ${RAIL_FIXTURE_ATTEMPT:-}
+  railway.fixture.scope: ${RAIL_FIXTURE_SCOPE:-}
+  railway.fixture.expires-at: ${RAIL_FIXTURE_EXPIRES_AT:-}
 
 x-runtime: &runtime
   profiles: [system]

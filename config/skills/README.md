@@ -42,3 +42,8 @@ the process uses one validated registry snapshot.
 
 Scripted tests prove mechanics and checked outputs. They do not establish live
 routing quality, course-model qualification, or confirmed evaluation labels.
+
+When a local approval branch and main used the same version for different content,
+main's published pin keeps the plain version key. The historical local pin is
+retained with the suffix `+approval.bd65358e`; active merged skills use a new
+version and never select these historical keys.

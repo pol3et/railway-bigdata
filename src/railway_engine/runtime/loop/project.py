@@ -346,7 +346,9 @@ async def run_project(ports, user_message, *, context, cancel, deadline, skill_r
             else "CHECK_FAILED"
         )
         status = (
-            "cancelled"
+            "awaiting_approval"
+            if reason == "APPROVAL_REQUIRED"
+            else "cancelled"
             if reason == "CANCELLED"
             else "failed"
             if reason in ("MODEL_UNAVAILABLE", "USAGE_UNKNOWN", "TOOL_UNAVAILABLE")

@@ -1,6 +1,7 @@
 """Only model replies are scripted; runtime, snapshots and edits use real storage."""
 import asyncio
 from copy import deepcopy
+from datetime import UTC, datetime
 import time
 from railway_engine.api.stream.store import Store
 from railway_engine.runtime.loop.ports import Ports, TurnFailure
@@ -32,7 +33,11 @@ def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, fin
     ctx=admission['context']
     async def go():
         model=Script(calls); signal=asyncio.Event()
-        ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=time.monotonic()+15)
+        deadline=time.monotonic()+max(0,(datetime.fromisoformat(admission['deadline_at'])-datetime.now(UTC)).total_seconds())
+        ports=Ports(db,db,db,model,evidence_url='',workspace_url='',cancel=signal,deadline=deadline)
+        if text in ('Undo', 'Undo turn'):
+            from tests.engine.RL.routing_support import routed_ports
+            routed_ports(ports,'widget-undo')
         if message['selection'] and not message['answer_to'] and not text.lower().startswith('undo'):
             from tests.engine.RL.planner_support import SelectedModel
             ports.gateway=SelectedModel(model,db,ctx)
@@ -42,14 +47,32 @@ def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, fin
             service=(WorkspaceTools(WidgetVersions(db),expires_at=ports.expires_at,manifest_handle=ports.manifest_handle)
                 if name in ('step_rescale','step_append','widget_annotate') else
                 EvidenceTools(db,expires_at=ports.expires_at,manifest_handle=ports.manifest_handle))
-            result=service.call(name,args,context)
+            result=await asyncio.to_thread(service.call,name,args,context)
             if name=='stats_query' and result['ok']: model.handle=result['handle']
             if hook: hook(name,result,ports,context)
             return result,{}
         ports.tool=direct
-        events=[e async for e in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=signal,deadline=ports.deadline)]
-        if journal:
-            for event in events[:-1]: store.append(ctx,event)
+        # Exercise the host's real lease maintenance while the model/tool port
+        # works. Buffering everything without a heartbeat invents producer loss
+        # on slower machines even when the unchanged task deadline still holds.
+        from railway_engine.runtime.lifecycle import heartbeat_loop
+        class DirectIO:
+            def call(self, operation, payload):
+                return getattr(store, operation)(**payload)
+        age=max(0,(datetime.now(UTC)-datetime.fromisoformat(admission['heartbeat_at'])).total_seconds())
+        beat=asyncio.create_task(heartbeat_loop(DirectIO(),ctx,admission['lease_token'],signal,last_alive=time.monotonic()-age))
+        events=[]
+        try:
+            async for event in Loop(ports).run(ctx['workspace_id'],ctx['conversation_id'],message,context=ctx,cancel=signal,deadline=ports.deadline):
+                events.append(event)
+                if journal and event['type']!='data-run':
+                    await asyncio.to_thread(store.append,ctx,event)
+        except Exception as exc:
+            exc.add_note('Runtime events before journal failure: ' + repr(events))
+            raise
+        finally:
+            beat.cancel()
+            await asyncio.gather(beat,return_exceptions=True)
         if finalize: store.finish(ctx,events[-1])
         return dict(events=events,ctx=ctx,ports=ports,dispatched=dispatched,model=model,store=store,admission=admission)
     return asyncio.run(go())
@@ -103,3 +126,16 @@ def publish_synthetic(db, root, *, suppressed=False, provisional=False):
         processor_key='acq.stats_parse@1',processor_version=VERSION,code_path=__file__,
         settings=dict(fixture='ES synthetic publisher',dataset=batch.dataset,config_digest=batch.config_digest))
     publish_batch(db,batch,source_id=source,fetch_id=fetch,input_manifest_sha=pin)
+
+
+def accept_proposal(db, result):
+    """Explicit test person: decide only after the producer has paused/finished."""
+    from railway_engine.approvals import apply_accepted
+    from railway_engine.db.serving import ServingStore
+    ctx = result['ctx']
+    row = db.execute("SELECT id,preview FROM serve.approval WHERE workspace_id=%s AND request->'context'->>'agent_run_id'=%s AND status='pending'", (ctx['workspace_id'],ctx['agent_run_id'])).fetchone()
+    assert row, result['events']
+    ServingStore(db)._call('serve.approval_decide',ctx,str(row[0]),'accepted',row[1]['sha256'])
+    applied = apply_accepted(db,ctx,str(row[0]))
+    assert applied['ok'],applied
+    return applied

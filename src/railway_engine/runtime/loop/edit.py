@@ -122,6 +122,8 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version before continuing.')
         ctx = ctx | {'base_version': pinned['version']}
         if route == 'undo' and not resumed:
+            await ports.freeze_undo(ctx, pinned, full['handle'])
+            ctx = await ports.record(ctx, 1, 'widget_undo', dict(widget_id=pinned['widget_id'], scope='turn'))
             changed = await ports.direct_undo(ctx,pinned['widget_id'],'call' if 'call' in text.lower() else 'turn')
             if not changed['ok']: raise TurnFailure(changed['code'],changed['message'])
             widgets = [dict(widget_id=pinned['widget_id'],version=changed['spec']['version'])]
@@ -234,6 +236,8 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 tool_count += 1
                 ctx = await ports.record(ctx,tool_count,name,args)
                 payload, meta = await ports.tool(name,args,ctx)
+                if payload.get('code') == 'APPROVAL_REQUIRED':
+                    raise TurnFailure('APPROVAL_REQUIRED', payload['message'])
                 if not payload['ok']:
                     outcomes[admitted.operation_id] = outcome('refused',payload['code'])
                     if payload['code'] in ('BASE_MISSING','BASE_ZERO'):
@@ -284,6 +288,9 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         stop_code = getattr(exc,'code','EDIT_FAILED')
         stop_message = str(exc) if isinstance(exc,(TurnFailure,ScopeError,CalculationError)) else 'The edit stopped; saved versions are retained.'
 
+    if stop_code == 'APPROVAL_REQUIRED':
+        yield event('data-run',dict(status='awaiting_approval',finish_reason='approval_required',widget_ids=[],latency_ms=int((time.monotonic()-start)*1000),first_widget_ms=None,spend_micros=cost if known else None,budget='settled' if known else 'reserved'),'r:'+run_id)
+        return
     if scope is not None:
         # Read the authoritative head even after cancellation; this is bounded
         # read-only finalization, never another tool/mutation/model call.

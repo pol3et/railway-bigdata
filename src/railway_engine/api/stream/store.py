@@ -191,6 +191,8 @@ class Store:
             if reconcile and (not state['active'] or not state['expired']): return
             for ref in state['widgets'] if state['active'] else []:
                 with self.workspace_connection(deadline) as workspace:
+                    if ServingStore(workspace)._call('serve.approval_unpublished', c, ref['widget_id']):
+                        continue
                     full=WorkspaceTools(WidgetVersions(workspace)).read(c,ref['widget_id'],ref['version'])
                 packet=full['presentation'];spec=deepcopy(full['spec']);spec['view']=packet['view']
                 recovered=dict(seq=1,part_id=f"w:{ref['widget_id']}:{ref['version']}",type='data-widget',data=dict(**ref,slot_id=None,state='ready',spec=spec,

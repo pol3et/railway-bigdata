@@ -297,6 +297,15 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
         if isinstance(exc, asyncio.CancelledError):
             turn.cancel.set()
         reason = exc.code if isinstance(exc, (TurnFailure, CompileError)) else 'CANCELLED' if turn.cancel.is_set() else 'TIMEOUT' if isinstance(exc, TimeoutError) else 'CHECK_FAILED'
+        if reason == 'APPROVAL_REQUIRED':
+            for update in publisher.events[emitted:]:
+                emitted += 1
+                yield capture(update)
+            terminal_emitted = True
+            yield event('data-run', dict(status='awaiting_approval', finish_reason=reason,
+                widget_ids=[], latency_ms=turn.elapsed_ms, first_widget_ms=None,
+                spend_micros=turn.cost, budget='reserved' if turn.cost is None else 'settled'), 'r:')
+            return
         from railway_engine.calculations import CalculationError
         if isinstance(exc, CalculationError):
             reason=exc.code if exc.code.startswith('CHECK_FAILED:') else 'CHECK_FAILED:'+check_stage+':'+exc.code

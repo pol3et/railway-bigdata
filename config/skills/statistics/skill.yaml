@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.16",
+  "version": "1.17",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -78,7 +78,7 @@
   "safety": {
     "source_text": "data_only",
     "writes": "widget",
-    "approval": "none"
+    "approval": "saved_work"
   },
   "chain": {
     "produces": [],

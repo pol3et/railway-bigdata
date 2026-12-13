@@ -1,4 +1,5 @@
 """Public action contract, atomic receipts, identity and scope."""
+from tests.engine.PA.helpers import approved_call
 from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
@@ -102,10 +103,10 @@ def test_interaction_advisory_and_historical_read(h):
 
 def test_append_and_control_offer_common_bases_without_commit(h):
     service=WidgetVersions(h.conn); first=create(service,h); wid=first['spec']['id']
-    second=service.call('step_rescale',rescale(wid),h.ctx(1)); assert second['ok']
+    second=approved_call(service, 'step_rescale',rescale(wid),h.ctx(1)); assert second['ok']
     right=h.source([('B','2010',None),('B','2015','60'),('B','2023','80')])
     count=h.counts()
-    result=service.call('step_append',dict(widget_id=wid,position='auto',show=True,handle=right),h.ctx(2))
+    result=approved_call(service, 'step_append',dict(widget_id=wid,position='auto',show=True,handle=right),h.ctx(2))
     assert result['code']=='BASE_MISSING'
     assert result['allowed_values']==['2015','2023']
     assert h.counts()==count
@@ -117,9 +118,9 @@ def test_append_and_control_offer_common_bases_without_commit(h):
 
 def test_dependent_undo_names_intervening_version(h):
     service=WidgetVersions(h.conn); first=create(service,h); wid=first['spec']['id']
-    assert service.call('step_rescale',rescale(wid),h.ctx(1))['ok']
+    assert approved_call(service, 'step_rescale',rescale(wid),h.ctx(1))['ok']
     assert service.control(h.ctx(2,control=True),wid,kind='view',preset='table',base_period=None)['ok']
-    assert service.call('step_rescale',rescale(wid,base_period='2015'),h.ctx(3))['ok']
+    assert approved_call(service, 'step_rescale',rescale(wid,base_period='2015'),h.ctx(3))['ok']
     full=WorkspaceTools(service).read(h.context,wid)
     assert 'interaction' in full
     undo=full['interaction']['undo']

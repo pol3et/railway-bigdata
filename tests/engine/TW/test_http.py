@@ -1,4 +1,6 @@
 """The private HTTP boundary must preserve MCP errors and host-only attribution."""
+from tests.engine.PA.helpers import approved_call
+
 
 from contextlib import contextmanager
 from copy import deepcopy
@@ -100,15 +102,15 @@ def test_mcp_context_is_separate_from_model_arguments(implementation, server, h)
 
 def test_mcp_stale_and_user_actions_are_not_model_operations(implementation, server, h):
     client = client_for(implementation, server)
-    first = server.call(
+    first = approved_call(server,
         "render_widget",
         {"handle": h.left, "preset": "line", "title": None},
         h.ctx(None),
     )
     wid = first["data"]["widget_id"]
-    server.call("widget_annotate", annotation(wid), h.ctx(1))
+    approved_call(server, "widget_annotate", annotation(wid), h.ctx(1))
     stale_ctx = h.ctx(1)
-    expected = server.call("widget_annotate", annotation(wid), stale_ctx)
+    expected = approved_call(server, "widget_annotate", annotation(wid), stale_ctx)
     result = rpc(
         client, "tools/call", call_params("widget_annotate", annotation(wid), stale_ctx)
     ).json()["result"]
@@ -283,7 +285,7 @@ def test_private_user_surface_edits_and_undo_without_model_tools(
     implementation, server, h
 ):
     client = client_for(implementation, server)
-    first = server.call(
+    first = approved_call(server,
         "render_widget",
         {"handle": h.left, "preset": "line", "title": None},
         h.ctx(None),

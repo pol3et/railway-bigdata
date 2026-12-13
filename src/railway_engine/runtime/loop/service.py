@@ -25,7 +25,7 @@ TOOL_DESCRIPTIONS={
     'stats_query':'Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.',
     'record_get':'Read an exact frozen source record by its recorded ID.',
     'analyze':'Calculate difference or percent_change between periods through the exact executor. Use the stats_query handle; never calculate values yourself.',
-    'render_widget':'Commit a checked stats_query view: key_number for a native lookup, line after comparison analysis. Use title null.',
+    'render_widget':'Draft a checked stats_query view: key_number for a native lookup, line after comparison analysis. Adding it to saved work requires a person to accept its preview. Use title null.',
     'final_answer':'Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.'}
 
 
@@ -205,6 +205,14 @@ class Loop:
                 observation.failed_check('model_call', detail['exception_class']+': '+detail['message'])
             logging.getLogger(__name__).debug('Turn stopped: %s', type(exc).__name__)
             reason=exc.code if isinstance(exc,(TurnFailure,ScopeError)) else 'TIMEOUT' if isinstance(exc,TimeoutError) else 'CHECK_FAILED'
+            if reason == 'APPROVAL_REQUIRED':
+                notice = turn.event('data-run',dict(status='awaiting_approval',finish_reason=reason,widget_ids=[],
+                    latency_ms=turn.elapsed_ms,first_widget_ms=None,spend_micros=turn.cost,
+                    budget='reserved' if turn.cost is None else 'settled'),'r:'+context['agent_run_id'])
+                observation.event(notice)
+                complete = True
+                yield notice
+                return
             status='cancelled' if reason=='CANCELLED' else 'failed'
             if choice is not None and reason not in ('CANCELLED','MODEL_UNAVAILABLE','MODEL_UNQUALIFIED','BUDGET_EXHAUSTED',
                     'CONFIGURATION_MISSING','USAGE_UNKNOWN','TOOL_UNAVAILABLE','STORAGE_UNAVAILABLE'):

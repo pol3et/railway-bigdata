@@ -2057,6 +2057,27 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "string",
+          "const": "serve.approval"
+        },
+        "record": {
+          "type": "null"
+        },
+        "row": {
+          "$ref": "https://railway.invalid/contracts/schema/writers.schema.json#/$defs/serve.approval"
+        }
+      },
+      "required": [
+        "table",
+        "record",
+        "row"
+      ],
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -16226,6 +16247,206 @@
       "additionalProperties": false,
       "x-key": [
         "offer_id"
+      ]
+    },
+    "serve.approval": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widget_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "enum": [
+                "step_rescale",
+                "step_append",
+                "widget_annotate",
+                "widget_undo",
+                "report_add_widget"
+              ]
+            },
+            "arguments": {
+              "oneOf": [
+                {
+                  "$ref": "https://railway.invalid/contracts/tools/step_rescale.model.schema.json"
+                },
+                {
+                  "$ref": "https://railway.invalid/contracts/tools/step_append.model.schema.json"
+                },
+                {
+                  "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "widget_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "scope": {
+                      "enum": [
+                        "call",
+                        "turn"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "widget_id",
+                    "scope"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "widget_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "widget_id",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "context": {
+              "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments",
+            "context"
+          ],
+          "additionalProperties": false
+        },
+        "preview": {
+          "$ref": "https://railway.invalid/contracts/schema/approval.schema.json#/$defs/Preview"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "accepted",
+            "rejected",
+            "expired"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "applied_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reply": {
+          "anyOf": [
+            {
+              "$ref": "https://railway.invalid/contracts/schema/widget-interaction.schema.json#/$defs/Reply"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspace_id",
+        "id",
+        "conversation_id",
+        "user_id",
+        "widget_id",
+        "report_id",
+        "request_key",
+        "request",
+        "preview",
+        "status",
+        "created_at",
+        "expires_at",
+        "decided_at",
+        "decided_by",
+        "applied_at",
+        "reply"
+      ],
+      "additionalProperties": false,
+      "x-key": [
+        "workspace_id",
+        "id"
       ]
     }
   },

@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "stats-lookup",
   "label": "Look up statistics",
-  "version": "1.13",
+  "version": "1.14",
   "status": "disabled",
   "owner": "runtime",
   "card": {
@@ -87,7 +87,7 @@
   "safety": {
     "source_text": "data_only",
     "writes": "widget",
-    "approval": "none"
+    "approval": "saved_work"
   },
   "chain": {
     "produces": [],

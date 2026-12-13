@@ -165,8 +165,9 @@ export function createHistoryState(port: {
       await perform({kind:'restore',mode,to:target,keyboard});
     },
     async removeItem(widgetId,reduced=false){
-      if(!get().layout.some(i=>i.item_id===widgetId))return;
+      if(!allowed()||!get().layout.some(i=>i.item_id===widgetId))return;
       const title=get().widgets[widgetId]?.current.spec?.title??'Result';
+      if(!window.confirm(`Remove “${title}” from this report? Its saved data and previous report versions remain available. You can undo this removal.`))return;
       await perform({kind:'remove',widgetId,title,reduced});
     },
     async restoreWidget(id){

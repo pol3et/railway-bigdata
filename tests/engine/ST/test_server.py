@@ -13,7 +13,11 @@ from tests.engine.RL.smoke_cli import ScriptedTransport
 scenario=contextvars.ContextVar('scenario',default='scripted')
 class SmokeGateway(Gateway):
     def __init__(self,*args,**kwargs):
-        kwargs['transport']=ScriptedTransport(scenario.get())
+        transport = ScriptedTransport
+        if os.environ.get('RAIL_SCRIPTED_APPROVAL_SCENARIO') == '1':
+            from tests.engine.PA.scripted import ApprovalTransport
+            transport = ApprovalTransport
+        kwargs['transport']=transport(scenario.get())
         super().__init__(*args,**kwargs)
 def main():
     ports.Gateway=SmokeGateway

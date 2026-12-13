@@ -1,4 +1,6 @@
 """Catch exposure, context substitution, duplicate writes and lossy tool replies."""
+from tests.engine.PA.helpers import approved_call
+
 
 import json
 import socket
@@ -16,7 +18,7 @@ TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
 
 
 def create(server, h):
-    return server.call(
+    return approved_call(server,
         "render_widget",
         {"handle": h.left, "preset": "line", "title": "Synthetic TW"},
         h.ctx(None),
@@ -59,7 +61,7 @@ def test_model_tool_surface_has_only_cut_operations(implementation):
 def test_injected_context_cannot_be_overridden(server, h, key, value):
     before = h.counts()
     args = {"handle": h.left, "preset": "line", "title": None, key: value}
-    result = server.call("render_widget", args, h.ctx(None))
+    result = approved_call(server, "render_widget", args, h.ctx(None))
     assert result["ok"] is False and result["code"] == "INVALID_ARGUMENT"
     validator("schema/widget-error.schema.json").validate(result)
     assert h.counts() == before
@@ -69,20 +71,20 @@ def test_request_duplicate_same_version(server, h):
     args = {"handle": h.left, "preset": "line", "title": None}
     ctx = h.ctx(None)
     frozen = deepcopy(ctx)
-    first = server.call("render_widget", args, ctx)
+    first = approved_call(server, "render_widget", args, ctx)
     assert first["ok"], first
     counts = h.counts()
-    assert server.call("render_widget", args, ctx) == first
+    assert approved_call(server, "render_widget", args, ctx) == first
     assert h.counts() == counts and ctx == frozen
     wid = first["data"]["widget_id"]
     edit_context = h.ctx(1)
-    edit = server.call("step_rescale", rescale(wid), edit_context)
+    edit = approved_call(server, "step_rescale", rescale(wid), edit_context)
     assert edit["ok"] and edit["data"]["version"] == 2, edit
-    server.call("widget_annotate", annotation(wid), h.ctx(2))
+    approved_call(server, "widget_annotate", annotation(wid), h.ctx(2))
     counts = h.counts()
-    assert server.call("step_rescale", rescale(wid), edit_context) == edit
+    assert approved_call(server, "step_rescale", rescale(wid), edit_context) == edit
     assert h.counts() == counts
-    mismatch = server.call("step_rescale", rescale(wid, scale="10"), edit_context)
+    mismatch = approved_call(server, "step_rescale", rescale(wid, scale="10"), edit_context)
     assert mismatch["code"] == "INVALID_ARGUMENT"
     assert h.counts() == counts
 
@@ -100,12 +102,12 @@ def test_user_controls_never_in_prompt(server, h):
     before = h.counts()
     for name in forbidden:
         assert name not in names
-        result = server.call(name, {}, h.ctx(None))
+        result = approved_call(server, name, {}, h.ctx(None))
         assert result["code"] == "UNSUPPORTED_FEATURE"
     assert h.counts() == before
     first = create(server, h)
     wid = first["data"]["widget_id"]
-    indexed = server.call("step_rescale", rescale(wid), h.ctx(1))
+    indexed = approved_call(server, "step_rescale", rescale(wid), h.ctx(1))
     assert indexed["data"]["version"] == 2
     reply = server.control(
         h.ctx(2, control=True), wid, kind="base_period", preset=None, base_period="2015"
@@ -123,12 +125,12 @@ def test_user_controls_never_in_prompt(server, h):
 def test_stale_error_envelope_unchanged(server, h):
     first = create(server, h)
     wid = first["data"]["widget_id"]
-    assert server.call("step_rescale", rescale(wid), h.ctx(1))["ok"]
+    assert approved_call(server, "step_rescale", rescale(wid), h.ctx(1))["ok"]
     stale = h.ctx(1)
     before = h.counts()
     expected = WidgetVersions(h.conn).call("widget_annotate", annotation(wid), stale)
     assert expected["code"] == "STALE_VERSION"
-    assert server.call("widget_annotate", annotation(wid), stale) == expected
+    assert approved_call(server, "widget_annotate", annotation(wid), stale) == expected
     validator("schema/widget-error.schema.json").validate(expected)
     assert h.counts() == before
 
@@ -145,13 +147,13 @@ def test_no_outbound_network(server, h, monkeypatch):
     h.run = h.new_run(h.turn)
     h.seq = 0
     wid = first["data"]["widget_id"]
-    assert server.call("step_rescale", rescale(wid), h.ctx(1))["ok"]
-    assert server.call(
+    assert approved_call(server, "step_rescale", rescale(wid), h.ctx(1))["ok"]
+    assert approved_call(server,
         "step_append",
         {"widget_id": wid, "handle": h.right, "position": "auto", "show": True},
         h.ctx(2),
     )["ok"]
-    assert server.call(
+    assert approved_call(server,
         "widget_annotate",
         annotation(wid, kind="status_callout", status="estimated"),
         h.ctx(3),
@@ -163,16 +165,16 @@ def test_compact_result_schema_and_three_calls_one_turn(server, h):
     first = create(server, h)
     wid = first["data"]["widget_id"]
     replies = [first]
-    replies.append(server.call("step_rescale", rescale(wid), h.ctx(1)))
+    replies.append(approved_call(server, "step_rescale", rescale(wid), h.ctx(1)))
     replies.append(
-        server.call(
+        approved_call(server,
             "step_append",
             {"widget_id": wid, "position": "auto", "show": True, "handle": h.right},
             h.ctx(2, resume=True),
         )
     )
     replies.append(
-        server.call(
+        approved_call(server,
             "widget_annotate",
             annotation(wid, kind="status_callout", status="estimated"),
             h.ctx(3),
@@ -189,13 +191,13 @@ def test_compact_result_schema_and_three_calls_one_turn(server, h):
         assert len(json.dumps(reply).encode()) <= 8000
     full = server.read(h.context, wid, 4)
     assert full["ok"] and len(full["execution"]["table"]) == 28
-    assert full["version"]["turn_id"] == h.turn
+    assert full["version"]["turn_id"] is None  # Human acceptance is a direct action.
     assert replies[-1]["data"]["series"] == ["A", "B"]
 
 
 def test_model_cannot_use_direct_context(server, h):
     before = h.counts()
-    reply = server.call(
+    reply = approved_call(server,
         "render_widget",
         {"handle": h.left, "preset": "line", "title": None},
         h.ctx(None, control=True, origin="template"),
@@ -212,7 +214,7 @@ def test_scoped_handles_cannot_be_transferred(server, h, preset):
     )
     ctx = h.ctx(None) | {"conversation_id": other["conversation_id"]}
     before = h.counts()
-    result = server.call(
+    result = approved_call(server,
         "render_widget", {"handle": h.left, "preset": preset, "title": None}, ctx
     )
     assert not result["ok"] and result["code"] == "SCOPE_MISMATCH"
@@ -282,7 +284,7 @@ def test_only_existing_function_privileges_are_needed(server, h):
     )
     ctx = h.ctx(None)
     h.conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
-    result = server.call(
+    result = approved_call(server,
         "render_widget", {"handle": h.left, "preset": "line", "title": None}, ctx
     )
     assert result["ok"], result
@@ -291,7 +293,8 @@ def test_only_existing_function_privileges_are_needed(server, h):
     edit_context = h.ctx(1)
     h.conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
     result = server.call("step_rescale", rescale(wid), edit_context)
-    assert result["ok"] and result["data"]["version"] == 2, result
+    assert result["code"] == "APPROVAL_REQUIRED", result
+    assert server.read(h.context,wid)["spec"]["version"] == 1
 
 
 def test_abbreviated_diagnostic_row_ids_are_marked(implementation):

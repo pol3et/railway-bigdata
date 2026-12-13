@@ -226,8 +226,8 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
             answer['coverage'] = [coverage(state, model_ok and bool(supported) and state != 'source_failed')]
     except Exception as exc:
         reason = exc.code if isinstance(exc, TurnFailure) else 'CHECK_FAILED'
-        if reason == 'CANCELLED':
-            yield event('data-run', dict(status='cancelled', finish_reason=reason, widget_ids=[w['widget_id'] for w in widgets],
+        if reason in ('CANCELLED','APPROVAL_REQUIRED'):
+            yield event('data-run', dict(status='awaiting_approval' if reason=='APPROVAL_REQUIRED' else 'cancelled', finish_reason=reason, widget_ids=[w['widget_id'] for w in widgets],
                 latency_ms=int((time.monotonic()-start)*1000), first_widget_ms=first_widget,
                 spend_micros=cost if known else None, budget='settled' if known else 'reserved'), 'r:'+rid)
             return

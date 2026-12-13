@@ -10,6 +10,7 @@ import type { BoardStore } from './store';
 import type { RendererHost } from './types';
 import { BoardHistoryContext } from './WidgetLink';
 import {EvidenceSlot,useEvidencePanel} from '../evidence/context';
+import { Approvals } from '../conversation/Approvals';
 
 export function Workspace({ store, rendererHost, title = 'Railway report', onUndo, readOnly, ...actions }: {
   readOnly?: boolean; store: BoardStore; rendererHost?: RendererHost; title?: string;
@@ -71,6 +72,7 @@ export function Workspace({ store, rendererHost, title = 'Railway report', onUnd
     <main className="workspace-main">
       <a className="shell-skip" href="#conversation-panel" onClick={() => { if (desktop) setChat({ collapsed: false }); else setChatOpen(true); }}>Skip to conversation</a>
       <ReportHeader store={store} title={title} readOnly={readOnly} chatExpanded={desktop ? !chat.collapsed : chatOpen} toggleChat={toggleChat} />
+      {!readOnly && <Approvals store={store} />}
         {['conflict','paused'].includes(saveState) && <div className="report-conflict"><span>This report changed in another tab. Your draft is kept.</span><button disabled={reloadingLayout} onClick={()=>void reloadLayout()}>Reload layout</button><button disabled={reloadingLayout} onClick={()=>store.getState().applyDraft()}>Apply retained draft</button></div>}
         {layoutError && <span role="alert">Layout reload failed; draft retained.</span>}
         {storageFailed && <span role="alert">Browser draft storage unavailable; remote saving continues.</span>}

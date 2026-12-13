@@ -38,5 +38,6 @@
     "preset",
     "title"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Draft a checked chart. Adding it to an existing saved report returns APPROVAL_REQUIRED; only a person can accept the before/after proposal. Initial report creation is autonomous."
 }

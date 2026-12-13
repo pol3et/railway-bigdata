@@ -108,8 +108,10 @@ def test_resume_after_simulated_crash_registers_current_run_and_completes(db, tm
         assert ctx['task_id'] == origin['task_id']
         assert ctx['agent_run_id'] != origin['agent_run_id']
         ports, events = run_edit(reopened, restarted, ctx, message, Script(selected['widget_id']))
-        assert events[-1]['data']['status'] == 'completed', events
-        assert events[-1]['data']['finish_reason'] == 'edited'
+        assert events[-1]['data']['status'] == 'awaiting_approval', events
+        assert WidgetVersions(reopened).read(ctx,selected['widget_id'])['spec']['version']==1
+        from tests.engine.ES.fixtures import accept_proposal
+        accept_proposal(reopened,dict(ctx=ctx,events=events))
         assert ports.manifest_handle != old_handle
         frozen = load(reopened, ctx, ports.manifest_handle)
         for key in ('catalogue', 'readings', 'captures', 'decisions', 'representations', 'observations'):

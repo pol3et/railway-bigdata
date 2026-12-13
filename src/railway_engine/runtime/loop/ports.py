@@ -224,7 +224,7 @@ class Ports:
                 guard(connection,context,expires_at)
                 self.check()
                 row=ServingStore(connection).record_tool_call(context | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
-                    mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate") else "rail-evidence",
+                    mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate","widget_undo") else "rail-evidence",
                     tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
                 self.check()
                 return row
@@ -254,6 +254,14 @@ class Ports:
 
     async def freeze(self, ctx, *, widget_ref=None, append_geos=()):
         return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos)
+
+    async def freeze_undo(self, ctx, widget_ref, handle):
+        # Inspect only scoped saved-result metadata before a task manifest exists.
+        # result() is for evidence already admitted to that manifest. The normal
+        # freeze path validates the selected version/hash and all prior sources.
+        source = await asyncio.to_thread(ServingStore(self.api).read_result, ctx, handle)
+        if source.get('evidence_manifest_sha'):
+            await self.freeze(ctx, widget_ref=widget_ref)
 
     async def freeze_explanation(self, ctx, subject):
         from railway_engine.tools.evidence.explanation_snapshot import freeze_explanation
@@ -312,12 +320,14 @@ class Ports:
         return await asyncio.to_thread(write)
 
     async def direct_undo(self,ctx,widget_id,scope):
-        from railway_engine.api.stream.widget_actions import WidgetActions
         def act():
             with self.workspace.transaction():
                 guard(self.workspace,ctx,self.expires_at)
-                direct=ctx|dict(origin='undo',agent_run_id=None,task_id=None,turn_id=None,tool_call_id=None)
-                return WorkspaceTools(WidgetVersions(self.workspace)).undo(direct,widget_id,scope)
+                versions = WidgetVersions(self.workspace)
+                versions.manifest = self.manifest
+                args = dict(widget_id=widget_id, scope=scope)
+                return versions._safe(lambda: versions._edit('widget_undo', args, ctx,
+                    versions._request('widget_undo', args, ctx)))
         return await asyncio.to_thread(act)
 
     async def _model_thread(self, function, *args, **kwargs):

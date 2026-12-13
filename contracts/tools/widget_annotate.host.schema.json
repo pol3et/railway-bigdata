@@ -15,5 +15,6 @@
     "arguments",
     "context"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Proposes a change to saved work. Returns APPROVAL_REQUIRED with item_id naming the proposal. A local person must review the before/after preview and accept it in the UI. This tool cannot accept or apply a proposal."
 }

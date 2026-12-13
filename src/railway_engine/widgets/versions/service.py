@@ -181,9 +181,13 @@ class WidgetVersions:
 
     def _history(self, ctx, wid):
         head = self.store.read_widget(ctx, wid)
-        return [
+        history = [
             self.store.read_widget(ctx, wid, n) for n in range(1, head["version"])
         ] + [head]
+        tasks = self.store._call('serve.approval_widget_tasks', ctx, wid)
+        for row in history:
+            row['approval_task_id'] = tasks.get(str(row['version']))
+        return history
 
     def _retry(self, ctx, history, request):
         for saved in reversed(history):
@@ -265,7 +269,7 @@ class WidgetVersions:
             [],
         )
 
-    def _edit(self, tool, args, ctx, request):
+    def _edit(self, tool, args, ctx, request, *, approval_preview=None, approval_context=None):
         wid = args["widget_id"]
         self._lock(ctx, "widget:" + wid)
         history = self._history(ctx, wid)
@@ -315,7 +319,7 @@ class WidgetVersions:
                 if step:
                     raise edits.base_refusal(self.executor, spec, resolved, args, step['id'], exc) from exc
             raise
-        if tool != "undo":
+        if tool not in ("undo", "widget_undo"):
             edits.update_projection(
                 spec,
                 execution,
@@ -338,6 +342,13 @@ class WidgetVersions:
         ]
         if tool == "widget_annotate":
             coupled = []
+        from railway_engine.approvals import preview_change, propose
+        preview = preview_change(before, spec, execution, summary, previous['render_tables']['execution'],
+                                 self.manifest['manifest_handle'] if self.manifest else None)
+        if ctx['origin'] == 'chat':
+            return propose(self, ctx, request, preview)
+        if approval_preview is not None and preview['sha256'] != approval_preview:
+            raise CalculationError('STALE_VERSION', 'The computed change differs from the accepted preview. Propose it again.')
         return self._commit(
             ctx,
             request,
@@ -350,6 +361,7 @@ class WidgetVersions:
             reverts,
             coupled,
             operations,
+            approval_context=approval_context,
         )
 
     def _undo_targets(self, history, scope):
@@ -361,12 +373,13 @@ class WidgetVersions:
             )
         if scope == "call":
             return [head]
-        latest = next((v for v in reversed(history) if v["turn_id"] is not None), None)
+        task = lambda v: v.get('approval_task_id') or v['turn_id']
+        latest = next((v for v in reversed(history) if task(v) is not None), None)
         if latest is None:
             raise CalculationError(
                 "ITEM_NOT_FOUND", "There is no chat turn to undo; use call undo."
             )
-        targets = [v for v in history if v["turn_id"] == latest["turn_id"]]
+        targets = [v for v in history if task(v) == task(latest)]
         if targets[0]["version"] == 1:
             raise CalculationError(
                 "UNSUPPORTED_FEATURE", "Undoing widget creation is deferred."
@@ -384,18 +397,18 @@ class WidgetVersions:
             )
         return targets
 
-    def _result_payload(self, ctx, request, execution, resolved, wid):
+    def _result_payload(self, ctx, request, execution, resolved, wid, *, approval_context=None):
         citations, values = {}, {}
         manifests = set()
         manifest_handles = set()
-        active_manifest = self.manifest if ctx.get("origin") == "chat" else None
+        active_manifest = self.manifest if ctx.get("origin") == "chat" or approval_context else None
         for item in resolved.values():
             stored = read_complete(self.store, ctx, item.descriptor["handle"])
             manifests.add(stored.get("evidence_manifest_sha"))
             manifest_handles.add(stored["render_tables"].get("manifest_handle"))
             if active_manifest is not None:
                 from railway_engine.tools.evidence.snapshot import require_result
-                require_result(active_manifest, stored, ctx, item.descriptor["handle"])
+                require_result(active_manifest, stored, approval_context or ctx, item.descriptor["handle"])
             citations.update(item.citations)
             values.update(item.record_values)
         if active_manifest is None and len(manifests) > 1:
@@ -462,6 +475,7 @@ class WidgetVersions:
         reverts,
         coupled,
         operations=None,
+        approval_context=None,
     ):
         base = history[-1]["version"] if history else 0
         spec.update(version=base + 1, parent_version=base or None)
@@ -473,20 +487,23 @@ class WidgetVersions:
                 "lineage": execution["row_lineage"],
             }
         )
-        payload = self._result_payload(ctx, request, execution, resolved, spec["id"])
+        payload = self._result_payload(ctx, request, execution, resolved, spec["id"], approval_context=approval_context)
         payload["render_tables"]["source_metadata"]["value_field"] = (
             spec["view"]["slots"]["y"] or ""
         )
         result_context = ctx
         if ctx["origin"] in ("control", "undo") and history:
-            source = read_complete(self.store, ctx, history[-1]["spec"]["provenance"]["lineage_root"])
+            source_handle = (self.manifest['manifest_handle'] if approval_context and self.manifest
+                             else history[-1]["spec"]["provenance"]["lineage_root"])
+            source = read_complete(self.store, ctx, source_handle)
             if source.get("evidence_manifest_sha") is not None:
                 # TC authorizes a direct derivation through its exact source
                 # result, with the same evidence digest and informational clocks.
                 payload["refreshed_from_id"] = source["id"]
                 payload["evidence_manifest_sha"] = source["evidence_manifest_sha"]
                 payload["render_tables"].update(evidence_manifest_sha=source["evidence_manifest_sha"],
-                    manifest_handle=source["render_tables"]["manifest_handle"])
+                    manifest_handle=self.manifest['manifest_handle'] if approval_context and self.manifest
+                        else source["render_tables"]["manifest_handle"])
                 result_context = ctx | {k: utc(source[k]) for k in ("source_asof", "system_asof")}
         saved = self.store.save_result(
             result_context, payload, project_lineage(execution, [s["id"] for s in spec["steps"]])

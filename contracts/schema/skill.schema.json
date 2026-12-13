@@ -402,7 +402,8 @@
             "approval": {
               "enum": [
                 "none",
-                "per_fetch"
+                "per_fetch",
+                "saved_work"
               ]
             }
           },
@@ -949,7 +950,8 @@
             "approval": {
               "enum": [
                 "none",
-                "per_fetch"
+                "per_fetch",
+                "saved_work"
               ]
             }
           },
@@ -2112,7 +2114,8 @@
             "approval": {
               "enum": [
                 "none",
-                "per_fetch"
+                "per_fetch",
+                "saved_work"
               ]
             }
           },
