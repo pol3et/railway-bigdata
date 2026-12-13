@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from copy import deepcopy
 
 from infra.containers import quickstart
 
@@ -55,3 +56,17 @@ def test_document_loader_options_are_accepted_by_compose(monkeypatch):
 
     monkeypatch.setattr(quickstart.subprocess, 'run', validate_command)
     quickstart.main()
+
+
+def test_retained_document_handoffs_pass_the_parser_contract():
+    """Reject capture metadata that would prevent publication of bundled PDFs."""
+    from railway_engine.documents.parse.contracts import validate
+    manifest = json.loads((ROOT/'src/railway_engine/bootstrap/quickstart-documents.json').read_text())
+    for item in manifest['items']:
+        handoff = deepcopy(item['handoff'])
+        # The loader supplies the job context at runtime; retained metadata
+        # must already satisfy the parser's remaining handoff requirements.
+        handoff['context'] = dict(workspace_id='00000000-0000-0000-0000-000000000001',
+            user_id=None, conversation_id=None, agent_run_id=None, turn_id=None,
+            root_run_id=None, request_id='00000000-0000-0000-0000-000000000002')
+        validate('handoff', handoff)
