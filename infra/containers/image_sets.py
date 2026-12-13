@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shlex
 import stat
+import subprocess
 from uuid import uuid4
 
 from infra.containers.environment import (OperationError, Refused, docker, labels, lock,
@@ -169,7 +170,7 @@ def _digest_file(hasher, path, root):
 
 def fingerprints(root, platform, assets, *, kinds=KINDS):
     root = Path(root)
-    if not kinds or not set(kinds) <= set(KINDS):
+    if not kinds or not set(kinds) <= set(KINDS) | {'keyword'}:
         raise Refused('unknown or empty image selection')
     if 'document' in kinds:
         verify_assets(assets)
@@ -215,7 +216,9 @@ def build_image(root, kind, ref, digest, platform, lifecycle, lane, assets):
     if kind == 'document':
         args.extend(['--build-context', 'model_assets=' + str(assets)])
     print(json.dumps({'resource': ref, 'action': 'building', 'kind': kind}), flush=True)
-    run([*args, str(root)], timeout=900)
+    # Build output contains public recipe/dependency diagnostics and belongs in
+    # the caller's transcript. Runtime commands still use the sanitized runner.
+    subprocess.run([*args, str(root)], check=True, timeout=900)
 
 
 def promote_image(staging, ref):

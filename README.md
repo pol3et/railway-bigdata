@@ -28,6 +28,10 @@ web dependencies and AI SDK protocol version 6 are pinned in `web/package-lock.j
 
 ## Starting the configured laptop
 
+For a clean laptop, follow [QUICKSTART.md](QUICKSTART.md). It builds verified
+images and starts from a small source-data bundle, without an external drive or
+model weights.
+
 With the T9 drive mounted and dependencies installed, select verified runtime and
 web image references through `RAIL_RUNTIME_IMAGE` and `RAIL_WEB_IMAGE`, then run:
 

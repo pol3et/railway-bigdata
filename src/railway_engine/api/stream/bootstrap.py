@@ -202,7 +202,7 @@ def scripted_qualification():
         limitation='SYNTHETIC scripted transport only; no real model call')
 
 
-def start(root):
+def start(root, *, overlays=(), services=SERVICES):
     marker=Path(os.environ.get('RAIL_EXTERNAL_DRIVE_MARKER') or default_marker()).expanduser()
     if not marker.is_file(): raise ValueError('external drive marker missing; mount the external drive before starting')
     public=model_environment(dict(os.environ),root)
@@ -229,6 +229,7 @@ def start(root):
     migration_files(root)
     command=['docker','compose','--env-file',os.devnull,'-p',env['COMPOSE_PROJECT_NAME'],'--profile','system','-f',str(root/'compose.yaml')]
     if scripted: command += ['-f',str(root/'src/railway_engine/api/stream/compose.scripted.yaml')]
+    for overlay in overlays: command += ['-f',str(overlay)]
     def run(args, capture=False):
         return subprocess.run(command+args,env=env,cwd=root,check=True,text=True,capture_output=capture)
     run(['up','-d','--no-deps','--wait','database'])
@@ -284,8 +285,8 @@ def start(root):
                 identity['record_matches']=True
                 if not qualification_available(local,host_qualification,identity):
                     raise ValueError('Qualification ledger verification failed')
-    run(['up','-d','--no-build','--no-deps','--force-recreate','--wait','--wait-timeout','120',*SERVICES])
-    (output/'startup.json').write_text(json.dumps(dict(project=env['COMPOSE_PROJECT_NAME'],services=SERVICES,runtime=env['RAIL_RUNTIME'],scripted_provider=scripted,
+    run(['up','-d','--no-build','--no-deps','--force-recreate','--wait','--wait-timeout','120',*services])
+    (output/'startup.json').write_text(json.dumps(dict(project=env['COMPOSE_PROJECT_NAME'],services=services,runtime=env['RAIL_RUNTIME'],scripted_provider=scripted,
       workspace_id=loaded['workspace_id'],user_id=loaded['actor_id'],counts=loaded['counts']))+'\n')
     print('Answer path healthy at '+env['RAIL_PUBLIC_ORIGIN'],flush=True)
 

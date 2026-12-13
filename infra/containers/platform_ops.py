@@ -284,11 +284,16 @@ def dev(lane=None):
     project = system_project(lane)
     changes = dict(COMPOSE_PROJECT_NAME=project, COMPOSE_PROFILES='system',
                    RAIL_LIFECYCLE='lane' if lane else 'system', RAIL_LANE=lane or '')
+    options = {}
+    if os.environ.get('RAIL_QUICKSTART') == '1':
+        from infra.containers.quickstart import prepare, SERVICES
+        changes.update(prepare(ROOT, lane))
+        options = dict(overlays=[ROOT/'infra/containers/quickstart.compose.yaml'], services=SERVICES)
     previous = {key: os.environ.get(key) for key in changes}
     with lock('project-' + project):
         try:
             os.environ.update(changes)
-            start(ROOT)
+            start(ROOT, **options)
         finally:
             for key, value in previous.items():
                 if value is None:
