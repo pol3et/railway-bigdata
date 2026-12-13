@@ -145,13 +145,18 @@ Smoke mode displays “Scripted model · no real model call”.
 ./scripts/quickstart load-documents --lane d-quick
 ```
 
-This attempts the 11 pinned PDFs one at a time and records publication, unreadable
-pages and keyword-index results in `$RAIL_DATA_ROOT/quickstart/documents.json`.
-It does not download or use model weights. Repeating it reuses completed imports.
-The measured run published the first three PDFs, then failed on the 366-page
-annual report during keyword-index publication. The other seven were not reached.
-Increasing the database limit to 8 GiB did not resolve it; do not treat this
-command as a qualified complete import.
+This loads the nine supported pinned PDFs one at a time and records publication,
+unreadable pages and keyword-index results in
+`$RAIL_DATA_ROOT/quickstart/documents.json`. It does not download or use model
+weights. Repeating it reuses completed imports. The document snapshot ranks the
+stored reports for each question, includes a named report, and selects a corpus
+within the existing 100,000-identity and 8 MiB bounds. Its receipt records the
+considered, selected and excluded reports; answers state how many were searched.
+
+Two bundled originals are excluded from this quickstart and demo document set:
+
+- `hungarian-transport-2019-q2`: encrypted PDF; the parser refuses encrypted input.
+- `railway-archive-scan`: rendered dimensions exceed the one-pixel geometry tolerance.
 
 For scripted mode, select the explicit document scenario and restart:
 

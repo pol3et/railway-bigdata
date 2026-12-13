@@ -172,7 +172,13 @@ class Store:
                                     (Jsonb(c), result['evidence_manifest_sha'], pid)).fetchone()[0]
                         display=resolve_explanation_display(event['data'],resolve,quote,reads,attribution)
                     else:
-                        display=resolve_document_display(event['data'],quote,reads)
+                        from railway_engine.tools.evidence.snapshot import load
+                        first=resolve(next(iter(reads)))
+                        frozen=load(db,c,first['render_tables']['manifest_handle'])
+                        if frozen['evidence_manifest_sha'] != first['evidence_manifest_sha']:
+                            raise ValueError('Document read differs from its frozen manifest')
+                        display=resolve_document_display(event['data'],quote,reads,
+                            document_selection=frozen.get('document_selection'))
                 else:
                     display=resolve_display(event['data'],resolve)
         return self.call('stream_append',c,event,display,producer=True,deadline=deadline)

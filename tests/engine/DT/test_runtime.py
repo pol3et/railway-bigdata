@@ -15,7 +15,8 @@ class Ports:
         self.widget_id=str(uuid4()); self.tool_ids=[]
     def check(self,reserve=0): pass
     async def record(self,c,seq,name,args): return c | dict(tool_call_id=str(uuid4()),idempotency_key=f'{seq}')
-    async def freeze(self,c):
+    async def freeze(self,c,**kwargs):
+        self.snapshot_question=kwargs.get('question')
         docs=[self.window['document_id']]
         if self.mode=='ambiguous': docs.append(str(uuid4()))
         if self.mode=='empty': docs=[]
@@ -86,6 +87,20 @@ def test_document_journey_quotes_after_read_and_table(window,stored,hit,draft,se
     assert next(i for i,e in enumerate(events) if e['type']=='data-source') < next(i for i,e in enumerate(events) if e['type']=='data-widget')
     assert len([e for e in events if e['type']=='data-widget'])==1
     assert next(e['data'] for e in events if e['type']=='data-answer')['claims'][0]['text']==window['text']
+    assert p.snapshot_question=='What does the audit report say about the overrun?'
+
+
+def test_answer_discloses_bounded_corpus(window,stored,hit,draft,search_args,monkeypatch):
+    original=Ports.freeze
+    async def bounded(self,c,**kwargs):
+        result=await original(self,c,**kwargs)
+        result['document_selection']=dict(searched_documents=6,total_documents=9)
+        return result
+    monkeypatch.setattr(Ports,'freeze',bounded)
+    _,events=exercise(window,stored,hit,draft,search_args)
+    answer=next(e['data'] for e in events if e['type']=='data-answer')
+    assert answer['status']=='completed'
+    assert any('Searched 6 of 9 stored documents' in item for item in answer['limitations'])
 
 
 @pytest.mark.parametrize('mode,status',[('ambiguous','completed'),('empty','refused'),('cancel','cancelled'),('timeout','partial'),('provider','failed'),('usage','failed'),('wrong_report','refused'),('eof','refused'),('poison','partial'),('repeat_widget','partial'),('injection','refused'),('late_model','partial')])

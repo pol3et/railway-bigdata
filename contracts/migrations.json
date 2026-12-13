@@ -414,6 +414,10 @@
     {
       "file": "0051c_document_scale.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0051d_document_selection.sql",
+      "owner": "EP"
     }
   ],
   "business_table_count": 101,

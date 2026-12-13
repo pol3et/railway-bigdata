@@ -103,56 +103,6 @@
       }
     },
     {
-      "id": "hungarian-transport-2019-q2",
-      "publisher": "Hungarian Central Statistical Office",
-      "sha256": "0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
-      "byte_count": 305284,
-      "fetch_id": "01a1e05f-ac5e-79b6-b07f-0a4f5294ebce",
-      "rights_check_id": "01a1e05f-ac5a-7447-8d62-43fe7fcd05af",
-      "handoff": {
-        "artifact_sha256": "0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
-        "media_type": "application/pdf",
-        "source_url": "https://www.ksh.hu/docs/hun/xftp/stattukor/sza/sza1906.pdf",
-        "captured_at": "2026-11-15T18:02:08.857202Z",
-        "retention": "original_bytes",
-        "display": "full",
-        "rights_case": "R3",
-        "language_hint": "hu",
-        "doc_type_hint": "periodic_report",
-        "pages": null,
-        "priority_class": "admin",
-        "trigger": "batch",
-        "conversation_id": null,
-        "turn_id": null,
-        "context": {}
-      }
-    },
-    {
-      "id": "railway-archive-scan",
-      "publisher": "Austrian Parliament archive",
-      "sha256": "a974d17f401a8a103765a08887e9b29837a015e1f17b1133bb3f90f38eabd474",
-      "byte_count": 1667769,
-      "fetch_id": "01a1e05f-fec1-794b-9b30-dd6d5c9e80a8",
-      "rights_check_id": "01a1e05f-feb5-7cdf-810e-e4b7d7150283",
-      "handoff": {
-        "artifact_sha256": "a974d17f401a8a103765a08887e9b29837a015e1f17b1133bb3f90f38eabd474",
-        "media_type": "application/pdf",
-        "source_url": "https://www.parlament.gv.at/dokument/XIV/I/1174/imfname_317105.pdf",
-        "captured_at": "2026-11-15T18:02:29.939463Z",
-        "retention": "original_bytes",
-        "display": "full",
-        "rights_case": "R3",
-        "language_hint": "de",
-        "doc_type_hint": "scan",
-        "pages": null,
-        "priority_class": "admin",
-        "trigger": "batch",
-        "conversation_id": null,
-        "turn_id": null,
-        "context": {}
-      }
-    },
-    {
       "id": "baltic-adriatic-plan",
       "publisher": "European Commission",
       "sha256": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",

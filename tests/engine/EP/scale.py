@@ -30,20 +30,30 @@ def memory(container):
                 loader_peak_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform=='darwin' else 1024))
 
 
-def manifest(db, ctx):
+def manifest(db, ctx, question=None):
     body = dict(version=2,source_asof=ctx['source_asof'],system_asof=ctx['system_asof'],
                 catalogue={},readings=[],captures=[],decisions=[],representations={},selected_results=[])
-    fragment = db.execute("SELECT agent_v.manifest_candidates('documents',%s,%s)",
-                          (ctx['source_asof'],ctx['system_asof'])).fetchone()[0]
+    if question is None:
+        fragment = db.execute("SELECT agent_v.manifest_candidates('documents',%s,%s)",
+                              (ctx['source_asof'],ctx['system_asof'])).fetchone()[0]
+    else:
+        from railway_engine.documents.search.service import literal_query
+        from railway_engine.tools.evidence.snapshot import select_documents,MAX_IDENTITIES,MAX_METADATA_BYTES
+        ranked=db.execute('SELECT agent_v.document_candidates(%s,%s,%s,%s)',
+            (ctx['source_asof'],ctx['system_asof'],question,literal_query(question))).fetchone()[0]
+        selected,_=select_documents(ranked,identity_budget=MAX_IDENTITIES,
+            metadata_budget=MAX_METADATA_BYTES-len(json.dumps(ranked).encode())*3-16384)
+        fragment=db.execute('SELECT agent_v.document_snapshot_candidates(%s,%s,%s::uuid[])',
+            (ctx['source_asof'],ctx['system_asof'],selected)).fetchone()[0]
     body.update(fragment)
     return body
 
 
-def registrations(db, *, runs, timeout_ms, explain):
+def registrations(db, *, runs, timeout_ms, explain, question=None):
     receipts=[]
     for _ in range(runs):
         ctx = context(db)
-        body = manifest(db,ctx)
+        body = manifest(db,ctx,question)
         db.execute("SELECT set_config('statement_timeout',%s,false)",(str(timeout_ms),))
         receipt=dict(identities=db.execute('SELECT serve._manifest_entries(%s)',(Jsonb(body),)).fetchone()[0])
         started=time.monotonic()
@@ -59,7 +69,7 @@ def registrations(db, *, runs, timeout_ms, explain):
         # Nearest-rank p95 of five observations is their maximum.
         result['p95_seconds']=sorted(r['seconds'] for r in receipts)[(95*len(receipts)+99)//100-1]
     if explain:
-        ctx=context(db);body=manifest(db,ctx)
+        ctx=context(db);body=manifest(db,ctx,question)
         identities={k:v for k,v in body.items() if k not in ('version','source_asof','system_asof','selected_results')}
         for name,query,args in [
             ('register','SELECT serve.register_manifest(%s,%s)',(Jsonb(ctx),Jsonb(body))),
@@ -79,6 +89,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);p.add_argument('--skip-load',action='store_true')
     p.add_argument('--runs',type=int,default=5);p.add_argument('--timeout-ms',type=int,default=3000)
     p.add_argument('--explain',action='store_true')
+    p.add_argument('--question',help='Rank and bound the document corpus before registration')
     p.add_argument('--expected-documents',type=int,default=11);p.add_argument('--expected-pages',type=int,default=1078)
     args=p.parse_args()
     if args.runs<1 or args.timeout_ms<1: raise ValueError('Positive run count and statement deadline required')
@@ -105,7 +116,7 @@ def main():
             pages=db.execute('SELECT count(*) FROM doc.page').fetchone()[0],
             passages=db.execute('SELECT count(*) FROM doc.passage').fetchone()[0])
         try:
-            result['registration']=registrations(db,runs=args.runs,timeout_ms=args.timeout_ms,explain=args.explain)
+            result['registration']=registrations(db,runs=args.runs,timeout_ms=args.timeout_ms,explain=args.explain,question=args.question)
         except psycopg.Error as exc:
             result['registration']=dict(runs=[],error=type(exc).__name__,sqlstate=exc.sqlstate,detail=str(exc))
     result['memory_after']=memory(args.database_container)
