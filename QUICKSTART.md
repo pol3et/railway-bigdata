@@ -224,8 +224,9 @@ before repeating the complete clean-clone acceptance. Raising memory again or
 skipping the failed PDF does not qualify the bundle.
 
 Hosted qualification stopped at its first named-tool probe. Its ledger records
-one error with unknown token usage, zero charged micro-USD and zero outstanding
-reservation under a 40,000 micro-USD scope/run cap. There is no successful hosted
+one error with unknown token usage, no settlement and **723 micro-USD still
+reserved**, under a 40,000 micro-USD scope/run cap. The attempt is unresolved.
+There is no successful hosted
 answer or provider usage receipt; do not infer zero provider cost from this error.
 Inspect the failed qualification record before any retry.
 
