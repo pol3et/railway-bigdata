@@ -1,9 +1,14 @@
 # Demo QA — interrupted round 1
 
 This is preparatory QA work, not evidence of a live acceptance pass.
-The candidate rejected the round's required scope cap before starting its database:
-`ModelUnavailable: Invalid model scope cap`. The brief required stopping after one
-retry. No questions, chart actions, conversations or demo script were run live.
+Attempt a1 used an invalid scope cap supplied by the orchestrator; this was not a
+product defect. Attempt a2 used the corrected 500000 micro-USD cap and scope
+`defense-v-verify-r1`. Statistics loading and migrations passed, but the first
+hosted qualification call failed with unknown usage. The one startup retry
+refused: `Unresolved qualification attempts require operator reconciliation; no automatic repeat`.
+The brief then required stopping. No questions, chart actions, conversations or
+demo script were run through the live UI. One failed qualification attempt is
+ledgered; zero settled cost does not establish zero provider billing.
 
 `expected.py` independently reads and verifies raw captures, records physical CSV
 line numbers, checks selected PDF text/pages, and generates `questions.json`.
