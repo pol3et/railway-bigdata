@@ -1,5 +1,6 @@
 """Configuration boundaries: execute Compose, never inspect resolved credentials."""
 import importlib
+from datetime import UTC, datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -152,14 +153,25 @@ def test_inspect_container_without_healthcheck():
     if project == 'b-demo':
         raise ValueError('protected demo project')
     name = project + '-no-health-' + uuid4().hex[:12]
+    fixture_labels = {
+        'org.halo.lane': os.environ.get('RAIL_FIXTURE_LANE', project),
+        'org.halo.attempt': os.environ.get('RAIL_FIXTURE_ATTEMPT', 'manual'),
+        'org.halo.scope': 'fixture',
+        'org.halo.expires-at': os.environ.get('RAIL_FIXTURE_EXPIRES_AT',
+            (datetime.now(UTC) + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')),
+    }
+    fixture_args = [arg for key, value in fixture_labels.items()
+                    for arg in ('--label', key + '=' + value)]
     identifier = mod.docker('create', '--pull', 'never', '--name', name,
                             '--label', 'com.docker.compose.project=' + project,
                             '--label', 'io.railway.lane=' + project,
+                            *fixture_args,
                             '--entrypoint', 'sleep', base, '60')
     try:
         result = mod.inspect_container(identifier)
         assert result['health'] is None
         assert result['status'] == 'created'
+        assert all(result['labels'][key] == value for key, value in fixture_labels.items())
         assert 'Env' not in result
     finally:
         mod.docker('container', 'rm', name)
