@@ -21,6 +21,9 @@ class Transport:
         self.scenario = scenario
         from tests.engine.RL.smoke_cli import ScriptedTransport
         self.statistics = ScriptedTransport('scripted')
+        # The explicit scenario must quote the guide's question exactly so the
+        # planner can prove its origin; no question interpretation happens here.
+        self.statistics.model.value['measures'][0]['from'] = {'heard': 'rail passenger-km'}
 
     def __call__(self, profile, payload, **bounds):
         selected = payload.get('tool_choice')
