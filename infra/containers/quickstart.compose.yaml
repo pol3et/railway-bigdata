@@ -8,7 +8,8 @@ x-fixture: &fixture
 services:
   database:
     labels: *fixture
-    mem_limit: 4g
+    # The 366-page retained annual report exceeds 4 GiB during publication.
+    mem_limit: 8g
   extension-probe:
     labels: *fixture
   migrate:
