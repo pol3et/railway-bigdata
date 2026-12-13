@@ -1,0 +1,73 @@
+# R1 text layer and builtin keyword search; no OCR or dense model assets.
+x-fixture: &fixture
+  railway.fixture.lane: ${RAIL_FIXTURE_LANE:-quickstart}
+  railway.fixture.attempt: ${RAIL_FIXTURE_ATTEMPT:-manual}
+  railway.fixture.scope: fixture
+  railway.fixture.expires-at: ${RAIL_FIXTURE_EXPIRES_AT:-}
+
+services:
+  database:
+    labels: *fixture
+    # Full-bundle publication is not yet qualified; see QUICKSTART.md.
+    mem_limit: 4g
+  extension-probe:
+    labels: *fixture
+  migrate:
+    labels: *fixture
+  jobs-setup:
+    labels: *fixture
+  rail-evidence:
+    labels: *fixture
+    image: ${RAIL_RUNTIME_IMAGE}
+    build: !reset null
+    environment:
+      RAIL_MODEL_CACHE_ROOT: ""
+    mem_limit: 1g
+  rail-workspace:
+    labels: *fixture
+  rail-web:
+    labels: *fixture
+  api:
+    labels: *fixture
+    command: [python, -m, "${RAIL_QUICKSTART_API_MODULE:-railway_engine}", component, api.stream, serve, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      RAIL_SCRIPTED_SCENARIO: ${RAIL_SCRIPTED_SCENARIO:-statistics}
+  web:
+    labels: *fixture
+  keyword-loader:
+    profiles: [system]
+    labels:
+      <<: *fixture
+      io.railway.repo: railway-bigdata
+      io.railway.lifecycle: lane
+      io.railway.lane: ${RAIL_LANE}
+    image: ${RAIL_RUNTIME_IMAGE}
+    init: true
+    mem_limit: 4g
+    read_only: true
+    tmpfs: [/tmp:size=256m]
+    environment:
+      RAIL_DOCUMENT_LOAD_DATABASE_URL: ${RAIL_MIGRATOR_DATABASE_URL:-}
+      RAIL_DATA_ROOT: /root/railway-data
+      RAIL_EXTERNAL_DRIVE_MARKER: /root/railway-data/README.md
+      RAIL_RAW_ROOT: /root/railway-data/raw
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - {type: bind, source: ./src, target: /app/src, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: ./config, target: /app/config, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: ./contracts, target: /app/contracts, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${RAIL_DATA_ROOT}", target: /root/railway-data, bind: {create_host_path: false}}
+    command: [python, -m, railway_engine.bootstrap.quickstart_documents]
+
+volumes:
+  database-data:
+    labels: *fixture
+networks:
+  default:
+    labels: *fixture
+  web-internal:
+    labels: *fixture
+  web-egress:
+    labels: *fixture

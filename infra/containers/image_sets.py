@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 import shlex
 import stat
+import subprocess
 from uuid import uuid4
+from urllib.parse import urlsplit
 
 from infra.containers.environment import (OperationError, Refused, docker, labels, lock,
                                            run, validate_lane)
@@ -169,7 +171,7 @@ def _digest_file(hasher, path, root):
 
 def fingerprints(root, platform, assets, *, kinds=KINDS):
     root = Path(root)
-    if not kinds or not set(kinds) <= set(KINDS):
+    if not kinds or not set(kinds) <= set(KINDS) | {'keyword'}:
         raise Refused('unknown or empty image selection')
     if 'document' in kinds:
         verify_assets(assets)
@@ -205,9 +207,27 @@ def inspect_image(ref):
     return json.loads(docker('image', 'inspect', '--format', template, ref))
 
 
+def package_build_args(kind, env):
+    if kind not in ('runtime', 'keyword', 'web'):
+        return []
+    keys = ('RAIL_NPM_REGISTRY',) if kind == 'web' else ('RAIL_PYPI_INDEX_URL',)
+    result = []
+    for key in keys:
+        value = env.get(key)
+        if not value:
+            continue
+        parsed = urlsplit(value)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment):
+            raise Refused('Package mirror must be a public HTTPS URL without credentials')
+        result.extend(['--build-arg', key+'='+value])
+    return result
+
+
 def build_image(root, kind, ref, digest, platform, lifecycle, lane, assets):
     args = ['docker', 'build', '--platform', platform, '--tag', ref,
             '--file', str(root / f'infra/containers/{kind}.Dockerfile')]
+    args.extend(package_build_args(kind, os.environ))
     tags = {**labels(lifecycle, lane), 'io.railway.kind': kind,
             'io.railway.input-sha256': digest, 'io.railway.platform': platform}
     for key, value in tags.items():
@@ -215,7 +235,9 @@ def build_image(root, kind, ref, digest, platform, lifecycle, lane, assets):
     if kind == 'document':
         args.extend(['--build-context', 'model_assets=' + str(assets)])
     print(json.dumps({'resource': ref, 'action': 'building', 'kind': kind}), flush=True)
-    run([*args, str(root)], timeout=900)
+    # Build output contains public recipe/dependency diagnostics and belongs in
+    # the caller's transcript. Runtime commands still use the sanitized runner.
+    subprocess.run([*args, str(root)], check=True, timeout=3600)
 
 
 def promote_image(staging, ref):

@@ -170,6 +170,8 @@ with lock('test-interrupt'):
         while not pidfile.exists() and time.monotonic() < deadline:
             time.sleep(.01)
         assert pidfile.exists()
+        assert int(subprocess.check_output(
+            ['ps', '-p', str(wrapper.pid), '-o', 'ppid='], text=True)) == os.getpid()
         wrapper.send_signal(signal.SIGINT)
         wrapper.communicate(timeout=5)
         with pytest.raises(ProcessLookupError):
@@ -178,5 +180,7 @@ with lock('test-interrupt'):
             pass
     finally:
         if wrapper.poll() is None:
+            assert int(subprocess.check_output(
+                ['ps', '-p', str(wrapper.pid), '-o', 'ppid='], text=True)) == os.getpid()
             wrapper.kill()
             wrapper.communicate()
