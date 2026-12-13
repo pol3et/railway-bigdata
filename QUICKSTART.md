@@ -4,12 +4,18 @@ This starts a local browser, database and evidence services from retained source
 captures. The scripted smoke model needs no account or key. Documents use their
 existing text layers and keyword search; OCR and dense embeddings are not enabled.
 
+**Acceptance is partial.** The statistics example is verified. The complete
+11-PDF import, document/page citation example and hosted qualification currently
+fail; see the measured
+results and known blockers below before using this guide for a demonstration.
+
 ## What you need
 
-- Docker Desktop running, with at least **10 GB of memory** assigned and 4 CPUs.
-  The database alone has a 4 GB limit for document publication. Leave additional
-  memory available if other stacks are running. Native Linux can use Docker Engine
-  and the Compose plugin instead.
+- Docker Desktop running. The measured host supplied about **19.5 GiB and 8 CPUs**
+  to Docker. A minimum allocation for the complete workflow is **not established**:
+  document publication failed with both 4 GiB and 8 GiB database limits. The
+  shipped database and keyword-loader limits are 4 GiB each. Leave room for other
+  stacks. Native Linux can use Docker Engine and the Compose plugin instead.
 - `git`, `uv`, and a POSIX shell. On Windows, run these commands inside WSL 2 with
   Docker Desktop's WSL integration enabled. Keep the clone and data in the WSL
   filesystem, not a Windows network share: document intake uses hard links.
@@ -116,6 +122,7 @@ Run from the clone; keep these exports in the same terminal:
 export RAIL_QUICKSTART=1
 export RAIL_WEB_PORT=3201
 export RAIL_POSTGRES_PORT=55601
+export RAIL_PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
 ./scripts/quickstart build --lane d-quick
 ./scripts/dev --lane d-quick
 ```
@@ -138,9 +145,13 @@ Smoke mode displays “Scripted model · no real model call”.
 ./scripts/quickstart load-documents --lane d-quick
 ```
 
-This loads the 11 pinned PDFs one at a time and records publication, unreadable
+This attempts the 11 pinned PDFs one at a time and records publication, unreadable
 pages and keyword-index results in `$RAIL_DATA_ROOT/quickstart/documents.json`.
 It does not download or use model weights. Repeating it reuses completed imports.
+The measured run published the first three PDFs, then failed on the 366-page
+annual report during keyword-index publication. The other seven were not reached.
+Increasing the database limit to 8 GiB did not resolve it; do not treat this
+command as a qualified complete import.
 
 For scripted mode, select the explicit document scenario and restart:
 
@@ -153,8 +164,8 @@ For a live model, leave its profile selected. In a new report ask:
 
 > Quote a stored audit passage about Kostensteigerungen and show its document and page citation.
 
-Click the quotation citation, then **Open stored page**. The quotation must come
-from stored text, with its source document and page. Unreadable pages remain
+Click the quotation citation, then **Open page** followed by its page number.
+The quotation must come from stored text, with its source document and page. Unreadable pages remain
 reported as gaps. To return to the scripted statistics example, set
 `RAIL_SCRIPTED_SCENARIO=statistics` and start again.
 
@@ -176,6 +187,48 @@ The unpacked bundle and generated files under `RAIL_DATA_ROOT` are retained.
 Cleaning the Docker volume removes saved reports; the next start must import
 again. Run the build command again after cleaning images or changing code.
 
+## Measured results and current blockers
+
+Measured on 13 December 2026, macOS arm64, Docker Desktop (about 19.5 GiB,
+8 CPUs), from a clean clone and a source-only bundle. Dependencies and image
+layers were cached; these are not cold-download estimates. The release asset
+was verified locally; its public upload/download remains a maintainer step.
+
+| Step | Observed time | Result |
+|---|---:|---|
+| Install locked dependencies | 0.001 min | Passed, cached |
+| Verify archive / unpack / verify files | 0.002 / 0.007 / 0.010 min | Passed on a fresh data root |
+| Build pinned images with Tencent mirror | 0.364 min | Passed, cached layers |
+| Start scripted stack and import statistics | 0.894 min | Passed |
+| Statistics answer and source citation | 0.351 min | Completed; Eurostat citation opened |
+| Load all 11 PDFs, database capped at 4 GiB | 9.997 min | Failed after three completed imports |
+| Resume PDFs, database capped at 8 GiB | 12.437 min | Failed again on the annual report |
+| Select document scenario | 0.881 min | Stack healthy |
+| Document question | 0.217 min server time | Partial: snapshot registration timed out |
+| Hosted startup and qualification | 0.653 min | First capability probe failed; no hosted question submitted |
+
+The full stack's sampled peak was **11,788.96 MiB (11.51 GiB)** during the failed
+8 GiB import. During the successful statistics answer, its sampled range was
+**3,800.35–3,937.75 MiB**, with PDF loading running concurrently. These are sums
+of container working sets within each Docker stats refresh; they exclude VM
+and host overhead and may miss short spikes. The lower value is an observed
+working set, **not a proven minimum Docker allocation**. No complete-import
+memory requirement or successful complete-import time can be claimed yet.
+
+The annual report exhausted the database limit inside `doc.advance_manifest`
+while publishing its keyword index. Separately, the document question timed out
+in `serve.register_manifest` / `serve._manifest_selected_candidates` before
+search. Three imported reports therefore do not establish that the document
+question works. These publication and snapshot-validation paths need repair
+before repeating the complete clean-clone acceptance. Raising memory again or
+skipping the failed PDF does not qualify the bundle.
+
+Hosted qualification stopped at its first named-tool probe. Its ledger records
+one error with unknown token usage, zero charged micro-USD and zero outstanding
+reservation under a 40,000 micro-USD scope/run cap. There is no successful hosted
+answer or provider usage receipt; do not infer zero provider cost from this error.
+Inspect the failed qualification record before any retry.
+
 ## Troubleshooting
 
 - **If package downloads are slow:** choose a public HTTPS package mirror before
@@ -184,14 +237,14 @@ again. Run the build command again after cleaning images or changing code.
   image input fingerprint. Never bypass a hash mismatch.
 
   ```sh
-  export RAIL_PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+  export RAIL_PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
   # Optional npm mirror; the default is https://registry.npmjs.org/
   # export RAIL_NPM_REGISTRY=https://registry.npmmirror.com/
   ./scripts/quickstart build --lane d-quick
   ```
 
   If that Python mirror is unavailable, try
-  `RAIL_PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple`.
+  `RAIL_PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`.
   Unset these variables to use the official indexes. Credentials in mirror URLs
   are not supported.
 
@@ -205,6 +258,9 @@ again. Run the build command again after cleaning images or changing code.
   uses the tracked capture manifest. It does not need `b-docs/documents-final.json`.
 - **A port is occupied:** choose unused `RAIL_WEB_PORT` and `RAIL_POSTGRES_PORT`
   values before starting, then open the chosen browser port.
+- **An external-drive bind mount says "not a directory" after sleep:** verify
+  that Docker can read the clone, not just that the host can. Restore Docker's
+  access to the mounted drive before retrying; the files need not be missing.
 
 ## Rebuild the bundle (maintainer)
 

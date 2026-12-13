@@ -8,8 +8,8 @@ x-fixture: &fixture
 services:
   database:
     labels: *fixture
-    # The 366-page retained annual report exceeds 4 GiB during publication.
-    mem_limit: 8g
+    # Full-bundle publication is not yet qualified; see QUICKSTART.md.
+    mem_limit: 4g
   extension-probe:
     labels: *fixture
   migrate:

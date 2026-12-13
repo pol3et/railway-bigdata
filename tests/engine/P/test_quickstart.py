@@ -21,7 +21,7 @@ def test_keyword_compose_has_no_model_mounts(tmp_path):
     assert services['rail-evidence']['image'] == env['RAIL_RUNTIME_IMAGE']
     assert services['rail-evidence']['environment']['RAIL_MODEL_CACHE_ROOT'] == ''
     assert 'worker-doc-express' not in quickstart.SERVICES
-    assert int(services['database']['mem_limit']) == 8 * 1024**3
+    assert int(services['database']['mem_limit']) == 4 * 1024**3
     assert int(services['keyword-loader']['mem_limit']) == 4 * 1024**3
     for name in (*quickstart.SERVICES, 'database', 'keyword-loader', 'migrate', 'extension-probe'):
         assert services[name]['labels']['org.halo.scope'] == 'fixture'
