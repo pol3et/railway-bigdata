@@ -426,6 +426,26 @@
     {
       "file": "0052b_eval_execution_inputs.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0053a_document_query.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053b_document_context.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053c_document_prefix.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053d_document_pages.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053e_document_previews.sql",
+      "owner": "EP"
     }
   ],
   "business_table_count": 101,

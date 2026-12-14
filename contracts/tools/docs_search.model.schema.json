@@ -6,7 +6,7 @@
   "properties": {
     "query": {
       "type": "string",
-      "minLength": 1,
+      "minLength": 0,
       "maxLength": 240
     },
     "document_id": {
@@ -52,11 +52,8 @@
           "type": "string",
           "enum": [
             "audit_report",
-            "annual_report",
-            "announcement",
             "news",
             "procurement_notice",
-            "plan",
             "other"
           ]
         },
@@ -90,7 +87,7 @@
     "limit": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 20
+      "maximum": 8
     },
     "cursor": {
       "anyOf": [
@@ -106,6 +103,18 @@
     },
     "as_of": {
       "type": "null"
+    },
+    "page": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Browse a stored PDF page with query empty and document_id set; null uses keyword search."
     }
   },
   "required": [
@@ -120,5 +129,59 @@
     "cursor",
     "as_of"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "properties": {
+        "query": {
+          "minLength": 1
+        },
+        "page": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "required": [
+        "page"
+      ],
+      "properties": {
+        "query": {
+          "const": ""
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "null"
+        },
+        "language": {
+          "type": "null"
+        },
+        "doc_type": {
+          "type": "null"
+        },
+        "date_from": {
+          "type": "null"
+        },
+        "date_to": {
+          "type": "null"
+        },
+        "cursor": {
+          "type": "null"
+        },
+        "as_of": {
+          "type": "null"
+        }
+      }
+    }
+  ],
+  "x-optional": [
+    "page"
+  ]
 }
