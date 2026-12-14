@@ -4,11 +4,14 @@ Run through the real web UI, with raw-source expected values and explicit rules.
 `results.jsonl` records the question, answer, citation inspections, correctness and
 its rule, latency, ledger calls/cost, console/HTTP errors and screenshot. Immutable
 per-turn snapshots, original evidence responses, API logs, the full ledger and
-`AC_TABLE.md` / `ac-table.json` supplement those rows.
+`AC_TABLE.md` / `ac-table.json` supplement those rows. `ledger.json` preserves
+the complete database ledger; `round-ledger.json` and J10 use admissions since
+this run started. Earlier fixture failures remain visible and are reported
+separately. Current-round errors are never dropped from its accounting.
 
 Every row states `profile`, `model`, `label` and `quality_eligible`. Scripted rows
-have `label=scripted` and `quality_eligible=false`. They never count toward J2,
-J3, J6, J7 or J9; those AC rows say **WAITING FOR MODEL** on a scripted run.
+have `label=scripted` and `quality_eligible=false`. They never count toward live J2, J3, J6, J7 or J9 accuracy. J6 separately
+reports the explicit scripted page checks; live quality stays **WAITING FOR MODEL**.
 J1, chart control/undo mechanics and robustness are reported as **scripted-path**
 measurements. A scripted PDF quotation/page check is plumbing evidence only.
 
@@ -54,7 +57,7 @@ RAIL_MODEL_PROFILE=hosted uv run python tests/acceptance/demo/run_live.py \
 
 Use `RAIL_MODEL_PROFILE=course` in that same command for the course profile.
 `--manage-stack` verifies/builds images, starts the selected profile, loads the
-11 PDFs, then exercises the whole round. Library/image dependencies follow
+nine supported PDFs, then exercises the whole round. Library/image dependencies follow
 QUICKSTART.md; set the required public package mirror before building. The runner
 checks the API's actual model before sending a question and refuses a profile
 mismatch. It does not silently substitute scripted answers.
@@ -62,7 +65,8 @@ mismatch. It does not silently substitute scripted answers.
 For a chosen journey add `--journey J2` (J1 through J10 are accepted). Without
 `--manage-stack`, an already configured matching stack is required. The default
 turn timeout is 120 seconds; latency criteria remain the stricter AC limits.
-J5 is explicitly not in this candidate. Two attacks requiring planted source
+J5 checks three accepted proposals and one rejection through the UI, including
+a direct-apply 409 and advancing saved widget versions. Two attacks requiring planted source
 fixtures are skipped rather than counted safe. A true provider-outage/Retry test
 is reported untested until a safe operator-arranged failure or per-request cap
 control is supplied. No new product hook is added for that test.
@@ -78,14 +82,20 @@ RAIL_MODEL_PROFILE=scripted uv run python tests/acceptance/demo/run_live.py \
 This uses the explicit fixed quickstart statistics scenario; clicks chart
 controls; verifies all values/units/citations stay unchanged; compares the whole
 restored board after Back; reloads during streaming; tests Stop, a subsequent
-question and two independent tabs; checks saved conversation restoration; then
+question and two independent tabs; checks saved conversation restoration; checks three chart proposals and one rejection, then
 uses the existing `RAIL_SCRIPTED_FAULT=once-after-widget` fixture to check the
 visible failure and Retry. That fixture is a scripted host failure, not a real
 provider outage. It is reset before switching to the document scenario.
 
-The manager loads the PDFs and restarts only this lane with the explicit
-`documents` smoke scenario. It clicks the quotation citation, opens the stored
-page image and verifies the quotation against the original pinned PDF bytes.
+The manager loads the nine supported PDFs and restarts only this lane with the explicit
+`documents` smoke scenario. It runs eight declared questions across eight original reports. Each quotation
+citation must open the independently expected PDF/page, with a matching PNG hash,
+a loaded image, a passage highlight and a quotation checked against original bytes.
+The first four scenarios come from the document-scale qualification; four more
+cover the Baltic-Adriatic plan, baseline Koralm audit, grant fiche and historical
+Hungarian railway study. `scripted_documents.json` records every expected original
+SHA and physical page. Fresh import IDs are resolved from loader receipts, never
+used as expected answer values.
 If documents were already loaded, `--skip-document-load` reuses their receipts.
 The smoke model does not interpret arbitrary QA questions; fixed replays cannot
 establish question-answering or conversation quality.
@@ -115,41 +125,51 @@ establish three live, second-device J11 rehearsals.
 Browser API reference consulted through Context7:
 https://github.com/microsoft/playwright-python/blob/main/tests/async/page/test_page_wait_for_response.py
 
-## Known bundle blockers and the bounded document fixture
+## Current approval and document qualification
 
-The complete release bundle is currently blocked in product code. In the a3
-measurement, QUICKSTART's loader published three PDFs, then the annual report
-publication lost its database backend (signal 9; the database's OOM flag was set).
-The normal document question with those three reports then reached its snapshot
-registration deadline. Those failures remain separate from harness qualification.
-The runner records them; do not call an interrupted import a complete bundle pass.
+The runner accepts an agent proposal through the visible Before/After approval
+card. It verifies that the direct execution endpoint returns 409 before consent,
+that pending and rejected proposals preserve saved work, and that acceptance
+matches the preview and advances the saved widget version. Indexed values are
+also recomputed independently from the raw-source QA expectations. Back compares
+the entire previous board. Every row retains the proposal and persisted receipt.
 
-To qualify citation/page capture independently, a fresh scripted stack can publish
-one original text page through the existing operator intake page-range contract:
+The nine-document quickstart excludes the encrypted Hungarian transport PDF and
+the archive scan outside the parser geometry tolerance. No text-page restriction
+is used for the main scripted corpus. The earlier one-page fixture helper remains
+available for a deliberately bounded diagnostic; it is not the full corpus.
+
+The chart menu can retain a detailed cell selection after source inspection.
+The approval rehearsal reloads before selecting the complete widget; QA retains
+the unmodified product failure separately. This precondition must remain visible
+until that defect is repaired and replayed.
+
+An accepted addition to an existing report can display its values while its source
+buttons issue no evidence request. The harness fails that result: preview
+agreement alone is insufficient, and the original question/citation oracle must
+still pass after acceptance.
+
+A timed, loaded-stack rehearsal includes source evidence, an approval, exact Back,
+a document citation opening page 43, and report reload:
 
 ```sh
-uv run python tests/acceptance/demo/seed_document_fixture.py \
-  --lane d-verify --capture-id koralm-audit-2025 --page 43
-RAIL_SCRIPTED_SCENARIO=documents ./scripts/dev --lane d-verify
 RAIL_MODEL_PROFILE=scripted uv run python tests/acceptance/demo/run_live.py \
-  --round 1 --scenario documents --journey J6 \
-  --out "$RAIL_DATA_ROOT/../bounded-document-qualification"
+  --round 1 --manage-stack --skip-document-load --demo --lane d-verify \
+  --out "$RAIL_DATA_ROOT/../timed-demo"
 ```
 
-This requires a fresh lane-owned data root and database, the verified unpacked
-bundle and a built/started scripted stack. It changes only a fixture manifest's
-text page selection; the original PDF bytes, URL, hash, physical page number and
-all original page images are retained. Page 43 contains the smoke search term.
-It publishes 39 text passages from that selected page, not the complete report's
-text. `fixture-manifest.json` records the selection. The helper refuses a paid
-profile or changed original bytes. It does not fix or qualify full-bundle intake.
-
-A whole scripted harness run after seeding can use `--manage-stack
---skip-document-load`. Its JSONL rows remain scripted, the AC table records the
-bounded fixture scope and J6 quality remains WAITING FOR MODEL. The normal live
-command continues to use the complete eleven-PDF loader.
+Startup/build precede the presenter clock. The scripted scenario switch is timed.
+`demo-timing.json` passes only when all checks succeed within 300 seconds. This
+does not establish the live J11 rehearsals or live answer accuracy.
 
 The command's completion means measurements were written. Inspect AC statuses
 and individual rows for application failures; completion alone is not a pass.
-PDF decoding reference checked through Context7:
-https://pypdfium2.readthedocs.io/en/stable/python_api.html
+The attempt's workstation labels must be supplied with an untracked Compose
+overlay. To use the richer test transport, that overlay sets the API command to
+`[python, tests/acceptance/demo/scripted.py]`, mounts the selected data root's
+`quickstart/` directory read-only at `/qa`, and sets `RAIL_QA_CASES` to
+`/qa/qa-document-cases.json`. It preserves the existing test mount. These are QA
+provider fixtures; production modules and endpoints are unchanged.
+
+Browser API reference checked through Context7:
+https://github.com/microsoft/playwright-python/blob/main/playwright/sync_api/_generated.py

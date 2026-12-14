@@ -51,3 +51,63 @@ def require_snapshot(value):
     if not isinstance(value,dict) or not required<=value.keys():
         raise ValueError('Response is not a conversation snapshot')
     return value
+
+
+def published_preview_matches(widget, spec, rows):
+    """Compare publisher values/cells/citations and editable view semantics.
+
+    The public widget endpoint adds renderer-only `_vw_` values and a compiled
+    IR. Those are absent from the approval's execution preview.
+    """
+    def view(value):
+        return {k:v for k,v in value.items() if k!='ir'}
+    for key,value in spec.items():
+        observed=widget['spec'][key]
+        if key=='view':
+            if view(observed)!=view(value):return False
+        elif key not in ('id','version') and observed!=value:return False
+    observed=deepcopy(widget['render_tables']['main'][:20])
+    for row in observed:
+        row['values']={k:v for k,v in row['values'].items() if not k.startswith('_vw_')}
+    return observed==rows
+
+
+def approval_matches(before, after, preview):
+    return (after['version']>before['version']
+        and preview['base_version']==before['version']
+        and published_preview_matches(before,preview['before'],preview['before_rows'])
+        and published_preview_matches(after,preview['after'],preview['rows']))
+
+
+def document_matches(expected, citation):
+    return (all(citation.get(k) for k in ('opens','page_opened','image_sha_verified','image_loaded','highlight','raw_quote_verified'))
+        and citation.get('page')==expected['page']
+        and citation.get('artifact_sha')==expected['artifact_sha']
+        and ' '.join(expected.get('quote_contains','').split()).casefold() in ' '.join(citation.get('quote','').split()).casefold())
+
+
+def indexed_values_match(oracle, widget):
+    """Independent source arithmetic, not agreement with the app's preview."""
+    from decimal import Decimal
+    base={c['geo']:Decimal(c['value']) for c in oracle if c['period']=='2010'}
+    expected={(c['geo'],c['period']):Decimal(c['value'])/base[c['geo']]*100 for c in oracle}
+    field=widget['spec']['view']['slots']['y']
+    rows=widget['render_tables']['main']
+    observed={(r['values']['geo'],str(r['values'].get('period',r['values'].get('period_key')))):Decimal(str(r['values'][field])) for r in rows}
+    return expected.keys()==observed.keys() and all(abs(expected[k]-observed[k])<=Decimal('0.000000001') for k in expected)
+
+
+def preview_value_matches(raw, displayed, decimals):
+    from decimal import Decimal, ROUND_HALF_UP
+    from rules import numbers
+    if raw is None:return displayed.strip()=='Not reported'
+    value=Decimal(str(raw))
+    if decimals is not None:value=value.quantize(Decimal(1).scaleb(-decimals),rounding=ROUND_HALF_UP)
+    return numbers(displayed)==[value]
+
+
+def round_ledger(calls, started_at):
+    """Per-round accounting; the unfiltered database ledger remains evidence."""
+    from datetime import datetime
+    start=datetime.fromisoformat(started_at)
+    return [c for c in calls if datetime.fromisoformat(c['at'])>=start]

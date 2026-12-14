@@ -72,3 +72,86 @@ def test_seed_refuses_paid_profile_and_protected_lane_before_intake(monkeypatch)
     with pytest.raises(SystemExit,match='scripted'):seed.main()
     monkeypatch.setenv('RAIL_MODEL_PROFILE','scripted')
     with pytest.raises(SystemExit,match='isolated'):seed.main()
+
+
+def test_approval_measurement_rejects_unchanged_or_wrong_preview():
+    from run_support import approval_matches
+    before=widget('a','20')
+    after=widget('a','100',2)
+    preview=dict(base_version=1,before=before['spec'],after=after['spec'],before_rows=before['render_tables']['main'],rows=after['render_tables']['main'])
+    assert approval_matches(before,after,preview)
+    assert not approval_matches(before,before,preview)
+    wrong=widget('a','999',2)
+    assert not approval_matches(before,wrong,preview)
+    wrong=widget('a','100',2);wrong['spec']['view']['preset']='bar'
+    assert not approval_matches(before,wrong,preview)
+
+
+def test_document_measurement_checks_independent_expected_page_and_original():
+    from run_support import document_matches
+    expected=dict(page=43,artifact_sha='a'*64,quote_contains='Cost increase')
+    citation=dict(opens=True,page_opened=True,image_sha_verified=True,image_loaded=True,highlight=True,raw_quote_verified=True,page=43,artifact_sha='a'*64,quote='Cost increase was reported')
+    assert document_matches(expected,citation)
+    for key,value in [('page',44),('artifact_sha','b'*64),('raw_quote_verified',False),('image_loaded',False),('image_sha_verified',False),('highlight',False),('quote','Unrelated page heading')]:
+        assert not document_matches(expected,citation | {key:value})
+
+
+def test_index_check_uses_source_arithmetic_for_each_country_and_year():
+    from run_support import indexed_values_match
+    oracle=[dict(geo='AT',period='2010',value='20'),dict(geo='AT',period='2014',value='25')]
+    value=widget('a','100',2);value['spec']['view']['slots']={'y':'index'}
+    value['render_tables']['main']=[dict(values=dict(geo='AT',period='2010',index='100')),dict(values=dict(geo='AT',period='2014',index='125'))]
+    assert indexed_values_match(oracle,value)
+    value['render_tables']['main'][1]['values']['index']='124'
+    assert not indexed_values_match(oracle,value)
+
+
+def test_preview_comparison_excludes_only_renderer_projection():
+    from copy import deepcopy
+    from run_support import published_preview_matches
+    w=widget('a','20')
+    rows=deepcopy(w['render_tables']['main'])
+    spec=deepcopy(w['spec']);spec['view']['ir']={'raw':'IR'}
+    w['spec']['view']['ir']={'compiled':'IR'}
+    w['render_tables']['main'][0]['values']['_vw_version']=8
+    assert published_preview_matches(w,spec,rows)
+    w['render_tables']['main'][0]['cells']={'value':{'value':'999'}}
+    assert not published_preview_matches(w,spec,rows)
+
+
+def test_document_transport_selects_expected_document_and_page(monkeypatch,tmp_path):
+    import json
+    import scripted
+    case=dict(question='Fixed fixture question',query='fixed',document_id=None,expected=dict(document_id='right',page=43))
+    path=tmp_path/'cases.json';path.write_text(json.dumps([case]));monkeypatch.setenv('RAIL_QA_CASES',str(path))
+    hits=[dict(document_id='wrong',page=43,passage_id='wrong-page'),dict(document_id='right',page=42,passage_id='wrong-page'),dict(document_id='right',page=43,passage_id='right-page')]
+    payload=dict(input=[dict(role='user',content=case['question']),dict(type='function_call_output',output=json.dumps(dict(result=dict(data=dict(hits=hits)))))],tools=[],tool_choice='required')
+    result=scripted.Transport('documents')('scripted',payload)
+    assert result['tool_call']['name']=='docs_read'
+    assert result['tool_call']['arguments']['passage_id']=='right-page'
+
+
+def test_scripted_repeated_statistics_with_a_cell_selection_keeps_statistics_route():
+    import json
+    import scripted
+    payload=dict(input=[dict(role='user',content=json.dumps(dict(selection=[dict(kind='cell',widget_id='a')],question='Fixed statistics comparison')))],
+        tools=[],tool_choice=dict(type='function',name='route_decision'))
+    result=scripted.Transport('statistics')('scripted',payload)
+    assert result['tool_call']['arguments']['skill_id']=='statistics'
+
+
+def test_visible_approval_values_match_their_exact_value_and_rounding():
+    from run_support import preview_value_matches
+    assert preview_value_matches('7653','7,653',0)
+    assert preview_value_matches('101.4373','101.4',1)
+    assert not preview_value_matches('101.4373','101.5',1)
+    assert not preview_value_matches('101.4373','101.4',None)
+    assert preview_value_matches(None,'Not reported',None)
+
+
+def test_round_ledger_preserves_current_errors_and_excludes_earlier_runs():
+    from run_support import round_ledger
+    calls=[dict(id='earlier',at='2026-12-14T04:09:59+00:00',usage_known=False),
+           dict(id='current',at='2026-12-14T08:10:00+04:00',usage_known=True),
+           dict(id='current-error',at='2026-12-14T04:10:01+00:00',usage_known=False)]
+    assert [c['id'] for c in round_ledger(calls,'2026-12-14T04:10:00+00:00')]==['current','current-error']

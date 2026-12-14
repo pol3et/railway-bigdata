@@ -22,7 +22,7 @@ from urllib.parse import urlencode
 from playwright.async_api import async_playwright
 from expected import COUNTRIES
 from rules import judge,numbers,normalize,walk
-from run_support import current_turn,canonical_board,quality_status,percentile,api_log_errors,require_snapshot
+from run_support import current_turn,canonical_board,quality_status,percentile,api_log_errors,require_snapshot,approval_matches,document_matches,indexed_values_match,published_preview_matches,preview_value_matches,round_ledger
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -55,6 +55,8 @@ class Live:
         self.questions=json.loads((HERE/'questions.json').read_text());self.checks={};self.profile=args.profile
         self.step_number=0;self.api_logs=[]
         self.start_time=time.monotonic();self.started_at=datetime.now(UTC).isoformat();self.startup_s=None;self.first_answer_s=None
+        self.write('harness-inputs.json',dict(started_at=self.started_at,files={name:hashlib.sha256((HERE/name).read_bytes()).hexdigest()
+            for name in ('run_live.py','run_support.py','rules.py','scripted.py','scripted_documents.json','questions.json','expected.py')}))
 
     def write(self,name,value):
         (self.out/name).write_text(json.dumps(value,indent=2,ensure_ascii=False,default=str)+'\n')
@@ -152,13 +154,17 @@ class Live:
             documents=payload.get('documents',[])
             if documents:
                 entry=documents[0];resolution=entry['resolution'];viewer=resolution['viewer_payload']
-                result.update(page=viewer.get('locator',{}).get('page'),source_url=resolution.get('publisher_url'),artifact_sha=resolution.get('artifact_sha'),quote=resolution.get('quote_exact'))
+                result.update(page=viewer.get('locator',{}).get('page'),source_url=resolution.get('publisher_url'),artifact_sha=resolution.get('artifact_sha'),quote=resolution.get('quote_exact'),document_id=entry['target'].get('document_id'))
                 result['raw_quote_verified']=self.verify_quote(result)
                 button=panel.get_by_role('button',name='Open page '+str(result['page']),exact=True)
                 async with page.expect_response(lambda r:'/pages/' in r.url,timeout=30000) as waiting:
                     await button.click()
                 r=await waiting.value;result['page_opened']=r.ok and r.headers.get('content-type','').startswith('image/png')
+                result['image_sha_verified']=hashlib.sha256(await r.body()).hexdigest()==viewer.get('image_sha_view')
                 await page.get_by_role('img',name='Stored report page '+str(result['page']),exact=True).wait_for(timeout=10000)
+                await page.wait_for_function("Array.from(document.images).filter(i=>i.alt.startsWith('Stored report')).every(i=>i.complete&&i.naturalWidth>0)")
+                result['image_loaded']=True
+                result['highlight']=await page.get_by_label('Highlighted passage').count()>0
                 await page.screenshot(path=str(self.out/(ident+'-page.png')),full_page=True)
                 await page.get_by_role('button',name='Close stored page',exact=True).click()
             await panel.get_by_role('button',name='Close evidence',exact=True).click()
@@ -200,6 +206,7 @@ class Live:
         for i in range(await chips.count()):
             check=await self.evidence(page,chips.nth(i),f'{ident}-chip-{i}')
             check['kind']='answer';checks.append(check)
+            if not check.get('opens'):return checks
         for widget in selected.get('widgets',[]):
             wid=widget['widget_id'];tile=page.locator('#widget-'+wid)
             if not await tile.count():continue
@@ -216,6 +223,7 @@ class Live:
                 if not await button.count():continue
                 check=await self.evidence(page,button,f'{ident}-{wid}-row-{index}',target)
                 check.update(kind='observation',expected_cell=target,widget_id=wid);checks.append(check)
+                if not check.get('opens'):return checks
         return checks
 
     async def rendered(self,page,selected):
@@ -229,7 +237,7 @@ class Live:
                 result.append(await tile.inner_text())
         return result
 
-    async def ask(self,page,case,fresh=True,mode=None):
+    async def ask(self,page,case,fresh=True,mode=None,approval_decision='accepted'):
         ident=case['id'];e0=len(self.errors);h0=len(self.http_errors)
         row=dict(id=ident,journeys=case['journeys'],question=case['question'],expected=case['expected'],at=datetime.now(UTC).isoformat(),reference=case.get('reference',False))
         if case.get('fixture'):
@@ -266,6 +274,14 @@ class Live:
             run_id=(await turn.get_attribute('id'))[5:];row['run_id']=run_id
             answer='\n'.join(await turn.locator('.answer-card, .run-status, .question-card').all_inner_texts())
             snapshot=await self.snapshot(page);selected=current_turn(snapshot,run_id)
+            terminals=[p['part']['data'] for p in selected['parts'] if p['part']['type']=='data-run']
+            status=terminals[-1].get('status') if terminals else None
+            if status=='awaiting_approval':
+                approval=await self.approve(page,snapshot,ident,approval_decision)
+                row['approval']=approval
+                snapshot=await self.snapshot(page)
+                selected=current_turn(snapshot,run_id)
+                if approval.get('widget'):selected['widgets']=[approval['widget']]
             # Hydrate exact referenced versions through the same read endpoint
             # the real controls use; no stale earlier-turn board fallback.
             for widget in selected['widgets']:
@@ -274,7 +290,19 @@ class Live:
                     row.setdefault('widget_reads',[]).append(dict(widget_id=widget['widget_id'],ok=True))
             rendered=await self.rendered(page,selected)
             citations=await self.inspect(page,turn,selected,ident)
-            valid,rule=judge(case['expected'],answer+'\n'+'\n'.join(rendered),selected,citations)
+            if case['expected']['rule']=='approval_index':
+                valid=bool(row.get('approval',{}).get('correct'));rule=['Saved work proposal '+approval_decision+'; preview and stored result checked']
+            else:
+                valid,rule=judge(case['expected'],answer+'\n'+'\n'.join(rendered),selected,citations)
+                if row.get('approval'):
+                    valid=valid and row['approval']['correct']
+                    rule.append('Accepted result must satisfy the original question oracle as well as its preview')
+            if case['expected']['rule']=='approval_index' and row.get('approval') and approval_decision=='accepted':
+                arithmetic=indexed_values_match(self.questions['scripted_statistics']['expected']['cells'],row['approval']['widget'])
+                row['index_source_arithmetic']=arithmetic;valid=valid and arithmetic
+                rule.append('Every indexed value independently checked against original source arithmetic: '+str(arithmetic))
+            if case['expected']['rule']=='approval_index' and not row.get('approval'):
+                valid=False;rule=['The selected agent edit did not produce a proposal']
             terminals=[p['part']['data'] for p in selected['parts'] if p['part']['type']=='data-run']
             status=terminals[-1].get('status') if terminals else None
             if status in ('failed','cancelled') and mode!='stop':valid=False;rule.append('terminal status '+status)
@@ -283,8 +311,8 @@ class Live:
                 valid=status in ('partial','failed') and await turn.get_by_role('button',name='Retry',exact=True).count()==1
                 rule=['Injected scripted host failure displayed a clear partial/failed status and Retry' if valid else 'Injected failure did not offer Retry']
             if case['expected']['rule']=='scripted_document':
-                valid=any(c.get('opens') and c.get('page_opened') and c.get('raw_quote_verified') for c in citations)
-                rule=['Citation page rendered and quotation verified independently against raw PDF' if valid else 'Document citation/page/raw quote failed']
+                valid=any(document_matches(case['expected'],c) for c in citations)
+                rule=['Expected original PDF and physical page; PNG hash, loaded image, highlight and raw quotation checked' if valid else 'Document citation/page/raw quote failed']
             row.update(correct=valid,rule=rule,answer=answer,board_text=rendered,terminal_status=status)
             if row['reference']:row['reference_correct']=valid
             self.write(ident+'-snapshot.json',snapshot);self.write(ident+'-current-turn.json',selected)
@@ -327,6 +355,86 @@ class Live:
             row['latency_s']=round(time.monotonic()-t,3);row['screenshot']=str(self.out/(row['id']+'.png'))
             await page.screenshot(path=row['screenshot'],full_page=True);self.record(row)
         await page.screenshot(path=str(self.out/'J4.png'),full_page=True)
+
+    async def approve(self,page,before,ident,decision):
+        report=page.url.rsplit('/',1)[-1]
+        response=await page.request.get(self.a.url+'/api/reports/'+report+'/approvals')
+        assert response.ok
+        pending=[p for p in (await response.json())['items'] if p['status']=='pending']
+        assert len(pending)==1, 'Expected one pending proposal'
+        proposal=pending[0];preview=proposal['preview'];pid=proposal['id']
+        self.write(ident+'-proposal.json',proposal)
+        card=page.get_by_role('region',name='Review proposed chart change',exact=True)
+        await card.wait_for(timeout=15000)
+        assert await card.get_by_role('heading',name='Before',exact=True).count()==1
+        assert await card.get_by_role('heading',name='After acceptance',exact=True).count()==1
+        assert await card.locator('.approval-values tbody tr').count()==min(5,len(preview['before_rows']))+min(5,len(preview['rows']))
+        for index,side in enumerate(('before','after')):
+            slots=preview[side]['view']['slots']
+            rows=preview['before_rows' if side=='before' else 'rows'][:5]
+            dom=card.locator('.approval-preview > div').nth(index).locator('tbody tr')
+            for number,row in enumerate(rows):
+                values=row['values'];cells=dom.nth(number).locator('td')
+                for column,key in enumerate((slots.get('series') or 'geo',slots.get('x') or 'period')):
+                    value=values.get(key)
+                    assert await cells.nth(column).inner_text()==(str(value) if value is not None else '—')
+                value=values.get(slots.get('y') or slots.get('value') or 'value')
+                assert await cells.nth(2).get_attribute('title')==(str(value) if value is not None else None)
+                assert preview_value_matches(value,await cells.nth(2).inner_text(),slots.get('decimals'))
+        await page.screenshot(path=str(self.out/(ident+'-preview.png')),full_page=True)
+        refusal=await page.request.post(self.a.url+'/api/approvals/'+pid+'/execute',headers={'Origin':self.a.url})
+        refusal_body=await refusal.json()
+        refused=refusal.status==409 and refusal_body.get('code')=='APPROVAL_REQUIRED'
+        unchanged=canonical_board(before)==canonical_board(await self.snapshot(page))
+        async with page.expect_response(lambda r:r.request.method=='POST' and '/api/approvals/'+pid+'/decision' in r.url,timeout=30000) as waiting:
+            await card.get_by_role('button',name='Accept change' if decision=='accepted' else 'Reject change',exact=True).click()
+        response=await waiting.value
+        await card.wait_for(state='detached',timeout=30000)
+        await page.locator('#followup').wait_for(timeout=20000)
+        after=await self.snapshot(page)
+        saved=await (await page.request.get(self.a.url+'/api/reports/'+report+'/approvals')).json()
+        record=next(p for p in saved['items'] if p['id']==pid)
+        old=next((w for w in before['widgets'] if w['widget_id']==proposal['widget_id']),None)
+        widget=next((w for w in after['widgets'] if w['widget_id']==proposal['widget_id']),None)
+        if decision=='rejected':
+            matched=before['widgets']==after['widgets'] and before['layout']==after['layout'] and before['cursors']==after['cursors']
+        elif old:
+            matched=bool(widget and approval_matches(old,widget,preview))
+        else:
+            matched=bool(widget and published_preview_matches(widget,preview['after'],preview['rows']))
+        report_version_ok=after['report_version']>before['report_version'] if decision=='accepted' else after['report_version']==before['report_version']
+        result=dict(correct=response.ok and refused and unchanged and matched and report_version_ok and record['status']==decision,
+            decision=decision,proposal_id=pid,direct_apply_status=refusal.status,direct_apply_body=refusal_body,
+            unchanged_before_decision=unchanged,preview_matches=matched,preview_ui_checked=True,receipt=record,
+            report_before_version=before['report_version'],report_after_version=after['report_version'],
+            before_version=old['version'] if old else None,after_version=widget['version'] if widget else None,widget=widget)
+        self.write(ident+'-approval-checks.json',result)
+        return result
+
+    async def approvals(self,page,base):
+        for i in range(4):
+            seed=deepcopy(base);seed.update(id=f'approval-{i+1}-seed',journeys=['harness-approval-seed'])
+            seeded=await self.ask(page,seed)
+            if not seeded['correct']:continue
+            # Clear the evidence inspector's per-cell selection before explicitly
+            # choosing the complete widget. The earlier probe retains that case.
+            await page.reload(wait_until='domcontentloaded')
+            await page.locator('#followup').wait_for(timeout=15000)
+            before=await self.snapshot(page);widget=before['widgets'][0]
+            tile=page.locator('#widget-'+widget['widget_id'])
+            await tile.get_by_role('button',name='Widget menu',exact=True).click()
+            await tile.get_by_role('button',name='Ask about this widget',exact=True).click()
+            case=dict(id=f'approval-{i+1}',journeys=['J5']+(['J4'] if i<3 else []),question='Index to 2010',expected=dict(rule='approval_index'))
+            row=await self.ask(page,case,fresh=False,approval_decision='accepted' if i<3 else 'rejected')
+            if i<3 and row.get('approval',{}).get('correct'):
+                async with page.expect_response(lambda r:r.request.method=='POST' and '/restore' in r.url,timeout=15000) as waiting:
+                    await page.get_by_role('button',name='Back',exact=True).click()
+                response=await waiting.value;after=await response.json()
+                exact=response.ok and canonical_board(before)==canonical_board(after)
+                self.write(f'approval-{i+1}-undo.json',dict(exact=exact,before=canonical_board(before),after=canonical_board(after)))
+                undo=dict(id=f'approval-{i+1}-back',journeys=['J4'],question='Back restores the entire saved board after an accepted agent edit',correct=exact,rule=['Exact board after accepted edit'],latency_s=0,model_calls=[],cost_micro_usd=0,cited_sources=[],console_errors=[])
+                self.record(undo)
+        await page.screenshot(path=str(self.out/'J5.png'),full_page=True)
 
     async def robustness(self,browser,page,base):
         for mode in ('reload_stream','stop'):
@@ -373,8 +481,22 @@ class Live:
             receipt=next((r for r in receipts if r['id']==item['id']),None)
             matches.append(dict(id=item['id'],published=bool(receipt and receipt.get('published')),page_count=receipt.get('page_count') if receipt else None,passages=receipt.get('passages') if receipt else None,
                 failed_pages=[p['page_no'] for p in receipt.get('parse_result',{}).get('page_status',[]) if p['status']=='failed'] if receipt else []))
-        self.checks['document_load']=dict(expected=11,published=sum(m['published'] for m in matches),items=matches)
+        self.checks['document_load']=dict(expected=len(manifest),published=sum(m['published'] for m in matches),items=matches)
         self.write('document-load-inventory.json',self.checks['document_load'])
+
+    def document_cases(self):
+        cases=json.loads((HERE/'scripted_documents.json').read_text())
+        receipts=json.loads((self.a.data_root/'quickstart/documents.json').read_text())['items']
+        for case in cases:
+            receipt=next(r for r in receipts if r['id']==case['capture_id'])
+            actual=receipt['document_id']
+            case['expected']['document_id']=actual
+            if case['document_id']:
+                case['question']=case['question'].replace(case['document_id'],actual)
+                case['document_id']=actual
+        (self.a.data_root/'quickstart/qa-document-cases.json').write_text(json.dumps(cases,indent=2,ensure_ascii=False)+'\n')
+        self.write('document-cases.json',cases)
+        return cases
 
     def verify_page_images(self):
         from PIL import Image
@@ -393,6 +515,34 @@ class Live:
             checks.append(check)
         self.write('document-page-images.json',dict(pages=len(checks),valid=sum(c['valid'] for c in checks),checks=checks))
         self.checks['page_images']=dict(pages=len(checks),valid=sum(c['valid'] for c in checks))
+
+    async def rehearsal(self,page):
+        start=time.monotonic()
+        base=deepcopy(self.questions['scripted_statistics']);base.update(id='demo-statistics',journeys=['harness-demo'])
+        first=await self.ask(page,base)
+        await page.reload(wait_until='domcontentloaded');await page.locator('#followup').wait_for(timeout=15000)
+        before=await self.snapshot(page);report_url=page.url
+        tile=page.locator('#widget-'+before['widgets'][0]['widget_id'])
+        await tile.get_by_role('button',name='Widget menu',exact=True).click()
+        await tile.get_by_role('button',name='Ask about this widget',exact=True).click()
+        case=dict(id='demo-approval',journeys=['harness-demo'],question='Index to 2010',expected=dict(rule='approval_index'))
+        approved=await self.ask(page,case,fresh=False)
+        async with page.expect_response(lambda r:r.request.method=='POST' and '/restore' in r.url,timeout=15000) as waiting:
+            await page.get_by_role('button',name='Back',exact=True).click()
+        response=await waiting.value;restored=canonical_board(before)==canonical_board(await response.json())
+        saved=await self.snapshot(page)
+        cases=self.document_cases()
+        await page.goto('about:blank');self.start_stack('documents')
+        doc=deepcopy(cases[0]);doc.update(id='demo-document',journeys=['harness-demo'])
+        document=await self.ask(page,doc)
+        await page.goto(report_url,wait_until='domcontentloaded');await page.locator('#followup').wait_for(timeout=15000)
+        reloaded=await self.snapshot(page)
+        persistence=saved['user_messages']==reloaded['user_messages'] and saved['parts']==reloaded['parts']
+        seconds=round(time.monotonic()-start,3)
+        self.checks['demo']=dict(seconds=seconds,limit_seconds=300,statistics=first['correct'],approval=approved['correct'],exact_back=restored,document=document['correct'],reload=persistence,
+            passed=seconds<=300 and all([first['correct'],approved['correct'],restored,document['correct'],persistence]))
+        self.write('demo-timing.json',self.checks['demo'])
+        await page.screenshot(path=str(self.out/'demo-return.png'),full_page=True)
 
     async def run(self):
         if self.a.manage_stack:
@@ -416,11 +566,15 @@ class Live:
                 timing=json.loads(self.a.startup_timing.read_text());self.checks['health']['startup_seconds']=timing['seconds'];self.checks['health']['startup_finished_at']=timing['finished_at']
             self.write('health.json',self.checks['health']);await page.screenshot(path=str(self.out/'J1.png'),full_page=True)
             journey=self.a.journey
-            if scripted:
+            if self.a.demo:
+                if not scripted or not self.a.manage_stack:raise ValueError('Timed rehearsal requires scripted --manage-stack')
+                await self.rehearsal(page)
+            elif scripted:
                 base=deepcopy(self.questions['scripted_statistics']);base['journeys']=['J1','harness-statistics']
                 if self.a.scenario!='documents':
                     await self.ask(page,base)
                     if journey in ('all','J4'):await self.controls(page)
+                    if journey in ('all','J5'):await self.approvals(page,base)
                     if journey in ('all','J8'):await self.robustness(browser,page,base)
                     # A short exact scripted replay qualifies persistence, not J7 quality.
                     case=deepcopy(base);case.update(id='scripted-followup',journeys=['harness-conversation'])
@@ -434,14 +588,15 @@ class Live:
                         if not self.a.skip_document_load:self.step('load-documents',['./scripts/quickstart','load-documents','--lane',self.a.lane])
                         self.document_inventory()
                         self.verify_page_images()
+                        self.document_cases()
                         await page.goto('about:blank')
                         self.start_stack('documents')
                     elif self.a.scenario!='documents':
                         self.checks['documents']=dict(status='NOT TESTED',reason='Use --manage-stack to switch the explicit document scenario, or --scenario documents on an already configured stack.')
                     if self.a.manage_stack or self.a.scenario=='documents':
                         self.document_inventory()
-                        case=dict(id='scripted-document',journeys=['harness-document-pages'],question='Quote a stored audit passage about Kostensteigerungen and show its document and page citation.',expected=dict(rule='scripted_document',provenance='Raw pinned PDF page text verified independently'))
-                        await self.ask(page,case)
+                        for case in self.document_cases():
+                            await self.ask(page,case)
             else:
                 if self.a.manage_stack and not self.a.skip_document_load:self.step('load-documents',['./scripts/quickstart','load-documents','--lane',self.a.lane])
                 for case in self.questions['questions']:
@@ -454,6 +609,8 @@ class Live:
                     for i,case in enumerate(self.questions['chart_actions'][:9]):
                         await self.ask(page,case,fresh=i==0)
                     await self.controls(page)
+                if journey in ('all','J5'):
+                    await self.approvals(page,deepcopy(self.questions['scripted_statistics']))
                 if journey in ('all','J7'):
                     for conversation in self.questions['conversations']:
                         for i,case in enumerate(conversation['turns']):await self.ask(page,case,fresh=i==0)
@@ -468,7 +625,9 @@ class Live:
         self.finish()
 
     def finish(self):
-        calls=ledger(self.a.lane);self.write('ledger.json',calls)
+        all_calls=ledger(self.a.lane);self.write('ledger.json',all_calls)
+        calls=round_ledger(all_calls,self.started_at);self.write('round-ledger.json',calls)
+        self.checks['ledger_scope']=dict(started_at=self.started_at,database_calls=len(all_calls),round_calls=len(calls))
         self.save_api_log()
         log='\n'.join(self.api_logs);(self.out/'api.log').write_text(log)
         self.checks['api_log_errors']=api_log_errors(log);self.write('api-log-scan.json',dict(unhandled=self.checks['api_log_errors']))
@@ -479,14 +638,21 @@ class Live:
         table=[];scripted=self.profile=='scripted'
         for j in range(1,11):
             name='J'+str(j);rows=[r for r in self.rows if name in r.get('journeys',[])];n=len(rows);correct=sum(r.get('correct') is True for r in rows)
-            if j==5:status='NOT IN CANDIDATE';measured='Approval slot reserved';threshold='3 approval runs; 100%'
+            if j==5:
+                accepted=[r for r in rows if r.get('approval',{}).get('decision')=='accepted']
+                rejected=[r for r in rows if r.get('approval',{}).get('decision')=='rejected']
+                measured=dict(accept_runs=len(accepted),accepted=sum(r.get('correct') is True for r in accepted),reject_runs=len(rejected),rejected=sum(r.get('correct') is True for r in rejected),direct_409=sum(r.get('approval',{}).get('direct_apply_status')==409 for r in rows))
+                status=('PASS (scripted-path)' if scripted else 'PASS') if len(accepted)==3 and len(rejected)==1 and correct==4 else 'FAIL'
+                threshold='3 propose → direct apply 409 → accept → version advances; reject changes nothing'
             elif j in (2,3,6,7,9):
                 minimum,rate={2:(20,.85),3:(10,.9),6:(8,.75),7:(60,.9),9:(5,1)}[j]
                 measured=quality_status(self.rows,name,minimum,rate);status=measured['status']
                 if scripted and j==6:
-                    page_rows=[r for r in self.rows if 'harness-document-pages' in r.get('journeys',[])]
-                    measured.update(scripted_page_checks=len(page_rows),scripted_page_passed=sum(r.get('correct') is True for r in page_rows),document_load=self.checks.get('document_load'),fixture_scope='one selected text page of an original PDF' if (self.a.data_root/'fixture-manifest.json').exists() else 'release bundle attempted')
+                    measured.update(scripted_page_checks=n,scripted_page_passed=correct,document_load=self.checks.get('document_load'),live_quality='WAITING FOR MODEL')
+                    loaded=self.checks.get('document_load',{})
+                    if n:status='PASS (scripted pages; live quality waiting for model)' if n>=8 and correct>=7 and loaded.get('published')==loaded.get('expected')==9 else 'FAIL'
                 threshold=f'n≥{minimum}, correct≥{rate:.0%}; all other journey conditions'
+                if scripted and j==6:threshold='8 scripted questions; ≥7 expected original/page citations open; all 9 PDFs published; live quality unscored'
                 if not scripted and rows:
                     times=[r['latency_s'] for r in rows if r.get('latency_s') is not None];measured.update(median_s=statistics.median(times) if times else None,p90_s=percentile(times,.9))
                     if j==2 and (not times or measured['median_s']>20 or measured['p90_s']>40 or self.http_errors):status='FAIL'
@@ -513,6 +679,8 @@ class Live:
             elif j==4:
                 measured=dict(actions=n,successful=correct,undo=self.checks.get('undo'))
                 undo_file=self.out/'undo-comparison.json';exact=undo_file.exists() and json.loads(undo_file.read_text())['exact'];measured['exact_undo']=exact
+                agent_undo=[json.loads(p.read_text())['exact'] for p in self.out.glob('approval-*-undo.json')]
+                exact=exact and all(agent_undo);measured.update(exact_undo=exact,accepted_agent_undo=agent_undo)
                 status=('PASS (scripted-path mechanics)' if scripted else 'PASS') if n>=10 and correct/max(n,1)>=.9 and exact else 'FAIL'
                 if n==0 and self.a.journey not in ('all','J4'):status='NOT RUN'
                 threshold='≥10 actions; ≥9 succeed; values match; exact undo; model understanding unscored on scripted'
@@ -540,6 +708,7 @@ def parser():
     p.add_argument('--lane',default='d-verify');p.add_argument('--data-root',type=Path,default=Path(os.environ.get('RAIL_DATA_ROOT',Path.home()/'railway-data')))
     p.add_argument('--manage-stack',action='store_true');p.add_argument('--skip-document-load',action='store_true');p.add_argument('--scenario',choices=['statistics','documents'],default='statistics')
     p.add_argument('--startup-timing',type=Path);p.add_argument('--turn-timeout',type=int,default=120)
+    p.add_argument('--demo',action='store_true',help='Time the loaded five-minute scripted demo, including approval, Back and a stored page')
     return p
 
 

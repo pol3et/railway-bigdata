@@ -1,27 +1,36 @@
 # Five-minute defense demo
 
-Use a loaded stack with a qualified hosted or course model. Keep the model label,
-cost and evidence inspector visible when relevant. This script is a rehearsal
-plan; scripted execution proves its mechanics only. J5 is reserved until approval
-lands. Do not present the QA accuracy target as a measured result.
+Use a loaded stack. Keep the selected model label and evidence inspector visible.
+A scripted rehearsal proves the browser, approval and citation mechanics; it does
+not measure a model's understanding or answer quality. The source oracle computes
+all expected numbers from retained captures.
 
 | Time | Action and words | Expected visible evidence |
 |---|---|---|
-| 0:00–0:30 | Show the home page and model label. Say: “We answer from retained railway captures and stored reports. Missing evidence stays missing.” | Healthy app; selected model and cost, or an explicit scripted label during a plumbing rehearsal. |
-| 0:30–1:30 | Start: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.” | Both source series and changes. Open values, then a source: Eurostat country/year/value and original captured CSV cell. The QA generator computes expected values from raw rows. |
-| 1:30–2:20 | Change the series chart to Bar, then Table. Open one value's source. Click Back once. | Values, units and citations unchanged. Back restores the complete prior board. |
-| 2:20–3:20 | In a new report ask: “Quote a stored audit passage about Kostensteigerungen and show its document and page citation.” Click the quotation and Open page. | Original PDF title, publisher, exact passage and stored page image; citation page matches the source. |
-| 3:20–4:20 | Return to the statistics report. Ask: “And for Czechia in 2017, in million passenger-km?” Then: “Show that as a bar chart.” Return to the earlier Hungary/Austria comparison and reload. | A real model resolves the follow-up and topic return. Reload restores every saved turn. Scripted smoke can only replay its fixed comparison and must not be called a context-quality test. |
-| 4:20–4:45 | Reserved: propose a saved-report change, show preview, accept/reject. | J5 is not in this candidate. State that explicitly; do not simulate approval. |
-| 4:45–5:00 | Open trace/cost and state the measured limits. | Source-backed results and ledger cost; no claim of live quality until the live round is complete. |
+| 0:00–0:25 | Show the home page. Say: “We answer from retained railway captures and stored reports. Missing evidence stays missing.” | Healthy app and selected model; a scripted rehearsal says “Scripted model · no real model call”. |
+| 0:25–1:20 | Ask: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.” Open a value's source. | Both series and changes; the evidence inspector shows the original Eurostat country, year, value and captured CSV cell. |
+| 1:20–2:30 | Reload the report, choose the series chart's menu → Ask about this widget, then ask “Index to 2010”. Show Before and After acceptance, then click Accept change. | The saved chart stays unchanged while pending. The preview shows the original numbers and the proposed index. Acceptance creates version 2 with every value checked against source arithmetic. Click Back to restore the exact prior board. |
+| 2:30–3:45 | Start a new report and ask: “Quote a stored audit passage about Kostensteigerungen and show its document and page citation.” Open the quotation citation and Open page 43. | The original 2025 Koralm audit, exact stored quotation and physical page 43; the stored page image displays the passage highlight. |
+| 3:45–4:30 | Return to the statistics report and reload. | The saved turns and restored board persist. A scripted replay makes no claim about long-conversation understanding. |
+| 4:30–5:00 | Show model/cost and state the measured limits. | Scripted calls cost zero. Live answer quality and real provider-outage recovery require separate qualification. |
 
-For the independent statistics question, the source oracle holds Czechia 2017 at
-9,403 million passenger-km. For the fixed smoke comparison, the raw-source script
-computes Austria's change as +1,718 and Hungary's as +57 million passenger-km.
-These are source expectations, not a score from the model.
+The reload before selecting the complete chart is deliberate: after inspecting a
+cell, the current whole-widget menu can retain the detailed cell selection. QA
+records that defect separately; the reload is a rehearsal precondition, not a fix.
 
-A scripted rehearsal uses the exact fixed comparison again for follow-ups and
-switches the explicit smoke scenario to `documents` for the PDF passage. The
-acceptance harness records this distinction in every JSONL row. Rehearsal output
-must retain its label; a successful scripted run does not satisfy J2/J3/J6/J7/J9
-or the three live, second-device J11 runs.
+For a scripted rehearsal, the harness switches the explicit smoke scenario to
+`documents` before the document question. This fixture reconfiguration is included
+in the measured demo duration. No model interprets the questions in that mode.
+
+Run after loading the nine supported PDFs in an isolated lane:
+
+```sh
+RAIL_MODEL_PROFILE=scripted uv run python tests/acceptance/demo/run_live.py \
+  --round 1 --manage-stack --skip-document-load --demo --lane d-verify \
+  --out "$RAIL_DATA_ROOT/../timed-demo"
+```
+
+`demo-timing.json` records the actual duration, approval, exact Back, citation/page
+and report-reload outcomes. A rehearsal passes only if every check succeeds and
+its measured duration is at most 300 seconds. Startup/build occur before the
+presenter clock starts; switching the scripted scenario occurs inside it.
