@@ -426,6 +426,10 @@
     {
       "file": "0052b_eval_execution_inputs.sql",
       "owner": "EH"
+    },
+    {
+      "file": "0052c_stream_heartbeat_lock.sql",
+      "owner": "ST"
     }
   ],
   "business_table_count": 101,
