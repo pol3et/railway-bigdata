@@ -6,12 +6,15 @@ refusal, latency and ledger cost. Failed trials stay in their denominators.
 Semantic correctness remains pending for each run until an independent judge supplies it.
 
 Frozen-corpus verification and reset have a separate bounded preparation window
-of at most 45 seconds. Each arm then receives the same 45-second runtime window;
+of at most 45 seconds. Lexical source pins are validated before the serving
+run and heartbeat lease are created. Each arm then receives the same 45-second runtime window;
 reported wall latency includes preparation and finalization. Overdue preparation
 never dispatches a model call. Structured validity includes every attempted
 structured call, including transport failures with no returned response.
 First-try validity counts each decision; explicit planning repairs are joined
 to their preceding plan when reporting repair outcomes.
+An admitted trial cancellation stops the campaign with a nonzero exit status;
+undispatched cancellations remain visible in its scheduled denominators.
 
 An edit ending in `approval_required` is counted as **proposed for approval**, not applied: the visible waiting notice asks for human approval, and the saved widget stays unchanged until a person accepts it.
 

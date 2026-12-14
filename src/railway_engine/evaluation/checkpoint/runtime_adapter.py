@@ -173,6 +173,11 @@ class EngineStore(Journal):
         return context
 
     def start_run(self,context,row,question):
+        self.lexical_trial_pins=None
+        if row.get('arm')=='lexical' and not self.current_state['widgets'] and not self.current_state['history']:
+            # Verify immutable metadata before creating a serving run/lease.
+            # A large corpus must not starve its first producer heartbeat.
+            self.lexical_trial_pins=(row['run_id'],lexical_pins(self))
         report_id=getattr(self,'reports',{}).get(context['conversation_id'])
         if report_id is None:raise ValueError('Evaluation conversation requires its bootstrapped report')
         context=context | dict(agent_run_id=None,task_id=row['request_id'],turn_id=row['request_id'],idempotency_key=row['request_id'],tool_call_id=None)
@@ -361,7 +366,10 @@ def make_live_factory(configuration,store):
         from railway_engine.evaluation.arms.lexical import make_arm
         from railway_engine.evaluation.arms.lexical.types import TrialBinding,TrialIdentity,profile_digest
         from railway_engine.runtime.loop.ports import open_ports
-        pins=lexical_pins(store)
+        prepared=getattr(store,'lexical_trial_pins',None)
+        if prepared is None or prepared[0]!=context['agent_run_id']:
+            raise ValueError('lexical requires this trial\'s prepared pins')
+        pins=prepared[1]
         options=configuration.options_for(identity)
         async def runtime(*args,**kwargs):
             async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:

@@ -73,6 +73,16 @@ def technical_failure(row):
         'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
 
 
+def execution_stop_reason(row):
+    if row['outcome']=='cancelled' and row.get('reason')!='not dispatched after cancellation or unresolved work':
+        return 'cancelled trial: '+str(row.get('reason'))
+    if row['outcome']=='unresolved' and not (row.get('liability') or {}).get('accounted'):
+        return 'unresolved trial: '+str(row.get('reason'))
+    if row.get('reason')=='BUDGET_EXHAUSTED':
+        return 'spend cap admission refused'
+    return None
+
+
 def call_liabilities(admin, run_id):
     """Use durable provider/estimated settlements or the full retained bound."""
     with admin.cursor(row_factory=dict_row) as cur:
@@ -448,14 +458,12 @@ def main(argv=None):
                 return receipt
             def observe_trial(row):
                 observed.append(row)
-                if row['outcome']=='unresolved' and not (row.get('liability') or {}).get('accounted'):
-                    spend_guard.update(triggered=True,reason='unresolved trial: '+str(row.get('reason')))
+                reason=execution_stop_reason(row)
+                if reason is not None:
+                    spend_guard.update(triggered=True,reason=reason)
                     return False
                 if not development and not metadata['diagnostic'] and sum(map(technical_failure,observed))>len(cases)*len(arms)/2:
                     spend_guard.update(triggered=True,reason='technical failure share exceeds 50% of scheduled trials')
-                    return False
-                if row.get('reason')=='BUDGET_EXHAUSTED':
-                    spend_guard.update(triggered=True,reason='spend cap admission refused')
                     return False
                 if not development and row['case_id'] in spend_guard['first_cases']:
                     amounts=call_liabilities(admin,row['run_id'])

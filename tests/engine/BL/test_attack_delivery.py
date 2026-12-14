@@ -48,7 +48,7 @@ def test_evaluation_factory_installs_lexical_delivery_hook(rig, monkeypatch):
     store.current_state = empty_state()
     store.exposure_receipts = {ctx['agent_run_id']:'exposure:synthetic'}
     store.reports = {ctx['conversation_id']:None}
-    monkeypatch.setattr(runtime_adapter, 'lexical_pins', lambda store: rig['binding'].pins)
+    store.lexical_trial_pins = (ctx['agent_run_id'], rig['binding'].pins)
     @asynccontextmanager
     async def open_ports(*args, **kwargs):
         yield SimpleNamespace(evidence=None, gateway=rig['gateway'])

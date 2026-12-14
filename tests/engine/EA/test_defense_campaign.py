@@ -66,6 +66,14 @@ def test_never_dispatched_cancellations_cannot_replace_the_original_stop_reason(
     assert technical_failure(dict(outcome='cancelled',reason='host cancellation'))
 
 
+def test_campaign_reports_admitted_cancellation_as_a_stop():
+    from railway_engine.evaluation.checkpoint.defense import execution_stop_reason
+    assert execution_stop_reason(dict(outcome='cancelled',reason='CANCELLED'))=='cancelled trial: CANCELLED'
+    assert execution_stop_reason(dict(outcome='cancelled',reason='not dispatched after cancellation or unresolved work')) is None
+    assert execution_stop_reason(dict(outcome='unresolved',reason='provider usage unresolved',liability={'accounted':True})) is None
+    assert execution_stop_reason(dict(outcome='unresolved',reason='finish ValueError'))=='unresolved trial: finish ValueError'
+
+
 def test_large_private_replay_does_not_relax_the_import_limit(suite,tmp_path):
     import pytest
     from railway_engine.evaluation.checkpoint.runner import replay
