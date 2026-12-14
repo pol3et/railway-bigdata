@@ -209,7 +209,16 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     break
                 check()
                 offered_tools = tools
-                if not queried and any(o.kind in ('series','filter_period')
+                pending_ops = [o for o in scope.operations if outcomes[o.id]['state']=='pending']
+                if pending_ops and all(o.kind in ('view','series','filter_period') for o in pending_ops):
+                    # The typed plan already pins the definition and desired
+                    # grid. Offer only the next executable phase: check its
+                    # observations, then propose the change for human consent.
+                    # Rediscovery and final narration cannot complete this work.
+                    next_tool = ('stats_query' if pending_ops[0].kind != 'view' and not queried
+                                 else 'widget_reconfigure')
+                    offered_tools = [t for t in tools if t['name']==next_tool]
+                elif not queried and any(o.kind in ('series','filter_period')
                         and outcomes[o.id]['state'] == 'pending' for o in scope.operations):
                     # Saved source handles do not authorize a replacement grid.
                     # Offer that mutation only after this task checked its query.

@@ -49,3 +49,25 @@ def test_chart_edit_has_time_to_propose_but_keeps_a_finite_active_budget(db,ctx,
         return
     accept_proposal(db,result)
     assert selected_chart(head(db,live,before['spec']['id']))['countries']==['CZ','DE']
+
+
+def test_pinned_chart_offers_query_then_proposal_without_rediscovery_or_early_final(db,ctx,monkeypatch):
+    from tests.engine.ES.fixtures import Script, FINAL
+    _,_,live,before,_=saved_bar(db,ctx)
+    original=Script.complete
+    offered=[]
+    def distracted(self,role,messages,tools,*args,**kwargs):
+        names={t['name'] for t in tools};offered.append(names)
+        if 'catalog_search' in names:
+            name='catalog_search'
+            values=dict(kind='metrics',query='',metric_id='rail.passenger_km',
+                binding_id='eurostat.rail_pa_total.mio_pkm',dimension_id=None,as_of=None,limit=1,cursor=None)
+        elif 'final_answer' in names:
+            name,values='final_answer',FINAL
+        else:
+            return original(self,role,messages,tools,*args,**kwargs)
+        return dict(cost={'settled':0},tool_call=dict(name=name,arguments=values,call_id='distracted'))
+    monkeypatch.setattr(Script,'complete',distracted)
+    changed=followup(db,live,before,monkeypatch)
+    assert selected_chart(changed)['countries']==['CZ','DE']
+    assert offered==[{'stats_query'},{'widget_reconfigure'}]
