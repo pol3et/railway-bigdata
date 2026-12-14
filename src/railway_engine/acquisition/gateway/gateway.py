@@ -61,6 +61,9 @@ def accepted_media(source_key, url):
     """
     target = urlsplit(url)
     extra = set()
+    from railway_engine.documents.native.policy import enabled, media_types
+    if enabled():
+        extra.update(media_types())
     if target.scheme == "https" and target.port in (None, 443):
         if source_key == "eurostat-statistics" and target.hostname == "ec.europa.eu":
             from railway_engine.acquisition.stats.service import source_specs

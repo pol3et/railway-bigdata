@@ -446,6 +446,14 @@
     {
       "file": "0053e_document_previews.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0054b_stream_heartbeat_lock.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0054c_stream_publication_fence.sql",
+      "owner": "ST"
     }
   ],
   "business_table_count": 101,

@@ -46,8 +46,9 @@ def _check(code, status, detail):
 
 
 class TableNormalizer:
-    def __init__(self, storage=None, *, actor_context=None):
+    def __init__(self, storage=None, *, actor_context=None, native_grounding=None):
         self.storage, self.actor_context = storage, actor_context
+        self.native_grounding = native_grounding
 
     def _words(self, draft):
         if self.storage is None or draft["source"]["media_type"] != "application/pdf":
@@ -93,16 +94,26 @@ class TableNormalizer:
         pages = {p["page_no"]: p for p in draft["pages"]}
         blocks = {b["block_id"]: b for b in draft["blocks"]}
         words = self._words(draft)
+        native = draft["source"]["media_type"] != "application/pdf" and not draft["pages"]
+        if native and tables and self.native_grounding is None:
+            raise ValueError("native table grounding is required")
+        native_cells = self.native_grounding(draft) if native and self.native_grounding is not None else {}
         selectors, all_checks = [], []
         for table in tables:
-            if len(table["pages"]) != 1:
+            if len(table["pages"]) != (0 if native else 1):
                 raise ValueError(
                     "multi-page table merging is deferred; retain separate structural tables"
                 )
-            page_no = table["pages"][0]
-            page = pages[page_no]
+            page_no = None if native else table["pages"][0]
+            page = None if native else pages[page_no]
             block = blocks[table["block_id"]]
             cells, checks = table["cells"], []
+            def native_cell(cell):
+                return native_cells.get(f"{table['table_id']}:{cell['r']}:{cell['c']}", {})
+            def native_verified(cell):
+                proof = native_cell(cell)
+                return (proof.get("selector") is not None and proof.get("quote") == cell["text_raw"]
+                        and proof.get("numeric_allowed") is True)
             occupied = set()
             for cell in cells:
                 if len(occupied) + cell["rowspan"] * cell["colspan"] > 50000:
@@ -121,6 +132,8 @@ class TableNormalizer:
             for header in headers:
                 header["text_norm"] = nfc(header["text_raw"])
             def grounded_header(header):
+                if native:
+                    return native_verified(header)
                 if header["bbox"] is None or page_no not in words:
                     return False
                 x0, y0, x1, y1 = header["bbox"]
@@ -223,7 +236,9 @@ class TableNormalizer:
                     cell["value_num"] = scaled(printed, cell["scale"])
                     if cell["unit"] == "%":
                         cell["value_kind"] = "percent"
-                if cell["bbox"] is not None:
+                if native:
+                    cell["bbox"] = cell["bbox_norm"] = None
+                elif cell["bbox"] is not None:
                     region = convert_box(
                         cell["bbox"],
                         cropbox=[0, 0, page["width_pt"], page["height_pt"]],
@@ -240,7 +255,14 @@ class TableNormalizer:
                     cell["bbox_norm"] = None
                     cell["flags"].append("bbox_unavailable")
                 # Require the entire raw value inside its own cell; matching digits elsewhere is insufficient.
-                if cell["source"] == "text_layer":
+                if native:
+                    if native_verified(cell):
+                        cell["strength"] = "native_verified"
+                    else:
+                        cell.update(value_num=None, missing_reason=None, publisher_status=None, value_kind="text",
+                                    strength="text_layer_unchecked")
+                        cell["flags"].append("grounding_unchecked")
+                elif cell["source"] == "text_layer":
                     cell["strength"] = "text_layer_unchecked"
                     if page_no not in words or cell["bbox"] is None:
                         cell["flags"].append("grounding_unchecked")
@@ -267,9 +289,13 @@ class TableNormalizer:
                     cell["flags"].append("read_ocr")
                 else:
                     cell["flags"].append("grounding_unchecked")
-                if page["status"] in {"needs_review", "failed"}:
+                if not native and page["status"] in {"needs_review", "failed"}:
                     cell["flags"].append("page_needs_review")
-                selectors.append(
+                if native:
+                    if native_cell(cell).get("selector") is not None:
+                        selectors.append(deepcopy(native_cell(cell)["selector"]))
+                else:
+                    selectors.append(
                     {
                         "selector_type": "table_cell",
                         "document_key": draft["document_key"],
@@ -289,7 +315,10 @@ class TableNormalizer:
             # Arithmetic and association checks run before the final strength gate.
             for cell in cells:
                 if not cell["is_header"]:
-                    cell["strength"] = numeric_quality(cell, page["status"], draft["source"]["retention"])["effective_strength"]
+                    cell["strength"] = numeric_quality(cell, None if native else page["status"],
+                        draft["source"]["retention"], native_grounded=native and native_verified(cell))["effective_strength"]
+            if native:
+                checks.append(_check("native_source_replay_v1", "pass", "original cells and headers replayed; no page geometry"))
             checks.append(_check("numeric_quality_v1", "pass", "fresh normalization; critical flags downgrade numeric strength"))
             for code in (
                 "unit_unknown",

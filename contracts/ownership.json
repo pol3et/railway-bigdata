@@ -1846,6 +1846,26 @@
       "path": "db/migrations/0053e_document_previews.sql",
       "owner": "EP",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0054b_stream_heartbeat_lock.sql",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
+      "path": "db/migrations/0054c_stream_publication_fence.sql",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
+      "path": "src/railway_engine/documents/native",
+      "owner": "E",
+      "kind": "tree"
+    },
+    {
+      "path": "src/railway_engine/documents/legacy",
+      "owner": "E",
+      "kind": "tree"
     }
   ],
   "exclusions": [

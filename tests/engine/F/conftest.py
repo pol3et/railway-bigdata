@@ -9,6 +9,18 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "local_model: loads or validates the pinned local embedding assets")
+
+
+def pytest_collection_modifyitems(items):
+    # This labels resource use; canonical scope F still runs every test unless
+    # the lightweight launcher explicitly requests `-m 'not local_model'`.
+    for item in items:
+        if "real_embedder" in item.fixturenames:
+            item.add_marker(pytest.mark.local_model)
+
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
@@ -36,8 +48,11 @@ def database():
 
 @pytest.fixture
 def raw_root(monkeypatch):
-    assert (Path.home() / "railway-data/README.md").is_file()
-    parent = Path.home() / "railway-data/eng-f/tests"
+    from railway_engine.data_root import data_root
+
+    root = data_root()
+    assert (root / "README.md").is_file(), "RAIL_DATA_ROOT must contain the drive marker README.md"
+    parent = root / "eng-f/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=parent, prefix="synthetic-") as path:
         monkeypatch.setenv("RAIL_RAW_ROOT", path)
@@ -81,13 +96,18 @@ def embedder():
 
 @pytest.fixture(scope="session")
 def real_embedder():
+    from railway_engine.data_root import data_root
     from railway_engine.documents.search.embeddings import LocalEmbedder
 
-    return LocalEmbedder(
-        os.environ.get(
-            "RAIL_MODEL_CACHE_ROOT", os.path.expanduser("~/railway-data/models/railway-17nov")
+    root = Path(
+        os.environ.get("RAIL_MODEL_CACHE_ROOT") or data_root() / "models/railway-17nov"
+    ).expanduser()
+    if not (root / "offline-assets.json").is_file():
+        pytest.fail(
+            f"Offline embedding assets missing at {root}. Set RAIL_MODEL_CACHE_ROOT to a provisioned cache.",
+            pytrace=False,
         )
-    )
+    return LocalEmbedder(root)
 
 
 @pytest.fixture

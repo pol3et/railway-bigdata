@@ -144,9 +144,9 @@ class Store:
         try:
             return self.call('stream_heartbeat',c,token,producer=True,deadline=deadline)
         except (psycopg.errors.QueryCanceled,psycopg.errors.LockNotAvailable):
-            # Evidence mutations briefly lock the same run row. Report this
-            # bounded check as inconclusive without killing the producer's I/O
-            # session. The host still honors the original lease and deadline.
+            # Terminal operations may briefly lock the producer control row.
+            # Report that bounded check as inconclusive without killing the
+            # I/O session. The host still honors the original lease and deadline.
             return None
     def append(self,c,event,*,deadline=None,cancel=None):
         client_part(event)  # Reject invalid canonical/client envelopes before persistence.
