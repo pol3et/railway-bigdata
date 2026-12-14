@@ -364,7 +364,8 @@ def main(argv=None):
             context=dict(user_id=required('RAIL_USER_ID'),workspace_id=required('RAIL_WORKSPACE_ID'))
             binding_path=args.bindings or (Path(os.environ['RAIL_EVAL_BINDINGS']) if os.environ.get('RAIL_EVAL_BINDINGS') else None)
             if binding_path:
-                bindings=load_json(binding_path)
+                from .execution_bindings import load_execution_bindings
+                bindings=load_execution_bindings(binding_path)
                 if bindings.get('set_version')!=bank['version'] or bindings.get('sha256')!=digest({k:v for k,v in bindings.items() if k!='sha256'}):
                     raise ValueError('changed execution bindings')
             else:
@@ -412,6 +413,10 @@ def main(argv=None):
                 arms=[dict(id=a,model=model,config=dict(live=not development,profile=args.profile,
                     budget_micro_usd=budget,run_budget_micro_usd=run_budget,set_version=bank['version'])) for a in ('lexical','bounded','engine')],
                 repeats=1,seed=args.seed,case_contexts=contexts))
+            # One shared execution corpus needs only its ordinary hash pin.
+            # Avoid duplicating its full text in the per-case registry wire field.
+            if len(selected_corpora)==1:
+                suite.pop('corpora')
             for arm in suite['arms']:
                 arm['config']['input_contexts_sha256']=digest(contexts)
             gate=None

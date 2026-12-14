@@ -38,6 +38,21 @@ def require_same_sources(original, current):
             raise ValueError('captured source content changed; new labelling is required')
 
 
+def load_execution_bindings(path):
+    # Private operator artifacts can contain whole held documents. The public
+    # golden/import reader keeps its existing 20 MiB bound and strict decoder.
+    return load_json(path,max_bytes=128*1024*1024)
+
+
+def execution_corpus(db, corpora):
+    """Match the app's held sources, rather than only the labeller's source cards."""
+    ids={e['record_id'] or e['passage_id'] for c in corpora.values() for e in c['entries']}
+    ids.update(str(r[0]) for r in db.execute('SELECT record_id FROM stats.observations_at(NULL,statement_timestamp(),statement_timestamp())'))
+    ids.update(str(r[0]) for r in db.execute('SELECT id FROM doc.passage WHERE reading_id IN (SELECT id FROM core.readings_at(statement_timestamp()))'))
+    ids.update(str(r[0]) for r in db.execute('SELECT id FROM core.records_at(statement_timestamp(),statement_timestamp())'))
+    return db.execute('SELECT eval.snapshot(%s::uuid[])',(sorted(ids),)).fetchone()[0]
+
+
 def refresh_bindings(db, bindings, *, context, raw_root, out):
     if bindings.get('sha256')!=digest({k:v for k,v in bindings.items() if k!='sha256'}):
         raise ValueError('changed execution bindings')
@@ -47,10 +62,9 @@ def refresh_bindings(db, bindings, *, context, raw_root, out):
     storage=Storage(raw_root,db)
     revised=deepcopy(bindings);corpora={};mapping={};provenance=[]
     with db.transaction():
+        current=execution_corpus(db,bindings['corpora'])
         for sha,corpus in bindings['corpora'].items():
             if digest(corpus)!=sha:raise ValueError('changed original corpus')
-            ids=[e['record_id'] or e['passage_id'] for e in corpus['entries']]
-            current=db.execute('SELECT eval.snapshot(%s::uuid[])',(ids,)).fetchone()[0]
             require_same_sources(corpus,current)
             if any('series_id' in json.loads(e['content']) for e in current['entries']) and not current['catalogue_ids']:
                 raise ValueError('statistics fixture has no accepted catalogue; run standard retained bootstrap first')
@@ -80,7 +94,7 @@ def main(argv=None):
     with psycopg.connect(os.environ['RAIL_EVAL_ADMIN_DATABASE_URL'],autocommit=True) as db:
         if not db.execute('SELECT current_database()').fetchone()[0].startswith(('rail_eval_','rail_test_')):
             raise ValueError('dedicated evaluation fixture required')
-        result=refresh_bindings(db,load_json(args.bindings),context=context,raw_root=os.environ['RAIL_RAW_ROOT'],out=args.out)
+        result=refresh_bindings(db,load_execution_bindings(args.bindings),context=context,raw_root=os.environ['RAIL_RAW_ROOT'],out=args.out)
     print(json.dumps(dict(bindings_sha256=result['sha256'],cases=len(result['cases']),labels_changed=False)))
 
 
