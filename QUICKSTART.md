@@ -40,11 +40,11 @@ uv sync --frozen
 ```sh
 mkdir -p "$HOME/railway-quickstart"
 cd "$HOME/railway-quickstart"
-curl --fail --location --output railway-data-2026-12-14.tar.gz \
-  https://github.com/pol3et/railway-bigdata/releases/download/data-2026-12-14/railway-data-2026-12-14.tar.gz
-uv run --no-project python -c 'import hashlib,pathlib; p=pathlib.Path("railway-data-2026-12-14.tar.gz"); actual=hashlib.sha256(p.read_bytes()).hexdigest(); assert actual == "16c89b8be631cfc32e3839cd221ad7fab5319e039686d70763e56c1511a69eb8", actual; print("Archive SHA-256 verified")'
+curl --fail --location --output railway-data-2026-12-15.tar.gz \
+  https://github.com/pol3et/railway-bigdata/releases/download/data-2026-12-15/railway-data-2026-12-15.tar.gz
+uv run --no-project python -c 'import hashlib,pathlib; p=pathlib.Path("railway-data-2026-12-15.tar.gz"); actual=hashlib.sha256(p.read_bytes()).hexdigest(); assert actual == "39c5e94b86c14ffa337c8cacaa5c4a3fa242bea20cadea8f59b6f268ae25d943", actual; print("Archive SHA-256 verified")'
 mkdir data
-tar -xzf railway-data-2026-12-14.tar.gz -C data
+tar -xzf railway-data-2026-12-15.tar.gz -C data
 export RAIL_DATA_ROOT="$HOME/railway-quickstart/data"
 ```
 
@@ -56,9 +56,11 @@ cd -
   --manifest "$RAIL_DATA_ROOT/MANIFEST.sha256"
 ```
 
-There are 8 statistics captures and 11 PDFs, plus `README.md`, the data-root
-marker. Keep the marker. There is no dependency on an external drive or a model
-cache. The uncompressed inputs total about 80 MB; loading creates additional
+There are 10 statistics captures and 14 PDFs, plus `README.md`, the data-root
+marker. The statistics include AT/HU railway line length, electrified and
+non-electrified line length for 1990–2024, in native kilometres. The PDFs include
+three Statistik Austria rail-freight releases (2023–2025). Keep the marker. There
+is no dependency on an external drive or a model cache. The uncompressed inputs total about 80 MB; loading creates additional
 page images and database records under this root and in the lane's Docker volume.
 
 ## Choose a model
@@ -326,7 +328,7 @@ separate; adding bytes does not make them eligible evidence automatically.
 ```sh
 ./scripts/build-data-bundle --root "$RAIL_DATA_ROOT" \
   --manifest src/railway_engine/bootstrap/bundle-files.txt \
-  --output "$HOME/railway-data-2026-12-14.tar.gz"
+  --output "$HOME/railway-data-2026-12-15.tar.gz"
 ```
 
 The builder refuses changed bytes, symlinks and files outside the source stores.

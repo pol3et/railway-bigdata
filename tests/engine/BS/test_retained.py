@@ -32,7 +32,8 @@ def test_packaged_manifest_has_eight_originals_and_no_historical_ids():
 
 
 @pytest.mark.parametrize(
-    "damage", ["empty", "hash", "traversal", "duplicate", "mapping"]
+    "damage", ["empty", "hash", "traversal", "duplicate", "mapping",
+               "recipe_duplicate", "recipe_hash", "recipe_scale"]
 )
 def test_invalid_manifest_refuses_before_database_or_bytes(tmp_path, damage):
     module = retained()
@@ -47,6 +48,12 @@ def test_invalid_manifest_refuses_before_database_or_bytes(tmp_path, damage):
         manifest["captures"][1]["item_key"] = manifest["captures"][0]["item_key"]
     if damage == "mapping":
         manifest["datasets"]["rail_pa_total"]["data"] = "unknown"
+    if damage == 'recipe_duplicate':
+        manifest['statistics_imports'] *= 2
+    if damage == 'recipe_hash':
+        manifest['statistics_imports'][0]['captures'][1]['sha256'] = 'a' * 64
+    if damage == 'recipe_scale':
+        manifest['statistics_imports'][0]['profile']['unit_multipliers']['KM'] = '1'
     with pytest.raises(ValueError):
         module.load_retained(
             None,
@@ -118,8 +125,8 @@ def test_real_import_retry_and_concurrency(database):
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(pool.map(lambda _: load(), range(2)))
     assert first["reading_ids"] == second["reading_ids"]
-    assert first["counts"]["observations"] == 9968
-    assert first["counts"]["series"] == 221
+    assert first["counts"]["observations"] == 10178
+    assert first["counts"]["series"] == 227
     with psycopg.connect(database) as db:
         from railway_engine.storage import Storage
         from railway_engine.storage.manifests import ManifestStore
@@ -132,6 +139,11 @@ def test_real_import_retry_and_concurrency(database):
             body = db.execute(
                 "SELECT body FROM raw.manifest WHERE sha256=%s", (pin,)
             ).fetchone()[0]
+            if code == 'rail_if_line_tr':
+                assert body['recipe']['settings']['profile']['dataset'] == code
+                assert body['recipe']['settings']['profile']['unit_multipliers']['KM'] == '1000'
+                ManifestStore(db, Storage(raw, db, mount_marker=marker)).verify(pin)
+                continue
             expected = module.default_manifest()["datasets"][code]
             inputs = {v["item_key"]: v for v in module.default_manifest()["captures"]}
             actual = {(v["sha256"], v["role"]) for v in body["inputs"]}
@@ -145,7 +157,7 @@ def test_real_import_retry_and_concurrency(database):
             db.execute(
                 "SELECT count(*) FROM raw.fetch WHERE capture_kind='local_import'"
             ).fetchone()[0]
-            == 8
+            == 10
         )
         assert (
             db.execute(

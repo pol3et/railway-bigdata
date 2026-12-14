@@ -49,6 +49,27 @@ def test_primary_rule_uses_one_comparable_binding(accepted):
     assert choice["coverage"]["cells_observed"] == 19
 
 
+@pytest.mark.parametrize('metric,suffix', [
+    ('rail.route_km', 'total'),
+    ('rail.electrified_route_km', 'rl_elc'),
+    ('rail.non_electrified_route_km', 'rl_nelc'),
+])
+def test_line_length_uses_native_kilometres_and_all_years(accepted, metric, suffix):
+    choice = accepted.select_binding(metric, ['AT', 'HU'], 'A', '1990', '2024')
+    assert choice['binding_id'] == 'eurostat.rail_if_line_tr.' + suffix
+    assert choice['unit'] == 'KM'
+    assert choice['conversion_scale'] == '1'
+    assert choice['coverage']['cells_expected'] == 70
+    assert choice['coverage']['cells_observed'] == 70
+    assert choice['coverage']['gap_count'] == 0
+    assert choice['rollups'] == []
+    sem = accepted.semantics[accepted.metrics[metric]['semantics_id']]
+    assert sem['measure_kind'] == 'stock'
+    assert sem['time_rollup'] == 'none'
+    assert sem['additive_axes'] == []
+    assert 'reference day is not pinned' in choice['definition_note']
+
+
 def test_quarterly_population_note_preserved(accepted):
     choice = accepted.select_binding(
         "rail.passenger_km", ["HU"], "Q", "2023-Q1", "2023-Q4"
@@ -119,21 +140,21 @@ def test_acceptance_appends_and_audits_once(loaded):
     from railway_engine.catalogue import accept_reference, validate_reference
 
     ctx = actor(loaded)
-    assert validate_reference(loaded)["validated_bindings"] == 10
+    assert validate_reference(loaded)["validated_bindings"] == 13
     result = accept_reference(loaded, **ctx)
-    assert result["accepted_bindings"] == 10
+    assert result["accepted_bindings"] == 13
     assert accept_reference(loaded, **ctx) == result
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='proposed'"
         ).fetchone()[0]
-        == 10
+        == 13
     )
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='accepted'"
         ).fetchone()[0]
-        == 10
+        == 13
     )
     assert (
         loaded.execute(
@@ -153,7 +174,7 @@ def test_acceptance_uses_actual_acceptance_time(loaded):
     before = loaded.execute("SELECT clock_timestamp()").fetchone()[0]
     accept_reference(loaded, **actor(loaded))
     assert Catalogue.from_connection(loaded, system_asof=before).bindings == {}
-    assert len(Catalogue.from_connection(loaded).bindings) == 10
+    assert len(Catalogue.from_connection(loaded).bindings) == 13
 
 
 def test_acceptance_rejects_missing_source_and_non_admin(db, loaded):
@@ -178,7 +199,7 @@ def test_validation_requires_published_native_sources(db):
 
     report = validate_reference(db)
     assert report["ok"] is False
-    assert len(report["errors"]) >= 10
+    assert len(report["errors"]) >= 13
     with pytest.raises(ValueError, match="validation"):
         accept_reference(db, **actor(db))
 

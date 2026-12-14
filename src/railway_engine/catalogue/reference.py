@@ -260,6 +260,7 @@ def validate_reference(db):
                     "MIO_PAS": Decimal(1000000),
                     "THS_T": Decimal(1000),
                     "MIO_TKM": Decimal(1000000),
+                    "KM": Decimal(1000),
                 }.get(native_unit)
                 target_dimension, target_units = {
                     "MIO_PKM": ("passenger_distance", ("MIO_PKM",)),
@@ -267,6 +268,7 @@ def validate_reference(db):
                     "MIO_PAS": ("passenger_count", ("THS_PAS", "MIO_PAS")),
                     "THS_T": ("mass", ("THS_T",)),
                     "MIO_TKM": ("mass_distance", ("MIO_TKM",)),
+                    "KM": ("length", ("KM",)),
                 }.get(native_unit, (None, ()))
                 if (
                     series["unit_code"] != native_unit

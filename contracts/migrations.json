@@ -458,6 +458,10 @@
     {
       "file": "0054c_stream_publication_fence.sql",
       "owner": "ST"
+    },
+    {
+      "file": "0055a_line_length_reference.sql",
+      "owner": "K"
     }
   ],
   "business_table_count": 101,

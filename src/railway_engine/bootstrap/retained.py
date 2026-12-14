@@ -24,6 +24,8 @@ from railway_engine.acquisition.stats.service import (
     source_specs,
 )
 from railway_engine.catalogue.reference import accept_reference, reference_config
+from railway_engine.acquisition.stats.intake import import_manifest, _retained_bytes, _decode
+from railway_engine.acquisition.stats.recipes import validate_package
 from railway_engine.storage import Storage
 
 
@@ -67,6 +69,13 @@ def validate_manifest(manifest):
             "catalogue": None if code == "sza0016" else "eurostat:toc",
         }:
             raise ValueError("Retained input mapping mismatch")
+    datasets = set(manifest['datasets'])
+    for package in manifest.get('statistics_imports', []):
+        recipe, _, _ = validate_package(package)
+        code = recipe.config['dataset']
+        if code in datasets:
+            raise ValueError('Duplicate retained dataset import')
+        datasets.add(code)
     return inputs
 
 
@@ -91,6 +100,11 @@ def verified_inputs(raw_root, mount_marker, manifest):
             continue
         if not structure_codes(payloads[code+':structure'], code) or not reconcile(batches[code], toc[code]['values'])['matches']:
             raise ValueError('Retained statistics do not reconcile')
+    # Explicit profiles have their own immutable recipe/metadata pins. Verify and
+    # decode every one before either database connection can mutate anything.
+    for package in manifest.get('statistics_imports', []):
+        recipe, profile, captures = validate_package(package)
+        _decode(recipe, profile, captures, _retained_bytes(store, captures))
     return inputs, batches
 
 
@@ -228,6 +242,13 @@ def load_retained(
                     fetch_id=fetch,
                     input_manifest_sha=pin,
                 )
+            for package in manifest.get('statistics_imports', []):
+                code = package['recipe']['dataset']
+                result['datasets'][code] = import_manifest(
+                    acq_db, store, package,
+                    actor_context=dict(user_id=result['actor_id'],
+                                       workspace_id=result['workspace_id']),
+                )
         with admin_db.transaction():
             accept_reference(
                 admin_db,
@@ -245,7 +266,7 @@ def load_retained(
                 UNION ALL SELECT 'artifacts',count(*) FROM raw.artifact""").fetchall()
             )
         result["reading_ids"] = [
-            result["datasets"][code]["reading_id"] for code in sorted(batches)
+            result["datasets"][code]["reading_id"] for code in sorted(result['datasets'])
         ]
         return result
     finally:

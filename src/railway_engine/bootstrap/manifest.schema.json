@@ -189,6 +189,13 @@
           }
         }
       }
+    },
+    "statistics_imports": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object"
+      }
     }
   }
 }
