@@ -1,9 +1,11 @@
 """Builtin keyword ranking through granted views in one short frozen snapshot."""
 
+import json
 import time
 
 from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from railway_engine.calculations.contracts import validator
 from railway_engine.documents.search.projection import project_passage
@@ -25,6 +27,8 @@ def retrieve(connection, query, pins, *, deadline, cancel):
         return max(1, min(3000, int(seconds * 1000)))
 
     remaining()
+    if pins.scope is None:
+        raise ValueError("CORPUS_MISMATCH: admitted evaluation scope required")
     if connection.info.transaction_status != TransactionStatus.IDLE:
         raise ValueError("CORPUS_MISMATCH: retrieval requires an idle connection")
     if len(set(pins.passage_ids)) != len(pins.passage_ids) or len(
@@ -55,7 +59,7 @@ def retrieve(connection, query, pins, *, deadline, cancel):
                 """WITH selected_passages AS MATERIALIZED (
                 SELECT * FROM agent_v.passages WHERE id=ANY(%s::uuid[]) AND reading_id=ANY(%s::uuid[])
                 ), selected_evidence AS MATERIALIZED (
-                SELECT * FROM agent_v.passage_evidence(%s::uuid[])
+                SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[])
                 ), selected_pages AS MATERIALIZED (
                 SELECT * FROM agent_v.pages WHERE reading_id=ANY(%s::uuid[])
                 ) SELECT p.*,pg.width_pt,pg.height_pt,e.selector,
@@ -63,6 +67,7 @@ def retrieve(connection, query, pins, *, deadline, cancel):
                 FROM selected_passages p JOIN selected_evidence e ON e.id=p.evidence_id
                 LEFT JOIN selected_pages pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)""",
                 (list(pins.passage_ids), list(pins.reading_ids),
+                 Jsonb(json.loads(pins.scope.context_json)), pins.scope.corpus_json,
                  list(pins.passage_ids), list(pins.reading_ids)),
             )
             if {str(p["id"]) for p in passages} != set(pins.passage_ids):

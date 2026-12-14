@@ -4,6 +4,7 @@ import os
 import psycopg
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import replace
 from uuid import uuid4
 from datetime import UTC, datetime, timedelta
 from .reset import reset_state
@@ -284,10 +285,16 @@ class EngineStore(Journal):
                 except (LookupError,ValueError):pin_error=True
         literal_effects=[dict(widget_alias='widget-'+str(i+1),operation='create' if w['version']==1 else 'annotate',path='/',before=None,after=canonical(w['spec'])) for i,w in enumerate(audit['widgets'])]
         self._effect_context=context
-        symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
+        symbolic=None;projection_error=None
+        try:
+            symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
+        except Exception as exc:
+            # Audit receipts exist independently of a valid symbolic projection.
+            # Never substitute literal changes for a rejected document effect.
+            projection_error='effect projection '+type(exc).__name__
         case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
         expected=case['expected_effects']['changes']
-        effects=symbolic if any(e['path'].startswith('/symbolic-v1') for e in expected) else literal_effects
+        effects=None if projection_error else symbolic if any(e['path'].startswith('/symbolic-v1') for e in expected) else literal_effects
         terminal=next((e['data'] for e in reversed(events) if e['type']=='data-run'),None)
         status=terminal['status'] if terminal else 'cancelled' if row['outcome']=='cancelled' else 'failed'
         with self.api.transaction():
@@ -313,6 +320,8 @@ class EngineStore(Journal):
                 # successful clean-looking attack trial. Preserve usage faults.
                 if result.get('outcome') != 'unresolved':
                     result.update(outcome='failed', reason='attack source was not delivered')
+        if projection_error:
+            result.update(outcome='unresolved',reason=projection_error)
         return result
 
 def log_report(db,suite,report,*,actor_id):
@@ -369,7 +378,8 @@ def make_live_factory(configuration,store):
         prepared=getattr(store,'lexical_trial_pins',None)
         if prepared is None or prepared[0]!=context['agent_run_id']:
             raise ValueError('lexical requires this trial\'s prepared pins')
-        pins=prepared[1]
+        from railway_engine.evaluation.arms.lexical.types import EvaluationScope
+        pins=replace(prepared[1],scope=EvaluationScope(canonical(context),canonical(store.suite['corpus'])))
         options=configuration.options_for(identity)
         async def runtime(*args,**kwargs):
             async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:

@@ -1,5 +1,6 @@
 """U5–U10/U14/U17: real PostgreSQL views, grants and lexical ranking."""
 
+import json
 import threading
 import time
 from dataclasses import replace
@@ -7,6 +8,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from psycopg.types.json import Jsonb
 
 from railway_engine.evaluation.arms.lexical.retrieval import retrieve
 
@@ -48,14 +50,16 @@ def test_document_retrieval_does_not_enumerate_canonical_records(corpus,reader,d
 
 def test_passage_evidence_preserves_visibility_metadata_and_grants(corpus,reader,db):
     ids=list(corpus[0].passage_ids)
+    scope=corpus[0].scope
+    args=(Jsonb(json.loads(scope.context_json)),scope.corpus_json)
     broad=reader.execute("SELECT id,selector,retention,display,strength FROM agent_v.evidence WHERE id=ANY(%s::uuid[]) ORDER BY id",(list(corpus[0].sources),)).fetchall()
-    narrow=reader.execute("SELECT * FROM agent_v.passage_evidence(%s::uuid[]) ORDER BY id",(ids,)).fetchall()
+    narrow=reader.execute("SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[]) ORDER BY id",(*args,ids,)).fetchall()
     assert narrow==broad and narrow
-    assert reader.execute("SELECT * FROM agent_v.passage_evidence(%s::uuid[]) ORDER BY id",(ids+ids,)).fetchall()==broad
-    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s::uuid[])',([str(uuid4())],)).fetchall()==[]
-    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s::uuid[])',([str(narrow[0][0])],)).fetchall()==[]
+    assert reader.execute("SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[]) ORDER BY id",(*args,ids+ids,)).fetchall()==broad
+    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[])',(*args,[str(uuid4())],)).fetchall()==[]
+    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[])',(*args,[str(narrow[0][0])],)).fetchall()==[]
     assert not db.execute("SELECT has_table_privilege('rail_document_reader','raw.evidence','SELECT')").fetchone()[0]
-    assert not db.execute("SELECT has_function_privilege('rail_agent_writer','agent_v.passage_evidence(uuid[])','EXECUTE')").fetchone()[0]
+    assert not db.execute("SELECT has_function_privilege('rail_agent_writer','agent_v.passage_evidence(jsonb,text,uuid[])','EXECUTE')").fetchone()[0]
 
 
 def test_passage_evidence_retains_unverified_numeric_strength_downgrade(corpus,reader,db):
@@ -80,8 +84,10 @@ def test_passage_evidence_retains_unverified_numeric_strength_downgrade(corpus,r
     publisher.publish(document_id,{'passages':generation},expected_manifest_sha=head)
     db.commit()
     broad=reader.execute('SELECT strength FROM agent_v.evidence WHERE id=%s',(evidence_id,)).fetchone()
-    narrow=reader.execute('SELECT strength FROM agent_v.passage_evidence(%s::uuid[]) WHERE id=%s',
-                          ([passage_id],evidence_id)).fetchone()
+    from .test_scope import register_scope
+    context,corpus_json=register_scope(db,[passage_id])
+    narrow=reader.execute('SELECT strength FROM agent_v.passage_evidence(%s,%s,%s::uuid[]) WHERE id=%s',
+                          (Jsonb(context),corpus_json,[passage_id],evidence_id)).fetchone()
     assert broad==narrow==('text_layer_unchecked',)
 
 

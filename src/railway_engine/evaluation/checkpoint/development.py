@@ -33,10 +33,11 @@ class CorpusStore(EngineStore):
         return context,request
 
     async def finish(self, context, row, events):
-        result = await super().finish(context,row,events)
-        with self.eval.transaction():
-            self.eval.execute('SELECT eval.close_stream_trial(%s)',(Jsonb(context),))
-        return result
+        try:
+            return await super().finish(context,row,events)
+        finally:
+            with self.eval.transaction():
+                self.eval.execute('SELECT eval.close_stream_trial(%s)',(Jsonb(context),))
 
     def select_corpus(self, row):
         registry = self.suite.get('corpora', {digest(self.suite['corpus']): self.suite['corpus']})

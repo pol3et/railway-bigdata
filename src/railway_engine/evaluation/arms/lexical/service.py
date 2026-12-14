@@ -82,6 +82,8 @@ def preflight(binding, gateway, workspace, conversation, request, context):
         or context["task"] is not None
     ):
         raise Failure("CORPUS_MISMATCH")
+    if binding.pins.scope is not None and binding.pins.scope.context_json != canonical(context):
+        raise Failure("CORPUS_MISMATCH")
     identity = binding.identity
     if (
         not identity.experiment_id
