@@ -12,7 +12,7 @@ from railway_engine.documents.parse.safety import instruction_like
 
 MAX_WARC = 32 * 1024 * 1024
 MAX_HTML = 8 * 1024 * 1024
-VERSION = "news-html/1;lxml-" + etree.LXML_VERSION.__str__()
+VERSION = "news-html/2;lxml-" + etree.LXML_VERSION.__str__()
 EXCLUDED = {
     "script",
     "style",
@@ -20,7 +20,11 @@ EXCLUDED = {
     "footer",
     "noscript",
     "template",
-    "form",
+    # Some publishers wrap the entire article in a server-side form. Keep its
+    # visible prose while excluding the interactive controls themselves.
+    "input",
+    "select",
+    "textarea",
     "button",
     "svg",
 }

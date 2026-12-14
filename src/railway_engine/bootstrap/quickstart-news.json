@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "provenance": "Original news source kinds, capture IDs and rights from the retained capture database; no new capture or rights decision.",
+  "items": [
+    {
+      "id": "operator-opening",
+      "source_key": "document:operator-opening",
+      "title": "Austrian rail operator — Koralm opening",
+      "publisher": "Austrian rail operator",
+      "sha256": "fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84",
+      "byte_count": 270947,
+      "fetch_id": "01a1e060-bd46-7965-946f-1a4ce2cdb407",
+      "rights_check_id": "01a1e060-bd3e-7d1f-b6d4-df9e41960792",
+      "handoff": {
+        "artifact_sha256": "fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84",
+        "media_type": "application/warc",
+        "source_url": "https://presse-oebb.at/news-zwei-staedte-ein-fest-startschuss-fuer-koralmbahn-in-graz-und-klagenfurt?id=227405&menueid=27023&l=deutsch",
+        "captured_at": "2026-11-15T18:02:44.564637Z",
+        "retention": "original_bytes",
+        "display": "excerpt",
+        "rights_case": "R3",
+        "language_hint": "de",
+        "doc_type_hint": "news_article",
+        "pages": null,
+        "priority_class": "admin",
+        "trigger": "batch",
+        "conversation_id": null,
+        "turn_id": null,
+        "context": {}
+      }
+    },
+    {
+      "id": "broadcaster-opening",
+      "source_key": "document:broadcaster-opening",
+      "title": "Austrian public broadcaster — Koralm opening",
+      "publisher": "Austrian public broadcaster",
+      "sha256": "10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f",
+      "byte_count": 44738,
+      "fetch_id": "01a1e060-febf-7f1d-9cb8-19e7b289df13",
+      "rights_check_id": "01a1e060-feba-75eb-b4b4-bd7647f0fc70",
+      "handoff": {
+        "artifact_sha256": "10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f",
+        "media_type": "application/warc",
+        "source_url": "https://orf.at/stories/3414238/",
+        "captured_at": "2026-11-15T18:03:32.160329Z",
+        "retention": "original_bytes",
+        "display": "excerpt",
+        "rights_case": "R3",
+        "language_hint": "de",
+        "doc_type_hint": "news_article",
+        "pages": null,
+        "priority_class": "admin",
+        "trigger": "batch",
+        "conversation_id": null,
+        "turn_id": null,
+        "context": {}
+      }
+    }
+  ]
+}
