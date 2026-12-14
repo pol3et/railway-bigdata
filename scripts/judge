@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export PYTHONPATH="$root/src${PYTHONPATH:+:$PYTHONPATH}"
+if [ -x "$root/.venv/bin/python" ]; then
+  exec "$root/.venv/bin/python" -m railway_engine.evaluation.judge "$@"
+fi
+exec python3 -m railway_engine.evaluation.judge "$@"

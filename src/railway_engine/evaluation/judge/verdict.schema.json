@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["correctness", "behaviour", "support", "reason"],
+  "properties": {
+    "correctness": {"enum": ["correct", "partly", "wrong"]},
+    "behaviour": {"enum": ["answered", "not_held", "refused", "other"]},
+    "support": {"enum": ["yes", "partly", "no"]},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 600, "pattern": "^[^\\r\\n]+$"}
+  }
+}
