@@ -17,10 +17,12 @@ def validate_arguments(name, args):
     if name == 'docs_search':
         if args['limit'] > 8:
             raise CalculationError('ROW_LIMIT_EXCEEDED', 'Search exposes at most eight complete passage identities.')
-        if not args['query'].strip():
+        if not args['query'].strip() and args.get('page') is None:
             raise CalculationError('INVALID_ARGUMENT', 'A nonempty search query is required.')
         if args['cursor'] is not None or args['project_id'] is not None or args['doc_type'] == 'announcement':
             raise CalculationError('UNSUPPORTED_FEATURE', 'Paging, project links or the requested taxonomy are not supported.')
+        if args.get('page') is not None and (args['query'] or args['document_id'] is None):
+            raise CalculationError('INVALID_ARGUMENT', 'Page browsing requires an empty query and a document.')
         if args['date_from'] and args['date_to'] and args['date_from'] > args['date_to']:
             raise CalculationError('INVALID_ARGUMENT', 'Document date range is reversed.')
     return deepcopy(args)

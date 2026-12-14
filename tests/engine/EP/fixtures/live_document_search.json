@@ -1,0 +1,130 @@
+[
+  {
+    "id": "doc-1",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "2025 Projekt Koralmbahn audit title page report series",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "audit_report",
+      "language": null,
+      "date_from": null,
+      "project_id": null,
+      "document_id": "edb73edb-fe64-5abe-8eaf-2cca8eff1ff2"
+    },
+    "overlap": "Koralmbahn"
+  },
+  {
+    "id": "doc-2",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "older Court of Audit report title first Koralmbahn subprojects Koralmbahn",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "audit_report",
+      "language": null,
+      "date_from": null,
+      "project_id": null,
+      "document_id": null
+    },
+    "overlap": "Koralmbahn"
+  },
+  {
+    "id": "doc-3",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "EU transport megaproject audit executive summary TFI stands for",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "audit_report",
+      "language": "en",
+      "date_from": null,
+      "project_id": null,
+      "document_id": null
+    },
+    "overlap": "TFI"
+  },
+  {
+    "id": "doc-4",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "infrastructure manager financial report annual accounts title page reporting date",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "annual_report",
+      "language": null,
+      "date_from": null,
+      "project_id": null,
+      "document_id": "d5905f9f-1098-5eec-98fd-3734def45752"
+    },
+    "overlap": "report"
+  },
+  {
+    "id": "doc-5",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "historical Hungarian railway study title page \"EURÓPAI VASÚTI ÜGY\"",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": null,
+      "language": "hu",
+      "date_from": null,
+      "project_id": null,
+      "document_id": null
+    },
+    "overlap": "EURÓPAI"
+  },
+  {
+    "id": "doc-6",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "fifth Baltic-Adriatic work plan title page European Coordinator",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "plan",
+      "language": "en",
+      "date_from": null,
+      "project_id": null,
+      "document_id": null
+    },
+    "overlap": "Coordinator"
+  },
+  {
+    "id": "doc-7",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "Koralm grant fiche 2014-AT-TM-0003 maximum EU contribution",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": null,
+      "language": null,
+      "date_from": null,
+      "project_id": null,
+      "document_id": "998fdb79-a06a-5586-9b16-62b64d514a8c"
+    },
+    "overlap": "2014-AT-TM-0003"
+  },
+  {
+    "id": "doc-8",
+    "arguments": {
+      "as_of": null,
+      "limit": 8,
+      "query": "ERA Railway Safety and Interoperability in the EU 2022 report manuscript completed date",
+      "cursor": null,
+      "date_to": null,
+      "doc_type": "audit_report",
+      "language": "en",
+      "date_from": null,
+      "project_id": null,
+      "document_id": "09c2d53a-d144-5ec5-9082-728f2948aa05"
+    },
+    "overlap": "manuscript"
+  }
+]

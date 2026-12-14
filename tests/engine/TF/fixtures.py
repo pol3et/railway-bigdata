@@ -87,7 +87,8 @@ def next_call(db, c, name, seq):
 
 def publish_document(db, root, text=TEXT):
     assert (Path.home() / "railway-data/README.md").is_file()
-    root = Path.home() / "railway-data/b-evpub/TF" / db.info.dbname
+    from railway_engine.data_root import data_root
+    root = data_root() / "fixtures/TF" / db.info.dbname
     root.mkdir(parents=True, exist_ok=True)
     marker = root / "README.md"
     marker.write_text("Explicitly synthetic TF document fixture.\n")

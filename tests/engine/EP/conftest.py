@@ -36,6 +36,9 @@ class Document:
         role="primary",
         table_pages=None,
         numeric_strength=None,
+        lines=None,
+        line_languages=None,
+        display="full",
     ):
         value = self.inputs.body(version=version)
         value["recipe"]["pages"] = list(pages)
@@ -56,9 +59,11 @@ class Document:
         )
         passages = []
         evidence = []
-        for i, page in enumerate(pages):
+        source_lines = lines if lines is not None else [(page, None) for page in pages]
+        for i, (page, text) in enumerate(source_lines):
             pid, eid = str(uuid4()), str(uuid4())
-            text = f"Synthetic page {page}: railway 🚆 cafe\u0301 {version}"
+            if text is None:
+                text = f"Synthetic page {page}: railway 🚆 cafe\u0301 {version}"
             selector = dict(
                 selector_type="pdf_region",
                 page=page,
@@ -74,7 +79,7 @@ class Document:
                     selector=selector,
                     selector_digest=selector_sha,
                     retention="original_bytes",
-                    display="full",
+                    display=display,
                     strength="text_layer_unchecked",
                 )
             )
@@ -90,8 +95,8 @@ class Document:
                     bbox_norm=[0, 0, 0.5, 0.25],
                     strength="text_layer_unchecked",
                     evidence_id=eid,
-                    language="en",
-                    display="full",
+                    language=line_languages[i] if line_languages else "en",
+                    display=display,
                 )
             )
         tables = []
@@ -122,7 +127,7 @@ class Document:
                         selector={"table_id": tables[0]["id"], "r": 0, "c": col},
                         selector_digest=hashlib.sha256(eid.encode()).hexdigest(),
                         retention="original_bytes",
-                        display="full",
+                        display=display,
                         strength=numeric_strength,
                     )
                 )
@@ -151,7 +156,7 @@ class Document:
                     edition_id=str(self.inputs.edition),
                     artifact_sha=self.inputs.data,
                     doc_type="audit_report",
-                    display="full",
+                    display=display,
                 )
             ],
             parse_runs=[dict(pipeline_version="fixture/1", status="published")],

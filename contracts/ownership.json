@@ -1821,6 +1821,31 @@
       "path": "db/migrations/0052b_eval_execution_inputs.sql",
       "kind": "file",
       "owner": "EH"
+    },
+    {
+      "path": "db/migrations/0053a_document_query.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0053b_document_context.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0053c_document_prefix.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0053d_document_pages.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0053e_document_previews.sql",
+      "owner": "EP",
+      "kind": "file"
     }
   ],
   "exclusions": [

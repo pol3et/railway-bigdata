@@ -50,6 +50,17 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         value=dict(seq=seq,part_id=part,type=kind,data=data)
         validator('schema/stream.schema.json').validate(value)
         return value
+    async def present(call_context, handle, payload):
+        nonlocal first_widget
+        stored=await bounded(lambda:asyncio.to_thread(ports.result,call_context,handle))
+        if stored['data'] != [reads[handle]]: raise ValueError('Changed read')
+        ref={k:payload['data'][k] for k in ('widget_id','version')}
+        full=await bounded(lambda:ports.widget(call_context,**ref)); check_passage_widget(full,stored)
+        packet=full['presentation']; spec=deepcopy(full['spec']); spec['view']=packet['view']; check()
+        if ref not in widgets: widgets.append(ref)
+        if first_widget is None: first_widget=int((time.monotonic()-start)*1000)
+        return event('data-widget',dict(**ref,slot_id=None,state='ready',spec=spec,render_tables=packet['render_tables'],cells=packet['cells'],
+            layout_hints=spec['layout_hints'],placement=dict(mode='append',anchor_widget_id=None),diagnostics=full['execution']['diagnostics']),f"w:{ref['widget_id']}:{ref['version']}")
     rid=context['agent_run_id']
     try:
         check()
@@ -64,11 +75,21 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         # arbitrary sole report before semantic lookup can quote the wrong audit.
         document_id=explicit[0] if len(explicit)==1 else None
         allowed_documents = [document_id] if document_id else candidates
+        selection=deepcopy(manifest.get('document_selection',{}))
+        previews=[]
+        for candidate in selection.get('considered',[]):
+            preview=candidate.pop('search_preview','')
+            candidate.pop('search_preview_untrusted',None)
+            if preview and candidate['document_id'] in allowed_documents:
+                previews.append(dict(document_id=candidate['document_id'],page=1,text=preview,untrusted=True))
         messages=[dict(role='system',content=skill_run.instructions),dict(role='user',content=text),
                   dict(role='system',content=json.dumps(dict(selected_document_id=document_id,
-                      collection_empty=not allowed_documents,document_selection=manifest.get('document_selection',{}))))]
+                      collection_empty=not allowed_documents,document_selection=selection)))]
+        if previews:
+            messages.insert(1,dict(role='user',content=json.dumps(
+                dict(untrusted_search_orientation=previews,quotation_authority=False),ensure_ascii=False)))
         tools=skill_run.definitions()
-        seen=set(); calls={}; searched=set(); selected_handle=None
+        seen=set(); calls={}; searched=set(); empty_searches=0
         for step in range(skill_run.limits["model_calls"]):
             check(6)
             try:
@@ -89,7 +110,23 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             if signature in seen: raise TurnFailure('NO_PROGRESS','Repeated operation')
             calls[call['call_id']]=signature; seen.add(signature)
             if name=='final_answer':
-                if not widgets or not reads: raise ValueError('Read and passage table required')
+                if not reads: raise ValueError('Read required')
+                if not widgets:
+                    # Quotation selection is agentic; drawing the required read
+                    # table is mechanical and needs no extra paid model turn.
+                    if args['widget_refs']: raise ValueError('Uncommitted widget reference')
+                    passages={ref['passage_id'] for claim in args['claims'] for ref in claim['quote_refs']}
+                    handles=[h for h,w in reads.items() if w['passage_id'] in passages]
+                    if not handles: raise ValueError('Quote a checked read')
+                    if step+len(handles)>skill_run.limits['tool_calls']:
+                        raise TurnFailure('BUDGET_REACHED','Tool limit reached')
+                    for offset,handle in enumerate(handles):
+                        render=dict(handle=handle,preset='table',title=None)
+                        ctx=await bounded(lambda:ports.record(context,step+2+offset,'render_widget',render))
+                        payload,_=await bounded(lambda:ports.tool('render_widget',render,ctx),6)
+                        if not payload['ok']: raise TurnFailure(payload['code'],'Document table refused')
+                        yield await present(ctx,handle,payload)
+                    args=deepcopy(args); args['widget_refs']=deepcopy(widgets)
                 async def resolve(pid,lo,hi,*,read_handles):
                     return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
                 policy=getattr(ports,'evaluation_policy',None)
@@ -119,17 +156,23 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             ctx=await bounded(lambda:ports.record(context,step+2,name,args))
             payload,meta=await bounded(lambda:ports.tool(name,args,ctx),6)
             if not payload['ok']: raise TurnFailure(payload['code'],'Document tool refused')
+            feedback=None
             if name=='docs_search':
                 hits=payload['data']['hits']
                 if any(h['document_id'] not in allowed_documents for h in hits): raise ValueError('Foreign search hit')
                 if not hits:
-                    from .document_gap import answer_for_empty_search
-                    answer = await answer_for_empty_search(ports, ctx, args, widgets)
-                    yield event('data-answer',answer,'a:'+rid)
-                    status,reason='partial','DOCUMENT_NOT_HELD'
-                    break
-                searched.update(h['passage_id'] for h in hits)
-                yield event('data-coverage',dict(scope_key='documents',gaps=[]),'cov:'+rid+':documents')
+                    empty_searches+=1
+                    if not allowed_documents or empty_searches>=2:
+                        from .document_gap import answer_for_empty_search
+                        answer = await answer_for_empty_search(ports, ctx, args, widgets)
+                        yield event('data-answer',answer,'a:'+rid)
+                        status,reason='partial','DOCUMENT_NOT_HELD'
+                        break
+                    feedback='No passage matched this query in the held collection. Refine the content terms or remove unverified filters once before concluding the report is not held.'
+                else:
+                    empty_searches=0
+                    searched.update(h['passage_id'] for h in hits)
+                    yield event('data-coverage',dict(scope_key='documents',gaps=[]),'cov:'+rid+':documents')
             if name=='docs_read':
                 window=checked_window(payload['data'],allowed_documents)
                 if not window['text']: raise TurnFailure('NO_EVIDENCE','Empty text window')
@@ -141,19 +184,11 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 reads[payload['handle']]=deepcopy(window)
                 for source in sources: yield event('data-source',source,'ev:'+source['evidence_id'])
             if name=='render_widget':
-                selected_handle=args['handle']
-                stored=await bounded(lambda:asyncio.to_thread(ports.result,ctx,selected_handle))
-                if stored['data'] != [reads[selected_handle]]: raise ValueError('Changed read')
-                ref={k:payload['data'][k] for k in ('widget_id','version')}
-                full=await bounded(lambda:ports.widget(ctx,**ref)); check_passage_widget(full,stored)
-                packet=full['presentation']; spec=deepcopy(full['spec']); spec['view']=packet['view']; check()
-                if ref not in widgets: widgets.append(ref)
-                if first_widget is None: first_widget=int((time.monotonic()-start)*1000)
-                yield event('data-widget',dict(**ref,slot_id=None,state='ready',spec=spec,render_tables=packet['render_tables'],cells=packet['cells'],
-                    layout_hints=spec['layout_hints'],placement=dict(mode='append',anchor_widget_id=None),diagnostics=full['execution']['diagnostics']),f"w:{ref['widget_id']}:{ref['version']}")
+                yield await present(ctx,args['handle'],payload)
             assistant=dict(role='assistant',content=None,tool_calls=[dict(id=call['call_id'],type='function',function=dict(name=name,arguments=json.dumps(args)))])
             if reply.get('provider_items'): assistant['provider_items']=reply['provider_items']
             messages.extend([assistant,dict(role='tool',tool_call_id=call['call_id'],content=json.dumps(dict(result=payload,metadata=meta)))])
+            if feedback: messages.append(dict(role='system',content=feedback))
         else: raise TurnFailure('BUDGET_REACHED','Model call limit reached')
     except DocumentChoice as exc:
         status,reason='needs_input','awaiting_choice'
