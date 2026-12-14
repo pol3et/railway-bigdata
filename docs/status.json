@@ -16,11 +16,11 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-14T18:11:00Z",
+  "updated": "2026-12-14T19:37:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
-    "summary": "Features are merged. Now: Lev's parsers, the promised-versus-actual design, a live re-test of every demo journey, then the measured evaluation.",
+    "summary": "Closing push (Mon 23:40): Lev's parsers and the defense documents are in main. Running now: the measured run, promised versus actual (four build units), news answers, parsing before and after, two demo fixes and Andrey's request for longer national series. Runtime freeze Tue 10:30, tag Tue 20:00.",
     "stations": [
       {
         "label": "Build",
@@ -43,7 +43,7 @@
         "label": "Measure",
         "when": "Mon night, Tue",
         "state": "next",
-        "detail": "Measured runs of the baseline, the agent and the guarded agent, then a human check of the grader. Settings freeze Tue 10:00, before the final run.",
+        "detail": "Run 1 tonight after the reliability fix, then a human check of the grader by Andrey (Tue 08:00 to 11:00). Runtime freeze Tue 10:30; the final run starts at 11:00 on the frozen code.",
         "workstreams": [
           "W1",
           "W2"
@@ -72,7 +72,7 @@
     {
       "label": "Freeze",
       "at": "2026-12-15T20:00:00+04:00",
-      "detail": "Tag on main; settings freeze at 10:00",
+      "detail": "Tag on main at 20:00; runtime freeze 10:30",
       "phases": [
         "Live checks",
         "Measure",
@@ -104,9 +104,34 @@
   },
   "now": [
     {
-      "text": "Lev's parsers #3 and #4 onto current main, keeping his authorship",
+      "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "integrating; news publishing follows",
+      "state": "fix committed; local test suite running",
+      "tasks": [
+        "I7"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 2,
+          "label": "Complete the real baseline and two-version comparison"
+        }
+      ],
+      "detail": "The 14 Dec sample failed 34 of 40 runs (document search timeouts and the 45-second clock). The fix keeps the same visibility rules and stays inside the time limits."
+    },
+    {
+      "text": "Promised versus actual: four build units in parallel",
+      "owner": "agent",
+      "state": "building; releases only if every check passes by Tue 10:00",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [],
+      "detail": "First probes found three gaps (the ERA sentence spans three stored passages, the threshold line needs a visible label, the skill needs its tool profile). The plan was adjusted and the units restarted at 23:35."
+    },
+    {
+      "text": "News answers with quotations, and parsing quality before and after Lev's readers",
+      "owner": "agent",
+      "state": "two lanes running",
       "tasks": [
         "L1"
       ],
@@ -119,17 +144,44 @@
       ]
     },
     {
-      "text": "Promised versus actual: shortest reliable design and real claims matched to our statistics",
+      "text": "Demo fixes: chart follow-ups keep their context; the opening answer shows no false warnings",
       "owner": "agent",
-      "state": "go / no-go tonight",
+      "state": "two fix lanes running; each fix is replayed live",
       "tasks": [],
       "phase": "Live checks",
-      "closes": [],
-      "detail": "Not on the checklist but in scope: real claims in the stored documents matched to the statistics we hold. Build lanes run beside the measured run if the design is reliable."
+      "closes": [
+        {
+          "criterion": 5,
+          "label": "Finish and demonstrate broad approved chart edits"
+        }
+      ]
+    },
+    {
+      "text": "Andrey's request: national statistics first, Eurostat second; years back as far as each country publishes; railway line length",
+      "owner": "agent",
+      "state": "research running; line length needs a catalogue addition approved by Nikita",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": []
     }
   ],
   "next_shown": 5,
   "next": [
+    {
+      "text": "Safety and tracing review",
+      "owner": "Lev",
+      "when": "by Tue 14:00; the threat model is in main (docs/THREAT_MODEL.md)",
+      "tasks": [
+        "L5"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 7,
+          "label": "Review safety limits and disclosure coverage independently"
+        }
+      ]
+    },
     {
       "text": "Live check of every demo journey on main",
       "owner": "agent",
@@ -386,7 +438,7 @@
     {
       "text": "Test the shared demo",
       "owner": "Andrey",
-      "waits_on": "the live check and a time with Nikita (moved from Mon evening)",
+      "waits_on": "the shared demo rebuilt on the frozen code, Tue about 10:45; slot 11:00 to 12:30",
       "tasks": [
         "A4",
         "N5"
@@ -417,7 +469,7 @@
     {
       "text": "Grade the blind sample",
       "owner": "Andrey",
-      "waits_on": "the first measured run",
+      "waits_on": "the first measured run; the page is ready about 06:30",
       "tasks": [
         "A5"
       ],
@@ -426,21 +478,6 @@
         {
           "criterion": 2,
           "label": "Measure agreement with the human grader"
-        }
-      ]
-    },
-    {
-      "text": "Safety and tracing review",
-      "owner": "Lev",
-      "waits_on": "the threat model on main",
-      "tasks": [
-        "L5"
-      ],
-      "phase": "Freeze",
-      "closes": [
-        {
-          "criterion": 7,
-          "label": "Review safety limits and disclosure coverage independently"
         }
       ]
     },
@@ -461,6 +498,16 @@
     }
   ],
   "done": [
+    {
+      "text": "Lev's parsers merged with his commits: saved news, native railway documents, legacy Office conversion",
+      "group": "Documents",
+      "pr": 23
+    },
+    {
+      "text": "Defense documents: why an LLM, threat model, autonomy, label provenance, results report skeleton",
+      "group": "Documents",
+      "pr": 24
+    },
     {
       "text": "Chart edits through approval: live 4/8, up from 0/8; a timeout and follow-up context still fail",
       "group": "Agent and approval",
@@ -3136,7 +3183,7 @@
       "title": "News is captured but not yet published for search",
       "state": "build-now",
       "recommendation": "Build now: finish the parser integration already in progress, then verify two news captures.",
-      "today": "Articles are captured, but the normal parser still takes the PDF path and the quickstart loads PDFs only. Lev's PR #3 routes news through its own parser; PR #4 adds legacy DOC, XLS and PPT conversion as an operator-only step, off by default.",
+      "today": "Lev's parsers are in main (#23). A lane is adding opt-in news loading and checking a live question about the Koralm opening with its quotation.",
       "effort": "3 to 5 h",
       "plan": [
         "Finish integrating Lev's PRs #3 and #4; keep the PDF path unchanged",
@@ -3200,9 +3247,9 @@
       "id": "promised-vs-actual",
       "rank": 4,
       "title": "Promised versus actual: a quoted claim next to the matching statistic",
-      "state": "deciding",
-      "recommendation": "Build now if a narrow version is reliable: claims in the stored documents about measures we hold, the quote and page next to the official figure, and an honest 'no comparable statistic' otherwise. Design and real test claims are being prepared tonight.",
-      "today": "Checked quotes and project links exist; there is no claim-to-statistic comparison, table or chart yet. Koralm documents are the first test; if no statistic matches, the system must say so.",
+      "state": "build-now",
+      "recommendation": "Building now in four parallel units. It merges only if every release check passes by Tue 10:00; otherwise it stays a stated limit.",
+      "today": "One verified pair so far (EU passenger-km 2020: -46.2% against \"over 45%\"); a corpus search looks for more. The other claims get an honest \"no comparable statistic\".",
       "effort": "narrow version, parallel lanes",
       "plan": [
         "Start with the stored Koralm documents",
@@ -3218,8 +3265,8 @@
       "id": "publishers",
       "rank": 5,
       "title": "Statistik Austria, World Bank and UIC statistics are not in the answering catalogue",
-      "state": "dropped",
-      "recommendation": "Not for the defense unless promised versus actual needs one of them; then only that one, by the shortest path.",
+      "state": "deciding",
+      "recommendation": "Andrey asked for national statistics first and years back to the mid-20th century. Research on the national offices' long series is running; build or drop by Tue 01:45.",
       "today": "The engine answers from Eurostat and KSH. Older collectors for the three publishers exist but do not feed the engine.",
       "effort": "20 to 34 h for all three",
       "plan": [
@@ -3236,7 +3283,7 @@
       "title": "Eurostat electrification profile is manual",
       "state": "pending",
       "recommendation": "Say it as it is: the profile is in, acceptance and scheduling are pending.",
-      "today": "The manual Eurostat railway electrification profile covers Austria and Hungary from 1990 through 2024 (Lev's PR #2). Catalogue acceptance and scheduling are pending.",
+      "today": "The Eurostat line-length data is verified (Austria and Hungary, 1990 to 2024). Adding it to the answering catalogue needs a catalogue addition that Nikita approves; then charts over all years follow.",
       "effort": "",
       "plan": [],
       "tasks": [
@@ -3259,8 +3306,8 @@
       "people": [
         "agent"
       ],
-      "when": "sample now, full run tonight, final run after the settings freeze (Tue 10:00)",
-      "detail": "On 14 Dec a 20-case sample still had 17 of 20 cases not completing normally. The sample reruns first; if failures stay above 50%, a fix lane runs before the full run.",
+      "when": "fix now, run 1 tonight, final run Tue 11:00 after the runtime freeze (10:30)",
+      "detail": "The 14 Dec sample failed 34 of 40 runs. A reliability fix is committed and under test; the sample reruns before the full run. A run whose failures pass 50% stops.",
       "items": [
         {
           "criterion": 1,
@@ -3351,7 +3398,7 @@
       "people": [
         "agent"
       ],
-      "when": "after Lev's parsers merge, tonight",
+      "when": "Lev's parsers merged (#23); news and parsing tonight",
       "detail": "News publishing follows as the tail of this stream; it is not a checklist item.",
       "items": [
         {
@@ -3384,7 +3431,7 @@
         "agent",
         "Andrey"
       ],
-      "when": "round-2 live check tonight; fixes overnight; second-device run Tue morning",
+      "when": "fixes now; round 2 after run 1; round 3 on the frozen code Tue 14:30",
       "items": [
         {
           "criterion": 5,
@@ -3418,7 +3465,7 @@
         "agent",
         "Nikita"
       ],
-      "when": "drafts tonight; Nikita reviews Tue 09:00 to 12:00; numbers after the final run",
+      "when": "documents merged (#24); numbers after the final run",
       "items": [
         {
           "criterion": 1,
