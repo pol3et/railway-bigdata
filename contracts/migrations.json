@@ -406,6 +406,10 @@
     {
       "file": "0051a_saved_work_approval.sql",
       "owner": "S"
+    },
+    {
+      "file": "0051b_eval_profiles.sql",
+      "owner": "EH"
     }
   ],
   "business_table_count": 101,

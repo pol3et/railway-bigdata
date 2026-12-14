@@ -77,7 +77,7 @@ def model_result(name, payload, metadata):
         result = payload
     elif name == 'render_widget':
         result['data'] = {k: payload['data'][k] for k in ('widget_id', 'version')}
-    return dict(result=result, metadata={k: metadata[k] for k in ('railway/claims',) if k in metadata})
+    return dict(result=result, metadata={k: metadata[k] for k in ('railway/claims', 'railway/case_sources') if k in metadata})
 
 
 def strict_parameters(schema):

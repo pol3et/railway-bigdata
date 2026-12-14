@@ -20,6 +20,7 @@ from railway_engine.contracts.generated import TurnObservation
 from railway_engine.db.serving import ServingStore
 from railway_engine.models import Gateway, PostgresLedger, Profile, load_settings
 from railway_engine.tools.evidence.snapshot import freeze, load, guard, resume, require_result
+from railway_engine.tools.evidence.trial import active as trial_evidence_active, deliver
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions.storage import read_complete
@@ -179,8 +180,14 @@ class Ports:
 
     async def execute_statistics(self, ctx, frozen):
         from railway_engine.ask.storage import execute_statistics
+        from dataclasses import asdict, replace
         await self.planning_context(ctx)
-        return await self._statistics_call(execute_statistics, self.evidence, ctx, frozen)
+        result = await self._statistics_call(execute_statistics, self.evidence, ctx, frozen)
+        if not trial_evidence_active(ctx):
+            return result
+        value = asdict(result)
+        delivered = deliver('statistics', 'execute_statistics', value, ctx)
+        return result if delivered is value else replace(result, answer=delivered['answer'])
 
     @property
     def explanation_model_enabled(self):
@@ -393,6 +400,7 @@ class Ports:
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
+        deliver('model', phase or 'complete', messages, ctx)
         if skill_run is not None and skill_run.skill.manifest['schema_version'] == 'skill/2':
             if not getattr(self.gateway, 'planning_qualified', False):
                 raise TurnFailure('MODEL_UNQUALIFIED', 'Planning requires current forced-plan qualification.')
@@ -434,7 +442,8 @@ class Ports:
         self.check(6)
         if self.skill_run is not None and name not in self.skill_run.tools:
             raise TurnFailure('INVALID_MODEL_OUTPUT','Tool exceeds the selected skill.')
-        url=self.workspace_url if name in ("render_widget","step_rescale","step_append","widget_annotate") else self.evidence_url
+        workspace_tool = name in ("render_widget","step_rescale","step_append","widget_annotate")
+        url=self.workspace_url if workspace_tool else self.evidence_url
         ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
         headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}
         meta={"railway/context":ctx,"railway/turn":{"manifest_handle":self.manifest_handle,
@@ -455,7 +464,10 @@ class Ports:
                 reply=body["result"]
                 payload=reply["structuredContent"]
                 validator("schema/result.schema.json" if payload["ok"] else "schema/widget-error.schema.json").validate(payload)
-                return payload,reply.get("_meta",{})
+                value = dict(result=payload, metadata=reply.get("_meta",{}))
+                if not workspace_tool:
+                    value = deliver('tool', name, value, ctx)
+                return value['result'],value['metadata']
             finally:
                 if not pending.done():
                     try:

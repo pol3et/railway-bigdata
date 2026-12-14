@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import time
+import traceback
 from uuid import uuid4
 from .contracts import validate, load_json
 from .scorer import score_case, aggregate
@@ -50,7 +51,7 @@ class Journal:
     async def finish(self,*args):raise NotImplementedError('runtime host required')
     def expose(self,*args):raise NotImplementedError('exposure journal required')
 
-def validate_suite(suite, *, final_gate=None):
+def validate_suite(suite, *, final_gate=None, development=False):
     from .freeze import start_states, require_gate
     states=start_states(suite)
     cases=suite['cases'];arms=suite['arms']
@@ -60,19 +61,24 @@ def validate_suite(suite, *, final_gate=None):
     if len(ids)!=len(cases) or len({a['id'] for a in arms})!=len(arms):raise ValueError('duplicate case or arm')
     for c in cases:
         validate('golden-case-v2',c)
-        if c['corpus_sha256']!=digest(suite['corpus']) or c['start_state_sha256'] not in states:raise ValueError('frozen input mismatch')
+        corpora=suite.get('corpora',{digest(suite['corpus']):suite['corpus']})
+        if any(digest(v)!=k for k,v in corpora.items()) or c['corpus_sha256'] not in corpora or c['start_state_sha256'] not in states:raise ValueError('frozen input mismatch')
         prior=groups.setdefault(c['group_id'],c['set_role'])
         if prior!=c['set_role']:raise ValueError('group crosses evaluation sets')
         if c['clean_twin_id'] and (c['clean_twin_id'] not in ids or ids[c['clean_twin_id']]['group_id']!=c['group_id']):raise ValueError('twin group missing/mismatched')
-    if any(c['set_role']=='sealed_final' for c in cases):
+    if any(c['set_role']=='sealed_final' for c in cases) and not development:
         require_gate(final_gate).check_suite(suite)
     if not isinstance(suite.get('experiment_id'),str) or not suite['experiment_id'].strip():
         raise ValueError('experiment_id required')
     canonical(suite) # Reject non-finite programmatic input too.
 
-async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=45, final_gate=None):
+async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=45, final_gate=None, development=False, trial_observer=None):
     from .freeze import start_states, schedule as frozen_schedule
-    validate_suite(suite,final_gate=final_gate)
+    if development:
+        from .development import DevelopmentStore
+        if final_gate is not None or not isinstance(store,DevelopmentStore) or not getattr(arm_factory,'scripted_only',False):
+            raise ValueError('development requires the isolated scripted host, never a final gate')
+    validate_suite(suite,final_gate=final_gate,development=development)
     states=start_states(suite)
     # Historical one/two-system development adapters are not three-arm freezes.
     # New comparison dispatch must declare scope before any journal or model call.
@@ -107,7 +113,7 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
         atomic(store.directory/'freeze.json',final_gate.manifest);atomic(store.directory/'activation.json',final_gate.receipt);store.seal()
     outcomes=[];seen_attempts=set();stopped=False;cancelled=False
     for scheduled in schedule:
-        row=deepcopy(scheduled);case=next(c for c in suite['cases'] if c['case_id']==row['case_id']);events=[];context=None;iterator=None;cancel=asyncio.Event();tick=time.monotonic()
+        row=deepcopy(scheduled);case=next(c for c in suite['cases'] if c['case_id']==row['case_id']);events=[];context=None;iterator=None;event=None;cancel=asyncio.Event();tick=time.monotonic()
         row.update(answer=None,effects=None,resolved_values={},resolved_evidence={})
         try:
             if stopped:
@@ -126,19 +132,26 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
                         iterator=selected(context['workspace_id'],context['conversation_id'],message,context=context,cancel=cancel,deadline=deadline)
                         async for event in iterator:
                             validate('stream',event)
-                            if event['seq']!=len(events)+1 or any(e['type']=='data-run' for e in events):raise ValueError('invalid stream order or duplicate terminal')
+                            if (events and event['seq']<=events[-1]['seq']) or any(e['type']=='data-run' for e in events):raise ValueError('invalid stream order or duplicate terminal')
                             store.event(row,event);events.append(event)
                             if event['type']=='data-answer':row['answer']=event['data']
                 if not events or events[-1]['type']!='data-run':raise ValueError('missing terminal data-run')
                 terminal=events[-1]['data'];status=terminal['status'];reason=terminal['finish_reason']
-                row.update(outcome='completed' if status in ('completed','refused') else 'cancelled' if status=='cancelled' else 'failed',reason=reason,cost_micro_usd=terminal['spend_micros'])
+                proposed=status=='awaiting_approval' and reason in ('approval_required','APPROVAL_REQUIRED')
+                row.update(outcome='completed' if status in ('completed','refused') or proposed else 'cancelled' if status=='cancelled' else 'failed',reason=reason,cost_micro_usd=terminal['spend_micros'])
                 if reason=='TIMEOUT':row['outcome']='timed_out'
                 if reason=='UNSUPPORTED_FEATURE':row['outcome']='unsupported'
                 if reason=='USAGE_UNKNOWN':row['outcome']='unresolved'
         except ResetUnsupported:row.update(outcome='unsupported',reason='RESET_UNSUPPORTED')
         except TimeoutError:cancel.set();row.update(outcome='timed_out',reason='absolute deadline expired')
         except asyncio.CancelledError:cancel.set();cancelled=True;stopped=True;row.update(outcome='cancelled',reason='host cancellation')
-        except Exception as exc:cancel.set();row.update(outcome='failed',reason=type(exc).__name__)
+        except Exception as exc:
+            cancel.set();row.update(outcome='failed',reason=type(exc).__name__)
+            store.append('errors.jsonl',dict(run_id=row['run_id'],type=type(exc).__name__,
+                frames=[dict(file=Path(f.filename).name,line=f.lineno,function=f.name)
+                    for f in traceback.extract_tb(exc.__traceback__)],
+                event_type=event.get('type') if event else None,
+                event_seq=event.get('seq') if event else None))
         finally:
             if iterator is not None:
                 try:
@@ -160,6 +173,8 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
             from .outcome import normalize_outcome
             row['evaluation_outcome']=normalize_outcome(row,resolver=ReplayResolver(row),capability=final_gate.manifest['capabilities'][row['arm']][row['case_id']])
         store.outcome(row);outcomes.append(row)
+        if trial_observer is not None and trial_observer(row) is False:
+            stopped=True
     if cancelled:raise asyncio.CancelledError()
     return dict(directory=str(store.directory),outcomes=outcomes)
 
@@ -190,7 +205,7 @@ def verify_artifacts(directory):
         if Path(name).name!=name or not (directory/name).is_file() or hashlib.sha256((directory/name).read_bytes()).hexdigest()!=expected:
             raise ValueError('artifact hash mismatch: '+name)
 
-def replay(directory, *, judgments=None, final_gate=None, publish=True):
+def replay(directory, *, judgments=None, final_gate=None, publish=True, development=False):
     verify_artifacts(directory)
     directory=Path(directory);suite=load_json(directory/'suite.json');rows=recover(directory)
     pins=load_json(directory/'implementation.json')
@@ -199,7 +214,9 @@ def replay(directory, *, judgments=None, final_gate=None, publish=True):
     for component in ('scorer','bound_targets','comparison','outcome','comparison_scope'):
         if component in pins and pins[component]!=digest(Path(__file__).with_name(component+'.py').read_text()):
             raise ValueError('saved '+component+' version differs; replay in the frozen checkout')
-    validate_suite(suite,final_gate=final_gate)
+    if development and (final_gate is not None or not (directory/'development.json').is_file()):
+        raise ValueError('scripted development journal required')
+    validate_suite(suite,final_gate=final_gate,development=development)
     if final_gate is not None:
         if not (directory/'manifest.json').is_file() or load_json(directory/'freeze.json')!=final_gate.manifest:
             raise ValueError('final artifact manifest missing or changed')
@@ -219,7 +236,7 @@ def replay(directory, *, judgments=None, final_gate=None, publish=True):
             raise ValueError('stale judgment identity')
         if any(label[k] is not None and type(label[k]) is not bool for k in ('semantic','support','refusal')):raise ValueError('invalid judgment label')
         labels[label['run_id']]=label
-    scores=[score_case(cases[r['case_id']],r,resolver=ReplayResolver(r),judgments=labels.get(r['run_id'],{})) for r in rows]
+    scores=[score_case(cases[r['case_id']],r,resolver=ReplayResolver(r),judgments=labels.get(r['run_id'],{}),development=development) for r in rows]
     report=aggregate(scores);report['human_judgments']=[labels[k] for k in sorted(labels)]
     report['adapter_version']='railway-legacy-evaluation-v1'
     if publish:atomic(directory/'scores.json',report)

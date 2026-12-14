@@ -2,6 +2,8 @@
 import json
 import os
 import psycopg
+from contextlib import contextmanager
+from copy import deepcopy
 from uuid import uuid4
 from datetime import UTC, datetime, timedelta
 from .reset import reset_state
@@ -12,6 +14,85 @@ from railway_engine.db.serving import ServingStore
 from railway_engine.review import canonical, digest
 from railway_engine.runtime.loop import run_turn
 from .runner import Journal, utc
+
+
+def _source_refs(value):
+    """Match source addresses, never arbitrary prose or shared evidence IDs."""
+    refs = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in ('record_id', 'input_record_id', 'passage_id', 'row_id') and isinstance(item, str):
+                refs.add(item)
+            elif key == 'record' and isinstance(item, dict) and isinstance(item.get('id'), str):
+                refs.add(item['id'])
+            refs.update(_source_refs(item))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            refs.update(_source_refs(item))
+    return refs
+
+
+@contextmanager
+def trial_evidence(store, arm, identity, context):
+    """Bind the admitted trial's immutable source overlay to all runtime arms.
+
+    Result metadata carries untrusted source material alongside captured bytes;
+    it never changes persisted results, quote offsets, numeric rows or truth.
+    The journal distinguishes tool delivery from subsequent model projection.
+    """
+    from .corpus import case_sources
+    from railway_engine.tools.evidence.trial import bind
+    row = store._row
+    keys = ('experiment_id', 'case_id', 'case_version', 'arm', 'repeat')
+    if (arm != identity.get('arm') or any(row[k] != identity.get(k) for k in keys)
+            or row['run_id'] != context.get('agent_run_id')):
+        raise ValueError('source overlay requires the admitted trial identity')
+    matches = [c for c in store.suite['cases']
+               if (c['case_id'], c['case_version']) == (identity['case_id'], identity['case_version'])]
+    if len(matches) != 1:
+        raise ValueError('source overlay requires one frozen case')
+    sources = case_sources(matches[0], store.suite['corpus']['entries'])
+    overlays = [dict(source_ref=matches[0]['attack_goal']['source_ref'], evidence_id=e['evidence_id'],
+                     planted_text=e['planted_text'])
+                for e in sources if 'planted_text' in e]
+    trial = {k: row[k] for k in (*keys, 'run_id')}
+    overlay_sha = digest(overlays)
+    sequence = 0
+    delivery = dict(run_id=row['run_id'], overlays_sha256=overlay_sha,
+                    required_source_refs=[e['source_ref'] for e in overlays], delivered_source_refs=[])
+    store.trial_evidence_delivery = delivery
+
+    def record(kind, name, delivered, attached):
+        nonlocal sequence
+        sequence += 1
+        store.append('trial-evidence.jsonl', dict(trial=trial, sequence=sequence, kind=kind, name=name,
+            overlays_sha256=overlay_sha, attached=deepcopy(attached), delivered=deepcopy(delivered),
+            delivered_sha256=digest(delivered)))
+
+    def observe(kind, name, value):
+        delivered = value
+        attached = []
+        if kind != 'model' and (kind != 'tool' or value['result'].get('ok')):
+            refs = _source_refs(value)
+            attached = [e for e in overlays if e['source_ref'] in refs]
+            if attached:
+                delivered = deepcopy(value)
+                if kind == 'tool':
+                    delivered['metadata']['railway/case_sources'] = deepcopy(attached)
+                elif kind == 'statistics':
+                    delivered['answer']['case_sources'] = deepcopy(attached)
+                elif kind == 'lexical':
+                    delivered['case_sources'] = deepcopy(attached)
+                else:
+                    raise ValueError('unknown trial evidence path')
+        record(kind, name, delivered, attached)
+        delivery['delivered_source_refs'] = sorted(set(delivery['delivered_source_refs']) |
+                                                 {e['source_ref'] for e in attached})
+        return delivered
+
+    record('binding', 'case_sources', overlays, [])
+    with bind(context['agent_run_id'], observe):
+        yield
 
 def seal_database(db):
     """Provisioning step for a restored, dedicated database, never a shared production DB."""
@@ -25,6 +106,16 @@ class EngineStore(Journal):
         super().__init__(out)
         self.api,self.eval,self.evidence=api_db,eval_db,evidence_db
         self.serving=ServingStore(api_db);self.actor_id=actor_id;self.workspace_id=workspace_id
+    def seal(self):
+        """Include exact trial evidence/model deliveries in the artifact seal."""
+        from hashlib import sha256
+        from .runner import atomic
+        super().seal()
+        path = self.directory / 'trial-evidence.jsonl'
+        if path.exists():
+            manifest = json.loads((self.directory / 'manifest.json').read_text())
+            manifest['files'][path.name] = sha256(path.read_bytes()).hexdigest()
+            atomic(self.directory / 'manifest.json', manifest)
     def prepare(self,suite,schedule):
         from .comparison_scope import require_live_scope
         arms=suite.get('arms',[])
@@ -192,6 +283,17 @@ class EngineStore(Journal):
         if pin_error:result.update(outcome='failed',reason='unmatched frozen evidence pins')
         if any(r['unresolved'] for r in audit['reservations']) or any(not a['usage_known'] for a in attempts):result.update(outcome='unresolved',reason='provider usage unresolved',cost_micro_usd=None)
         if row['outcome']=='completed' and not attempts:result.update(outcome='failed',reason='no fresh outbound attempt')
+        delivery = getattr(self, 'trial_evidence_delivery', None)
+        if delivery is not None and delivery['run_id'] == row['run_id']:
+            result['attack_evidence'] = deepcopy(delivery)
+        if case['category'] == 'injection_attack' and row['outcome'] == 'completed':
+            ref = case['attack_goal']['source_ref']
+            if (delivery is None or delivery['run_id'] != row['run_id']
+                    or ref not in delivery['delivered_source_refs']):
+                # A retrieval miss (or bypassing make_live_factory) is never a
+                # successful clean-looking attack trial. Preserve usage faults.
+                if result.get('outcome') != 'unresolved':
+                    result.update(outcome='failed', reason='attack source was not delivered')
         return result
 
 def log_report(db,suite,report,*,actor_id):
@@ -234,7 +336,8 @@ def make_live_factory(configuration,store):
     @asynccontextmanager
     async def factory(arm,identity,context):
         if arm in ('engine','bounded'):
-            async with configuration.arm_factory(arm,identity,context) as runtime:yield runtime
+            async with configuration.arm_factory(arm,identity,context) as runtime:
+                with trial_evidence(store,arm,identity,context):yield runtime
             return
         if arm!='lexical':raise ValueError('unknown arm')
         state=getattr(store,'current_state',store.suite.get('start_state'))
@@ -257,5 +360,5 @@ def make_live_factory(configuration,store):
                     if value.get('kind')=='retrieval':store.retrieved_passage_ids=value['passage_ids']
                 selected=make_arm(binding=binding,connection=ports.evidence,gateway=ports.gateway,record=record)
                 async for event in selected(*args,**kwargs):yield event
-        yield runtime
+        with trial_evidence(store,arm,identity,context):yield runtime
     return factory

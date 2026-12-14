@@ -17,7 +17,7 @@ from railway_engine.evaluation.checkpoint.corpus import empty_state
 from railway_engine.models.gateway import encoded
 from railway_engine.models.settings import ModelUnavailable
 from railway_engine.models.transport import build_request
-from railway_engine.review import digest
+from railway_engine.review import canonical, digest
 
 from . import prompt
 from .retrieval import retrieve
@@ -196,6 +196,15 @@ def make_arm(*, binding: TrialBinding, connection, gateway, record):
                 prompt.messages(query, found.passages),
                 prompt.definition(),
             )
+            # Keep quote windows intact. Trial-only source overlays travel beside
+            # them, using the same evidence-view observer as the agent arms.
+            from railway_engine.tools.evidence.trial import deliver
+            view = deliver('lexical', 'retrieve', {'passages': list(found.passages)}, context)
+            if view.get('case_sources'):
+                import json
+                content = json.loads(model_messages[1]['content'])
+                content['case_sources'] = view['case_sources']
+                model_messages[1]['content'] = canonical(content)
             record(
                 {
                     "kind": "retrieval",
@@ -208,6 +217,7 @@ def make_arm(*, binding: TrialBinding, connection, gateway, record):
                     "sources": sources,
                 }
             )
+            deliver('model', 'synthesis', model_messages, context)
             payload = build_request(
                 gateway.profile,
                 model_messages,

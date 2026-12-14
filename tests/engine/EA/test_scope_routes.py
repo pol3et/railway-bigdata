@@ -265,33 +265,34 @@ def test_u11_partial_statistics_does_not_invent_missing_endpoint(db,ctx,monkeypa
 
 @pytest.mark.parametrize('arm',['engine','bounded'])
 def test_widget_route_inventory_matches_executed_checks(db,monkeypatch,arm):
-    from railway_engine.runtime.loop import edit,edit_scope
-    from railway_engine.evaluation.checkpoint.comparison_scope import _canonical_scope
     from railway_engine.api.stream.store import Store
     from tests.engine.ES.fixtures import Script
     from tests.engine.W.helpers import rescale
     seed,selection=saved_widget(db)
     message=request(seed,'Index to 2010',selection=[selection])
     admitted=Store(db.info.dsn,db.info.dsn,seed['workspace_id'],seed['user_id']).admit(message)
-    seen=[];completions=[];finish=edit.finish_edit;answer=EvaluationPolicy.answer
-    def finishing(*args,**kwargs):
-        result=finish(*args,**kwargs);completions.append(result);return result
-    def answering(self,*args,**kwargs):
-        if not self.claim_checks:seen.append('schema_only_edit_draft')
-        return answer(self,*args,**kwargs)
-    monkeypatch.setattr(edit,'finish_edit',finishing)
-    monkeypatch.setattr(edit_scope,'finish_edit',finishing)
-    monkeypatch.setattr(EvaluationPolicy,'answer',answering)
-    result=asyncio.run(drive(db,admitted['context'],Script([('step_rescale',rescale(selection['widget_id']))]),arm,monkeypatch,
+    from tests.engine.RL.planner_support import SelectedModel
+    model=SelectedModel(Script([('step_rescale',rescale(selection['widget_id']))]),db,admitted['context'])
+    result=asyncio.run(drive(db,admitted['context'],model,arm,monkeypatch,
         text='Index to 2010',selection=[selection]))
-    # Bounded still verifies saved effects, but deliberately displays its raw
-    # draft. This declaration describes checks applied to the visible answer.
-    visible=final(result)
-    assert completions
+    # R15: completing the edit route proposes the change; only a person can apply it.
+    terminal=result['events'][-1]['data']
+    assert terminal['status']=='awaiting_approval'
+    assert terminal['finish_reason']=='approval_required'
+    proposals=db.execute('''SELECT status,request->>'tool',widget_id::text,
+        preview->>'base_version',decided_at,applied_at
+        FROM serve.approval WHERE workspace_id=%s AND conversation_id=%s''',
+        (seed['workspace_id'],seed['conversation_id'])).fetchall()
+    assert proposals==[('pending','step_rescale',selection['widget_id'],str(selection['version']),None,None)]
+    current=WorkspaceTools(WidgetVersions(db)).read(seed,selection['widget_id'])
+    assert current['spec']['version']==selection['version']
+    assert current['presentation']['render_hash']==selection['render_hash']
+    assert not [e for e in result['events'] if e['type']=='data-widget']
+    # The visible waiting notice is rendered from this terminal status in Dock;
+    # failstate.test.tsx exercises the real renderer without inventing an answer.
+    assert final(result) is None
     assert result['ports'].gateway.preflights==1
-    if visible['limitations']==list(completions[-1].limitations):seen.append('server_edit_summary')
-    if result['captures'][0][0]['content']==ISOLATION:seen.append('isolation_prefix')
-    assert sorted(set(seen))==sorted(_canonical_scope()['route_checks']['widget_edit'][arm])
+    assert (result['captures'][0][0]['content']==ISOLATION)==(arm=='engine')
 
 
 def test_lexical_route_inventory_matches_binding_and_prompt_checks():

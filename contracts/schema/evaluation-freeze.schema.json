@@ -81,7 +81,11 @@
       "properties": {
         "profile": {
           "type": "string",
-          "const": "course"
+          "enum": [
+            "course",
+            "hosted",
+            "openai-compatible"
+          ]
         },
         "model_id": {
           "type": "string",
@@ -141,6 +145,10 @@
           "start_state_sha256": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "corpus_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
           }
         },
         "required": [
@@ -151,7 +159,10 @@
           "set_role",
           "start_state_sha256"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "x-optional": [
+          "corpus_sha256"
+        ]
       },
       "minItems": 1,
       "maxItems": 10000
@@ -324,6 +335,11 @@
     "overlay_sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "corpora_json": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 20000000
     }
   },
   "required": [
@@ -349,5 +365,8 @@
     "rubric_sha256",
     "overlay_sha256"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "x-optional": [
+    "corpora_json"
+  ]
 }

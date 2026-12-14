@@ -33,6 +33,20 @@ function idle(host:HTMLElement){
 }
 function surface(store:ReturnType<typeof createBoardStore>){return <><ReportHeader store={store} title="Failed statistics" chatExpanded toggleChat={()=>{}}/><Dock store={store}/></>;}
 
+test('proposed edit visibly waits for human approval without a saved change or answer claim',async()=>{
+ const store=createBoardStore({reportId});
+ const end=terminal();
+ store.getState().applyPart({...end,data:{...end.data,status:'awaiting_approval',finishReason:'approval_required',widgetIds:[]}},runId);
+ try{await mount(async(host,render)=>{
+  await render(<Dock store={store}/>);
+  assert.equal(host.querySelector('.run-status[data-status="awaiting_approval"]')?.textContent,'Waiting: this step needs approval.');
+  assert.equal(Object.keys(store.getState().widgets).length,0);
+  assert.equal(store.getState().activeRuns[runId],false);
+  assert.doesNotMatch(host.textContent!,/Change applied|Saved successfully/);
+  idle(host);
+ });}finally{store.dispose();}
+});
+
 test('failed-turn: cause appears once, in the status line with Retry and checked alternatives',async()=>{
  const store=createBoardStore({reportId});apply(store,'replay');
  store.getState().applyPart({type:'data-suggestions',id:'suggestions',data:{kind:'ask_patch',items:[alternative]}},runId);
