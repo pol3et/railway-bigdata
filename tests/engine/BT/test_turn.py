@@ -36,7 +36,7 @@ class FullSpan(Scripted):
 
 def test_shorter_transcript_refuses_before_any_chart(db, ctx):
     events, ports = asyncio.run(turn(db, ctx))
-    assert events[-1]["data"]["finish_reason"] == "NO_EVIDENCE"
+    assert events[-1]["data"]["finish_reason"] == "NO_PROGRESS:P-ENT-1"
     assert not any(e["type"] == "data-widget" for e in events)
     assert db.execute("SELECT count(*) FROM serve.widget_version").fetchone()[0] == 0
 
@@ -64,7 +64,7 @@ def test_mixed_country_results_keep_success_and_force_partial(db, ctx):
     answer = next(e["data"] for e in events if e["type"] == "data-answer")
     assert answer["status"] == "partial" and answer["reason"] is None
     derived=[c for c in answer['claims'] if c['relation']=='derived']
-    assert len(derived)==1 and derived[0]['text'].startswith('AT:')
+    assert len(derived)==1 and derived[0]['text'].startswith('Austria:')
     assert '4172 MIO_PKM' in derived[0]['text']
     assert all(year in json.dumps(answer,ensure_ascii=False) for year in ('2015','2023'))
 
@@ -81,7 +81,7 @@ def test_clean_scope_audit_and_model_note(db, ctx):
 def test_unresolved_never_generates(db, ctx):
     model = Scripted()
     events, _ = asyncio.run(turn(db, ctx, "Compare passenger traffic HU, AT and Atlantis 2010–2023", model))
-    assert 1<=model.calls<=6 and events[-1]['data']['finish_reason']=='NO_EVIDENCE'
+    assert 1<=model.calls<=6 and events[-1]['data']['finish_reason']=='NO_PROGRESS:P-ENT-1, P-ENT-1, P-ENT-1, P-ENT-1'
     assert not any(e['type']=='data-widget' for e in events)
 
 
@@ -95,7 +95,10 @@ def test_malformed_chart_response_not_displayed(db, ctx, field):
             if field == "title": result["spec"]["title"] = "Wrong countries and dates"
             return result
     events, _ = asyncio.run(turn(db, ctx, QUESTION.replace("2023", "2014"), port_type=Broken))
-    assert events[-1]["data"]["finish_reason"] == "CHECK_FAILED"
+    expected = {'source': 'CHECK_FAILED:widget_receipt:identity_mismatch',
+                'version': 'CHECK_FAILED:widget_receipt:identity_mismatch',
+                'title': 'CHECK_FAILED:widget_title:source_mismatch'}
+    assert events[-1]["data"]["finish_reason"] == expected[field]
     assert not any(e["type"] == "data-widget" for e in events)
 
 
@@ -129,4 +132,5 @@ def test_native_quarter_grid_and_exact_change(db, ctx):
     answer=next(e["data"] for e in events if e["type"]=="data-answer")
     assert any("was 195 MIO_PKM" in c["text"] for c in answer["claims"])
     assert len([c for c in answer['claims'] if c['relation']=='derived'])==1
-    assert any(row["scope"].startswith("AT") and "suppressed" in row["detail"] for row in answer["coverage"])
+    assert any(row["scope"].endswith(" · Austria") and row['gap']['geo'] == 'AT'
+               and "suppressed" in row["detail"] for row in answer["coverage"])

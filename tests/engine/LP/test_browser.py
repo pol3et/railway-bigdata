@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from .test_prelabel import run
 
 from labelling.build_pages import build_page
@@ -37,8 +37,19 @@ def test_real_correct_click_and_blind_page(lp, env):
             network = []
             page.on("request", lambda request: network.append(request.url))
             page.goto(target.as_uri())
+            expect(page.locator("#status")).to_have_text("Ready")
+            expect(page.get_by_role("button", name="Correct [C]")).to_be_visible()
+            page.locator("#label").select_option("unsure")
+            page.locator("#reason").select_option("insufficient_information")
+            page.locator("#reason").evaluate("element => element.blur()")
             page.keyboard.press("c")
-            assert page.locator("#count").inner_text() == "1 / 1 saved"
+            expect(page.locator("#error")).to_have_text("Use Save and next for a changed label")
+            expect(page.locator("#count")).to_have_text("0 / 1 saved")
+            page.locator("#reason").select_option("")
+            page.locator("#label").select_option("confirmed")
+            page.locator("#label").evaluate("element => element.blur()")
+            page.keyboard.press("c")
+            expect(page.locator("#count")).to_have_text("1 / 1 saved")
             with page.expect_download() as download:
                 page.get_by_role("button", name="Export JSON", exact=True).click()
             path = env.tmp / "return.json"
@@ -62,4 +73,5 @@ def test_real_correct_click_and_blind_page(lp, env):
                 data["items"][0]["payload"]["data"]["expected_answer"]["claims"] == []
             )
             assert page.get_by_role("button", name="Correct [C]").is_hidden()
+            assert "C confirm suggestion" not in page.locator("footer").inner_text()
             assert all(url.startswith(("file:", "blob:", "data:")) for url in network)

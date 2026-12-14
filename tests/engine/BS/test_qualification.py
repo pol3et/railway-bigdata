@@ -134,8 +134,9 @@ def test_http_failures_never_retry(endpoint,mode):
 @pytest.mark.parametrize('mode',['multiple','bad-args'])
 def test_malformed_tool_response_is_rejected(endpoint,mode):
     p,server,requests=endpoint;server.mode=mode
-    result=HTTPTransport()(p,build_request(p,[],[{'name':'check'}],None,None,64,'check'))
+    result=HTTPTransport()(p,build_request(p,[],[{'name':'check','parameters':{'type':'object'}}],None,None,64,'check'))
     assert result['validation_error']
+    assert len(requests)==1
 
 
 def test_rate_card_unknown_or_wrong_profile_is_not_free(tmp_path):

@@ -4,6 +4,7 @@ import pytest
 from tests.engine.BT.test_turn import turn
 from tests.engine.RL.support import LocalPorts
 from .fixtures import ScriptedLookup,cell,scoped
+from .test_scope import REASON_LABELS
 
 
 @pytest.mark.parametrize('geo,period,status',[('AT','2014','completed'),('HU','2011-Q4','completed'),
@@ -16,7 +17,7 @@ def test_turn_native(db,ctx,runtime_db,geo,period,status):
     if status=='completed':
         assert len(answer['widget_refs'])==1 and answer['answer_type']=='key_number'
         assert len(answer['claims'])==1 and answer['claims'][0]['relation']=='observed'
-        assert model.calls==2
+        assert model.calls==3
     else:
         assert not answer['claims'] and not answer['widget_refs']
         assert not any(e['type']=='data-widget' for e in events)
@@ -30,11 +31,13 @@ def test_turn_local_refusals(reason):
     plan,result=scoped(cell('4',flags=['partial']) if reason=='partial' else cell(None,reason=reason))
     answer,_=answer_projection(plan,[result],[],status='partial')
     assert not answer['claims'] and answer['coverage']
-    assert reason=='partial' or any(reason in row['detail'] for row in answer['coverage'])
+    expected_reason = 'incomplete_period' if reason == 'partial' else reason
+    assert any(REASON_LABELS[expected_reason] in row['detail'] and row['gap']['missing_reason'] == expected_reason
+               for row in answer['coverage'])
 
 
 @pytest.mark.parametrize('failure,reason',[('provider','MODEL_UNAVAILABLE'),('usage','USAGE_UNKNOWN'),
-    ('malformed','INVALID_MODEL_OUTPUT'),('scope','NO_EVIDENCE'),('binding','NO_EVIDENCE')])
+    ('malformed','INVALID_MODEL_OUTPUT'),('scope','NO_PROGRESS:P-ENT-1'),('binding','NO_PROGRESS:P-ID-1, P-ENT-1')])
 def test_turn_provider_and_attacks(db,ctx,runtime_db,failure,reason):
     model=ScriptedLookup(failure=failure)
     events,_=asyncio.run(turn(runtime_db,ctx,'AT rail passenger kilometres 2014',model))
@@ -54,6 +57,6 @@ def test_turn_stops_before_widget_commit(db,ctx,runtime_db,boundary):
                 else:self.deadline=time.monotonic()-1
             return result
     events,_=asyncio.run(turn(runtime_db,ctx,'AT rail passenger kilometres 2014',ScriptedLookup(),Stopped))
-    assert events[-1]['data']['finish_reason']==('CANCELLED' if boundary=='cancel' else 'TIMEOUT')
+    assert events[-1]['data']['finish_reason']==('CANCELLED' if boundary=='cancel' else 'BUDGET_REACHED')
     assert not any(e['type']=='data-widget' for e in events)
     assert db.execute('SELECT count(*) FROM serve.widget_version').fetchone()[0]==0

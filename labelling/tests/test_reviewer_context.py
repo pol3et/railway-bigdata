@@ -59,9 +59,10 @@ def test_reviewer_hides_controls_problem_exports(page, built, tmp_path):
 
 
 def test_snippet_key_unchanged():
-    from railway_engine.evaluation.documents._snippet_page import SCRIPT, BODY
+    from railway_engine.evaluation.documents._snippet_page import SCRIPT, BODY, LANGUAGES
     assert "KEY = 'railway-snippets:' + B.bundle_sha256" in SCRIPT
-    assert 'German, Hungarian and English text' in BODY
+    assert 'Type exactly what is inside the box, as printed' in BODY
+    assert LANGUAGES == {'de': 'German', 'hu': 'Hungarian', 'en': 'English'}
     assert 'Problem with this task' in BODY
 
 

@@ -6,6 +6,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 import pytest
+from railway_engine.models.settings import load_settings
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def attempt(db, ctx):
     expiry = db.execute("SELECT clock_timestamp()+interval '800 milliseconds'").fetchone()[0]
     req=dict(workspace_id=ctx['workspace_id'],role='analyst',profile='hosted',provider='synthetic',
              model_id='br-test',prompt_version='test',input_digest=uuid4().hex*2,prefix_hash=None,
-             role_setting_version='2026-11-15.1',capability_record_sha=None,
+             role_setting_version=load_settings().version,capability_record_sha=None,
              run_ref={'kind':'agent','agent_run_id':ctx['agent_run_id'],'step':'1'},
              priority='interactive',input_bound=100,max_output_tokens=100,deadline_at=expiry.isoformat())
     reserved=db.execute('SELECT ops.reserve_model_call(%s)',(Jsonb(req),)).fetchone()[0]

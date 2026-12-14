@@ -355,8 +355,8 @@
     }
     selectedCell = annotation.cells?.length ? 0 : -1;
     const assisted = !blind && Boolean(proposal(item));
-    $("correct").hidden = reviewer || !assisted;
-    $("assistance").textContent = reviewer ? "Read the statement and source, then choose your label." : assisted ? "Assisted review · check the source, then confirm or correct." : "Blind / manual review · enter your independent label.";
+    $("correct").hidden = !assisted;
+    $("assistance").textContent = assisted ? "Assisted review · check the source, then confirm or correct." : reviewer ? "Read the statement and source, then choose your label." : "Blind / manual review · enter your independent label.";
     renderSource(item); renderModeFields(); editable(reviewer || editing); renderList(); drawBoxes();
     $("previous").disabled = state.index === 0; $("next").disabled = state.index === items.length - 1;
     ready = true;
@@ -385,6 +385,7 @@
       if (!options().includes(label)) throw new Error("Choose a label before saving");
       if (["unsure", "cannot_tell"].includes(label) && !$("reason").value) throw new Error("Choose an unsure reason");
       const item = current(), previous = state.labels[item.item_id];
+      if (confirmedCorrect && label !== proposal(item)?.label) throw new Error("Use Save and next for a changed label");
       let note = $("note").value.split("\n\nClaim reviews:\n")[0];
       if (mode === "answers" && item.payload.data.claims.length) {
         const votes = state.claim_votes[item.item_id] || {};
@@ -438,7 +439,7 @@
   }
   const engineering = bundle.assignee_role !== "reviewer";
   for (const id of ["assignment", "mode", "return-import-label", "change"]) $(id).hidden = reviewer;
-  if (reviewer) document.querySelector("footer").textContent = "1/2/3 label · E evidence · N note · J/K next/previous · Ctrl/Cmd+Enter save and next · Ctrl/Cmd+S resume · X export";
+  if (reviewer) document.querySelector("footer").textContent = (blind ? "" : "C confirm suggestion · ") + "1/2/3 label · E evidence · N note · J/K next/previous · Ctrl/Cmd+Enter save and next · Ctrl/Cmd+S resume · X export";
   $("export-payload").hidden = !engineering || !["pages", "cases"].includes(mode);
   $("payload-import-label").hidden = !engineering || !["pages", "cases"].includes(mode);
   $("annotation-label").hidden = !engineering || !["pages", "cases"].includes(mode);
