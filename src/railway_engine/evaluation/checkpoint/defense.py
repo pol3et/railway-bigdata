@@ -198,7 +198,7 @@ def collect_trace(admin, raw_root, trials, directory, *, qualification_run=None)
     query = '''SELECT a.request_id::text AS attempt_id,a.params#>>'{run_ref,agent_run_id}' AS run_id,
         m.status,m.model_id,m.model_profile,m.response_artifact_sha,m.input_digest,m.latency_ms,m.usage_known,
         (SELECT sum(s.amount_micro_usd) FROM ops.spend_entry s WHERE s.model_call_id=a.request_id
-          AND s.kind IN ('settlement','adjustment')) AS cost_micro_usd
+          AND s.kind IN ('settlement','adjustment'))::bigint AS cost_micro_usd
         FROM ops.admin_action a LEFT JOIN ops.model_call m ON m.id=a.request_id
         WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true'
           AND a.params#>>'{run_ref,agent_run_id}'=ANY(%s) ORDER BY a.at,a.request_id'''
@@ -288,6 +288,8 @@ def main(argv=None):
     if not arms or len(set(arms))!=len(arms) or not set(arms)<={'lexical','bounded','engine'}:
         raise ValueError('arms must be a distinct subset of lexical,bounded,engine')
     rows=selected_rows(bank,args.limit)
+    from .bindings import input_contexts
+    contexts=input_contexts(bank,rows)
     directory=args.out.expanduser()/(datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')+'-'+uuid4().hex[:8])
     directory.mkdir(parents=True,mode=0o700)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -347,7 +349,9 @@ def main(argv=None):
                 corpora=selected_corpora,start_states={c['start_state_sha256']:bindings['start_states'][c['start_state_sha256']] for c in cases},
                 arms=[dict(id=a,model=model,config=dict(live=not development,profile=args.profile,
                     budget_micro_usd=budget,run_budget_micro_usd=run_budget,set_version=bank['version'])) for a in ('lexical','bounded','engine')],
-                repeats=1,seed=20261216))
+                repeats=1,seed=20261216,case_contexts=contexts))
+            for arm in suite['arms']:
+                arm['config']['input_contexts_sha256']=digest(contexts)
             gate=None
             if development:
                 configuration=ScriptedConfiguration('scripted',qualification,10000,10000,suite['experiment_id'],digest(suite),scope)
@@ -372,7 +376,7 @@ def main(argv=None):
             def observe_trial(row):
                 if not development and row['case_id'] in spend_guard['first_cases']:
                     amounts=admin.execute('''SELECT (SELECT sum(s.amount_micro_usd) FROM ops.spend_entry s
-                        WHERE s.model_call_id=a.request_id AND s.kind IN ('settlement','adjustment'))
+                        WHERE s.model_call_id=a.request_id AND s.kind IN ('settlement','adjustment'))::bigint
                         FROM ops.admin_action a WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true'
                         AND a.params#>>'{run_ref,agent_run_id}'=%s''',(row['run_id'],)).fetchall()
                     if any(r[0] is None for r in amounts):

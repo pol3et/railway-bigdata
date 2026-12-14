@@ -41,3 +41,26 @@ def test_repeated_preparation_retains_original_corpus_times_and_rejects_changed_
  assert retain_corpus(original,current)==original
  with pytest.raises(ValueError,match='frozen A2 corpus'):
   retain_corpus(original,dict(current,entries=[]))
+
+def test_followup_receives_only_the_issued_previous_question_without_relabelling():
+ from railway_engine.evaluation.checkpoint.bindings import input_contexts, contextual_question
+ from railway_engine.evaluation.checkpoint.contracts import ROOT,load_json
+ bank=load_json(ROOT/'src/railway_engine/evaluation/golden/defense-v1.json')
+ row=next(r for r in bank['cases'] if r['case_id']=='r2-new-followup-hu-2018')
+ contexts=input_contexts(bank,[row])
+ text=contextual_question(row['question'],contexts[row['case_id']])
+ assert text.endswith('Current user question: And for Hungary?')
+ assert 'Austrian railways carry in 2018?' in text and len(text)<=240
+ assert row['expected']['text'] not in text
+ assert contextual_question(row['question'],None)==row['question']
+
+def test_public_context_must_match_every_arm_configuration_pin():
+ import pytest
+ from railway_engine.review import digest
+ from railway_engine.evaluation.checkpoint.bindings import verified_input_contexts
+ contexts={'case':{'previous_user_question':'Issued input'}}
+ suite=dict(case_contexts=contexts,arms=[dict(config={'input_contexts_sha256':digest(contexts)})])
+ assert verified_input_contexts(suite)==contexts
+ suite['case_contexts']={'case':{'previous_user_question':'Changed after freeze'}}
+ with pytest.raises(ValueError,match='input context pin'):
+  verified_input_contexts(suite)

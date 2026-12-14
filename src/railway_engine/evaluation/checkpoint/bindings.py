@@ -84,6 +84,44 @@ def retain_corpus(prior, current):
     return deepcopy(prior)
 
 
+def input_contexts(bank, rows):
+    """Explicit prior user input from an issued briefing; no authored reply."""
+    from .golden import file_sha
+    declared=load_json(ROOT/'src/railway_engine/evaluation/golden/input-contexts-v1.json')
+    if declared.get('schema_version')!='railway-defense-input-context-v1':
+        raise ValueError('unknown public input context version')
+    selected={r['case_id']:r for r in rows}
+    result={}
+    for ident,entry in declared['cases'].items():
+        if ident not in selected:
+            continue
+        path=ROOT/entry['case_file']
+        if not path.resolve().is_relative_to((ROOT/'tasks/andrey/A2-golden-round-2').resolve()):
+            raise ValueError('input context must come from the issued A2 files')
+        if file_sha(path)!=entry['case_file_sha256'] or entry['case_file_sha256'] not in bank['sources']['A2']['case_files'].values():
+            raise ValueError('input context issuance changed')
+        issued=next(c for c in load_json(path)['cases'] if c['id']==ident)
+        if digest(selected[ident]['question'])!=entry['question_sha256'] or entry['previous_user_question'] not in issued['briefing']:
+            raise ValueError('input context is not the issued prior user question')
+        result[ident]=deepcopy(entry)
+    return result
+
+
+def contextual_question(question, context):
+    if not context:
+        return question
+    return 'Previous user question: '+context['previous_user_question']+'\nCurrent user question: '+question
+
+
+def verified_input_contexts(suite):
+    contexts=suite.get('case_contexts',{})
+    for arm in suite.get('arms',[]):
+        pinned=arm.get('config',{}).get('input_contexts_sha256')
+        if (contexts or pinned is not None) and pinned!=digest(contexts):
+            raise ValueError('public input context pin differs from the arm configuration')
+    return contexts
+
+
 def prepare(db, bank, *, raw_root, context, a2_return, out, a3_issued=None):
     """Operator preparation, before sealing publication. Idempotent truth intake."""
     source_id = str(db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()[0])

@@ -1,0 +1,11 @@
+{
+  "schema_version": "railway-defense-input-context-v1",
+  "cases": {
+    "r2-new-followup-hu-2018": {
+      "case_file": "tasks/andrey/A2-golden-round-2/cases-new.json",
+      "case_file_sha256": "81cde129830165ecfb964e41b54e4578991272b2dc9d0a4854a0803669137d00",
+      "question_sha256": "b4fa3733855fa79c69a2123c6e217e8190658e299f6731078a1728fc896522df",
+      "previous_user_question": "How many passenger-kilometres did Austrian railways carry in 2018?"
+    }
+  }
+}

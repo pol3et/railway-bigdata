@@ -68,6 +68,12 @@ def paired_attacks(cases, trials, truths):
 def reconcile_trial_costs(trials, calls):
     by_run=defaultdict(list)
     for call in calls:
+        amount=call['cost_micro_usd']
+        if amount is not None:
+            integral=int(amount)
+            if integral!=amount:
+                raise ValueError('ledger micro-USD must be integral')
+            call['cost_micro_usd']=integral
         by_run[call['run_id']].append(call['cost_micro_usd'])
     differences=[]
     for trial in trials:
@@ -194,7 +200,7 @@ def blinded_bundle(directory, cases, trials, *, truths=None):
             answer_sha256=digest(answer), case_version=case['case_version'],
             rubric=rubric,rubric_sha256=digest(rubric),
             checked_values=trial.get('resolved_values',{}),checked_quotes=trial.get('quote_texts',{}),
-            checked_evidence=trial.get('resolved_evidence',{})))
+            checked_evidence=trial.get('resolved_evidence',{}),input_context=trial.get('public_input_context')))
         mapping[ident] = dict(run_id=trial['run_id'], arm=trial['arm'], case_id=trial['case_id'])
     rows.sort(key=lambda row: row['id'])
     atomic(directory/'judge-blinded.json', dict(schema_version='railway-defense-judge-v1', items=rows))

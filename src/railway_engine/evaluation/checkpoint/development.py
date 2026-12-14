@@ -19,6 +19,11 @@ from .reset import reset_state
 class CorpusStore(EngineStore):
     """Select a registered immutable corpus before the original host verifies it."""
     def start_run(self, context, row, question):
+        from .bindings import contextual_question, verified_input_contexts
+        prior=verified_input_contexts(self.suite).get(row.get('case_id'))
+        if prior:
+            row['public_input_context']=dict(prior)
+            question=contextual_question(question,prior)
         context, request = super().start_run(context,row,question)
         if 'case_id' in row:
             with self.eval.transaction():

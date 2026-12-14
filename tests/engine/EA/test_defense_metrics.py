@@ -34,14 +34,17 @@ def test_attack_pairs_report_actual_delivery_and_never_invent_clean_trials():
  assert missing[0]['clean_run_id'] is None and missing[0]['status']=='missing independent clean twin'
 
 def test_costs_use_all_ledger_receipts_even_when_the_trial_failed():
+ from decimal import Decimal
+ import json
  from railway_engine.evaluation.checkpoint.measurement import reconcile_trial_costs
  rows=[dict(trial(outcome='failed'),cost_micro_usd=None),dict(trial(),run_id='no-call',cost_micro_usd=None),
        dict(trial(),run_id='unsettled',cost_micro_usd=0)]
- calls=[dict(run_id='r',cost_micro_usd=7),dict(run_id='r',cost_micro_usd=4),
+ calls=[dict(run_id='r',cost_micro_usd=Decimal('7')),dict(run_id='r',cost_micro_usd=Decimal('4')),
         dict(run_id='unsettled',cost_micro_usd=None)]
  gaps=reconcile_trial_costs(rows,calls)
  assert [r['cost_micro_usd'] for r in rows]==[11,0,None]
  assert len(gaps)==3
+ json.dumps(dict(trials=rows,calls=calls,differences=gaps))
 
 def test_judge_export_uses_existing_checkpoint_rubric_identity(tmp_path):
  import json
