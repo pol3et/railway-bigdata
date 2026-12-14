@@ -111,6 +111,13 @@ Keep result media and raw data under the lane's external data root. Reports in
 
 ## History and honest limits
 
+The model replay also accepts `--planning-reliability` on hosted `d-plan`.
+This mode uses `defense-kplan-*` scopes and replays the same J2/J3/J4/J5/J7
+cases, plus one German and one Hungarian lookup with the original numeric
+oracle. It skips document questions and the demo. Use a fresh external output
+directory for each setting; the experiment cap includes prior settings and
+unknown-usage reservations. Each scope remains capped at 500,000 micro-USD.
+
 Attempt a1's invalid cap was an orchestrator error, not a product defect.
 The orchestrator subsequently established the cause of a2's hosted qualification
 failure: account credit exhausted (`/responses` 429 `credit_balance_exhausted`,
@@ -173,3 +180,34 @@ provider fixtures; production modules and endpoints are unchanged.
 
 Browser API reference checked through Context7:
 https://github.com/microsoft/playwright-python/blob/main/playwright/sync_api/_generated.py
+
+## Comparing hosted model settings
+
+`model_replay.py` runs a frozen subset of the live round on an already qualified
+`d-verify` stack. Set `RAIL_HOSTED_MODEL`, `RAIL_HOSTED_REASONING_EFFORT` and a
+`defense-model-*` budget scope before starting the stack and runner. For Terra,
+set `RAIL_MODEL_RATE_CARD` to `config/models/gpt-6.1-terra.rate.json`.
+
+```sh
+uv run python tests/acceptance/demo/model_replay.py --round 1 --profile hosted \
+  --lane d-verify --out "$RAIL_DATA_ROOT/../model-replay" \
+  --spend-cap-micro-usd 2000000
+```
+
+The subset keeps six statistics types; four previously failing honest-limit
+questions; the original chart seed and eight language edits; four index
+proposals; eight supported document questions; the complete Czechia and Germany
+20-turn conversations; and one unchanged demo rehearsal. Questions, selections,
+source arithmetic, citations and document/page oracles use the existing harness.
+Each follow-up retains its before snapshot and native ending/tool trace. Set
+`RAIL_REPLAY_BASELINE=1` to rerun only the six statistics guards for a previously
+measured baseline. Baseline quality for other journeys must come from the earlier
+recorded results, never from an unexecuted replay.
+
+The experiment cap counts all `defense-model-*` ledger settlements and open
+reservations, including qualification. The runner keeps the normal 40,000
+micro-dollar per-run allowance and 500,000 per-scope ceiling; it starts a new
+qualified scope before the current scope has less than one full run available.
+This scope change requires the same externally configured stack and fixture
+overlay used for its initial startup. Inspect `model-summary.json`, the raw rows
+and demo timing: command completion does not establish a passing demo setting.

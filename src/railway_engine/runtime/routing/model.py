@@ -182,7 +182,8 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     ids = tuple(s.id for s in skills)
     definitions = [dict(name='route_decision', description='Choose an available skill and optional catalogue lookups.',
                         parameters=route_schema(ids), strict=True)]
-    messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills)
+    messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills,
+                              references=getattr(ports,'conversation_references',()))
     # Fail before BudgetedPorts reserves a model slot. A stale route-schema
     # qualification made no provider attempt and must not invent a paid receipt.
     if getattr(getattr(ports, 'gateway', None), 'routing_qualified', False) is not True:
