@@ -4,18 +4,18 @@ This starts a local browser, database and evidence services from retained source
 captures. The scripted smoke model needs no account or key. Documents use their
 existing text layers and keyword search; OCR and dense embeddings are not enabled.
 
-**Acceptance is partial.** The statistics example is verified. The complete
-11-PDF import, document/page citation example and hosted qualification currently
-fail; see the measured
-results and known blockers below before using this guide for a demonstration.
+The no-key statistics example and all nine supported PDF imports were verified
+from a fresh clone on 14 December 2026, including the document/page citation
+example. Two bundled PDFs remain excluded, and unreadable pages remain visible as
+gaps. See the measured results below; live model qualification is separate.
 
 ## What you need
 
 - Docker Desktop running. The measured host supplied about **19.5 GiB and 8 CPUs**
-  to Docker. A minimum allocation for the complete workflow is **not established**:
-  document publication failed with both 4 GiB and 8 GiB database limits. The
-  shipped database and keyword-loader limits are 4 GiB each. Leave room for other
-  stacks. Native Linux can use Docker Engine and the Compose plugin instead.
+  to Docker. A minimum allocation for the complete workflow is **not established**.
+  The complete nine-document import passed with the shipped database and
+  keyword-loader limits of 4 GiB each. Leave room for other stacks. Native Linux
+  can use Docker Engine and the Compose plugin instead.
 - `git`, `uv`, and a POSIX shell. On Windows, run these commands inside WSL 2 with
   Docker Desktop's WSL integration enabled. Keep the clone and data in the WSL
   filesystem, not a Windows network share: document intake uses hard links.
@@ -148,8 +148,10 @@ Smoke mode displays “Scripted model · no real model call”.
 This loads the nine supported pinned PDFs one at a time and records publication,
 unreadable pages and keyword-index results in
 `$RAIL_DATA_ROOT/quickstart/documents.json`. It does not download or use model
-weights. Repeating it reuses completed imports. The document snapshot ranks the
-stored reports for each question, includes a named report, and selects a corpus
+weights. The measured import took about nine minutes; the 366-page annual report
+took almost four minutes without an intermediate receipt. Each completion prints
+a JSON line. Repeating the command reuses completed imports. The document snapshot
+ranks the stored reports for each question, includes a named report, and selects a corpus
 within the existing 100,000-identity and 8 MiB bounds. Its receipt records the
 considered, selected and excluded reports; answers state how many were searched.
 
@@ -169,7 +171,9 @@ For a live model, leave its profile selected. In a new report ask:
 
 > Quote a stored audit passage about Kostensteigerungen and show its document and page citation.
 
-Click the quotation citation, then **Open page** followed by its page number.
+Click the quotation citation, then the **Open page** button, which includes the
+page number (**Open page 17** in the scripted example). Scroll within the page
+viewer to the highlighted passage.
 The quotation must come from stored text, with its source document and page. Unreadable pages remain
 reported as gaps. To return to the scripted statistics example, set
 `RAIL_SCRIPTED_SCENARIO=statistics` and start again.
@@ -192,48 +196,45 @@ The unpacked bundle and generated files under `RAIL_DATA_ROOT` are retained.
 Cleaning the Docker volume removes saved reports; the next start must import
 again. Run the build command again after cleaning images or changing code.
 
-## Measured results and current blockers
+## Measured results and remaining limits
 
-Measured on 13 December 2026, macOS arm64, Docker Desktop (about 19.5 GiB,
-8 CPUs), from a clean clone and a source-only bundle. Dependencies and image
-layers were cached; these are not cold-download estimates. The release asset
-was verified locally; its public upload/download remains a maintainer step.
+Measured on 14 December 2026 from a fresh clone of `a66cd93a` on macOS arm64,
+Docker Desktop (about 19.5 GiB, 8 CPUs), and a newly downloaded public release
+bundle. Dependency wheels and image layers were cached; these are not cold-build
+estimates. The archive SHA-256 and all 20 unpacked files passed verification.
+The test used a unique lane, free localhost ports and Docker database volumes.
+The commands above retain the default example lane and ports.
 
 | Step | Observed time | Result |
 |---|---:|---|
-| Install locked dependencies | 0.001 min | Passed, cached |
-| Verify archive / unpack / verify files | 0.002 / 0.007 / 0.010 min | Passed on a fresh data root |
-| Build pinned images with Tencent mirror | 0.364 min | Passed, cached layers |
-| Start scripted stack and import statistics | 0.894 min | Passed |
-| Statistics answer and source citation | 0.351 min | Completed; Eurostat citation opened |
-| Load all 11 PDFs, database capped at 4 GiB | 9.997 min | Failed after three completed imports |
-| Resume PDFs, database capped at 8 GiB | 12.437 min | Failed again on the annual report |
-| Select document scenario | 0.881 min | Stack healthy |
-| Document question | 0.217 min server time | Partial: snapshot registration timed out |
-| Hosted startup and qualification | 0.653 min | First capability probe failed; no hosted question submitted |
+| Clone / install locked dependencies | 13.53 / 2.67 s | Passed |
+| Download public release archive | 19.37 s | Passed |
+| Verify archive / unpack / verify files | 0.09 / 0.17 / 0.65 s | Passed |
+| Build pinned images with Tencent mirror | 8.76 s | Passed, cached dependency layers |
+| Start scripted stack and import statistics | 39.38 s | Six services healthy; 9,968 observations |
+| Statistics answer | 8 s server time | Both series and changes; Eurostat value citation opened |
+| Load all nine supported PDFs | 520.82 s (8 min 41 s) | Passed; 1,037 pages, 39,575 passages |
+| Select document scenario and restart | 26.46 s | Six services healthy |
+| Document answer | 15 s server time | Searched 6 of 9 reports; audit citation and page 17 opened |
 
-The full stack's sampled peak was **11,788.96 MiB (11.51 GiB)** during the failed
-8 GiB import. During the successful statistics answer, its sampled range was
-**3,800.35–3,937.75 MiB**, with PDF loading running concurrently. These are sums
-of container working sets within each Docker stats refresh; they exclude VM
-and host overhead and may miss short spikes. The lower value is an observed
-working set, **not a proven minimum Docker allocation**. No complete-import
-memory requirement or successful complete-import time can be claimed yet.
+The document receipts retain **11 failed pages** and **27 pages without text** as
+gaps; successful document publication does not mean every page is readable. The
+two excluded PDFs listed above were not imported. The run used the shipped 4 GiB
+database and 4 GiB loader limits. A minimum Docker allocation is not established.
+See the [recorded acceptance evidence](output/evidence/quickstart-2026-12-14.json)
+for individual document timings, page gaps, source details and local checks.
 
-The annual report exhausted the database limit inside `doc.advance_manifest`
-while publishing its keyword index. Separately, the document question timed out
-in `serve.register_manifest` / `serve._manifest_selected_candidates` before
-search. Three imported reports therefore do not establish that the document
-question works. These publication and snapshot-validation paths need repair
-before repeating the complete clean-clone acceptance. Raising memory again or
-skipping the failed PDF does not qualify the bundle.
+The 13 December run failed annual-report publication and document snapshot
+registration. Those failures did not recur in this supported nine-document
+recheck. Importing all 11 originals, OCR and dense retrieval remain outside this
+quickstart's verified path.
 
-Hosted qualification stopped at its first named-tool probe. Its ledger records
-one error with unknown token usage, no settlement and **723 micro-USD still
-reserved**, under a 40,000 micro-USD scope/run cap. The attempt is unresolved.
-There is no successful hosted
-answer or provider usage receipt; do not infer zero provider cost from this error.
-Inspect the failed qualification record before any retry.
+No hosted or course model calls were made in this recheck. The earlier hosted
+qualification attempt stopped at its first named-tool probe: its ledger recorded
+unknown token usage, no settlement and **723 micro-USD still reserved** under a
+40,000 micro-USD scope/run cap. That attempt remains unresolved; inspect its
+qualification record before any retry. There is no successful hosted answer or
+provider usage receipt from these quickstart checks.
 
 ## Troubleshooting
 
