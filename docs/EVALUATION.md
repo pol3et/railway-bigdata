@@ -3,7 +3,7 @@
 `./scripts/eval` runs the independent defense set through three arms. It measures
 runtime outcomes, correctness checks, structured-response validity, retrieval,
 refusal, latency and ledger cost. Failed trials stay in their denominators.
-Semantic correctness remains pending until an independent judge supplies it.
+Semantic correctness remains pending for each run until an independent judge supplies it.
 
 | Arm | Treatment |
 |---|---|
@@ -88,3 +88,42 @@ the Austrian/EU freight-share S1 requests an EU aggregate absent from the captur
 They remain explicit missing bindings. Unknown answerability, pending semantic
 judgments and runtime failures must accompany any quality comparison. Exit 0
 means the command completed, not that the answers passed.
+
+## How answers are graded and how the grader is checked
+
+An independent `claude-sonnet-5-5` grader, invoked through `claude -p`, reads one blinded answer at a time in randomized order. It receives the question, reference key, held sources, actual answer, checked values/quotes/evidence and public prior context. Private arm and model identities are removed, including explicit identities embedded in answer text. The grader must differ from the answering model; Codex gpt-6.1-sol is the fallback only when Claude cannot run.
+
+Each judgment contains correctness, behaviour, source support and a short reason. JSON output is schema-validated, retried once if invalid, and recorded as a failure if validation still fails. Model identity, CLI version, prompt hash and item time are logged. Arm and family summaries are joined through the private judge map after grading; failures remain in scheduled denominators.
+
+We check the grader against Andrey using an A5 page sampled across arms and families. The page shows the key and actual answer, keeping held reference sources separate from the answer's citations. English eligibility and evidence limits are recorded. His return is validated against the issued bundle. We report percent agreement, unweighted Cohen's kappa, paired n and confusion matrices for each question. Detailed A5 labels are normalized to the model rubric; cannot-tell, missing judgments and failures are counted explicitly. Undefined kappa is reported as undefined. Scripted answers and synthetic returns verify the workflow; they do not establish answer quality or human agreement.
+
+The integration runs deterministic JJ tests only; the prior grader lane established
+the CLI workflow using scripted answers. No real agreement with Andrey has yet
+been measured. These are the exact recorded command arguments with the data root
+expressed as `$RAIL_DATA_ROOT`; use fresh output paths when rerunning.
+
+Run from the repository root. Existing results are immutable, so rerunning requires a fresh private copy/output directory. The ten-item CLI invocation actually executed was:
+
+```sh
+uv run --no-project --python 3.12 --with jsonschema==4.25.1 ./scripts/judge grade --run "$RAIL_DATA_ROOT/defense/j-judge/a1-plumbing-v2" --bundle "$RAIL_DATA_ROOT/defense/j-judge/a1-practice/bundle.json" --limit 10 --seed 20261214
+```
+
+The prior lane retained nine identical prompt hashes and regraded one item after
+adding identity redaction. Its canonical combined run is
+`$RAIL_DATA_ROOT/defense/j-judge/a1-final-run`. Future runs use `grade` directly;
+it applies identity redaction automatically. The commands below refer to that
+canonical run and its matching bundle.
+
+The final 30-item page was built with:
+
+```sh
+uv run --no-project --python 3.12 --with jsonschema==4.25.1 ./scripts/judge bundle --run "$RAIL_DATA_ROOT/defense/j-judge/a1-final-run" --count 30 --seed 20261214 --out-dir "$RAIL_DATA_ROOT/defense/j-judge/a1-a5-ready"
+```
+
+The final synthetic agreement command was:
+
+```sh
+uv run --no-project --python 3.12 --with jsonschema==4.25.1 ./scripts/judge agreement --judge-results "$RAIL_DATA_ROOT/defense/j-judge/a1-final-run/judge-results.json" --human-return "$RAIL_DATA_ROOT/defense/j-judge/a1-synthetic-final-judge-check-answers.json" --bundle "$RAIL_DATA_ROOT/defense/j-judge/a1-graded-ten-final/bundle.json" --out-dir "$RAIL_DATA_ROOT/defense/j-judge/a1-agreement-final-synthetic"
+```
+
+For actual agreement, build the real run's A5 bundle first, grade that exact bundle with `--bundle`, then pass Andrey's returned file to `agreement`. The 30-item scripted bundle has not been graded, preserving the ten-distinct-item cap.
