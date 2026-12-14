@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Defense Plan</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, plain English, one instruction per line; honest about what is missing.
    IDEA: a train line from today to the defense; each stop is one thing the team does, linked to its task file.
@@ -70,6 +68,7 @@ a.t:hover,a.t:focus-visible{border-color:var(--red);outline:none}
 .day div{margin:4px 0}
 .day i{font-style:normal;font-weight:700}
 .day .N{color:var(--red)}.day .A{color:light-dark(#2e5bd1,#8aa8f0)}.day .L{color:light-dark(#2e8b57,#6fcf97)}.day .T{color:var(--mute)}
+.status-card{margin:12px 0}.status-card ul,.status-people ul{padding-left:20px;margin:8px 0 0}.status-card li,.status-people li{margin:4px 0;font-size:15px}.status-people{margin:12px 0}
 .lim{margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
 .lim b{font-family:"Space Grotesk";font-size:17px}
 footer{margin-top:36px;color:var(--mute);font-size:14px}
@@ -86,14 +85,21 @@ footer{margin-top:36px;color:var(--mute);font-size:14px}
 <div class="goal"><b>We can show it</b><span>Real documents, slides, a demo, a backup video; everyone can answer</span></div>
 </div>
 
+<section aria-labelledby="status-heading"><h2 id="status-heading">Where we are</h2><div id="status"><p class="sub">Freeze: Tuesday 15 December, 20:00 (+04:00) · Defense: Wednesday 16 December, 20:25 (+04:00)</p>
+<div class="card status-card"><h3>Done today</h3><ul><li>Human approval step for agent changes (#7)</li><li>Evaluation command and grader (#8)</li><li>Documents at demo scale (#9)</li><li>English renderings of source documents (#10)</li><li>Test suites green and labelling page fix (#11)</li><li>Demo test harness and two frontend fixes (#12)</li><li>Index default 100, decision outcomes, model and cost label, named guards (#13)</li><li>Evaluation run fixes (#14)</li><li>Faster, broader document search (#15)</li><li>More reliable agent planning on the hosted model (#16)</li></ul></div>
+<div class="card status-card"><h3>In progress</h3><ul><li>Chart edits through approval — Agent team: Live test 6/8; target 7/8</li><li>Integrate Lev’s parsers #3 and #4 on current main, keeping Lev’s authorship — Agent team: In progress</li><li>Full live check of every demo journey on main — Team: Next</li><li>First measured evaluation run — Team: After the live check</li></ul></div>
+<div class="card status-card"><h3>Next</h3><ul><li>Rebuild the shared demo and open access for Andrey — Nikita, Monday evening</li><li>Label the human-check sample — Andrey, Tuesday morning</li><li>Freeze and final run — Team, Tuesday</li><li>Slides, backup recording and rehearsal — Team, Tuesday</li><li>Defense — Team, Wednesday 20:25 (+04:00)</li></ul></div>
+<div class="people status-people"><div class="card"><h3>Nikita</h3><ul><li>Open demo access for Andrey Monday evening</li><li>Send Lev the quickstart note</li><li>Rehearsal Tuesday</li></ul></div><div class="card"><h3>Andrey</h3><ul><li>Test the shared demo when rebuilt</li><li>Label the sample Tuesday</li></ul></div><div class="card"><h3>Lev</h3><ul><li>Check the clean install from the quickstart</li><li>Optional course-model run</li></ul></div></div>
+<div class="card status-card"><h3>Defense criteria</h3><ul><li><b>Partial:</b> A named user, and model answers that follow a checked structure — The first measured evaluation run is still ahead.</li><li><b>Partial:</b> 50+ labelled cases, a checked grader, a baseline and two versions compared — The grader is ready; the measured run and human check remain.</li><li><b>Partial:</b> Answers cite sources, retrieval is scored apart, and it refuses when data is missing — The full live journey check and measured run remain.</li><li><b>Partial:</b> Runs from a clean laptop by the README; every model call traced — Lev still needs to check the clean install.</li><li><b>Partial:</b> Tools have contracts and consequential actions need a human to approve — Approval for agent changes is merged; chart edits are still being tested.</li><li><b>Partial:</b> A threat model, attacks in the test set, results before and after guards — Measured results remain to be checked.</li><li><b>Partial:</b> Real documents parsed, with quality measured against human labels — Demo-scale documents are ready; human-check labels remain.</li><li><b>Partial:</b> A story with numbers, a live demo plus backup video, everyone answers — Live checks, measured results, slides, recording and rehearsal remain.</li></ul></div></div></section>
+
 <h2>How this gets a top mark</h2>
-<p class="sub">Graders score eight things, 0 to 5 each. Here is what they check, which steps cover it, and how sure we are.</p>
+<p class="sub">The current assessment is above. The original plan and its task links below are kept for reference.</p>
 <p class="sub">The manual Eurostat railway electrification profile covers Austria and Hungary from 1990 through 2024. Catalogue acceptance and scheduling are pending.</p>
 <div class="map" id="map"></div>
 <div class="legend"><span><i class="dot"></i>covered</span><span><i class="dot" style="background:var(--amber)"></i>covered if on time</span><span><i class="dot" style="background:var(--red)"></i>gap</span></div>
-<div class="miss"><b>Still missing</b><ul id="miss"></ul></div>
 
 <h2>The route</h2>
+<p class="sub">The original schedule below is a reference; use Where we are for current progress.</p>
 <ol class="route" id="route"></ol>
 
 <h2>Your list</h2>
@@ -112,11 +118,21 @@ footer{margin-top:36px;color:var(--mute);font-size:14px}
 <li>Statistik Austria, World Bank and UIC statistics are not in the system. Supported captured news can enter the parsing and publication pipeline. Native document parsing requires an explicit opt-in.</li>
 </ul></div>
 
-<footer><p>Tasks live in the repository's <a id="tl" href="#" target="_blank" rel="noopener"><code>tasks/</code></a> folder. Ask in the team chat.</p><p>Repository: <a href="https://github.com/pol3et/railway-bigdata" target="_blank" rel="noopener">github.com/pol3et/railway-bigdata</a> · Tasks: <a href="https://github.com/pol3et/railway-bigdata/tree/main/tasks" target="_blank" rel="noopener">tasks/ folder</a></p><p>Updated 6 Dec 2026</p></footer>
+<footer><p>Tasks live in the repository's <a id="tl" href="#" target="_blank" rel="noopener"><code>tasks/</code></a> folder. Ask in the team chat.</p><p>Repository: <a href="https://github.com/pol3et/railway-bigdata" target="_blank" rel="noopener">github.com/pol3et/railway-bigdata</a> · Tasks: <a href="https://github.com/pol3et/railway-bigdata/tree/main/tasks" target="_blank" rel="noopener">tasks/ folder</a></p><p id="updated">Updated 14 Dec 2026, 16:30 UTC</p></footer>
 </main>
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const list=(title,items)=>`<div class="card status-card"><h3>${esc(title)}</h3><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+function showStatus(s){
+ const target=(name,value)=>{const d=new Date(value);return `${name}: ${esc(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(d))} (+04:00)`};
+ const parts=[`<p class="sub">${target('Freeze',s.countdown.freeze)} · ${target('Defense',s.countdown.defense)}</p>`,list('Done today',s.done.map(esc)),list('In progress',s.in_progress.map(x=>`${esc(x.item)} — ${esc(x.owner)}: ${esc(x.state)}`)),list('Next',s.next.map(x=>`${esc(x.item)} — ${esc(x.owner)}, ${esc(x.when)}`)),`<div class="people status-people">${Object.entries(s.per_person).map(([name,items])=>`<div class="card"><h3>${esc(name)}</h3><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,list('Defense criteria',s.defense_criteria.map(x=>`<b>${esc(x.status.charAt(0).toUpperCase()+x.status.slice(1))}:</b> ${esc(x.criterion)} — ${esc(x.note)}`))];
+ document.getElementById('status').innerHTML=parts.join('');
+ document.getElementById('updated').textContent='Updated '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(s.updated))+' UTC';
+}
+fetch('status.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Status unavailable');return r.json()}).then(showStatus).catch(()=>{});
+
 const B='https://github.com/pol3et/railway-bigdata/blob/main/tasks/';
 const T={
 A1:['andrey/A1-table-labelling.md','Table labelling'],A2:['andrey/A2-golden-round-2.md','Golden round 2'],A3:['andrey/A3-koralm-passage.md','Koralm passage'],A4:['andrey/A4-testing-round.md','Testing round'],A5:['andrey/A5-judge-check.md','Judge check'],A6:['andrey/A6-recheck.md','Re-check'],A7:['andrey/A7-defense-prep.md','Defense prep'],
@@ -137,15 +153,7 @@ const G=[
 ['We can show it',[[3,'Real documents parsed, with quality measured against human labels',['A1','N'],'if'],[8,'A story with numbers, a live demo plus backup video, everyone answers',['A7','L6','T4','T5'],'if']]]];
 const SL={ok:['covered',''],if:['if on time','if'],gap:['gap','gap']};
 document.getElementById('map').innerHTML=G.map(g=>`<div class="gh">${esc(g[0])}</div>`+g[1].map(r=>`<div class="row"><span class="n">${r[0]}</span><span class="w">${esc(r[1])}</span><span class="st ${SL[r[3]][1]}"><i class="dot"></i>${esc(SL[r[3]][0])}</span><span class="c">${r[2].map(pill).join('')}</span></div>`).join('')).join('');
-document.getElementById('miss').innerHTML=[
-'No approval step for exports yet: Nikita adds it by Thu 10.',
-'Share of valid structured answers is not measured yet: Nikita adds it from the Friday run.',
-'The grader check rests on about 30 answers, so we report how uncertain it is.',
-'Real-document labels cover only 10 pages, and the attack set has about 8 cases.',
-'The README still needs Nikita’s external drive: the new quickstart fixes that by Tue 8, and Lev’s clean install is the proof.',
-'Promised versus actual (Andrey’s use case) is planned, not done: a web cache first, then claim versus actual. It lands only if time allows before the freeze.',
-'Nobody gets Nikita’s model key. Lev needs the course model (university VPN) or Lev’s own key, and the judge must be a different model.'
-].map(x=>`<li>${esc(x)}</li>`).join('');
+
 
 const R=[
 {t:'Already done: Andrey labelled the 44 test questions',w:'16 Nov',p:'25 are clean and kept. 19 need a redo, and they come back in round 2.',d:'',who:[],good:1},
