@@ -1,4 +1,4 @@
-"""Generated port declarations. Contract SHA256 0c979821c8ca1c32eba5c115603feab79cae62f2a798910c00a3758a6f5031d9; DO NOT EDIT."""
+"""Generated port declarations. Contract SHA256 8e03bb5f548d7c1a0f36af6ba09a3a37c3798bcc1e75a943c9f9daeac7f39887; DO NOT EDIT."""
 from typing import BinaryIO, Protocol
 from . import generated as wire
 

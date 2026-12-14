@@ -450,6 +450,14 @@
     {
       "file": "0054a_chart_edit_approval.sql",
       "owner": "PA"
+    },
+    {
+      "file": "0054b_stream_heartbeat_lock.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0054c_stream_publication_fence.sql",
+      "owner": "ST"
     }
   ],
   "business_table_count": 101,

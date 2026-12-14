@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "fixtures": [
+    {
+      "format": "doc",
+      "original": "synthetic.doc",
+      "converted": "converted.docx",
+      "receipt": "doc-receipt.json",
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "hashes": {
+        "synthetic.doc": "4de1f0418884f569bd5fd0b4d4101a4639f3365d3e8cc9a4b2caded35b0840e6",
+        "converted.docx": "6cc76ef680e58ece3cbe5c4267ccdac482f4a6f797012b69db311a103f75b226",
+        "doc-receipt.json": "79ae3009f29ecdc71530eb2569ba57f00b7e80547903da8cf6c6662df3f73154"
+      }
+    },
+    {
+      "format": "xls",
+      "original": "synthetic.xls",
+      "converted": "converted.xlsx",
+      "receipt": "xls-receipt.json",
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "hashes": {
+        "synthetic.xls": "3b3f2861b2a171e297f954c2bb3c0ad994d7eddcd49bb0c1caf3d61a6b521e2f",
+        "converted.xlsx": "96cec10509928cb62ef48d9553a7a9f46e90075024397b599f50c67076da3f82",
+        "xls-receipt.json": "bc485aaa50f7d3f9f0ad9930c3c8152279def6bf2489d018635bd4cd76cae896"
+      }
+    },
+    {
+      "format": "ppt",
+      "original": "synthetic.ppt",
+      "converted": "converted.pptx",
+      "receipt": "ppt-receipt.json",
+      "expected_quote": "Die Bahn soll 2028 öffnen; a vasút fejlődik.",
+      "hashes": {
+        "synthetic.ppt": "5e146f72e368a005b56c9afc17cf47f4b847ebebc738ef9163b70a1d47d0105c",
+        "converted.pptx": "a9b33046e90e663c23c51a615744a017ae0319dae5089f68af500d89cfa6ebd2",
+        "ppt-receipt.json": "a081b46bebdc3b6a5ea4c82fa8ed523d5641c1f2bb2dd30c5e0380a86b0434d2"
+      }
+    }
+  ]
+}
