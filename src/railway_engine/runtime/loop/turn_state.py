@@ -40,10 +40,18 @@ class TurnState:
         """
         self.check()
         samples = [seconds for label, seconds in self.model_durations
-                   if label == phase or (phase == 'repair' and label == 'plan')]
+                   if phase == 'final' or label == phase or (phase == 'repair' and label == 'plan')]
         expected = max([3 if phase == 'final' else 10, *(s * 1.25 for s in samples)])
         reserve = 8 if phase == 'final' else 12
-        return (phase != 'final' or expected <= 5) and self.deadline-self.clock() > expected+reserve
+        remaining = self.deadline-self.clock()
+        if phase == 'final':
+            # The five-second gateway deadline also pays for admission and
+            # receipt work. Earlier phases measure the same provider/host.
+            # Gateway reserves a quarter of a short dispatch for accounting;
+            # reserve another second for admission before provider generation.
+            allowance = max(0, min(5, remaining-reserve) - 1) * .75
+            return expected <= allowance
+        return remaining > expected+reserve
 
     def reserve_summary(self):
         self.summary_reserved = True

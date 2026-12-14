@@ -79,6 +79,7 @@ class Ports:
         self.manifest=None
         self.skill_run=None
         self.defer_model=False
+        self.narration_fits = None
         self.observation_sink = ObservationSink(observation_sink)
         self._catalogue_turn = None
         self._planning_identity = None
@@ -403,6 +404,7 @@ class Ports:
         if self.defer_model:
             async with open_ports(ctx, self.cancel, self.deadline, self.model_options) as ready:
                 ready.skill_run = self.skill_run
+                ready.narration_fits = self.narration_fits
                 if not ready.explanation_model_enabled:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
                 try:
@@ -437,6 +439,15 @@ class Ports:
         priority = self.gateway.settings.role(role)['priority'] if phase is not None else 'interactive'
         if self.model_options and self.model_options.role_override:
             role, priority = self.model_options.role_override, self.model_options.priority_override
+        if summary and self.narration_fits is not None:
+            try:
+                fits = self.narration_fits()
+            except TurnFailure as exc:
+                exc.model_cost = {'settled':0}  # No provider dispatch occurred.
+                raise
+            if not fits:
+                raise TurnFailure('TIMEOUT', 'Optional narration no longer fits the dispatch allowance.',
+                                  model_cost={'settled':0})
         try:
             return await self._model_thread(self.gateway.complete,role,messages,tools,None,None,
                 {"kind":"agent","agent_run_id":ctx["agent_run_id"],"step":str(step)},priority,
