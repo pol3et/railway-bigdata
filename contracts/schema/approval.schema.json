@@ -1083,6 +1083,66 @@
               "type": "null"
             }
           ]
+        },
+        "before_scope": {
+          "type": "object",
+          "properties": {
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 256
+            },
+            "period_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period_to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "series",
+            "period_from",
+            "period_to"
+          ],
+          "additionalProperties": false
+        },
+        "after_scope": {
+          "type": "object",
+          "properties": {
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 256
+            },
+            "period_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period_to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "series",
+            "period_from",
+            "period_to"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1096,7 +1156,11 @@
         "sha256",
         "manifest_handle"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-optional": [
+        "before_scope",
+        "after_scope"
+      ]
     },
     "status": {
       "enum": [

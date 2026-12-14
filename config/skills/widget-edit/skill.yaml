@@ -2,15 +2,15 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.19",
+  "version": "1.21",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Propose a change to the selected saved widget for human approval: index, append a supported series, or annotate status.",
+    "description": "Propose a change to the current selected chart for human approval: add, remove or replace countries/series, change periods or chart type, index, append or status. Preserve all unrequested parts.",
     "examples": [
-      "Index this chart to 2010",
-      "Append Austria to this widget",
-      "Mark estimates on the selected chart"
+      "Change this to a bar chart",
+      "Add Germany for those same years",
+      "Show only 2017 and 2018"
     ],
     "not_for": [
       "A new analysis while a widget is selected",
@@ -48,17 +48,19 @@
       "stats_query",
       "step_rescale",
       "step_append",
-      "widget_annotate"
+      "widget_annotate",
+      "widget_reconfigure"
     ],
     "first": null,
     "notes": {
-      "plan_edit": "Interpret every requested edit as typed operations. Use null for irrelevant parameters. EU average with unclear meaning uses append with geo null. Period and measure changes must be declared explicitly even though mutation tools cannot execute them.",
+      "plan_edit": "Interpret every requested edit as typed operations. Use null for irrelevant parameters. view selects preset; series supplies the complete desired country list (including retained countries); filter_period supplies period_from and period_to. Index defaults scale null to 100. EU ambiguity uses append with geo null. A null period endpoint preserves the saved endpoint.",
       "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
       "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
       "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
       "step_rescale": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
       "step_append": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
-      "widget_annotate": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI."
+      "widget_annotate": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
+      "widget_reconfigure": "Propose a view, series or period change. For view use preset and null all other fields. For series query the complete desired countries across the saved range, then provide that handle and geos. For period query all current countries across the requested range, then provide that handle and period_from/period_to. Preserve native binding. APPROVAL_REQUIRED means stop for human consent."
     }
   },
   "widgets": {

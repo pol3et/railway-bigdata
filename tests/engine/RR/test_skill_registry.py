@@ -124,3 +124,15 @@ def test_registry_fails_closed_when_a_pinned_bundle_disappears(registry_tree,mis
     else: shutil.rmtree(folder)
     with pytest.raises(ValueError,match='[Mm]issing'):
         load_registry(registry_tree)
+
+
+def test_edit_plan_provider_projection_requires_every_nullable_property():
+    from railway_engine.runtime.loop.edit import edit_plan_definitions
+    from railway_engine.skills.registry import load_registry
+    registry=load_registry()
+    run=SkillRun(Selection(registry.skills['widget-edit'],registry.digest,'edit','rule','widget.edit'))
+    tools=edit_plan_definitions(run)
+    item=tools[0]['parameters']['properties']['operations']['items']
+    assert set(item['required'])==set(item['properties'])
+    assert {'preset','geos','period_from','period_to'}<=set(item['required'])
+    assert tools[0]['strict'] is True

@@ -6,13 +6,22 @@ from railway_engine.db.serving import ServingStore
 from railway_engine.widgets.versions.patches import digest
 
 
-def preview_change(before, after, execution, summary, previous=None, manifest_handle=None):
+def chart_scope(execution):
+    rows = execution.get('table', [])
+    series = sorted({str(r['values']['geo']) for r in rows if r['values'].get('geo') is not None})
+    periods = sorted({str(r['values']['period']) for r in rows if r['values'].get('period') is not None})
+    return dict(series=series, period_from=periods[0] if periods else None, period_to=periods[-1] if periods else None)
+
+
+def preview_change(before, after, execution, summary, previous=None, manifest_handle=None, *, include_scope=True):
     fields = ('title', 'view', 'steps', 'annotations')
     value = dict(base_version=before['version'], summary=summary,
                  before={k: deepcopy(before[k]) for k in fields},
                  after={k: deepcopy(after[k]) for k in fields},
                  before_rows=deepcopy((previous or {}).get('table', [])[:20]),
                  rows=deepcopy(execution['table'][:20]), row_count=len(execution['table']), manifest_handle=manifest_handle)
+    if include_scope:
+        value.update(before_scope=chart_scope(previous or {}), after_scope=chart_scope(execution))
     # Bind all rows and the complete specs, not just the bounded visible sample.
     value['sha256'] = digest([before, after, {k: v for k, v in execution.items() if k != 'durations_ms'}, value])
     return value
@@ -31,10 +40,10 @@ def refusal(row):
         item_id=row['id']).as_dict()
 
 
-def addition_preview(full):
+def addition_preview(full, *, include_scope=True):
     before = deepcopy(full['spec'])
     before.update(version=0, title='No chart added to the report', steps=[], annotations=[])
-    return preview_change(before, full['spec'], full['execution'], 'Add this chart to the saved report')
+    return preview_change(before, full['spec'], full['execution'], 'Add this chart to the saved report', include_scope=include_scope)
 
 
 def propose_addition(versions, context, full):
@@ -73,12 +82,12 @@ def apply_accepted(connection, scope, proposal_id, *, versions=None):
             full = versions.read(context, row['widget_id'])
             if full['ok'] and full['spec']['version'] != request['arguments']['version']:
                 return CalculationError('STALE_VERSION', 'The draft changed after it was proposed. Propose its current version again.').as_dict()
-            if full['ok'] and addition_preview(full)['sha256'] != preview_sha:
+            if full['ok'] and addition_preview(full, include_scope='after_scope' in row['preview'])['sha256'] != preview_sha:
                 return CalculationError('STALE_VERSION', 'The draft differs from the accepted preview.').as_dict()
         else:
             full = versions._safe(lambda: versions._edit(request['tool'], request['arguments'],
                                                         context, request, approval_preview=preview_sha,
-                                                        approval_context=request['context']))
+                                                        approval_context=request['context'], preview_scope='after_scope' in row['preview']))
         if not full['ok']:
             return full
         full = materialize(versions, full, context)

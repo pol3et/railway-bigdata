@@ -12,7 +12,8 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from railway_engine.skills.selection import Selection
 from railway_engine.runtime.loop.ports import TurnFailure
-from .service import ROOT, router_messages
+from .service import ROOT, router_messages, selected_chart
+from .edit_request import CHART_CONTEXT_KINDS
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,11 @@ async def routing_facts(ports, context, request):
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version.')
         if pin.get('kind') not in kinds:
             raise TurnFailure('INVALID_ARGUMENT', 'The selected context has an invalid kind.')
-        widgets.append({key: pin[key] for key in ('widget_id','version','render_hash','kind')})
+        widget = {key: pin[key] for key in ('widget_id','version','render_hash','kind')}
+        chart = selected_chart(full)
+        if chart is not None:
+            widget['chart'] = chart
+        widgets.append(widget)
     available = await ports.routing_availability(context)
     capabilities = getattr(getattr(ports.gateway, 'profile', None), 'capabilities', {})
     model = set()
@@ -61,8 +66,13 @@ def eligible_skills(registry, facts):
         selection = requires['selection']
         if selection == 'none' and facts.widgets:
             continue
-        if selection == 'widget' and (len(facts.widgets) != 1 or facts.widgets[0].get('kind') != 'widget'):
-            continue
+        if selection == 'widget':
+            # A chart control operates on the saved widget behind one checked
+            # numeric selection. Its typed edit binder still requires whole-widget
+            # selection for arithmetic and annotations.
+            kinds = CHART_CONTEXT_KINDS if skill.id == 'widget-edit' else ('widget',)
+            if len(facts.widgets) != 1 or facts.widgets[0].get('kind') not in kinds:
+                continue
         if not set(requires['evidence']) <= facts.evidence:
             continue
         if requires['network'] != 'none' and requires['network'] not in facts.network:

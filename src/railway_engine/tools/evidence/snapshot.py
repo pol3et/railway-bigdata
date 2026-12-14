@@ -191,7 +191,7 @@ def freeze_documents(db, context, question, *, expires_at, cancel):
         return _persist(db, context, manifest, [], extra, expires_at, cancel)
 
 
-def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos=(), question=None):
+def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos=(), question=None, chart_change=None):
     """Caller supplies a connection with no open transaction; commits before G."""
     if db.info.transaction_status != TransactionStatus.IDLE:
         raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
@@ -204,7 +204,7 @@ def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos
         guard(db, context, expires_at)
         if widget_ref is not None:
             from .edit_snapshot import freeze_selected
-            return freeze_selected(db, context, widget_ref, expires_at=expires_at, cancel=cancel, append_geos=append_geos)
+            return freeze_selected(db, context, widget_ref, expires_at=expires_at, cancel=cancel, append_geos=append_geos, chart_change=chart_change)
         manifest = dict(version=2, source_asof=context["source_asof"], system_asof=context["system_asof"],
                         catalogue={}, readings=[], captures=[], decisions=[], representations={}, selected_results=[])
         for family in ("catalogue", "statistics", "records", "documents", "decisions"):

@@ -44,3 +44,17 @@ test('approval previews use each chart display precision without changing exact 
   assert.match(html, /title="101.437344832092">101.4<\/td>/);
   assert.equal(JSON.stringify(proposal), original);
 });
+
+
+test('approval names the complete series and period scope beyond sampled values', () => {
+  const proposal = structuredClone(fixture);
+  Object.assign(proposal.preview, {
+    before_scope: {series: ['CZ', 'DE'], period_from: '2015', period_to: '2019'},
+    after_scope: {series: ['CZ', 'AT'], period_from: '2017', period_to: '2018'},
+  });
+  const html = renderToStaticMarkup(<ApprovalCard proposal={proposal} onDecision={() => assert.fail('render cannot decide')}/>);
+  assert.match(html, /CZ, DE/);
+  assert.match(html, /CZ, AT/);
+  assert.match(html, /2015 to 2019/);
+  assert.match(html, /2017 to 2018/);
+});

@@ -76,3 +76,30 @@ test('whole-widget selection replaces a cached cell; selecting a source again st
   } finally {detach();}
  } finally {globalThis.fetch=oldFetch;store.dispose();}
 });
+
+test('accepted country replacement uses its checked query receipts instead of the original widget run',async()=>{
+ const f=chatFixture(),oldFetch=globalThis.fetch,requests:string[]=[],opened:any[]=[];
+ const original=structuredClone(f.widget),replacement=structuredClone(f.widget);
+ replacement.version=2;replacement.spec!.version=2;
+ replacement.renderTables.main.forEach(row=>{row.values._vw_version=2;});
+ const snapshot={report_version:2,layout:[],feedback:[],title:'Accepted country edit',conversation_id:'chat',user_messages:[],
+  parts:[{run_id:'original-run',seq:1,part:{type:'data-widget',id:'w1',data:original},display:null},
+   ...f.sources.map(source=>({run_id:'checked-country-run',seq:1,part:{type:'data-source',id:source.evidenceId,data:source},display:null}))],
+  widgets:[wire(replacement)],cursors:{'original-run':1,'checked-country-run':3},active_run_ids:[]};
+ globalThis.fetch=async url=>{
+  const path=String(url);requests.push(path);
+  if(path==='/api/reports/chat')return Response.json(snapshot);
+  if(path==='/api/evidence/ev-AT-2010?run_id=checked-country-run')return Response.json({captures:[{observation:{value:'239974'}}]});
+  throw new Error('Wrong frozen run: '+path);
+ };
+ const services=createServices(data=>opened.push(data)),store=createBoardStore({reportId:'chat'});
+ try{
+  await services.loadReport('chat');const detach=services.rendererHost.attach!(store);
+  try{
+   services.rendererHost.sourceAction!(replacement,'ev-AT-2010')!();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   assert.deepEqual(requests.slice(1),['/api/evidence/ev-AT-2010?run_id=checked-country-run']);
+   assert.equal(opened.at(-1)?.unavailableSources,0);
+  }finally{detach();}
+ }finally{globalThis.fetch=oldFetch;store.dispose();}
+});

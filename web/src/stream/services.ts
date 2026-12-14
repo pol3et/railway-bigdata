@@ -193,7 +193,9 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       for(const message of report.user_messages)if(Object.hasOwn(message,'action')&&Object.hasOwn(message,'answer_to'))
         inputs.set(message.run_id,{action:message.action??null,text:message.text,answerTo:message.answer_to??null});
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
-      for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(!previous||w.version>=previous.widget.version)widgets.set(w.widget_id,{run:previous?.run,widget:clientWidget(w)});}
+      // An accepted edit has no widget event. A newer snapshot must resolve
+      // citations through its checked source receipts, not an older widget run.
+      for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(!previous||w.version>=previous.widget.version)widgets.set(w.widget_id,{run:previous?.widget.version===w.version?previous.run:undefined,widget:clientWidget(w)});}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
     async startReport(question){const start=starts.get(question)??{requestId:crypto.randomUUID()};starts.set(question,start);
       const boot=start.boot??await json('/api/conversations',{client_request_id:start.requestId,title:question.slice(0,120)});start.boot=boot;
