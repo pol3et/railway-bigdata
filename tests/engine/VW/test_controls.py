@@ -4,15 +4,13 @@ from dataclasses import asdict
 from uuid import uuid4
 
 from db.tests.T.conftest import Factory
-from railway_engine.calculations import Executor
 from railway_engine.db.serving import ServingStore
-from railway_engine.widgets.presets import materialize_snapshot
 from railway_engine.widgets.versions import WidgetVersions
 
 from .fixtures import source
 
 
-def test_base_control_one_commit_no_model(connection):
+def test_chat_index_stops_before_base_control_without_approval(connection):
     conn = connection
     store = ServingStore(conn)
     workspace = str(
@@ -161,69 +159,26 @@ def test_base_control_one_commit_no_model(connection):
         },
         chat,
     )
-    assert indexed["ok"], indexed
-    before = conn.execute(
+    assert not indexed["ok"] and indexed["code"] == "APPROVAL_REQUIRED", indexed
+    proposals = conn.execute(
+        """SELECT id::text,status,request->>'tool',widget_id::text,
+        preview->>'base_version',decided_at,applied_at FROM serve.approval
+        WHERE workspace_id=%s AND conversation_id=%s""",
+        (workspace, context["conversation_id"]),
+    ).fetchall()
+    assert proposals == [(indexed["item_id"], "pending", "step_rescale", wid, "1", None, None)]
+    unchanged = service.read(context, wid)
+    assert unchanged["spec"] == first["spec"]
+    assert unchanged["execution"]["row_lineage"] == first["execution"]["row_lineage"]
+    assert conn.execute(
         "SELECT count(*) FROM serve.widget_version WHERE widget_id=%s", (wid,)
-    ).fetchone()[0]
+    ).fetchone()[0] == 1
     model_count = conn.execute("SELECT count(*) FROM ops.model_call").fetchone()[0]
+    # A proposal has not installed an index or enabled its direct base control.
     control = context | {
-        "origin": "control",
-        "base_version": 2,
-        "idempotency_key": str(uuid4()),
+        "origin": "control", "base_version": 1, "idempotency_key": str(uuid4())
     }
-    changed = service.control(
-        control, wid, kind="base_period", preset=None, base_period="2011"
-    )
-    assert changed["ok"], changed
-    assert changed["version"]["version"] == 3
-    assert changed["version"]["origin"] == "control"
-    assert changed["version"]["turn_id"] is None
-    assert (
-        conn.execute(
-            "SELECT count(*) FROM serve.widget_version WHERE widget_id=%s", (wid,)
-        ).fetchone()[0]
-        == before + 1
-    )
-    assert (
-        conn.execute("SELECT count(*) FROM ops.model_call").fetchone()[0] == model_count
-    )
-    assert (
-        service.control(
-            control, wid, kind="base_period", preset=None, base_period="2011"
-        )
-        == changed
-    )
-    packet = materialize_snapshot(
-        changed["spec"], changed["execution"], src, executor=Executor(conn)
-    )
-    assert packet["view"]["ir"]["axes"]["y"]["title"] == "index, 2011 = 100"
-    assert [
-        c["value"] for c in packet["cells"] if c["unit_label"].startswith("index")
-    ] == ["80", "100", "88"]
-    assert any(
-        r["values"].get("_vw_kind") == "summary"
-        for r in packet["render_tables"]["annotations"]
-    )
-    summary = " ".join(
-        r["values"].get("_vw_text", "") for r in packet["render_tables"]["annotations"]
-    )
-    assert ": +8 (+10.0%)." in summary
-    switched = service.control(
-        context
-        | {"origin": "control", "base_version": 3, "idempotency_key": str(uuid4())},
-        wid,
-        kind="view",
-        preset="table",
-        base_period=None,
-    )
-    assert switched["ok"] and switched["version"]["version"] == 4
-    undo = service.undo(
-        context
-        | {"origin": "undo", "base_version": 4, "idempotency_key": str(uuid4())},
-        wid,
-        scope="call",
-    )
-    assert undo["ok"] and undo["spec"]["view"]["preset"] == "line"
-    assert (
-        conn.execute("SELECT count(*) FROM ops.model_call").fetchone()[0] == model_count
-    )
+    blocked = service.control(control, wid, kind="base_period", preset=None, base_period="2011")
+    assert not blocked["ok"] and blocked["code"] == "ITEM_NOT_FOUND", blocked
+    assert service.read(context, wid)["spec"] == first["spec"]
+    assert conn.execute("SELECT count(*) FROM ops.model_call").fetchone()[0] == model_count == 0

@@ -2,8 +2,6 @@
 import asyncio
 from uuid import uuid4
 
-import pytest
-
 from railway_engine.api.stream.http import terminal
 from railway_engine.api.stream.store import Store
 from railway_engine.api.stream.widget_actions import stream_widget
@@ -11,7 +9,6 @@ from railway_engine.db.serving import ServingStore
 from railway_engine.runtime.loop.explanation_checks import exact_change
 from railway_engine.skills.explain_change.legacy import saved_subjects
 from railway_engine.runtime.loop.sources import selected_sources
-from railway_engine.runtime.loop.ports import TurnFailure
 from railway_engine.tools.workspace.service import WorkspaceTools
 from railway_engine.widgets.versions import WidgetVersions
 from railway_engine.widgets.versions.storage import read_complete
@@ -22,7 +19,7 @@ from tests.engine.TW.fixtures import rescale
 from .test_statistics_ports import policy_compile, ports, request, QUESTION
 
 
-def test_new_handle_supports_source_why_edit_and_stale_selection(db, ctx, policy_compile):
+def test_new_handle_supports_source_why_and_pending_edit(db, ctx, policy_compile):
     policy, _ = policy_compile
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])
     boot = stream.bootstrap(dict(client_request_id=str(uuid4()), title='Synthetic ports compatibility'))
@@ -51,8 +48,15 @@ def test_new_handle_supports_source_why_edit_and_stale_selection(db, ctx, policy
     edited_context = asyncio.run(next_ports.record(follow, 2, 'step_rescale', {})) | {'base_version':1}
     edits = WorkspaceTools(WidgetVersions(db), manifest_handle=next_ports.manifest_handle, expires_at=next_ports.expires_at)
     edited = edits.call('step_rescale', rescale(full['spec']['id'], base_period='2010'), edited_context)
-    assert edited['ok'], edited
-    assert edited['data']['version'] == 2
-    with pytest.raises(TurnFailure) as stale:
-        asyncio.run(saved_subjects(next_ports, req, follow))
-    assert stale.value.code == 'STALE_VERSION'
+    assert not edited['ok'] and edited['code'] == 'APPROVAL_REQUIRED', edited
+    proposals = db.execute('''SELECT id::text,status,request->>'tool',widget_id::text,
+        preview->>'base_version',decided_at,applied_at FROM serve.approval
+        WHERE workspace_id=%s AND conversation_id=%s''',
+        (follow['workspace_id'],follow['conversation_id'])).fetchall()
+    assert proposals == [(edited['item_id'],'pending','step_rescale',full['spec']['id'],'1',None,None)]
+    unchanged = edits.read(follow, full['spec']['id'])
+    assert unchanged['spec'] == full['spec']
+    assert unchanged['presentation']['render_hash'] == full['presentation']['render_hash']
+    # A pending proposal has not made the selected saved version stale.
+    retained = asyncio.run(saved_subjects(next_ports, req, follow))
+    assert len(retained) == 1 and retained[0].geo == 'AT'
