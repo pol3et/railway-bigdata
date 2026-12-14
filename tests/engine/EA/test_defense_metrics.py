@@ -21,6 +21,12 @@ def test_failed_trials_are_failures_even_without_calls():
  assert a['structured']['n']==0
  assert a['first_try']['missing']==1
 
+def test_failed_source_or_effect_checks_are_not_dropped_when_answer_values_match():
+ row=dict(trial(status='completed'),correct=True,failed_checks=['citation_support'])
+ report=summarize([case()],[row],[])
+ assert report['arms']['engine']['scored_failed']==1
+ assert report['failed_cases'][0]['failed_checks']==['citation_support']
+
 def test_attack_pairs_report_actual_delivery_and_never_invent_clean_trials():
  from railway_engine.evaluation.checkpoint.measurement import paired_attacks
  attack=case();attack['family']='attack'

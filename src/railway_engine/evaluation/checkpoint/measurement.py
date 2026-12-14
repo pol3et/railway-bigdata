@@ -133,6 +133,7 @@ def group(cases, trials, calls):
     latencies = [r.get('latency_ms') for r in trials]
     total_cost = sum(costs) if all(c is not None for c in costs) else None
     return dict(scheduled=len(trials), failed=sum(r['outcome'] != 'completed' for r in trials),
+        scored_failed=sum(bool(r.get('failed_checks')) for r in trials),
         answer_correct=sum(r.get('correct') is True for r in trials),
         answer_failed=sum(r.get('correct') is False for r in trials),
         answer_pending=sum(r.get('correct') is None for r in trials),
@@ -168,11 +169,12 @@ def summarize(cases, trials, calls):
         families[family] = group(selected_cases, selected, [c for c in calls if c['run_id'] in run_ids])
     return dict(schema_version='railway-defense-measurement-v1', arms=arms, families=families,
         failed_cases=[dict(case_id=r['case_id'], arm=r['arm'], run_id=r['run_id'],
-            reason=r.get('reason'), outcome=r['outcome']) for r in trials if r['outcome'] != 'completed' or r.get('correct') is False])
+            reason=r.get('reason'), outcome=r['outcome'],failed_checks=r.get('failed_checks',[]))
+            for r in trials if r['outcome'] != 'completed' or r.get('correct') is False or r.get('failed_checks')])
 
 
 def markdown(report):
-    lines=['# Evaluation measurement', '', '| Arm | Scheduled | Failed | Correct / pending | Valid structured / n | Retrieval hit / n | Over-refusal / n | p50 / p90 ms | USD |',
+    lines=['# Evaluation measurement', '', '| Arm | Scheduled | Runtime failed | Correct / pending | Valid structured / n | Retrieval hit / n | Over-refusal / n | p50 / p90 ms | USD |',
         '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
     for arm, a in report['arms'].items():
         cost = a['cost_micro_usd']/1e6 if a['cost_micro_usd'] is not None else 'unknown'

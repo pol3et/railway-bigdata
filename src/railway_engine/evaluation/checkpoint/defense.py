@@ -408,6 +408,8 @@ def main(argv=None):
                 scored=scores_by_run.get(row['run_id']) or scores_by_case.get((row['case_id'],row['arm']))
                 correct=(scored or {}).get('metrics',{}).get('correctness',{})
                 row['correct']=False if row['outcome']!='completed' or correct.get('failed') else True if correct.get('passed') and not correct.get('pending') else None
+                row['failed_checks']=[k for k,m in (scored or {}).get('metrics',{}).items() if m.get('failed')]
+                row['pending_checks']=[k for k,m in (scored or {}).get('metrics',{}).items() if m.get('pending')]
             calls,reconciliation=collect_trace(admin,required('RAIL_RAW_ROOT'),trials,directory,qualification_run=qualification_run)
             reconciliation['runtime_cost_differences']=reconcile_trial_costs(trials,calls)
             atomic(directory/'trace-reconciliation.json',reconciliation)
