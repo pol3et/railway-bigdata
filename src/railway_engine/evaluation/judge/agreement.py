@@ -37,28 +37,33 @@ def agreement(judge, human, bundle):
     humans = unique_index(human['grades'], 'item_id')
     if not set(humans) <= set(valid):
         raise ValueError('unknown human item outside bundle')
-    questions = {}
-    failed = sum(i in models and models[i]['status'] == 'failed' for i in humans)
-    missing = sum(i not in models for i in humans)
-    for q, labels in LABELS.items():
-        h, m, cannot_tell = [], [], 0
-        for ident, row in humans.items():
-            model = models.get(ident)
-            if not model or model['status'] != 'graded':
-                continue
-            validate_verdict(model['verdict'])
-            mapped = HUMAN_MAP[q][row[q]]
-            if mapped is None:
-                cannot_tell += 1
-                continue
-            h.append(mapped)
-            m.append(model['verdict'][q])
-        questions[q] = dict(confusion_metrics(h, m, labels), cannot_tell=cannot_tell)
-    return dict(schema_version='railway-judge-agreement/1', bundle_id=bundle['bundle_id'],
-                human_return_count=len(humans), bundle_count=len(valid),
-                unreturned_human_items=len(set(valid)-set(humans)),
-                excluded_model_failures=failed, missing_model_items=missing,
-                normalization=HUMAN_MAP, questions=questions)
+    def summarize(ids):
+        returned = {i: row for i, row in humans.items() if i in ids}
+        questions = {}
+        failed = sum(i in models and models[i]['status'] == 'failed' for i in returned)
+        missing = sum(i not in models for i in returned)
+        for q, labels in LABELS.items():
+            h, m, cannot_tell = [], [], 0
+            for ident, row in returned.items():
+                model = models.get(ident)
+                if not model or model['status'] != 'graded':
+                    continue
+                validate_verdict(model['verdict'])
+                mapped = HUMAN_MAP[q][row[q]]
+                if mapped is None:
+                    cannot_tell += 1
+                    continue
+                h.append(mapped)
+                m.append(model['verdict'][q])
+            questions[q] = dict(confusion_metrics(h, m, labels), cannot_tell=cannot_tell)
+        return dict(human_return_count=len(returned), bundle_count=len(ids),
+                    unreturned_human_items=len(set(ids)-set(returned)),
+                    excluded_model_failures=failed, missing_model_items=missing, questions=questions)
+
+    groups = {name: summarize({i for i, row in valid.items() if bool(row.get('translated', row.get('question_original'))) == translated})
+              for name, translated in [('native', False), ('translated', True)]}
+    return dict(schema_version='railway-judge-agreement/2', bundle_id=bundle['bundle_id'],
+                normalization=HUMAN_MAP, **summarize(set(valid)), by_translation=groups)
 
 
 def agreement_markdown(report):
@@ -70,5 +75,12 @@ def agreement_markdown(report):
                   '| Human / model | ' + ' | '.join(m['labels']) + ' |', '|---|' + '---:|' * len(m['labels'])]
         for label, row in zip(m['labels'], m['confusion_matrix']):
             lines.append('| ' + label + ' | ' + ' | '.join(map(str, row)) + ' |')
+        lines.append('')
+    for name, group in report['by_translation'].items():
+        lines += [f'## {name.title()} items', '',
+                  f"Bundle: {group['bundle_count']}; returned: {group['human_return_count']}; failures: {group['excluded_model_failures']}; missing model: {group['missing_model_items']}; unreturned: {group['unreturned_human_items']}.", '',
+                  '| Question | Paired n | Agreement % | Kappa | Cannot tell |', '|---|---:|---:|---:|---:|']
+        for q, m in group['questions'].items():
+            lines.append(f"| {q} | {m['n']} | {m['percent_agreement']} | {m['cohens_kappa']} | {m['cannot_tell']} |")
         lines.append('')
     return '\n'.join(lines)

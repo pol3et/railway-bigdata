@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -66,12 +67,16 @@ class ModelCLI:
             raise ModelUnavailable(f'{self.backend} exit={p.returncode}: {(p.stderr or p.stdout).strip()[:1500]}')
         return p
 
-    def _claude(self, prompt):
-        args = ['claude', '-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '',
+    def _claude(self, prompt, *, schema=VERDICT_SCHEMA, system_prompt=None):
+        args = ['claude', '-p', '--model', self.model, '--output-format', 'json', '--tools', '',
                 '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence',
-                '--system-prompt', 'You grade railway answers. Use only the supplied data. No tools or outside context.',
-                '--json-schema', json.dumps({k: v for k, v in VERDICT_SCHEMA.items() if k != '$schema'})]
-        envelope = json.loads(self._run(args, prompt).stdout)
+                '--system-prompt', system_prompt or 'You grade railway answers. Use only the supplied data. No tools or outside context.',
+                '--json-schema', json.dumps({k: v for k, v in schema.items() if k != '$schema'})]
+        # Subscription only: never inherit API-key or cloud-provider routing.
+        env = {k: v for k, v in os.environ.items() if k not in {
+            'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL',
+            'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'}}
+        envelope = json.loads(self._run(args, prompt, env=env).stdout)
         if envelope.get('is_error'):
             raise ModelUnavailable('claude error: ' + str(envelope.get('result'))[:1500])
         models = list(envelope.get('modelUsage', {}))

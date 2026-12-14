@@ -236,6 +236,14 @@ def test_both_cli_unavailable_stops_after_one_item(tmp_path, monkeypatch):
 def test_cli_bundle_grade_join_agreement_without_live_model(tmp_path, monkeypatch):
     from railway_engine.evaluation.judge.cli import main
     items, mapping, cases = fixture_run(tmp_path)
+    cases[mapping[items[0]['id']]['case_id']]['language'] = 'de'
+    class Renderer:
+        version = 'fake-renderer'
+        def __init__(self, **kwargs): pass
+        def __call__(self, prompt):
+            texts = json.loads(prompt.split('\nINPUT_JSON:\n')[1])['texts']
+            return SimpleNamespace(value={'texts': texts}, model='claude-sonnet-5-5', cost_usd=0, usage={})
+    monkeypatch.setattr('railway_engine.evaluation.judge.cli.EnglishRenderer', Renderer)
     run = tmp_path / 'run'; run.mkdir()
     (run / 'judge-blinded.json').write_text(json.dumps(dict(schema_version='railway-defense-judge-v1', items=items)))
     (run / 'judge-map.json').write_text(json.dumps(mapping))
@@ -328,3 +336,147 @@ def test_privacy_guard_resolves_symlinks(tmp_path):
     link.symlink_to(REPO, target_is_directory=True)
     with pytest.raises(ValueError, match='repository'):
         external_path(link / 'judge-check-answers.json')
+
+
+def test_number_and_citation_preservation():
+    from railway_engine.evaluation.judge.rendering import validate_preservation
+    validate_preservation('2015: -12,104.50 MIO_PKM [S1] [S1]', 'In 2015: -12,104.50 MIO_PKM [S1] [S1]')
+    for bad in ('2015: -12104.50 [S1] [S1]', '2015: -12,104.50 [S1]', '2015: -12,104.50 [S2] [S1]', '20150: -12,104.50 [S1] [S1]'):
+        with pytest.raises(ValueError):
+            validate_preservation('2015: -12,104.50 [S1] [S1]', bad)
+
+
+def test_sampling_covers_every_family_before_repeating(tmp_path):
+    items, mapping, cases = fixture_run(tmp_path)
+    for n, case in enumerate(cases.values()):
+        case['family'] = f'family-{n}'
+    for seed in range(30):
+        selected = sample_items(items, mapping, cases, count=len(cases), seed=seed)
+        assert len({cases[mapping[i['id']]['case_id']]['family'] for i in selected}) == len(cases)
+
+
+def test_rendering_retry_exclusion_and_original_binding(tmp_path):
+    from railway_engine.evaluation.judge.rendering import render_items
+    items, mapping, cases = fixture_run(tmp_path)
+    cases[mapping[items[0]['id']]['case_id']]['language'] = 'de'
+    calls = []
+    def invoke(prompt):
+        payload = json.loads(prompt.split('\nINPUT_JSON:\n')[1])
+        calls.append(payload)
+        texts = payload['texts'].copy()
+        if len(calls) == 1:
+            texts['answer_key.text'] = 'A number omitted.'
+        return SimpleNamespace(value={'texts': texts}, model='claude-sonnet-5-5', cost_usd=0, usage={})
+    records, excluded = render_items(items[:1], mapping, cases, invoke)
+    assert not excluded and len(calls) == 2
+    b = build_bundle(items[:1], mapping, cases, seed=1, run_id='synthetic', renderings=records)
+    assert b['items'][0]['translated'] is True
+    assert b['items'][0]['translation']['original']['question_en'] == items[0]['question']
+    items[0]['question'] = 'Changed original'
+    with pytest.raises(ValueError, match='original'):
+        build_bundle(items[:1], mapping, cases, seed=1, run_id='synthetic', renderings=records)
+    def invalid(prompt):
+        return SimpleNamespace(value={'texts': {}}, model='claude-sonnet-5-5', cost_usd=0, usage={})
+    records, excluded = render_items(items[:1], mapping, cases, invalid)
+    assert not records and len(excluded) == 1
+    assert len(excluded[0]['attempts']) == 2 and excluded[0]['reason']
+
+
+def test_translated_page_and_agreement_split(tmp_path, monkeypatch):
+    from railway_engine.evaluation.judge.rendering import render_items
+    from railway_engine.evaluation.judge.agreement import agreement_markdown
+    items, mapping, cases = fixture_run(tmp_path)
+    cases[mapping[items[0]['id']]['case_id']]['language'] = 'de'
+    def invoke(prompt):
+        texts = json.loads(prompt.split('\nINPUT_JSON:\n')[1])['texts']
+        return SimpleNamespace(value={'texts': texts}, model='claude-sonnet-5-5', cost_usd=0, usage={})
+    records, excluded = render_items(items[:2], mapping, cases, invoke)
+    b = build_bundle(items[:2], mapping, cases, seed=1, run_id='synthetic', renderings=records)
+    monkeypatch.setenv('RAIL_DATA_ROOT', str(tmp_path/'data'))
+    target, page = write_bundle(b, tmp_path/'data'/'defense'/'j-judge'/'translated')
+    assert 'translated' in page.read_text() and 'Show original text' in page.read_text()
+    h = human_return(b['bundle_id'], [i['id'] for i in items[:2]])
+    rows = [dict(item_id=i['id'], status='graded', verdict=VERDICT) for i in items[:2]]
+    rows[1]['verdict'] = dict(VERDICT, correctness='correct')
+    report = agreement(dict(items=rows), h, b)
+    assert report['questions']['correctness']['percent_agreement'] == 50
+    assert report['by_translation']['translated']['questions']['correctness']['percent_agreement'] == 100
+    assert report['by_translation']['native']['questions']['correctness']['percent_agreement'] == 0
+    assert 'Translated items' in agreement_markdown(report)
+
+
+def test_renderer_channel_schema_model_and_subscription(monkeypatch):
+    from railway_engine.evaluation.judge.rendering import EnglishRenderer
+    monkeypatch.setattr(ModelCLI, 'get_version', lambda self: 'test')
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'fictional-key')
+    monkeypatch.setenv('CLAUDE_CODE_USE_BEDROCK', '1')
+    calls = []
+    def run(args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(returncode=0, stdout=json.dumps(dict(structured_output={'texts': {'question_en': 'Question 2015 [S1]'}}, modelUsage={'claude-sonnet-5-5': {}}, usage={})), stderr='')
+    monkeypatch.setattr('railway_engine.evaluation.judge.model.subprocess.run', run)
+    result = EnglishRenderer()('Render\nINPUT_JSON:\n' + json.dumps({'texts': {'question_en': 'Frage 2015 [S1]'}}))
+    args, kwargs = calls[0]
+    assert args[args.index('--model')+1] == 'claude-sonnet-5-5'
+    assert args[args.index('--tools')+1] == ''
+    assert 'ANTHROPIC_API_KEY' not in kwargs['env'] and 'CLAUDE_CODE_USE_BEDROCK' not in kwargs['env']
+    assert result.model == 'claude-sonnet-5-5'
+    schema = json.loads(args[args.index('--json-schema')+1])
+    assert schema['properties']['texts']['required'] == ['question_en']
+
+
+def test_renderer_channel_failure_stops_without_fallback(tmp_path):
+    from railway_engine.evaluation.judge.rendering import render_items
+    items, mapping, cases = fixture_run(tmp_path)
+    for case in cases.values():
+        case['language'] = 'de'
+    calls = []
+    def unavailable(prompt):
+        calls.append(prompt)
+        raise ModelUnavailable('subscription unavailable')
+    with pytest.raises(ModelUnavailable):
+        render_items(items, mapping, cases, unavailable)
+    assert len(calls) == 1
+
+
+def test_preservation_applies_per_field_and_protected_literals():
+    from railway_engine.evaluation.judge.rendering import validate_texts
+    source = {'question_en': '2015 [S1] Example Rail', 'answer_key.text': '17 MIO_PKM'}
+    for rendered in ({'question_en': '17 [S1] Example Rail', 'answer_key.text': '2015 MIO_PKM'},
+                     {'question_en': '2015 [S1] Changed Rail', 'answer_key.text': '17 MIO_PKM'},
+                     {'question_en': '2015 [S1] Example Rail', 'answer_key.text': '17 million passenger-km'}):
+        with pytest.raises(ValueError):
+            validate_texts(source, rendered, ['MIO_PKM', 'Example Rail'])
+
+
+def test_rendered_text_is_distinct_from_original_and_tampering_rejected(tmp_path):
+    from railway_engine.evaluation.judge.rendering import render_items
+    from railway_engine.evaluation.judge.contracts import validate_a5, a5_projection
+    items, mapping, cases = fixture_run(tmp_path)
+    item = items[0]
+    cases[mapping[item['id']]['case_id']]['language'] = 'de'
+    item['question'] = 'Wie viele 2015?'
+    item['expected'] = dict(kind='behaviour', text='Die Bahn: 17 [S1]')
+    item['answer']['coverage'][0]['detail'] = 'Keine Angabe 2015 [S1]'
+    def invoke(prompt):
+        texts = json.loads(prompt.split('\nINPUT_JSON:\n')[1])['texts']
+        texts.update(question_en='How many in 2015?', **{'answer_key.text': 'Railway: 17 [S1]', 'system_answer.text': 'No value for 2015 [S1]'})
+        return SimpleNamespace(value={'texts': texts}, model='claude-sonnet-5-5', cost_usd=0, usage={})
+    records, excluded = render_items(items[:1], mapping, cases, invoke)
+    b = build_bundle(items[:1], mapping, cases, seed=1, run_id='synthetic', renderings=records)
+    view = b['items'][0]
+    assert view['question_en'] == 'How many in 2015?'
+    assert view['translation']['original']['system_answer.text'] == 'Keine Angabe 2015 [S1]'
+    assert view['system_answer']['text'] == 'No value for 2015 [S1]'
+    assert item['question'] == 'Wie viele 2015?'
+    for patch in ({'translated': False}, {'question_en': 'How many in 2016?'}):
+        changed = copy.deepcopy(b)
+        changed['items'][0].update(patch)
+        with pytest.raises(ValueError):
+            validate_a5(changed, 'bundle')
+    legacy = a5_projection(b)
+    validate_a5(legacy, 'bundle')
+    human = human_return(legacy['bundle_id'], [item['id']])
+    report = agreement(dict(items=[]), human, legacy)
+    assert report['by_translation']['translated']['missing_model_items'] == 1
+    assert report['by_translation']['native']['bundle_count'] == 0

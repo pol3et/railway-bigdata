@@ -14,6 +14,7 @@ from .bundle import build_bundle, sample_items, write_bundle
 from .contracts import digest, external_path, now, read_json, unique_index, validate_a5, write_json
 from .grading import grade_items, join_results, load_run, summary_markdown, family_of
 from .model import SubscriptionJudge
+from .rendering import EnglishRenderer, render_items
 
 
 def answering_models(directory, declared):
@@ -50,8 +51,11 @@ def grade(args):
             raise ValueError('bundle contains unknown run items')
         # Prove that this bundle represents this run, not merely overlapping IDs.
         rebuilt = build_bundle([by_id[i['item_id']] for i in bundle['items']], mapping, cases,
-                               seed=bundle['seed'], run_id=directory.name)
-        if rebuilt['items'] != bundle['items']:
+                               seed=bundle['seed'], run_id=directory.name,
+                               renderings={i['item_id']: i['translation'] for i in bundle['items'] if i.get('translated')})
+        from .contracts import a5_projection
+        comparable = a5_projection(rebuilt) if bundle['schema_version'].endswith('/1') else rebuilt
+        if comparable['items'] != bundle['items']:
             raise ValueError('bundle content does not match run artifacts')
         items = [by_id[i['item_id']] for i in bundle['items']]
         bundle_hash = digest(bundle)
@@ -83,24 +87,45 @@ def grade(args):
 
 
 def bundle_command(args):
+    if args.count < 1:
+        raise ValueError('count must be positive')
     directory = Path(args.run).expanduser().resolve()
     items, mapping, cases = load_run(directory)
-    # Andrey reads English. Retain truthful coverage by reporting every language exclusion.
-    eligible = [i for i in items if cases[mapping[i['id']]['case_id']].get('language') == 'en']
+    from .contracts import lane_path
+    out = lane_path(args.out_dir)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError('bundle output directory is not empty; use a fresh output directory')
+    non_english = [i for i in items if cases[mapping[i['id']]['case_id']].get('language') != 'en']
+    renderings, excluded = ({}, [])
+    if non_english:
+        invoke = EnglishRenderer(timeout=args.timeout)
+        out.mkdir(parents=True, exist_ok=True)
+        with (out / 'rendering-attempts.jsonl').open('x', encoding='utf-8') as log:
+            def record_attempt(ident, attempt):
+                log.write(json.dumps(dict(item_id=ident, **attempt), ensure_ascii=False) + '\n')
+                log.flush()
+            renderings, excluded = render_items(non_english, mapping, cases, invoke, on_attempt=record_attempt)
+    excluded_ids = {row['item_id'] for row in excluded}
+    eligible = [i for i in items if i['id'] not in excluded_ids]
     selected = sample_items(eligible, mapping, cases, count=args.count, seed=args.seed)
-    bundle = build_bundle(selected, mapping, cases, seed=args.seed, run_id=directory.name)
-    target, page = write_bundle(bundle, args.out_dir)
+    bundle = build_bundle(selected, mapping, cases, seed=args.seed, run_id=directory.name, renderings=renderings)
+    target, page = write_bundle(bundle, out)
     counts = {}
     for item in selected:
         m = mapping[item['id']]
         key = m['arm'] + '/' + family_of(cases[m['case_id']])
         counts[key] = counts.get(key, 0) + 1
-    manifest = dict(selected=len(selected), eligible_english=len(eligible), excluded_without_english=len(items)-len(eligible),
-                    strata=counts, bundle_sha256=digest(bundle),
-                    unavailable_families=sorted({family_of(cases[mapping[i['id']]['case_id']]) for i in items} - {family_of(cases[mapping[i['id']]['case_id']]) for i in eligible}),
-                    limitations=['English questions only; no automatic translations.',
-                                 'Answer claim, coverage and limitation text is preserved; resolved evidence is shown only for actual answer citations.',
+    all_families = {family_of(cases[mapping[i['id']]['case_id']]) for i in items}
+    selected_families = {family_of(cases[mapping[i['id']]['case_id']]) for i in selected}
+    manifest = dict(selected=len(selected), eligible=len(eligible), native_english=len(items)-len(non_english),
+                    rendered_english=len(renderings), translated_selected=sum(i['translated'] for i in bundle['items']),
+                    excluded_renderings=excluded, strata=counts, bundle_sha256=digest(bundle),
+                    selected_families=sorted(selected_families), unsampled_families=sorted(all_families-selected_families),
+                    unavailable_families=sorted(all_families - {family_of(cases[mapping[i['id']]['case_id']]) for i in eligible}),
+                    limitations=['Machine renderings preserve numeric tokens and citation markers; semantic translation quality still needs human review.',
+                                 'Answer claim, coverage and limitation text is retained; resolved evidence is shown only for actual answer citations.',
                                  'The blinded input has widget references but no final rendered chart series.'])
+    write_json(target.parent / 'renderings.json', dict(renderings=renderings, excluded=excluded))
     write_json(target.parent / 'sample-manifest.json', manifest)
     print(json.dumps(dict(bundle=str(target), page=str(page), **manifest)))
     return 0
@@ -145,9 +170,10 @@ def main(argv=None):
     p.add_argument('--answering-model', action='append', help='supplement retained model identity')
     p.add_argument('--bundle', type=Path, help='grade exactly these A5 items (optionally capped by --limit)')
     p.set_defaults(func=grade)
-    p = commands.add_parser('bundle', help='sample English items and build Andrey\'s page')
+    p = commands.add_parser('bundle', help='render non-English items, sample all families and build Andrey\'s page')
     p.add_argument('--run', required=True, type=Path)
     p.add_argument('--count', type=int, default=30)
+    p.add_argument('--timeout', type=float, default=120, help='per-item subscription rendering timeout')
     p.add_argument('--seed', type=int, default=20261214)
     p.add_argument('--out-dir', required=True, type=Path)
     p.set_defaults(func=bundle_command)
