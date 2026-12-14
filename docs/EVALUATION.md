@@ -46,6 +46,26 @@ runtime API/evidence/workspace DSNs and service URLs. All roles must use the sam
 private database. Detailed setup and replay contracts are in the
 [component guide](../src/railway_engine/evaluation/checkpoint/README.md).
 
+A restored labelling database is not necessarily ready for the application:
+proposed catalogue versions are invisible to the planner, and legacy statistics
+readings without input manifests are not executable evidence. Prepare the private
+fixture with the standard retained-statistics bootstrap and catalogue acceptance
+before freezing execution inputs. Keep publication sealed during measurement.
+
+If a restored binding predates that preparation, append audited execution inputs
+with the operator command below. It preserves all labels, questions, expected
+answers, evidence identities and prior exposure receipts. Only the execution
+version, corpus hash, reading membership and publication timestamp can advance;
+changed source content requires new independent labelling. Existing corpus and
+final-freeze checks remain active. Use a fresh output path and retain the original
+binding file.
+
+```sh
+python -m railway_engine.evaluation.checkpoint.execution_bindings \
+  --bindings "$RAIL_EVAL_BINDINGS" --out "$RAIL_DATA_ROOT/defense/e-eval/bindings-current.json"
+```
+
+
 ```sh
 ./scripts/eval --set defense-v1 --arms lexical,bounded,engine \
   --profile scripted --bindings "$RAIL_EVAL_BINDINGS" \
