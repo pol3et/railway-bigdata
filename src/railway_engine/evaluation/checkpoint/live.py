@@ -21,11 +21,14 @@ class LiveConfiguration:
     run_budget: int
     experiment_id: str
     freeze_sha256: str | None = None
+    budget_scope: str | None = None
 
     def options_for(self,identity):
         from railway_engine.runtime.loop.ports import ModelOptions
-        return ModelOptions(self.profile,self.qualification,dict(budget_scope='b-eval-close:'+self.experiment_id,
-            scope_cap_micro_usd=self.budget,run_cap_micro_usd=self.run_budget),TrialIdentity(**identity).digest)
+        from railway_engine.models.settings import load_settings
+        return ModelOptions('course' if self.profile=='openai-compatible' else self.profile,self.qualification,dict(budget_scope=self.budget_scope or 'b-eval-close:'+self.experiment_id,
+            scope_cap_micro_usd=self.budget,run_cap_micro_usd=self.run_budget),TrialIdentity(**identity).digest,
+            evaluation_settings=load_settings(),role_override='eval.case',priority_override='batch')
 
     @asynccontextmanager
     async def arm_factory(self,arm,identity,context):
@@ -47,9 +50,11 @@ class LiveConfiguration:
 
 def preflight(suite,*,profile,budget,run_budget,qualification,environ=None,final_gate=None):
     validate_suite(suite,final_gate=final_gate)
-    if type(budget) is not int or type(run_budget) is not int or not 1<=run_budget<=budget<=LANE_CAP_MICRO_USD:
-        raise ValueError('explicit budget requires 1 <= run budget <= total budget <= 200000')
-    if profile not in ('hosted','course'):raise ValueError('explicit hosted or course profile required')
+    env=dict(os.environ if environ is None else environ)
+    cap=min(1500000,int(env.get('RAIL_MODEL_SCOPE_CAP_MICRO_USD',LANE_CAP_MICRO_USD)))
+    if type(budget) is not int or type(run_budget) is not int or not 1<=run_budget<=budget<=cap:
+        raise ValueError('explicit budget requires 1 <= run budget <= total budget <= authorized scope cap')
+    if profile not in ('hosted','course','openai-compatible'):raise ValueError('explicit hosted or course profile required')
     env=dict(os.environ if environ is None else environ)
     required=DATABASE_NAMES+('RAIL_MODEL_SOURCE_ID','RAIL_RAW_ROOT','RAIL_EVIDENCE_URL','RAIL_WORKSPACE_URL')
     if profile=='hosted':required+=('RAIL_HOSTED_ENV_FILE','RAIL_HOSTED_MODEL','RAIL_HOSTED_REASONING_EFFORT')
@@ -67,10 +72,9 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None,final
     from railway_engine.models.composition import resolve_profile
     if profile=='hosted':
         for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):env.pop(key,None)
-    try:selected=resolve_profile(env,profile_name=profile,record=record)
+    try:selected=resolve_profile(env,profile_name='course' if profile=='openai-compatible' else profile,record=record)
     except Exception as exc:raise RuntimeError('model qualification does not match explicit profile') from exc
     model=selected.model_id;effort=selected.reasoning_effort
-    if profile=='hosted' and (model!='gpt-6-luna' or effort!='low'):raise ValueError('hosted evaluation requires gpt-6-luna low')
     if record.get('outcomes',{}).get('tool_calling') is not True:raise RuntimeError('model qualification lacks tool calling')
     for arm in suite['arms']:
         declared=arm.get('model')
@@ -84,16 +88,16 @@ def preflight(suite,*,profile,budget,run_budget,qualification,environ=None,final
         from railway_engine.review import digest
         final_gate.check_suite(suite)
         m=final_gate.manifest
-        if profile!='course' or 'qwen' not in model.lower() or m['model_identity']!={'profile':profile,'model_id':model}:
-            raise ValueError('final comparison requires the frozen course Qwen identity')
+        if m['model_identity']!={'profile':profile,'model_id':model}:
+            raise ValueError('final comparison requires the explicitly frozen model identity')
         if digest(record)!=m['qualification_sha256']:raise ValueError('qualification differs from freeze')
         if any(record.get('outcomes',{}).get(k) is not True for k in ('tool_calling','named_tool_choice','forced_final','forced_route')):
-            raise RuntimeError('course qualification lacks required tools')
+            raise RuntimeError('model qualification lacks required tools')
         for arm in suite['arms']:
             config=arm.get('config',{})
             if config.get('budget_micro_usd')!=budget or config.get('run_budget_micro_usd')!=run_budget or not config.get('live'):
                 raise ValueError('budget differs from frozen arm configuration')
-    return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'],final_gate.receipt['freeze_sha256'] if final_gate else None)
+    return LiveConfiguration(profile,Path(qualification),budget,run_budget,suite['experiment_id'],final_gate.receipt['freeze_sha256'] if final_gate else None,env.get('RAIL_MODEL_BUDGET_SCOPE'))
 
 
 def require_dependencies(suite):

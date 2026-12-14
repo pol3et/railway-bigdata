@@ -32,6 +32,9 @@ def load_json(raw):
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
 
 def validate(name, document):
+    if name=='golden-case-v2' and document.get('schema_version')=='railway-defense-case-v1':
+        from .golden import validate_execution_case
+        return validate_execution_case(document)
     errors = sorted(validator(f"schema/{name}.schema.json").iter_errors(document), key=lambda e: str(list(e.absolute_path)))
     if errors:
         raise ValueError("\n".join('/' + '/'.join(str(p).replace('~','~0').replace('/','~1')

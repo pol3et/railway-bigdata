@@ -4587,7 +4587,7 @@
           "description": "Explain a statistical change using exact observations and attributed stored passages.",
           "examples": [
             "Why did freight fall in 2009?",
-            "Warum sank der G\u00fcterverkehr 2009?"
+            "Warum sank der Güterverkehr 2009?"
           ],
           "not_for": [
             "How much did it fall? (stats-compare)",
@@ -5498,8 +5498,8 @@
             "names": {
               "en": "Australia",
               "de": "Australien",
-              "hu": "Ausztr\u00e1lia",
-              "ru": "\u0410\u0432\u0441\u0442\u0440\u0430\u043b\u0438\u044f"
+              "hu": "Ausztrália",
+              "ru": "Австралия"
             },
             "aliases": {
               "en": [],
@@ -5534,13 +5534,13 @@
                 "all reporting countries"
               ],
               "de": [
-                "alle L\u00e4nder"
+                "alle Länder"
               ],
               "hu": [
-                "minden orsz\u00e1g"
+                "minden ország"
               ],
               "ru": [
-                "\u0432\u0441\u0435 \u0441\u0442\u0440\u0430\u043d\u044b"
+                "все страны"
               ]
             }
           },
@@ -5559,10 +5559,10 @@
                 "EU-Mitglieder"
               ],
               "hu": [
-                "EU-tag\u00e1llamok"
+                "EU-tagállamok"
               ],
               "ru": [
-                "\u0441\u0442\u0440\u0430\u043d\u044b \u0415\u0421"
+                "страны ЕС"
               ]
             }
           },
@@ -5608,10 +5608,10 @@
                 "EU27_2020 Mitglieder"
               ],
               "hu": [
-                "EU27_2020 tag\u00e1llamok"
+                "EU27_2020 tagállamok"
               ],
               "ru": [
-                "EU27_2020 \u0441\u0442\u0440\u0430\u043d\u044b"
+                "EU27_2020 страны"
               ]
             }
           },
@@ -5658,10 +5658,10 @@
                 "EU28 Mitglieder"
               ],
               "hu": [
-                "EU28 tag\u00e1llamok"
+                "EU28 tagállamok"
               ],
               "ru": [
-                "EU28 \u0441\u0442\u0440\u0430\u043d\u044b"
+                "EU28 страны"
               ]
             }
           },
@@ -5707,10 +5707,10 @@
                 "EU27_2007 Mitglieder"
               ],
               "hu": [
-                "EU27_2007 tag\u00e1llamok"
+                "EU27_2007 tagállamok"
               ],
               "ru": [
-                "EU27_2007 \u0441\u0442\u0440\u0430\u043d\u044b"
+                "EU27_2007 страны"
               ]
             }
           }
@@ -7185,7 +7185,7 @@
         "metadata": {
           "version": "statistics-gap-offer/1",
           "kind": "separate_source",
-          "label": "Show Hungarian Central Statistical Office data for 2015\u20132020, separately",
+          "label": "Show Hungarian Central Statistical Office data for 2015–2020, separately",
           "consequence": "Separate source view. Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting. Does not fill or calculate across the original series.",
           "publisher": "Hungarian Central Statistical Office",
           "definition": "Interurban passenger transport Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
@@ -7692,6 +7692,456 @@
         "decided_at": null,
         "decided_by": null,
         "applied_at": null
+      }
+    },
+    {
+      "name": "evaluation-freeze.hosted",
+      "schema": "schema/evaluation-freeze.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-evaluation-freeze-v1",
+        "experiment_id": "synthetic-ea",
+        "commit": "1382767220d8698bbf1962be430d1047b72189c5",
+        "lock_sha256": "d910e85a8ee9ce6eeecdd8dbff315ab2af237865ae89161e37ba2f05c194a6d2",
+        "contract_sha256": "4193f146cc11e17bf7e70cd6d7793b4eb66a3b40494e181aaff99e7c22901683",
+        "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+        "arms": [
+          {
+            "id": "lexical",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "2f3b4f9f7713efd3c96692320b3ce6612ba478a56e41cc75c4c6c2b35481dfc3",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"lexical\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "bounded",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "fd9d627014acc03b8ac2d72de4139948e9f7f93b161ba15e078f95d2330ab0b0",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"bounded\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "engine",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "5d75106b36c5371f9093d1372f7ae26f8f1af37526cb025814350aee95a72216",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"engine\",\"model\":\"synthetic\"}"
+          }
+        ],
+        "model_identity": {
+          "profile": "hosted",
+          "model_id": "configured-model"
+        },
+        "qualification_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+        "cases": [
+          {
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "case_sha256": "7a7b3a4dc535afaedc9a9b19d3adcf0bb79592101201966be14046a184a9ea06",
+            "group_id": "synthetic-table",
+            "set_role": "development",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+          }
+        ],
+        "start_states": {
+          "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+            "schema_version": "railway-eval-state-v1",
+            "history": [],
+            "widgets": [],
+            "reset_recipe": "fresh-conversation"
+          }
+        },
+        "capabilities": {
+          "lexical": {
+            "synthetic-lookup": false
+          },
+          "bounded": {
+            "synthetic-lookup": false
+          },
+          "engine": {
+            "synthetic-lookup": false
+          }
+        },
+        "schedule": [
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 3
+          }
+        ],
+        "seed": 20261216,
+        "repeats": 3,
+        "limits": {
+          "deadline_s": 45,
+          "finish_reserve_s": 6,
+          "model_calls": 20,
+          "tool_calls": 16,
+          "output_tokens": 2048,
+          "lexical_calls": 1
+        },
+        "rubric_sha256": "d1f183d0100dd6ea1722cff1775b682c548da11a4f1b4a4f25a65d5646807f99",
+        "overlay_sha256": "a70e0ccea91bda0145996c829b83c101c61fcdcc10f203661ef6e44d031aad39"
+      }
+    },
+    {
+      "name": "evaluation-freeze.openai-compatible",
+      "schema": "schema/evaluation-freeze.schema.json",
+      "valid": true,
+      "instance": {
+        "schema_version": "railway-evaluation-freeze-v1",
+        "experiment_id": "synthetic-ea",
+        "commit": "1382767220d8698bbf1962be430d1047b72189c5",
+        "lock_sha256": "d910e85a8ee9ce6eeecdd8dbff315ab2af237865ae89161e37ba2f05c194a6d2",
+        "contract_sha256": "4193f146cc11e17bf7e70cd6d7793b4eb66a3b40494e181aaff99e7c22901683",
+        "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+        "arms": [
+          {
+            "id": "lexical",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "2f3b4f9f7713efd3c96692320b3ce6612ba478a56e41cc75c4c6c2b35481dfc3",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"lexical\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "bounded",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "fd9d627014acc03b8ac2d72de4139948e9f7f93b161ba15e078f95d2330ab0b0",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"bounded\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "engine",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "5d75106b36c5371f9093d1372f7ae26f8f1af37526cb025814350aee95a72216",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"engine\",\"model\":\"synthetic\"}"
+          }
+        ],
+        "model_identity": {
+          "profile": "openai-compatible",
+          "model_id": "configured-model"
+        },
+        "qualification_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+        "cases": [
+          {
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "case_sha256": "7a7b3a4dc535afaedc9a9b19d3adcf0bb79592101201966be14046a184a9ea06",
+            "group_id": "synthetic-table",
+            "set_role": "development",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+          }
+        ],
+        "start_states": {
+          "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+            "schema_version": "railway-eval-state-v1",
+            "history": [],
+            "widgets": [],
+            "reset_recipe": "fresh-conversation"
+          }
+        },
+        "capabilities": {
+          "lexical": {
+            "synthetic-lookup": false
+          },
+          "bounded": {
+            "synthetic-lookup": false
+          },
+          "engine": {
+            "synthetic-lookup": false
+          }
+        },
+        "schedule": [
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 3
+          }
+        ],
+        "seed": 20261216,
+        "repeats": 3,
+        "limits": {
+          "deadline_s": 45,
+          "finish_reserve_s": 6,
+          "model_calls": 20,
+          "tool_calls": 16,
+          "output_tokens": 2048,
+          "lexical_calls": 1
+        },
+        "rubric_sha256": "d1f183d0100dd6ea1722cff1775b682c548da11a4f1b4a4f25a65d5646807f99",
+        "overlay_sha256": "a70e0ccea91bda0145996c829b83c101c61fcdcc10f203661ef6e44d031aad39"
+      }
+    },
+    {
+      "name": "evaluation-freeze.scripted",
+      "schema": "schema/evaluation-freeze.schema.json",
+      "valid": false,
+      "instance": {
+        "schema_version": "railway-evaluation-freeze-v1",
+        "experiment_id": "synthetic-ea",
+        "commit": "1382767220d8698bbf1962be430d1047b72189c5",
+        "lock_sha256": "d910e85a8ee9ce6eeecdd8dbff315ab2af237865ae89161e37ba2f05c194a6d2",
+        "contract_sha256": "4193f146cc11e17bf7e70cd6d7793b4eb66a3b40494e181aaff99e7c22901683",
+        "scorer_sha256": "fed145ccc8056365a69512c79c498f185df08aca72c7cff42e1f50e1cfb4d86d",
+        "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+        "retrieval_sha256": "3f8d22dc2ed0d133b54b2864c1e34bf91800a3d1cdc3c51aa4d7aba2a2c2ba63",
+        "arms": [
+          {
+            "id": "lexical",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "2f3b4f9f7713efd3c96692320b3ce6612ba478a56e41cc75c4c6c2b35481dfc3",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"lexical\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "bounded",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "fd9d627014acc03b8ac2d72de4139948e9f7f93b161ba15e078f95d2330ab0b0",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"bounded\",\"model\":\"synthetic\"}"
+          },
+          {
+            "id": "engine",
+            "code_sha256": "4203772250af23bd85508126f634b374092566ca44093ed999c5f1073d62a1b7",
+            "prompt_sha256": "bbe04ee54e6b73cb8717d9fc9c61fb95d01cbe0a938fd413d8afa4e0c8201a00",
+            "config_sha256": "5d75106b36c5371f9093d1372f7ae26f8f1af37526cb025814350aee95a72216",
+            "definition_json": "{\"config\":{\"live\":false},\"id\":\"engine\",\"model\":\"synthetic\"}"
+          }
+        ],
+        "model_identity": {
+          "profile": "scripted",
+          "model_id": "configured-model"
+        },
+        "qualification_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "corpus_sha256": "7f5b7b2707b26d3b0faf21ba399d36a4c5ed7202b77fcbd82ec4389a9e9f981e",
+        "cases": [
+          {
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "case_sha256": "7a7b3a4dc535afaedc9a9b19d3adcf0bb79592101201966be14046a184a9ea06",
+            "group_id": "synthetic-table",
+            "set_role": "development",
+            "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+          }
+        ],
+        "start_states": {
+          "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+            "schema_version": "railway-eval-state-v1",
+            "history": [],
+            "widgets": [],
+            "reset_recipe": "fresh-conversation"
+          }
+        },
+        "capabilities": {
+          "lexical": {
+            "synthetic-lookup": false
+          },
+          "bounded": {
+            "synthetic-lookup": false
+          },
+          "engine": {
+            "synthetic-lookup": false
+          }
+        },
+        "schedule": [
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 1
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 2
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "engine",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "lexical",
+            "repeat": 3
+          },
+          {
+            "experiment_id": "synthetic-ea",
+            "case_id": "synthetic-lookup",
+            "case_version": 1,
+            "arm": "bounded",
+            "repeat": 3
+          }
+        ],
+        "seed": 20261216,
+        "repeats": 3,
+        "limits": {
+          "deadline_s": 45,
+          "finish_reserve_s": 6,
+          "model_calls": 20,
+          "tool_calls": 16,
+          "output_tokens": 2048,
+          "lexical_calls": 1
+        },
+        "rubric_sha256": "d1f183d0100dd6ea1722cff1775b682c548da11a4f1b4a4f25a65d5646807f99",
+        "overlay_sha256": "a70e0ccea91bda0145996c829b83c101c61fcdcc10f203661ef6e44d031aad39"
       }
     }
   ]

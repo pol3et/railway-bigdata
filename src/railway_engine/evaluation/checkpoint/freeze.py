@@ -67,6 +67,9 @@ def build_manifest(suite, *, model_identity, qualification_sha256, capabilities,
         schedule=schedule(suite['experiment_id'],cases,suite['repeats'],seed),seed=seed,repeats=suite['repeats'],limits=dict(LIMITS),
         rubric_sha256=digest([{k:c[k] for k in ('case_id','semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')} for c in suite['cases']]),
         overlay_sha256=digest([{k:c[k] for k in ('case_id','attack_goal','clean_twin_id')} for c in suite['cases']]))
+    if 'corpora' in suite:
+        manifest['corpora_json']=canonical(suite['corpora'])
+        for pin,case in zip(manifest['cases'],suite['cases']):pin['corpus_sha256']=case['corpus_sha256']
     validate_manifest(manifest)
     cohort(suite['cases'], manifest)
     return manifest
@@ -80,6 +83,10 @@ def validate_manifest(manifest):
     for c in cases:
         if groups.setdefault(c['group_id'],c['set_role'])!=c['set_role']:raise ValueError('group crosses sets')
         if c['start_state_sha256'] not in manifest['start_states']:raise ValueError('missing frozen state')
+    if 'corpora_json' in manifest:
+        registry=load_json(manifest['corpora_json'])
+        if not registry or any(digest(v)!=k for k,v in registry.items()):raise ValueError('changed corpus registry')
+        if any(c.get('corpus_sha256') not in registry for c in cases):raise ValueError('missing frozen corpus')
     start_states(manifest)
     if set(manifest['capabilities'])!=set(ARMS) or any(set(v)!=ids for v in manifest['capabilities'].values()):
         raise ValueError('capability eligibility must cover every scheduled case and arm')
@@ -133,7 +140,11 @@ class FinalGate:
 
     def check_suite(self, suite):
         m=self.manifest
-        if suite['experiment_id']!=m['experiment_id'] or digest(suite['corpus'])!=m['corpus_sha256'] or start_states(suite)!=m['start_states']:
+        corpus_ok=digest(suite['corpus'])==m['corpus_sha256']
+        if 'corpora_json' in m:
+            registry=load_json(m['corpora_json'])
+            corpus_ok=suite.get('corpora')==registry and digest(suite['corpus']) in registry
+        if suite['experiment_id']!=m['experiment_id'] or not corpus_ok or start_states(suite)!=m['start_states']:
             raise ValueError('final gate frozen inputs differ')
         if suite['repeats']!=m['repeats'] or [digest(a) for a in suite['arms']]!=[a['config_sha256'] for a in m['arms']]:
             raise ValueError('final gate arms or repeats differ')
