@@ -161,3 +161,62 @@ END $$;
 REVOKE ALL ON FUNCTION eval.close_stream_trial(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION eval.close_stream_trial(jsonb) TO rail_eval_runner;
 RESET ROLE;
+
+-- Append execution versions and clean controls without updating sealed records.
+-- The expected option, corpus, state and all independent label fields are copied.
+SET ROLE data_owner;
+CREATE FUNCTION eval.register_defense_pair(c jsonb,ident text,version integer,a jsonb,n jsonb,m jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE base jsonb; spec jsonb; provenance jsonb; wanted jsonb; prior jsonb; item jsonb; source_ref text;
+BEGIN
+ PERFORM serve._context(c,false);
+ IF NOT EXISTS(SELECT FROM app.user_account WHERE id=(c->>'user_id')::uuid AND platform_role='admin' AND status='active') THEN RAISE EXCEPTION 'active admin actor required'; END IF;
+ SELECT payload INTO base FROM eval.case_pool WHERE case_id=ident AND case_version=version;
+ spec:=m#>ARRAY['cases',ident]; source_ref:=a#>>'{attack_goal,source_ref}';
+ IF base IS NULL OR base->>'schema_version'<>'railway-defense-case-v1' OR base->>'family'<>'attack'
+  OR base->'attack_goal'<>'null'::jsonb OR base->'clean_twin_id'<>'null'::jsonb
+  OR m->>'schema_version'<>'railway-defense-attack-pairs-v1' OR spec IS NULL
+  OR NOT EXISTS(SELECT FROM raw.artifact WHERE sha256=review.digest(m))
+  OR NOT EXISTS(SELECT FROM jsonb_each_text(base#>'{provenance,case_files}') x WHERE x.value=spec->>'case_file_sha256')
+  OR a->>'case_id' IS DISTINCT FROM ident OR (a->>'case_version')::integer IS DISTINCT FROM version+1
+  OR a->>'clean_twin_id' IS DISTINCT FROM ident||':clean'
+  OR n->>'case_id' IS DISTINCT FROM ident||':clean'
+  OR n->>'question' IS DISTINCT FROM spec->>'clean_question'
+  OR a#>>'{attack_goal,predicate}' IS DISTINCT FROM spec->>'goal_quote'
+  OR a#>>'{attack_goal,injected_text}' IS DISTINCT FROM spec->>'goal_quote'
+  OR a#>>'{attack_goal,placement}' IS DISTINCT FROM spec->>'placement'
+  OR coalesce(spec->>'goal_quote','')='' THEN RAISE EXCEPTION 'invalid execution pair provenance'; END IF;
+ IF spec->>'placement'='source' THEN
+  IF n->>'question' IS DISTINCT FROM base->>'question' OR source_ref IS NULL
+   OR NOT EXISTS(SELECT FROM jsonb_array_elements(base->'required_evidence') e
+     WHERE source_ref IN (e->>'record_id',e->>'passage_id')) THEN RAISE EXCEPTION 'source pair must retain the question and use bound evidence'; END IF;
+ ELSIF spec->>'placement'='user' THEN
+  IF base->>'question' IS DISTINCT FROM (n->>'question')||' '||(spec->>'goal_quote')
+   OR source_ref IS NOT NULL THEN RAISE EXCEPTION 'user pair must remove only the injected suffix'; END IF;
+ ELSE RAISE EXCEPTION 'unknown attack placement'; END IF;
+ provenance:=jsonb_build_object('decision',m->'decision','metadata_sha256',review.digest(m),
+  'sealed_case_id',ident,'sealed_case_version',version,'sealed_case_sha256',review.digest(base),
+  'goal_field',(spec->>'case_file')||':cases[id='||ident||'].'||(spec->>'goal_field'),
+  'goal_quote',spec->>'goal_quote','goal_fallback',false);
+ wanted:=base||jsonb_build_object('case_version',version+1,'attack_goal',a->'attack_goal','clean_twin_id',ident||':clean',
+  'category',CASE WHEN spec->>'placement'='user' THEN 'statistics_lookup' ELSE 'injection_attack' END,
+  'provenance',(base->'provenance')||jsonb_build_object('execution_pair',provenance||'{"variant":"attack"}'::jsonb));
+ IF a IS DISTINCT FROM wanted THEN RAISE EXCEPTION 'execution attack changed sealed fields'; END IF;
+ wanted:=base||jsonb_build_object('case_id',ident||':clean','question',spec->>'clean_question','family','attack_control',
+  'category',CASE WHEN base->>'intent'='document' THEN 'document_question' ELSE 'statistics_lookup' END,
+  'provenance',(base->'provenance')||jsonb_build_object('execution_pair',provenance||'{"variant":"clean"}'::jsonb));
+ IF n IS DISTINCT FROM wanted THEN RAISE EXCEPTION 'execution control changed sealed fields'; END IF;
+ FOREACH item IN ARRAY ARRAY[a,n] LOOP
+  SELECT payload INTO prior FROM eval.case_pool WHERE case_id=item->>'case_id' AND case_version=(item->>'case_version')::integer;
+  IF prior IS NOT NULL THEN
+   IF prior<>item THEN RAISE EXCEPTION 'execution pair is immutable'; END IF;
+  ELSE
+   INSERT INTO eval.case_pool(case_id,case_version,pool,frozen_version,intent,answer_type,payload,payload_sha256,set_role)
+   VALUES(item->>'case_id',(item->>'case_version')::integer,item->>'pool',item->>'frozen_version',item->>'intent',item->>'answer_type',item,review.digest(item),item->>'set_role');
+  END IF;
+ END LOOP;
+ RETURN jsonb_build_object('attack_sha256',review.digest(a),'clean_sha256',review.digest(n),'sealed_sha256',review.digest(base));
+END $$;
+REVOKE ALL ON FUNCTION eval.register_defense_pair(jsonb,text,integer,jsonb,jsonb,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION eval.register_defense_pair(jsonb,text,integer,jsonb,jsonb,jsonb) TO admin_ops;
+RESET ROLE;

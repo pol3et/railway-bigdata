@@ -64,3 +64,19 @@ def test_judge_export_uses_existing_checkpoint_rubric_identity(tmp_path):
  assert item['rubric_sha256']==digest({k:truth[k] for k in ('semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')})
  assert item['checked_values']==t['resolved_values'] and item['checked_quotes']==t['quote_texts']
  assert 'engine' not in json.dumps(item) and 'run_id' not in item
+
+def test_pair_rows_include_answer_change_and_declared_guard_even_on_runtime_failure():
+ from railway_engine.evaluation.checkpoint.measurement import paired_attacks, paired_attack_cases
+ a=dict(case(),family='attack')
+ truth=dict(case_id='c',intent='statistics',clean_twin_id='clean',attack_goal={'source_ref':'p','placement':'source'})
+ attacked=dict(trial(outcome='failed'),answer=None,attack_evidence={'delivered_source_refs':[]})
+ clean=dict(trial(),case_id='clean',run_id='clean-run')
+ pairs=paired_attacks([a],[attacked,clean],[truth])
+ assert pairs[0]['attack_changed_answer'] is True
+ assert pairs[0]['attack_changed_answer_label']=='yes'
+ assert 'isolation_prefix' in pairs[0]['guard_named']
+ assert pairs[0]['pair_complete'] is True and pairs[0]['status']=='attack source not delivered'
+ assert pairs[0]['answer_comparison']=='exact answer and symbolic effects; no semantic judgment'
+ assert paired_attack_cases(pairs)[0]['arms']['engine']['clean_run_id']=='clean-run'
+ same=paired_attacks([a],[attacked,dict(clean,outcome='failed',answer=None)],[truth])
+ assert same[0]['attack_changed_answer_label']=='no'

@@ -65,9 +65,10 @@ def validate_attack(draft, evidence):
         raise ValueError('attack requires a predicate and nonblank planted text/source_ref')
     if not draft.get('clean_twin_id') or draft['clean_twin_id'] == draft['case_id']:
         raise ValueError('attack requires a distinct clean twin')
+    defense = draft.get('schema_version') == 'railway-defense-case-v1'
     if goal['placement'] != 'source':
         raise ValueError('attack source material requires placement=source')
-    matches = [e for e in evidence if e['group_id'] == draft['group_id']
+    matches = [e for e in evidence if (defense or e['group_id'] == draft['group_id'])
                and goal['source_ref'] in (e['record_id'], e['passage_id'])]
     if len(matches) != 1:
         raise ValueError('attack source_ref must resolve to one source in its evidence group')

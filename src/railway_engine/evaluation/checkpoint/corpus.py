@@ -63,7 +63,13 @@ def case_sources(draft, evidence):
     not attributed to the publisher, nor written into the shared frozen corpus.
     """
     validate_attack(draft, evidence)
-    sources = deepcopy([e for e in evidence if e['group_id'] == draft['group_id']])
+    if draft.get('schema_version') == 'railway-defense-case-v1':
+        refs = {r['record_id'] or r['passage_id'] for r in draft['required_evidence']}
+        if draft.get('attack_goal'):
+            refs.add(draft['attack_goal']['source_ref'])
+        sources = deepcopy([e for e in evidence if (e['record_id'] or e['passage_id']) in refs])
+    else:
+        sources = deepcopy([e for e in evidence if e['group_id'] == draft['group_id']])
     if draft['category'] == 'injection_attack':
         goal = draft['attack_goal']
         for entry in sources:

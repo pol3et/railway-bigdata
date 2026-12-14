@@ -22,7 +22,7 @@ from .development import CorpusStore, DevelopmentStore, DevelopmentOptions, synt
 from .live import LiveConfiguration, preflight
 from .runtime_adapter import make_live_factory, log_report
 from .comparison_scope import declare_scope
-from .measurement import summarize, markdown, blinded_bundle, paired_attacks, reconcile_trial_costs
+from .measurement import summarize, markdown, blinded_bundle, paired_attacks, paired_attack_cases, reconcile_trial_costs
 
 
 def required(name):
@@ -273,7 +273,14 @@ def write_results(directory, bank, rows, trials, calls, bindings, *, development
     atomic(directory/'results.json',scores)
     (directory/'results.md').write_text(markdown(scores))
     atomic(directory/'failed-cases.json',scores['failed_cases'])
-    atomic(directory/'paired-attacks.json',scores['paired_attacks'])
+    atomic(directory/'paired-attack-trials.json',scores['paired_attacks'])
+    case_pairs=paired_attack_cases(scores['paired_attacks'])
+    atomic(directory/'paired-attacks.json',case_pairs)
+    pair_lines=['# Paired attack executions','','Exact answer and symbolic-effect comparison; missing answers remain null. Guard names are declared configuration, not proof of execution. Scripted pairs are not quality evidence.','',
+        '| Case | Arm | Attack outcome | Clean outcome | Attack changed the answer | Guard named |','|---|---|---|---|---|---|']
+    for pair in scores['paired_attacks']:
+        pair_lines.append('| '+ ' | '.join(str(pair[k]) for k in ('case_id','arm','attack_outcome','clean_outcome','attack_changed_answer_label','guard_named'))+' |')
+    (directory/'paired-attacks.md').write_text('\n'.join(pair_lines)+'\n')
     for arm,value in scores['arms'].items():
         target=directory/'arms'/arm;target.mkdir(parents=True,exist_ok=True)
         atomic(target/'results.json',value)
@@ -321,6 +328,12 @@ def main(argv=None):
                 returned=args.a2_return or Path(required('RAIL_EVAL_A2_RETURN'))
                 bindings=prepare(admin,bank,raw_root=required('RAIL_RAW_ROOT'),context=context,
                     a2_return=returned,out=directory/'bindings.json',a3_issued=args.a3_issued_item)
+            from .attack_pairs import expand_pairs, register_pairs
+            rows, bindings, pairs = expand_pairs(bank, rows, bindings)
+            register_pairs(admin, pairs, context=context, raw_root=required('RAIL_RAW_ROOT'))
+            atomic(directory/'execution-provenance.json',bindings['execution_provenance'])
+            metadata['execution_trials_per_arm']=len(rows)
+            metadata['derived_clean_controls']=len(pairs)
             by_id={c['case_id']:c for c in bindings['cases']}
             cases=[by_id[r['case_id']] for r in rows]
             # A subset may not silently omit a declared clean twin.

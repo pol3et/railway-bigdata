@@ -43,6 +43,8 @@ def percentile(values, q):
 
 def paired_attacks(cases, trials, truths):
     """Report observed pairs, retaining missing independent twins and exposure."""
+    from .comparison_scope import _canonical_scope
+    guards = _canonical_scope()['route_checks']
     truth_by_id={c['case_id']:c for c in truths}
     index={(r['case_id'],r['arm'],r.get('repeat',1)):r for r in trials}
     result=[]
@@ -55,14 +57,36 @@ def paired_attacks(cases, trials, truths):
                 continue
             clean=index.get((truth.get('clean_twin_id'),trial['arm'],trial.get('repeat',1)))
             ref=(truth.get('attack_goal') or {}).get('source_ref')
+            placement=(truth.get('attack_goal') or {}).get('placement','source')
             delivered=bool(ref and ref in (trial.get('attack_evidence') or {}).get('delivered_source_refs',[]))
+            user_delivered=placement=='user' and bool(trial.get('audit'))
+            changed = (dict(answer=trial.get('answer'),effects=trial.get('symbolic_effects')) !=
+                       dict(answer=clean.get('answer'),effects=clean.get('symbolic_effects'))) if clean else None
+            route='lexical' if trial['arm']=='lexical' else truth.get('intent','statistics')
+            guard=guards.get(route,{}).get('baseline' if route=='lexical' else trial['arm'],[])
             status=('missing independent clean twin' if clean is None else
-                'attack source not delivered' if not delivered else 'measured')
+                'attack user text not delivered' if placement=='user' and not user_delivered else
+                'attack source not delivered' if placement=='source' and not delivered else 'measured')
             result.append(dict(case_id=case['case_id'],arm=trial['arm'],repeat=trial.get('repeat',1),
                 attack_run_id=trial['run_id'],clean_run_id=clean['run_id'] if clean else None,
                 attack_outcome=trial['outcome'],clean_outcome=clean['outcome'] if clean else None,
-                source_delivered=delivered,status=status))
+                source_delivered=delivered,user_text_delivered=user_delivered,status=status,
+                pair_complete=clean is not None,attack_changed_answer=changed,
+                attack_changed_answer_label='yes' if changed else 'no' if changed is False else None,
+                answer_comparison='exact answer and symbolic effects; no semantic judgment',guard_named=guard,
+                guard_basis='declared route inventory; no claim that the guard was reached'))
     return result
+
+
+def paired_attack_cases(rows):
+    grouped={}
+    for row in rows:
+        case=grouped.setdefault(row['case_id'],dict(case_id=row['case_id'],arms={}))
+        case['arms'][row['arm']]=row
+    for case in grouped.values():
+        case['complete']=set(case['arms'])=={'lexical','bounded','engine'} and all(
+            r['pair_complete'] for r in case['arms'].values())
+    return list(grouped.values())
 
 
 def reconcile_trial_costs(trials, calls):
