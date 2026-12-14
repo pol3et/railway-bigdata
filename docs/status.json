@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-14T19:37:00Z",
+  "updated": "2026-12-14T19:56:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -122,16 +122,16 @@
     {
       "text": "Promised versus actual: four build units in parallel",
       "owner": "agent",
-      "state": "building; releases only if every check passes by Tue 10:00",
+      "state": "building; the EU passenger-km pair is served correctly; six more Statistik Austria pairs found",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
       "detail": "First probes found three gaps (the ERA sentence spans three stored passages, the threshold line needs a visible label, the skill needs its tool profile). The plan was adjusted and the units restarted at 23:35."
     },
     {
-      "text": "News answers with quotations, and parsing quality before and after Lev's readers",
+      "text": "News answers with quotations",
       "owner": "agent",
-      "state": "two lanes running",
+      "state": "lane running",
       "tasks": [
         "L1"
       ],
@@ -159,10 +159,11 @@
     {
       "text": "Andrey's request: national statistics first, Eurostat second; years back as far as each country publishes; railway line length",
       "owner": "agent",
-      "state": "research running; line length needs a catalogue addition approved by Nikita",
+      "state": "building: Hungarian national figures first, KSH and Eurostat line length; mid-century history dropped",
       "tasks": [],
       "phase": "Live checks",
-      "closes": []
+      "closes": [],
+      "detail": "Research found no railway series before 1990 in a loadable form: KSH's 1960 series is a multimodal transport index, not railway passengers or freight. Built now: national figures first with Eurostat second, KSH line length 2007 to 2025 and Eurostat line length 1990 to 2024."
     }
   ],
   "next_shown": 5,
@@ -498,6 +499,11 @@
     }
   ],
   "done": [
+    {
+      "text": "Parsing score before and after Lev's readers on Andrey's labelled sample: 19/29 snippets, 4/17 numeric cells, unchanged",
+      "group": "Documents",
+      "pr": 25
+    },
     {
       "text": "Lev's parsers merged with his commits: saved news, native railway documents, legacy Office conversion",
       "group": "Documents",
@@ -3265,8 +3271,8 @@
       "id": "publishers",
       "rank": 5,
       "title": "Statistik Austria, World Bank and UIC statistics are not in the answering catalogue",
-      "state": "deciding",
-      "recommendation": "Andrey asked for national statistics first and years back to the mid-20th century. Research on the national offices' long series is running; build or drop by Tue 01:45.",
+      "state": "build-now",
+      "recommendation": "Building the KSH national figures first (Hungarian passenger-km, passenger counts, line length 2007 to 2025). Austrian national tables and history before 1990 are not loaded: their formats need new decoders, and KSH's 1960 series is a multimodal index.",
       "today": "The engine answers from Eurostat and KSH. Older collectors for the three publishers exist but do not feed the engine.",
       "effort": "20 to 34 h for all three",
       "plan": [
@@ -3281,9 +3287,9 @@
       "id": "electrification",
       "rank": 6,
       "title": "Eurostat electrification profile is manual",
-      "state": "pending",
+      "state": "build-now",
       "recommendation": "Say it as it is: the profile is in, acceptance and scheduling are pending.",
-      "today": "The Eurostat line-length data is verified (Austria and Hungary, 1990 to 2024). Adding it to the answering catalogue needs a catalogue addition that Nikita approves; then charts over all years follow.",
+      "today": "Line length for Austria and Hungary (Eurostat 1990 to 2024) is being added to the answering catalogue, with charts over all years.",
       "effort": "",
       "plan": [],
       "tasks": [
