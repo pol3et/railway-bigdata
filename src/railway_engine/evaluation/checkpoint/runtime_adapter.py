@@ -221,6 +221,20 @@ class EngineStore(Journal):
         result=read_complete(self.serving,self._effect_context,handle)
         lineage=self.serving.result_lineage(self._effect_context,handle)
         if any(e['input_record_id'] not in self.entries for e in lineage):raise ValueError('effect pins outside frozen corpus')
+        for row in result['data']:
+            if 'passage_id' not in row:continue
+            from railway_engine.documents.parse.contracts import validate
+            from .outcome import FrozenResolver
+            validate('document-read',row)
+            entry=self.entries.get(row['passage_id'])
+            if entry is None or entry['evidence_id']!=row['evidence_id']:
+                raise ValueError('document effect pins outside frozen corpus')
+            body=json.loads(entry['content'])
+            quote=FrozenResolver([entry]).quote_text(row)
+            if (quote['text']!=row['text'] or body.get('document_id')!=row['document_id']
+                    or body.get('page_no')!=row['page']
+                    or json.loads(entry['locator'])!=row['locator']['selector']):
+                raise ValueError('document effect differs from frozen passage')
         return dict(columns=result['columns'],data=result['data'],lineage=lineage)
 
     def value(self,context,ref):

@@ -67,6 +67,8 @@ def selected_rows(bank, limit, *, seed=20261216):
 
 
 def technical_failure(row):
+    if row['outcome']=='cancelled' and row.get('reason')=='not dispatched after cancellation or unresolved work':
+        return False
     return row['outcome']!='completed' or row.get('reason') in {
         'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
 
@@ -446,6 +448,9 @@ def main(argv=None):
                 return receipt
             def observe_trial(row):
                 observed.append(row)
+                if row['outcome']=='unresolved' and not (row.get('liability') or {}).get('accounted'):
+                    spend_guard.update(triggered=True,reason='unresolved trial: '+str(row.get('reason')))
+                    return False
                 if not development and not metadata['diagnostic'] and sum(map(technical_failure,observed))>len(cases)*len(arms)/2:
                     spend_guard.update(triggered=True,reason='technical failure share exceeds 50% of scheduled trials')
                     return False
@@ -492,7 +497,7 @@ def main(argv=None):
                 atomic(directory/'results.json',scores)
             atomic(directory/'spend-guard.json',spend_guard)
             atomic(directory/'trials.json',trials)
-            metadata.update(status='stopped by early cost threshold' if spend_guard['triggered'] else 'completed',checkpoint_directory=str(store.directory.relative_to(directory)),
+            metadata.update(status='stopped by execution guard' if spend_guard['triggered'] else 'completed',checkpoint_directory=str(store.directory.relative_to(directory)),
                 ledger_calls=len(calls),cost_micro_usd=sum(c['cost_micro_usd'] or 0 for c in calls),
                 unresolved_cost=sum(c['cost_micro_usd'] is None for c in calls))
             record_meta()

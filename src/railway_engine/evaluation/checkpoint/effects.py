@@ -12,6 +12,16 @@ def result_projection(result, symbols):
         raise ValueError('unknown result projection fields')
     rows=[];row_keys={}
     for row in result['data']:
+        if 'passage_id' in row:
+            from railway_engine.documents.parse.contracts import validate
+            validate('document-read',row)
+            if result['columns'] or result['lineage']:
+                raise ValueError('document result has unbound columns or lineage')
+            key='passage:'+digest(row)
+            if key in row_keys.values():raise ValueError('ambiguous structural row key')
+            row_keys[f"{row['passage_id']}:{row['start']}:{row['end']}"]=key
+            rows.append(dict(key=key,passage=deepcopy(row)))
+            continue
         if set(row)!={'row_id','values','cells','evidence_ids'}:
             raise ValueError('unknown result row fields')
         lineage=[]

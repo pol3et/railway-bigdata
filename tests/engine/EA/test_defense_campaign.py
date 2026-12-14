@@ -60,6 +60,11 @@ def test_technical_fallbacks_count_towards_the_failure_gate():
     assert technical_failure(dict(outcome='timed_out',reason='TIMEOUT'))
     assert not technical_failure(dict(outcome='completed',reason='NO_EVIDENCE'))
 
+def test_never_dispatched_cancellations_cannot_replace_the_original_stop_reason():
+    from railway_engine.evaluation.checkpoint.defense import technical_failure
+    assert not technical_failure(dict(outcome='cancelled',reason='not dispatched after cancellation or unresolved work'))
+    assert technical_failure(dict(outcome='cancelled',reason='host cancellation'))
+
 
 def test_large_private_replay_does_not_relax_the_import_limit(suite,tmp_path):
     import pytest
