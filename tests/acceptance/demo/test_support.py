@@ -155,3 +155,11 @@ def test_round_ledger_preserves_current_errors_and_excludes_earlier_runs():
            dict(id='current',at='2026-12-14T08:10:00+04:00',usage_known=True),
            dict(id='current-error',at='2026-12-14T04:10:01+00:00',usage_known=False)]
     assert [c['id'] for c in round_ledger(calls,'2026-12-14T04:10:00+00:00')]==['current','current-error']
+
+
+def test_current_turn_retains_only_its_own_host_guard_trace():
+    own=dict(guards=[dict(name='isolation_prefix',outcome='applied')],calls=[],approval=None)
+    other=dict(guards=[dict(name='other-turn-guard',outcome='blocked')])
+    snap=dict(parts=[],widgets=[],run_details={'new-run':own,'old-run':other})
+    assert current_turn(snap,'new-run')['trace']==own
+    assert current_turn(snap,'unknown')['trace'] is None

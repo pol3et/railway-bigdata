@@ -128,3 +128,45 @@ test('failed-turn: live failed disclosure stays open; reopening keeps one cause 
   }finally{reopened.dispose();}
  });}finally{store.dispose();}
 });
+
+for(const decision of ['accepted','rejected'] as const){
+ test(`approval ${decision} replaces waiting live and on reload with a ready composer`,async t=>{
+  const store=createBoardStore({reportId});
+  const readRunDetails=async()=>{const r=await fetch('/receipt');return r.json();};
+  let approval={status:'pending',applied:false,version:null} as {status:string;applied:boolean;version:number|null};
+  t.mock.method(globalThis,'fetch',async()=>Response.json({approval,calls:[{model_id:'fixture-hosted-model',profile:'hosted',settled_micro_usd:123,reserved_micro_usd:0}],guards:[{name:'isolation_prefix',outcome:'applied'}]}));
+  store.getState().applyPart(parts()[0],runId);
+  const end=terminal();store.getState().applyPart({...end,data:{...end.data,status:'awaiting_approval',finishReason:'APPROVAL_REQUIRED',widgetIds:[]}},runId);
+  try{await mount(async(host,render)=>{
+   await render(<Dock store={store} readRunDetails={readRunDetails}/>);
+   assert.match(host.textContent!,/Waiting: this step needs approval/);
+   approval={status:decision,applied:decision==='accepted',version:decision==='accepted'?2:null};
+   await act(async()=>store.getState().refreshApprovals());
+   assert.match(host.textContent!,decision==='accepted'?/Change applied — version 2/:/Change rejected — the saved chart is unchanged/);
+   assert.doesNotMatch(host.textContent!,/Waiting for your choice|this step needs approval/);
+   assert.match(host.textContent!,/fixture-hosted-model.*\$0.000123 settled/);
+   assert.match(host.textContent!,/Evidence guards.*isolation_prefix.*applied/);
+   idle(host);
+   await render(<Dock key="reopened" store={store} readRunDetails={readRunDetails}/>);
+   assert.doesNotMatch(host.textContent!,/Waiting for your choice|this step needs approval/);
+   idle(host);
+  });}finally{store.dispose();}
+ });
+}
+
+test('opening a named guard keeps the evidence work visible after answer arrival',async()=>{
+ const store=createBoardStore({reportId});
+ const readRunDetails=async()=>({calls:[],approval:null,guards:[{name:'isolation_prefix',outcome:'applied' as const}]});
+ store.getState().applyPart(parts()[0],runId);
+ try{await mount(async(host,render)=>{
+  await render(<Dock store={store} readRunDetails={readRunDetails}/>);
+  await act(async()=>{
+   store.getState().applyPart({type:'data-answer',id:'guard-answer',data:{status:'completed',reason:null,answerType:'passage',claims:[],verdicts:[],coverage:[],widgetRefs:[],limitations:[],question:null,nextActions:[]}},runId);
+   const end=terminal();store.getState().applyPart({...end,data:{...end.data,status:'completed',finishReason:'answered',widgetIds:[]}},runId);
+  });
+  const guard=[...host.querySelectorAll('summary')].find(s=>s.textContent==='Evidence guards');assert.ok(guard);
+  await act(async()=>guard.click());
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,700));});
+  assert.equal(host.querySelector('.work-trigger')?.getAttribute('aria-expanded'),'true');
+ });}finally{store.dispose();}
+});

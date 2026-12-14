@@ -14,6 +14,7 @@ export type BoardState = HistoryState & {
   selection: Selection | null; activeRuns: Record<string, boolean>;
   liveRuns: Record<string, boolean>; liveWidgets: Record<string, number>;
   saveState: 'saved' | 'saving' | 'retrying' | 'unavailable' | 'conflict' | 'paused';
+  approvalRevision: number; refreshApprovals(): void;
   reportVersion: number; storageFailed: boolean; displayed: Record<string, number>;
   setDisplayed(id: string, version?: number): void;
   reloadLayout(): Promise<void>; applyDraft(): void;
@@ -109,6 +110,7 @@ export function createBoardStore(options: { reportId: string; layoutRepository?:
       ...history.state,
       reportId: options.reportId, widgets: {}, slots: {}, parts: {}, layout: [], choices: { ...options.choices },
       userMessages: Object.fromEntries((options.userMessages ?? []).map(message => [message.id, message])),
+      approvalRevision: 0, refreshApprovals() { set({approvalRevision:get().approvalRevision+1}); },
       selection: null, activeRuns: {}, liveRuns: {}, liveWidgets: {}, reportVersion:0, storageFailed:options.draftStorageUnavailable??false, displayed:{}, saveState: repository ? 'saved' : 'unavailable',
       applyWidget(widget) {
         if (disposed) return;

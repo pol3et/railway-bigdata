@@ -50,7 +50,8 @@ def resolve_edit_request(plan: dict, *, selection: list[dict]) -> EditSlots:
         if any(value is not None for key,value in item.items() if key != 'kind' and key not in allowed):
             raise ScopeError('INVALID_MODEL_OUTPUT', 'The edit plan mixes incompatible operation parameters.')
         if kind == 'index':
-            if item['base_period'] is None or item['scale'] is None or Decimal(item['scale']) <= 0:
+            item = item | {'scale': '100' if item['scale'] is None else item['scale']}
+            if item['base_period'] is None or Decimal(item['scale']) <= 0:
                 raise ScopeError('INVALID_MODEL_OUTPUT', 'Indexing needs an explicit base period and positive scale.')
             label = f"Index to {item['base_period']} = {item['scale']}"
         elif kind == 'append':

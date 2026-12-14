@@ -78,7 +78,7 @@ export function Approvals({store}: {store: BoardStore}) {
     try {
       const result = await call(`/api/approvals/${p.id}/decision`, {decision, preview_sha256: p.preview.sha256});
       if (result.widget) window.location.reload();
-      else refresh(n => n + 1);
+      else {store.getState().refreshApprovals(); refresh(n => n + 1);}
     } catch (e) {setError(e instanceof Error ? e.message : 'Decision could not be saved.');}
     finally {setBusy(false);}
   }

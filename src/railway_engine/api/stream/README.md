@@ -44,6 +44,12 @@ POST `/api/conversations` bootstraps stable request-derived conversation/report 
 POST `/api/chat` uses the canonical chat schema, same-origin protection and a 128KiB
 body cap. A duplicate request replays; changed body or another active turn conflicts.
 GET `/api/reports/{id}` is a coherent journal snapshot with per-run high-water cursors.
+GET `/api/runs/{id}/details` returns the owning user's saved approval outcome,
+ledger model IDs and settled or outstanding reserved costs, plus named host guards.
+Snapshots retain these receipts under `run_details`, keyed by run ID. The browser
+uses the receipts to resolve an approval's waiting state after a decision, including
+a report reload. Guard receipts describe checks applied or blocked; an applied
+source-isolation instruction does not claim that an attack was detected.
 GET `/api/runs/{id}/events?after_seq=N` tails the durable journal. SSE numeric `id`
 contains sequence; JSON `id` preserves the semantic part identity. Protocol 6 framing
 is tested against pinned AI SDK 6.0.332. Disconnect detaches only the subscriber.

@@ -8,3 +8,5 @@
 .approval-values th, .approval-values td { padding: .25rem; text-align: left; border-bottom: 1px solid var(--line, #ddd); }
 .approval-card button { padding: .5rem 1rem; border: 1px solid currentColor; border-radius: .3rem; }
 @media (max-width: 600px) { .approval-preview { grid-template-columns: 1fr; } }
+
+.answer-receipt { display: block; margin: .5rem 0; color: var(--muted); font-size: .75rem; }

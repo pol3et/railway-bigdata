@@ -125,6 +125,10 @@ def create_app(store, runtime=None, origin=None):
     @app.get('/api/reports/{report}')
     async def snapshot(report:str):
         UUID(report); return await asyncio.to_thread(store.snapshot,report)
+    @app.get('/api/runs/{run}/details')
+    async def details(run:str):
+        UUID(run)
+        return JSONResponse(await asyncio.to_thread(store.details,run),headers={'Cache-Control':'private, no-store'})
     @app.post('/api/chat')
     async def chat(request:Request):
         raw=await body(request)

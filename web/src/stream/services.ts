@@ -75,6 +75,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     }));
     if(request!==inspectionRequest||controller.signal.aborted)return;
     inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,opener,retry,
+      guards:values.flatMap(v=>v.status==='fulfilled'?(v.value.guards??[]):[]),
       documents:values.flatMap(v=>v.status==='fulfilled'?(v.value.documents??[]):[]),
       unavailableSources:values.filter(v=>v.status==='rejected').length});
   }
@@ -248,6 +249,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const report=reports.get(req.reportId);if(!report)throw new Error('Report unavailable');
       return readFetch(report.conversation_id,req.offerId,signal);
     },
+    readRunDetails:run=>json(`/api/runs/${encodeURIComponent(run)}/details`),
     displayFor:run=>displays.get(run),
     onEvidence:(id,run)=>{const selected=run??sourceRuns.get(id);if(selected)void open([id],selected);},
     onBoundValue:(segment,run)=>{

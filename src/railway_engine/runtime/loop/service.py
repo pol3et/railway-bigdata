@@ -310,7 +310,7 @@ async def run_turn(workspace_id: str, conversation_id: str, user_message: Stream
             reason='CANCELLED'
         raise
     finally:
-        observation.finish(reason,sink=sink,complete=complete)
+        observation.finish(reason,sink=getattr(ports,'observe',sink) if started else sink,complete=complete)
 
 
 def guard_request(workspace_id, conversation_id, request, context):

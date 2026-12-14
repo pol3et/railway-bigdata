@@ -122,6 +122,8 @@ class Store:
             state=serving._call('serve.report_state',self.scope,report)
             result['title']=state['title']
             result['widgets']=[widget_labels(w) for w in serving._call('serve.report_widgets',self.scope,report)]
+            result['run_details']={run:serving._call('conv.stream_details',self.scope,run)
+                for run in dict.fromkeys(p['run_id'] for p in result['parts'])}
         result['parts']=[dict(run_id=p['run_id'],seq=p['seq'],part=client_part(p['event']),display=p['display']) for p in result['parts']]
         return result
     def action_context(self,conversation_id):
@@ -224,7 +226,8 @@ class Store:
         try:
             result=self.call('stream_inspect',self.scope,run,evidence)
         except psycopg.errors.InsufficientPrivilege:
-            return self.call('stream_document_inspect',self.scope,run,evidence)
+            return self.call('stream_document_inspect',self.scope,run,evidence) | {'guards':self.details(run)['guards']}
+        result['guards']=self.details(run)['guards']
         journal=self.read(run)['events']
         from railway_engine.api.evidence.statistics import source_target
         for capture in result['captures']:
@@ -249,6 +252,9 @@ class Store:
         return dict(target=target,manifest_handle=result['manifest_handle'],window=result['window'],
             evidence_id=target['evidence_id'],original_sha=result['resolution']['artifact_sha'],
             page_images=[a['sha256'] for a in result['artifacts'] if a['media_type']=='image/png'])
+    def details(self,run):
+        return self.call('stream_details',self.scope,run)
+
     def display(self,run):
         events=self.read(run)['events']
         return next((e['display'] for e in reversed(events) if e['display'] is not None),{'claims':[]})

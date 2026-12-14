@@ -13,7 +13,7 @@ def current_turn(snapshot, run_id):
             for ref in data.get('widgetRefs',data.get('widget_refs',[])):
                 refs.add((ref.get('widgetId',ref.get('widget_id')),ref['version']))
     widgets=[w for w in snapshot.get('widgets',[]) if (w.get('widget_id',w.get('widgetId')),w['version']) in refs]
-    return dict(parts=parts,widgets=widgets,run_id=run_id)
+    return dict(parts=parts,widgets=widgets,run_id=run_id,trace=snapshot.get('run_details',{}).get(run_id))
 
 
 def canonical_board(snapshot):
