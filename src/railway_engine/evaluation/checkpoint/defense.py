@@ -69,7 +69,8 @@ def selected_rows(bank, limit, *, seed=20261216):
 def technical_failure(row):
     if row['outcome']=='cancelled' and row.get('reason')=='not dispatched after cancellation or unresolved work':
         return False
-    return row['outcome']!='completed' or row.get('reason') in {
+    reason=(row.get('reason') or '').partition(':')[0]
+    return row['outcome']!='completed' or reason in {
         'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
 
 
