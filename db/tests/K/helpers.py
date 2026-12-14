@@ -80,14 +80,16 @@ def publish_sources(db, tmp_path):
     import gzip
     import json
     from railway_engine.acquisition.stats.intake import import_manifest
-    package = json.loads((ROOT / 'tests/fixtures/A/rail_if_line_tr/manifest.json').read_text())
-    for capture in package['captures']:
-        name = 'data.csv.gz' if capture['item_key'].endswith(':data') else 'structure.xml.gz'
-        store.put(BytesIO(gzip.decompress((ROOT / 'tests/fixtures/A/rail_if_line_tr' / name).read_bytes())),
-                  dict(source_id=package['recipe']['source']['source_id'],
-                       artifact_class='publisher_response', durability='original',
-                       retention_class='original', run_id=None, media_type=capture['media_type']))
-    import_manifest(db, store, package, actor_context=actor(db))
+    for code in ('rail_if_line_tr', 'sza0030'):
+        fixture = ROOT / 'tests/fixtures/A' / code
+        package = json.loads((fixture / 'manifest.json').read_text())
+        for capture in package['captures']:
+            name = 'data.csv.gz' if capture['item_key'].endswith(':data') else 'structure.xml.gz'
+            store.put(BytesIO(gzip.decompress((fixture / name).read_bytes())),
+                      dict(source_id=package['recipe']['source']['source_id'],
+                           artifact_class='publisher_response', durability='original',
+                           retention_class='original', run_id=None, media_type=capture['media_type']))
+        import_manifest(db, store, package, actor_context=actor(db))
 
 
 def actor(db):

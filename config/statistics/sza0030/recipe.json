@@ -1,0 +1,29 @@
+{
+  "schema_version": "statistics-recipe/1",
+  "source": {
+    "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+    "source_key": "ksh-statistics",
+    "publisher": "Hungarian Central Statistical Office",
+    "home_url": "https://www.ksh.hu/"
+  },
+  "dataset": "sza0030",
+  "profile_digest": "6cc12b153f7de9b847ca97d3d826121834c56fc91681f008127d7b01522c7b02",
+  "discovery": "explicit",
+  "refresh": {
+    "strategy": "manual",
+    "scope": "dataset"
+  },
+  "completeness": "present-only",
+  "requests": [
+    {
+      "item_key": "sza0030:data",
+      "role": "data",
+      "url": "https://www.ksh.hu/stadat_files/sza/en/sza0030.csv",
+      "params": {},
+      "media_types": [
+        "application/octet-stream"
+      ],
+      "sha256": null
+    }
+  ]
+}

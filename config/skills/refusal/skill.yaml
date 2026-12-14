@@ -2,7 +2,7 @@
   "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.14",
+  "version": "1.15",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -10,10 +10,10 @@
     "examples": [
       "Predict railway traffic in 2050",
       "Show statistics for a country that is not held",
-      "How long is the railway network in a named country over time, and why?"
+      "Show railway maintenance costs for a named country over time"
     ],
     "not_for": [
-      "An answerable question about held data or a supported widget edit",
+      "Answerable held data, including Eurostat AT/HU and KSH HU railway line-length charts (statistics), or supported widget edits",
       "Describe all supported capabilities",
       "Named reports, audits, quotations, project evidence and document follow-ups (document-question)"
     ]

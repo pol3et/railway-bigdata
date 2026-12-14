@@ -1,0 +1,13 @@
+{
+  "url": "https://www.ksh.hu/stadat_files/sza/en/sza0030.csv",
+  "captured_at": "2026-12-14T20:31:32.888201+00:00",
+  "http_status": 200,
+  "media_type": "application/octet-stream",
+  "sha256": "db05a4967e5ad584f7df753d2a77e719403bf5bd70b15191bc0aa22b7622bb4f",
+  "byte_count": 3473,
+  "table_url": "https://www.ksh.hu/stadat_files/sza/en/sza0030.html",
+  "scope": "National standard-gauge operated line length; separate from Eurostat route-km",
+  "note": "From 2016 MÁV includes lines reserved for operation. No per-cell break flag is present in CSV.",
+  "rights": "KSH STADAT public statistics; source attribution retained; existing KSH source rights apply.",
+  "capture_time_basis": "Completed fresh primary GET; bytes equal the retained fixture and bundle CAS."
+}

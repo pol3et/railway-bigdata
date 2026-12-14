@@ -140,21 +140,21 @@ def test_acceptance_appends_and_audits_once(loaded):
     from railway_engine.catalogue import accept_reference, validate_reference
 
     ctx = actor(loaded)
-    assert validate_reference(loaded)["validated_bindings"] == 13
+    assert validate_reference(loaded)["validated_bindings"] == 14
     result = accept_reference(loaded, **ctx)
-    assert result["accepted_bindings"] == 13
+    assert result["accepted_bindings"] == 14
     assert accept_reference(loaded, **ctx) == result
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='proposed'"
         ).fetchone()[0]
-        == 13
+        == 14
     )
     assert (
         loaded.execute(
             "SELECT count(*) FROM catalog.metric_binding WHERE status='accepted'"
         ).fetchone()[0]
-        == 13
+        == 14
     )
     assert (
         loaded.execute(
@@ -174,7 +174,7 @@ def test_acceptance_uses_actual_acceptance_time(loaded):
     before = loaded.execute("SELECT clock_timestamp()").fetchone()[0]
     accept_reference(loaded, **actor(loaded))
     assert Catalogue.from_connection(loaded, system_asof=before).bindings == {}
-    assert len(Catalogue.from_connection(loaded).bindings) == 13
+    assert len(Catalogue.from_connection(loaded).bindings) == 14
 
 
 def test_acceptance_rejects_missing_source_and_non_admin(db, loaded):
@@ -199,7 +199,7 @@ def test_validation_requires_published_native_sources(db):
 
     report = validate_reference(db)
     assert report["ok"] is False
-    assert len(report["errors"]) >= 13
+    assert len(report["errors"]) >= 14
     with pytest.raises(ValueError, match="validation"):
         accept_reference(db, **actor(db))
 
@@ -335,3 +335,33 @@ def test_project_alias_resolves_published_project_not_grant_or_shadow(
     project = publish_project_alias(loaded, tmp_path)
     result = Catalogue.from_connection(loaded).resolve_project_alias("Koralm")
     assert result["project_id"] == project
+
+
+def test_ksh_line_scope_has_its_own_range_gaps_and_eurostat_stays_unchanged(accepted):
+    national = accepted.select_binding('rail.operated_standard_gauge_route_km', ['HU'], 'A', '2001', '2025')
+    assert national['binding_id'] == 'ksh.sza0030.operated_route_km'
+    assert national['coverage']['cells_expected'] == 25
+    assert national['coverage']['cells_observed'] == 19
+    assert national['coverage']['gap_count'] == 6
+    assert national['unit'] == 'KM' and national['conversion_scale'] == '1'
+    eurostat = accepted.select_binding('rail.route_km', ['AT'], 'A', '1990', '2024')
+    assert eurostat['binding_id'] == 'eurostat.rail_if_line_tr.total'
+    assert eurostat['coverage']['cells_expected'] == eurostat['coverage']['cells_observed'] == 35
+
+
+def test_national_line_recipe_compiles_separate_full_ranges_in_national_first_order(accepted):
+    import json
+    from pathlib import Path
+    from railway_engine.ask.compile import compile_ask
+    folder = Path(__file__).resolve().parents[3] / 'config/skills/statistics/recipes'
+    ask = json.loads((folder / 'national-line.ask.json').read_text())
+    pipeline = compile_ask(ask, accepted.snapshot,
+        question='Show railway line length for Hungary for all years as a chart', trusted_context={})
+    assert [(s['binding_id'], s['period_from'], s['period_to']) for s in pipeline.sources] == [
+        ('ksh.sza0030.operated_route_km', '2001', '2025'),
+        ('eurostat.rail_if_line_tr.total', '1990', '2024')]
+    assert sum(bool(a['material']) for a in pipeline.assumptions) <= 2
+    assert not any(a['code'] == 'ENTITY_READING' for a in pipeline.assumptions)
+    assert pipeline.coverage['expected'] == 60
+    assert pipeline.coverage['observed'] == 54
+    assert len(pipeline.coverage['missing']) == 6

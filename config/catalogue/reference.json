@@ -58,6 +58,14 @@
       "release_lineage": "1",
       "title": "Length of railway lines by number of tracks and electrification",
       "domain": "stats"
+    },
+    {
+      "id": "37e809d2-bc18-5b74-960c-c0d5e749d7a5",
+      "source_id": "cb562513-b73a-5fab-9938-d6df49ee493a",
+      "publisher_code": "sza0030",
+      "release_lineage": "1",
+      "title": "Road and rail network — national standard-gauge railway operated line length",
+      "domain": "stats"
     }
   ],
   "tables": {
@@ -256,6 +264,15 @@
         "metric_key": "rail.non_electrified_route_km",
         "label": "Non-electrified railway line length",
         "definition": "Non-electrified railway line length, all numbers of tracks, national source scope; annual stock.",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521"
+      },
+      {
+        "id": "30b39eb5-8acf-5ee4-82a1-0c659f09207f",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.operated_standard_gauge_route_km",
+        "label": "KSH operated standard-gauge railway line length",
+        "definition": "Hungarian national standard-gauge operated railway line length; annual stock in kilometres, separate from Eurostat railway line length.",
         "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521"
       }
     ],
@@ -683,6 +700,37 @@
         "definition_note": "Route-km, not individual track-km or km built during the year. Annual stock; exact reference day is not pinned by this retained capture. No time roll-up or daily reference-date comparison. Preserve imputation and revision context.",
         "dataset_id": "171ca02a-2846-54cc-93ff-9578a878b5ec",
         "rationale": "Reviewed retained Eurostat annual line-length slice for AT/HU, 1990–2024; original values and flags retained."
+      },
+      {
+        "id": "ac5efde3-61bd-5623-a930-cacdd18cde9c",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "ksh.sza0030.operated_route_km",
+        "metric_id": "30b39eb5-8acf-5ee4-82a1-0c659f09207f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "KM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "d9b46292-09cb-53d1-8e57-96b933d14521",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.operated_standard_gauge_route_km.annual.ksh",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU"
+          ]
+        },
+        "population_note": "National standard-gauge railway operated line length; includes lines in operational condition from 2016.",
+        "definition_note": "National standard-gauge operated railway line length (KSH), not individual track-km, construction length or the Eurostat territorial definition. From 2016 MÁV includes lines reserved for operation. Explicit 2001–2006 missing cells stay missing; observed 2007–2025. Annual stock; no time roll-up or source splicing.",
+        "dataset_id": "37e809d2-bc18-5b74-960c-c0d5e749d7a5",
+        "rationale": "Reviewed KSH STADAT sza0030 operated-total column; native source values and early gaps retained."
       }
     ],
     "preference_policy": [
@@ -822,6 +870,21 @@
         "tie_behaviour": "require_choice",
         "agreement_tolerance": "0",
         "rationale": "One native annual stock binding across AT/HU; no time roll-up, interpolation or source splicing."
+      },
+      {
+        "id": "4ece0e68-d288-5c7d-bf13-a2a08ec06a2b",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "rail_operated_standard_gauge_route_km_default",
+        "metric_id": "30b39eb5-8acf-5ee4-82a1-0c659f09207f",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.operated_standard_gauge_route_km.annual.ksh"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "One national scoped stock binding, Hungary only. Present separately from Eurostat; no interpolation or source splicing."
       }
     ],
     "preference_rule": [
@@ -961,6 +1024,17 @@
         "policy_id": "45da2da5-5a33-5a88-ac29-97aab34f25b3",
         "ordinal": 0,
         "binding_id": "b3021ccf-a6d6-52a3-8df1-1ec9d9b92cd7",
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "version": 1,
+        "status": "proposed"
+      },
+      {
+        "policy_id": "4ece0e68-d288-5c7d-bf13-a2a08ec06a2b",
+        "ordinal": 0,
+        "binding_id": "ac5efde3-61bd-5623-a930-cacdd18cde9c",
         "use_when": "always",
         "conditions": {
           "frequency": "A"
@@ -4028,6 +4102,54 @@
         "target_key": "rail.non_electrified_route_km",
         "is_default": true,
         "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "134167f6-6aa7-5a90-b24e-fa5c3cf265cc",
+        "version": 1,
+        "status": "proposed",
+        "term": "KSH operated standard-gauge railway line length",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.operated_standard_gauge_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "45afd8d3-17cc-5e4d-b126-c5ad4393e751",
+        "version": 1,
+        "status": "proposed",
+        "term": "Üzemeltetett normál nyomtávú vasútvonalak hossza",
+        "language": "hu",
+        "target_kind": "metric",
+        "target_key": "rail.operated_standard_gauge_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "aff1b8c6-00ea-55dc-8319-0c1e8bf12d51",
+        "version": 1,
+        "status": "proposed",
+        "term": "Протяжённость эксплуатируемых железнодорожных линий стандартной колеи",
+        "language": "ru",
+        "target_kind": "metric",
+        "target_key": "rail.operated_standard_gauge_route_km",
+        "is_default": true,
+        "weight": "2",
+        "origin": "curated"
+      },
+      {
+        "id": "9d484852-359f-5e9e-82e4-c91776c00c82",
+        "version": 1,
+        "status": "proposed",
+        "term": "Railway line length",
+        "language": "en",
+        "target_kind": "metric",
+        "target_key": "rail.operated_standard_gauge_route_km",
+        "is_default": false,
+        "weight": "1",
         "origin": "curated"
       }
     ]

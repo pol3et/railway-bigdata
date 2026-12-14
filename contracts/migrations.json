@@ -462,6 +462,10 @@
     {
       "file": "0055a_line_length_reference.sql",
       "owner": "K"
+    },
+    {
+      "file": "0055b_ksh_line_length_term.sql",
+      "owner": "K"
     }
   ],
   "business_table_count": 101,

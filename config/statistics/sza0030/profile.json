@@ -1,0 +1,107 @@
+{
+  "attribute_columns": [],
+  "completeness": "present-only",
+  "dataset": "sza0030",
+  "decoder": {
+    "family": "tabular",
+    "version": "1",
+    "wire_version": "csv"
+  },
+  "diagnostics": [],
+  "dimensions": [
+    {
+      "constant": "A",
+      "name": "freq"
+    },
+    {
+      "constant": "KM",
+      "name": "unit"
+    },
+    {
+      "constant": "HU",
+      "name": "geo"
+    }
+  ],
+  "expected_columns": {},
+  "flag_columns": [],
+  "flag_policy": "publisher-flags/1",
+  "key_encoding": "ordered-json/1",
+  "libraries": {
+    "csv": "stdlib-python3.12",
+    "decimal": "stdlib-python3.12"
+  },
+  "locator": {
+    "key_columns": [
+      "Period, year"
+    ],
+    "version": "csv_cell/1"
+  },
+  "metadata_hashes": [],
+  "missing_policy": "M-3.18-F5/1",
+  "numeric_locale": "decimal-comma",
+  "period": {
+    "column": "Period, year",
+    "frequency": "A"
+  },
+  "population_note": "National standard-gauge railway operated line length; includes lines in operational condition from 2016.",
+  "schema_version": "statistics-profile/1",
+  "source_rows": "publisher-rows",
+  "table": {
+    "delimiter": ";",
+    "encoding": "iso-8859-2",
+    "header": [
+      "Period, year",
+      "National road network paved with stone and road-brick",
+      "National road network paved with concrete",
+      "National road network paved with asphalt and bitumen",
+      "National road network macadamized",
+      "National road network unmetalled roads",
+      "National road network total",
+      "of which: length of the expressway network (motorways, motor-roads and interchanges)",
+      "Length of municipal roads paved with stone",
+      "Length of municipal roads paved with concrete",
+      "Length of municipal roads paved with bituminous concrete and cast asphalt",
+      "Length of municipal roads post-compacting asphalt",
+      "Length of municipal roads unmetalled roads",
+      "Length of municipal roads total",
+      "Construction length of national normal gauge railways total",
+      "of which: length of railway operated total",
+      "of which: with double track or more",
+      "of which: electrified line"
+    ],
+    "quotechar": "\"",
+    "title_rows": [
+      [
+        "24.1.1.30. Road and rail network [kilometres]",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  },
+  "unit_multipliers": {
+    "KM": "1000"
+  },
+  "values": [
+    {
+      "column": "of which: length of railway operated total",
+      "dimensions": {
+        "unit": "KM"
+      }
+    }
+  ]
+}

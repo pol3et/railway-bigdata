@@ -125,8 +125,8 @@ def test_real_import_retry_and_concurrency(database):
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(pool.map(lambda _: load(), range(2)))
     assert first["reading_ids"] == second["reading_ids"]
-    assert first["counts"]["observations"] == 10178
-    assert first["counts"]["series"] == 227
+    assert first["counts"]["observations"] == 10203
+    assert first["counts"]["series"] == 228
     with psycopg.connect(database) as db:
         from railway_engine.storage import Storage
         from railway_engine.storage.manifests import ManifestStore
@@ -139,7 +139,7 @@ def test_real_import_retry_and_concurrency(database):
             body = db.execute(
                 "SELECT body FROM raw.manifest WHERE sha256=%s", (pin,)
             ).fetchone()[0]
-            if code == 'rail_if_line_tr':
+            if code in ('rail_if_line_tr', 'sza0030'):
                 assert body['recipe']['settings']['profile']['dataset'] == code
                 assert body['recipe']['settings']['profile']['unit_multipliers']['KM'] == '1000'
                 ManifestStore(db, Storage(raw, db, mount_marker=marker)).verify(pin)
@@ -157,7 +157,7 @@ def test_real_import_retry_and_concurrency(database):
             db.execute(
                 "SELECT count(*) FROM raw.fetch WHERE capture_kind='local_import'"
             ).fetchone()[0]
-            == 10
+            == 11
         )
         assert (
             db.execute(

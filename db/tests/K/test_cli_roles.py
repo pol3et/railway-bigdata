@@ -53,7 +53,7 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
         from uuid import uuid4
         ctx['request_id'] = str(uuid4())
         validated = run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")
-        assert validated["validated_bindings"] == 13
+        assert validated["validated_bindings"] == 14
         assert validated["accepted_bindings"] == 0
         result = run(
             [
@@ -70,12 +70,12 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
             "RAIL_MIGRATOR_DATABASE_URL",
             "migrator",
         )
-        assert result["accepted_bindings"] == 13
+        assert result["accepted_bindings"] == 14
         assert (
             run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")[
                 "accepted_bindings"
             ]
-            == 13
+            == 14
         )
         search = run(
             ["search", "passenger traffic Hungary"],

@@ -2,14 +2,15 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.20",
+  "version": "1.21",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Compose checked held railway series, growth, country gaps, ratios, publisher shares, complete roll-ups and reporting-country statistics.",
+    "description": "Held railway passenger/freight statistics and line-length charts: Eurostat total/electrified AT/HU and KSH operated HU. Growth, gaps, ratios, publisher shares and complete roll-ups.",
     "examples": [
       "passengers in hungurary in 2010-2015 vs austria",
-      "rail passenger kilometres in AT in 2025 in all countries"
+      "rail passenger kilometres in AT in 2025 in all countries",
+      "Show railway line length for a country for all years as a chart"
     ],
     "not_for": [
       "Attributing a cause to a change",
@@ -150,6 +151,7 @@
     "recipes/time-statistics.yaml",
     "recipes/requested-unit.yaml",
     "recipes/yearly-growth.yaml",
-    "recipes/national-first.yaml"
+    "recipes/national-first.yaml",
+    "recipes/national-line.yaml"
   ]
 }

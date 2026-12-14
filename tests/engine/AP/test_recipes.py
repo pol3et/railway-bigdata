@@ -17,7 +17,7 @@ def recipe_snapshot():
     # Separate catalogue bindings can address one physical national series.
     national_series = set()
     for binding in result['bindings']:
-        if not binding['binding_key'].startswith('ksh.'):
+        if not binding['binding_key'].startswith('ksh.sza0016.'):
             continue
         dimensions = binding['native_filter'] | {'geo': 'HU'}
         identity = (binding['dataset_id'], tuple(sorted(dimensions.items())))
@@ -38,6 +38,16 @@ def recipe_snapshot():
             if not any(o['series_id']==row['series_id'] and o['period_key']==year for o in result['observations']):
                 result['observations'].append(dict(row, period_key=year, record_id=record,
                     evidence_id=str(uuid5(NAMESPACE_URL, 'recipe-evidence-' + record))))
+    binding = next(b for b in result['bindings'] if b['binding_key'] == 'ksh.sza0030.operated_route_km')
+    sid = 'synthetic-ksh-operated'
+    result['series'].append(dict(id=sid, dataset_id=binding['dataset_id'], frequency='A',
+                                 dimensions=binding['native_filter'] | {'geo': 'HU'}))
+    for year in range(2001, 2026):
+        record = str(uuid5(NAMESPACE_URL, sid + str(year)))
+        result['observations'].append(dict(series_id=sid, period_key=str(year), record_id=record,
+            evidence_id=str(uuid5(NAMESPACE_URL, 'evidence-' + record)), has_value=year >= 2007,
+            value_num='7500' if year >= 2007 else None, value_status='observed' if year >= 2007 else None,
+            missing_reason=None if year >= 2007 else 'not_observed', flags=[], cell_flags=[]))
     return result
 
 
@@ -49,7 +59,7 @@ def test_model_recipe_contains_compilable_wire_origin_example():
     assert examples, 'The model has no concrete wire Ask example for named origins'
     for example in examples:
         decoded = decode_plan_call('submit_plan', example['arguments'])['ask']
-        assert decoded['frequency']['origin'] == {'default': 'frequency.annual'}
+        assert decoded['frequency']['origin'] in ({'default': 'frequency.annual'}, {'heard': 'years'})
         pipeline = compile_ask(decoded, recipe_snapshot(), question=example['question'], trusted_context={})
         assert pipeline.coverage['observed'] > 0
 
@@ -68,7 +78,7 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
     cards = sorted((folder / 'recipes').glob('*.yaml'))
     assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total',
         'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins',
-        'time-statistics','requested-unit','yearly-growth','national-first'}
+        'time-statistics','requested-unit','yearly-growth','national-first','national-line'}
     counts = {}
     for path in cards:
         card = json.loads(path.read_text())
@@ -88,3 +98,23 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
     assert counts['compare'] == 12
     assert counts['rank'] == 32
     assert counts['national-first'] == 22
+
+
+def test_all_native_scopes_resolve_implicit_root_and_checked_undo_metadata():
+    """Removing an interpreted first metric must not leave a None period."""
+    from copy import deepcopy
+    folder = ROOT / 'config/skills/statistics/recipes'
+    value = json.loads((folder / 'national-line.ask.json').read_text())
+    value['measures'][0]['scope'] = deepcopy(value['measures'][1]['scope'])
+    question = 'Show railway line length for Hungary for all years as a chart'
+    pipeline = compile_ask(value, recipe_snapshot(), question=question, trusted_context={})
+    assert [(s['period_from'], s['period_to']) for s in pipeline.sources] == [
+        ('2001', '2025'), ('2010', '2025')]
+    assert pipeline.period_from == '2001' and pipeline.period_to == '2025'
+    remaining = deepcopy(value)
+    remaining['measures'] = remaining['measures'][1:]
+    remaining['outputs'] = [{'show': 'series', 'source': 0}]
+    remaining['requested'] = remaining['requested'][:1]
+    checked = compile_ask(remaining, recipe_snapshot(), question=question, trusted_context={})
+    assert checked.period_from == '2010' and checked.period_to == '2025'
+    assert len(checked.sources) == 1
