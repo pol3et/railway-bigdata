@@ -100,7 +100,7 @@ def test_recorded_route_reports_not_held_and_persists_checked_choices(db, ctx, m
     assert child_ports.model_calls==0 and child_obs['cells']
 
 
-@pytest.mark.parametrize('damage', ['held_measure','unheard','wrong_place','incomplete_review','numeric_label'])
+@pytest.mark.parametrize('damage', ['held_measure','unheard','wrong_place','incomplete_review','stale_review','numeric_label'])
 def test_not_held_tool_rejects_unchecked_semantic_claims(db, ctx, damage):
     stream, boot, ids = setup(db, ctx)
     args = reading(RECORDED['variants'][0], ids)
@@ -108,6 +108,7 @@ def test_not_held_tool_rejects_unchecked_semantic_claims(db, ctx, damage):
     if damage=='unheard': args['heard']='invented request'
     if damage=='wrong_place': args['geo']='HU'
     if damage=='incomplete_review': args['reviewed_metric_ids']=[]
+    if damage=='stale_review': args['reviewed_metric_ids']=ids[:-1]
     if damage=='numeric_label': args['measure']='Rail network length is 999999'
     text = RECORDED['question']+(' rail.passengers' if damage=='held_measure' else '')
     events, _, _, _ = asyncio.run(harness.run_request(db, stream, harness.text_request(boot,text),
