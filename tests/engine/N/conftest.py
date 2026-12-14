@@ -33,8 +33,11 @@ def db(database):
 
 @pytest.fixture
 def raw_root():
-    parent = Path.home() / "t9/<user>/data/RAILWAY/eng-n/tests"
-    assert (Path.home() / "t9/README.md").is_file()
+    from railway_engine.data_root import data_root
+
+    root = data_root()
+    assert (root / "README.md").is_file(), "RAIL_DATA_ROOT must contain the drive marker README.md"
+    parent = root / "eng-n/tests"
     parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="synthetic-", dir=parent) as path:
         yield Path(path)

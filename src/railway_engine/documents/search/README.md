@@ -130,6 +130,13 @@ locally without changing P's manifest. No E/Q fixture was edited.
 
 ## Verification and limits
 
+The F and N fixture directories are under `RAIL_DATA_ROOT` (default
+`~/railway-data`), which must already contain `README.md`. The F model tests
+require a provisioned offline cache with `offline-assets.json` and the pinned
+BGE-M3 files. The default is `$RAIL_DATA_ROOT/models/railway-17nov`; set
+`RAIL_MODEL_CACHE_ROOT` to use a different directory. Assets are never fetched
+during the checks.
+
 ```sh
 uv sync --python 3.12 --frozen --extra documents
 uv pip install --python .venv/bin/python lingua-language-detector==2.2.0

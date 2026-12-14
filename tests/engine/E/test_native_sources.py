@@ -108,6 +108,47 @@ def test_ods_keeps_stored_number_separate_from_display():
     assert cell["typed"]["value"] == "1234.50"
 
 
+@pytest.mark.parametrize("tag,repeated_tag,addresses,expected_text,shifted_cell,cell_count", [
+    (b"<table:table-row>", b'<table:table-row table:number-rows-repeated="2">',
+     ("A1", "A2"), "Év", "B3", 7),
+    (b'<table:table-cell office:value-type="float" office:value="2025">',
+     b'<table:table-cell table:number-columns-repeated="2" office:value-type="float" office:value="2025">',
+     ("A2", "B2"), "2025", "C2", 6),
+], ids=["repeated-row", "repeated-column"])
+def test_ods_repeated_cells_have_distinct_replayable_addresses(
+    tag, repeated_tag, addresses, expected_text, shifted_cell, cell_count
+):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from railway_engine.documents.native.admission import admit
+    from railway_engine.documents.native.sources import anchor, extract_source, replay_many
+
+    fixture = next(f for f in inputs() if f["format"] == "ods")
+    output = BytesIO()
+    with ZipFile(FIXTURES / fixture["path"]) as archive, ZipFile(output, "w") as target:
+        for item in archive.infolist():
+            data = archive.read(item.filename)
+            if item.filename == "content.xml":
+                assert tag in data
+                data = data.replace(tag, repeated_tag, 1)
+            target.writestr(item, data)
+    raw = output.getvalue()
+    assert admit(raw, fixture["media_type"]).name == "ods"
+
+    source = extract_source(raw, fixture["media_type"])
+    cells = {fragment["cell"]["address"]: fragment for fragment in source["fragments"]}
+    assert len(cells) == len(source["fragments"]) == cell_count
+    first, second = (cells[address] for address in addresses)
+    assert first["path"] == second["path"]
+    assert first["text"] == second["text"] == expected_text
+    assert first["typed"] == second["typed"]
+    anchors = [anchor(source, cell) for cell in (first, second, cells[shifted_cell])]
+    assert [locator["selector"]["cell"] for locator in anchors] == [*addresses, shifted_cell]
+    assert replay_many(raw, anchors) == [expected_text, expected_text, "1 234,50"]
+    assert cells[shifted_cell]["typed"]["value"] == "1234.50"
+
+
 def test_markdown_projection_is_deterministic_and_original_bound():
     from railway_engine.documents.native.sources import extract_source, projection
 

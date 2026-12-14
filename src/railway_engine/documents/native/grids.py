@@ -10,13 +10,14 @@ def attach_grids(source, data, members):
     from .sources import W, A, T, TAB, MAX_CELLS, EXCLUDED, bounded_integer, local
 
     fragments, tables = source["fragments"], source["tables"]
+    fmt = source["format"]
+    if fmt in {"xlsx", "ods", "csv"}:
+        # Explicit cell atoms already carry their expanded cell identity. An
+        # ODS repeat can legitimately map several addresses to one XML path.
+        return
     by_path = {(f["member"], f["path"]): i for i, f in enumerate(fragments)}
     if len(by_path) != len(fragments):
         raise NativeInputError("native_grid_fragment_identity")
-    fmt = source["format"]
-    if fmt in {"xlsx", "ods", "csv"}:
-        # These formats have explicit cell atoms already.
-        return
     if fmt == "md":
         _markdown(source)
         return
