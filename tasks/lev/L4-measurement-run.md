@@ -1,55 +1,48 @@
-# L4 · Run the measurement
+# L4 · Course-model check run (optional, short)
 
-**Owner:** Lev · **Time:** about 3 hours in total (mostly waiting) · **Starts:** Thu 10 Dec, evening (dry run) · **Send back by:** Sun 13 Dec (final run)
+**Owner:** Lev · **Time:** about 1 hour (mostly waiting) · **When:** after your clean install ([L2](L2-clean-install.md)) · **Send back by:** Tue 15 Dec, 12:00 (+04:00), so it can go into the report before the freeze at 20:00
 
 ## What this is and why
 
-You run the one evaluation command on the full golden set for three systems: the baseline (`lexical`), version 1 (`bounded`, the agent) and version 2 (`engine`, the agent with guards). The numbers from your runs are the numbers we show in the defense.
+The main measurement (all questions, three systems) now runs on Nikita's machine with the hosted model. Your run adds a second, independent data point: the same command on a **different model** (the course Qwen model) and a **different machine** (your install from the quickstart alone).
 
-It helps the criteria about the golden set (baseline plus two versions compared by one command), structured output (share of valid outputs from the traces) and LLMOps (traces, cost and latency next to quality).
+It shows two things at the defense: anyone can run the measurement from the README, and the agent's results are not tied to one model.
 
-Three runs:
-
-| Run | When | What |
-|---|---|---|
-| Dry run | Thu 10 Dec, evening, about 1 hour | 10 cases only, to find problems early |
-| Run 1 | Fri 11 Dec, about 1.5 hours including waiting | All three arms, full golden set, the model you chose |
-| Final run | Sun 13 Dec, about 1 hour | Same, with the frozen config Nikita announces |
+The three systems: the baseline (`lexical`), version 1 (`bounded`, the agent) and version 2 (`engine`, the agent with guards).
 
 ## What you need
 
-- The one command, written by Nikita (item I7, ready Thu 10 Dec, 12:00). Nikita posts how to run it in Telegram.
-- The golden set imported (item I5, Wed 9 Dec).
-- A working model. **Model rule: you do not get Nikita's API key. Run the measurement with the course model (Qwen, through the university VPN) or with your own key, on any OpenAI-compatible model.** The judge must be a different model from the answering model. Write down which models you used (answering and judge).
-- Your own working install from [L2](L2-clean-install.md).
+- Your working install from [L2](L2-clean-install.md), updated to the latest main (`git pull`, then restart the stack as QUICKSTART.md says).
+- The university VPN connected.
+- The course variables in your own local env file, never committed: `RAIL_COURSE_BASE_URL`, `RAIL_COURSE_API_KEY`, `RAIL_COURSE_MODEL`, `RAIL_COURSE_INPUT_TOKEN_UPPER_BOUND` (see QUICKSTART.md, "course model"). Ask the course owner for the values.
+- **Model rule:** you do not get Nikita's API key.
 
 ## Steps
 
-1. Update to the latest main and rebuild as the command's instructions say.
-2. Dry run (Thu 10 Dec): run the command on 10 cases. Check that all three arms finish and write a results folder. Report problems at once.
-3. Run 1 (Fri 11 Dec): run the command on the full set for all three arms.
-4. Final run (Sun 13 Dec): wait for Nikita's message that the config is frozen, update to that commit, run again.
-5. Name each run folder with the date, the commit and the model, for example `2026-12-13_<commit>_<model>`.
-6. Check the folder (see below), then send it.
+1. Update to the latest main and restart the stack.
+2. Set a budget scope and caps, as docs/EVALUATION.md says (`RAIL_MODEL_BUDGET_SCOPE`, `RAIL_MODEL_SCOPE_CAP_MICRO_USD`, `RAIL_MODEL_RUN_CAP_MICRO_USD`).
+3. Run 10 cases on all three systems:
 
-**The results folder must contain:**
+   ```sh
+   ./scripts/eval --set defense-v1 --arms lexical,bounded,engine \
+     --profile course --limit 10 --bindings "$RAIL_EVAL_BINDINGS" \
+     --out "$RAIL_DATA_ROOT/defense/e-eval/runs/course"
+   ```
 
-- the results table (per arm, per family of questions)
-- retrieval numbers and over-refusal numbers
-- traces of every model call (the folder the command writes)
-- cost and latency per arm
-- the commit hash and the model name, written in a small text file
-- the list of failed cases (failures are counted, never dropped)
+   `--limit 10` takes questions from every family before repeating one, with a fixed seed, so your 10 cases match ours.
+4. Rename the output folder to `<date>_<commit>_<model>`, for example `2026-12-15_a66cd93a_qwen`.
+5. If time allows and the 10 cases look fine, run again without `--limit` (the full set).
 
 ## What to send back
 
-The results folder (zip it), to Nikita in Telegram or a shared drive link, after each run: dry run Thu 10 Dec night, run 1 Fri 11 Dec (Nikita needs it by 20:00 for the judge check), final run Sun 13 Dec.
+Zip the run folder and send it to Nikita in Telegram or as a shared drive link. You do not need to grade the answers: we grade them blind with a different model.
+
+The folder already holds the results per system, the traces of every model call, cost and latency, the commit and model, and the failed cases (failures are counted, never dropped).
 
 ## Done when
 
-- All three arms finished on all cases; failures are counted, not dropped.
-- The run folder is named with date, commit and model.
-- The folder holds everything in the list above.
+- All three systems finished on the 10 cases; failures are counted, not dropped.
+- The folder is named with date, commit and model, and sent.
 
 ## If something is unclear
 
