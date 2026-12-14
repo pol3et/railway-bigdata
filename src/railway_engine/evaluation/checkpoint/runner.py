@@ -220,7 +220,10 @@ def verify_artifacts(directory):
 
 def replay(directory, *, judgments=None, final_gate=None, publish=True, development=False):
     verify_artifacts(directory)
-    directory=Path(directory);suite=load_json(directory/'suite.json');rows=recover(directory)
+    # Private journals repeat independently pinned corpora and can be larger
+    # than one imported bundle. Keep strict parsing and a separate finite cap;
+    # public case/bundle imports retain their 20 MiB default.
+    directory=Path(directory);suite=load_json(directory/'suite.json',max_bytes=128*1024*1024);rows=recover(directory)
     pins=load_json(directory/'implementation.json')
     if any('comparison_scope' in a.get('config',{}) for a in suite['arms']) and 'comparison_scope' not in pins:
         raise ValueError('comparison scope replay pin missing')

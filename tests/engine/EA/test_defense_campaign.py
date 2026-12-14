@@ -59,3 +59,18 @@ def test_technical_fallbacks_count_towards_the_failure_gate():
     assert technical_failure(dict(outcome='completed',reason='NO_VALID_OPTIONS'))
     assert technical_failure(dict(outcome='timed_out',reason='TIMEOUT'))
     assert not technical_failure(dict(outcome='completed',reason='NO_EVIDENCE'))
+
+
+def test_large_private_replay_does_not_relax_the_import_limit(suite,tmp_path):
+    import pytest
+    from railway_engine.evaluation.checkpoint.runner import replay
+    from railway_engine.evaluation.checkpoint.contracts import load_json, MAX_BYTES
+    host=Host(tmp_path)
+    asyncio.run(run_suite(suite,arm_factory=factory,store=host))
+    path=host.directory/'suite.json'
+    # Pretty-printed repeated corpus metadata can exceed the import bound.
+    # Whitespace expands the artifact without changing any schema or truth.
+    with path.open('ab') as stream:stream.write(b' ' * MAX_BYTES)
+    host.seal()
+    with pytest.raises(ValueError,match='20 MiB'):load_json(path)
+    assert replay(host.directory)['scheduled']==9
