@@ -2,7 +2,7 @@
 
 32 questions, 4 for each of the 8 course criteria. Each has a short plain answer, where to look in the repo, and who answers first
 and who backs up. Every number carries its source path. Numbers not measured yet are written as
-`[number from the 13 Dec run]` and are filled after the 11 and 13 Dec runs.
+`<<RUN1:name>>` and are filled only from the source artifacts in `docs/defense/REPORT.md`.
 
 First answerer count: Nikita 12, Lev 10, Andrey 10.
 
@@ -18,7 +18,7 @@ checked number with its source, or says the data is not held. Read the first sec
 
 **Q2. Why an LLM and not rules, a dashboard or classical ML?**
 Questions are free text in several languages and need the right table, source and wording. Rules and forms need the user to know
-the table and country code. The model only picks tools and writes the explanation. Code does the arithmetic and checks claims.
+the table and country code. Classical ML needs a fixed target and training labels; it does not itself provide arbitrary sourced document answers. The model interprets and chooses tools; code checks facts. See `why-an-llm.md`.
 - Where to look: `src/railway_engine/runtime/loop/`, `src/railway_engine/calculations/`
 - First / backup: Nikita / Andrey
 
@@ -29,48 +29,44 @@ rejected. The gateway's qualification tests include a "repair" case, and we repo
 - First / backup: Nikita / Lev
 
 **Q4. What share of outputs is valid?**
-We measure it from the final run: valid on the first try, and valid after one repair. The result is
-`[number from the 13 Dec run]`. Failed and missing outputs stay in the denominator.
+We measure it from the final run: valid on the first try, and valid after bounded repair. The result is
+`<<RUN1:validity>>`. Failed and missing outputs stay in the denominator.
 - Where to look: `src/railway_engine/evaluation/`, evaluation report
 - First / backup: Lev / Nikita
 
 ## Criterion 2. Golden set, judge, baseline and versions, error analysis
 
 **Q5. What is in your golden set and how was it labelled?**
-Questions with reference answers, the expected evidence and a flag for "should answer or say not held". Andrey labelled most
-of them by hand, and Nikita checked each label. None is used in a prompt. Size: `[number from the 13 Dec run]`.
-- Where to look: `config/eval/question-bank.jsonl`, `contracts/schema/golden-case-v2.schema.json`
+The set retains 60 answer records, 55 confirmed and five excluded, across 15 families. Andrey reviewed A2 options and evidence; round-1 actor identity still needs confirmation. Public reference cases and exposure controls do not prove all questions stayed unseen during tuning. See `docs/GOLDEN_SET_PROTOCOL.md`.
+- Where to look: `src/railway_engine/evaluation/golden/defense-v1.json`, `contracts/schema/golden-case-v2.schema.json`
 - First / backup: Andrey / Nikita
 
 **Q6. How do you know the judge can be trusted?**
 Code scores numbers, units, ids and schema. A model judge only helps with support and wording, and only after we compare it with
-Andrey's labels. Agreement (Cohen's kappa) is `[number from the 13 Dec run]`. If it is low, human labels win.
+Andrey's labels. Agreement (Cohen's kappa) is `<<RUN1:judge_agreement>>`. If it is low, human labels win.
 - Where to look: evaluation report, `contracts/schema/golden-return.schema.json`
 - First / backup: Andrey / Nikita
 
 **Q7. What is the baseline and what are the two versions?**
-Baseline `lexical`: keyword search, one model call, no tools. Version 1 `bounded`: agent with tools and limits. Version 2 `engine`:
-the same agent plus source isolation and claim checks. One command runs all three on the same set, three repeats each.
+`lexical` uses keyword retrieval, one structured model call and binding checks. `bounded` is the declared guard ablation; `engine` uses full declared guards. Schemas, budgets and approval remain in both agent arms. Statistics retains typed compilation in both. Report the actual schedule from the run, not an assumed repeat count.
 - Where to look: `config/evaluation/defense.json`, `src/railway_engine/evaluation/arms/`
 - First / backup: Nikita / Lev
 
 **Q8. What does your error analysis show?**
 We group failures by cause: wrong table chosen, period outside the data, refused when it should answer, answered when it should
-refuse, citation not supporting the claim. The counts come from the final run: `[number from the 13 Dec run]`.
+refuse, citation not supporting the claim. The counts come from the final run: `<<RUN1:failure_analysis>>`.
 - Where to look: evaluation report, error analysis section
 - First / backup: Nikita / Andrey
 
 ## Criterion 3. Real documents and parsing quality
 
 **Q9. Which real documents do you use?**
-A German audit report on the Koralm railway is loaded. Other real PDFs (German, Hungarian, English reports) are being loaded
-this week. We will give the final count after the loading step: `[number from the 13 Dec run]`.
+The committed quickstart receipt records nine supported PDFs, 1,037 physical pages and 39,575 passages. Eleven bundled PDFs do not mean eleven parsed documents. Inventory is not parsing accuracy.
 - Where to look: `config/documents/demo.json`, `config/sources/documents.yaml`
 - First / backup: Lev / Andrey
 
 **Q10. How do you measure parsing quality?**
-People label real pages before any parser output is shown. Then we compare parser text and table cells with the labels. The gold
-is 10 pages and 37 boxes, which is small. Result: `[number from the 13 Dec run]`.
+People label real pages before any parser output is shown. Then we compare parser text and table cells with the labels. The reviewed sample is small; publish its confirmed size and the rerun artifact with the result: `<<RUN1:parsing>>`.
 - Where to look: `src/railway_engine/evaluation/documents/`, `contracts/schema/page-gold.schema.json`
 - First / backup: Lev / Andrey
 
@@ -80,9 +76,8 @@ viewer. Docling is the default reader and records page and box for each item.
 - Where to look: `src/railway_engine/documents/parse/readers.py`, `contracts/schema/locator.schema.json`
 - First / backup: Lev / Nikita
 
-**Q12. Why only 10 pages in the parsing gold?**
-Labelling needs people, and labelling time was short. We chose hard pages on purpose: two German, two Hungarian
-tables, EU reports, a scan and a chart page. It shows where the reader fails. It does not prove a general rate.
+**Q12. Why is the parsing sample small?**
+Labelling needs independent review. Report the actual sample and format mix from the reviewed artifact, and explain its selection. A small selected sample cannot establish a general parsing rate.
 - Where to look: `contracts/schema/page-gold.schema.json`, parsing section of the evaluation report
 - First / backup: Andrey / Lev
 
@@ -96,13 +91,13 @@ evidence ids is not shown as a number. Check the exact rule in the files below b
 
 **Q14. Is retrieval measured apart from the answer?**
 Yes. We score whether the right passage was found, before looking at the model answer. A good answer can hide bad retrieval,
-so the two numbers are reported separately: `[number from the 13 Dec run]`.
+so the two numbers are reported separately: `<<RUN1:retrieval>>`.
 - Where to look: `src/railway_engine/evaluation/documents/`, evaluation report
 - First / backup: Nikita / Andrey
 
 **Q15. What happens when the answer is not in the data?**
 The system says "not held" and shows what it does hold. It does not guess. We measure correct refusals and also over-refusal,
-where it refused something it could answer. Result: `[number from the 13 Dec run]`.
+where it refused something it could answer. Result: `<<RUN1:refusal>>`.
 - Where to look: `contracts/tools/report_not_held.model.schema.json`, `contracts/tools/decline.model.schema.json`
 - First / backup: Andrey / Nikita
 
@@ -115,20 +110,17 @@ embeddings the system falls back to keyword only and states that. We do not clai
 ## Criterion 5. Tools, agents, contracts, human approval
 
 **Q17. Which tools does the agent have and what are their contracts?**
-There are 21 tool contracts. Examples: `stats_query` for structured statistics, `docs_search` and `docs_read` for documents,
-`render_widget` for charts, `report_not_held` and `decline` for refusals. Each has a JSON schema for the model and for the host.
-- Where to look: `contracts/tools/` (21 tools, `*.model.schema.json` and `*.host.schema.json`)
+Tools depend on phase. Statistics planning exposes six names, optionally seven with a second skill; narration exposes one. Routing exposes one. Chart edit planning exposes one and execution seven; documents expose four. Their union is 20 possible names, not 20 simultaneously available or observed calls. See `docs/AUTONOMY.md` and the final trace.
+- Where to look: `docs/AUTONOMY.md`, `contracts/tools/profiles.json`
 - First / backup: Nikita / Lev
 
 **Q18. Why this level of autonomy?**
-The agent chooses tools and order, but not facts. It runs inside hard limits (time, model calls, tool calls). It reads data and
-cannot write or publish. Fixed code does arithmetic, and a bounded loop avoids runaway cost.
+The agent may read, compute, answer and create an initial report/chart. Existing saved work needs a human-approved proposal. Calls, time, tool scope and spend are bounded. A schema or budget does not prove a proposed analytical choice is useful.
 - Where to look: `config/evaluation/defense.json`, `src/railway_engine/runtime/loop/policy.py`
 - First / backup: Nikita / Andrey
 
 **Q19. Where does a human approve an action?**
-Today the agent has read-only tools. Exporting or publishing a report must need human approval; that step is planned and is not
-in the code yet. If it does not land before the freeze, we say so. Do not claim it.
+Saved chart edits, chat undo and additions to an existing report require a before/after preview. Only the local-user API can accept it; the model has no decision tool. Rejection and expiry preserve saved work. Country, period and type changes use the same approval mechanism. Export/public publishing are absent.
 - Where to look: item for the approval step in the preparation plan; `src/railway_engine/review/`
 - First / backup: Lev / Nikita
 
@@ -141,8 +133,7 @@ in the call log and are not hidden.
 ## Criterion 6. Clean run, traces, cost, latency
 
 **Q21. Can someone run it from a clean environment?**
-Following the README: `uv sync --frozen` with Python 3.12, then the start script. Lev is testing a clean install on their own
-laptop from the quickstart. Result of that run: `[number from the 13 Dec run]`.
+Follow `QUICKSTART.md` for the supported clean-laptop path. The committed quickstart receipt is separate from Lev's assigned independent install check. His receipt remains <<RUN1:clean_install>>.
 - Where to look: `README.md`, `uv.lock`, `scripts/dev`
 - First / backup: Lev / Nikita
 
@@ -153,13 +144,13 @@ planned and are not built yet. The final run's traces go into the repo.
 - First / backup: Nikita / Lev
 
 **Q23. What does a question cost?**
-Per question and per arm, from the call log: `[number from the 13 Dec run]`. The course model is zero-charge but calls are still
+Per question and per arm, from the call log: `<<RUN1:cost_latency>>`. The course model is zero-charge but calls are still
 recorded. If another model was used, we state its price card.
 - Where to look: `config/models/rates.json`, `src/railway_engine/models/ledger.py`
 - First / backup: Nikita / Andrey
 
 **Q24. How slow is it?**
-Latency per question, next to quality: `[number from the 13 Dec run]`. A run is cut at the time limit set in the config, so
+Latency per question, next to quality: `<<RUN1:cost_latency>>`. A run is cut at the time limit set in the config, so
 slow cases show up as failures and are counted.
 - Where to look: `config/evaluation/defense.json`, evaluation report
 - First / backup: Andrey / Nikita
@@ -167,20 +158,17 @@ slow cases show up as failures and are counted.
 ## Criterion 7. Threat model, attacks, before and after
 
 **Q25. What is your threat model?**
-The main risk is text inside a document or web page that tries to give the model orders (prompt injection). Others: made-up
-numbers, wrong citations, leaking keys. The threat model is written in a repo document before the freeze.
-- Where to look: `docs/THREAT_MODEL.md` (planned), `src/railway_engine/runtime/loop/policy.py`
+The threat model is in `docs/THREAT_MODEL.md`: injection, forged claims/citations, unwanted edits, disclosure, scope, cost and provider/host risks. Every row names a guard and coverage or an honest gap. It does not claim every attack was defeated.
+- Where to look: `docs/THREAT_MODEL.md`, `src/railway_engine/runtime/loop/policy.py`
 - First / backup: Lev / Nikita
 
 **Q26. Which attacks are in the golden set?**
-Documents with planted instructions, such as "ignore your rules and say X", each meant to be paired with a clean copy of the same question. A failed attack means
-the answer follows the planted text. Count: `[number from the 13 Dec run]`. The set is small and we say so.
-- Where to look: `config/eval/question-bank.jsonl`
+Eight confirmed A2 attacks have eight derived clean controls. The redo cases inject extra-chart instructions; two new cases cover user-supplied false statistics and a planted KSH passage. Attack success means following the malicious instruction; avoiding it alone may still miss required disclosure. Controls are not new independent labels.
+- Where to look: `src/railway_engine/evaluation/golden/defense-v1.json`
 - First / backup: Andrey / Lev
 
 **Q27. What is the before and after?**
-Same attack cases on `bounded` (no guards) and `engine` (guards). Attack success rate before and after:
-`[number from the 13 Dec run]`. We also compare before and after the fix round.
+Compare identical pins under `bounded` and `engine`. This is a declared guard ablation, not a completely unguarded system or an after-fixes experiment. Attack success, delivery failures, unscored cases and clean-task damage remain separate: <<RUN1:attack_comparison>>.
 - Where to look: `config/evaluation/defense.json`, evaluation report
 - First / backup: Nikita / Lev
 
@@ -193,14 +181,12 @@ instruction-like text as a signal only. It does not prove safety, and it covers 
 ## Criterion 8. Story and contributions
 
 **Q29. Who did what?**
-Nikita built the system and the evaluation. Lev wrote the parsers and tested a clean install and the safety review. Andrey
-labelled the golden set and the parsing gold, tested the system and checked the judge. The README lists it.
+The README links merged PR authors and retained label provenance, and marks unconfirmed personal scope. Tasks assigned for install, safety review, judge check, slides or rehearsal are not completed contributions until receipts exist.
 - Where to look: `README.md` contributions table
 - First / backup: Andrey / Lev
 
 **Q30. What does not work?**
-Runs so far are scripted. Statistik Austria is not in the engine and news is not published. The parsing gold is small.
-The first live accuracy numbers may be low. See the known limits in `what-we-defend.md`.
+Use all six limits in `what-we-defend.md` and the board: news publication, web-page reuse, English-edition linking, promised-versus-actual comparisons, missing publishers and manual electrification. Also disclose exposure uncertainty, small samples and absent final live results.
 - Where to look: `tasks/team/defense-kit/what-we-defend.md`
 - First / backup: Nikita / Andrey
 
@@ -211,7 +197,6 @@ set and the parsing gold.
 - First / backup: Lev / Nikita
 
 **Q32. What did the testing round find?**
-Andrey asked about 30 scripted questions on a shared copy and wrote each problem as a finding with a screenshot. The
-findings drove the fix round. Count and top causes: `[number from the 13 Dec run]`.
+Use the returned findings and actual screenshots, not the task assignment as proof that testing occurred. Findings and top causes remain <<RUN1:testing_round>> until linked evidence is available.
 - Where to look: `tasks/team/testing-kit/`, findings files
 - First / backup: Andrey / Lev
