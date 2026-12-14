@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T16:30:00Z",
+  "updated": "2026-12-14T16:43:00Z",
   "countdown": {
     "freeze": "2026-12-15T20:00:00+04:00",
     "defense": "2026-12-16T20:25:00+04:00"
@@ -76,8 +76,8 @@
       "Label the sample Tuesday"
     ],
     "Lev": [
-      "Check the clean install from the quickstart",
-      "Optional course-model run"
+      "Clean install from the quickstart: launched; confirm on latest main",
+      "Course-model check run, 10 cases (task L4), send by Tue 12:00"
     ]
   },
   "defense_criteria": [
