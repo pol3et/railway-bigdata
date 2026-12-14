@@ -1,0 +1,4610 @@
+{
+  "schema_version": "railway-a1-score/1",
+  "generated_utc": "2026-12-14T19:33:13.226915+00:00",
+  "bundle_sha256": "e82cdb0b2fd101fc8e44d9c69be1dc4a7f7323a7ffdb21c39abdb4dea6997155",
+  "return_sha256": "8c515ce251fb9f16c1171c9f04bd2d17b57c3fd09a2b5bebbd4a6e465b458b36",
+  "export_sha256": "253f228b6ec6d1ebd876864893e766b9355bf86c4c87f2e6b440a7a3129e2653",
+  "reader": "text_layer",
+  "measurement": "sampled_conditional_on_gold_boxes",
+  "limitations": [
+    "Ten development pages, 37 sampled snippets and 17 numeric annotations; not a held-out or exhaustive table benchmark.",
+    "Text-layer cell scores are conditional on human-selected boxes and coordinates, not table detection accuracy.",
+    "Snippet hits mean normalized text containment at the labelled location; cell exact means identical normalized printed text.",
+    "Cell precision is restricted to predicted cells overlapping labelled numeric boxes (IoU >= 0.5); unlabelled page content is excluded.",
+    "Metric-name extraction is unscorable: this reader has no metric-name output. Human metric descriptions are retained without semantic guessing.",
+    "The human notes flag non-table numbers, a formula caveat and a quarter. Labels are preserved verbatim, not silently corrected.",
+    "Native HTML controls are unsupported by this PDF reader. Empty scans are scored as misses when the reader completes.",
+    "Zero denominators are null (unsupported), never perfect scores. Overall rates pool counts over scored pages only."
+  ],
+  "pages": [
+    {
+      "page_id": "DE1",
+      "page_no": 45,
+      "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "image_sha_view": "58703265dbb766ccdc2f3fd441a1a874d73cdb0cb5bc88b78a60de9747754062",
+      "language": "de",
+      "page_kind": "table",
+      "item_id": "01a1e99f-d90f-7eff-9062-ff7254ad7597",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 5,
+          "denominator": 5,
+          "value": 1.0
+        },
+        "snippet_tokens": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0
+        },
+        "snippet_numbers": {
+          "numerator": 1,
+          "denominator": 2,
+          "value": 0.5
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "cell_value_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_recall": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {
+          "DE1-s02": {
+            "metric": "valuation by the infrastructure company",
+            "unit": "%"
+          },
+          "DE1-s05": {
+            "metric": "alias of subsection 2 of section 7",
+            "unit": ""
+          }
+        }
+      },
+      "document_title": "Koralmbahn audit report 2025",
+      "publisher": "Austrian Court of Audit",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              492.14443299999994,
+              274.5487479,
+              514.2113143199999,
+              283.1865393
+            ],
+            "bbox_norm": [
+              0.82675,
+              0.32611,
+              0.8638199999999999,
+              0.33637
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "de",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "DE1-s02",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              106.96514443999999,
+              565.4217429,
+              122.79948603999999,
+              575.4991662
+            ],
+            "bbox_norm": [
+              0.17969,
+              0.67161,
+              0.20629,
+              0.68358
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "de",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "DE1-s05",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          }
+        ],
+        "regions": [
+          {
+            "id": "3f7f490d4e3e7877328cae35070e8fd12e4e178fa5c34bd83aab789bd1d63798",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Projekt Koralmbahn",
+            "bbox_norm": [
+              0.24999983201069761,
+              0.08363289740940033,
+              0.39860652873625013,
+              0.09669873736473891
+            ]
+          },
+          {
+            "id": "759dfd643a94dc2cf05fc66ad4bb91afbd36a2c73225d8ea118f88a309c7e52a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "gezeigt, entsprach die Höhe der Akontozahlungen nicht der Bewertung der ÖBB-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.14869828599935855,
+              0.8667313985445405,
+              0.16176412595469714
+            ]
+          },
+          {
+            "id": "f96863beaf6bd227bf13869da52f8fbdd426c46150638d0de68fbaf26f00d6e2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Infrastruktur AG:",
+            "bbox_norm": [
+              0.252380744394197,
+              0.16675290121037178,
+              0.37664159146345566,
+              0.17981874116571037
+            ]
+          },
+          {
+            "id": "4ef7f7e0c63c4fb937cde23ef9c1d72ddb7b8bd60f61282edb820ed03b5a57e4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Tabelle 2: Mehrkostenforderung 65 – Höhe und Bewertung der Akontozahlungen (bis Dezem-",
+            "bbox_norm": [
+              0.24999983201069761,
+              0.20459858176246304,
+              0.8666660507058911,
+              0.21528881445319462
+            ]
+          },
+          {
+            "id": "37e092ccbfbd160f65c730626cfe3d7c4aae0b34bf18c1a0e569a1a5eb961fba",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "ber 2015)",
+            "bbox_norm": [
+              0.3476143839160321,
+              0.21944731496988917,
+              0.40676005751953703,
+              0.23013754766062072
+            ]
+          },
+          {
+            "id": "e47cb9f72571040459705bcb508417dbaf7a770af39f12afbf367067cb3543b9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Vergleich zur Bewertung",
+            "bbox_norm": [
+              0.7062513859117453,
+              0.25726567603843725,
+              0.8557423783253484,
+              0.26795590872916886
+            ]
+          },
+          {
+            "id": "116861e98e3f814da06af69fbb53cab9726652fd934e6070e1ebefc30dab78c3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Sphäre Betrag",
+            "bbox_norm": [
+              0.39794397892742195,
+              0.26349808169713373,
+              0.6605495602040062,
+              0.2741883143878653
+            ]
+          },
+          {
+            "id": "80b031d342595ef7501f7b5f311f8a3dc51a018d8d1855234d237987b7b3dc69",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "ÖBB-Infrastruktur AG",
+            "bbox_norm": [
+              0.7158627258616171,
+              0.26973405076672713,
+              0.8461268386429153,
+              0.28042428345745873
+            ]
+          },
+          {
+            "id": "95e625b17320c50027d3da7edb148fb997fff58e7699c65df5ae1f508df87866",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "in Mio. EUR in %",
+            "bbox_norm": [
+              0.6051337530826038,
+              0.2903379301333903,
+              0.7936530281751659,
+              0.30102816282412187
+            ]
+          },
+          {
+            "id": "4c41529b550f5b6d3a5132ecd0ff5c64fede44c9f4caa675bc8ff2a904566ea3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Forderung Auftragnehmer 168,83 184,0",
+            "bbox_norm": [
+              0.2599510143194083,
+              0.30845787454418033,
+              0.8619608383338152,
+              0.3191481072349119
+            ]
+          },
+          {
+            "id": "488c0582339808364d855b6252424c03e1dbff9003969361fa19ed72557709b8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Bewertung ÖBB-Infrastruktur AG 91,75 100,0",
+            "bbox_norm": [
+              0.2599358952821887,
+              0.32657781895497034,
+              0.8619608383338152,
+              0.3372680516457019
+            ]
+          },
+          {
+            "id": "fd9b8a78e3b16a6b9f81f1f67cbb0ebeb2152ca930835b9391cae279eff9a1a3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Akontozahlungen (auf Vorschlag Gutachter) 65,60 71,5",
+            "bbox_norm": [
+              0.2599358952821887,
+              0.34469776336576036,
+              0.8619457192965956,
+              0.3553879960564919
+            ]
+          },
+          {
+            "id": "2e1d50ed729d6a6261d28a8fad3208760991e7e2615dd1a16e54a4f9d5e742e1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Differenz Forderung zu Akontozahlungen 103,23 –",
+            "bbox_norm": [
+              0.2599358952821887,
+              0.3620159403247454,
+              0.8619306002593757,
+              0.372706173015477
+            ]
+          },
+          {
+            "id": "3fea6f912e3c2168eb862c905d40f9ef904772ce9418bdae7d28ecad7452f576",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Quelle: ÖBB-Infrastruktur AG; Berechnung: RH",
+            "bbox_norm": [
+              0.6126326275542774,
+              0.38090878855907545,
+              0.8619663819807957,
+              0.3904112176175035
+            ]
+          },
+          {
+            "id": "0780c4e5562ccd7ea6e94d2521ce0ef1cf29a8612fdbb352fa6a91aa3aad9993",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Die Abwicklung der Mehrkostenforderung 65 dauerte insgesamt rund neun Jahre",
+            "bbox_norm": [
+              0.252380744394197,
+              0.4195175141645583,
+              0.8667295506622139,
+              0.4325833541198969
+            ]
+          },
+          {
+            "id": "fd405189f1bf1a82b1da485935cede4c29725376fbc5953061ca9fd3bcad0dcc",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(bis 2022). Die Forderungen des Auftragnehmers stiegen in dieser Zeit auf",
+            "bbox_norm": [
+              0.252380744394197,
+              0.4375720105952084,
+              0.8667295506622145,
+              0.450637850550547
+            ]
+          },
+          {
+            "id": "ee4d5591f4601279e11c5db65d515232eeb6932d8473787763d568d4ae649d76",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "272,71 Mio. EUR. Die ÖBB-Infrastruktur AG beauftragte die Mehrkostenforde-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.455626744586585,
+              0.8666631948877495,
+              0.46869258454192353
+            ]
+          },
+          {
+            "id": "23f8df26f756ee51eba98f8e5903510095a6ddf37c2b8216269d0d27acb1ede4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "rung 65 schließlich mit 208,08 Mio. EUR (TZ 13).",
+            "bbox_norm": [
+              0.252380744394197,
+              0.4727013030205846,
+              0.608279520760118,
+              0.4867470809725736
+            ]
+          },
+          {
+            "id": "7a7d889897a3f3d42d3d07fc329d0572e50bc745dbe2da25aca4682d0a757040",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Die von der ÖBB-Infrastruktur AG gesamt geleisteten Akontozahlungen konnten die",
+            "bbox_norm": [
+              0.252380744394197,
+              0.5097905902196249,
+              0.8666704184277544,
+              0.5228564301749634
+            ]
+          },
+          {
+            "id": "413aee8e6ff504c44748eea331ef23c2a27792ce8c655d85cbcb4a3ca27b28bb",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "vom Auftragnehmer geforderten Bauzinsen nicht vollständig abwenden; insgesamt",
+            "bbox_norm": [
+              0.252380744394197,
+              0.527845086650275,
+              0.8666741141924083,
+              0.5409109266056136
+            ]
+          },
+          {
+            "id": "26498f96a4427e7caf5be2916040cd8f62dc9dd9ab809dd0edbf6e420183bb91",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "fielen im Baulos KAT 2 13,49 Mio. EUR (1,6 % der Schlussrechnungssumme) an",
+            "bbox_norm": [
+              0.252380744394197,
+              0.5458998206416515,
+              0.8666768020212474,
+              0.5589656605969902
+            ]
+          },
+          {
+            "id": "98ce4909754388d3a52739367962075cc01cf4b51b20148300ba485e3fe4a5a9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "zusätzlichen Bauzinsen an.",
+            "bbox_norm": [
+              0.252380744394197,
+              0.5639543170723016,
+              0.44880878785638934,
+              0.5770201570276402
+            ]
+          },
+          {
+            "id": "9aba31437a0af15e8b78b8eaa8493002d395723063af6b373465d1e22e045605",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(4) Laut ÖBB-Infrastruktur AG fielen im Projekt Koralmbahn bei der Verrechnung der",
+            "bbox_norm": [
+              0.252380744394197,
+              0.6000636662746914,
+              0.8667628125440969,
+              0.61312950623003
+            ]
+          },
+          {
+            "id": "bb0e1eaf450f7c179b9cb8259fdb493b73845163e797624a67818f372f1411d6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "bis November 2023 angefallenen Kosten von 5,156 Mrd. EUR keine Verzugszinsen",
+            "bbox_norm": [
+              0.252380744394197,
+              0.6181181627053416,
+              0.8666962887803306,
+              0.6311840026606802
+            ]
+          },
+          {
+            "id": "b4f0600bc63137dba50ab9161b01efcbba591a313a9603736f6e1cdf75dea980",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "für nicht fristgerecht geleistete Zahlungen an.",
+            "bbox_norm": [
+              0.252380744394197,
+              0.6361728966967182,
+              0.5889688144658949,
+              0.6492387366520568
+            ]
+          },
+          {
+            "id": "8c0273435bc33ff35ffa5c6f161c598d9978dc36630852f3fe4d9a9b1d373105",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "7.2 Der RH wies kritisch auf die mit November 2023 prognostizierten zusätzlichen",
+            "bbox_norm": [
+              0.18151714498820717,
+              0.6722820083383815,
+              0.8667859950678339,
+              0.6853478482937201
+            ]
+          },
+          {
+            "id": "f152e7a2f8e06a58eb8f0baff676e965e791d0a127933e86277727c530fa85bb",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Bauzinsen von 26,77 Mio. EUR beim Projekt Koralmbahn hin. Zwar setzte die ÖBB-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.6903367423297581,
+              0.866651939604486,
+              0.7034025822850966
+            ]
+          },
+          {
+            "id": "dc06ece95ef78bcd9ffc971fbbeab7d147bf4aee8552c55e97c8c82f225125fd",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Infrastruktur AG gegensteuernde Maßnahmen mit laufenden Akontozahlungen.",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7083912387604082,
+              0.8667369421915209,
+              0.7214570787157468
+            ]
+          },
+          {
+            "id": "7f34cadb296dd98cf9c8ac4a3c6be626f4eea158b7a2d68f0da9b4e4ff578fc4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Diese reichten jedoch nicht aus, um die zusätzlichen Bauzinsen vollständig abzuwen-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7264459727517846,
+              0.8666722663100813,
+              0.7395118127071232
+            ]
+          },
+          {
+            "id": "599546f6bc09043d20ccce0826671f04c0336ab7e0e8a0500f71159e13779002",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "den. Als Gründe dafür erkannte der RH die grundsätzliche Komplexität der Tunnel-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7445029635700625,
+              0.8666944408980035,
+              0.7575688035254011
+            ]
+          },
+          {
+            "id": "9caf43da73e471f424bae16621a49f8a0d95bdc0b389845e2b1a5eab464a7548",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Projektabschnitte, den langwierigen Prozess bis zu einer Einigung über die",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7625599543883405,
+              0.8668090096022694,
+              0.7756257943436791
+            ]
+          },
+          {
+            "id": "9c83cc65ed5869835074e1a9806f7cce1a08ae8964466fa4181896eb982628df",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Mehrkosten und die zu geringe Bewertung der Mehrkosten. Die ÖBB-Infrastruk-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7806169452066184,
+              0.8666722663100813,
+              0.793682785161957
+            ]
+          },
+          {
+            "id": "b3d088b8ee91b744f5fdae3abf33f475a6ae5d650cec9afa8911cb86c1756c19",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "tur AG leistete beispielsweise für die Mehrkostenforderung 65 – entgegen ihrer",
+            "bbox_norm": [
+              0.252380744394197,
+              0.7986644335958379,
+              0.8667238390259309,
+              0.8117302735511766
+            ]
+          },
+          {
+            "id": "971306e9e5d3328a1f3a8c8a4773af6a97823e04664627402bc6183a95f142a3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "eigenen Bewertung – geringere Akontozahlungen, wodurch höhere Bauzinsen anfie-",
+            "bbox_norm": [
+              0.252380744394197,
+              0.816718930026488,
+              0.8666631948877495,
+              0.8297847699818266
+            ]
+          },
+          {
+            "id": "db130cbc7f9fe081fd4d094347d8f4e8997c88c4a035b02ab383ebab21e4f1c6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "len.",
+            "bbox_norm": [
+              0.25237167297186514,
+              0.8347759208447659,
+              0.27972033140929586,
+              0.8478417608001045
+            ]
+          },
+          {
+            "id": "3495747fd8b0c6f3669e718eb8de088168f211e9e3e2250329d4b446b5229f99",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Der RH erkannte insbesondere bei langjährigen und komplexen Bauvorhaben für die",
+            "bbox_norm": [
+              0.25237167297186514,
+              0.8708899024813218,
+              0.8668202648855315,
+              0.8839557424366603
+            ]
+          },
+          {
+            "id": "4c8d456932c4d4e4fc8525a1f45dcd882e6b61df76af75ded7fa05d13feb5ea9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "ÖBB-Infrastruktur AG ein hohes Risiko für zusätzliche Bauzinsen, die vor allem",
+            "bbox_norm": [
+              0.252380744394197,
+              0.8889375096509046,
+              0.8667048562347553,
+              0.9020033496062432
+            ]
+          },
+          {
+            "id": "67d4dc8c2c2aabd65d1987153655cd169eeb960f013cc5f96a736eac49cdf31c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "43",
+            "bbox_norm": [
+              0.10952381752330012,
+              0.9513698939291356,
+              0.12500571163628302,
+              0.9620601266198672
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "DE2",
+      "page_no": 44,
+      "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "image_sha_view": "143ffa1c2c0d53ed002f71441579698f326a57287cc53364f37f6ae58a3be695",
+      "language": "de",
+      "page_kind": "text",
+      "item_id": "01a1e99f-d913-758c-9dee-48ea5fb77a62",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 2,
+          "denominator": 3,
+          "value": 0.6666666666666666
+        },
+        "snippet_tokens": {
+          "numerator": 8,
+          "denominator": 9,
+          "value": 0.8888888888888888
+        },
+        "snippet_numbers": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Koralmbahn audit report 2025",
+      "publisher": "Austrian Court of Audit",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [],
+        "regions": [
+          {
+            "id": "7cf43f3093ea9eb5a4115900eefa954f8732601decb5cad5ee5a36d736e375a0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Projekt Koralmbahn",
+            "bbox_norm": [
+              0.27380929182429664,
+              0.08363289740940033,
+              0.4224159885498492,
+              0.09669873736473891
+            ]
+          },
+          {
+            "id": "06476e3545de46dec7e00bad36888fdd12cdd6997b2a23bad711c87284cd5b36",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Zusätzliche Bauzinsen",
+            "bbox_norm": [
+              0.27619020420779605,
+              0.14435686372328926,
+              0.5106387625236025,
+              0.16336172184014539
+            ]
+          },
+          {
+            "id": "f2f69051e4627a7bbccffe82b28c3cbb7f3dcf6fa0ad5bca0f284e6bfe72c06f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "7.1 (1) Bauzinsen sind jener Teil des Entgelts für die Errichtung von Bauvorhaben, der",
+            "bbox_norm": [
+              0.20532677279110867,
+              0.18480739764102197,
+              0.8904864298241488,
+              0.19787323759636055
+            ]
+          },
+          {
+            "id": "c47d68256ca8007886157fdbd6da7c79e9dad125e5ec9ed92706dfc9f01cdeea",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "die Kosten für die Vorfinanzierung17 des Auftragnehmers abdeckt. Im Falle von Mehr-",
+            "bbox_norm": [
+              0.27619020420779605,
+              0.2028620128520352,
+              0.890478870305539,
+              0.21592785280737378
+            ]
+          },
+          {
+            "id": "ebf97983ecfaa2e0c011676b32d7db8d7cca78f3b708f377f3eae2668317cd90",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "kostenforderungen, insbesondere bei komplexen Sachverhalten, die oftmals",
+            "bbox_norm": [
+              0.27618734838965464,
+              0.2209190036703131,
+              0.8904751745408844,
+              0.2339848436256517
+            ]
+          },
+          {
+            "id": "c02c684e1c2767fc743fa164e7ddab48637130d46555f43d7dcd0fbc0a558573",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Un einigkeiten in der Sphärenzuteilung und langwierige Verhandlungen zwischen",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.23897136205442512,
+              0.8905280911711545,
+              0.2520372020097637
+            ]
+          },
+          {
+            "id": "aa379ab7824552de70d89b4179ac44644c5d0c1a88d7f89a7cbf731be3aee66f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Auftragnehmer und Auftraggeber zur Folge haben, kann sich dieser Vorfinanzie-",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.25702597726543835,
+              0.890481894112983,
+              0.27009181722077696
+            ]
+          },
+          {
+            "id": "04c2ced0be59a65687c2bf532f252b69a68af26f1b79638c9da7656753cfbd60",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "rungszeitraum erheblich verlängern. Dies führt in der Regel zu einem Anspruch des",
+            "bbox_norm": [
+              0.2761903721970986,
+              0.2750829680837163,
+              0.8904874377599631,
+              0.28814880803905485
+            ]
+          },
+          {
+            "id": "dbd572cd5959bb68aaec86e9ed3bbf13b085ea9f9eb2f37af42606de4b263a4a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Auftragnehmers auf zusätzliche Bauzinsen.",
+            "bbox_norm": [
+              0.2761903721970986,
+              0.29313995890199424,
+              0.5924831506729653,
+              0.3062057988573328
+            ]
+          },
+          {
+            "id": "0b30e544a11a11eb7713408cb7e95dc7eb9d83167de1f33d69f43815c30d474e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(2) Regelungen ÖBB-Infrastruktur AG",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.3292443193291284,
+              0.5486809479972315,
+              0.34231015928446695
+            ]
+          },
+          {
+            "id": "56b3590ab218167170e9a1cbdea831f6e6ef8406929a9c776f4fe48fc46ac623",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Die Höhe zusätzlicher Bauzinsen war grundsätzlich in den Allgemeinen Geschäftsbe-",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.36535354975115514,
+              0.890481894112983,
+              0.3784193897064937
+            ]
+          },
+          {
+            "id": "388eebab4247ce2fbe0e53760262bb11dc5186aed69993090fac6f29d6705055",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "dingungen Bau der ÖBB-Infrastruktur AG geregelt. In den Jahren 2008 bis 2014 galt",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.38340816496216834,
+              0.8905003729362516,
+              0.396474004917507
+            ]
+          },
+          {
+            "id": "0a7bcd5d87b4b8d82a6a4660c1c0e1356535009244e8af219501e339eb53b9d7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "dafür ein Wert von 0,5 Prozentpunkten über dem von der Oesterreichischen Natio-",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.40146278017318177,
+              0.8904728226906511,
+              0.4145286201285204
+            ]
+          },
+          {
+            "id": "e212667b00f768d230cff5c745e59c9b0df4a1f5ca66a4c123026e4b06b28c38",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "nalbank verlautbarten 3-Monats-EURIBOR. Infolge der zum Teil negativen Zinsen",
+            "bbox_norm": [
+              0.2761813007747667,
+              0.4195197709914597,
+              0.8903564061040588,
+              0.4325856109467983
+            ]
+          },
+          {
+            "id": "6694625f118470a2d8095fc6f370875066d08b93a208765848cc61babec92c22",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "änderte die ÖBB-Infrastruktur AG diesen Wert in zwei Schritten bis 2016 auf",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.4375720105952084,
+              0.8905658887642036,
+              0.450637850550547
+            ]
+          },
+          {
+            "id": "0db27c4dd6c7ee4dc493cdcba0c1c14e481253a3ba171c638ffde7ce4381ddc3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "2,0 Prozentpunkte über dem 12-Monats-EURIBOR18.",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.4556266258062217,
+              0.6601678885088598,
+              0.46869246576156026
+            ]
+          },
+          {
+            "id": "29182b24ac14d121c6f7e582b7787eaf5d6c296384e4cde318cea4fbc8762b1c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Die ÖBB-Infrastruktur AG sah in ihren internen Regelwerken als Maßnahme zur",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.4917358562282484,
+              0.8904493041883093,
+              0.504801696183587
+            ]
+          },
+          {
+            "id": "64ff36038c7b01dd2b6694bd67e62f423e1fa717505e9acc0cacf19e152ab024",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Verringerung bzw. Vermeidung von zusätzlichen Bauzinsen leistungsgerechte Akon-",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.5097904714392617,
+              0.890481894112983,
+              0.5228563113946002
+            ]
+          },
+          {
+            "id": "4e0711fa1559e95255880be37dc20497c7117aa7951211c70b44d2bba7529716",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "tozahlungen vor. Beim Projekt Koralmbahn leistete die ÖBB-Infrastruktur AG Akon-",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.527845086650275,
+              0.8904728226906511,
+              0.5409109266056136
+            ]
+          },
+          {
+            "id": "8f11e1437e1acdc391d52e2ca8e5d8bdb0aec97a0b52716666b7c46510a2eb2c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "tozahlungen für einige Mehrkostenforderungen, trotzdem prognostizierte sie",
+            "bbox_norm": [
+              0.2761813007747667,
+              0.5459020774685529,
+              0.8904857578669394,
+              0.5589679174238915
+            ]
+          },
+          {
+            "id": "afe0508f1de76db5eb8c28b0d25acdbb4a31b61a4d63bc479cc5562237394332",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "insgesamt 26,77 Mio. EUR (November 2023) an zusätzlichen Bauzinsen. Diese",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.5639543170723016,
+              0.8906020064642284,
+              0.5770201570276402
+            ]
+          },
+          {
+            "id": "e92b244796eb466dcdb547e3220e34c9592636ae739a797400682ce239e80aaf",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Bauzinsen fielen ausschließlich in vier Tunnel-Baulosen19 an.",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.582008932283315,
+              0.7174920541059946,
+              0.5950747722386536
+            ]
+          },
+          {
+            "id": "5ad29be11751aa030b54f44e61f29eba41488f4bd4f7679085bc9b49d7cfbe51",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(3) Zusätzliche Bauzinsen Baulos KAT 2",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.6181181627053416,
+              0.5600528158366876,
+              0.6311840026606802
+            ]
+          },
+          {
+            "id": "2683a74d3fc207e95da2d0dd144fb14dfc301ba72adf00e93591f0e8ff4b019b",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Die ÖBB-Infrastruktur AG leistete auch beim Baulos KAT 2 Akontozahlungen. Zur",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.6542273931273681,
+              0.8905433781976765,
+              0.6672932330827067
+            ]
+          },
+          {
+            "id": "06324e1095f31b3166166b58036b10afdf91cf021eb5c3bc90973264f72a5cc9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Feststellung der grundsätzlichen Anspruchsgrundlagen und Berechnungsmethodik",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.6722820083383815,
+              0.8904985250539245,
+              0.6853478482937201
+            ]
+          },
+          {
+            "id": "021f0c3e45eb8c8f097e4cb43a412edd46fb7f6d3dca48691c4765e7ebd9497f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "der Bauzinsen sowie zur Höhe der Akontozahlungen holte sie Gutachten ein. Auf",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.6903389991566594,
+              0.8904745025836757,
+              0.7034048391119979
+            ]
+          },
+          {
+            "id": "2d67c751d3c290d5b3a18cd4ff0fa44ac3f82e91f23e9712b0abd4fb496c8b68",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "deren Basis bewertete sie die Ansprüche des Auftragnehmers und leistete laufend",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.7083959899749372,
+              0.8904911335246174,
+              0.7214618299302759
+            ]
+          },
+          {
+            "id": "b9b67ca51198f7580d304831fda17b212e361a93a2736bbb2882b2054ebc65c5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "– analog zu den Forderungen des Auftragnehmers – Akontozahlungen.",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.7264458539714215,
+              0.7961733716796915,
+              0.73951169392676
+            ]
+          },
+          {
+            "id": "38989a20c8d0bb04d7de91922afc26b53571462ba0680158018bcf5c394f6276",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Über die Bearbeitungsdauer hinweg bestanden zum Teil erhebliche Divergenzen",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.762555084393448,
+              0.8905872234056137,
+              0.7756209243487866
+            ]
+          },
+          {
+            "id": "65c02c5ae6a9830f33577c6725eee18b50eca52a171af5a2e4c10d7e652f1b36",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "zwischen den Mehrkostenforderungen des Auftragnehmers, den Bewertungen des",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.7806120752117259,
+              0.890491133524617,
+              0.7936779151670645
+            ]
+          },
+          {
+            "id": "cbea41ef794fdc065b58d89db427ee7abe7773f8b0e6ae62943484a82377e4a9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Auftraggebers (ÖBB-Infrastruktur AG) und den geleisteten Akontozahlungen. Wie",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.7986643148154747,
+              0.8903795886277961,
+              0.8117301547708133
+            ]
+          },
+          {
+            "id": "58cde220257921208907646b3ec6cda45cc918160597373533e23fe0391a8c62",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "am Beispiel der Mehrkostenforderung 65 zum Stand Dezember 2015 (Tabelle 2)",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.816718930026488,
+              0.8905806718228184,
+              0.8297847699818266
+            ]
+          },
+          {
+            "id": "368bded53b0566e5c8b3229c8c7359b66fd1e1e7f6bccd5c64d0e6b8fd4d3029",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "17 die Kosten des für die Durchführung eines Bauauftrags erforderlichen Kapitals, mit dem der Unternehmer in",
+            "bbox_norm": [
+              0.2523809123834994,
+              0.8632262884699902,
+              0.8904954172518293,
+              0.8740024231194099
+            ]
+          },
+          {
+            "id": "e52bf9298d38e9f1966ccf3a2eabb4153b71fc5242c960c08b23288e079b08dc",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Vorlage treten muss (Oberndorfer/Jodl (Hrsg.), Handwörterbuch der Bauwirtschaft3 (2009) S. 71)",
+            "bbox_norm": [
+              0.2761903721970985,
+              0.8755521148843673,
+              0.8255877945692419,
+              0.885880459442445
+            ]
+          },
+          {
+            "id": "dd11c28878ec9ac28b15f249e22ac3d809de3a4db2847b079c90bc1fd459917c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "18 Zum Stand November 2023 ergab dies einen Zinssatz von rd. 6 %.",
+            "bbox_norm": [
+              0.2523809123834994,
+              0.8919394220147526,
+              0.6490374212970119,
+              0.9027155566641724
+            ]
+          },
+          {
+            "id": "1e78a98180dd0e4cf0bc9572ce4b84fe28d896ff6783346262f5e03988cd6ca2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "19 Koralmtunnel Baulose KAT 2 und KAT 3, Baulos GU 1 sowie Tunnelkette Granitztal",
+            "bbox_norm": [
+              0.2523809123834994,
+              0.9087745192364798,
+              0.7381874962202406,
+              0.9195506538858995
+            ]
+          },
+          {
+            "id": "80c6e6b04b4a151e046078a3a0215d620e890255e37e24808f0295ae3164832f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "42",
+            "bbox_norm": [
+              0.15130863666601713,
+              0.9513698939291356,
+              0.16679053077900002,
+              0.9620601266198672
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "HU1",
+      "page_no": 8,
+      "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "image_sha_view": "037a4a242ca1ef911772fa9689ff77f6e3de36fac4fbd12ef7cfa008fdea51dc",
+      "language": "hu",
+      "page_kind": "table",
+      "item_id": "01a1e99f-d915-7c9a-b769-4b937c0fd8f9",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 3,
+          "denominator": 6,
+          "value": 0.5
+        },
+        "snippet_tokens": {
+          "numerator": 7,
+          "denominator": 10,
+          "value": 0.7
+        },
+        "snippet_numbers": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        },
+        "cell_value_precision": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        },
+        "cell_value_recall": {
+          "numerator": 2,
+          "denominator": 4,
+          "value": 0.5
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {
+          "HU1-s01": {
+            "metric": "double or multi-track length",
+            "unit": "km"
+          },
+          "HU1-s02": {
+            "metric": "number of passenger carriages",
+            "unit": "pieces"
+          },
+          "HU1-s04": {
+            "metric": "year",
+            "unit": "pieces"
+          },
+          "HU1-s06": {
+            "metric": "goods transported, 300 km and more",
+            "unit": "thousand tonnes"
+          }
+        }
+      },
+      "document_title": "Statistical Yearbook of Hungary 2022 — Transport",
+      "publisher": "Hungarian Central Statistical Office",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "1 335",
+            "text_norm": "1 335",
+            "is_header": false,
+            "bbox": [
+              305.04429780000004,
+              138.65214,
+              327.10910320000005,
+              147.771
+            ],
+            "bbox_norm": [
+              0.51249,
+              0.16467,
+              0.54956,
+              0.1755
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "number",
+            "value_num": "1335",
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": null,
+            "missing_reason": null,
+            "publisher_status": "observed",
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU1-s01",
+            "text": "1 335",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "2 003",
+            "text_norm": "2 003",
+            "is_header": false,
+            "bbox": [
+              510.80589960000003,
+              249.00466,
+              533.346881,
+              258.1151
+            ],
+            "bbox_norm": [
+              0.85818,
+              0.29573,
+              0.89605,
+              0.30655
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "number",
+            "value_num": "2003",
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": null,
+            "missing_reason": null,
+            "publisher_status": "observed",
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU1-s02",
+            "text": "2 003",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              453.7302538,
+              442.35312000000005,
+              472.91419440000004,
+              450.98362000000003
+            ],
+            "bbox_norm": [
+              0.76229,
+              0.52536,
+              0.79452,
+              0.53561
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU1-s04",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              506.9667306,
+              523.4293,
+              532.3885768,
+              532.06822
+            ],
+            "bbox_norm": [
+              0.85173,
+              0.62165,
+              0.89444,
+              0.63191
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU1-s06",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          }
+        ],
+        "regions": [
+          {
+            "id": "ae46d5f561eb0864f91d787c9ec45f5e1624e2decf7792a8b95cd2d912881df2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "5.6.6. Közforgalmú vasúti pályahálózat és járműállomány*",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.056136484560570105,
+              0.644677228587749,
+              0.07159966745843231
+            ]
+          },
+          {
+            "id": "1df90092a2390071e6e4dcc2ede1516fac31b2690c747bcd41377f014701a231",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Public railway network and rolling stock*",
+            "bbox_norm": [
+              0.14767648936527666,
+              0.07387995249406172,
+              0.5403460569201304,
+              0.08934313539192393
+            ]
+          },
+          {
+            "id": "8c78f9093d2eb24e3c90113067e8bd9586a7d81df287f9990f1cf393fe0ab372",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Megnevezés",
+            "bbox_norm": [
+              0.20170693189072947,
+              0.10090674584323041,
+              0.27787904976311284,
+              0.11038418052256521
+            ]
+          },
+          {
+            "id": "4fe5237452c036de5315bae0e7d6c6e1661f73cf0d6072045e7f82d3fc15a3ed",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "2000 2010 2015 2020a) 2021a) 2022a)+",
+            "bbox_norm": [
+              0.4175270387419777,
+              0.10575498812351546,
+              0.8887181210308793,
+              0.11694
+            ]
+          },
+          {
+            "id": "17662bc3858a448dd72cd9ad3416a622746ac43d093da8d86b5d33f609d2655e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Denomination",
+            "bbox_norm": [
+              0.19828015187661704,
+              0.11302080285035625,
+              0.2811114310675044,
+              0.12249823752969105
+            ]
+          },
+          {
+            "id": "83299ae5c833e3e7afa0aa4481acbeac50b5842a0340b7b0e345232bfe39dd75",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "A működtetett vasútvonalak hossza, kilométer 7 668 7 352 7 197 7 787 7 889 7 907",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.12691624703087898,
+              0.894296421491213,
+              0.13639368171021377
+            ]
+          },
+          {
+            "id": "af59ba4bbb99515db4026f8a60d8909be2b301a8dd6367fe3515869369e4ffcc",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Length of railway operated, total, kilometres",
+            "bbox_norm": [
+              0.09626826719532273,
+              0.13903030403800481,
+              0.35613644030778524,
+              0.1485077387173396
+            ]
+          },
+          {
+            "id": "e2db56542256fccade0e082ea89d689c9358c952c039951504f8956c6c281bc1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ebből: – Of which:",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.15235567695962002,
+              0.20535409764456838,
+              0.1618331116389548
+            ]
+          },
+          {
+            "id": "0f796a2749cae630767c9fba444ca137dfdf727b519f614dd415598b61bf430e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "két- vagy többvágányú 1 293 1 335 1 205 1 219 1 315 1 315",
+            "bbox_norm": [
+              0.10816278686872081,
+              0.1656098693586699,
+              0.894296421491213,
+              0.1750873040380047
+            ]
+          },
+          {
+            "id": "70e961fea5f850f8f6854405f6625a2586fafa90086459c2e4254d234e96b9b4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "double or multi-tracked",
+            "bbox_norm": [
+              0.10816278686872081,
+              0.17772392636579573,
+              0.2448210577601559,
+              0.18720136104513055
+            ]
+          },
+          {
+            "id": "3827188a25f533176fc417d8a5b7c9e3de04f9f1ada723d20796c5f3ee086842",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "villamosított – electrified 2 718 2 929 2 963 3 111 3 221 3 221",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.19104926365795735,
+              0.894296663418567,
+              0.20052669833729217
+            ]
+          },
+          {
+            "id": "100c3a16819ccd368c39cd22e2f0056a374c74b3c0a73a74c14d100c9feda1f6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "A működtetett vonalak vágányhossza, kilométer 12 739 9 178 9 358 11 393 11 586 11 603",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.20437467933491688,
+              0.8942870367259161,
+              0.21385211401425167
+            ]
+          },
+          {
+            "id": "aabd3b740947a17a9e1b6c12f496171fec7911b37b5691df40802e51af99fcef",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Length of rail tracks operated, kilometres",
+            "bbox_norm": [
+              0.09626826719532273,
+              0.21641765558194773,
+              0.33894220960317173,
+              0.22589509026128252
+            ]
+          },
+          {
+            "id": "e8d53c4d940d2b0fb52c22908fafa3adc96001ae8932b0efe6d44c3e9e938af6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Járműállomány, darabb)",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.2291754156769596,
+              0.23812506300191522,
+              0.24036042755344414
+            ]
+          },
+          {
+            "id": "7deb81698fc4c39c716c0d47793e600bf445f9da6eee28a96ebde5ac7c3cd6d8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Rolling stockb)",
+            "bbox_norm": [
+              0.09626647290077617,
+              0.24264334916864608,
+              0.18147374080172038,
+              0.25382880997624696
+            ]
+          },
+          {
+            "id": "6b8a9344907f87f43b9df74d27840a4291606ac47312732895e78c62fff38ba6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "mozdony – locomotive 1 101 1 077 1 153 1 154 1 198 1 140",
+            "bbox_norm": [
+              0.10816122442122246,
+              0.25788944180522566,
+              0.8942961997244707,
+              0.2673668764845605
+            ]
+          },
+          {
+            "id": "35f46edd7748a7ecf44d8c3e76389752f421ee64d1159cf374cc653d40a3b109",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "motorkocsi (motorvonattal együtt) 339 431 515 492 711 733",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.27121553444180535,
+              0.8943891703907797,
+              0.28069296912114017
+            ]
+          },
+          {
+            "id": "7743efaeb1fa26513b00bd8bf2d8804809ab0598c5b509b8cbfabc3c163a8980",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "rail cars (including motor train)",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.28332959144893116,
+              0.28875406740364906,
+              0.292807026128266
+            ]
+          },
+          {
+            "id": "d1c29c0d2c22769b14073edcb69883207ea91d4c9c50662f21024f1fb48d0d09",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "személykocsi – passenger carriage 2 988 2 788 2 526 2 056 2 121 2 003",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.2966549643705464,
+              0.8942966634185674,
+              0.3061323990498812
+            ]
+          },
+          {
+            "id": "a87f11ca2bf59b332069b7214cad29f8ec6de356f442da179f7d281dd03dc47a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "teherkocsi – freight wagon 20 778 11 357 8 916 8 640 8 806 8 713",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.3099091211401425,
+              0.8942913006955402,
+              0.31938655581947734
+            ]
+          },
+          {
+            "id": "37b96aea820edd924cb6cd066e12eabacf4f722e7d1548f168c7838505bf81b1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "* 2016-tól a MÁV Zrt. nemcsak az üzemeltetett, hanem az üzemeltetésre fenntartott állapotban lévő vonalakat is számba veszi a müködtetett vonalak",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.32890845605700714,
+              0.9098627835086185,
+              0.3372457482185273
+            ]
+          },
+          {
+            "id": "43f62ba8744bdbf08b9d12887758ea58f11faafafbd3c2467b52d2aaf3ca25f5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "hosszának meghatározásakor, illetve nem szerepelnek a járműállományban a MÁV Zrt. tulajdonában lévő, de a közforgalomban nem üzemeltetett",
+            "bbox_norm": [
+              0.10241771781862158,
+              0.33845715676959615,
+              0.909677618359598,
+              0.34679444893111633
+            ]
+          },
+          {
+            "id": "d7d049af6d344e1b6e6bbe5877c8d2161cee7d985fd27455ea17c557a152f216",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "személykocsik. – From 2016, MÁV Zrt. does not only count the number of lines operated, but also the ones maintained for operation, and the vehicles owned",
+            "bbox_norm": [
+              0.10241771781862158,
+              0.34800585748218515,
+              0.9097530996942302,
+              0.35634314964370534
+            ]
+          },
+          {
+            "id": "ba3eaec3551726e9984d2bab1dbb282d41d9127975e75e68834ed1ca9dfb16dc",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "by MÁV Zrt. and not operated in public transport are not included either.",
+            "bbox_norm": [
+              0.10241771781862158,
+              0.35755455819477416,
+              0.4757413225362047,
+              0.36589185035629435
+            ]
+          },
+          {
+            "id": "3574bdb9997a8de1fa8788faaa44eba0187fde6716b7efe75a3a7c7c240953d7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "a) Normál és keskeny nyomtávú vasúti infrastruktúra és közlekedési eszközök együttes adatai. – Aggregated data of normal and narrow-gauge railway",
+            "bbox_norm": [
+              0.0905235106347232,
+              0.3671749596199523,
+              0.9097790464030107,
+              0.37551225178147246
+            ]
+          },
+          {
+            "id": "e45350904afe7e91fa50867151ccaf2f0d51157e0d0587aabe3973d1f8e2ed6c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "infrastructure and means of transport.",
+            "bbox_norm": [
+              0.10241771781862168,
+              0.3767236603325413,
+              0.2985771949867275,
+              0.38506095249406147
+            ]
+          },
+          {
+            "id": "87b0e50d91ac07f3933f14dcc4bd0416a64a70a32dacadd316902ac5e90aa48a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "b) Leltári állomány az év végén. – Inventory stock at the end of the year.",
+            "bbox_norm": [
+              0.09052233123886963,
+              0.3862723610451303,
+              0.46453352373912155,
+              0.39460965320665053
+            ]
+          },
+          {
+            "id": "9ef5bc92300804e0bb72349e30af4db7e520419f8e31f0c46a87f0b95245b080",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Forrás: Innovációs és Technológiai Minisztérium OSAP 1812- es számú „Vasúti infrastruktúra, közlekedési eszközök, üzemi és szállítási teljesítmények adatai”",
+            "bbox_norm": [
+              0.0905223312388696,
+              0.3958210617577195,
+              0.909729511777158,
+              0.40415835391923965
+            ]
+          },
+          {
+            "id": "066b16902774818d3827c09615e5b084b57cf8d8f4f25c33f849c8febdd2b001",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "c. és az OSAP 2453-as számú „Keskeny nyomtávú vasúti infrastruktúra közlekedési eszközök, üzemi és szállítási teljesítmények adatai” c. adatgyűjtései. –",
+            "bbox_norm": [
+              0.10241771781862158,
+              0.40536976247030854,
+              0.90985688652935,
+              0.4137070546318287
+            ]
+          },
+          {
+            "id": "49ef794e72fa63ea81811e17764cae87cc18cabfdf2bb7ac2cb2e2a831cdfe18",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Source: Ministry of Innovation and Technology, data collections: OSAP 1812 Rail Infrastructure, Means of Transport, Operational and Transportation",
+            "bbox_norm": [
+              0.10241771781862138,
+              0.4149184631828976,
+              0.9097094620476458,
+              0.4232557553444178
+            ]
+          },
+          {
+            "id": "802291f06722b324670dd014b642e6237a2e54e2b272288b4f18c2a42f3802e1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Performance, OSAP 2453 Rail Infrastructure, Means of Transport, Operational and Transportation Performance on narrow gauge.",
+            "bbox_norm": [
+              0.10241771781862138,
+              0.4244671638954867,
+              0.7777869594435666,
+              0.43280445605700685
+            ]
+          },
+          {
+            "id": "1c40babd760eb9da615dc8903db7f8db499a9ddb8fcacebe864614cf281afe8d",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "5.6.7. Közforgalmú vasúti áruszállítás kilométer-övezetek szerint",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.4635530878859857,
+              0.7068915695037128,
+              0.4778048693586698
+            ]
+          },
+          {
+            "id": "82956bc6e484aa229174c6ea91a6cdca0110abb9689bdf61d5f692d92869d722",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Goods transport by public railways by kilometre-zone",
+            "bbox_norm": [
+              0.14767648936527675,
+              0.4799426365795724,
+              0.6619092100399853,
+              0.4941944180522565
+            ]
+          },
+          {
+            "id": "9a028951c5213a05b97a47bb2a324abea7bf95093861c7d4a72dbf421d2ad40b",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(ezer tonna – thousand tonnes)",
+            "bbox_norm": [
+              0.7181210308793387,
+              0.5027357244655581,
+              0.9048376398642518,
+              0.5122131591448931
+            ]
+          },
+          {
+            "id": "cf51afe3e296073f4343180a64bbe27efc4f708d83995fa5e32addd03906baa5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Megnevezés",
+            "bbox_norm": [
+              0.2017068915695036,
+              0.520194106888361,
+              0.27786694331507666,
+              0.5296715415676959
+            ]
+          },
+          {
+            "id": "28e7b918e905378293b92fbf10e670ebda0eeb9d8d07216fd27d5946471f6157",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "2000a) 2010 2015 2020 2021 2022+",
+            "bbox_norm": [
+              0.4129914754208527,
+              0.5249711401425179,
+              0.8841839991935754,
+              0.5361561520190024
+            ]
+          },
+          {
+            "id": "25a0d1ed98f25998e1aeba32263d3e8d143c4042b3cb0339d4c34f9f300aa068",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Denomination",
+            "bbox_norm": [
+              0.1982801115553912,
+              0.5323081638954869,
+              0.28111139074627856,
+              0.5417855985748219
+            ]
+          },
+          {
+            "id": "668592685f9411163cc1fa7d13d82e8295b2be82ece360ec6efe53a7b0096a88",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "50 kilométernél kisebb távolságra 11 238 9 434 12 715 6 596 6 468 7 602",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.5462036579572447,
+              0.8942897180874296,
+              0.5556810926365796
+            ]
+          },
+          {
+            "id": "f85f33019c31a8afb0c5b7a52d88cff45f8dd44de2db41aa0ab1efdbc337dcaf",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Less than 50 kilometres distance",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.5583177149643705,
+              0.2919808440576594,
+              0.5677951496437055
+            ]
+          },
+          {
+            "id": "bf6a0f869b571956d7932bf44a236fcdab0265dbeec0ca4b491b85b640202aa1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "50–149 kilométer távolságra 17 308 11 440 7 567 10 931 11 048 11 502",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.5716430878859857,
+              0.8942816740028894,
+              0.5811205225653208
+            ]
+          },
+          {
+            "id": "a1881381a612e0fa0b74291968b756398e9e55084e717be03d120ad996e24c0d",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "50–149 kilometres distance",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.5836860641330167,
+              0.2599171230805417,
+              0.5931634988123516
+            ]
+          },
+          {
+            "id": "f68e99a46c546024531db16e63b666eb1d4f6b14b0db655068d3b8df5fc0523c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "150–299 kilométer távolságra 11 508 12 550 16 214 17 300 17 676 15 502",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.5970111401425178,
+              0.894278992641376,
+              0.6064885748218527
+            ]
+          },
+          {
+            "id": "52c6641467be54ffbe8cbaeb1481aafc367abb5a911351dd6285eef6a91f636a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "150–299 kilometres distance",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6091251971496437,
+              0.26736862672625256,
+              0.6186026318289787
+            ]
+          },
+          {
+            "id": "ee77848c20ffae05a3bc812edf6d30be65b4b0ffe1119743d749562ead325cc0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "300 kilométer és annál nagyobb távolságra 9 572 12 371 13 776 17 064 15 837 17 091",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6224506888361045,
+              0.8942816740028894,
+              0.6319281235154395
+            ]
+          },
+          {
+            "id": "7c5d4e981aa1d088110c1c872f916c0ac758f8b7a21980b38803fe1810e06b49",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "300 kilometres distance and more",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6344936650831354,
+              0.29772432041934094,
+              0.6439710997624705
+            ]
+          },
+          {
+            "id": "5722e6ff55c2a647101b00d268014ec99f28bd45c72f30426f1e8179c1a52ad4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Összesen 49 625 45 794 50 272 51 892 51 029 51 696",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6478187410926365,
+              0.8942803333221326,
+              0.6572961757719714
+            ]
+          },
+          {
+            "id": "71dbca88d9e19f027f5dc6fcd8339915c39489f896d6b3c68a9ebb4ad1ab89fe",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Total",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6599327980997625,
+              0.12823679983871508,
+              0.6694102327790974
+            ]
+          },
+          {
+            "id": "56f3717ed49d5b325f66fd20cea3a300fbf53337223c42da833ce2552fd65ec4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "a) 2000-ben a kilométer-övezetek 1 kilométerrel eltérnek. – In 2000 zones differ by 1 kilometre.",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.6789320902612828,
+              0.5823268640166659,
+              0.6872693824228029
+            ]
+          },
+          {
+            "id": "8d84d2f58271f6ce93f088d5c7818e77a3deae27703f6cd16da2970bd11c840b",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "396 | MAGYAR STATISZTIKAI ÉVKÖNYV, 2022 − STATISTICAL YEARBOOK OF HUNGARY, 2022",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.9398377434679335,
+              0.6986324921877628,
+              0.9493625653206651
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "HU2",
+      "page_no": 9,
+      "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "image_sha_view": "6a620b2e3077dd77582f093799f080ca5f578230bb306042723de5d377563c42",
+      "language": "hu",
+      "page_kind": "table",
+      "item_id": "01a1e99f-d917-7f57-b6b3-579aa7ee7b7f",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 2,
+          "denominator": 6,
+          "value": 0.3333333333333333
+        },
+        "snippet_tokens": {
+          "numerator": 2,
+          "denominator": 6,
+          "value": 0.3333333333333333
+        },
+        "snippet_numbers": {
+          "numerator": 4,
+          "denominator": 6,
+          "value": 0.6666666666666666
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 5,
+          "value": 0.0
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 6,
+          "value": 0.0
+        },
+        "cell_value_precision": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        },
+        "cell_value_recall": {
+          "numerator": 2,
+          "denominator": 6,
+          "value": 0.3333333333333333
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 6,
+          "value": 0.0
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {
+          "HU2-s01": {
+            "metric": "goods imported from a country",
+            "unit": "thousand tonnes"
+          },
+          "HU2-s02": {
+            "metric": "goods imported from a country",
+            "unit": "thousand tonnes"
+          },
+          "HU2-s03": {
+            "metric": "goods exported to a country",
+            "unit": "thousand tonnes"
+          },
+          "HU2-s04": {
+            "metric": "passengers, distance 1-30 km",
+            "unit": "thousand persons"
+          },
+          "HU2-s05": {
+            "metric": "passengers, total",
+            "unit": "thousand persons"
+          },
+          "HU2-s06": {
+            "metric": "dunno",
+            "unit": "items"
+          }
+        }
+      },
+      "document_title": "Statistical Yearbook of Hungary 2022 — Transport",
+      "publisher": "Hungarian Central Statistical Office",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "1 333",
+            "text_norm": "1 333",
+            "is_header": false,
+            "bbox": [
+              454.68855800000006,
+              196.70803999999998,
+              476.7533634,
+              205.81848
+            ],
+            "bbox_norm": [
+              0.7639,
+              0.23361999999999997,
+              0.80097,
+              0.24444
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "number",
+            "value_num": "1333",
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": null,
+            "missing_reason": null,
+            "publisher_status": "observed",
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU2-s01",
+            "text": "1 333",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              233.10005640000003,
+              207.73824,
+              248.92695620000003,
+              216.37715999999998
+            ],
+            "bbox_norm": [
+              0.39162,
+              0.24672,
+              0.41821,
+              0.25698
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU2-s02",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              454.68855800000006,
+              387.17686000000003,
+              476.27123520000004,
+              395.81578
+            ],
+            "bbox_norm": [
+              0.7639,
+              0.45983,
+              0.80016,
+              0.47009
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU2-s03",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              449.41490880000003,
+              539.74726,
+              475.312931,
+              548.37776
+            ],
+            "bbox_norm": [
+              0.75504,
+              0.64103,
+              0.79855,
+              0.65128
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU2-s04",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "103 824",
+            "text_norm": "103 824",
+            "is_header": false,
+            "bbox": [
+              445.5757398,
+              595.39504,
+              476.7533634,
+              604.5139
+            ],
+            "bbox_norm": [
+              0.74859,
+              0.70712,
+              0.80097,
+              0.7179500000000001
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "number",
+            "value_num": "103824",
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": null,
+            "missing_reason": null,
+            "publisher_status": "observed",
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "HU2-s05",
+            "text": "103 824",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "| 397",
+            "text_norm": "| 397",
+            "is_header": true,
+            "bbox": [
+              520.3948938,
+              790.66326,
+              542.4596992,
+              799.7821200000001
+            ],
+            "bbox_norm": [
+              0.87429,
+              0.93903,
+              0.91136,
+              0.94986
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "text",
+            "value_num": null,
+            "unit": null,
+            "scale": null,
+            "unit_source": "unknown",
+            "symbol_raw": null,
+            "missing_reason": null,
+            "publisher_status": null,
+            "locale": "hu",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [],
+            "table_id": "HU2-s06",
+            "text": "| 397",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          }
+        ],
+        "regions": [
+          {
+            "id": "732f5c629fcd37f2db3bb7ee6a122d5c8c4430463be24f878f8507aed2eb29f8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "5.6.8. A közforgalmú vasút nemzetközi áruszállításai országonként*",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.056136484560570105,
+              0.736408017203723,
+              0.07159966745843231
+            ]
+          },
+          {
+            "id": "d86c69bed0c38f3386852323682518a2c67ea499640262942a4cfd913fcbb4b4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "International goods transport by public railways by country*",
+            "bbox_norm": [
+              0.14767648936527675,
+              0.07387995249406172,
+              0.7252188770538625,
+              0.08934313539192393
+            ]
+          },
+          {
+            "id": "7844502c90d4b472b7b0ea89e226d043bdcd260f81b92e444a5c4c60fecf1516",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(ezer tonna – thousand tonnes)",
+            "bbox_norm": [
+              0.7181210308793387,
+              0.09791387173396678,
+              0.9048376398642518,
+              0.10739130641330158
+            ]
+          },
+          {
+            "id": "bdc9d77884a0a7943fbf1b9adfa5e2983c5e2cde8b2619400f96a24842aba24a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ország",
+            "bbox_norm": [
+              0.19162631295991392,
+              0.11537225415676967,
+              0.23495041161251295,
+              0.12484968883610448
+            ]
+          },
+          {
+            "id": "2f8d638349bdf66e1d7d7cd8a5a325688e4a5fc5b311f519cb7e5860dfdb3993",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "2000 2010 2015 2020 2021 2022+",
+            "bbox_norm": [
+              0.3689380464366116,
+              0.12022054631828974,
+              0.8797486643593965,
+              0.13140523040380045
+            ]
+          },
+          {
+            "id": "035d2fd920483e0639620186be993a83117b315a0193821f1d22248055819869",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Country",
+            "bbox_norm": [
+              0.18971048015859673,
+              0.1274863111638955,
+              0.23660749302778797,
+              0.13696374584323032
+            ]
+          },
+          {
+            "id": "75b772beefbc4f160370073929b6fb97cfd8986f6b5c053951ac5ea517897765",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Behozatali forgalom – Import traffic",
+            "bbox_norm": [
+              0.386882161217701,
+              0.14138180522565327,
+              0.6130630489566882,
+              0.15085923990498806
+            ]
+          },
+          {
+            "id": "b84e6e4a3d75f56a21ced32589816e5661ce6b072361f65da237dbf54d17d3fd",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Összesen – Total 16 410 12 768 12 903 13 661 13 307 14 536",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.1547072209026129,
+              0.8942789926413752,
+              0.16418465558194772
+            ]
+          },
+          {
+            "id": "ce7e9b3fc3a43a7eed13120581b78ed2110009e696d7da2faa8e7a89e4a7ecd1",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ebből: – Of which:",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.1680324940617578,
+              0.20535409764456838,
+              0.1775099287410926
+            ]
+          },
+          {
+            "id": "0844482c6f88b998a3177a47193b0880fde34c316753276f6234bc627bb15767",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ausztria – Austria 2 875 1 969 1 375 1 353 1 540 1 447",
+            "bbox_norm": [
+              0.10816278686872081,
+              0.18128668646080767,
+              0.8942950808104558,
+              0.1907641211401425
+            ]
+          },
+          {
+            "id": "a089651c84746a473e3519d35b20eae7ce683839118a6a8b06cfe8c7fff4046d",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Csehország – Czechia 1 654 918 904 683 715 670",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.19461195961995256,
+              0.8943902691441815,
+              0.20408939429928735
+            ]
+          },
+          {
+            "id": "7da5bd8cde98b723943631b3fa055ca1687dabcb124c0288174123be1eb9a74e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Horvátország – Croatia 328 532 1 119 642 581 777",
+            "bbox_norm": [
+              0.10816278686872077,
+              0.20793723277909745,
+              0.8943916098249383,
+              0.21741466745843224
+            ]
+          },
+          {
+            "id": "c061a36bae4149cd3c2335635c5a2258cbaf6bd9f5a8812d8635b659d09b4d53",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Lengyelország – Poland 1 016 377 322 848 715 772",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.22119142517814733,
+              0.8943916098249383,
+              0.23066885985748214
+            ]
+          },
+          {
+            "id": "8e0f2b878676cf57e6eaaaa9f4965061382c1e84f4b138d497a6da78d90ab839",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Németország – Germany 1 201 1 151 1 184 1 273 1 333 1 394",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.23451669833729222,
+              0.8942964214912126,
+              0.243994133016627
+            ]
+          },
+          {
+            "id": "b3b213d501f368e5347078eb590bf6feab0727f585591c83f74c2b76b81aac9e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Olaszország – Italy 264 224 178 1 081 524 386",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.24784197149643708,
+              0.894391609824938,
+              0.25731940617577187
+            ]
+          },
+          {
+            "id": "1830516d5d809037095a8cbf2415b074e0f46974afa1fe094bf719c38ad3945c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Románia – Romania 1 274 1 063 1 116 1 110 1 181 1 012",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.26109616389548695,
+              0.8942950808104558,
+              0.27057359857482177
+            ]
+          },
+          {
+            "id": "3542108486ebb83feddaa6b8562cdcd4a2604f061b44e5c3267d938f657abdc5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Svájc – Switzerland 14 14 26 13 9 10",
+            "bbox_norm": [
+              0.10816278686872079,
+              0.27442143705463184,
+              0.8944076979940189,
+              0.28389887173396666
+            ]
+          },
+          {
+            "id": "11eb16ebfad900e6c20c27b1aba251297d81d25ba015eff651d56295c12e0ee5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Szlovákia – Slovakia 1 207 1 398 1 606 1 868 2 025 1 920",
+            "bbox_norm": [
+              0.1081614461879641,
+              0.28774671021377674,
+              0.8942950808104558,
+              0.29722414489311155
+            ]
+          },
+          {
+            "id": "eb3ed8d6e3a0622970336c812f425b68eb4a9a9994e8d6d32884fccd0b8f2a7b",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Szlovénia – Slovenia 389 643 619 963 1 004 1 049",
+            "bbox_norm": [
+              0.1081614461879641,
+              0.30100090261282664,
+              0.8942897180874293,
+              0.31047833729216145
+            ]
+          },
+          {
+            "id": "d7f2a3a106aa03d4796a2591065a4749e51ccb1e40ebc3ce98f57bb0388c4fa7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Kiviteli forgalom – Export traffic",
+            "bbox_norm": [
+              0.39817214475320045,
+              0.3143261757719715,
+              0.6019623231746244,
+              0.3238036104513063
+            ]
+          },
+          {
+            "id": "c5f2e7519715b238864edb3679b4f11e3f7a2762008023da5d04ed0b9a7296f8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Összesen – Total 11 610 11 859 13 017 14 877 13 904 13 081",
+            "bbox_norm": [
+              0.09626692651456596,
+              0.32765144893111636,
+              0.8942789926413752,
+              0.3371288836104512
+            ]
+          },
+          {
+            "id": "3d19b68de1432b592edb23d6975ebad01bef584cf504c9e89e151b92b2a1b44a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ebből: – Of which:",
+            "bbox_norm": [
+              0.09626692651456593,
+              0.34090564133016626,
+              0.2053540976445683,
+              0.3503830760095011
+            ]
+          },
+          {
+            "id": "4bea5244dce4e860f1da8de0f19398392d490804eaef3b30cf83932b9b0d7c3f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Ausztria – Austria 3 937 3 668 3 571 2 976 3 030 2 757",
+            "bbox_norm": [
+              0.10816278686872072,
+              0.35423091448931115,
+              0.8942950808104558,
+              0.363708349168646
+            ]
+          },
+          {
+            "id": "02e47513e1fd14d8cc829b980f5fb7a719b927c19d402c49d1542e84e61327f0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Csehország – Czechia 411 184 290 326 331 247",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.36755618764845605,
+              0.8943902691441815,
+              0.37703362232779086
+            ]
+          },
+          {
+            "id": "57650e8477e5dfad959db3c474e875ade27e85453a242e92266efd95fd22179e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Horvátország – Croatia 379 539 370 667 686 856",
+            "bbox_norm": [
+              0.10816278686872068,
+              0.38081038004750595,
+              0.8943902691441815,
+              0.3902878147268407
+            ]
+          },
+          {
+            "id": "aa2f5b05123786c8049bb4e6df105a63f798e17cdc7708602eb207f3ff6de371",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Lengyelország – Poland 284 201 203 692 471 405",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.3941356532066507,
+              0.8943902691441815,
+              0.40361308788598566
+            ]
+          },
+          {
+            "id": "b1bbdaf0a1c335fa5b81cf220c9c6f978fdfb8f5dc9782855af1467e8da2fc97",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Németország – Germany 1 191 1 182 1 413 1 969 1 753 1 596",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.40738984560570063,
+              0.8942964214912126,
+              0.41686728028503556
+            ]
+          },
+          {
+            "id": "23ef695da11d137b8e266ba0e73190670d88f14ac4494c4dbba7f4c151a3c874",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Olaszország – Italy 1 269 1 920 1 985 3 391 2 826 1 905",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.4207151187648455,
+              0.8942964214912126,
+              0.43019255344418045
+            ]
+          },
+          {
+            "id": "599dff4702e358c880d51bdc7341693fe3c93ac82ffb8b4d44b33fd38462c1aa",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Románia – Romania 946 593 1 207 1 253 1 253 755",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.4340403919239904,
+              0.8943929505056947,
+              0.44351782660332534
+            ]
+          },
+          {
+            "id": "a956825a4613967d67371098a587ef98de7c1f64ad5e5a984531d4009c383fcb",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Svájc – Switzerland 53 32 73 44 32 44",
+            "bbox_norm": [
+              0.1081627868687207,
+              0.44729458432304026,
+              0.8944050166325054,
+              0.45677201900237524
+            ]
+          },
+          {
+            "id": "e8c94ea6815d07971778dfc6de16af03a953105f00a8e4a4f304aea3242e6bf8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Szlovákia – Slovakia 621 890 869 1 137 1 337 1 278",
+            "bbox_norm": [
+              0.108161446187964,
+              0.46061985748218515,
+              0.8942910587681856,
+              0.4700972921615201
+            ]
+          },
+          {
+            "id": "fbe37d1cb7277036478b8831b7f5ec8d109b3ef5fcb461e9134785138cce4f94",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Szlovénia – Slovenia 739 653 450 590 579 620",
+            "bbox_norm": [
+              0.108161446187964,
+              0.47394513064133004,
+              0.8943889284634248,
+              0.48342256532066497
+            ]
+          },
+          {
+            "id": "e36417011cdd71efa4764e5b946e05c1c7466672f14d66cf3962207431e6bf7a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "* Az országhatáron be-, illetve kiszállított árumennyiség a feladó, illetve a címzett ország szerint. – Goods carried through the frontier by country of consignor",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.49287520190023754,
+              0.9095337320654548,
+              0.5012124940617577
+            ]
+          },
+          {
+            "id": "2aaabbace88708c1551768f1ec424dff54d8ab67e7e8134abe5c39266dcfb1fa",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "or consignee.",
+            "bbox_norm": [
+              0.10241653842276816,
+              0.5024947695961995,
+              0.17305763247202724,
+              0.5108320617577197
+            ]
+          },
+          {
+            "id": "a55b1b4911f6c3d126a1c86563f967a096d3652c7ad18a7dfe9f425da0fd9357",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "5.6.9. Közforgalmú vasúti személyszállítás kilométer-övezetek szerint",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.5415103325415677,
+              0.7538174120493262,
+              0.5557621140142517
+            ]
+          },
+          {
+            "id": "88b6916c2901e676cbfe510115bc6dd47d0c54ee50ba1a3e2a72afe523464187",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Passenger transport by public railways by kilometre-zone",
+            "bbox_norm": [
+              0.14767648936527655,
+              0.5578998812351543,
+              0.7001256678203017,
+              0.5721516627078385
+            ]
+          },
+          {
+            "id": "ff648725116dddfdfee94b7194a68ec749c4ce2945761d5c6601b3da0c99c3b8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Megnevezés 2000a) 2010 2015 2020 2021 2022+",
+            "bbox_norm": [
+              0.17519572595006888,
+              0.5849711401425178,
+              0.8797486643593965,
+              0.5965835866983372
+            ]
+          },
+          {
+            "id": "e21bb252f724d48448b94f42793a07c5dbc542a11fd6cf9af98814f99db4f2d7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Denomination ezer fő – thousand persons",
+            "bbox_norm": [
+              0.17176894593595646,
+              0.5992202090261283,
+              0.7041276603608748,
+              0.6121181472684085
+            ]
+          },
+          {
+            "id": "8b45f67b48512bd77dd45306abdd75ec00a05d92629ab1a0c08d521e79c61ae0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Távolság, kilométer",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.616536080760095,
+              0.21277074359060522,
+              0.62601351543943
+            ]
+          },
+          {
+            "id": "75274a5e98ebf4bce3f1e77f7e1455ed44eedf0045e983c31b5c7441392d863f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Distance, kilometres",
+            "bbox_norm": [
+              0.09626692651456603,
+              0.6286501377672209,
+              0.21714136285743085,
+              0.6381275724465558
+            ]
+          },
+          {
+            "id": "435a4429a89a89af815d252527f7a70dea1f7d0b4c9a6acb4fc101ae0116857d",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "1– 30 55 538 73 235 80 501 57 754 56 921 75 088",
+            "bbox_norm": [
+              0.12309150902187425,
+              0.6419756294536818,
+              0.8942859379725132,
+              0.6514530641330167
+            ]
+          },
+          {
+            "id": "53fb5ccab4480832c33906b883067ecad711ea013c60fe0819409ac61540e9ec",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "31– 49 27 419 24 549 26 026 17 992 18 000 23 335",
+            "bbox_norm": [
+              0.11562659856859647,
+              0.6553009026128265,
+              0.8942778938879729,
+              0.6647783372921614
+            ]
+          },
+          {
+            "id": "26718cd92ec0b431f614e2d96389ddbb18cf9f115bf288eb799d4940c01d2978",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "50– 99 15 868 19 172 16 662 11 924 13 455 19 134",
+            "bbox_norm": [
+              0.11562659856859647,
+              0.6685550950118764,
+              0.8942778938879729,
+              0.6780325296912113
+            ]
+          },
+          {
+            "id": "e54f85c1940dffcad5472a80f6d61e32fffa614915bd5663c14e1412ac6fb05e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "100–299 21 547 22 802 20 595 12 710 14 962 22 970",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.6818803681710214,
+              0.8942618057188927,
+              0.6913578028503563
+            ]
+          },
+          {
+            "id": "1223a01e57f3875019fb50ddd913818f23298421bbd28d011029797192a22065",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "300– 864 761 612 350 486 876",
+            "bbox_norm": [
+              0.10816168811531869,
+              0.6952056413301662,
+              0.8943797856254823,
+              0.7046830760095011
+            ]
+          },
+          {
+            "id": "f1326aa9596d6d8cc4c9ffd47ef47c31633d2d0d3e30a1502d88802471afde55",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Összesen – Total 121 236 140 519 144 396 100 730 103 824 141 403",
+            "bbox_norm": [
+              0.09626716844192063,
+              0.7084598337292161,
+              0.8942631463996494,
+              0.717937268408551
+            ]
+          },
+          {
+            "id": "b8b4ec0f2642bb4190dc365f925cc79d88b0d05a38e1e7956e63d9324e612b09",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Átlagos utazási távolság, kilométer/fő 57,6 54,7 52,7 48,2 52,4 55,3",
+            "bbox_norm": [
+              0.09626716844192061,
+              0.7217851068883611,
+              0.8943864890292662,
+              0.731262541567696
+            ]
+          },
+          {
+            "id": "c9689feb955168f0ad9670f15ad96b0221143b4a65204a63c90841fd5bc91e97",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Average distance of travel, kilometres",
+            "bbox_norm": [
+              0.09626716844192057,
+              0.7338991638954869,
+              0.3202627465474949,
+              0.7433765985748219
+            ]
+          },
+          {
+            "id": "d69e309ac04aa030b2572cd1fd466b800443276428fd57b1776c65e5397e4afb",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "per person",
+            "bbox_norm": [
+              0.10816168811531865,
+              0.7448020047505939,
+              0.17226231645442017,
+              0.7542794394299288
+            ]
+          },
+          {
+            "id": "5e227584e2309f7ebaa3ef0f0680345e6bbcdb073293d05fc3d0028719762363",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "a) 2000-ben csak a fizető személyszállítás. – In 2000 only passenger transport against fee.",
+            "bbox_norm": [
+              0.09052115184301603,
+              0.763801567695962,
+              0.5621426833775746,
+              0.7721388598574822
+            ]
+          },
+          {
+            "id": "a434929ec099b09f14d29d23145df5daae7f9d556a352b67f43074ba86ae9dd7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "GAZDASÁGI ÁGAZATOK – ECONOMIC BRANCHES | 397",
+            "bbox_norm": [
+              0.5425220926716172,
+              0.9398377434679335,
+              0.9096353415543832,
+              0.9493151781472685
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "EN1",
+      "page_no": 16,
+      "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+      "image_sha_view": "7d7de470a873d28b72676144ea1f5dd8319f864dd3a09dfd1475cffbad3ee6f8",
+      "language": "en",
+      "page_kind": "table",
+      "item_id": "01a1e99f-d91a-74ec-8e7c-76d2d1a5fc87",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 4,
+          "denominator": 5,
+          "value": 0.8
+        },
+        "snippet_tokens": {
+          "numerator": 4,
+          "denominator": 5,
+          "value": 0.8
+        },
+        "snippet_numbers": {
+          "numerator": 2,
+          "denominator": 5,
+          "value": 0.4
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 5,
+          "value": 0.0
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 5,
+          "value": 0.0
+        },
+        "cell_value_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_recall": {
+          "numerator": 0,
+          "denominator": 5,
+          "value": 0.0
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 5,
+          "value": 0.0
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {
+          "EN1-s01": {
+            "metric": "final budget",
+            "unit": "million EUR"
+          },
+          "EN1-s02": {
+            "metric": "final budget",
+            "unit": "million EUR"
+          },
+          "EN1-s03": {
+            "metric": "final budget",
+            "unit": "million EUR"
+          },
+          "EN1-s04": {
+            "metric": "final budget",
+            "unit": "million EUR"
+          },
+          "EN1-s05": {
+            "metric": "total staff at year end",
+            "unit": "persons"
+          }
+        }
+      },
+      "document_title": "Annual report on EU Joint Undertakings 2021",
+      "publisher": "European Court of Auditors",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              351.07872000000003,
+              165.5972448,
+              366.42297600000006,
+              171.835872
+            ],
+            "bbox_norm": [
+              0.58985,
+              0.19669,
+              0.61563,
+              0.2041
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "en",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "EN1-s01",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              351.07872000000003,
+              182.8818624,
+              366.42297600000006,
+              189.600384
+            ],
+            "bbox_norm": [
+              0.58985,
+              0.21722,
+              0.61563,
+              0.2252
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "en",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "EN1-s02",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              282.493824,
+              255.3627552,
+              297.83808,
+              261.6013824
+            ],
+            "bbox_norm": [
+              0.47462,
+              0.30331,
+              0.5004,
+              0.31072
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "en",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "EN1-s03",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              282.493824,
+              291.36325439999996,
+              297.83808,
+              297.6018816
+            ],
+            "bbox_norm": [
+              0.47462,
+              0.34607,
+              0.5004,
+              0.35348
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "en",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "EN1-s04",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          },
+          {
+            "r": 0,
+            "c": 0,
+            "rowspan": 1,
+            "colspan": 1,
+            "text_raw": "",
+            "text_norm": "",
+            "is_header": false,
+            "bbox": [
+              388.48704,
+              291.36325439999996,
+              397.11744000000004,
+              297.6018816
+            ],
+            "bbox_norm": [
+              0.6527,
+              0.34607,
+              0.6672,
+              0.35348
+            ],
+            "row_path": [],
+            "col_path": [],
+            "value_kind": "empty",
+            "value_num": null,
+            "unit": "unknown",
+            "scale": "1",
+            "unit_source": "unknown",
+            "symbol_raw": "",
+            "missing_reason": "not_observed",
+            "publisher_status": null,
+            "locale": "en",
+            "footnote_refs": [],
+            "source": "text_layer",
+            "strength": "text_layer_unchecked",
+            "flags": [
+              "empty_cell",
+              "unit_unknown",
+              "header_unresolved",
+              "year_unresolved",
+              "number_ungrounded",
+              "page_needs_review"
+            ],
+            "table_id": "EN1-s05",
+            "text": "",
+            "row_header": [],
+            "col_header": [],
+            "year": null
+          }
+        ],
+        "regions": [
+          {
+            "id": "950f5994e59d20fd6e3818eb986b9f470b6bebeafc4b30c1aba1b30ddf2998c8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "15",
+            "bbox_norm": [
+              0.8366935483870968,
+              0.054332953249714974,
+              0.8569959677419354,
+              0.06858608893956675
+            ]
+          },
+          {
+            "id": "ddfd8678b469f5e9020b0849a456b4c552a097d54d14bc26acd737c9d4c7a26c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Table 1.1 – JUs’ payment budgets and human resources in 2021",
+            "bbox_norm": [
+              0.14274193548387096,
+              0.10582725199543898,
+              0.76105,
+              0.12236088939566699
+            ]
+          },
+          {
+            "id": "01cab2103487f149bf7a4f7f612b72eb070a712a8d3d06cb96a128bbd92fef8c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Reserach and",
+            "bbox_norm": [
+              0.7053926411290322,
+              0.14735439863645003,
+              0.7564135763776881,
+              0.15386297427309006
+            ]
+          },
+          {
+            "id": "2eb4702dca4ba55f06bc56e847ffe17752b8d3d9d8e0f1916406e29a64a2a7ca",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Final Budget Total staff Final Budget Total staff",
+            "bbox_norm": [
+              0.4640707325268817,
+              0.15169340946883314,
+              0.6789054413306451,
+              0.15820198510547318
+            ]
+          },
+          {
+            "id": "19ee685627a89e5b6e894c2a0937673494eb5d4ddc83190b1c62c6afa320057a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "innovation",
+            "bbox_norm": [
+              0.7106538612231182,
+              0.15603032996009117,
+              0.7511459064516127,
+              0.16253890559673123
+            ]
+          },
+          {
+            "id": "b5555fc0bdbd0895e09b2e4d383f3da13ded1ae5e4bbe5f593a2ba7a8373b6ff",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Joint Undertaking Research area 2021 end 2021 2020 end 2020 Parent DG",
+            "bbox_norm": [
+              0.20168817204301073,
+              0.1603693407924743,
+              0.8341171970766129,
+              0.16688000677023943
+            ]
+          },
+          {
+            "id": "fa605a357d8e9bdbe239d500be5d367a0c2c05ea1592dc038b9489513bb64e60",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "programme with",
+            "bbox_norm": [
+              0.698804598454301,
+              0.16470626128373234,
+              0.7625482880040322,
+              0.17121483692037237
+            ]
+          },
+          {
+            "id": "b8a29254bd86c75d189811150885fd029d6c935a0e8c04b4588488d27adb7b21",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(in € million) (TA, CA, SNE) (in € million) (TA, CA, SNE)",
+            "bbox_norm": [
+              0.4636376723790322,
+              0.16904527211611545,
+              0.6850060609879031,
+              0.1755538477527555
+            ]
+          },
+          {
+            "id": "8025d5bc00c7ac590f9c8910e6ede300dd4491726c9727ed9fe414e8d5566623",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "payments in 2021",
+            "bbox_norm": [
+              0.6966116555779569,
+              0.1733821926073735,
+              0.7644694165322581,
+              0.17989076824401354
+            ]
+          },
+          {
+            "id": "462d74db620ade41e7664ebb826de99ee063e72a5405b0e3087c9a851ea4f1f2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Single European Sky Air Traffic",
+            "bbox_norm": [
+              0.19730040322580644,
+              0.19353420194317744,
+              0.31303987405913986,
+              0.20004277757981748
+            ]
+          },
+          {
+            "id": "760ac9a3a5710fe81f1b3ceb2cf2ff4e98e295bb7d65f56e01dd731350276eb3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "SESAR Air traffic managment 44.6 37 119.5 38 H2020, CEF (1) DG MOVE",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.19787321277556058,
+              0.8331775550739248,
+              0.20438178841220062
+            ]
+          },
+          {
+            "id": "95e394b449f04ac02d762f21f9b73469c305c0648180c17e8692aa8c0e9e8bdd",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Management Research JU",
+            "bbox_norm": [
+              0.19730040322580644,
+              0.2022101332668186,
+              0.29633204499327953,
+              0.20871870890345864
+            ]
+          },
+          {
+            "id": "e763aee70b49dd406be2341984e33f3dd85de37263af9580b43ca3f75af2cd89",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "CA Clean Aviation JU Green aircraft 89.3 42 356.6 43 H2020 DG RTD",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.2192584987884835,
+              0.8292289138104838,
+              0.22576707442512353
+            ]
+          },
+          {
+            "id": "fa93df20e1792bb1c89f246d6e8b5080247119abeafef76e0c2c1125bf870c46",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "IHI Innovative Health Initiative Innovative health 207.1 50 241.6 53 FP7, H2020 DG RTD",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.2406437848014063,
+              0.8292289138104838,
+              0.24715236043804634
+            ]
+          },
+          {
+            "id": "08694c50ba0fbd3d7677fd0522b63fabc3b4872690bcae11c6f49f645e820878",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Clean H2 Clean Hydrogen JU Fuel cells and hydrogen 50 27 101.3 29 FP7, H2020 DG RTD",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.26202907081432925,
+              0.8292196997647849,
+              0.2685376464509693
+            ]
+          },
+          {
+            "id": "0aab3d4cf01f5f293ac430d2ca163489f50d7fabd73d2a8a69844751e62acb44",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Electronic components and",
+            "bbox_norm": [
+              0.3289304435483871,
+              0.2790752272187382,
+              0.43173063000672046,
+              0.2855838028553782
+            ]
+          },
+          {
+            "id": "5729de19fe8e4fa92c211fc8e482ee0eabda6990f02a1de2c68aacd2a80f7ada",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "KDT Key Digital Technologies 155.8 29 212.5 29 FP7, H2020 DG CNECT",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.283414356827252,
+              0.8336918729838709,
+              0.28992293246389206
+            ]
+          },
+          {
+            "id": "a3322e63a1619ac4e7a3c10d3362d4aeb2f68a435d94eb3e5fc1c8d1a5e84ad6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "systems",
+            "bbox_norm": [
+              0.3289304435483871,
+              0.2877511585423793,
+              0.3593727291330645,
+              0.29425973417901935
+            ]
+          },
+          {
+            "id": "cec56e3e9e5833e13f5cbd4ad7e476b5fa0a11c6810a4ee463a2a93ed2fc84ac",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "CBE Circular Bio-based Europe JU Cicular Bio-based industries 127.2 22 191.2 23 H2020 DG RTD",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.3047996428401748,
+              0.8292289138104837,
+              0.31130821847681484
+            ]
+          },
+          {
+            "id": "8a8d28bb518b3c2a70cec04ed23d1e1a1797e4b621bcc7e249674b7182a46878",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "EU-Rail Europe's Rail JU European railway traffic 42.7 19 75.8 24 H2020 DG MOVE",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.32618492885309774,
+              0.8331946390793011,
+              0.3326935044897378
+            ]
+          },
+          {
+            "id": "3ebd83dcc54335571a8a0772ccecd5dfd4e15317ca90ccf203045603f7ac6f50",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "European High-Performance Supercomputers and big data",
+            "bbox_norm": [
+              0.19730040322580644,
+              0.3432312040336374,
+              0.44011449018817206,
+              0.3497397796702774
+            ]
+          },
+          {
+            "id": "45277911afd16edf18ae4b2c0363cca152957e6108600a9993954c6e72b3587e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "EuroHPC 207.5 15 181.5 11 H2020, CEF (1) DG CNECT",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.3475702148660205,
+              0.8336918729838709,
+              0.35407879050266056
+            ]
+          },
+          {
+            "id": "ffddac14c3edf2856cc8f1192cd646710342e5c2911f31f64ede2d4f7dd3caa0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Computing JU processing",
+            "bbox_norm": [
+              0.19730040322580644,
+              0.3519071353572786,
+              0.3688392396841398,
+              0.3584157109939186
+            ]
+          },
+          {
+            "id": "2453e3207abd75dbd8f1b3298fea950e4fd7ea336e1dbed33de790b115db9133",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Development and demonstration",
+            "bbox_norm": [
+              0.3289304435483871,
+              0.3646163712704295,
+              0.45498688135080645,
+              0.37112494690706954
+            ]
+          },
+          {
+            "id": "09781e55f68305f650d3b2e1b5acdb8c9430ce3b83a2e5d3c563c0081167a486",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "F4E Fusion for Energy (ITER) 764.6 441 816.4 435 Euratom DG ENER",
+            "bbox_norm": [
+              0.14464835349462365,
+              0.3689553821028126,
+              0.8312298799731183,
+              0.37546407651558333
+            ]
+          },
+          {
+            "id": "288337c9a92e152c1b6881f083644027e5efca47c2fabea315500f55bf1f9fac",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "of fusion energy",
+            "bbox_norm": [
+              0.3289304435483871,
+              0.37329230259407065,
+              0.39077880389784947,
+              0.3798008782307107
+            ]
+          },
+          {
+            "id": "b9d45e5612cc0d4ca1018e71c0fd17bdbeec2d77fc8618b4753e9c6c12ffa959",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "(1) Under the MFF 2013-2020, the EuroHPC received €100 million from the CEF fund and SESAR around €10 million.",
+            "bbox_norm": [
+              0.1468412963709677,
+              0.3891700712656784,
+              0.5804717936491941,
+              0.39567864690231846
+            ]
+          },
+          {
+            "id": "adf3cfa722d8f7c68716c068ce00a6392f04901f395bb2bf25e1eb0b1076e3fa",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Source: ECA based on JU data.",
+            "bbox_norm": [
+              0.14274193548387096,
+              0.4012519954389966,
+              0.34819983870967736,
+              0.4136556442417332
+            ]
+          },
+          {
+            "id": "ea7cf75000ca25051828f1f504ad7580d0847f5737e87d4e6a36a131f6b462b5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "1.28.",
+            "bbox_norm": [
+              0.14274193548387096,
+              0.4347112314709236,
+              0.21135415322580645,
+              0.45837143671607755
+            ]
+          },
+          {
+            "id": "ede0220d3768404d89b5833eca9c27a4b6e53e1fefcd5b986d28c896ca7bb742",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "At the end of 2021, JUs operating under the EU research and innovation",
+            "bbox_norm": [
+              0.22096774193548388,
+              0.44030786773090075,
+              0.810366935483871,
+              0.4545610034207525
+            ]
+          },
+          {
+            "id": "1663e07dd8c595eb2d1453316ed35be7b33d013e1e3de14918c1569688fce32a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "programmes employed 234 staff (temporary and contract agents) and eight seconded",
+            "bbox_norm": [
+              0.14274193548387096,
+              0.46054732041049035,
+              0.8456653225806452,
+              0.4748004561003421
+            ]
+          },
+          {
+            "id": "dc97ffb5b00a0ac2ae068383555602749c86b89e1043aa0aa08d0f8bd73042a3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "national experts or SNEs (2020: 250 staff). F4E employed 439 staff (officials, temporary",
+            "bbox_norm": [
+              0.14274193548387093,
+              0.48078677309007983,
+              0.8526834677419352,
+              0.4950399087799316
+            ]
+          },
+          {
+            "id": "207c463b94135705de5539098a532929db3e61ceab63f3a341d137300b00fa34",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "and contract agents) and two SNEs (2020: 435 staff).",
+            "bbox_norm": [
+              0.14274193548387082,
+              0.5013112884834665,
+              0.5724193548387094,
+              0.5155644241733183
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "EN2",
+      "page_no": 51,
+      "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+      "image_sha_view": "653312079148c8ab3ad113e6a9aed1fee2876a4e41b5262d731e931bfb5aea97",
+      "language": "en",
+      "page_kind": "mixed",
+      "item_id": "01a1e99f-d91c-7e66-9ef8-3b8e7c38be91",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "snippet_tokens": {
+          "numerator": 9,
+          "denominator": 9,
+          "value": 1.0
+        },
+        "snippet_numbers": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Annual report on EU Joint Undertakings 2021",
+      "publisher": "European Court of Auditors",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [],
+        "regions": [
+          {
+            "id": "2a3cdf29ccbb6929d357b0ac53026e254f27389948310909a746f9a59ceb0184",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "50",
+            "bbox_norm": [
+              0.8999429874572406,
+              0.07685483870967746,
+              0.9142958950969212,
+              0.0970161290322581
+            ]
+          },
+          {
+            "id": "5819b6110427bf879d1dd1328da6a1c7ba486921a82627bfb0debc6666a0636c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Figure 2.8 – Other JU- or research-related products recently issued by the ECA",
+            "bbox_norm": [
+              0.08551881413911061,
+              0.12792016129032266,
+              0.6206035347776511,
+              0.15130725806451614
+            ]
+          },
+          {
+            "id": "2c8c3ec6af2c5b45ae1ed326b6f4d7f4fc81e2c305bbe3014cbaf7e600665ef6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "ECA special report 19/2020: ECA review 01/2021: ECA special report 05/2022:",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.178699771841398,
+              0.7540042276700872,
+              0.19218414684139795
+            ]
+          },
+          {
+            "id": "2ca466fdd8fa2a2f7a86b8e74fa4882e4bf00ad45567b5cf09fbf5ce92212229",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Digitising European Industry: Ambitious initiative whose The EU’s initial contribution tothe public health response to Cybersecurity of EU institutions, bodies and agencies:Level of",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.19494590759408612,
+              0.8893760286963133,
+              0.20843011458333344
+            ]
+          },
+          {
+            "id": "8fa77c25abbe23dd7927b9cdfde6e8b606c69d64799c96589e628b3e00e81702",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "success depends on the continued commitment of the EU, COVID-19 preparedness overall not commensurate with the threats",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.21119204334677424,
+              0.871433698403649,
+              0.22467625033602157
+            ]
+          },
+          {
+            "id": "d76fce3dfd7e36661e96f3fcd96ca33d46034ae8082b23b43fc9d0f8b8693541",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "governments and businesses",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.22743817909946248,
+              0.21289726149752952,
+              0.2409223860887098
+            ]
+          },
+          {
+            "id": "d73f23c0f1da7fdf1d7039a7a243c98b13cd226d3894284e896dd21c14014062",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "While digital transformation is essential for many EU businesses The World Health Organisation classified COVID-19 as a Significant cybersecurity incidents in EU bodies increased more",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.2710852647849463,
+              0.8884931278031164,
+              0.28456947177419356
+            ]
+          },
+          {
+            "id": "abb7cf0ffac87f873c59220e9c05db3fad2cad4c383b20bde6af9a3023dbe9d5",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "to remain competitive, they are not taking full advantage of pandemic on 11 March 2020. The Treaty on the Functioning of than tenfold between 2018 and 2021 as remote working has",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.2873312325268818,
+              0.8793074277841123,
+              0.30081560752688175
+            ]
+          },
+          {
+            "id": "e77da1db79cb699af7d196481f6d582fc15e1d14446f60fc63a02be1e8758b3a",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "advanced technologies to innovate. the European Union only assigns a supporting and coordinating considerably increased the number of potential access points for",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.30357736827957005,
+              0.8951901805397185,
+              0.31706157526881723
+            ]
+          },
+          {
+            "id": "c1b90b277144363b031193604a3588c9cd6331fb7fed807d5a76fa79d8b4ddd7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "In this context, in 2016, the Commission launched the Digitising role to the EU for public health, which remains primarily a attackers. Significant incidents are generally caused by the use of",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.3198235040322582,
+              0.89629730463702,
+              0.33330771102150536
+            ]
+          },
+          {
+            "id": "6ca3709a8e4183990fbb656c554eb6845607deefb2be24d638c2af5e57489164",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "European Industry (DEI) initiative aiming to reinforce the EU's Member States’ (MS) competence. new methods and technologies, and can take weeks if not months",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.3360696397849463,
+              0.9006410040858986,
+              0.34955384677419354
+            ]
+          },
+          {
+            "id": "5fed9340536230901548dd4f6f34b2b49c475a0804e912bd6ef4fc1107038e45",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "competitiveness in digital technologies. to investigate and recover from. One example was the cyberattack",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.35231577553763455,
+              0.9025246394906877,
+              0.36579998252688173
+            ]
+          },
+          {
+            "id": "a9614974400d08aab3b025df060b5998f276cbcb219ecd8d1195a420b215e797",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "We reviewed the EU’s initial response to the pandemic actions on the European Medicines Agency, where sensitive data was",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.3685619112903227,
+              0.8833071755986316,
+              0.38204611827956986
+            ]
+          },
+          {
+            "id": "97bed6a249107ada146b93995aaa369e37810a7273f1a0c3f73321120dc26ea4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "We examined the extent to which the EU was effective in",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.37668489516129045,
+              0.3210848185100723,
+              0.3901691021505377
+            ]
+          },
+          {
+            "id": "c8552cf38d80bc4928907907043c9ad3696d182f1b5faf1f59fc0cf8d633c5f8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "taken from 3 January to 30 June 2020, focusing on the use of leaked and manipulated to undermine trust in vaccines.",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.3848080470430109,
+              0.8601652330862789,
+              0.3982922540322581
+            ]
+          },
+          {
+            "id": "b024f669dc569748763b9b1bb3327d6158f12d48e1fab501c69e0d1753bf85f4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "supporting national strategies on digitalising industry and the",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.3929310309139786,
+              0.33631301510832373,
+              0.4064152379032258
+            ]
+          },
+          {
+            "id": "4137632d20c1a434b375eb1dc8216081b2d516d30d4ad65ae3a752f907537b74",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "the EU framework for dealing with cross-border threats to",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.40105418279569904,
+              0.5999357088559484,
+              0.4145383897849462
+            ]
+          },
+          {
+            "id": "f3c6cc7f1fc0dff215d3bc495731f07d4e9dadf71beb265272a83e9f4d68c3fe",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Digital Innovation Hubs, and if the Commission and Member The main conclusion of the auditors was that the level of",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.4091771666666667,
+              0.8640077730900799,
+              0.42266137365591394
+            ]
+          },
+          {
+            "id": "fd308fe7a9db44ec8c8473c815f219638019cafea0bddb7fcfbc7e1d3251d3e2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "health, the additional EU actions taken to support the provision",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.4173003185483872,
+              0.6203355101672366,
+              0.43078452553763436
+            ]
+          },
+          {
+            "id": "f23c15698b3746b0630637117fb76e6dd3695b509a7e0d4ef59b8722781f959e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "States (MS) were effectively implementing the DEI strategy. cybersecurity preparedness within EU bodies varies and is overall",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.42542330241935494,
+              0.8970328466362599,
+              0.4389075094086022
+            ]
+          },
+          {
+            "id": "fb0335fa459097f1c02bb94f1244c606ce659dd74c0236401f183274d8d09ae0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "of supplies of medical protective equipment, and the EU",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.43354628629032266,
+              0.5925250908399848,
+              0.44703049327956984
+            ]
+          },
+          {
+            "id": "f564308006f4afacb0598c65deb6a995e982a4d72df8487abb3854dd086c156e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "not commensurate with the growing threats. In fact, they do not",
+            "bbox_norm": [
+              0.6441531261877613,
+              0.44166927016129043,
+              0.894945317464842,
+              0.45515347715053767
+            ]
+          },
+          {
+            "id": "982bed23f57732fd38f871b505650c48368e6d2a9a573df6b3638dbe57d2eb82",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "We found that the Commission DEI strategy was soundly based support for the development of COVID-19 tests and vaccines.",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.44979225403225814,
+              0.6116722865830483,
+              0.4632766290322581
+            ]
+          },
+          {
+            "id": "36f83a9d810e5400979beebf76ebedeb418584bfb4088a6099b7f453cc326925",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "approach cybersecurity consistently, and essential controls and",
+            "bbox_norm": [
+              0.6441531261877613,
+              0.45791540591397856,
+              0.8894058858798934,
+              0.4713996129032258
+            ]
+          },
+          {
+            "id": "846f21f58efdb057b74fdb78e8d73e8b79f5a6767d30b8df5df720635224def2",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "and supported by MSs, but lacked information on intended",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.4660383897849464,
+              0.3278507781261879,
+              0.4795227647849462
+            ]
+          },
+          {
+            "id": "a3b2366e1a71fb96925e85fb9d70db1dc1f7092f62059e36900b173f5bce099e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "The Commission fostered information exchange between MSs, key cybersecurity good practices are not always in place.",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.4741615416666668,
+              0.8635342441087037,
+              0.48764574865591404
+            ]
+          },
+          {
+            "id": "bf0b3e4e230675d8119c0f5f40555c889540998f235872042f4876639bb53236",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "outcomes, result indicators and targets. This makes it more",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.4822845255376345,
+              0.32829351121246675,
+              0.4957687325268817
+            ]
+          },
+          {
+            "id": "e7d7de43ae4b2e8c59f19bdd6bd86bee2028bfcf4c8861994ffb71e7bd5aa28c",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "and supported actions as COVID-19 research and vaccine",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.4904076774193549,
+              0.5948483042569365,
+              0.5038918844086021
+            ]
+          },
+          {
+            "id": "7a22c9aa9495dbde94333e715bcf3b06321e9603e547de49fb5f370925b8b568",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "difficult for Commission and MSsto better direct their activities Although differences in cybersecurity levels could theoretically be",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.49853066129032264,
+              0.8991661089889774,
+              0.5120148682795699
+            ]
+          },
+          {
+            "id": "429f45af293c2f0a033ba99fdaa04987cd151f576efb16b4c61b043dceea263e",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "advanced purchase agreements.The Innovative Medicines",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.5066536451612904,
+              0.6015056719878373,
+              0.5201378521505376
+            ]
+          },
+          {
+            "id": "9d9b68aac0847cffefe341e573f5352a70b60da42189bf1f7307a89b322f86e9",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "and maximise the influence, and MSswere not encouraged to justified by the different risk profiles and the varying sensitivity",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.5147767970430108,
+              0.8882616035727857,
+              0.5282610040322581
+            ]
+          },
+          {
+            "id": "5263aa1f95d03ffd36d42aeb529d7c05dc1e183b15a6a1116151703a6f0f66a8",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Initiative (IMI) Joint Undertaking also launched a call related to",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.5228997809139786,
+              0.6174020359179017,
+              0.5363839879032257
+            ]
+          },
+          {
+            "id": "39c2d8fbf3c873ba7cb6bc27bc649ac3c878553c1faa3600c571740da9981fa0",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "allocate ESIfunding into the initiative. levels of the data they handle, the auditors stress that –since EU",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.5310227647849464,
+              0.8953541310338274,
+              0.5445071397849462
+            ]
+          },
+          {
+            "id": "04b9407d39a5ddec9822f9b0f54af19c89c69cad640f6d1783ff6c7c8d300069",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "corona treatment and testing.",
+            "bbox_norm": [
+              0.3741701111744584,
+              0.5391459166666668,
+              0.49100409777651094,
+              0.552630123655914
+            ]
+          },
+          {
+            "id": "ecf6427470593ca8e44aeb42ecee73ba27d52703287c9df25e79212676418b56",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "bodies are strongly interconnected -cybersecurity weaknesses in",
+            "bbox_norm": [
+              0.6441531261877613,
+              0.5472689005376344,
+              0.8968784971493728,
+              0.5607531075268817
+            ]
+          },
+          {
+            "id": "c22cadd5492fe9c5d04e1b4da6bb844497db655400ad795810983ceadc09c2d7",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "We recommend that the Commission, together with MSsoffer",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.5553920524193549,
+              0.3414466483276321,
+              0.5688762594086021
+            ]
+          },
+          {
+            "id": "c29e3c01a0478cde5185fca1ce59813a669afd904b517c6529d9152df295ccf6",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "We highlighted some challenges faced by the EU in its support a single EU body can expose several other organisations to",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.5635152043010754,
+              0.8709554055492208,
+              0.5769994112903226
+            ]
+          },
+          {
+            "id": "3af40ea71466225530b81dd8232339738a768a8cb9752cf832f15aee8c7307b4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "support to MSsin identifying their funding gaps, improving",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.571638188172043,
+              0.3267598197453441,
+              0.5851223951612904
+            ]
+          },
+          {
+            "id": "11cd7c336153c71cb4f369e2eb443a52d0ef146085b75e5903e317ab87032a19",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "to MS response to COVID-19, such as setting up an appropriate cybersecurity threats.",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.5797611720430107,
+              0.728629934245534,
+              0.5932455470430108
+            ]
+          },
+          {
+            "id": "647c07c6c2edb0f94dc8daeced554e235e635c2a021472999ee990ceb5b41adf",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "monitoring, and take further action for achieving the appropriate",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.5878843239247312,
+              0.3515802754656024,
+              0.6013685309139786
+            ]
+          },
+          {
+            "id": "adfeddab3de5c3a91b3902667190d1341259a442a4d884a9c84aa01d5eed0160",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "framework for cross-border health threats, facilitating provision",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.596007307795699,
+              0.6217363156594451,
+              0.6094915147849462
+            ]
+          },
+          {
+            "id": "3a446b72c04a6044a3ec240e63549599b169be129b18d0ae70ed1e646108002f",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "levels of broadband connectivity. Finally, there is currently no legal framework for information",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.6041302916666667,
+              0.8790787618776128,
+              0.617614498655914
+            ]
+          },
+          {
+            "id": "9fe31216d716856b0cc14c0f750c1d652506dac29b8d567353466fe5075e1463",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "of appropriate supplies, and supporting the development of",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.6122534435483872,
+              0.6065307588369442,
+              0.6257376505376345
+            ]
+          },
+          {
+            "id": "ce2114eb24bea53403550ed1fec9278f433b86fc8d8578194abc12a724d714bc",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "security and cybersecurity in EU institutions, agencies and bodies.",
+            "bbox_norm": [
+              0.6441531261877613,
+              0.6203764274193548,
+              0.8989726957430633,
+              0.6338606344086022
+            ]
+          },
+          {
+            "id": "304c2cd281458f146cb951b9881c03aecae54220bcb9d4ccd3c257daa9ee25f4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "vaccines.",
+            "bbox_norm": [
+              0.37416999239832766,
+              0.6284995793010753,
+              0.40906345695553026,
+              0.6419837862903226
+            ]
+          },
+          {
+            "id": "815e9505c3b8a18d6c47f97b3f526b35cbe1b7b3bf143b202a352937c81bc485",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "The details on the audit conclusions, related recommendations The details on the audit conclusions, related The details on the audit conclusions, related recommendations",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.6731444963037634,
+              0.8942898085328773,
+              0.6866287032930107
+            ]
+          },
+          {
+            "id": "30e3775f2f85d8caa60292ecbb741db435abc3d8df8ce6e4081eaf7580e63ca3",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "and the auditee’s reply can be consulted on the ECA website recommendations and the auditee’s reply can be consulted on and the auditee’s reply can be consulted on the ECA website",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.6893904640456989,
+              0.8835806219118206,
+              0.7028746710349463
+            ]
+          },
+          {
+            "id": "0e34424d83edef1480e891fb5a08d705b96d61e3dbf0cd5d2a1255d91a8ecfe4",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "eca.europa.eu. the ECA website eca.europa.eu. eca.europa.eu.",
+            "bbox_norm": [
+              0.0986691134549601,
+              0.7056365997983871,
+              0.7036339167616876,
+              0.7191208067876345
+            ]
+          },
+          {
+            "id": "5b7c1b800f841be6d7dfd62a50d0417020c779cb9e15fd79cb23c8bb34214aeb",
+            "kind": "paragraph",
+            "block_kind": "paragraph",
+            "text": "Source: ECA.",
+            "bbox_norm": [
+              0.08551881413911061,
+              0.7333032258064516,
+              0.14582497149372864,
+              0.7508483870967743
+            ]
+          }
+        ],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "SC1",
+      "page_no": 3,
+      "artifact_sha256": "196b9eab145ad2c9bc7c8010c5550358dd805a93003404737f94260b5276ec04",
+      "image_sha_view": "39d96db7b6ff36ae6fc6d236e02604c40305f8b415e646c99ee55a91edecc161",
+      "language": "hu",
+      "page_kind": "scan",
+      "item_id": "01a1e99f-d91e-7b72-96ee-e1d016582604",
+      "status": "scored",
+      "metrics": {
+        "snippets_found": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "snippet_tokens": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "snippet_numbers": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "associations": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_exact": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_value_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "cell_association_recall": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        }
+      },
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Erdély vasut-politikája",
+      "publisher": "Hungarian Electronic Library (OSZK)",
+      "reason": null,
+      "conditional_on_gold_boxes": true,
+      "reader_revision": "pdfplumber/0.11.10",
+      "reader_status": "needs_review",
+      "prediction": {
+        "cells": [],
+        "regions": [],
+        "status": "needs_review",
+        "revision": "pdfplumber/0.11.10"
+      }
+    },
+    {
+      "page_id": "CH1",
+      "page_no": 3,
+      "artifact_sha256": "0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
+      "image_sha_view": "7ebc042ac799311de0906dea72142b3adefd0c78e6288e2a6be82a146c4b0dc7",
+      "language": "hu",
+      "page_kind": "mixed",
+      "item_id": "01a1e99f-d920-78aa-889f-4fc4d554715e",
+      "status": "unscorable",
+      "metrics": {},
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Transport performance, 2019 Q2",
+      "publisher": "Hungarian Central Statistical Office",
+      "reason": "encrypted_document_unsupported"
+    },
+    {
+      "page_id": "WEB1",
+      "page_no": 1,
+      "artifact_sha256": "fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84",
+      "image_sha_view": "6e0299721c2463d78481bb76de966eb9b80d3be26cb32b9f8e1fba480a6c803c",
+      "language": "de",
+      "page_kind": "text",
+      "item_id": "01a1e99f-d922-7341-b9c9-7821dbf16df8",
+      "status": "unscorable",
+      "metrics": {},
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Koralmbahn opening announcement",
+      "publisher": "Austrian rail operator press office",
+      "reason": "native_control_unsupported_by_pdf_reader"
+    },
+    {
+      "page_id": "WEB2",
+      "page_no": 1,
+      "artifact_sha256": "10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f",
+      "image_sha_view": "845a6538d5c00d9a706e349df071fd4b8c623af25a9e14740fd0c5e9a1cff057",
+      "language": "de",
+      "page_kind": "text",
+      "item_id": "01a1e99f-d923-7fca-aa7e-38edb296fdf6",
+      "status": "unscorable",
+      "metrics": {},
+      "metric_names": {
+        "status": "unscorable",
+        "reason": "reader_has_no_metric_name_output",
+        "human_labels": {}
+      },
+      "document_title": "Koralmbahn opening article",
+      "publisher": "Austrian public broadcaster",
+      "reason": "native_control_unsupported_by_pdf_reader"
+    }
+  ],
+  "error_analysis": [
+    {
+      "item_id": "01a1e99f-d90f-7eff-9062-ff7254ad7597",
+      "page_id": "DE1",
+      "page_no": 45,
+      "problem": "It is alias of subsection 2 of section 7 not table content",
+      "status": "human_note_requires_adjudication"
+    },
+    {
+      "item_id": "01a1e99f-d915-7c9a-b769-4b937c0fd8f9",
+      "page_id": "HU1",
+      "page_no": 8,
+      "problem": "Some change in metric formula is mentioned in caption for the table",
+      "status": "human_note_requires_adjudication"
+    },
+    {
+      "item_id": "01a1e99f-d917-7f57-b6b3-579aa7ee7b7f",
+      "page_id": "HU2",
+      "page_no": 9,
+      "problem": "It is not from table ",
+      "status": "human_note_requires_adjudication"
+    },
+    {
+      "item_id": "01a1e99f-d920-78aa-889f-4fc4d554715e",
+      "page_id": "CH1",
+      "page_no": 3,
+      "problem": "It is second quarter of year 2017",
+      "status": "human_note_requires_adjudication"
+    }
+  ],
+  "overall": {
+    "assigned_pages": 10,
+    "confirmed_pages": 10,
+    "scored_pages": 7,
+    "unscorable_pages": 3,
+    "metrics": {
+      "snippets_found": {
+        "numerator": 19,
+        "denominator": 29,
+        "value": 0.6551724137931034
+      },
+      "snippet_tokens": {
+        "numerator": 40,
+        "denominator": 50,
+        "value": 0.8
+      },
+      "snippet_numbers": {
+        "numerator": 10,
+        "denominator": 17,
+        "value": 0.5882352941176471
+      },
+      "associations": {
+        "numerator": 0,
+        "denominator": 15,
+        "value": 0.0
+      },
+      "cell_exact": {
+        "numerator": 0,
+        "denominator": 17,
+        "value": 0.0
+      },
+      "cell_value_precision": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "cell_value_recall": {
+        "numerator": 4,
+        "denominator": 17,
+        "value": 0.23529411764705882
+      },
+      "cell_association_recall": {
+        "numerator": 0,
+        "denominator": 17,
+        "value": 0.0
+      }
+    }
+  }
+}

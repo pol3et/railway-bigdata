@@ -1,0 +1,114 @@
+{
+  "pages": [
+    {
+      "media_type": "application/pdf",
+      "page_id": "DE1",
+      "page_no": 45,
+      "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "image_sha_view": "58703265dbb766ccdc2f3fd441a1a874d73cdb0cb5bc88b78a60de9747754062",
+      "language": "de",
+      "page_kind": "table",
+      "dataset_title": "Koralmbahn audit report 2025",
+      "publisher": "Austrian Court of Audit"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "DE2",
+      "page_no": 44,
+      "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "image_sha_view": "143ffa1c2c0d53ed002f71441579698f326a57287cc53364f37f6ae58a3be695",
+      "language": "de",
+      "page_kind": "text",
+      "dataset_title": "Koralmbahn audit report 2025",
+      "publisher": "Austrian Court of Audit"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "HU1",
+      "page_no": 8,
+      "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "image_sha_view": "037a4a242ca1ef911772fa9689ff77f6e3de36fac4fbd12ef7cfa008fdea51dc",
+      "language": "hu",
+      "page_kind": "table",
+      "dataset_title": "Statistical Yearbook of Hungary 2022 — Transport",
+      "publisher": "Hungarian Central Statistical Office"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "HU2",
+      "page_no": 9,
+      "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "image_sha_view": "6a620b2e3077dd77582f093799f080ca5f578230bb306042723de5d377563c42",
+      "language": "hu",
+      "page_kind": "table",
+      "dataset_title": "Statistical Yearbook of Hungary 2022 — Transport",
+      "publisher": "Hungarian Central Statistical Office"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "EN1",
+      "page_no": 16,
+      "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+      "image_sha_view": "7d7de470a873d28b72676144ea1f5dd8319f864dd3a09dfd1475cffbad3ee6f8",
+      "language": "en",
+      "page_kind": "table",
+      "dataset_title": "Annual report on EU Joint Undertakings 2021",
+      "publisher": "European Court of Auditors"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "EN2",
+      "page_no": 51,
+      "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+      "image_sha_view": "653312079148c8ab3ad113e6a9aed1fee2876a4e41b5262d731e931bfb5aea97",
+      "language": "en",
+      "page_kind": "mixed",
+      "dataset_title": "Annual report on EU Joint Undertakings 2021",
+      "publisher": "European Court of Auditors"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "SC1",
+      "page_no": 3,
+      "artifact_sha256": "196b9eab145ad2c9bc7c8010c5550358dd805a93003404737f94260b5276ec04",
+      "image_sha_view": "39d96db7b6ff36ae6fc6d236e02604c40305f8b415e646c99ee55a91edecc161",
+      "language": "hu",
+      "page_kind": "scan",
+      "dataset_title": "Erdély vasut-politikája",
+      "publisher": "Hungarian Electronic Library (OSZK)"
+    },
+    {
+      "media_type": "application/pdf",
+      "page_id": "CH1",
+      "page_no": 3,
+      "artifact_sha256": "0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
+      "image_sha_view": "7ebc042ac799311de0906dea72142b3adefd0c78e6288e2a6be82a146c4b0dc7",
+      "language": "hu",
+      "page_kind": "mixed",
+      "dataset_title": "Transport performance, 2019 Q2",
+      "publisher": "Hungarian Central Statistical Office"
+    },
+    {
+      "media_type": "application/warc",
+      "page_id": "WEB1",
+      "page_no": 1,
+      "artifact_sha256": "fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84",
+      "image_sha_view": "6e0299721c2463d78481bb76de966eb9b80d3be26cb32b9f8e1fba480a6c803c",
+      "language": "de",
+      "page_kind": "text",
+      "dataset_title": "Koralmbahn opening announcement",
+      "publisher": "Austrian rail operator press office"
+    },
+    {
+      "media_type": "application/warc",
+      "page_id": "WEB2",
+      "page_no": 1,
+      "artifact_sha256": "10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f",
+      "image_sha_view": "845a6538d5c00d9a706e349df071fd4b8c623af25a9e14740fd0c5e9a1cff057",
+      "language": "de",
+      "page_kind": "text",
+      "dataset_title": "Koralmbahn opening article",
+      "publisher": "Austrian public broadcaster"
+    }
+  ]
+}
