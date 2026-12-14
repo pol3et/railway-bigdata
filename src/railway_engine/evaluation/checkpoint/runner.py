@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import time
+import traceback
 from uuid import uuid4
 from .contracts import validate, load_json
 from .scorer import score_case, aggregate
@@ -112,7 +113,7 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
         atomic(store.directory/'freeze.json',final_gate.manifest);atomic(store.directory/'activation.json',final_gate.receipt);store.seal()
     outcomes=[];seen_attempts=set();stopped=False;cancelled=False
     for scheduled in schedule:
-        row=deepcopy(scheduled);case=next(c for c in suite['cases'] if c['case_id']==row['case_id']);events=[];context=None;iterator=None;cancel=asyncio.Event();tick=time.monotonic()
+        row=deepcopy(scheduled);case=next(c for c in suite['cases'] if c['case_id']==row['case_id']);events=[];context=None;iterator=None;event=None;cancel=asyncio.Event();tick=time.monotonic()
         row.update(answer=None,effects=None,resolved_values={},resolved_evidence={})
         try:
             if stopped:
@@ -131,7 +132,7 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
                         iterator=selected(context['workspace_id'],context['conversation_id'],message,context=context,cancel=cancel,deadline=deadline)
                         async for event in iterator:
                             validate('stream',event)
-                            if event['seq']!=len(events)+1 or any(e['type']=='data-run' for e in events):raise ValueError('invalid stream order or duplicate terminal')
+                            if (events and event['seq']<=events[-1]['seq']) or any(e['type']=='data-run' for e in events):raise ValueError('invalid stream order or duplicate terminal')
                             store.event(row,event);events.append(event)
                             if event['type']=='data-answer':row['answer']=event['data']
                 if not events or events[-1]['type']!='data-run':raise ValueError('missing terminal data-run')
@@ -143,7 +144,13 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
         except ResetUnsupported:row.update(outcome='unsupported',reason='RESET_UNSUPPORTED')
         except TimeoutError:cancel.set();row.update(outcome='timed_out',reason='absolute deadline expired')
         except asyncio.CancelledError:cancel.set();cancelled=True;stopped=True;row.update(outcome='cancelled',reason='host cancellation')
-        except Exception as exc:cancel.set();row.update(outcome='failed',reason=type(exc).__name__)
+        except Exception as exc:
+            cancel.set();row.update(outcome='failed',reason=type(exc).__name__)
+            store.append('errors.jsonl',dict(run_id=row['run_id'],type=type(exc).__name__,
+                frames=[dict(file=Path(f.filename).name,line=f.lineno,function=f.name)
+                    for f in traceback.extract_tb(exc.__traceback__)],
+                event_type=event.get('type') if event else None,
+                event_seq=event.get('seq') if event else None))
         finally:
             if iterator is not None:
                 try:

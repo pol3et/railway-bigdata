@@ -1,5 +1,32 @@
 # Independent checkpoint evaluation
 
+`./scripts/eval --set defense-v1 --arms lexical,bounded,engine --profile scripted
+--out "$RAIL_DATA_ROOT/defense/e-eval/runs"` measures the versioned independent
+defense set. Configure the dedicated evaluation database, runtime role DSNs, actor,
+workspace, raw root, source ID and private evidence/workspace endpoints described
+below. `--bindings` accepts a previously prepared, hash-pinned source binding file.
+Without it, supply `--a2-return` and `--a3-issued-item` for operator preparation
+before publication is sealed. The latter is the exact issued review item wrapper
+(`item_id`, `payload`, optional dump provenance), not a newly authored pair.
+
+The scripted profile uses a constant-refusal transport through the real runtime
+and ledger. It is a development rehearsal and cannot activate a final gate.
+`--profile hosted --limit 10` qualifies the explicitly configured model, freezes
+the comparison and runs ten cases on all three arms. Hosted credentials are
+consumed only by the existing model loader using `RAIL_HOSTED_ENV_FILE`. Scope
+and per-run budgets remain explicit; the host stops scheduling when any of the
+first three cases exceeds 50,000 micro-USD across arms.
+
+Each dated run folder contains aggregate, arm and family JSON/Markdown reports,
+all scheduled trials, failed cases, model-call JSONL, ledger reconciliation,
+blinded judge input with a separate private mapping, provenance/bindings, and
+`run.txt` with implementation, set and model pins. A completed measurement can
+contain failed/unsupported trials. Missing evidence, unknown answerability and
+pending independent semantic judgments are counted explicitly. A3 relevance
+labels stay separate from answer cases. Attack comparison rows must identify
+actual delivered overlays and an independently established clean twin before
+they can support a paired claim.
+
 This component issues blank manual cases, imports independently labelled truth,
 and measures a pre-enumerated suite without dropping failed or unavailable runs.
 It does not claim a baseline or human labels. Legacy v1 cases remain readable by

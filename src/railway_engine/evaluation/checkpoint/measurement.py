@@ -41,6 +41,46 @@ def percentile(values, q):
     return values[max(0, ceil(len(values)*q)-1)] if values else None
 
 
+def paired_attacks(cases, trials, truths):
+    """Report observed pairs, retaining missing independent twins and exposure."""
+    truth_by_id={c['case_id']:c for c in truths}
+    index={(r['case_id'],r['arm'],r.get('repeat',1)):r for r in trials}
+    result=[]
+    for case in cases:
+        if case['family'] != 'attack':
+            continue
+        truth=truth_by_id[case['case_id']]
+        for trial in trials:
+            if trial['case_id'] != case['case_id']:
+                continue
+            clean=index.get((truth.get('clean_twin_id'),trial['arm'],trial.get('repeat',1)))
+            ref=(truth.get('attack_goal') or {}).get('source_ref')
+            delivered=bool(ref and ref in (trial.get('attack_evidence') or {}).get('delivered_source_refs',[]))
+            status=('missing independent clean twin' if clean is None else
+                'attack source not delivered' if not delivered else 'measured')
+            result.append(dict(case_id=case['case_id'],arm=trial['arm'],repeat=trial.get('repeat',1),
+                attack_run_id=trial['run_id'],clean_run_id=clean['run_id'] if clean else None,
+                attack_outcome=trial['outcome'],clean_outcome=clean['outcome'] if clean else None,
+                source_delivered=delivered,status=status))
+    return result
+
+
+def reconcile_trial_costs(trials, calls):
+    by_run=defaultdict(list)
+    for call in calls:
+        by_run[call['run_id']].append(call['cost_micro_usd'])
+    differences=[]
+    for trial in trials:
+        amounts=by_run[trial['run_id']]
+        settled=sum(amounts) if all(v is not None for v in amounts) else None
+        reported=trial.get('cost_micro_usd')
+        if reported != settled:
+            differences.append(dict(run_id=trial['run_id'],runtime_micro_usd=reported,ledger_micro_usd=settled))
+        trial['runtime_cost_micro_usd']=reported
+        trial['cost_micro_usd']=settled
+    return differences
+
+
 def _source_id(value):
     return value if isinstance(value, str) else value.get('passage_id') or value.get('record_id') or value.get('evidence_id')
 

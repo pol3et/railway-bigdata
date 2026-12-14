@@ -39,6 +39,49 @@ def test_final_ports_and_roles(database_url):
             for role in ('rail_agent_writer','rail_prompt_builder','review_writer'):
                 assert not db.execute('SELECT has_function_privilege(%s,%s,\'EXECUTE\')',(role,fn)).fetchone()[0]
 
+@pytest.mark.parametrize('profile',['course','hosted','openai-compatible'])
+def test_r9_live_profiles_validate_in_canonical_database(database_url,profile):
+    from railway_engine.evaluation.checkpoint.freeze import freeze_experiment
+    with psycopg.connect(database_url) as db:
+        context,manifest,_,_=setup(db)
+        manifest['model_identity']['profile']=profile
+        db.execute('SET LOCAL ROLE admin_ops')
+        assert freeze_experiment(db,manifest,context=context)['status']=='frozen'
+        db.rollback()
+
+def test_r9_scripted_profile_cannot_validate_in_sql(database_url):
+    from psycopg.types.json import Jsonb
+    with psycopg.connect(database_url) as db:
+        _,manifest,_,_=setup(db)
+        manifest['model_identity']['profile']='scripted'
+        with pytest.raises(psycopg.Error,match='invalid freeze schema'):
+            db.execute('SELECT eval._validate_freeze(%s)',(Jsonb(manifest),))
+        db.rollback()
+
+def test_defense_host_has_scoped_stream_publication(database_url):
+    import asyncio
+    from railway_engine.evaluation.checkpoint.development import CorpusStore
+    from railway_engine.review import digest
+    with psycopg.connect(database_url) as db:
+        c,_,suite,_=setup(db)
+        truth=suite['cases'][0]
+        row=dict(experiment_id=suite['experiment_id'],case_id=truth['case_id'],case_version=1,
+            arm='engine',repeat=1,run_id=str(uuid4()),request_id=str(uuid4()),
+            case_sha256=digest(truth),corpus_sha256=truth['corpus_sha256'],
+            start_state_sha256=truth['start_state_sha256'])
+        db.execute('SELECT eval.claim_development_trial(%s,%s)',(Jsonb(c),Jsonb(row)))
+        store=CorpusStore(Path('unused'),api_db=db,eval_db=db,evidence_db=db,
+            actor_id=c['user_id'],workspace_id=c['workspace_id'])
+        store.suite=suite;store._row=row
+        context=asyncio.run(store.empty_conversation())
+        context,request=store.start_run(context,row,'Synthetic stream publication')
+        event=dict(seq=1,type='data-progress',part_id='op:test',data={})
+        assert db.execute('SELECT conv.stream_append(%s,%s,NULL)',(Jsonb(context),Jsonb(event))).fetchone()[0]==1
+        assert db.execute("SELECT has_function_privilege('rail_eval_runner','eval.attach_stream_trial(jsonb,jsonb)','EXECUTE')").fetchone()[0]
+        for role in ('rail_agent_writer','app_rw','review_writer'):
+            assert not db.execute("SELECT has_function_privilege(%s,'eval.attach_stream_trial(jsonb,jsonb)','EXECUTE')",(role,)).fetchone()[0]
+        db.rollback()
+
 def test_freeze_activation_admission_concurrent(database_url):
     from railway_engine.evaluation.checkpoint.freeze import freeze_experiment, activate_final, final_gate
     from railway_engine.review import digest

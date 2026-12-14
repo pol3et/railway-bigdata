@@ -41,7 +41,50 @@ def register_json(storage, value, source_id):
         retention_class='unique_derived', run_id=None))['sha256']
 
 
-def prepare(db, bank, *, raw_root, context, a2_return, out):
+def bind_relevance(items, issued, passages):
+    """Keep the exact issued pair; map verbatim originals to retained blocks.
+
+    Only whitespace is normalized to join PDF line blocks. This is byte/text
+    provenance matching, not a new relevance or numerical judgment.
+    """
+    if len(items) != 1 or issued.get('item_id') != items[0]['item_id']:
+        raise ValueError('A3 issued item identity differs from the independent return')
+    payload = issued['payload']
+    if payload.get('kind') != 'pairs' or set(items[0]['evidence_opened']) != set(payload['data']['evidence_ids']):
+        raise ValueError('A3 issued evidence differs from the independent return')
+    blocks = [' '.join(p['text'].split()) for p in passages]
+    text = ' '.join(blocks)
+    positions, offset = [], 0
+    for block in blocks:
+        positions.append((offset, offset+len(block)))
+        offset += len(block)+1
+    matches = []
+    for original in payload['review_context']['passages']:
+        quote = ' '.join(original['original'].split())
+        start = 0
+        spans = [[str(p['id'])] for p,block in zip(passages,blocks) if block==quote]
+        exact_blocks = bool(spans)
+        while quote and not exact_blocks:
+            at = text.find(quote, start)
+            if at < 0:
+                break
+            spans.append([str(p['id']) for p, (left, right) in zip(passages, positions)
+                if left < at+len(quote) and right > at])
+            start = at+len(quote)
+        matches.append(dict(evidence_id=original['evidence_id'], original=original['original'],
+            passage_ids=list(dict.fromkeys(p for span in spans for p in span)),
+            matches=len(spans), status='bound' if spans else 'exact original unavailable'))
+    return dict(items=deepcopy(items), issued_item=deepcopy(issued), issued_sha256=digest(issued),
+        evidence_bindings=matches, granularity='verbatim issued originals across retained PDF blocks')
+
+
+def retain_corpus(prior, current):
+    if any(prior[k] != current[k] for k in ('entries','catalogue_ids')):
+        raise ValueError('frozen A2 corpus differs; never rewrite existing independent case pins')
+    return deepcopy(prior)
+
+
+def prepare(db, bank, *, raw_root, context, a2_return, out, a3_issued=None):
     """Operator preparation, before sealing publication. Idempotent truth intake."""
     source_id = str(db.execute("SELECT id FROM raw.source WHERE source_key='system-storage'").fetchone()[0])
     storage = Storage(raw_root, db)
@@ -76,11 +119,20 @@ def prepare(db, bank, *, raw_root, context, a2_return, out):
                 if not found:
                     missing.append(dict(case_id=row['case_id'], source=sid, reason='declared PDF page not published'))
     a3 = cards['a3']
-    a3_ids = [str(r[0]) for r in db.execute('''SELECT p.id FROM doc.passage p JOIN doc.document d ON d.id=p.document_id
+    a3_rows = [dict(id=str(r[0]),text=r[1],page_no=r[2]) for r in db.execute('''SELECT p.id,p.text,p.page_no FROM doc.passage p JOIN doc.document d ON d.id=p.document_id
         WHERE d.artifact_sha=%s AND p.page_no=ANY(%s) ORDER BY p.page_no,p.ordinal''',
         (a3['artifact_sha256'], a3['pages']))]
+    a3_ids = [r['id'] for r in a3_rows]
     ids.update(a3_ids)
     current = db.execute('SELECT eval.snapshot(%s::uuid[])', (sorted(ids),)).fetchone()[0]
+    prior_pins = {r[0] for r in db.execute("""SELECT payload->>'corpus_sha256' FROM eval.case_pool
+        WHERE payload->>'schema_version'='railway-defense-case-v1'
+        AND payload#>>'{provenance,return_sha256}'=%s""",(bank['sources']['A2']['return_sha256'],))}
+    if len(prior_pins)>1:
+        raise ValueError('multiple prior A2 corpus pins; explicit bindings required')
+    if prior_pins:
+        with storage.open(next(iter(prior_pins)),dict(actor_context=context,purpose='retained A2 corpus binding')) as stream:
+            current=retain_corpus(json.load(stream),current)
     corpus_sha = digest(current)
     corpora[corpus_sha] = current
     state = empty_state()
@@ -123,11 +175,12 @@ def prepare(db, bank, *, raw_root, context, a2_return, out):
         db.execute('SELECT eval.register_defense_case(%s,%s,%s,%s)',
             (Jsonb(context), Jsonb(truth), Jsonb(case_files[row['case_id']]), Jsonb(returned)))
         cases.append(truth)
+    relevance = bind_relevance(bank['relevance'],load_json(Path(a3_issued)),a3_rows) if a3_issued else dict(
+        items=deepcopy(bank['relevance']), status='pending exact A3 issuance record')
+    relevance.update(artifact_sha256=a3['artifact_sha256'],pages=a3['pages'],passage_ids=a3_ids)
     value = dict(schema_version='railway-defense-bindings-v1', set_version=bank['version'],
         cases=cases, corpora=corpora, start_states=states, source_members=bindings,
-        missing_sources=missing, relevance=dict(items=deepcopy(bank['relevance']),
-            artifact_sha256=a3['artifact_sha256'], pages=a3['pages'], passage_ids=a3_ids,
-            granularity='captured PDF pages; original pair identity retained'), source_pages_sha256=digest(cards))
+        missing_sources=missing, relevance=relevance, source_pages_sha256=digest(cards))
     value['sha256'] = digest(value)
     atomic(Path(out), value)
     return value

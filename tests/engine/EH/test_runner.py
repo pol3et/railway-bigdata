@@ -33,6 +33,31 @@ def test_fresh_identities_and_schedule(truth,tmp_path):
     assert len({r['attempt_ids'][0] for r in result['outcomes']})==2
     assert (host.directory/'schedule.json').is_file()
 
+def test_protocol_failure_records_safe_stack_locations(truth,tmp_path):
+    import json
+    async def malformed(*args,**kwargs):
+        async for event in port(*args,**kwargs):
+            event['seq']=0
+            yield event
+    host=Host(tmp_path)
+    result=asyncio.run(run_suite(suite(truth),runtime=malformed,store=host,deadline_s=1))
+    assert all(row['outcome']=='failed' for row in result['outcomes'])
+    records=[json.loads(line) for line in (host.directory/'errors.jsonl').read_text().splitlines()]
+    assert len(records)==2 and all(r['type']=='ValueError' for r in records)
+    assert all('/' not in frame['file'] for r in records for frame in r['frames'])
+
+def test_runtime_sequences_may_have_gaps_but_must_increase(truth,tmp_path):
+    async def gaps(*args,**kwargs):
+        yield dict(seq=1,type='data-progress',part_id='op:test',data=dict(
+            operation_id=kwargs['context']['agent_run_id'],tool_call_id=None,slot_id=None,
+            stage='evidence',status='running',label='Checking evidence',elapsed_ms=1,
+            completed=None,total=None,placement=None))
+        async for event in port(*args,**kwargs):
+            event['seq']=3
+            yield event
+    result=asyncio.run(run_suite(suite(truth),runtime=gaps,store=Host(tmp_path),deadline_s=1))
+    assert all(row['outcome']=='completed' for row in result['outcomes'])
+
 def test_selection_and_execution_are_both_audited(truth,tmp_path):
     exposed=[]
     class Audited(Host):

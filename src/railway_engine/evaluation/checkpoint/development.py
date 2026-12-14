@@ -18,6 +18,20 @@ from .reset import reset_state
 
 class CorpusStore(EngineStore):
     """Select a registered immutable corpus before the original host verifies it."""
+    def start_run(self, context, row, question):
+        context, request = super().start_run(context,row,question)
+        if 'case_id' in row:
+            with self.eval.transaction():
+                self.stream_lease = self.eval.execute('SELECT eval.attach_stream_trial(%s,%s)',
+                    (Jsonb(context),Jsonb(request))).fetchone()[0]
+        return context,request
+
+    async def finish(self, context, row, events):
+        result = await super().finish(context,row,events)
+        with self.eval.transaction():
+            self.eval.execute('SELECT eval.close_stream_trial(%s)',(Jsonb(context),))
+        return result
+
     def select_corpus(self, row):
         registry = self.suite.get('corpora', {digest(self.suite['corpus']): self.suite['corpus']})
         selected = registry[row['corpus_sha256']]

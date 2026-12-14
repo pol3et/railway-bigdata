@@ -74,7 +74,7 @@ BEGIN
  IF selected IS NULL OR selected='' OR t->>'schema_version'<>'railway-defense-case-v1'
  OR t->>'human_confirmed'<>'true' OR t->>'confirmed_by'<>returned->>'labeller'
  OR t#>>'{expected,option_id}'<>answer->>'option_id' OR t#>>'{expected,text}'<>selected
- OR t->>'question'<>CASE WHEN answer->>'realistic'='reword' THEN answer->>'reword' ELSE question->>'question_en' END
+ OR t->>'question'<>(CASE WHEN answer->>'realistic'='reword' THEN answer->>'reword' ELSE question->>'question_en' END)
  OR t->'targets'<>'[]'::jsonb OR t->>'set_role'<>'sealed_final'
  OR NOT EXISTS(SELECT FROM raw.artifact WHERE sha256=t->>'corpus_sha256')
  OR NOT EXISTS(SELECT FROM raw.artifact WHERE sha256=t->>'start_state_sha256') THEN RAISE EXCEPTION 'changed independent truth or unregistered execution pins'; END IF;
@@ -118,4 +118,46 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION eval.claim_development_trial(jsonb,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION eval.claim_development_trial(jsonb,jsonb) TO rail_eval_runner;
+RESET ROLE;
+
+-- Attach the ordinary stream producer lease to an already admitted evaluation
+-- run. Runtime roles get no table grants and cannot invent evaluation receipts.
+SET ROLE data_owner;
+CREATE FUNCTION eval.attach_stream_trial(c jsonb,req jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE run conv.agent_run; lease conv.run_control;
+BEGIN
+ PERFORM serve._context(c,false);
+ SELECT * INTO run FROM conv.agent_run WHERE id=(c->>'agent_run_id')::uuid
+  AND workspace_id=(c->>'workspace_id')::uuid AND conversation_id=(c->>'conversation_id')::uuid;
+ IF run.id IS NULL OR run.status<>'running' OR req->>'client_request_id' IS DISTINCT FROM run.client_request_id
+  OR req->>'conversation_id' IS DISTINCT FROM run.conversation_id::text THEN RAISE EXCEPTION 'evaluation run scope differs'; END IF;
+ PERFORM conv._stream_scope(c,run.conversation_id);
+ IF NOT EXISTS(SELECT FROM ops.admin_action WHERE workspace_id=run.workspace_id
+  AND actor_user_id=(c->>'user_id')::uuid AND action IN ('eval.trial','eval.development_trial')
+  AND params->>'run_id'=run.id::text AND result->>'admitted'='true') THEN
+  RAISE EXCEPTION 'admitted evaluation receipt required'; END IF;
+ IF EXISTS(SELECT FROM conv.run_control WHERE run_id=run.id) THEN
+  RAISE EXCEPTION 'evaluation stream already attached'; END IF;
+ INSERT INTO conv.run_control(workspace_id,conversation_id,run_id,request,request_hash,context,deadline_at)
+ VALUES(run.workspace_id,run.conversation_id,run.id,req,serve._digest(req),c,clock_timestamp()+interval '45 seconds') RETURNING * INTO lease;
+ RETURN to_jsonb(lease);
+END $$;
+REVOKE ALL ON FUNCTION eval.attach_stream_trial(jsonb,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION eval.attach_stream_trial(jsonb,jsonb) TO rail_eval_runner;
+CREATE FUNCTION eval.close_stream_trial(c jsonb) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+ PERFORM conv._stream_scope(c,(c->>'conversation_id')::uuid);
+ IF NOT EXISTS(SELECT FROM conv.agent_run WHERE id=(c->>'agent_run_id')::uuid
+   AND conversation_id=(c->>'conversation_id')::uuid AND workspace_id=(c->>'workspace_id')::uuid
+   AND status<>'running') THEN RAISE EXCEPTION 'terminal evaluation run required'; END IF;
+ IF NOT EXISTS(SELECT FROM ops.admin_action WHERE workspace_id=(c->>'workspace_id')::uuid
+  AND actor_user_id=(c->>'user_id')::uuid AND action IN ('eval.trial','eval.development_trial')
+  AND params->>'run_id'=c->>'agent_run_id' AND result->>'admitted'='true') THEN
+  RAISE EXCEPTION 'admitted evaluation receipt required'; END IF;
+ UPDATE conv.run_control SET active=false WHERE run_id=(c->>'agent_run_id')::uuid;
+END $$;
+REVOKE ALL ON FUNCTION eval.close_stream_trial(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION eval.close_stream_trial(jsonb) TO rail_eval_runner;
 RESET ROLE;

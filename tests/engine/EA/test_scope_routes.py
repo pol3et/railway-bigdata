@@ -282,7 +282,9 @@ def test_widget_route_inventory_matches_executed_checks(db,monkeypatch,arm):
     monkeypatch.setattr(edit,'finish_edit',finishing)
     monkeypatch.setattr(edit_scope,'finish_edit',finishing)
     monkeypatch.setattr(EvaluationPolicy,'answer',answering)
-    result=asyncio.run(drive(db,admitted['context'],Script([('step_rescale',rescale(selection['widget_id']))]),arm,monkeypatch,
+    from tests.engine.RL.planner_support import SelectedModel
+    model=SelectedModel(Script([('step_rescale',rescale(selection['widget_id']))]),db,admitted['context'])
+    result=asyncio.run(drive(db,admitted['context'],model,arm,monkeypatch,
         text='Index to 2010',selection=[selection]))
     # Bounded still verifies saved effects, but deliberately displays its raw
     # draft. This declaration describes checks applied to the visible answer.

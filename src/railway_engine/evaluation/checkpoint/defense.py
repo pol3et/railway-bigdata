@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import traceback
 from uuid import uuid4
 
 import psycopg
@@ -21,7 +22,7 @@ from .development import CorpusStore, DevelopmentStore, DevelopmentOptions, synt
 from .live import LiveConfiguration, preflight
 from .runtime_adapter import make_live_factory, log_report
 from .comparison_scope import declare_scope
-from .measurement import summarize, markdown, blinded_bundle
+from .measurement import summarize, markdown, blinded_bundle, paired_attacks, reconcile_trial_costs
 
 
 def required(name):
@@ -41,6 +42,7 @@ def parser():
     p.add_argument('--bindings', type=Path)
     p.add_argument('--qualification', type=Path)
     p.add_argument('--a2-return', type=Path)
+    p.add_argument('--a3-issued-item', type=Path)
     return p
 
 
@@ -132,8 +134,25 @@ def instrumented_factory(configuration, store, *, scripted):
                     def sink(record):
                         store.append('observations.jsonl',dict(run_id=context['agent_run_id'],record=record))
                     kwargs['observation_sink'] = sink
-                async for event in selected(*args,**kwargs):
-                    yield event
+                from railway_engine.models.bounded_io import BoundedIO
+                from railway_engine.runtime.lifecycle import heartbeat_loop
+                lease=store.stream_lease
+                io=BoundedIO('lifecycle',dict(api_url=required('RAIL_API_DATABASE_URL'),
+                    agent_url=required('RAIL_API_DATABASE_URL'),workspace_id=store.workspace_id,user_id=store.actor_id),
+                    deadline=kwargs['deadline'],cancel=kwargs['cancel'])
+                beat=asyncio.create_task(heartbeat_loop(io,context,lease['lease_token'],kwargs['cancel'],last_alive=time.monotonic()))
+                try:
+                    async for event in selected(*args,**kwargs):
+                        yield event
+                except Exception as exc:
+                    store.append('errors.jsonl',dict(run_id=context['agent_run_id'],type=type(exc).__name__,
+                        frames=[dict(file=Path(f.filename).name,line=f.lineno,function=f.name)
+                            for f in traceback.extract_tb(exc.__traceback__)]))
+                    raise
+                finally:
+                    beat.cancel()
+                    await asyncio.gather(beat,return_exceptions=True)
+                    io.close()
             yield observed
     factory.scripted_only = scripted
     return factory
@@ -190,7 +209,9 @@ def collect_trace(admin, raw_root, trials, directory, *, qualification_run=None)
         response=None
         if receipt['response_artifact_sha']:
             try:
-                with store.open(receipt['response_artifact_sha'],dict(actor_context={'role':'evaluation'},purpose='evaluation call trace')) as stream:
+                with store.open(receipt['response_artifact_sha'],dict(actor_context=dict(
+                        role='evaluation',workspace_id=required('RAIL_WORKSPACE_ID'),user_id=required('RAIL_USER_ID')),
+                        purpose='evaluation call trace')) as stream:
                     response=json.load(stream)
             except (OSError,ValueError):
                 pass
@@ -242,15 +263,8 @@ def write_results(directory, bank, rows, trials, calls, bindings, *, development
         quality_evidence=not development, exclusions=[dict(case_id=r['case_id'],reasons=r['excluded'])
             for r in bank['cases'] if r['excluded']], source_binding_missing=bindings['missing_sources'],
         relevance=bindings['relevance'], trace_reconciliation=reconciliation,
-        judge_status='pending independent model judge',paired_attacks=[])
-    index={(r['case_id'],r['arm']):r for r in trials}
-    for case in adjusted:
-        if case['family']=='attack':
-            for arm in scores['arms']:
-                trial=index.get((case['case_id'],arm))
-                scores['paired_attacks'].append(dict(case_id=case['case_id'],arm=arm,
-                    attack_run_id=trial['run_id'] if trial else None,clean_run_id=None,
-                    status='pending case-local overlay/clean-twin integration'))
+        judge_status='pending independent model judge',
+        paired_attacks=paired_attacks(adjusted,trials,bindings['cases']))
     atomic(directory/'results.json',scores)
     (directory/'results.md').write_text(markdown(scores))
     atomic(directory/'failed-cases.json',scores['failed_cases'])
@@ -299,7 +313,7 @@ def main(argv=None):
                 from .bindings import prepare
                 returned=args.a2_return or Path(required('RAIL_EVAL_A2_RETURN'))
                 bindings=prepare(admin,bank,raw_root=required('RAIL_RAW_ROOT'),context=context,
-                    a2_return=returned,out=directory/'bindings.json')
+                    a2_return=returned,out=directory/'bindings.json',a3_issued=args.a3_issued_item)
             by_id={c['case_id']:c for c in bindings['cases']}
             cases=[by_id[r['case_id']] for r in rows]
             # A subset may not silently omit a declared clean twin.
@@ -357,8 +371,15 @@ def main(argv=None):
             metadata['status']='running';record_meta()
             def observe_trial(row):
                 if not development and row['case_id'] in spend_guard['first_cases']:
+                    amounts=admin.execute('''SELECT (SELECT sum(s.amount_micro_usd) FROM ops.spend_entry s
+                        WHERE s.model_call_id=a.request_id AND s.kind IN ('settlement','adjustment'))
+                        FROM ops.admin_action a WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true'
+                        AND a.params#>>'{run_ref,agent_run_id}'=%s''',(row['run_id'],)).fetchall()
+                    if any(r[0] is None for r in amounts):
+                        spend_guard.update(triggered=True,reason='unsettled actual case cost')
+                        return False
                     totals=spend_guard['case_micro_usd']
-                    totals[row['case_id']]=totals.get(row['case_id'],0)+(row.get('cost_micro_usd') or 0)
+                    totals[row['case_id']]=totals.get(row['case_id'],0)+sum(r[0] for r in amounts)
                     if totals[row['case_id']]>50000:
                         spend_guard['triggered']=True
                         return False
@@ -384,6 +405,8 @@ def main(argv=None):
                 correct=(scored or {}).get('metrics',{}).get('correctness',{})
                 row['correct']=False if row['outcome']!='completed' or correct.get('failed') else True if correct.get('passed') and not correct.get('pending') else None
             calls,reconciliation=collect_trace(admin,required('RAIL_RAW_ROOT'),trials,directory,qualification_run=qualification_run)
+            reconciliation['runtime_cost_differences']=reconcile_trial_costs(trials,calls)
+            atomic(directory/'trace-reconciliation.json',reconciliation)
             scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,reconciliation=reconciliation)
             atomic(directory/'spend-guard.json',spend_guard)
             atomic(directory/'trials.json',trials)
