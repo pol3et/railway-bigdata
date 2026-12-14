@@ -430,6 +430,10 @@
     {
       "file": "0052c_stream_heartbeat_lock.sql",
       "owner": "ST"
+    },
+    {
+      "file": "0052d_stream_publication_fence.sql",
+      "owner": "ST"
     }
   ],
   "business_table_count": 101,

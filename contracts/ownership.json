@@ -1828,6 +1828,11 @@
       "owner": "ST"
     },
     {
+      "path": "db/migrations/0052d_stream_publication_fence.sql",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
       "path": "src/railway_engine/documents/native",
       "owner": "E",
       "kind": "tree"
