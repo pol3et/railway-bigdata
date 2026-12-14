@@ -97,7 +97,12 @@ def qualify_live(path, *, profile, store, source_id, budget, run_budget, scope, 
     from railway_engine.models.qualification import qualify, GatewayProbe
     from railway_engine.runtime.loop.host import ModelStorage
     backend = 'course' if profile == 'openai-compatible' else profile
-    selected = resolve_profile(profile_name=backend)
+    environment=dict(os.environ)
+    if profile=='hosted':
+        required('RAIL_HOSTED_ENV_FILE')
+        for key in ('RAIL_HOSTED_API_KEY','OPENAI_KEY','OPENAI_API_KEY'):
+            environment.pop(key,None)
+    selected = resolve_profile(environment,profile_name=backend)
     if path.is_file():
         record = load_json(path)
         if record_matches(selected, record, planning=True, routing=True) and record['outcomes'].get('forced_summary') is True:
