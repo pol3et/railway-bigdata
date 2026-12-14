@@ -20,6 +20,8 @@ export type LayoutRepository = {
 };
 export type RendererHost = {
   attach?(store: import('./store').BoardStore): () => void;
+  // Whole-tile actions replace any detailed renderer selection.
+  selectWidget?(widget: WidgetPart): void;
   supports(preset: string, irVersion?: number): boolean;
   render(widget: WidgetPart, size: { width: number; height: number }): ReactNode;
   skeleton?(widget: WidgetPart): ReactNode;

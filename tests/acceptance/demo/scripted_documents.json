@@ -1,0 +1,170 @@
+[
+  {
+    "question": "Quote a stored audit passage about Kostensteigerungen and show its document and page citation.",
+    "query": "Kostensteigerungen",
+    "document_id": null,
+    "id": "scripted-document-1",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "koralm-audit-2025",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 43,
+      "artifact_sha": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "provenance": {
+        "capture_id": "koralm-audit-2025",
+        "page": 43,
+        "source_url": "https://www.rechnungshof.gv.at/rh/home/home/2025_14_Koralmbahn.pdf"
+      },
+      "quote_contains": "14 % bzw. 765,9"
+    }
+  },
+  {
+    "question": "In eu-megaprojects-2020 (e5e328ab-ec75-5962-90cd-74948e8a6c77), quote a passage about project cost and show its document and page citation.",
+    "query": "cost",
+    "document_id": "e5e328ab-ec75-5962-90cd-74948e8a6c77",
+    "id": "scripted-document-2",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "eu-megaprojects-2020",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 27,
+      "artifact_sha": "d564aa194bb5c3c37a277e140db56c37c53bd3ba23606ec64c978760378086bc",
+      "provenance": {
+        "capture_id": "eu-megaprojects-2020",
+        "page": 27,
+        "source_url": "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf"
+      },
+      "quote_contains": "thorough analysis of the tunnel’s cost"
+    }
+  },
+  {
+    "question": "In infrastructure-annual-2025 (6aa0cb8d-8b1e-53b1-b563-26a18198a2d1), quote a passage about Infrastruktur and show its document and page citation.",
+    "query": "Infrastruktur",
+    "document_id": "6aa0cb8d-8b1e-53b1-b563-26a18198a2d1",
+    "id": "scripted-document-3",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "infrastructure-annual-2025",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 14,
+      "artifact_sha": "717ed31192420db44e08b92618cb21aec65adedb9a1ec4050f898bd2a0fce29f",
+      "provenance": {
+        "capture_id": "infrastructure-annual-2025",
+        "page": 14,
+        "source_url": "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf"
+      },
+      "quote_contains": "Die ÖBB-Infrastruktur Aktiengesellschaft ist"
+    }
+  },
+  {
+    "question": "In era-safety-2022 (38ecbce5-2f32-59bb-a4fe-9c91bd8e9933), quote a passage about safety and show its document and page citation.",
+    "query": "safety",
+    "document_id": "38ecbce5-2f32-59bb-a4fe-9c91bd8e9933",
+    "id": "scripted-document-4",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "era-safety-2022",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 60,
+      "artifact_sha": "1b79331d18b1a003633789b0fad9a775ef93e61df10c4d84b2a9ca4fb2dce09e",
+      "provenance": {
+        "capture_id": "era-safety-2022",
+        "page": 60,
+        "source_url": "https://www.era.europa.eu/system/files/2022-10/Report%20on%20Railway%20Safety%20and%20Interoperability%20in%20the%20EU%202022.pdf"
+      },
+      "quote_contains": "The indicators used are the number"
+    }
+  },
+  {
+    "id": "scripted-document-5",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "baltic-adriatic-plan",
+    "document_id": "6df46af0-77cc-53ad-80a7-852343d2dc47",
+    "query": "prejudice",
+    "question": "In baltic-adriatic-plan (6df46af0-77cc-53ad-80a7-852343d2dc47), quote the disclaimer about the official position of the european commission and show its document and page citation.",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 2,
+      "artifact_sha": "87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+      "provenance": {
+        "capture_id": "baltic-adriatic-plan",
+        "page": 2,
+        "source_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf"
+      },
+      "quote_contains": "official position of the European Commission"
+    }
+  },
+  {
+    "id": "scripted-document-6",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "koralm-audit-baseline",
+    "document_id": "2864a086-76fd-54d4-a64a-4f38ec8adcbb",
+    "query": "Abkürzungsverzeichnis",
+    "question": "In koralm-audit-baseline (2864a086-76fd-54d4-a64a-4f38ec8adcbb), quote the heading naming the first Koralm projects and show its document and page citation.",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 3,
+      "artifact_sha": "5ae3a82455457283dddd0df7d7bb291b0117785c7db210679bb78ecac1be2bd5",
+      "provenance": {
+        "capture_id": "koralm-audit-baseline",
+        "page": 3,
+        "source_url": "https://rechnungshof.gv.at/rh/home/home/OEBB_Infrastruktur_AG_Erste_Teilprojekte_der_Koralmbahn.pdf"
+      },
+      "quote_contains": "ÖBB–Infrastruktur AG: Erste Teilprojekte der Koralmbahn"
+    }
+  },
+  {
+    "id": "scripted-document-7",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "koralm-grant-fiche",
+    "document_id": "bcefb19f-93d0-5eac-9b85-2fc5cb493b05",
+    "query": "implementation",
+    "question": "In koralm-grant-fiche (bcefb19f-93d0-5eac-9b85-2fc5cb493b05), quote a construction objective for the Koralm tunnel and show its document and page citation.",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 1,
+      "artifact_sha": "e97436e5f9f7708b46a917ad08632b754167112bd362fe9eb2a6426ab1688a13",
+      "provenance": {
+        "capture_id": "koralm-grant-fiche",
+        "page": 1,
+        "source_url": "https://ec.europa.eu/assets/cinea/project_fiches/cef/cef_transport/2014-AT-TM-0003-W.pdf"
+      },
+      "quote_contains": "To carry out building measures"
+    }
+  },
+  {
+    "id": "scripted-document-8",
+    "journeys": [
+      "J6"
+    ],
+    "capture_id": "mek-08644",
+    "document_id": "191b922b-48ad-5923-acbb-4aa2c013d7ed",
+    "query": "GAZDASÁGPOLITIKAI",
+    "question": "In mek-08644 (191b922b-48ad-5923-acbb-4aa2c013d7ed), quote the title identifying this as a political economy study and show its document and page citation.",
+    "expected": {
+      "rule": "scripted_document",
+      "page": 5,
+      "artifact_sha": "196b9eab145ad2c9bc7c8010c5550358dd805a93003404737f94260b5276ec04",
+      "provenance": {
+        "capture_id": "mek-08644",
+        "page": 5,
+        "source_url": "https://mek.oszk.hu/08600/08644/08644.pdf"
+      },
+      "quote_contains": "GAZDASÁGPOLITIKAI"
+    }
+  }
+]
