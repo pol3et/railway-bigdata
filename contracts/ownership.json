@@ -1823,6 +1823,11 @@
       "owner": "EH"
     },
     {
+      "path": "db/migrations/0052c_stream_heartbeat_lock.sql",
+      "kind": "file",
+      "owner": "ST"
+    },
+    {
       "path": "src/railway_engine/documents/native",
       "owner": "E",
       "kind": "tree"

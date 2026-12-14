@@ -56,6 +56,11 @@ is tested against pinned AI SDK 6.0.332. Disconnect detaches only the subscriber
 POST `/api/runs/{id}/cancel` stops explicitly. GET run `/display` resolves bound
 segments; GET `/api/evidence/{id}?run_id=...` reads only that run's selected captures.
 
+Producer heartbeats lock the lease control row independently of the agent-run row
+held by guarded evidence publication. Terminal operations still serialize with
+publication and deactivation of the lease. Renewal requires the current token,
+an active run and an unexpired 15-second lease and turn deadline.
+
 A 45-second deadline includes the engine's six-second finalization reserve.
 Heartbeats occur every three seconds; fifteen seconds without one expires the
 producer. The run-row lock serializes control transitions and all result/widget

@@ -102,9 +102,52 @@ def test_cancel_is_terminal_and_fences_producer(setup):
         call(db,'stream_append',c,dict(seq=1,part_id='late',type='data-progress',data={}),None)
 
 
-def test_lease_reconciliation_releases_conversation(setup):
+def test_heartbeat_renews_during_guarded_publication(url, setup):
+    db, c, _ = setup
+    admitted = admit(db, c, request(c))
+    context = admitted['context']
+    run_id = admitted['run_id']
+    token = admitted['lease_token']
+    before = db.execute('SELECT heartbeat_at FROM conv.run_control WHERE run_id=%s', (run_id,)).fetchone()[0]
+
+    with db.transaction():
+        # Evidence publication holds this parent row through its commit guard.
+        db.execute('SELECT conv.guard_run(%s,%s)', (Jsonb(context), datetime.now(UTC)+timedelta(seconds=45)))
+        with psycopg.connect(url, autocommit=True, options='-c lock_timeout=250 -c statement_timeout=1000') as heartbeat:
+            heartbeat.execute('SET ROLE rail_agent_writer')
+            assert call(heartbeat, 'stream_heartbeat', context, token)
+            assert not call(heartbeat, 'stream_heartbeat', context, str(uuid4()))
+            assert not call(heartbeat, 'stream_heartbeat', context, None)
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                call(heartbeat, 'stream_heartbeat', context | {'user_id':str(uuid4())}, token)
+
+    after = db.execute('SELECT heartbeat_at FROM conv.run_control WHERE run_id=%s', (run_id,)).fetchone()[0]
+    assert after > before
+    call(db, 'stream_finish', context, event())
+    assert not call(db, 'stream_heartbeat', context, token)
+
+
+def test_heartbeat_waits_for_control_row(url, setup):
+    db, c, _ = setup
+    admitted = admit(db, c, request(c))
+    context = admitted['context']
+    token = admitted['lease_token']
+    with db.transaction():
+        db.execute('SELECT 1 FROM conv.run_control WHERE run_id=%s FOR UPDATE', (admitted['run_id'],))
+        with psycopg.connect(url, autocommit=True, options='-c lock_timeout=250 -c statement_timeout=1000') as heartbeat:
+            with pytest.raises(psycopg.errors.LockNotAvailable):
+                call(heartbeat, 'stream_heartbeat', context, token)
+    assert call(db, 'stream_heartbeat', context, token)
+
+
+@pytest.mark.parametrize('expired', ['heartbeat', 'deadline'])
+def test_lease_reconciliation_releases_conversation(setup, expired):
     db,c,_=setup; a=admit(db,c,request(c))
-    db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s",(a['run_id'],))
+    if expired == 'heartbeat':
+        db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '20 seconds' WHERE run_id=%s",(a['run_id'],))
+    else:
+        db.execute("UPDATE conv.run_control SET deadline_at=clock_timestamp()-interval '1 second' WHERE run_id=%s",(a['run_id'],))
+    assert not call(db,'stream_heartbeat',a['context'],a['lease_token'])
     call(db,'stream_reconcile',c)
     read=call(db,'stream_read',c,a['run_id'],0)
     assert not read['active'] and read['events'][-1]['event']['data']['finish_reason']=='HOST_INTERRUPTED'
