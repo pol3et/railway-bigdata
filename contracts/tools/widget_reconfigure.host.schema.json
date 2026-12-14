@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/widget_reconfigure.host.schema.json",
+  "title": "WidgetReconfigureRequest",
+  "type": "object",
+  "properties": {
+    "arguments": {
+      "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
+    },
+    "context": {
+      "$ref": "https://railway.invalid/contracts/schema/request-context.schema.json"
+    }
+  },
+  "required": [
+    "arguments",
+    "context"
+  ],
+  "additionalProperties": false,
+  "description": "Proposes a change to saved work. Returns APPROVAL_REQUIRED with item_id naming the proposal. A local person must review the before/after preview and accept it in the UI. This tool cannot accept or apply a proposal."
+}

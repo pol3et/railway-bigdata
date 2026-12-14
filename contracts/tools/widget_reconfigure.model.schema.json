@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json",
+  "title": "WidgetReconfigureArguments",
+  "type": "object",
+  "properties": {
+    "widget_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "view",
+        "series",
+        "period"
+      ]
+    },
+    "preset": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "line",
+        "bar",
+        "table"
+      ]
+    },
+    "geos": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 1,
+      "maxItems": 40,
+      "uniqueItems": true
+    },
+    "period_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}(-Q[1-4])?$"
+    },
+    "period_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}(-Q[1-4])?$"
+    },
+    "handle": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 120
+    }
+  },
+  "additionalProperties": false,
+  "description": "Propose changing the selected chart type, full country list or period range. Series/period changes require a checked stats_query handle from this task with the same native binding and complete requested grid. Returns APPROVAL_REQUIRED; only a person can accept in the UI.",
+  "required": [
+    "widget_id",
+    "kind",
+    "preset",
+    "geos",
+    "period_from",
+    "period_to",
+    "handle"
+  ]
+}

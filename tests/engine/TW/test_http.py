@@ -60,6 +60,7 @@ def test_mcp_handshake_and_discovery(implementation):
         "step_rescale",
         "step_append",
         "widget_annotate",
+        "widget_reconfigure",
     ]
     notification = client.post(
         "/mcp",

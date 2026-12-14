@@ -54,11 +54,11 @@ def test_missing_capability_and_empty_registry_fail_closed():
         api.eligible_skills(replace(reg, skills={}), api.RoutingFacts())
 
 
-def test_selected_point_keeps_general_skills_but_excludes_whole_widget_actions():
+def test_selected_point_keeps_chart_edits_but_excludes_source_actions():
     api=routing()
     facts=api.RoutingFacts(widgets=({'kind':'point','widget_id':'w','version':1,'render_hash':'a'*64},),
                            evidence=frozenset({'statistics'}))
-    assert {s.id for s in api.eligible_skills(registry(),facts)}=={'statistics','refusal','capabilities'}
+    assert {s.id for s in api.eligible_skills(registry(),facts)}=={'statistics','refusal','capabilities','widget-edit'}
 
 
 def test_route_schema_is_fresh_closed_and_narrowed():
@@ -180,3 +180,12 @@ def test_unqualified_route_stops_before_model_accounting_or_dispatch(qualificati
             ports=ports,context={},registry=registry(),facts=api.RoutingFacts()))
     assert caught.value.code=='MODEL_UNQUALIFIED'
     assert ports.calls==[] and ports.records==[] and ports.lookups==[]
+
+
+def test_chart_edits_remain_eligible_from_one_checked_cell_context():
+    from railway_engine.runtime.routing.model import RoutingFacts, eligible_skills
+    from railway_engine.skills.registry import load_registry
+    facts=RoutingFacts(widgets=({'widget_id':'saved','version':1,'render_hash':'a'*64,'kind':'cell'},),
+        evidence=frozenset({'statistics'}),model=frozenset({'named_tools','forced_plan'}))
+    assert 'widget-edit' in {s.id for s in eligible_skills(load_registry(),facts)}
+    assert 'widget-undo' not in {s.id for s in eligible_skills(load_registry(),facts)}

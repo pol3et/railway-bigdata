@@ -247,7 +247,7 @@ class BudgetedPorts:
         index = self.turn.tool(name)
         try:
             result = await self.bounded(function, *args,
-                _committed=name in ('step_rescale','step_append','widget_annotate','widget_undo'),**kwargs)
+                _committed=name in ('step_rescale','step_append','widget_annotate','widget_reconfigure','widget_undo'),**kwargs)
         except BaseException:
             self.turn.tool_result(index, 'failed')
             raise

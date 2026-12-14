@@ -88,7 +88,7 @@ def test_interruption_or_later_model_failure_cannot_apply_a_proposal(db,selected
     assert head(db,seed,wid)['spec']['version']==1
     if mode=='cancel_before':assert terminal(result)['status'] in ('cancelled','refused')
     else:
-        assert terminal(result)['status']=='awaiting_approval'
+        assert terminal(result)['status']=='awaiting_approval', result['events']
         assert result['model'].count==1
         assert not any(e['type']=='data-widget' for e in result['events'])
 

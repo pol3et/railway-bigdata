@@ -1,6 +1,6 @@
 """Host-owned admission, saved-effect checks and per-clause completion proof."""
 from copy import deepcopy
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from decimal import Decimal, InvalidOperation
 
 from railway_engine.catalogue.service import periods
@@ -25,6 +25,7 @@ class EditScope(EditSlots):
     unit: str
     publisher_id: str
     existing_index: bool
+    geos: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -72,12 +73,21 @@ def bind_edit_scope(slots: EditSlots, *, widget: dict, source: dict, manifest_ha
         indexed = any(s['op'] == 'rescale' and s.get('as') == shown for s in spec['steps'])
         if shown != meta['value_field'] and not indexed:
             mismatch('The displayed field has no supported edit binding.')
-        return EditScope(**{f.name: getattr(slots, f.name) for f in fields(EditSlots)}, schema_version=1,
+        operations=[]
+        for op in slots.operations:
+            if op.kind == 'filter_period' and (op.period_from or op.period_to):
+                first, last = op.period_from or args['period_from'], op.period_to or args['period_to']
+                if first > last: mismatch('The resolved period start is after its end.')
+                op = replace(op, period_from=first, period_to=last, label='Show periods '+first+' to '+last)
+            operations.append(op)
+        bound_slots = {f.name: getattr(slots, f.name) for f in fields(EditSlots)} | dict(operations=tuple(operations))
+        return EditScope(**bound_slots, schema_version=1,
             manifest_handle=manifest_handle, source_handle=source['handle'], metric_id=meta['metric_id'],
             binding_id=binding['binding_id'], binding_version_id=binding['binding_version_id'],
             frequency=meta['frequency'], period_from=args['period_from'], period_to=args['period_to'],
             field=meta['value_field'], per=tuple(meta['series_key']), definition_id=meta['definition_id'],
-            unit=binding['unit'], publisher_id=binding['publisher_id'], existing_index=indexed)
+            unit=binding['unit'], publisher_id=binding['publisher_id'], existing_index=indexed,
+            geos=tuple(sorted({r['values']['geo'] for r in widget['execution']['table']})))
     except (KeyError, IndexError, TypeError) as exc:
         raise ScopeError('REQUEST_SCOPE_UNRESOLVED', 'Saved source metadata is unavailable.') from exc
 
@@ -89,7 +99,7 @@ def outcome(state='pending', code=None, version=None, tool_call_id=None):
 def initial_outcomes(scope):
     result = {}
     for op in scope.operations:
-        if op.kind in ('unsupported','filter_period','swap_measure'):
+        if op.kind in ('unsupported','swap_measure') or (op.kind == 'filter_period' and op.period_from is None and op.period_to is None):
             code = {'filter_period':'PERIOD_EDIT_UNAVAILABLE','swap_measure':'MEASURE_EDIT_UNAVAILABLE'}.get(op.kind,'UNSUPPORTED_FEATURE')
             result[op.id] = outcome('refused', code)
         elif op.kind == 'index' and scope.existing_index:
@@ -127,6 +137,14 @@ def check_append_query(scope, a):
 
 
 def check_append_source(scope, source, handle):
+    chart = next((o for o in scope.operations if o.kind in ('series','filter_period') and (o.kind!='filter_period' or o.period_from or o.period_to)),None)
+    if chart:
+        from railway_engine.widgets.versions.reconfigure import check_source, query_scope
+        expected = dict(asdict(scope),geos=list(scope.geos))
+        target = query_scope(expected,'series' if chart.kind=='series' else 'period',chart.geos,chart.period_from,chart.period_to)
+        if source['handle'] != handle: mismatch()
+        check_source(expected,source,target,scope.manifest_handle)
+        return
     try:
         extra = source['render_tables']
         if source['handle'] != handle or source['kind'] != 'stats_query' or extra['manifest_handle'] != scope.manifest_handle:
@@ -160,6 +178,30 @@ def check_append_source(scope, source, handle):
 
 def admit_edit_call(scope: EditScope, outcomes: dict, name: str, arguments: dict, *, source: dict | None) -> Admission:
     a = arguments
+    chart = next((o for o in scope.operations if o.kind in ('view','series','filter_period') and outcomes[o.id]['state']=='pending'), None)
+    if chart is not None and name in ('widget_reconfigure','stats_query','catalog_search'):
+        from railway_engine.widgets.versions.reconfigure import check_query, check_source, query_scope
+        from dataclasses import asdict
+        expected = dict(asdict(scope), geos=list(scope.geos))
+        kind = {'view':'view','series':'series','filter_period':'period'}[chart.kind]
+        target = None if kind=='view' else query_scope(expected,kind,chart.geos,chart.period_from,chart.period_to)
+        if name == 'stats_query':
+            if target is None: mismatch('A view change needs no new observations.')
+            check_query(expected,a,target)
+        elif name == 'catalog_search':
+            if target is None or a['metric_id'] not in (None,scope.metric_id) or a['binding_id'] not in (None,scope.binding_id,scope.binding_version_id) or a['as_of'] is not None: mismatch()
+        else:
+            if kind == 'period' and (a['period_from'] is not None or a['period_to'] is not None):
+                a = a | dict(period_from=a['period_from'] or scope.period_from, period_to=a['period_to'] or scope.period_to)
+            if (a['widget_id'] != scope.widget_id or a['kind'] != kind or a['preset'] != chart.preset
+                    or (tuple(sorted(a['geos'])) if a['geos'] else None) != chart.geos
+                    or a['period_from'] != chart.period_from or a['period_to'] != chart.period_to): mismatch()
+            if target is None:
+                if a['handle'] is not None: mismatch()
+            else:
+                if source is None or source['handle'] != a['handle']: mismatch()
+                check_source(expected,source,target,scope.manifest_handle)
+        return Admission(chart.id,deepcopy(a),name)
     kind = {'step_rescale': 'index', 'step_append': 'append', 'stats_query': 'append',
             'catalog_search': 'append', 'widget_annotate': 'status'}.get(name)
     pending = [o for o in scope.operations if o.kind == kind and outcomes[o.id]['state'] == 'pending']
@@ -266,17 +308,20 @@ def restore_scope(payload):
         operations = []
         for item in raw['operations']:
             if set(item) != {f.name for f in fields(EditOperation)}: raise ValueError()
-            if item['kind'] not in ('index','append','status','unsupported','filter_period','swap_measure'): raise ValueError()
+            if item['kind'] not in ('index','append','status','unsupported','filter_period','swap_measure','view','series'): raise ValueError()
             if not all(isinstance(item[k],str) for k in ('id','request_span','label')): raise ValueError()
             if not isinstance(item['depends_on'], list): raise ValueError()
-            canonical = resolve_edit_request(dict(operations=[{k:item[k] for k in ('kind','base_period','scale','geo','status')}]), selection=[dict(kind='widget',
+            canonical = resolve_edit_request(dict(operations=[{k:item[k] for k in ('kind','base_period','scale','geo','status','preset','geos','period_from','period_to')}]), selection=[dict(kind='widget',
                 widget_id=raw['widget_id'],version=raw['version'],render_hash=raw['render_hash'])]).operations
             if len(canonical) != 1 or any(getattr(canonical[0], key) != item[key]
-                    for key in ('kind','base_period','scale','geo','status','label','request_span')):
+                    for key in ('kind','base_period','scale','geo','status','preset','period_from','period_to','label','request_span')):
                 raise ValueError()
+            item['geos'] = tuple(item['geos']) if item['geos'] else None
+            if canonical[0].geos != item['geos']: raise ValueError()
             item['depends_on'] = tuple(item['depends_on'])
             operations.append(EditOperation(**item))
         raw['operations'], raw['per'] = tuple(operations), tuple(raw['per'])
+        raw['geos'] = tuple(raw['geos'])
         if (type(raw['version']) is not int or raw['version'] < 1 or type(raw['existing_index']) is not bool
                 or any(not isinstance(raw[k], str) or not raw[k] for k in ('widget_id','render_hash','manifest_handle','source_handle',
                     'metric_id','binding_id','binding_version_id','frequency','period_from','period_to','field','definition_id','unit','publisher_id'))):

@@ -5,21 +5,122 @@
   "type": "object",
   "properties": {
     "operations": {
-      "type": "array", "minItems": 1, "maxItems": 8,
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
       "items": {
         "type": "object",
         "properties": {
-          "kind": {"type": "string", "enum": ["index", "append", "status", "filter_period", "swap_measure", "unsupported"]},
-          "base_period": {"type": ["string", "null"], "pattern": "^[0-9]{4}(-Q[1-4])?$"},
-          "scale": {"type": ["string", "null"], "pattern": "^[0-9]+(\\.[0-9]+)?$", "maxLength": 40},
-          "geo": {"type": ["string", "null"], "minLength": 1, "maxLength": 120},
-          "status": {"type": ["string", "null"], "enum": [null, "estimated", "provisional", "missing", "break", "partial"]}
+          "kind": {
+            "type": "string",
+            "enum": [
+              "index",
+              "append",
+              "status",
+              "filter_period",
+              "swap_measure",
+              "unsupported",
+              "view",
+              "series"
+            ]
+          },
+          "base_period": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-Q[1-4])?$"
+          },
+          "scale": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+            "maxLength": 40
+          },
+          "geo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              null,
+              "estimated",
+              "provisional",
+              "missing",
+              "break",
+              "partial"
+            ]
+          },
+          "preset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              null,
+              "line",
+              "bar",
+              "table"
+            ]
+          },
+          "geos": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 1,
+            "maxItems": 40,
+            "uniqueItems": true
+          },
+          "period_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-Q[1-4])?$"
+          },
+          "period_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-Q[1-4])?$"
+          }
         },
-        "required": ["kind", "base_period", "scale", "geo", "status"],
-        "additionalProperties": false
+        "required": [
+          "kind",
+          "base_period",
+          "scale",
+          "geo",
+          "status"
+        ],
+        "additionalProperties": false,
+        "x-optional": [
+          "preset",
+          "geos",
+          "period_from",
+          "period_to"
+        ]
       }
     }
   },
-  "required": ["operations"],
+  "required": [
+    "operations"
+  ],
   "additionalProperties": false
 }

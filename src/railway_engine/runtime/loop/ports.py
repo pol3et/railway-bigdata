@@ -254,7 +254,7 @@ class Ports:
                 guard(connection,context,expires_at)
                 self.check()
                 row=ServingStore(connection).record_tool_call(context | {"tool_call_id":None},dict(seq=seq,attempt_no=1,
-                    mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate","widget_undo") else "rail-evidence",
+                    mcp_server="rail-workspace" if name in ("render_widget","step_rescale","step_append","widget_annotate","widget_reconfigure","widget_undo") else "rail-evidence",
                     tool_name=name,contract_version="1",args=arguments,allowed=True,status="ok"))
                 self.check()
                 return row
@@ -282,8 +282,8 @@ class Ports:
         self.manifest_handle,self.manifest=await self._statistics_call(prepare,self.evidence,ctx)
         return self.manifest
 
-    async def freeze(self, ctx, *, widget_ref=None, append_geos=(), question=None):
-        return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos,question=question)
+    async def freeze(self, ctx, *, widget_ref=None, append_geos=(), question=None, chart_change=None):
+        return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos,question=question,chart_change=chart_change)
 
     async def freeze_undo(self, ctx, widget_ref, handle):
         # Inspect only scoped saved-result metadata before a task manifest exists.
@@ -472,7 +472,7 @@ class Ports:
         self.check(6)
         if self.skill_run is not None and name not in self.skill_run.tools:
             raise TurnFailure('INVALID_MODEL_OUTPUT','Tool exceeds the selected skill.')
-        workspace_tool = name in ("render_widget","step_rescale","step_append","widget_annotate")
+        workspace_tool = name in ("render_widget","step_rescale","step_append","widget_annotate","widget_reconfigure")
         url=self.workspace_url if workspace_tool else self.evidence_url
         ident=f"{ctx['agent_run_id']}:{ctx['tool_call_id']}"
         headers={"accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"}

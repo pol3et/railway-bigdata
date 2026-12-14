@@ -14,7 +14,7 @@ from railway_engine.widgets.versions import WidgetVersions
 
 from .fixtures import annotation, rescale
 
-TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
+TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate", "widget_reconfigure")
 
 
 def create(server, h):

@@ -14,10 +14,11 @@ async function call(url: string, payload?: unknown) {
   return value;
 }
 
-function Preview({value, rows}: {value: SavedWorkApprovalPreviewBefore; rows: SavedWorkApprovalPreview['rows']}) {
+function Preview({value, rows, scope}: {value: SavedWorkApprovalPreviewBefore; scope?: SavedWorkApprovalPreview['before_scope']; rows: SavedWorkApprovalPreview['rows']}) {
   const slots = value.view.slots, y = slots.y ?? slots.value ?? 'value';
   return <>
     <p><strong>{value.title}</strong> · {value.view.preset.replaceAll('_', ' ')}</p>
+    {scope && <p>Series: {scope.series.join(', ') || 'None'} · Periods: {scope.period_from && scope.period_to ? `${scope.period_from} to ${scope.period_to}` : 'None'}</p>}
     <ul>{value.steps.filter(s => s.enabled).map(s => <li key={s.id}>
       {s.op === 'rescale' ? `Index: ${s.base_period} = ${s.scale}` : 'Add a compatible series'}
     </li>)}</ul>
@@ -25,8 +26,8 @@ function Preview({value, rows}: {value: SavedWorkApprovalPreviewBefore; rows: Sa
     <div className="approval-values"><table><caption>Preview of displayed values</caption>
       <thead><tr><th>Series</th><th>Period</th><th>Value</th></tr></thead>
       <tbody>{rows.slice(0, 5).map((r, i) => <tr key={r.row_id ?? i}>
-        <td>{String(r.values[slots.series ?? 'geo'] ?? '—')}</td>
-        <td>{String(r.values[slots.x ?? 'period'] ?? '—')}</td>
+        <td>{String(r.values.geo ?? r.values[slots.series ?? 'geo'] ?? '—')}</td>
+        <td>{String(r.values.period ?? r.values[slots.x ?? 'period'] ?? '—')}</td>
         <td title={r.values[y] == null ? undefined : String(r.values[y])}>{r.values[y] == null ? 'Not reported' : displayDecimal(r.values[y] as string | number, slots.decimals)}</td>
       </tr>)}</tbody>
     </table></div>
@@ -41,8 +42,8 @@ export function ApprovalCard({proposal, onDecision, busy = false}: {
     <h2>{pending ? 'Your approval is needed' : `Proposal ${p.status}`}</h2>
     <p>{p.preview.summary}. {p.preview.base_version ? `Saved version ${p.preview.base_version}` : 'The saved report'} is unchanged until you accept.</p>
     <div className="approval-preview">
-      <div><h3>Before</h3><Preview value={p.preview.before} rows={p.preview.before_rows}/></div>
-      <div><h3>After acceptance</h3><Preview value={p.preview.after} rows={p.preview.rows}/></div>
+      <div><h3>Before</h3><Preview value={p.preview.before} rows={p.preview.before_rows} scope={p.preview.before_scope}/></div>
+      <div><h3>After acceptance</h3><Preview value={p.preview.after} rows={p.preview.rows} scope={p.preview.after_scope}/></div>
     </div>
     <p>The chart contains {p.preview.row_count} rows. Up to five values are shown here; acceptance applies the complete previewed change.</p>
     <p>Accept creates a new saved version. Reject keeps the current chart. Unanswered proposals expire at <time dateTime={p.expires_at}>{new Date(p.expires_at).toLocaleTimeString()}</time>.</p>

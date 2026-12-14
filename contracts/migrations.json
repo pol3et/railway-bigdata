@@ -446,6 +446,10 @@
     {
       "file": "0053e_document_previews.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0054a_chart_edit_approval.sql",
+      "owner": "PA"
     }
   ],
   "business_table_count": 101,

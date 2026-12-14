@@ -23,8 +23,8 @@ from .edit_scope import (admit_edit_call, bind_edit_scope, block_dependencies, c
     check_edit_receipt, finish_edit, initial_outcomes, outcome, restore_scope)
 from .ports import TurnFailure
 
-EDIT_TOOLS = ('final_answer','catalog_search','stats_query','step_rescale','step_append','widget_annotate')
-MUTATIONS = ('step_rescale','step_append','widget_annotate')
+EDIT_TOOLS = ('final_answer','catalog_search','stats_query','step_rescale','step_append','widget_annotate','widget_reconfigure')
+MUTATIONS = ('step_rescale','step_append','widget_annotate','widget_reconfigure')
 ACTIVE_MS = 15000
 FINISH_RESERVE = 6
 
@@ -40,6 +40,19 @@ def edit_definitions(*, skill_run=None):
             properties['position']={'type':'string','const':'auto'}
             properties['show']={'type':'boolean','const':True}
         tool['parameters']=strict_parameters(tool['parameters'])
+    return tools
+
+
+def edit_plan_definitions(skill_run):
+    from .service import strict_parameters
+    tools = skill_run.definitions(('plan_edit',))
+    for tool in tools:
+        parameters = strict_parameters(tool['parameters'])
+        item = parameters['properties']['operations']['items']
+        # Canonical optional keys keep saved/scripted plans compatible. The
+        # provider's strict wire must require every nullable property.
+        item['required'] = list(item['properties'])
+        tool.update(strict=True, parameters=parameters)
     return tools
 
 
@@ -110,7 +123,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 if len(selected) != 1: raise TurnFailure('INVALID_ARGUMENT', 'Select one saved widget.')
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
-                pinned = selected_edit(selected)
+                pinned = selected_edit(selected, allow_chart_context=True)
         # Task state budgets 15s of active work. Ports.complete reserves another
         # six seconds for finishing; including it inside 15s accidentally left
         # only 9s for snapshot + admission + hosted generation + mutation.
@@ -135,15 +148,13 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             if not resumed:
                 # Understanding belongs to the model. The host supplies only
                 # the selected identity and bounded structural source metadata.
-                from .service import strict_parameters
-                planning_tools = skill_run.definitions(('plan_edit',))
-                for tool in planning_tools:
-                    tool.update(strict=True, parameters=strict_parameters(tool['parameters']))
+                planning_tools = edit_plan_definitions(skill_run)
                 reply = await ports.complete([
                     dict(role='system', content=skill_run.instructions),
                     dict(role='user', content=json.dumps(dict(request=text, selected=pinned,
                         sources=[s['query_ref'] for s in full['spec']['sources']],
-                        steps=full['spec']['steps']))),
+                        steps=full['spec']['steps'], preset=full['spec']['view']['preset'],
+                        current_countries=sorted({r['values']['geo'] for r in full['execution']['table'] if 'geo' in r['values']})))),
                 ], planning_tools, ctx, model_count, tool_choice='plan_edit')
                 model_count += 1
                 charge = reply.get('cost',{}).get('settled')
@@ -161,7 +172,8 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 tool_count += 1
                 ctx = await ports.record(ctx,tool_count,'snapshot',{})
                 await ports.freeze(ctx,widget_ref=pinned,
-                    append_geos=tuple(o.geo or 'EU27_2020' for o in slots.operations if o.kind=='append'))
+                    append_geos=tuple(o.geo or 'EU27_2020' for o in slots.operations if o.kind=='append'),
+                    chart_change=next((asdict(o) for o in slots.operations if o.kind in ('series','filter_period') and (o.kind!='filter_period' or o.period_from or o.period_to)),None))
                 source = await asyncio.to_thread(ports.result, ctx, full['spec']['sources'][0]['handle'])
                 scope = bind_edit_scope(slots,widget=full,source=source,manifest_handle=ports.manifest_handle)
                 outcomes = initial_outcomes(scope)
@@ -182,6 +194,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 dict(role='user',content=json.dumps(dict(request=text,selected=pinned,choice='published_eu' if resumed else None,
                     edit_scope=asdict(scope),edit_outcomes=outcomes)))]
             tools, seen, queried = edit_definitions(skill_run=skill_run), set(), set()
+            published_sources = set()
             while model_count < skill_run.limits["model_calls"] and any(o['state'] in ('pending','applied') for o in outcomes.values()):
                 # An unresolved EU slot alone needs no model call. Other clear work
                 # can proceed before the durable question is presented.
@@ -195,8 +208,14 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     # Otherwise finalize saved work locally and check its head.
                     break
                 check()
+                offered_tools = tools
+                if not queried and any(o.kind in ('series','filter_period')
+                        and outcomes[o.id]['state'] == 'pending' for o in scope.operations):
+                    # Saved source handles do not authorize a replacement grid.
+                    # Offer that mutation only after this task checked its query.
+                    offered_tools = [t for t in tools if t['name'] != 'widget_reconfigure']
                 try:
-                    reply = await ports.complete(messages,tools,ctx,model_count,tool_choice='required')
+                    reply = await ports.complete(messages,offered_tools,ctx,model_count,tool_choice='required')
                 except TurnFailure:
                     known = False
                     raise
@@ -217,7 +236,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                         yield event('data-answer', draft, 'a:' + run_id)
                         status, reason = draft['status'], 'evaluation_draft'
                     break
-                if name == 'step_append':
+                if name == 'step_append' or (name == 'widget_reconfigure' and args['handle'] is not None):
                     if args['handle'] not in queried:
                         raise TurnFailure('REQUEST_SCOPE_MISMATCH','Append requires a checked query from this run.')
                     source = await asyncio.to_thread(ports.result,ctx,args['handle'])
@@ -248,6 +267,11 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     saved = await asyncio.to_thread(ports.result,ctx,payload['handle'])
                     check_append_source(scope,saved,payload['handle'])
                     queried.add(payload['handle'])
+                    from .sources import source_data
+                    for capture in saved['render_tables'].get('captures', []):
+                        if capture['evidence_id'] not in published_sources:
+                            published_sources.add(capture['evidence_id'])
+                            yield event('data-source', source_data(capture), 'ev:'+capture['evidence_id'])
                 elif name in MUTATIONS:
                     version = payload['data']['version']
                     changed = await ports.widget(ctx,scope.widget_id,version)

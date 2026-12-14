@@ -110,6 +110,7 @@ def test_evidence_entries_highlights_escape_and_themes():
         value=page.locator('.value-chip').first
         value.click()
         expect(panel).to_be_visible()
+        expect(panel.locator('h2')).to_be_focused()
         assert page.locator('.tile').bounding_box()['y']>=board.bounding_box()['y']
         expect(page.locator('.vw-selected-mark').first).to_be_visible()
         page.keyboard.press('Escape')
