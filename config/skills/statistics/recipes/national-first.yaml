@@ -1,0 +1,130 @@
+{
+  "id": "national-first",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Unqualified single-country native passenger request with both national and Eurostat metrics held. This is a declarative presentation policy, not a question matcher.",
+  "question": "Show rail passenger-km for Hungary 2010-2020",
+  "asks": [
+    "recipes/national-first.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Present BOTH native outputs in measure order: national first, Eurostat second. rail.interurban_passenger_km is KSH train-only interurban scope; rail.passenger_km is Eurostat reporting scope. Do not treat their populations as equivalent, fill Eurostat gaps from KSH, or infer authority from disagreement. Keep publisher=null for an unqualified request. Preserve each source unit, notes and missing values. Native passenger counts use rail.interurban_passengers (MIO_PAS) first and rail.passengers (THS_PAS) second; conversion_scale=1 on the scoped national metric, no model arithmetic. An explicit publisher/frozen source/selected reading/explicit frequency takes precedence. Austria has no held national passenger metric: retain Eurostat and disclose national absence. A cross-country calculation retains common Eurostat definition. For a requested calculation, preserve its steps and outputs; offer national native scope separately rather than replacing the calculation. Never use this recipe to widen a saved source window. Showing both series AND each country's change requires native series plus endpoint change.diff outputs, with both declared in requested. A series-only Ask silently drops the requested calculation. The cross-country wire example keeps common Eurostat scope and preserves the change.",
+  "wire_examples": [
+    {
+      "question": "Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.",
+      "arguments": {
+        "ask": {
+          "schema": "ask/2",
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.passenger_km",
+              "from": {
+                "heard": "rail passenger-km"
+              },
+              "scope": null,
+              "scope_present": false
+            }
+          ],
+          "geos": [
+            {
+              "id": "HU",
+              "from": {
+                "heard": "Hungary"
+              }
+            },
+            {
+              "id": "AT",
+              "from": {
+                "heard": "Austria"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": {
+              "value": "2010"
+            },
+            "to": {
+              "value": "2014"
+            },
+            "anchor": null,
+            "origin": {
+              "heard": "2010 to 2014"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "default": "frequency.annual"
+            }
+          },
+          "publisher": null,
+          "normalization": null,
+          "steps": [
+            {
+              "op": "change.diff",
+              "from": "2010",
+              "to": "2014",
+              "by": "geo",
+              "input": null
+            }
+          ],
+          "outputs": [
+            {
+              "show": "series",
+              "source": {
+                "value": 0
+              }
+            },
+            {
+              "show": "step",
+              "step": 0,
+              "highlight": null
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [],
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "series",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            },
+            {
+              "operation": "change.diff",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": "2010",
+              "end": "2014",
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
+        },
+        "patch": null,
+        "base_ref": null
+      }
+    }
+  ]
+}
