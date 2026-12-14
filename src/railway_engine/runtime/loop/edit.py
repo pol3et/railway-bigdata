@@ -217,7 +217,11 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     # Rediscovery and final narration cannot complete this work.
                     next_tool = ('stats_query' if pending_ops[0].kind != 'view' and not queried
                                  else 'widget_reconfigure')
-                    offered_tools = [t for t in tools if t['name']==next_tool]
+                    offered_tools = [deepcopy(t) for t in tools if t['name']==next_tool]
+                    if next_tool == 'stats_query':
+                        # Native periods are already the row grain, not an
+                        # optional grouping dimension. Offer only series keys.
+                        offered_tools[0]['parameters']['properties']['group_by']['items']['enum'] = list(scope.per)
                 elif not queried and any(o.kind in ('series','filter_period')
                         and outcomes[o.id]['state'] == 'pending' for o in scope.operations):
                     # Saved source handles do not authorize a replacement grid.

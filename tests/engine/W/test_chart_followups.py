@@ -71,3 +71,25 @@ def test_pinned_chart_offers_query_then_proposal_without_rediscovery_or_early_fi
     changed=followup(db,live,before,monkeypatch)
     assert selected_chart(changed)['countries']==['CZ','DE']
     assert offered==[{'stats_query'},{'widget_reconfigure'}]
+
+
+def test_native_query_schema_excludes_grouping_the_period_axis(db,ctx,monkeypatch):
+    from copy import deepcopy
+    from jsonschema import Draft202012Validator
+    from tests.engine.ES.fixtures import Script
+    _,_,live,before,_=saved_bar(db,ctx)
+    original=Script.complete
+    allowed=[]
+    def grouped(self,role,messages,tools,*args,**kwargs):
+        reply=original(self,role,messages,tools,*args,**kwargs)
+        call=reply['tool_call']
+        if call['name']=='stats_query':
+            candidate=deepcopy(call['arguments']);candidate['group_by']=['geo','period']
+            schema=next(t['parameters'] for t in tools if t['name']=='stats_query')
+            permitted=Draft202012Validator(schema).is_valid(candidate);allowed.append(permitted)
+            if permitted:call['arguments']=candidate
+        return reply
+    monkeypatch.setattr(Script,'complete',grouped)
+    changed=followup(db,live,before,monkeypatch)
+    assert selected_chart(changed)['countries']==['CZ','DE']
+    assert allowed==[False]
