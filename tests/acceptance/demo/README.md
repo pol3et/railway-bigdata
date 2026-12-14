@@ -111,6 +111,13 @@ Keep result media and raw data under the lane's external data root. Reports in
 
 ## History and honest limits
 
+The model replay also accepts `--planning-reliability` on hosted `d-plan`.
+This mode uses `defense-kplan-*` scopes and replays the same J2/J3/J4/J5/J7
+cases, plus one German and one Hungarian lookup with the original numeric
+oracle. It skips document questions and the demo. Use a fresh external output
+directory for each setting; the experiment cap includes prior settings and
+unknown-usage reservations. Each scope remains capped at 500,000 micro-USD.
+
 Attempt a1's invalid cap was an orchestrator error, not a product defect.
 The orchestrator subsequently established the cause of a2's hosted qualification
 failure: account credit exhausted (`/responses` 429 `credit_balance_exhausted`,

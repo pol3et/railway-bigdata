@@ -99,7 +99,7 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             base = await selected_reading(ports, request, ctx, turn=turn)
             check_stage = 'planning'
             outcome = await plan_statistics(ports, request, ctx, turn=turn, observation=observation,
-                                           skill_run=skill_run, trusted_context={}, base=base,
+                                           skill_run=skill_run, trusted_context=getattr(ports,'conversation_origins',{}), base=base,
                                            second_choice=second_choice, route_lookups=route_lookups)
             ctx = outcome.context or ctx
             if outcome.switch:
@@ -127,6 +127,14 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             if question and qualification:
                 question += ' '+qualification
             compile_context = outcome.compile_context or compile_context
+            if getattr(outcome,'coverage_answer',None) is not None:
+                yield event('data-answer',outcome.coverage_answer,'a:')
+                terminal_emitted = True
+                reason,status = 'PERIOD_NOT_HELD','partial'
+                yield event('data-run',dict(status=status,finish_reason=reason,widget_ids=[],
+                    latency_ms=turn.elapsed_ms,first_widget_ms=None,spend_micros=turn.cost,
+                    budget='reserved' if turn.cost is None else 'settled'),'r:')
+                return
             if outcome.unavailable:
                 from .unavailable import publish
                 check_stage = 'publish_statistics'

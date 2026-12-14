@@ -13,7 +13,12 @@
       "base_url_env": "RAIL_HOSTED_BASE_URL",
       "api_key_env": "RAIL_HOSTED_API_KEY",
       "model_env": "RAIL_HOSTED_MODEL",
-      "reasoning_effort_env": "RAIL_HOSTED_REASONING_EFFORT"
+      "reasoning_effort_env": "RAIL_HOSTED_REASONING_EFFORT",
+      "reasoning_output_tokens": {
+        "low": 4096,
+        "medium": 8192,
+        "high": 12288
+      }
     }
   },
   "aliases": {

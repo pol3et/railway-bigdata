@@ -28,9 +28,9 @@ def replay_set(questions):
         J7=questions['conversations'][:2]))
 
 
-def exposure(calls, scope=None):
+def exposure(calls, scope=None, *, prefix='defense-model-'):
     return sum(c['cost_micro_usd'] + max(0, c['reserved_micro_usd']) for c in calls
-               if c['budget_scope'] and c['budget_scope'].startswith('defense-model-')
+               if c['budget_scope'] and c['budget_scope'].startswith(prefix)
                and (scope is None or c['budget_scope'] == scope))
 
 
@@ -41,20 +41,23 @@ def eligible(result):
 
 
 class Replay(Live):
+    def exposure(self, calls, scope=None):
+        return exposure(calls, scope, prefix=self.scope_prefix)
+
     async def budget(self, page):
         calls = ledger(self.a.lane)
         # Include qualifications and retained unknown-usage reservations. The
         # next run may consume its full 40,000-micro-dollar admission allowance.
-        if exposure(calls) + 40000 >= self.a.spend_cap_micro_usd:
-            self.write('spend-stop.json', dict(exposure_micro_usd=exposure(calls), cap=self.a.spend_cap_micro_usd))
+        if self.exposure(calls) + 40000 >= self.a.spend_cap_micro_usd:
+            self.write('spend-stop.json', dict(exposure_micro_usd=self.exposure(calls), cap=self.a.spend_cap_micro_usd))
             raise SpendLimit('Experiment cap reached; no new question sent')
         scope = os.environ['RAIL_MODEL_BUDGET_SCOPE']
-        if exposure(calls, scope) + 40000 >= 500000:
+        if self.exposure(calls, scope) + 40000 >= 500000:
             url = page.url
             await page.goto('about:blank')
             self.scope_number += 1
             os.environ['RAIL_MODEL_BUDGET_SCOPE'] = self.initial_scope + '-' + str(self.scope_number)
-            os.environ['RAIL_MODEL_SCOPE_CAP_MICRO_USD'] = str(min(500000, self.a.spend_cap_micro_usd - exposure(calls)))
+            os.environ['RAIL_MODEL_SCOPE_CAP_MICRO_USD'] = str(min(500000, self.a.spend_cap_micro_usd - self.exposure(calls)))
             self.start_stack()
             await page.goto(url, wait_until='domcontentloaded')
 
@@ -77,8 +80,10 @@ class Replay(Live):
 
     async def run(self):
         self.initial_scope = os.environ['RAIL_MODEL_BUDGET_SCOPE']
-        if not self.initial_scope.startswith('defense-model-'):
-            raise ValueError('Use a defense-model-* scope')
+        reliability = getattr(self.a, 'planning_reliability', False)
+        self.scope_prefix = 'defense-kplan-' if reliability else 'defense-model-'
+        if not self.initial_scope.startswith(self.scope_prefix):
+            raise ValueError('Use the assigned experiment scope prefix')
         self.scope_number = 1
         frozen = replay_set(self.questions)
         self.write('frozen-replay.json', frozen)
@@ -108,7 +113,7 @@ class Replay(Live):
                 for case in frozen['J2']:
                     await self.ask(page, case)
                 if not baseline:
-                    for j in ('J3', 'J6'):
+                    for j in (('J3',) if reliability else ('J3','J6')):
                         for case in frozen[j]:
                             await self.ask(page, case)
                     for i, case in enumerate(frozen['J4']):
@@ -122,8 +127,14 @@ class Replay(Live):
                         await page.locator('.conversation-turn').last.wait_for(timeout=15000)
                         after = await self.snapshot(page)
                         self.write(conversation['id'] + '-reload.json', dict(restored=before['user_messages'] == after['user_messages'] and before['parts'] == after['parts'], turns=len(after['user_messages'])))
-                    self.demo_number = 1
-                    await self.attempt(page, 'J11', 'demo-1', lambda: self.rehearsal(page))
+                    if reliability:
+                        languages = non_english_lookups(frozen['J2'][0])
+                        self.write('language-questions.json', languages)
+                        for case in languages:
+                            await self.ask(page,case)
+                    else:
+                        self.demo_number = 1
+                        await self.attempt(page, 'J11', 'demo-1', lambda: self.rehearsal(page))
             except SpendLimit as error:
                 self.write('stopped.json', dict(reason=str(error)))
             finally:
@@ -138,7 +149,7 @@ class Replay(Live):
         self.write('checks.json', self.checks)
         rows = [r for r in self.rows if r.get('model_calls')]
         journeys = {}
-        for j in ('J2', 'J3', 'J4', 'J5', 'J6', 'J7', 'J11'):
+        for j in ('J2', 'J3', 'J4', 'J5', 'J6', 'J7', 'J11','language'):
             selected = [r for r in self.rows if j in r['journeys']
                         and (j != 'J4' or r['id'].startswith('chart-') and r['id'] != 'chart-1')]
             timings = [r['latency_s'] for r in selected if r.get('latency_s') is not None]
@@ -148,11 +159,13 @@ class Replay(Live):
         own = [c for c in calls if c['budget_scope'] and (c['budget_scope'] == self.initial_scope or c['budget_scope'].startswith(self.initial_scope + '-'))]
         cost = sum(c['cost_micro_usd'] for c in own)
         expected = dict(J2=6) if os.environ.get('RAIL_REPLAY_BASELINE') == '1' else dict(J2=6, J3=4, J4=8, J5=4, J6=8, J7=40, J11=3)
+        if getattr(self.a,'planning_reliability',False):
+            expected=dict(J2=6,J3=4,J4=8,J5=4,J7=40,language=2)
         summary = dict(model=self.model, effort=os.environ['RAIL_HOSTED_REASONING_EFFORT'], journeys=journeys,
                        complete=all(journeys[j]['n'] == n for j, n in expected.items()),
                        median_s=statistics.median(timings) if timings else None, p90_s=percentile(timings, .9),
-                       answered_turns=len(rows), settled_micro_usd=cost, exposure_micro_usd=exposure(own),
-                       experiment_exposure_micro_usd=exposure(calls),
+                       answered_turns=len(rows), settled_micro_usd=cost, exposure_micro_usd=self.exposure(own),
+                       experiment_exposure_micro_usd=self.exposure(calls),
                        cost_per_answer_usd=cost / 1000000 / len(rows) if rows else None,
                        rates={j: journeys[j]['correct'] / journeys[j]['n'] if journeys[j]['n'] else 0 for j in journeys},
                        demo=self.checks.get('demo'))
@@ -160,8 +173,17 @@ class Replay(Live):
         self.write('model-summary.json', summary)
 
 
+def non_english_lookups(base):
+    questions = dict(de='Wie hoch war laut Eurostat die jährliche Schienenpersonenverkehrsleistung in Tschechien 2016, in Millionen Personenkilometern?',
+        hu='Mennyi volt Csehország éves vasúti személyszállítási teljesítménye 2016-ban az Eurostat szerint, millió utaskilométerben?')
+    return [dict(deepcopy(base),id='language-'+language,journeys=['language'],question=question)
+            for language,question in questions.items()]
+
+
 if __name__ == '__main__':
-    args = parser().parse_args()
-    if args.lane != 'd-verify' or args.profile != 'hosted':
-        raise SystemExit('This replay is confined to hosted d-verify')
+    options=parser()
+    options.add_argument('--planning-reliability',action='store_true')
+    args = options.parse_args()
+    if args.lane != ('d-plan' if args.planning_reliability else 'd-verify') or args.profile != 'hosted':
+        raise SystemExit('This replay is confined to its assigned hosted lane')
     asyncio.run(Replay(args).run())

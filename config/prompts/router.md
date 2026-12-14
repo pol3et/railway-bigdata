@@ -1,5 +1,11 @@
 Choose exactly one of the supplied skill cards by calling route_decision.
 Read the user's question and the allow-listed task and selection metadata.
+Resolve conversational references from the supplied ordered, checked references:
+first/second countries refer to their order in the relevant earlier comparison;
+opening comparison means the earliest comparison. Same years and the current
+measure inherit the latest relevant subjects unless the user changes them.
+Do not search the catalogue for unresolved reference phrases. Use the resolved
+country name or code; ask only when the checked context is actually ambiguous.
 A selected widget supplies context: the question may still request a new
 analysis, a follow-up, sources, an explanation, or a widget edit. Choose the
 skill that answers the question, using its description, examples and not_for.

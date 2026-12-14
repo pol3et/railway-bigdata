@@ -38,6 +38,7 @@ class PlanOutcome:
     qualification: str | None = None
     not_held: dict | None = None
     unavailable: dict | None = None
+    coverage_answer: dict | None = None
 
 
 def policy_for(skill_run):
@@ -94,8 +95,10 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
-            selected_ask=selected, recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
+            selected_ask=selected, references=getattr(ports,'conversation_references',()),
+            recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
     seen = set()
+    lookup_cache = {}
     last_ask = None
     violations = []
     last_failure_code = 'PLANNING_FAILED'
@@ -285,12 +288,25 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             first = False
             ctx = await ports.record(ctx, 0, name, args)
             if name in ('catalogue_search', 'catalogue_coverage'):
-                result = await ports.catalogue_lookup(ctx, name, args)
+                from railway_engine.catalogue.service import CatalogueError
+                lookup_key = json.dumps([name,args],sort_keys=True)
+                repeated = lookup_key in lookup_cache
+                if repeated:
+                    result = deepcopy(lookup_cache[lookup_key])
+                else:
+                    try:
+                        result = await ports.catalogue_lookup(ctx, name, args)
+                    except CatalogueError as exc:
+                        result = dict(ok=False,code=exc.code,
+                            available_frequencies=sorted({b['frequency'] for b in catalogue.catalogue.get('bindings',[])}),
+                            instruction='Use accepted metric IDs and held frequencies from the catalogue. '
+                                'An unavailable scope needs a coverage limitation or a checked alternative, not repeated lookup.')
+                    lookup_cache[lookup_key] = deepcopy(result)
                 observation.record['lookups'].append(dict(tool_name=name, arguments=deepcopy(args), result=deepcopy(result)))
                 phase_row['accepted'] = True
                 if name == 'catalogue_search':
                     remember_lookup(result)
-                tool_history(messages, call, dict(result=result,
+                tool_history(messages, call, dict(result=result,repeated=repeated,
                     alternative_context={'catalogue.alternative': alternative_ids},
                     instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
                 continue
@@ -370,6 +386,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     except InvalidProposal:
                         raise
                     except CompileError as exc:
+                        from .period_coverage import coverage_answer
+                        coverage = coverage_answer(exc,last_ask)
+                        if coverage is not None:
+                            phase_row['accepted'] = True
+                            observation.failed_check('period_not_held',exc.code)
+                            return PlanOutcome(context=ctx,compile_context=deepcopy(compile_context),coverage_answer=coverage)
                         last_failure = exc
                         last_failure_code = exc.code
                         violations = exc.violations
