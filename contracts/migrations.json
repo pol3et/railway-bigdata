@@ -422,6 +422,10 @@
     {
       "file": "0052a_answer_receipts.sql",
       "owner": "S"
+    },
+    {
+      "file": "0052b_eval_execution_inputs.sql",
+      "owner": "EH"
     }
   ],
   "business_table_count": 101,

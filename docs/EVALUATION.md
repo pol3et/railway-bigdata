@@ -46,6 +46,27 @@ runtime API/evidence/workspace DSNs and service URLs. All roles must use the sam
 private database. Detailed setup and replay contracts are in the
 [component guide](../src/railway_engine/evaluation/checkpoint/README.md).
 
+A restored labelling database is not necessarily ready for the application:
+proposed catalogue versions are invisible to the planner, and legacy statistics
+readings without input manifests are not executable evidence. Prepare the private
+fixture with the standard retained-statistics bootstrap and catalogue acceptance
+before freezing execution inputs. Keep publication sealed during measurement.
+
+If a restored binding predates that preparation, append audited execution inputs
+with the operator command below. It preserves all labels, questions, expected
+answers, evidence identities and prior exposure receipts. The execution corpus includes the application’s full held source set; additional
+canonical records require a published input manifest, as they do in the runtime. Only the
+execution version, corpus hash, reading membership and publication timestamp can advance;
+changed source content requires new independent labelling. Existing corpus and
+final-freeze checks remain active. Use a fresh output path and retain the original
+binding file.
+
+```sh
+python -m railway_engine.evaluation.checkpoint.execution_bindings \
+  --bindings "$RAIL_EVAL_BINDINGS" --out "$RAIL_DATA_ROOT/defense/e-eval/bindings-current.json"
+```
+
+
 ```sh
 ./scripts/eval --set defense-v1 --arms lexical,bounded,engine \
   --profile scripted --bindings "$RAIL_EVAL_BINDINGS" \
@@ -66,10 +87,16 @@ consumes credentials only through `RAIL_HOSTED_ENV_FILE`; course uses the existi
 course profile configuration. Set `RAIL_MODEL_BUDGET_SCOPE`,
 `RAIL_MODEL_SCOPE_CAP_MICRO_USD` and `RAIL_MODEL_RUN_CAP_MICRO_USD` explicitly.
 Live profiles require protocol qualification, a frozen comparison, exposure
-receipts and reconciled call accounting. A limit selects independent cases and
-also includes any required clean controls. Omit it for the full set. Provider
-credit blocked the previous hosted qualification; a scripted run does not remove
-that blocker.
+receipts and reconciled call accounting. A limit visits each family before
+repeating one, with `--seed` (default 20261216) and selected identities recorded.
+Required clean controls are added afterwards. Omit the limit for the full set.
+`--arms engine` runs a diagnostic subset of the full frozen inventory; omitted
+arms remain omitted in comparison replay, and this is not complete comparison
+evidence. Unknown provider usage stays a failed trial. The host runs existing
+expiry maintenance and continues only if each uncertain call is settled or holds
+its full conservative reservation against the spending caps. The five-minute
+reconciliation window stays intact; no provider usage is invented. Full
+comparisons stop if technical failures exceed half their scheduled trials.
 
 Each dated run folder contains:
 

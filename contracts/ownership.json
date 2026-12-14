@@ -1816,6 +1816,11 @@
       "path": "db/migrations/0052a_answer_receipts.sql",
       "owner": "S",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0052b_eval_execution_inputs.sql",
+      "kind": "file",
+      "owner": "EH"
     }
   ],
   "exclusions": [

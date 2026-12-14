@@ -13,13 +13,13 @@ TRUTH_FIELDS = ("targets", "required_evidence", "acceptable_evidence", "expected
                 "answerable", "refusal_rubric", "semantic_rubric", "confirmed_by", "confirmed_at",
                 "oracle_revision")
 
-def load_json(raw):
+def load_json(raw, *, max_bytes=MAX_BYTES):
     if isinstance(raw, Path):
-        if raw.stat().st_size > MAX_BYTES:
-            raise ValueError("input exceeds 20 MiB")
+        if raw.stat().st_size > max_bytes:
+            raise ValueError(f"input exceeds {max_bytes//1024//1024} MiB")
         raw = raw.read_bytes()
-    if len(raw.encode() if isinstance(raw, str) else raw) > MAX_BYTES:
-        raise ValueError("input exceeds 20 MiB")
+    if len(raw.encode() if isinstance(raw, str) else raw) > max_bytes:
+        raise ValueError(f"input exceeds {max_bytes//1024//1024} MiB")
     def pairs(items):
         result = {}
         for key, value in items:

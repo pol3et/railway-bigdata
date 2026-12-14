@@ -38,6 +38,7 @@ def parser():
     p.add_argument('--arms', default='lexical,bounded,engine')
     p.add_argument('--profile', choices=['scripted','hosted','course','openai-compatible'], default='scripted')
     p.add_argument('--limit', type=int)
+    p.add_argument('--seed', type=int, default=20261216)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--bindings', type=Path)
     p.add_argument('--qualification', type=Path)
@@ -52,11 +53,53 @@ def set_path(value):
     return Path(value)
 
 
-def selected_rows(bank, limit):
+def selected_rows(bank, limit, *, seed=20261216):
     if limit is not None and limit < 1:
         raise ValueError('limit must be positive')
     rows = [r for r in bank['cases'] if r['confirmed']]
-    return rows[:limit] if limit else rows
+    if limit is None:
+        return rows
+    from railway_engine.evaluation.judge.bundle import sample_items
+    items=[dict(id=r['case_id']) for r in sorted(rows,key=lambda r:r['case_id'])]
+    mapping={r['case_id']:dict(arm='sample',case_id=r['case_id']) for r in rows}
+    cases={r['case_id']:r for r in rows}
+    return [cases[i['id']] for i in sample_items(items,mapping,cases,count=limit,seed=seed)]
+
+
+def technical_failure(row):
+    return row['outcome']!='completed' or row.get('reason') in {
+        'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
+
+
+def call_liabilities(admin, run_id):
+    """Use durable provider/estimated settlements or the full retained bound."""
+    with admin.cursor(row_factory=dict_row) as cur:
+        rows=cur.execute('''SELECT a.request_id::text AS attempt_id,s.amount_micro_usd AS reserved,
+            coalesce((SELECT sum(e.amount_micro_usd) FROM ops.spend_entry e
+                WHERE e.reverses_entry_id=s.id AND e.kind='release'),0) AS released,
+            (SELECT sum(e.amount_micro_usd) FROM ops.spend_entry e WHERE e.model_call_id=a.request_id
+                AND e.kind IN ('settlement','adjustment')) AS settled,
+            (SELECT e.settlement_basis FROM ops.spend_entry e WHERE e.model_call_id=a.request_id
+                AND e.kind IN ('settlement','adjustment') ORDER BY e.created_at DESC,e.id DESC LIMIT 1) AS basis
+            FROM ops.admin_action a JOIN ops.spend_entry s ON s.id=a.request_id AND s.kind='reservation'
+            WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true'
+                AND a.params#>>'{run_ref,agent_run_id}'=%s''',(run_id,)).fetchall()
+    return [dict(attempt_id=r['attempt_id'],amount_micro_usd=int(r['settled'] if r['settled'] is not None else r['reserved']),
+        basis=r['basis'] if r['settled'] is not None else 'reserved_upper_bound',
+        accounted=r['settled'] is not None or r['released']==0) for r in rows]
+
+
+def account_unknown_usage(admin, row):
+    # The existing reaper observes its five-minute window. Until expiry, a
+    # reservation remains counted against every admission ceiling; never fake
+    # zero usage or backdate an attempt to obtain an early release.
+    with admin.transaction():
+        admin.execute('SET LOCAL ROLE admin_ops')
+        admin.execute('SELECT ops.reap_model_reservations()')
+    calls=call_liabilities(admin,row['run_id'])
+    return dict(accounted=bool(calls) and all(c['accounted'] for c in calls)
+        and set(row['attempt_ids'])<={c['attempt_id'] for c in calls},
+        amount_micro_usd=sum(c['amount_micro_usd'] for c in calls),calls=calls)
 
 
 class ScriptedConfiguration(LiveConfiguration):
@@ -299,14 +342,15 @@ def main(argv=None):
     arms=args.arms.split(',')
     if not arms or len(set(arms))!=len(arms) or not set(arms)<={'lexical','bounded','engine'}:
         raise ValueError('arms must be a distinct subset of lexical,bounded,engine')
-    rows=selected_rows(bank,args.limit)
+    rows=selected_rows(bank,args.limit,seed=args.seed)
     from .bindings import input_contexts
     contexts=input_contexts(bank,rows)
     directory=args.out.expanduser()/(datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')+'-'+uuid4().hex[:8])
     directory.mkdir(parents=True,mode=0o700)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     metadata=dict(commit=commit,set_version=bank['version'],profile=args.profile,arms=arms,selected=len(rows),
-        experiment_id='defense-'+uuid4().hex,model_names=[],status='preparing')
+        experiment_id='defense-'+uuid4().hex,model_names=[],status='preparing',sample_seed=args.seed,
+        selected_case_ids=[r['case_id'] for r in rows],diagnostic=set(arms)!={'lexical','bounded','engine'})
     def record_meta():
         (directory/'run.txt').write_text('\n'.join(f'{k}: {json.dumps(v)}' for k,v in metadata.items())+'\n')
     record_meta()
@@ -320,7 +364,8 @@ def main(argv=None):
             context=dict(user_id=required('RAIL_USER_ID'),workspace_id=required('RAIL_WORKSPACE_ID'))
             binding_path=args.bindings or (Path(os.environ['RAIL_EVAL_BINDINGS']) if os.environ.get('RAIL_EVAL_BINDINGS') else None)
             if binding_path:
-                bindings=load_json(binding_path)
+                from .execution_bindings import load_execution_bindings
+                bindings=load_execution_bindings(binding_path)
                 if bindings.get('set_version')!=bank['version'] or bindings.get('sha256')!=digest({k:v for k,v in bindings.items() if k!='sha256'}):
                     raise ValueError('changed execution bindings')
             else:
@@ -367,7 +412,11 @@ def main(argv=None):
                 corpora=selected_corpora,start_states={c['start_state_sha256']:bindings['start_states'][c['start_state_sha256']] for c in cases},
                 arms=[dict(id=a,model=model,config=dict(live=not development,profile=args.profile,
                     budget_micro_usd=budget,run_budget_micro_usd=run_budget,set_version=bank['version'])) for a in ('lexical','bounded','engine')],
-                repeats=1,seed=20261216,case_contexts=contexts))
+                repeats=1,seed=args.seed,case_contexts=contexts))
+            # One shared execution corpus needs only its ordinary hash pin.
+            # Avoid duplicating its full text in the per-case registry wire field.
+            if len(selected_corpora)==1:
+                suite.pop('corpora')
             for arm in suite['arms']:
                 arm['config']['input_contexts_sha256']=digest(contexts)
             gate=None
@@ -378,37 +427,42 @@ def main(argv=None):
                 capabilities={a:{c['case_id']:a!='lexical' or (not bindings['start_states'][c['start_state_sha256']]['widgets']
                     and not bindings['start_states'][c['start_state_sha256']]['history']) for c in cases} for a in ('lexical','bounded','engine')}
                 manifest=build_manifest(suite,model_identity=dict(profile=args.profile,model_id=model),
-                    qualification_sha256=digest(record),capabilities=capabilities)
+                    qualification_sha256=digest(record),capabilities=capabilities,seed=args.seed)
                 freeze_experiment(admin,manifest,context=context);activate_final(admin,manifest,context=context)
                 gate=final_gate(ev,manifest,context=context)
                 configuration=preflight(suite,profile=args.profile,budget=budget,run_budget=run_budget,
                     qualification=qualification,final_gate=gate)
                 atomic(directory/'freeze.json',manifest)
-            # Scope manifests require the full comparison inventory. A requested
-            # subset is retained as a capability/reporting selection, not a
-            # different execution arm disguised as another one.
-            if set(arms)!={'lexical','bounded','engine'}:
-                raise ValueError('this frozen comparison currently requires all three arms')
+            # Keep the full frozen inventory. An explicitly selected subset is
+            # diagnostic only; replay retains omitted arms in its denominators.
             factory=instrumented_factory(configuration,store,scripted=development)
             metadata['status']='running';record_meta()
+            observed=[]
+            def reconcile_liability(row):
+                receipt=account_unknown_usage(admin,row)
+                with (directory/'liability-reconciliation.jsonl').open('a') as log:
+                    log.write(canonical(dict(run_id=row['run_id'],**receipt))+'\n')
+                return receipt
             def observe_trial(row):
+                observed.append(row)
+                if not development and not metadata['diagnostic'] and sum(map(technical_failure,observed))>len(cases)*len(arms)/2:
+                    spend_guard.update(triggered=True,reason='technical failure share exceeds 50% of scheduled trials')
+                    return False
+                if row.get('reason')=='BUDGET_EXHAUSTED':
+                    spend_guard.update(triggered=True,reason='spend cap admission refused')
+                    return False
                 if not development and row['case_id'] in spend_guard['first_cases']:
-                    amounts=admin.execute('''SELECT (SELECT sum(s.amount_micro_usd) FROM ops.spend_entry s
-                        WHERE s.model_call_id=a.request_id AND s.kind IN ('settlement','adjustment'))::bigint
-                        FROM ops.admin_action a WHERE a.action='model_attempt_started' AND a.params->>'admitted'='true'
-                        AND a.params#>>'{run_ref,agent_run_id}'=%s''',(row['run_id'],)).fetchall()
-                    if any(r[0] is None for r in amounts):
-                        spend_guard.update(triggered=True,reason='unsettled actual case cost')
+                    amounts=call_liabilities(admin,row['run_id'])
+                    if not all(r['accounted'] for r in amounts):
+                        spend_guard.update(triggered=True,reason='unaccounted case liability')
                         return False
                     totals=spend_guard['case_micro_usd']
-                    totals[row['case_id']]=totals.get(row['case_id'],0)+sum(r[0] for r in amounts)
-                    if totals[row['case_id']]>50000:
-                        spend_guard['triggered']=True
-                        return False
+                    totals[row['case_id']]=totals.get(row['case_id'],0)+sum(r['amount_micro_usd'] for r in amounts)
                 return True
             with synthetic_transport() if development else nullcontext():
                 result=asyncio.run(run_suite(suite,arm_factory=factory,store=store,final_gate=gate,development=development,
-                    trial_observer=observe_trial))
+                    trial_observer=observe_trial,liability_handler=None if development else reconcile_liability,
+                    execution_arms=arms))
             trials=result['outcomes']
             report=replay(store.directory,final_gate=gate,development=development,publish=False)
             if not development:
@@ -432,6 +486,9 @@ def main(argv=None):
             reconciliation['runtime_cost_differences']=reconcile_trial_costs(trials,calls)
             atomic(directory/'trace-reconciliation.json',reconciliation)
             scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,reconciliation=reconciliation)
+            if metadata['diagnostic']:
+                scores.update(quality_evidence=False,diagnostic=True,execution_arms=arms)
+                atomic(directory/'results.json',scores)
             atomic(directory/'spend-guard.json',spend_guard)
             atomic(directory/'trials.json',trials)
             metadata.update(status='stopped by early cost threshold' if spend_guard['triggered'] else 'completed',checkpoint_directory=str(store.directory.relative_to(directory)),
