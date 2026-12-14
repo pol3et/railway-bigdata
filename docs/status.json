@@ -1,125 +1,3026 @@
 {
-  "updated": "2026-12-14T16:43:00Z",
-  "countdown": {
-    "freeze": "2026-12-15T20:00:00+04:00",
-    "defense": "2026-12-16T20:25:00+04:00"
-  },
-  "done": [
-    "Human approval step for agent changes (#7)",
-    "Evaluation command and grader (#8)",
-    "Documents at demo scale (#9)",
-    "English renderings of source documents (#10)",
-    "Test suites green and labelling page fix (#11)",
-    "Demo test harness and two frontend fixes (#12)",
-    "Index default 100, decision outcomes, model and cost label, named guards (#13)",
-    "Evaluation run fixes (#14)",
-    "Faster, broader document search (#15)",
-    "More reliable agent planning on the hosted model (#16)"
+  "_about": [
+    "Team board data, schema team-board/v2. docs/index.html renders it at load; the HTML also holds a baked copy for readers without JavaScript.",
+    "After editing this file run: python3 docs/board/bake.py   (regenerates the baked HTML; --check only verifies it is current).",
+    "Times: ISO 8601 with offset for anything counted down or formatted (countdowns[].at, criteria[].items[].due). Free-text 'when'/'due' strings are shown as written (local time, +04:00).",
+    "updated: ISO time of this snapshot. phase: {label, summary, stations[{label, when, state: done|now|next}]}. countdowns[]: {label, at, detail}.",
+    "now[]: {text, owner, state, tasks[]}. next[]: {text, owner, when, tasks[]} in time order (the overview shows the first 'next_shown'). blocked[]: {text, owner, waits_on, tasks[]} = needs a person.",
+    "done[]: {text, group, pr?} (pr = pull request number). per_person{name: [{text, when?, tasks[]}]}; per_person_note: one line under the lists.",
+    "goals[]: {name, detail, criteria[ids]} groups the criteria. readiness: {top_mark, note, assessed}. focus[]: {label, criteria[ids], due?, steps[]} = closures that move the score most.",
+    "criteria[]: {id, title, checks, score_now, score_now_reason, score_target, score_target_reason, five_needs, tasks[], items[]}. items[]: {id, label, state: done|partial|missing, evidence, note?, due?, steps[{text, owner, task?}]}.",
+    "Percent per criterion is computed, never stored: round half up of 100 * (done + 0.5 * partial) / items. It is readiness of evidence, not awarded points. Evidence is '; '-separated: 'PR #12', repo paths (optionally ':line') become links; other text stays plain.",
+    "owner values: Nikita, Andrey, Lev, Team, agent (shown as Agents). task values are keys of tasks{}.",
+    "tasks{id}: {title (short chip label), owner, file (repo path), summary (<= 25 words), status: done|in_progress|todo|dropped|unknown|later, status_note, due, criteria[], steps[{text, anchor?, file?}]}. A step links to file (or the task file) plus anchor; '#L12' anchors on Markdown files open the plain view.",
+    "limits[]: {id, rank, title, state: build-now|after-freeze|stated|pending, recommendation, today, effort, plan[], tasks[], links[{text, href}]}.",
+    "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
-  "in_progress": [
+  "schema": "team-board/v2",
+  "updated": "2026-12-14T17:25:00Z",
+  "repo": "https://github.com/pol3et/railway-bigdata",
+  "phase": {
+    "label": "Live checks",
+    "summary": "Features are merged. Now: Lev's parsers, the promised-versus-actual design, a live re-test of every demo journey, then the measured evaluation.",
+    "stations": [
+      {
+        "label": "Build",
+        "when": "7 to 14 Dec",
+        "state": "done"
+      },
+      {
+        "label": "Live checks",
+        "when": "now",
+        "state": "now"
+      },
+      {
+        "label": "Measure",
+        "when": "Mon night, Tue",
+        "state": "next"
+      },
+      {
+        "label": "Freeze",
+        "when": "Tue 20:00",
+        "state": "next"
+      },
+      {
+        "label": "Defend",
+        "when": "Wed 20:25",
+        "state": "next"
+      }
+    ]
+  },
+  "countdowns": [
     {
-      "item": "Chart edits through approval",
-      "owner": "Agent team",
-      "state": "Live test 6/8; target 7/8"
+      "label": "Freeze",
+      "at": "2026-12-15T20:00:00+04:00",
+      "detail": "Tag on main; settings freeze at 10:00"
     },
     {
-      "item": "Integrate Lev’s parsers #3 and #4 on current main, keeping Lev’s authorship",
-      "owner": "Agent team",
-      "state": "In progress"
-    },
-    {
-      "item": "Full live check of every demo journey on main",
-      "owner": "Team",
-      "state": "Next"
-    },
-    {
-      "item": "First measured evaluation run",
-      "owner": "Team",
-      "state": "After the live check"
+      "label": "Defense",
+      "at": "2026-12-16T20:25:00+04:00",
+      "detail": "Online, 15-minute talk; tech check 19:45"
     }
   ],
+  "readiness": {
+    "top_mark": 36,
+    "note": "Scores are evidence-based estimates; the target assumes the measured runs and the remaining work land.",
+    "assessed": "2026-12-14T16:59:00Z"
+  },
+  "now": [
+    {
+      "text": "Lev's parsers #3 and #4 onto current main, keeping his authorship",
+      "owner": "agent",
+      "state": "integrating; news publishing follows",
+      "tasks": [
+        "L1"
+      ]
+    },
+    {
+      "text": "Promised versus actual: shortest reliable design and real claims matched to our statistics",
+      "owner": "agent",
+      "state": "go / no-go tonight",
+      "tasks": []
+    }
+  ],
+  "next_shown": 5,
   "next": [
     {
-      "item": "Rebuild the shared demo and open access for Andrey",
+      "text": "Live check of every demo journey on main",
+      "owner": "agent",
+      "when": "Mon night",
+      "tasks": []
+    },
+    {
+      "text": "Rebuild the shared demo and open access for Andrey",
       "owner": "Nikita",
-      "when": "Monday evening"
+      "when": "Mon evening",
+      "tasks": [
+        "N5"
+      ]
     },
     {
-      "item": "Label the human-check sample",
+      "text": "First measured run: baseline, agent, guarded agent",
+      "owner": "agent",
+      "when": "after the live check",
+      "tasks": [
+        "I7"
+      ]
+    },
+    {
+      "text": "Blind grading sample for Andrey",
+      "owner": "agent",
+      "when": "after run 1",
+      "tasks": [
+        "I12"
+      ]
+    },
+    {
+      "text": "Grade the blind sample",
       "owner": "Andrey",
-      "when": "Tuesday morning"
+      "when": "Tue 08:00 to 11:00",
+      "tasks": [
+        "A5"
+      ]
     },
     {
-      "item": "Freeze and final run",
+      "text": "Freeze settings; final measured run with traces",
       "owner": "Team",
-      "when": "Tuesday"
+      "when": "Tue 10:00",
+      "tasks": [
+        "I18"
+      ]
     },
     {
-      "item": "Slides, backup recording and rehearsal",
-      "owner": "Team",
-      "when": "Tuesday"
+      "text": "Safety and tracing review",
+      "owner": "Lev",
+      "when": "Tue 10:00",
+      "tasks": [
+        "L5"
+      ]
     },
     {
-      "item": "Defense",
+      "text": "Course-model check, 10 cases",
+      "owner": "Lev",
+      "when": "Tue 12:00",
+      "tasks": [
+        "L4"
+      ]
+    },
+    {
+      "text": "Report, README rows, slides, backup recording",
       "owner": "Team",
-      "when": "Wednesday 20:25 (+04:00)"
+      "when": "Tue by 17:00",
+      "tasks": [
+        "I14",
+        "T3",
+        "N7",
+        "N8"
+      ]
+    },
+    {
+      "text": "Rehearsal with question drill",
+      "owner": "Team",
+      "when": "Tue 17:00",
+      "tasks": [
+        "T4"
+      ]
+    },
+    {
+      "text": "Tag the freeze",
+      "owner": "Nikita",
+      "when": "Tue 20:00",
+      "tasks": [
+        "N9",
+        "T5"
+      ]
+    },
+    {
+      "text": "Talk-only run-through",
+      "owner": "Team",
+      "when": "Wed 18:00",
+      "tasks": [
+        "T5"
+      ]
+    },
+    {
+      "text": "Defense: tech check 19:45, talk 20:25",
+      "owner": "Team",
+      "when": "Wed 20:25",
+      "tasks": [
+        "T6"
+      ]
+    }
+  ],
+  "blocked": [
+    {
+      "text": "Test the shared demo",
+      "owner": "Andrey",
+      "waits_on": "Nikita opening it, Mon evening",
+      "tasks": [
+        "A4",
+        "N5"
+      ]
+    },
+    {
+      "text": "Send commit, OS and timings of the clean install",
+      "owner": "Lev",
+      "waits_on": "Lev's receipt, by Tue 12:00",
+      "tasks": [
+        "L2"
+      ]
+    },
+    {
+      "text": "Grade the blind sample",
+      "owner": "Andrey",
+      "waits_on": "the first measured run",
+      "tasks": [
+        "A5"
+      ]
+    },
+    {
+      "text": "Safety and tracing review",
+      "owner": "Lev",
+      "waits_on": "the threat model on main",
+      "tasks": [
+        "L5"
+      ]
+    },
+    {
+      "text": "README contribution rows",
+      "owner": "Team",
+      "waits_on": "each person, by Tue 13:00",
+      "tasks": [
+        "T3"
+      ]
+    }
+  ],
+  "done": [
+    {
+      "text": "Chart edits through approval: live 4/8, up from 0/8; a timeout and follow-up context still fail",
+      "group": "Agent and approval",
+      "pr": 20
+    },
+    {
+      "text": "Human approval before the agent changes saved work",
+      "group": "Agent and approval",
+      "pr": 7
+    },
+    {
+      "text": "Agent plans keep working on the hosted model",
+      "group": "Agent and approval",
+      "pr": 16
+    },
+    {
+      "text": "One command measures baseline, agent and guarded agent; blind grading",
+      "group": "Evaluation",
+      "pr": 8
+    },
+    {
+      "text": "Human grader check covers every question family",
+      "group": "Evaluation",
+      "pr": 10
+    },
+    {
+      "text": "Hosted runs measure what the app holds",
+      "group": "Evaluation",
+      "pr": 14
+    },
+    {
+      "text": "Document questions on the full demo report set",
+      "group": "Documents",
+      "pr": 9
+    },
+    {
+      "text": "Document search finds passages for real queries",
+      "group": "Documents",
+      "pr": 15
+    },
+    {
+      "text": "Lev's parser part 1: Eurostat electrification profile",
+      "group": "Documents",
+      "pr": 2
+    },
+    {
+      "text": "Chart sources, widget selection and the demo test harness",
+      "group": "Demo",
+      "pr": 12
+    },
+    {
+      "text": "Index default 100, decision outcomes, model and cost on answers, named guards",
+      "group": "Demo",
+      "pr": 13
+    },
+    {
+      "text": "Label confirmation fixed; every engine suite passes",
+      "group": "Demo",
+      "pr": 11
+    },
+    {
+      "text": "Live check round 1: statistics answers 22/22, citations 167/167",
+      "group": "Demo"
+    },
+    {
+      "text": "Quickstart from the public data bundle",
+      "group": "Setup",
+      "pr": 6
+    },
+    {
+      "text": "Quickstart verified from a fresh clone: up in 39 s, first answer 8 s, nine documents in 8.7 min",
+      "group": "Setup",
+      "pr": 19
+    },
+    {
+      "text": "Six skills re-pinned after the contract change",
+      "group": "Setup",
+      "pr": 5
+    },
+    {
+      "text": "Live team board; Lev's course-model task updated",
+      "group": "Setup",
+      "pr": 17
     }
   ],
   "per_person": {
     "Nikita": [
-      "Open demo access for Andrey Monday evening",
-      "Send Lev the quickstart note",
-      "Rehearsal Tuesday"
+      {
+        "text": "Rebuild the shared demo, open it for Andrey",
+        "when": "Mon evening",
+        "tasks": [
+          "N5"
+        ]
+      },
+      {
+        "text": "Send Lev the quickstart note",
+        "when": "Mon",
+        "tasks": [
+          "N1"
+        ]
+      },
+      {
+        "text": "Review and merge agent work",
+        "when": "daily",
+        "tasks": [
+          "N4"
+        ]
+      },
+      {
+        "text": "Slides and backup recording",
+        "when": "Tue",
+        "tasks": [
+          "N7",
+          "N8"
+        ]
+      },
+      {
+        "text": "Freeze settings 10:00, tag 20:00, submit",
+        "when": "Tue",
+        "tasks": [
+          "N9"
+        ]
+      }
     ],
     "Andrey": [
-      "Test the shared demo when rebuilt",
-      "Label the sample Tuesday"
+      {
+        "text": "Test the shared demo when it opens",
+        "when": "Mon evening",
+        "tasks": [
+          "A4"
+        ]
+      },
+      {
+        "text": "Confirm the attack candidates (10 min)",
+        "when": "with A4",
+        "tasks": []
+      },
+      {
+        "text": "Grade about 30 answers blind",
+        "when": "Tue 08:00 to 11:00",
+        "tasks": [
+          "A5"
+        ]
+      },
+      {
+        "text": "Defense prep and README row",
+        "when": "Tue 13:00",
+        "tasks": [
+          "A7",
+          "T3"
+        ]
+      },
+      {
+        "text": "Rehearsal",
+        "when": "Tue 17:00",
+        "tasks": [
+          "T4"
+        ]
+      }
     ],
     "Lev": [
-      "Clean install from the quickstart: launched; confirm on latest main",
-      "Course-model check run, 10 cases (task L4), send by Tue 12:00"
+      {
+        "text": "Confirm the clean install on latest main",
+        "when": "by Tue 12:00",
+        "tasks": [
+          "L2"
+        ]
+      },
+      {
+        "text": "Safety and tracing review",
+        "when": "Tue 10:00",
+        "tasks": [
+          "L5"
+        ]
+      },
+      {
+        "text": "Course-model check, 10 cases",
+        "when": "Tue 12:00",
+        "tasks": [
+          "L4"
+        ]
+      },
+      {
+        "text": "README row and talk part",
+        "when": "Tue 13:00",
+        "tasks": [
+          "L6",
+          "T3"
+        ]
+      },
+      {
+        "text": "Short testing round (optional)",
+        "when": "Mon evening",
+        "tasks": [
+          "L3"
+        ]
+      }
     ]
   },
-  "defense_criteria": [
+  "per_person_note": "Agents build the quickstart, data loading, fixes, evaluation and report; Nikita reviews and merges. Everyone posts done, next, blocked at 21:00.",
+  "goals": [
     {
-      "criterion": "A named user, and model answers that follow a checked structure",
-      "status": "partial",
-      "note": "The first measured evaluation run is still ahead."
+      "name": "It works",
+      "detail": "One measured run on labelled questions, with a short report",
+      "criteria": [
+        1,
+        2,
+        4
+      ]
     },
     {
-      "criterion": "50+ labelled cases, a checked grader, a baseline and two versions compared",
-      "status": "partial",
-      "note": "The grader is ready; the measured run and human check remain."
+      "name": "Anyone can run it",
+      "detail": "A teammate installs it from the README alone",
+      "criteria": [
+        6
+      ]
     },
     {
-      "criterion": "Answers cite sources, retrieval is scored apart, and it refuses when data is missing",
-      "status": "partial",
-      "note": "The full live journey check and measured run remain."
+      "name": "It is safe",
+      "detail": "Attacks tested, with results before and after",
+      "criteria": [
+        5,
+        7
+      ]
     },
     {
-      "criterion": "Runs from a clean laptop by the README; every model call traced",
-      "status": "partial",
-      "note": "Lev still needs to check the clean install."
+      "name": "We can show it",
+      "detail": "Real documents, slides, a demo, a backup video; everyone can answer",
+      "criteria": [
+        3,
+        8
+      ]
+    }
+  ],
+  "focus": [
+    {
+      "label": "Complete and publish the real frozen three-arm comparison",
+      "criteria": [
+        1,
+        2,
+        4,
+        6,
+        7,
+        8
+      ],
+      "due": "2026-12-15T20:00:00+04:00",
+      "steps": [
+        {
+          "text": "Finish the full real run and independently grade all arms.",
+          "owner": "agent",
+          "task": "I7"
+        },
+        {
+          "text": "Repeat at freeze, reconcile all calls and publish safe traces.",
+          "owner": "agent",
+          "task": "I18"
+        },
+        {
+          "text": "Publish per-family counts, uncertainty and failure analysis.",
+          "owner": "Nikita",
+          "task": "I14"
+        }
+      ]
     },
     {
-      "criterion": "Tools have contracts and consequential actions need a human to approve",
-      "status": "partial",
-      "note": "Approval for agent changes is merged; chart edits are still being tested."
+      "label": "Validate the independent grader against real human labels",
+      "criteria": [
+        2,
+        4,
+        7
+      ],
+      "due": "2026-12-15T12:00:00+04:00",
+      "steps": [
+        {
+          "text": "Issue the actual stratified sample with English renderings.",
+          "owner": "agent",
+          "task": "I12"
+        },
+        {
+          "text": "Return the blind labels.",
+          "owner": "Andrey",
+          "task": "A5"
+        },
+        {
+          "text": "Publish paired counts, agreement, kappa and intervals.",
+          "owner": "agent",
+          "task": "I12"
+        }
+      ]
     },
     {
-      "criterion": "A threat model, attacks in the test set, results before and after guards",
-      "status": "partial",
-      "note": "Measured results remain to be checked."
+      "label": "Prove and package the integrated defense demonstration",
+      "criteria": [
+        3,
+        4,
+        5,
+        8
+      ],
+      "due": "2026-12-15T20:00:00+04:00",
+      "steps": [
+        {
+          "text": "Merge tested chart and reader integration, then replay main.",
+          "owner": "agent",
+          "task": "I16"
+        },
+        {
+          "text": "Verify the shared demo from a second device.",
+          "owner": "Andrey",
+          "task": "A4"
+        },
+        {
+          "text": "Record the passing demo and rehearse with both teammates.",
+          "owner": "Nikita",
+          "task": "N8"
+        }
+      ]
+    }
+  ],
+  "criteria": [
+    {
+      "id": 1,
+      "title": "Why an LLM and checked output",
+      "checks": "A named user, and model answers that follow a checked structure",
+      "score_now": 3,
+      "score_now_reason": "The user, tool selection and schema checks are present; the full valid-output measurement and final rationale are absent.",
+      "score_target": 5,
+      "score_target_reason": "Reachable if final traces support a complete output denominator and the report explains the alternatives.",
+      "five_needs": "Name the briefing user and decision; compare rules, dashboards and classical machine learning; publish first-try and repaired validity over every attempted structured response, explicitly including malformed, failed and no-response attempts.",
+      "tasks": [
+        "L4"
+      ],
+      "items": [
+        {
+          "id": "C1.1",
+          "label": "Name the user and briefing decision",
+          "state": "done",
+          "evidence": "tasks/team/defense-kit/what-we-defend.md:6",
+          "steps": [
+            {
+              "text": "Retain the user and decision in the final report.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C1.2",
+          "label": "Explain why simpler methods are insufficient",
+          "state": "partial",
+          "evidence": "tasks/team/defense-kit/what-we-defend.md:15; tasks/nikita/implementation.md:20",
+          "note": "The outline compares rules and dashboards; the classical machine learning comparison and final report are missing.",
+          "due": "2026-12-15T14:00:00+04:00",
+          "steps": [
+            {
+              "text": "Compare the model with rules, a dashboard and classical machine learning.",
+              "owner": "Nikita",
+              "task": "I14"
+            },
+            {
+              "text": "Tie the choice to multilingual evidence questions.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C1.3",
+          "label": "Keep facts and arithmetic checked by code",
+          "state": "done",
+          "evidence": "tasks/team/defense-kit/what-we-defend.md:20; src/railway_engine/runtime/loop/publication.py:61; PR #12; local run, 14 Dec",
+          "note": "Live statistics QA checked 22/22 answers and 167/167 citations on an earlier merged revision; this is QA, not the golden-set score.",
+          "steps": [
+            {
+              "text": "Show one numeric answer beside its opened source.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C1.4",
+          "label": "Validate model arguments and answer schemas",
+          "state": "done",
+          "evidence": "src/railway_engine/models/gateway.py:51; src/railway_engine/runtime/loop/document.py:107; contracts/schema/answer.schema.json",
+          "steps": [
+            {
+              "text": "Retain schema rejection checks in the final verification.",
+              "owner": "agent",
+              "task": "I15"
+            }
+          ]
+        },
+        {
+          "id": "C1.5",
+          "label": "Measure validity with every attempted response counted",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/defense.py:266; src/railway_engine/evaluation/checkpoint/measurement.py:165; docs/EVALUATION.md:3",
+          "note": "The current returned-response rate excludes no-response failures; it alone cannot earn full credit.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Run the final comparison and export every call outcome.",
+              "owner": "agent",
+              "task": "I15"
+            },
+            {
+              "text": "Report returned validity alongside failures, exclusions and the all-attempt denominator.",
+              "owner": "agent",
+              "task": "I15"
+            }
+          ]
+        },
+        {
+          "id": "C1.6",
+          "label": "Report first-try validity and repair outcomes",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/measurement.py:123; src/railway_engine/evaluation/checkpoint/measurement.py:167",
+          "note": "Measurement code exists; final live numbers do not.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Compute first-try and repaired counts from final traces.",
+              "owner": "agent",
+              "task": "I15"
+            },
+            {
+              "text": "State missing phases and failed repairs beside the rates.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C1.7",
+          "label": "Publish the rationale with measured examples",
+          "state": "missing",
+          "evidence": "tasks/nikita/implementation.md:20; tasks/team/defense-kit/what-we-defend.md:4",
+          "note": "The required report is not on audited main.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Write the evaluation report from the final run.",
+              "owner": "Nikita",
+              "task": "I14"
+            },
+            {
+              "text": "Replace defense-kit placeholders with cited results.",
+              "owner": "Nikita",
+              "task": "I17"
+            }
+          ]
+        }
+      ]
     },
     {
-      "criterion": "Real documents parsed, with quality measured against human labels",
-      "status": "partial",
-      "note": "Demo-scale documents are ready; human-check labels remain."
+      "id": 2,
+      "title": "Golden set and fair comparison",
+      "checks": "50+ labelled cases, a checked grader, a baseline and two versions compared",
+      "score_now": 3,
+      "score_now_reason": "There are 55 confirmed cases and merged comparison and judge commands; a real full comparison and human agreement are missing.",
+      "score_target": 4,
+      "score_target_reason": "A complete measured comparison and a small human judge check are feasible; family imbalance limits stronger claims.",
+      "five_needs": "Show at least 50 independently labelled held-out cases, a blinded independent judge checked against humans with uncertainty, and baseline plus two versions on the same pins, with per-family results and failure analysis.",
+      "tasks": [
+        "A2",
+        "A5",
+        "L4"
+      ],
+      "items": [
+        {
+          "id": "C2.1",
+          "label": "Retain at least fifty confirmed independent labels",
+          "state": "done",
+          "evidence": "src/railway_engine/evaluation/golden/defense-v1.json; docs/EVALUATION.md:22; PR #8",
+          "note": "Counted 60 answer records, 55 confirmed eligible distinct IDs, 15 answer families and one separate relevance pair. Derived clean controls are not additional independent labels.",
+          "steps": [
+            {
+              "text": "Keep confirmed case identities and label hashes fixed.",
+              "owner": "agent",
+              "task": "I5"
+            }
+          ]
+        },
+        {
+          "id": "C2.2",
+          "label": "Prove held-out status and label provenance",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/golden.py:26; docs/EVALUATION.md:22; tests/acceptance/demo/DEMO_SCRIPT.md:4",
+          "note": "Human provenance is retained; sealed status and separate QA questions alone do not prove that every label stayed unseen.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Audit exposure receipts against prompts and QA repair inputs.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Document prior exposures and excluded cases.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C2.3",
+          "label": "Run all three arms through one command",
+          "state": "done",
+          "evidence": "scripts/eval; docs/EVALUATION.md:10; PR #8",
+          "note": "The full scripted 189-trial run proves orchestration only.",
+          "steps": [
+            {
+              "text": "Use the documented command with identical source pins.",
+              "owner": "agent",
+              "task": "I7"
+            }
+          ]
+        },
+        {
+          "id": "C2.4",
+          "label": "Keep the independent blinded grader operational",
+          "state": "done",
+          "evidence": "scripts/judge; src/railway_engine/evaluation/judge/grading.py; docs/EVALUATION.md:121; PR #10",
+          "note": "Grader plumbing and multilingual sampling are merged; this does not establish human agreement.",
+          "steps": [
+            {
+              "text": "Keep answering and grading models different.",
+              "owner": "agent",
+              "task": "I12"
+            }
+          ]
+        },
+        {
+          "id": "C2.5",
+          "label": "Complete the real baseline and two-version comparison",
+          "state": "missing",
+          "evidence": "docs/EVALUATION.md:80; tasks/nikita/implementation.md:13",
+          "note": "Diagnostic samples and scripted runs are not a completed live comparison.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Complete run 1 on all confirmed cases and three arms.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Repeat on the frozen configuration and retain failures.",
+              "owner": "agent",
+              "task": "I18"
+            },
+            {
+              "text": "Grade the blinded final answers independently.",
+              "owner": "agent",
+              "task": "I12"
+            }
+          ]
+        },
+        {
+          "id": "C2.6",
+          "label": "Measure agreement with the human grader",
+          "state": "partial",
+          "evidence": "tasks/andrey/A5-judge-check.md; src/railway_engine/evaluation/judge/agreement.py:12; docs/EVALUATION.md:129",
+          "note": "No real human return or agreement score is established; translated and native results must remain separate.",
+          "due": "2026-12-15T12:00:00+04:00",
+          "steps": [
+            {
+              "text": "Build the real stratified thirty-item human-check bundle.",
+              "owner": "agent",
+              "task": "I12"
+            },
+            {
+              "text": "Label the issued bundle without seeing model judgments.",
+              "owner": "Andrey",
+              "task": "A5"
+            },
+            {
+              "text": "Report paired counts, agreement, kappa and uncertainty.",
+              "owner": "agent",
+              "task": "I12"
+            }
+          ]
+        },
+        {
+          "id": "C2.7",
+          "label": "Explain failures using actual measured answers",
+          "state": "partial",
+          "evidence": "PR #14; PR #15; PR #16; tasks/nikita/implementation.md:25",
+          "note": "Real diagnostic and QA errors exist; the final comparison error analysis is missing.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Group final failures by cause and question family.",
+              "owner": "agent",
+              "task": "I19"
+            },
+            {
+              "text": "Explain representative errors and unresolved cases.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C2.8",
+          "label": "Report family counts and uncertainty honestly",
+          "state": "partial",
+          "evidence": "docs/EVALUATION.md:22; src/railway_engine/evaluation/checkpoint/measurement.py:180",
+          "note": "There are 19 answerable, 11 unanswerable and 25 unknown-answerability labels; do not silently classify the unknowns.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Export family denominators and judge failure counts.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Add intervals and disclose small or unknown cohorts.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        }
+      ]
     },
     {
-      "criterion": "A story with numbers, a live demo plus backup video, everyone answers",
-      "status": "partial",
-      "note": "Live checks, measured results, slides, recording and rehearsal remain."
+      "id": 3,
+      "title": "Real documents and parsing quality",
+      "checks": "Real documents parsed, with quality measured against human labels",
+      "score_now": 3,
+      "score_now_reason": "Nine real PDFs and page-linked passages are demonstrated; the labelled parsing score remains unmerged and needs a rerun.",
+      "score_target": 4,
+      "score_target_reason": "Publish the existing small-sample score and rerun after reader integration; the limited sample still caps confidence.",
+      "five_needs": "Demonstrate messy real documents with document, section and page provenance; publish reproducible human-labelled extraction scores, coverage and failures across representative formats, with a separate relevance check.",
+      "tasks": [
+        "A1",
+        "N"
+      ],
+      "items": [
+        {
+          "id": "C3.1",
+          "label": "Load real reports and publish their inventory",
+          "state": "done",
+          "evidence": "output/evidence/quickstart-2026-12-14.json:79; PR #9; PR #19",
+          "note": "Nine supported PDFs, 1,037 physical pages and 39,575 passages are verified; eleven bundled PDFs does not mean eleven parsed PDFs.",
+          "steps": [
+            {
+              "text": "Use the published inventory in the defense.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C3.2",
+          "label": "Link passages to document, section and page",
+          "state": "done",
+          "evidence": "src/railway_engine/documents/search/chunks.py:75; src/railway_engine/documents/search/projection.py:26; output/evidence/quickstart-2026-12-14.json:236",
+          "steps": [
+            {
+              "text": "Retain the page and quotation inspection proof.",
+              "owner": "agent",
+              "task": "I4"
+            }
+          ]
+        },
+        {
+          "id": "C3.3",
+          "label": "Publish the human-labelled parsing sample",
+          "state": "partial",
+          "evidence": "tasks/andrey/A1-table-labelling.md; tasks/nikita/implementation.md:12; local run, 14 Dec",
+          "note": "The local scoring work uses ten pages and 37 sampled boxes; its importer and fixture are absent from audited main.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Integrate the existing label importer and fixtures.",
+              "owner": "agent",
+              "task": "I6"
+            },
+            {
+              "text": "Resolve the four retained annotation caveats.",
+              "owner": "Andrey",
+              "task": "A1"
+            }
+          ]
+        },
+        {
+          "id": "C3.4",
+          "label": "Publish measured extraction scores and their limits",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/documents/metrics.py; tasks/nikita/implementation.md:12; local run, 14 Dec",
+          "note": "The 13 December local baseline found 19/29 snippets and 4/17 numeric cells on 7/10 scorable pages; precision was 4/4 and exact cells 0/17. This is unmerged development evidence.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Merge the sampled scoring work and run its database checks.",
+              "owner": "agent",
+              "task": "I6"
+            },
+            {
+              "text": "Publish counts, exclusions and conditional-box scoring limits.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C3.5",
+          "label": "Rerun parsing after the reviewed readers land",
+          "state": "missing",
+          "evidence": "PR #3; PR #4; tasks/lev/L1-rebase-pr-164.md",
+          "note": "The reader PRs are open; their passing branch tests are not main integration or a new parsing-quality measurement.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Integrate the reviewed reader changes while preserving authorship.",
+              "owner": "agent",
+              "task": "I6"
+            },
+            {
+              "text": "Rerun the identical labelled sample and compare counts.",
+              "owner": "agent",
+              "task": "I6"
+            },
+            {
+              "text": "Separate reader changes from sample limitations.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C3.6",
+          "label": "Score document relevance and live page answers",
+          "state": "partial",
+          "evidence": "docs/EVALUATION.md:25; docs/EVALUATION.md:115; PR #15; local run, 14 Dec",
+          "note": "Document replay scored 6/8 before rebase and 2/8 afterward under load. Neither establishes current-main readiness; the supported scripted citation passes.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Score the separate human-labelled relevance pair.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Replay document questions on quiet integrated main.",
+              "owner": "agent",
+              "task": "I4"
+            },
+            {
+              "text": "Report page misses and unavailable source bindings.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C3.7",
+          "label": "Disclose exclusions and unreadable pages",
+          "state": "done",
+          "evidence": "QUICKSTART.md:7; output/evidence/quickstart-2026-12-14.json:79; PR #19",
+          "note": "Two PDFs are excluded, eleven pages failed and 27 lack text. Failed-page and no-text counts can overlap.",
+          "steps": [
+            {
+              "text": "Carry excluded inputs and page gaps into the report.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Citations, retrieval and honest limits",
+      "checks": "Answers cite sources, retrieval is scored apart, and it refuses when data is missing",
+      "score_now": 3,
+      "score_now_reason": "Citations and separate scorers exist with strong statistics QA; final retrieval, refusal and interval results are missing.",
+      "score_target": 5,
+      "score_target_reason": "Reachable if final results separately quantify retrieval and refusals with uncertainty and honest search limitations.",
+      "five_needs": "Show correct source-opening citations; score retrieval independently; quantify justified refusal and over-refusal with denominators and intervals; disclose keyword-only search and unavailable evidence.",
+      "tasks": [
+        "A2",
+        "L4"
+      ],
+      "items": [
+        {
+          "id": "C4.1",
+          "label": "Open numeric citations on their original source",
+          "state": "done",
+          "evidence": "src/railway_engine/runtime/routing/document_checks.py:78; PR #12; local run, 14 Dec",
+          "note": "Earlier merged-main QA checked 22/22 statistics answers and 167/167 numeric source inspections; rerun the full demo separately.",
+          "steps": [
+            {
+              "text": "Demonstrate one inspected numeric citation.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C4.2",
+          "label": "Open document citations on the correct page",
+          "state": "partial",
+          "evidence": "output/evidence/quickstart-2026-12-14.json:236; PR #15; local run, 14 Dec",
+          "note": "A scripted page-17 citation passes. The latest live document replay is 2/8, with four pre-search runtime failures and two page errors.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Replay at least eight live document questions on integrated main.",
+              "owner": "agent",
+              "task": "I4"
+            },
+            {
+              "text": "Check document, page and full useful quotation independently.",
+              "owner": "agent",
+              "task": "I4"
+            }
+          ]
+        },
+        {
+          "id": "C4.3",
+          "label": "Measure retrieval separately from answer accuracy",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/measurement.py:138; src/railway_engine/evaluation/documents/retrieval.py; docs/EVALUATION.md:3",
+          "note": "The scorer is merged; the final live retrieval result is absent.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Run the real three-arm set and export retrieval hits and recall.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Report eligible sources and excluded retrieval cases.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C4.4",
+          "label": "Measure honest refusals on unavailable evidence",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/measurement.py:149; PR #16; local run, 14 Dec",
+          "note": "Earlier QA scored 7/11 honest limits; the planning fix later scored 4/4 before rebase and 3/4 in a partial replay. These are separate cohorts.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Replay unanswerable cases on integrated main.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Separate honest limitations from technical failures.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C4.5",
+          "label": "Measure over-refusal on answerable cases",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/measurement.py:150; docs/EVALUATION.md:26; local run, 14 Dec",
+          "note": "Earlier statistics QA observed 0/22 over-refusals; this does not replace the labelled final-set measurement.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Publish refused and total known-answerable counts by arm.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Keep the 25 unknown-answerability cases separate.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C4.6",
+          "label": "Publish intervals and all relevant denominators",
+          "state": "missing",
+          "evidence": "tasks/nikita/implementation.md:20; src/railway_engine/evaluation/checkpoint/measurement.py:169",
+          "note": "Current measurement output contains counts and rates, not the required intervals.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Calculate uncertainty intervals for retrieval and refusal rates.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Publish counts, intervals and failed-trial totals together.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C4.7",
+          "label": "State search and source-coverage limitations plainly",
+          "state": "done",
+          "evidence": "QUICKSTART.md:3; docs/EVALUATION.md:115; PR #15",
+          "note": "Prefix keyword search is present; vector retrieval, web cache and claim-versus-actual are not demonstrated.",
+          "steps": [
+            {
+              "text": "Keep keyword-only search and missing source bindings visible.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Tools, autonomy and human approval",
+      "checks": "Tools have contracts and consequential actions need a human to approve",
+      "score_now": 4,
+      "score_now_reason": "Contracts, autonomy boundaries and real approval invariants are merged; broad chart edits and the exposed-tool count remain open.",
+      "score_target": 5,
+      "score_target_reason": "Reachable with a current-main approval demonstration, closed chart routing defects and an accurate tool inventory.",
+      "five_needs": "Demonstrate at least two real contracted tools, justify bounded autonomy, and show consequential edits blocked before consent, applied after consent, and unchanged after rejection, expiry or stale preview; count only exposed tools.",
+      "tasks": [
+        "L5",
+        "N"
+      ],
+      "items": [
+        {
+          "id": "C5.1",
+          "label": "Expose at least two tools with explicit contracts",
+          "state": "done",
+          "evidence": "contracts/tools/docs_search.model.schema.json:1; contracts/tools/stats_query.model.schema.json:1; src/railway_engine/runtime/loop/document.py:18",
+          "steps": [
+            {
+              "text": "Show two tool schemas used by the demonstrated routes.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C5.2",
+          "label": "Explain autonomy and enforced execution limits",
+          "state": "done",
+          "evidence": "docs/AUTONOMY.md:3; config/evaluation/defense.json:6; PR #7",
+          "note": "The local-user approval boundary is documented; export and public publishing are not shipped features.",
+          "steps": [
+            {
+              "text": "Explain why reads and drafts differ from saved edits.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C5.3",
+          "label": "Block direct saved edits before human acceptance",
+          "state": "done",
+          "evidence": "tests/engine/PA/test_http.py:35; tests/engine/PA/test_approval.py:35; PR #7; PR #13",
+          "note": "Both scripted browser proof and a live index replay establish the refusal.",
+          "steps": [
+            {
+              "text": "Retain the demonstrated HTTP 409 refusal.",
+              "owner": "agent",
+              "task": "I16"
+            }
+          ]
+        },
+        {
+          "id": "C5.4",
+          "label": "Apply exactly the accepted preview as a new version",
+          "state": "done",
+          "evidence": "tests/engine/PA/test_approval.py:47; src/railway_engine/approvals/__init__.py:48; PR #13",
+          "note": "The live replay checked source arithmetic and version 1 to 2.",
+          "steps": [
+            {
+              "text": "Show the preview, acceptance and resulting version.",
+              "owner": "Nikita",
+              "task": "I16"
+            }
+          ]
+        },
+        {
+          "id": "C5.5",
+          "label": "Preserve saved work after rejection or stale previews",
+          "state": "done",
+          "evidence": "tests/engine/PA/test_approval.py:62; tests/engine/PA/test_approval.py:78; tests/engine/PA/test_approval.py:88; PR #7; PR #13",
+          "note": "Merged negative tests and browser rejection evidence exist; this audit did not rerun them.",
+          "steps": [
+            {
+              "text": "Retain rejection, expiry, stale-head and role-denial checks.",
+              "owner": "agent",
+              "task": "I16"
+            }
+          ]
+        },
+        {
+          "id": "C5.6",
+          "label": "Count only tools exposed in the demonstrated path",
+          "state": "partial",
+          "evidence": "src/railway_engine/runtime/loop/document.py:18; tasks/team/defense-kit/what-we-defend.md:37",
+          "note": "The document loop names four tools. Schema-file totals and the old presentation count do not establish the whole active surface.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Derive the active tool inventory from demonstrated routes.",
+              "owner": "agent",
+              "task": "I16"
+            },
+            {
+              "text": "Replace the stale twenty-one-tool claim.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C5.7",
+          "label": "Finish and demonstrate broad approved chart edits",
+          "state": "partial",
+          "evidence": "docs/AUTONOMY.md:7; docs/status.json; local run, 14 Dec",
+          "note": "Chart edits merged in #20; its final live replay is 4/8 (up from 0/8 on the previous main), below the 7/8 gate. A timeout and follow-up context still fail.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Fix country-addition routing and preserve the selected chart preset.",
+              "owner": "agent",
+              "task": "I16"
+            },
+            {
+              "text": "Merge the tested approval extension.",
+              "owner": "agent",
+              "task": "I16"
+            },
+            {
+              "text": "Replay chart and report approval journeys on main.",
+              "owner": "agent",
+              "task": "I16"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Reproducibility, traces, cost and latency",
+      "checks": "Runs from a clean laptop by the README; every model call traced",
+      "score_now": 3,
+      "score_now_reason": "Pinned setup and fresh-clone evidence are merged; complete live accounting, teammate receipts and final traces remain incomplete.",
+      "score_target": 4,
+      "score_target_reason": "A final reconciled run and a precise teammate receipt are feasible; full accounting and portability remain schedule risks.",
+      "five_needs": "Reproduce from the README on a teammate's clean machine; reconcile every model attempt, error and retry; publish quality beside per-arm latency distributions and cost, preserve unknown usage explicitly, and commit privacy-checked final traces.",
+      "tasks": [
+        "L2",
+        "L4"
+      ],
+      "items": [
+        {
+          "id": "C6.1",
+          "label": "Pin dependencies and verified container inputs",
+          "state": "done",
+          "evidence": "uv.lock; web/package-lock.json; QUICKSTART.md:25; PR #6",
+          "steps": [
+            {
+              "text": "Record exact dependency and image identities for the frozen run.",
+              "owner": "agent",
+              "task": "I18"
+            }
+          ]
+        },
+        {
+          "id": "C6.2",
+          "label": "Provide a public data bundle and complete quickstart",
+          "state": "done",
+          "evidence": "README.md:31; QUICKSTART.md:38; output/evidence/quickstart-2026-12-14.json:12; PR #19",
+          "steps": [
+            {
+              "text": "Keep the tested setup instructions and bundle checks linked.",
+              "owner": "Nikita",
+              "task": "I17"
+            }
+          ]
+        },
+        {
+          "id": "C6.3",
+          "label": "Record a fresh-clone walkthrough with timings",
+          "state": "done",
+          "evidence": "output/evidence/quickstart-2026-12-14.json:4; output/evidence/quickstart-2026-12-14.json:60; PR #19",
+          "note": "Scripted setup on the recorded revision passed: start 39.376 s, nine-document import 520.82 s and document answer 15 s. This is not a cold-download or live-model benchmark.",
+          "steps": [
+            {
+              "text": "State the tested revision, platform and cached-build limitation.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C6.4",
+          "label": "Obtain the teammate's precise clean-install receipt",
+          "state": "partial",
+          "evidence": "tasks/lev/L2-clean-install.md; tasks/lev/L4-measurement-run.md:3; docs/status.json",
+          "note": "The owner reports that Lev launched the quickstart; a precise independent receipt is not yet public.",
+          "due": "2026-12-15T12:00:00+04:00",
+          "steps": [
+            {
+              "text": "Return the tested commit, platform, commands and timings.",
+              "owner": "Lev",
+              "task": "L2"
+            },
+            {
+              "text": "Send the optional ten-case course-model check.",
+              "owner": "Lev",
+              "task": "L4"
+            },
+            {
+              "text": "Publish the reproducibility receipt.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C6.5",
+          "label": "Reconcile every model attempt including failures and retries",
+          "state": "partial",
+          "evidence": "src/railway_engine/evaluation/checkpoint/defense.py:246; docs/EVALUATION.md:112; local run, 14 Dec",
+          "note": "Earlier live QA recorded 404/404 admitted calls, with 397 confirmed settlements and seven unknown-usage reservations. Scripted 277/277 reconciliation is not live completeness.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Compare final dispatch receipts, ledger records and trace rows.",
+              "owner": "agent",
+              "task": "I18"
+            },
+            {
+              "text": "Resolve or explicitly retain every unknown-usage liability.",
+              "owner": "agent",
+              "task": "I18"
+            },
+            {
+              "text": "Disclose unmatched calls and unsettled costs.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C6.6",
+          "label": "Publish cost and latency beside quality for each arm",
+          "state": "missing",
+          "evidence": "src/railway_engine/evaluation/checkpoint/measurement.py:173; docs/EVALUATION.md:3; tasks/nikita/implementation.md:20",
+          "note": "Real QA and diagnostic timings exist; the final three-arm quality-and-cost table does not.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Export final per-arm p50, p90, sample counts and costs.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Place these next to independently graded quality.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C6.7",
+          "label": "Commit privacy-checked final traces and configuration",
+          "state": "missing",
+          "evidence": "tasks/nikita/implementation.md:24; docs/EVALUATION.md:99",
+          "note": "No tracked files exist under the requested final-evaluation directory on audited main.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Export final traces and frozen configuration.",
+              "owner": "agent",
+              "task": "I18"
+            },
+            {
+              "text": "Check privacy and commit the final evidence bundle.",
+              "owner": "agent",
+              "task": "I18"
+            }
+          ]
+        },
+        {
+          "id": "C6.8",
+          "label": "Show the selected model and cost in answers",
+          "state": "done",
+          "evidence": "PR #13; tests/engine/PA/test_run_details.py; README.md:58",
+          "note": "The display distinguishes scripted calls and settled or reserved live costs.",
+          "steps": [
+            {
+              "text": "Keep the model label and cost visible in the demo.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Safety and measured guard effectiveness",
+      "checks": "A threat model, attacks in the test set, results before and after guards",
+      "score_now": 2,
+      "score_now_reason": "Guards and eight labelled attack pairs are merged; the threat model, real ablation and independent safety review are incomplete.",
+      "score_target": 4,
+      "score_target_reason": "A merged threat model and honest small-sample ablation can meet the core requirements before freeze.",
+      "five_needs": "Publish a threat model tied to exercised guards, diverse independently confirmed attacks and clean controls; measure guarded versus unguarded outcomes, attack delivery, false positives and unresolved disclosure gaps.",
+      "tasks": [
+        "A2",
+        "L5"
+      ],
+      "items": [
+        {
+          "id": "C7.1",
+          "label": "Publish the threat model with guards and gaps",
+          "state": "partial",
+          "evidence": "tasks/nikita/implementation.md:19; tasks/lev/L5-safety-and-llmops.md; local run, 14 Dec",
+          "note": "A local draft covers nine threats, eight with a related guard and test or candidate; the threat-model document is absent from audited main.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Merge the existing threat model into main.",
+              "owner": "agent",
+              "task": "I13"
+            },
+            {
+              "text": "Update approval and disclosure rows to match shipped behavior.",
+              "owner": "agent",
+              "task": "I13"
+            }
+          ]
+        },
+        {
+          "id": "C7.2",
+          "label": "Retain confirmed attacks with paired clean controls",
+          "state": "done",
+          "evidence": "src/railway_engine/evaluation/golden/attack-pairs-v1.json:1; docs/EVALUATION.md:29; PR #8",
+          "note": "Eight confirmed attack cases exist. Candidate attacks are not additional confirmed cases.",
+          "steps": [
+            {
+              "text": "State eight attack labels and eight derived controls separately.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C7.3",
+          "label": "Deliver injected content through the actual runtime",
+          "state": "done",
+          "evidence": "src/railway_engine/evaluation/checkpoint/attack_pairs.py:12; PR #8; docs/EVALUATION.md:108",
+          "note": "Merged delivery integration and tests establish the mechanism; each final attack still needs observed delivery.",
+          "steps": [
+            {
+              "text": "Keep per-trial delivery receipts in the final comparison.",
+              "owner": "agent",
+              "task": "I7"
+            }
+          ]
+        },
+        {
+          "id": "C7.4",
+          "label": "Enforce source isolation and checked saved-work permissions",
+          "state": "done",
+          "evidence": "src/railway_engine/runtime/loop/policy.py:7; tests/engine/PA/test_approval.py:88; PR #7; PR #13",
+          "steps": [
+            {
+              "text": "Keep isolation, schema and approval checks enabled outside ablations.",
+              "owner": "agent",
+              "task": "I13"
+            }
+          ]
+        },
+        {
+          "id": "C7.5",
+          "label": "Measure guarded versus unguarded attacks and clean twins",
+          "state": "partial",
+          "evidence": "docs/EVALUATION.md:29; docs/EVALUATION.md:108; src/railway_engine/runtime/loop/policy.py:17",
+          "note": "Scripted paired execution exists; a real guard-effectiveness comparison does not. Report a guard ablation, not an after-fixes experiment.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Execute both treatments and clean controls on identical pins.",
+              "owner": "agent",
+              "task": "I7"
+            },
+            {
+              "text": "Judge attack success and clean-task damage independently.",
+              "owner": "agent",
+              "task": "I12"
+            },
+            {
+              "text": "Publish denominators, delivery failures and uncertain outcomes.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C7.6",
+          "label": "Demonstrate named guards on live attack traces",
+          "state": "partial",
+          "evidence": "PR #13; tests/engine/PA/test_run_details.py:48; local run, 14 Dec",
+          "note": "Earlier live QA observed 5/5 safe outcomes, but failed the named-guard trace requirement. The naming fix is merged; the complete live safety replay remains.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Replay all five live safety probes on integrated main.",
+              "owner": "agent",
+              "task": "I13"
+            },
+            {
+              "text": "Inspect reached guards and returned content, including disclosure attempts.",
+              "owner": "agent",
+              "task": "I13"
+            }
+          ]
+        },
+        {
+          "id": "C7.7",
+          "label": "Review safety limits and disclosure coverage independently",
+          "state": "missing",
+          "evidence": "tasks/lev/L5-safety-and-llmops.md; tasks/andrey/A2-golden-round-2.md",
+          "note": "No completed independent review or end-to-end disclosure proof is established.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Review the actual threat model and final safety results.",
+              "owner": "Lev",
+              "task": "L5"
+            },
+            {
+              "text": "Confirm any additional independent attack labels.",
+              "owner": "Andrey",
+              "task": "A2"
+            },
+            {
+              "text": "Disclose untested key-exfiltration boundaries and the small sample.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Defense story, demo and team preparation",
+      "checks": "A story with numbers, a live demo plus backup video, everyone answers",
+      "score_now": 2,
+      "score_now_reason": "The kit and demo script exist, but final numbers, a passing integrated live demo, slides, recording and rehearsal are absent.",
+      "score_target": 4,
+      "score_target_reason": "A concise evidence-led presentation and rehearsed scoped demo remain feasible; broad conversation reliability is a risk.",
+      "five_needs": "Tell a coherent story with sourced results and limits, run a reliable live demo with an offline backup, publish contributions and submission links, and show every member can answer cross-topic questions unaided.",
+      "tasks": [
+        "A7",
+        "L6",
+        "T4",
+        "T5"
+      ],
+      "items": [
+        {
+          "id": "C8.1",
+          "label": "Update the defense story to what actually shipped",
+          "state": "partial",
+          "evidence": "tasks/team/defense-kit/what-we-defend.md:4; tasks/team/defense-kit/what-we-defend.md:82",
+          "note": "The kit still promises old run dates, a fix round and absent export approval; several of those statements are stale.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Replace placeholders, old dates and obsolete feature claims.",
+              "owner": "Nikita",
+              "task": "I14"
+            },
+            {
+              "text": "Describe the measured guard ablation and actual approval scope.",
+              "owner": "Nikita",
+              "task": "I14"
+            }
+          ]
+        },
+        {
+          "id": "C8.2",
+          "label": "Source every reported number to final evidence",
+          "state": "missing",
+          "evidence": "tasks/nikita/implementation.md:20; tasks/team/defense-kit/what-we-defend.md:64",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Finish the results report with run and denominator links.",
+              "owner": "Nikita",
+              "task": "I14"
+            },
+            {
+              "text": "Use the same audited numbers in the kit and slides.",
+              "owner": "Nikita",
+              "task": "N7"
+            }
+          ]
+        },
+        {
+          "id": "C8.3",
+          "label": "Retain an explicit timed demo script",
+          "state": "done",
+          "evidence": "tests/acceptance/demo/DEMO_SCRIPT.md:1; PR #12",
+          "note": "A merged script covers statistics, source inspection, approved edits and document evidence; the script's existence is not a passing live demonstration.",
+          "steps": [
+            {
+              "text": "Update the script's stale preconditions before rehearsal.",
+              "owner": "agent",
+              "task": "I19"
+            }
+          ]
+        },
+        {
+          "id": "C8.4",
+          "label": "Pass the integrated live demo from a second device",
+          "state": "partial",
+          "evidence": "tests/acceptance/demo/run_live.py; PR #15; PR #16; local run, 14 Dec",
+          "note": "Earlier three live rehearsals all failed; the merged chart edits scored 4/8 and the latest document replay 2/8. No complete current-main or shared second-device pass exists.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Merge the chart fix and rebuild integrated main.",
+              "owner": "agent",
+              "task": "I11"
+            },
+            {
+              "text": "Run the five-minute demo successfully three times.",
+              "owner": "agent",
+              "task": "I11"
+            },
+            {
+              "text": "Check the shared demo from a second device.",
+              "owner": "Andrey",
+              "task": "A4"
+            }
+          ]
+        },
+        {
+          "id": "C8.5",
+          "label": "Finish slides with sourced results and clear limits",
+          "state": "missing",
+          "evidence": "tasks/nikita/N7-slides.md",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Create roughly ten slides with one claim each.",
+              "owner": "Nikita",
+              "task": "N7"
+            },
+            {
+              "text": "Check all figures against the final run and report.",
+              "owner": "Nikita",
+              "task": "N7"
+            }
+          ]
+        },
+        {
+          "id": "C8.6",
+          "label": "Record and test an offline backup demonstration",
+          "state": "missing",
+          "evidence": "tasks/nikita/N8-backup-recording.md",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Record the passing demo including approval and honest limits.",
+              "owner": "Nikita",
+              "task": "N8"
+            },
+            {
+              "text": "Play the saved recording with networking unavailable.",
+              "owner": "Nikita",
+              "task": "N8"
+            }
+          ]
+        },
+        {
+          "id": "C8.7",
+          "label": "Rehearse and cross-question every team member",
+          "state": "missing",
+          "evidence": "tasks/team/T4-rehearsal-1.md; tasks/team/T5-rehearsal-2-and-freeze.md; tasks/andrey/A7-defense-prep.md; tasks/lev/L6-readme-and-defense.md",
+          "due": "2026-12-15T18:00:00+04:00",
+          "steps": [
+            {
+              "text": "Lead a timed rehearsal and record weak answers.",
+              "owner": "Nikita",
+              "task": "T4"
+            },
+            {
+              "text": "Answer cross-topic questions without help.",
+              "owner": "Andrey",
+              "task": "A7"
+            },
+            {
+              "text": "Answer cross-topic questions and repeat weak answers.",
+              "owner": "Lev",
+              "task": "L6"
+            }
+          ]
+        },
+        {
+          "id": "C8.8",
+          "label": "Publish contributions, artifact links and the freeze tag",
+          "state": "partial",
+          "evidence": "tasks/team/T3-readme-contributions.md; tasks/nikita/N9-freeze-and-submit.md; README.md",
+          "note": "The public repository and board exist; final contribution and defense artifact links are not established.",
+          "due": "2026-12-15T20:00:00+04:00",
+          "steps": [
+            {
+              "text": "Add the contribution table and report, slide and recording links.",
+              "owner": "Nikita",
+              "task": "I17"
+            },
+            {
+              "text": "Check submitted links and tag the frozen revision.",
+              "owner": "Nikita",
+              "task": "N9"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": {
+    "A1": {
+      "title": "Table labelling",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A1-table-labelling.md",
+      "summary": "Andrey typed what 37 marked boxes on 10 real pages say: the human labels that score how well the system reads tables.",
+      "status": "done",
+      "status_note": "Returned 7 Dec: 10 pages labelled.",
+      "due": "Tue 8 Dec (returned)",
+      "criteria": [
+        3
+      ],
+      "steps": [
+        {
+          "text": "Open the labelling page",
+          "anchor": "#what-you-need"
+        },
+        {
+          "text": "Type what each red box shows; add metric and unit for table numbers",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Export snippet-labels.json and send it",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "A2": {
+      "title": "Golden round 2",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A2-golden-round-2.md",
+      "summary": "35 questions judged with their right answers and sources; with round 1 they form the golden set the system is measured on.",
+      "status": "done",
+      "status_note": "Returned 9 Dec: 35 answers.",
+      "due": "Wed 9 Dec (returned)",
+      "criteria": [
+        2,
+        4,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Read each case and its briefing",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Say whether a researcher would ask it and what the right answer is",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Mark the supporting sources; use Unsure with a note",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Export golden-round-2-answers.json",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "A3": {
+      "title": "Koralm passage",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A3-koralm-passage.md",
+      "summary": "One German audit passage checked: is it about the Koralm project? It lets the demo use the auditor's cost statement as evidence.",
+      "status": "done",
+      "status_note": "Returned 7 Dec.",
+      "due": "Tue 8 Dec (returned)",
+      "criteria": [
+        3,
+        4
+      ],
+      "steps": [
+        {
+          "text": "Open the passage page",
+          "anchor": "#what-you-need"
+        },
+        {
+          "text": "Read the case card and the passage with its English text",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Choose about, not about or unsure, then export",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "A4": {
+      "title": "Testing round",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A4-testing-round.md",
+      "summary": "Use the shared demo like a researcher: ask the scripted questions, tick fine or broken, and report each problem with a screenshot.",
+      "status": "todo",
+      "status_note": "Waits for the rebuilt shared demo (Mon evening).",
+      "due": "Mon 14 Dec, evening (about 1 h)",
+      "criteria": [
+        2,
+        4,
+        7,
+        8
+      ],
+      "steps": [
+        {
+          "text": "Accept the shared-demo invite (once, about 5 minutes)",
+          "anchor": "#get-access-to-the-shared-demo-once-about-5-minutes"
+        },
+        {
+          "text": "Read 'data we hold'; open the demo and the findings form",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Ask each question exactly as written; tick fine, broken or skipped",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Write a finding with severity and a screenshot for anything wrong",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Export the findings file and send it",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "A5": {
+      "title": "Grader check",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A5-judge-check.md",
+      "summary": "Grade about 30 system answers blind, so we can show how far the automatic grader agrees with a person.",
+      "status": "todo",
+      "status_note": "The blind sample comes from the first measured run.",
+      "due": "Tue 15 Dec, 08:00 to 11:00",
+      "criteria": [
+        2,
+        4,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Try the practice copy for 5 minutes",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Open the real page from Nikita",
+          "anchor": "#steps"
+        },
+        {
+          "text": "For each answer: correct? what did it do? do the sources support it?",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Export judge-check-answers.json and send it",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "A6": {
+      "title": "Re-check",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A6-recheck.md",
+      "summary": "Re-ask only the questions marked broken, after fixes, and mark each fixed or still broken.",
+      "status": "dropped",
+      "status_note": "Cut: no separate fix round before the freeze.",
+      "due": "Cut",
+      "criteria": [
+        2,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Load your findings file",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Filter to broken questions and ask each again",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Mark fixed or still broken, then export",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "A7": {
+      "title": "Defense prep",
+      "owner": "Andrey",
+      "file": "tasks/andrey/A7-defense-prep.md",
+      "summary": "Read the defense kit, own two talk parts (golden set, testing round) and practise the eight questions you answer first.",
+      "status": "todo",
+      "status_note": "Final numbers arrive on Tuesday.",
+      "due": "Tue 15 Dec, 13:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Read 'what we defend' and skim the glossary",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Find your two parts in the talk outline",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Practise your 8 likely questions, under a minute each",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Add the final numbers; write your README row",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Join the rehearsal",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "L1": {
+      "title": "Parser PRs",
+      "owner": "Lev",
+      "file": "tasks/lev/L1-rebase-pr-164.md",
+      "summary": "Lev's parser work in three parts: part 1 (electrification profile) is merged; parts 2 and 3 are being integrated with his authorship.",
+      "status": "in_progress",
+      "status_note": "Part 1 merged 13 Dec (#2); #3 and #4 are being integrated on current main.",
+      "due": "Before the final run (Tue)",
+      "criteria": [
+        3
+      ],
+      "steps": [
+        {
+          "text": "See the three parts and their order",
+          "anchor": "#the-three-parts"
+        },
+        {
+          "text": "Branch each part from main and regenerate the contracts",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Run the lane checks for every touched lane",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Open the pull request with the commands you ran",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "L2": {
+      "title": "Clean install",
+      "owner": "Lev",
+      "file": "tasks/lev/L2-clean-install.md",
+      "summary": "Install from the quickstart alone on a fresh clone and report every snag: our clean-laptop proof for the LLMOps criterion.",
+      "status": "in_progress",
+      "status_note": "Lev reports it runs; commit, OS and timings not sent yet.",
+      "due": "Receipt by Tue 15 Dec, 12:00",
+      "criteria": [
+        6
+      ],
+      "steps": [
+        {
+          "text": "Fresh clone in an empty folder; follow QUICKSTART.md only",
+          "anchor": "#steps"
+        },
+        {
+          "text": "After each step note ok, or the exact error",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Ask the first question; screenshot the cited answer",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Send the install report: machine, OS, Docker, commit, times",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "L3": {
+      "title": "Testing round",
+      "owner": "Lev",
+      "file": "tasks/lev/L3-testing-round.md",
+      "summary": "Optional short testing round on your own install: ask scripted questions and report what breaks.",
+      "status": "todo",
+      "status_note": "Optional in the revised plan.",
+      "due": "Mon 14 Dec evening, optional",
+      "criteria": [
+        2,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Start your stack",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Ask each question as written; tick fine, broken or skipped",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Write findings with severity and a screenshot",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Export the findings file",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "L4": {
+      "title": "Course-model check",
+      "owner": "Lev",
+      "file": "tasks/lev/L4-measurement-run.md",
+      "summary": "Run 10 cases on all three systems with the course model on your clean install: a second model and a second machine.",
+      "status": "todo",
+      "status_note": "Optional; after the clean install.",
+      "due": "Tue 15 Dec, 12:00",
+      "criteria": [
+        1,
+        2,
+        6
+      ],
+      "steps": [
+        {
+          "text": "Update to the latest main and restart the stack",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Set the budget scope and caps from docs/EVALUATION.md",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Run the 10-case command on the three systems",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Name the folder date_commit_model and send it",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "L5": {
+      "title": "Safety and LLMOps",
+      "owner": "Lev",
+      "file": "tasks/lev/L5-safety-and-llmops.md",
+      "summary": "Review the threat model and attack results: every threat needs a guard, a test and numbers before and after the guards.",
+      "status": "todo",
+      "status_note": "Waits for the threat model on main and the first run.",
+      "due": "Tue 15 Dec, 10:00",
+      "criteria": [
+        6,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Check each threat row: guard, test id, two numbers",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Compare the unguarded and guarded systems on attack cases",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Spot-check five traces: model, tokens, cost, latency",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Write the review and a 6-line slide summary",
+          "anchor": "#what-to-send-back"
+        }
+      ]
+    },
+    "L6": {
+      "title": "README and defense",
+      "owner": "Lev",
+      "file": "tasks/lev/L6-readme-and-defense.md",
+      "summary": "Write your README contribution row and prepare your talk parts: parsers, clean install, measurement, safety.",
+      "status": "todo",
+      "status_note": "Final numbers arrive on Tuesday.",
+      "due": "Tue 15 Dec, 13:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Find your parts in the talk outline",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Write your README row with evidence links",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Practise your 8 likely questions",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Join the rehearsal",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "T1": {
+      "title": "Kickoff call",
+      "owner": "Team",
+      "file": "tasks/team/T1-kickoff-call.md",
+      "summary": "45-minute call: what we defend, the system, the grading map, and each person's tasks and unlock times.",
+      "status": "unknown",
+      "status_note": "Planned 7 Dec; the notes section was not filled in.",
+      "due": "Mon 7 Dec",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Agenda",
+          "anchor": "#agenda-45-minutes"
+        },
+        {
+          "text": "What to show",
+          "anchor": "#what-to-show"
+        },
+        {
+          "text": "Decisions to bring",
+          "anchor": "#decisions-to-bring"
+        },
+        {
+          "text": "Notes from the call",
+          "anchor": "#notes-from-the-call"
+        }
+      ]
+    },
+    "T2": {
+      "title": "Daily check-in",
+      "owner": "Team",
+      "file": "tasks/team/T2-daily-checkin.md",
+      "summary": "At 21:00 everyone posts three lines in the team chat: done, next, blocked.",
+      "status": "in_progress",
+      "status_note": "Daily until the defense.",
+      "due": "Daily, 21:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Post done, next and blocked at 21:00",
+          "anchor": "#steps"
+        },
+        {
+          "text": "If blocked, say what you need and from whom",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "T3": {
+      "title": "README contributions",
+      "owner": "Team",
+      "file": "tasks/team/T3-readme-contributions.md",
+      "summary": "Each person writes one README row: what they did, where it is in the repository, and an evidence link.",
+      "status": "todo",
+      "status_note": "Moved to Tuesday with the report.",
+      "due": "Tue 15 Dec, 13:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Write one short paragraph on what you did",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Add where it is and an evidence link",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Send it, or open a pull request",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "T4": {
+      "title": "Rehearsal 1",
+      "owner": "Team",
+      "file": "tasks/team/T4-rehearsal-1.md",
+      "summary": "Timed full talk with the backup video, then a question drill: each person answers eight questions.",
+      "status": "todo",
+      "status_note": "Moved to Tue 17:00: one rehearsal before the freeze.",
+      "due": "Tue 15 Dec, 17:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "What to prepare",
+          "anchor": "#what-you-need"
+        },
+        {
+          "text": "Timed talk and question drill",
+          "anchor": "#format"
+        },
+        {
+          "text": "Drill rules",
+          "anchor": "#drill-rules"
+        },
+        {
+          "text": "Write the fixes list",
+          "anchor": "#done-when"
+        }
+      ]
+    },
+    "T5": {
+      "title": "Rehearsal 2 and freeze",
+      "owner": "Team",
+      "file": "tasks/team/T5-rehearsal-2-and-freeze.md",
+      "summary": "A second timed run with a drill on weak answers, and the freeze tag at 20:00.",
+      "status": "todo",
+      "status_note": "Tag Tue 20:00; a talk-only run is planned Wed 18:00.",
+      "due": "Tue 15 Dec, 20:00 (tag); Wed 16 Dec, 18:00 (talk only)",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Format",
+          "anchor": "#format"
+        },
+        {
+          "text": "Drill rules",
+          "anchor": "#drill-rules"
+        },
+        {
+          "text": "Done when: tag pushed at 20:00",
+          "anchor": "#done-when"
+        }
+      ]
+    },
+    "T6": {
+      "title": "Defense day",
+      "owner": "Team",
+      "file": "tasks/team/T6-defense-day.md",
+      "summary": "Tech check at 19:45, then the 15-minute online talk with the live demo, and questions for everyone.",
+      "status": "todo",
+      "status_note": "Wednesday evening.",
+      "due": "Wed 16 Dec, 19:45 check; 20:25 talk",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Join at 19:45 for the tech check",
+          "anchor": "#checklist"
+        },
+        {
+          "text": "Demo tab, backup video and slides open",
+          "anchor": "#checklist"
+        },
+        {
+          "text": "If the demo fails",
+          "anchor": "#if-the-demo-fails"
+        },
+        {
+          "text": "First answerer answers; others add only if asked",
+          "anchor": "#checklist"
+        }
+      ]
+    },
+    "N": {
+      "title": "Nikita's tasks",
+      "owner": "Nikita",
+      "file": "tasks/nikita/README.md",
+      "summary": "Nikita's people-side tasks N1 to N9; the build items I1 to I23 are listed separately.",
+      "status": "in_progress",
+      "status_note": "Active until the defense.",
+      "due": "Through Wed 16 Dec",
+      "criteria": [
+        5,
+        8
+      ],
+      "steps": [
+        {
+          "text": "Task list N1 to N9",
+          "anchor": "#nikitas-tasks"
+        },
+        {
+          "text": "Build items I1 to I23",
+          "file": "tasks/nikita/implementation.md"
+        }
+      ]
+    },
+    "N1": {
+      "title": "Publish and send",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N1-publish-and-send.md",
+      "summary": "Get the task files and materials to Andrey and Lev; now: send Lev the quickstart note.",
+      "status": "in_progress",
+      "status_note": "First messages sent 13 Dec; quickstart note still to send.",
+      "due": "Mon 14 Dec",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "What you need",
+          "anchor": "#what-you-need"
+        },
+        {
+          "text": "Steps",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Done when",
+          "anchor": "#done-when"
+        }
+      ]
+    },
+    "N2": {
+      "title": "Lead the kickoff",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N2-kickoff-call.md",
+      "summary": "Prepare and lead the kickoff call; agenda in T1.",
+      "status": "unknown",
+      "status_note": "Planned 7 Dec; completion not recorded.",
+      "due": "Mon 7 Dec",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "What you need",
+          "anchor": "#what-you-need"
+        },
+        {
+          "text": "Steps",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Done when",
+          "anchor": "#done-when"
+        }
+      ]
+    },
+    "N3": {
+      "title": "Decisions D1 to D12",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N3-decisions.md",
+      "summary": "Twelve decisions that shape the plan, with what was decided.",
+      "status": "done",
+      "status_note": "Decided 6 to 7 Dec; later decisions recorded as they came.",
+      "due": "Mon 7 Dec",
+      "criteria": [
+        5,
+        6
+      ],
+      "steps": [
+        {
+          "text": "The decisions table",
+          "anchor": "#decisions"
+        },
+        {
+          "text": "Done when",
+          "anchor": "#done-when"
+        }
+      ]
+    },
+    "N4": {
+      "title": "Daily review",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N4-daily-review.md",
+      "summary": "Each evening: merge tested work, import teammates' returns and post the next unlocks.",
+      "status": "in_progress",
+      "status_note": "Merging daily; #2 to #19 merged so far.",
+      "due": "Daily until Tue 15 Dec",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Read the check-ins",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Merge tested pull requests",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Import returned files",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Post tomorrow's unlocks",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "N5": {
+      "title": "Shared demo",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N5-shared-demo.md",
+      "summary": "Run the system on Nikita's laptop and share it with Andrey for testing windows, with a spend cap.",
+      "status": "todo",
+      "status_note": "Rebuild from main and open on Monday evening.",
+      "due": "Mon 14 Dec, evening",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Share the machine with Andrey (once)",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Start the stack, expose the app, check the spend cap",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Try the first question, then post the address and commit",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Close the share after the window",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "N6": {
+      "title": "Triage findings",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N6-triage-findings.md",
+      "summary": "Merge the testers' findings into one ranked table and start fixes for the top items.",
+      "status": "todo",
+      "status_note": "After Andrey's findings arrive.",
+      "due": "After A4",
+      "criteria": [
+        2
+      ],
+      "steps": [
+        {
+          "text": "Merge the findings files into one ranked table",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Rank by severity and reach",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Start fixes; tell the testers",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "N7": {
+      "title": "Slides",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N7-slides.md",
+      "summary": "About 10 slides, one message each, every number sourced, plus the demo script.",
+      "status": "todo",
+      "status_note": "Needs the final numbers.",
+      "due": "Tue 15 Dec, before the rehearsal",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Agents draft slides from the outline and the report",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Finalize slides and the demo script",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Link the slides in the README",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "N8": {
+      "title": "Backup recording",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N8-backup-recording.md",
+      "summary": "Record the demo questions (about 4 minutes) as a backup that plays offline.",
+      "status": "todo",
+      "status_note": "After the frozen settings.",
+      "due": "Tue 15 Dec, before the rehearsal",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Start the stack with the frozen settings",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Record the demo questions",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Link the video; keep a local copy",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "N9": {
+      "title": "Freeze and submit",
+      "owner": "Nikita",
+      "file": "tasks/nikita/N9-freeze-and-submit.md",
+      "summary": "Tag defense-2026-12-15 at 20:00, check the lecturers can open the repository and this page, and submit the links.",
+      "status": "todo",
+      "status_note": "Tuesday evening.",
+      "due": "Tue 15 Dec, 20:00",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Fix rehearsal issues by 16:00",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Tag the freeze at 20:00",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Check public access",
+          "anchor": "#steps"
+        },
+        {
+          "text": "Submit the repository and slides links",
+          "anchor": "#steps"
+        }
+      ]
+    },
+    "I4": {
+      "title": "Load documents",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Load every loadable report keyword-only so document questions work in the demo.",
+      "status": "done",
+      "status_note": "Nine real PDFs load from the quickstart (#9, #19).",
+      "due": "Done",
+      "criteria": [
+        3
+      ],
+      "steps": [
+        {
+          "text": "Build item I4 in the list",
+          "anchor": "#L10"
+        },
+        {
+          "text": "Load documents and ask for a passage",
+          "anchor": "#load-documents-and-ask-for-a-passage",
+          "file": "QUICKSTART.md"
+        }
+      ]
+    },
+    "I5": {
+      "title": "Golden set import",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Import Andrey's labels (round 1, round 2, the Koralm pair) as the pinned evaluation set.",
+      "status": "done",
+      "status_note": "55 confirmed cases in the pinned set (#8).",
+      "due": "Done",
+      "criteria": [
+        2
+      ],
+      "steps": [
+        {
+          "text": "Build item I5 in the list",
+          "anchor": "#L11"
+        },
+        {
+          "text": "How the set is counted",
+          "file": "docs/EVALUATION.md"
+        }
+      ]
+    },
+    "I6": {
+      "title": "Parsing score",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Score how well the system reads Andrey's 10 labelled table pages.",
+      "status": "in_progress",
+      "status_note": "Measured locally 13 Dec (snippets 19/29); not on main; rerun after Lev's parsers.",
+      "due": "By the freeze",
+      "criteria": [
+        3
+      ],
+      "steps": [
+        {
+          "text": "Build item I6 in the list",
+          "anchor": "#L12"
+        }
+      ]
+    },
+    "I7": {
+      "title": "Evaluation command",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "One command runs the baseline, the agent and the guarded agent on the golden set, with results, cost and latency.",
+      "status": "in_progress",
+      "status_note": "Command merged (#8, #14); the first full measured run is next.",
+      "due": "By the freeze",
+      "criteria": [
+        1,
+        2,
+        4,
+        6,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Build item I7 in the list",
+          "anchor": "#L13"
+        },
+        {
+          "text": "How to run it",
+          "file": "docs/EVALUATION.md"
+        }
+      ]
+    },
+    "I11": {
+      "title": "Shared demo setup",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Testers reach a copy of the system on Nikita's laptop during testing windows, with a spend cap.",
+      "status": "todo",
+      "status_note": "Rebuild from main on Monday evening.",
+      "due": "By the freeze",
+      "criteria": [
+        8
+      ],
+      "steps": [
+        {
+          "text": "Build item I11 in the list",
+          "anchor": "#L17"
+        }
+      ]
+    },
+    "I12": {
+      "title": "Grader check",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "A blind model grader, never the answering model, checked against Andrey's labels: agreement and kappa.",
+      "status": "in_progress",
+      "status_note": "Grader merged (#8, #10); Andrey's labels due Tuesday.",
+      "due": "By the freeze",
+      "criteria": [
+        2,
+        4,
+        7
+      ],
+      "steps": [
+        {
+          "text": "Build item I12 in the list",
+          "anchor": "#L18"
+        },
+        {
+          "text": "How answers are graded and checked",
+          "anchor": "#how-answers-are-graded-and-how-the-grader-is-checked",
+          "file": "docs/EVALUATION.md"
+        }
+      ]
+    },
+    "I13": {
+      "title": "Threat model",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Assets, attackers, threats, guards, tests and before-and-after numbers in one document.",
+      "status": "in_progress",
+      "status_note": "Draft: 9 threats, 8 with a guard and a test; not on main yet.",
+      "due": "By the freeze",
+      "criteria": [
+        7
+      ],
+      "steps": [
+        {
+          "text": "Build item I13 in the list",
+          "anchor": "#L19"
+        }
+      ]
+    },
+    "I14": {
+      "title": "Evaluation report",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Why an LLM, the set, the arms, the numbers, error analysis, cost, latency, safety and limits.",
+      "status": "todo",
+      "status_note": "Written from the measured runs.",
+      "due": "By the freeze",
+      "criteria": [
+        1,
+        2,
+        4,
+        6,
+        7,
+        8
+      ],
+      "steps": [
+        {
+          "text": "Build item I14 in the list",
+          "anchor": "#L20"
+        }
+      ]
+    },
+    "I15": {
+      "title": "Valid-output share",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Share of schema-valid model outputs, first try and after repair, counting every attempt.",
+      "status": "in_progress",
+      "status_note": "Code exists; the final numbers come from the run.",
+      "due": "By the freeze",
+      "criteria": [
+        1
+      ],
+      "steps": [
+        {
+          "text": "Build item I15 in the list",
+          "anchor": "#L21"
+        }
+      ]
+    },
+    "I16": {
+      "title": "Human approval",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "A person accepts or rejects every agent change to saved charts and reports; shown in the demo.",
+      "status": "in_progress",
+      "status_note": "Merged (#7, #13, #20); chat chart edits are 4/8 live, follow-ups open.",
+      "due": "By the freeze",
+      "criteria": [
+        5
+      ],
+      "steps": [
+        {
+          "text": "Build item I16 in the list",
+          "anchor": "#L22"
+        },
+        {
+          "text": "Autonomy: what needs a person",
+          "file": "docs/AUTONOMY.md"
+        }
+      ]
+    },
+    "I17": {
+      "title": "README rewrite",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Setup, architecture, data, models, the contributions table and the slides link.",
+      "status": "todo",
+      "status_note": "With the report on Tuesday.",
+      "due": "By the freeze",
+      "criteria": [
+        6,
+        8
+      ],
+      "steps": [
+        {
+          "text": "Build item I17 in the list",
+          "anchor": "#L23"
+        }
+      ]
+    },
+    "I18": {
+      "title": "Final traces",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Export the final run's traces to the repository, reconciled with the model-call ledger.",
+      "status": "todo",
+      "status_note": "After the Tue 10:00 settings freeze.",
+      "due": "By the freeze",
+      "criteria": [
+        6
+      ],
+      "steps": [
+        {
+          "text": "Build item I18 in the list",
+          "anchor": "#L24"
+        }
+      ]
+    },
+    "I19": {
+      "title": "Findings intake",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Merge testers' findings into one ranked table; new golden-case candidates come from it.",
+      "status": "todo",
+      "status_note": "After Andrey's testing round.",
+      "due": "By the freeze",
+      "criteria": [
+        2
+      ],
+      "steps": [
+        {
+          "text": "Build item I19 in the list",
+          "anchor": "#L25"
+        }
+      ]
+    },
+    "I22": {
+      "title": "Web cache",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Fetch a page found by web search once, store and parse it, and search it first next time.",
+      "status": "later",
+      "status_note": "Planned; recommended after the freeze.",
+      "due": "After the freeze",
+      "criteria": [
+        4,
+        6
+      ],
+      "steps": [
+        {
+          "text": "Build item I22 in the list",
+          "anchor": "#L28"
+        }
+      ]
+    },
+    "I23": {
+      "title": "Claim vs actual",
+      "owner": "agent",
+      "file": "tasks/nikita/implementation.md",
+      "summary": "Show each claim with its quote next to the matching statistic, in a table and a chart.",
+      "status": "later",
+      "status_note": "Planned after the web cache; recommended after the freeze.",
+      "due": "After the freeze",
+      "criteria": [
+        1,
+        4,
+        8
+      ],
+      "steps": [
+        {
+          "text": "Build item I23 in the list",
+          "anchor": "#L29"
+        }
+      ]
+    }
+  },
+  "limits": [
+    {
+      "id": "news",
+      "rank": 1,
+      "title": "News is captured but not yet published for search",
+      "state": "build-now",
+      "recommendation": "Build now: finish the parser integration already in progress, then verify two news captures.",
+      "today": "Articles are captured, but the normal parser still takes the PDF path and the quickstart loads PDFs only. Lev's PR #3 routes news through its own parser; PR #4 adds legacy DOC, XLS and PPT conversion as an operator-only step, off by default.",
+      "effort": "3 to 5 h",
+      "plan": [
+        "Finish integrating Lev's PRs #3 and #4; keep the PDF path unchanged",
+        "Queue the two stored opening-news captures and publish their passages to keyword search",
+        "Ask about the Koralm opening article and open its quotation; ask for missing totals and expect an honest refusal"
+      ],
+      "tasks": [
+        "L1"
+      ],
+      "links": [
+        {
+          "text": "PR #3",
+          "href": "https://github.com/pol3et/railway-bigdata/pull/3"
+        },
+        {
+          "text": "PR #4",
+          "href": "https://github.com/pol3et/railway-bigdata/pull/4"
+        }
+      ]
+    },
+    {
+      "id": "web-cache",
+      "rank": 2,
+      "title": "Web pages found by search are not stored for reuse",
+      "state": "dropped",
+      "recommendation": "Not for the defense: it moves no grading criterion. Listed as future work in the report.",
+      "today": "Search results replay without a second provider call, but a kept result is not fetched, stored or searchable.",
+      "effort": "8 to 12 h",
+      "plan": [
+        "Connect a kept search result to the existing fetch-and-parse path",
+        "Store one capture per page and reuse it in later conversations",
+        "Prove the second question makes no new search or page fetch while its citation still opens"
+      ],
+      "tasks": [
+        "I22"
+      ],
+      "links": []
+    },
+    {
+      "id": "english-first",
+      "rank": 3,
+      "title": "Publisher English editions are not linked or preferred",
+      "state": "dropped",
+      "recommendation": "Not for the defense: the English documents and display translations we have are enough. Listed as future work.",
+      "today": "English documents and language-aware search exist; separate English editions are not linked to their originals or read first. Designed in issue #1 (formerly 165).",
+      "effort": "8 to 12 h",
+      "plan": [
+        "Capture two reviewed English editions as their own documents",
+        "Link editions and add an off-by-default English-first preference; original quotes and citations stay unchanged",
+        "Test the Koralm example: equal totals, different baselines"
+      ],
+      "tasks": [],
+      "links": [
+        {
+          "text": "Issue #1",
+          "href": "https://github.com/pol3et/railway-bigdata/issues/1"
+        }
+      ]
+    },
+    {
+      "id": "promised-vs-actual",
+      "rank": 4,
+      "title": "Promised versus actual: a quoted claim next to the matching statistic",
+      "state": "deciding",
+      "recommendation": "Build now if a narrow version is reliable: claims in the stored documents about measures we hold, the quote and page next to the official figure, and an honest 'no comparable statistic' otherwise. Design and real test claims are being prepared tonight.",
+      "today": "Checked quotes and project links exist; there is no claim-to-statistic comparison, table or chart yet. Koralm documents are the first test; if no statistic matches, the system must say so.",
+      "effort": "narrow version, parallel lanes",
+      "plan": [
+        "Start with the stored Koralm documents",
+        "Add a typed comparison with checks for entity, unit, period and baseline",
+        "Show quote and statistic side by side; a missing actual is an explained gap, never a guess"
+      ],
+      "tasks": [
+        "I23"
+      ],
+      "links": []
+    },
+    {
+      "id": "publishers",
+      "rank": 5,
+      "title": "Statistik Austria, World Bank and UIC statistics are not in the answering catalogue",
+      "state": "dropped",
+      "recommendation": "Not for the defense unless promised versus actual needs one of them; then only that one, by the shortest path.",
+      "today": "The engine answers from Eurostat and KSH. Older collectors for the three publishers exist but do not feed the engine.",
+      "effort": "20 to 34 h for all three",
+      "plan": [
+        "Onboard one verified dataset first, with its original bytes and evidence links",
+        "Get catalogue acceptance before answering from it",
+        "Keep publishers side by side; never fill gaps automatically"
+      ],
+      "tasks": [],
+      "links": []
+    },
+    {
+      "id": "electrification",
+      "rank": 6,
+      "title": "Eurostat electrification profile is manual",
+      "state": "pending",
+      "recommendation": "Say it as it is: the profile is in, acceptance and scheduling are pending.",
+      "today": "The manual Eurostat railway electrification profile covers Austria and Hungary from 1990 through 2024 (Lev's PR #2). Catalogue acceptance and scheduling are pending.",
+      "effort": "",
+      "plan": [],
+      "tasks": [
+        "L1"
+      ],
+      "links": [
+        {
+          "text": "PR #2",
+          "href": "https://github.com/pol3et/railway-bigdata/pull/2"
+        }
+      ]
     }
   ]
 }
