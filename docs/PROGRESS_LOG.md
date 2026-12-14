@@ -3087,7 +3087,7 @@ Next:
 
 ## 2026-12-14 - Selected chart follow-ups
 
-Status: in progress
+Status: implementation done; hosted acceptance blocked
 
 Changed:
 - The router receives the current selected chart's preset, countries, periods and native source identities.
@@ -3104,4 +3104,6 @@ Evidence:
 - Context, planning, routing-port and saved-Ask unit checks passed: 50 tests.
 
 Next:
-- Complete the serial local gate, then measure the frozen hosted chart actions on the final source tree.
+- Serial local gate passed: 2,440 Python tests (including DA), 315 web tests, typecheck, contracts and generated-file checks; RL ran last.
+- One frozen hosted J4 replay scored 4/8, below the required 7/8. Country addition and period filtering retained the bar preset. A later country-replacement timeout left the edit unapplied; the next request had no selection and created a statistics chart. The final explanation needed a choice. Failed actions remain failed.
+- Publication is held. Address edit latency and continuity after failed turns before another authorized replay; J7 was conditional on J4 and was not run.

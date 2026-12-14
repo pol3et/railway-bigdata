@@ -25,3 +25,10 @@ Existing validators remain the authority for typed tool arguments.
 Validation: targeted regression tests, then all assigned local suites serially
 with RL last; one frozen hosted J4 replay; J7 once if J4 reaches 7/8. Evidence and
 publication decision belong in the absolute a4 attempt directory named by the brief.
+
+Executed outcome: the full serial gate passed on the implementation commit,
+including 597 RL tests. The single hosted J4 cohort scored 4/8. The original
+country-addition and period-filter cases passed on the approved edit path. A
+later country replacement timed out after its checked query. The next request
+had no selected widget and used statistics, and later actions did not meet the
+frozen oracle. These failures remain failures; publication is held.
