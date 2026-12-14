@@ -6,6 +6,11 @@ The planner must retain them during repair. Saved legacy Asks may lack them.
 from .compile import CompileError
 
 
+# A published endpoint summary exposes both registered calculations. These
+# relationships concern typed outputs, never words in a user's question.
+SUMMARY_CHANGES = {'change.diff': 'difference', 'change.pct': 'percent_change'}
+
+
 def available_operations():
     from .wire import SUPPORTED_OPERATIONS
     return ('series', *SUPPORTED_OPERATIONS)
@@ -53,18 +58,23 @@ def invalid_declaration_fields(req, unit_codes, operations):
     domains = dict(operation=operations, input_operation=(None,*operations), unit=(None,*unit_codes),
                    fn=(None,'count','min','max','sum','mean','median'), across=(None,'time','geo'),
                    order=(None,'asc','desc'))
+    if req['operation'] in ('change.pct','cagr'):
+        domains['unit']=tuple(unit for unit in domains['unit'] if unit in (None,'percent'))
     return [key for key, values in domains.items() if req[key] not in values]
 
 
 def retain_requested(previous, proposed, unit_codes):
-    """Only invalid code fields may change; every valid obligation survives."""
+    """Only invalid declaration fields may change; every valid obligation survives."""
     from copy import deepcopy
     retained = deepcopy(previous)
     for i, req in enumerate(retained):
         if i >= len(proposed): continue
         # A known but disabled operation is still a valid obligation. Its
         # absence from this skill must never authorize replacing it with series.
-        for key in invalid_declaration_fields(req,unit_codes,available_operations()):
+        # A repaired operation can expose an incompatible output unit. Recheck
+        # each field after preceding code repairs, retaining scope throughout.
+        for key in ('operation','input_operation','unit','fn','across','order'):
+            if key not in invalid_declaration_fields(req,unit_codes,available_operations()): continue
             if key=='unit' and proposed[i][key] is None: continue
             req[key] = proposed[i][key]
     return retained
@@ -134,11 +144,13 @@ def check_requested(ask, *, required=False, pipeline=None):
             if req['operation'] in ('series','select_point'):
                 matches = [{}] if all(s['op'] in selections for s in chain) else []
             else:
-                matches = [s for s in chain if s['op']==req['operation']]
+                matches = [s for i,s in enumerate(chain) if s['op']==req['operation'] or
+                           (s['op']=='summary' and req['operation'] in SUMMARY_CHANGES
+                            and all(after['op'] in selections for after in chain[:i]))]
             for match in matches:
                 upstream = chain[chain.index(match)+1:] if match else chain
                 parameters = dict(match)
-                if req['operation'] in ('rank','top_n'):
+                if req['operation'] in ('rank','top_n') or match.get('by')=='geo' or match.get('op')=='summary':
                     parameters['across'] = 'geo'
                 if req['operation']=='window': parameters['across']='time'
                 if req['operation']=='top_n':
@@ -186,8 +198,13 @@ def check_requested(ask, *, required=False, pipeline=None):
                     # Native units are bound by the compiler, never guessed.
                     units = {unit}
                     # Summary exposes both difference (native unit) and
-                    # percent_change. Its primary shape describes only the former.
-                    if chain and chain[0]['op']=='summary': units.add('percent')
+                    # percent_change. Check the specific requested output;
+                    # its primary shape describes only the native difference.
+                    if match.get('op')=='summary':
+                        if req['operation']=='change.pct':
+                            unit='percent'; units={unit}
+                        elif req['operation']=='summary':
+                            units.add('percent')
                     if (pipeline or unit is not None) and req['unit'] not in units: continue
                 covered = True
                 break
