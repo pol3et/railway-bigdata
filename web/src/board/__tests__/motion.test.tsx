@@ -79,7 +79,19 @@ test('tile_size_updates_are_coalesced_to_one_per_frame', async () => {
 });
 
 test('conversation_panel_resizes_by_keyboard_and_pointer_and_remembers_its_width', async () => {
-  const { dom, frame } = browser();
+  const { dom } = browser();
+  // Awaited events can cross a real frame boundary under load. Advance this
+  // test's frame clock explicitly so the coalescing assertion stays meaningful.
+  const frames = new Map<number, FrameRequestCallback>();
+  let frameId = 0;
+  Object.assign(globalThis, {
+    requestAnimationFrame: (callback: FrameRequestCallback) => { frames.set(++frameId, callback); return frameId; },
+    cancelAnimationFrame: (id: number) => { frames.delete(id); },
+  });
+  const frame = () => act(async () => {
+    const pending = [...frames.values()]; frames.clear();
+    pending.forEach(callback => callback(0));
+  });
   dom.window.localStorage.setItem('railway.chat', JSON.stringify({ width: 480, collapsed: false }));
   const store = createBoardStore({ reportId: 'panel' });
   const root = createRoot(document.getElementById('root')!);
