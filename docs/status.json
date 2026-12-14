@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-14T19:56:00Z",
+  "updated": "2026-12-14T21:00:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -106,7 +106,7 @@
     {
       "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "fix committed; local test suite running",
+      "state": "second results bug fixed; full local suite green; 20-case rerun running",
       "tasks": [
         "I7"
       ],
@@ -120,9 +120,9 @@
       "detail": "The 14 Dec sample failed 34 of 40 runs (document search timeouts and the 45-second clock). The fix keeps the same visibility rules and stays inside the time limits."
     },
     {
-      "text": "Promised versus actual: four build units in parallel",
+      "text": "Promised versus actual: one integration lane",
       "owner": "agent",
-      "state": "building; the EU passenger-km pair is served correctly; six more Statistik Austria pairs found",
+      "state": "four units built; one lane combines them, then live acceptance; release decision by 06:00Z",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
@@ -131,7 +131,7 @@
     {
       "text": "News answers with quotations",
       "owner": "agent",
-      "state": "lane running",
+      "state": "merged; live quotation answer replays in tonight's second round",
       "tasks": [
         "L1"
       ],
@@ -146,7 +146,7 @@
     {
       "text": "Demo fixes: chart follow-ups keep their context; the opening answer shows no false warnings",
       "owner": "agent",
-      "state": "two fix lanes running; each fix is replayed live",
+      "state": "both merged; each fix is replayed live in the second round",
       "tasks": [],
       "phase": "Live checks",
       "closes": [
@@ -159,7 +159,7 @@
     {
       "text": "Andrey's request: national statistics first, Eurostat second; years back as far as each country publishes; railway line length",
       "owner": "agent",
-      "state": "building: Hungarian national figures first, KSH and Eurostat line length; mid-century history dropped",
+      "state": "line length passed live (KSH first, Eurostat second, every value exact); national-first presentation passed its tests; both in the final merge check",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
@@ -499,6 +499,21 @@
     }
   ],
   "done": [
+    {
+      "text": "Chart follow-ups keep their context: 8 of 8 live follow-ups with exact values, and undo works",
+      "group": "Demo",
+      "pr": 32
+    },
+    {
+      "text": "Opening answer and tool-result fields: one checked correction after a rejected model call; 4 of 5 clean openings before host load distorted the run (replays tonight)",
+      "group": "Demo",
+      "pr": 30
+    },
+    {
+      "text": "News articles load into keyword search: the operator and broadcaster captures are published and searchable (live quotation answer replays tonight)",
+      "group": "Documents",
+      "pr": 28
+    },
     {
       "text": "Parsing score before and after Lev's readers on Andrey's labelled sample: 19/29 snippets, 4/17 numeric cells, unchanged",
       "group": "Documents",
