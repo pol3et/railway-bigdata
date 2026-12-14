@@ -50,9 +50,10 @@ def seeded(database, make_draft, config, request):
     from railway_engine.jobs.runner import Jobs
     from railway_engine.storage import Storage
 
-    marker = Path.home() / "railway-data/README.md"
+    from railway_engine.data_root import data_root, default_marker
+    marker = Path(default_marker())
     assert marker.is_file()
-    parent = Path.home() / "railway-data/eng-q/tests"
+    parent = data_root() / "fixtures/Q"
     parent.mkdir(parents=True, exist_ok=True)
     is_scan = getattr(request, "param", None) in {"scan", "scan_ocr"}
     if getattr(request, "param", None) == "scan_ocr":

@@ -13,11 +13,13 @@ from railway_engine.models.gateway import Gateway
 from railway_engine.models.ledger import lock_key
 from railway_engine.models.settings import Profile,load_settings
 from railway_engine.runtime.loop import ports
+from tests.engine.TE.conftest import db, ctx  # noqa: F401
 
 
 @pytest.mark.parametrize('evaluation',[True,False])
-def test_ports_admit_concurrency_one_without_changing_interactive_slot_zero(database_url,tmp_path,monkeypatch,evaluation):
+def test_ports_admit_concurrency_one_without_changing_interactive_slot_zero(db,ctx,tmp_path,monkeypatch,evaluation):
     """Omitting the evaluation window override rejects eval.case before dispatch."""
+    database_url=db.info.dsn
     dsn=make_conninfo(database_url,user='rail_agent_writer')
     qualification=tmp_path/'qualification.json'
     qualification.write_text(json.dumps({}))
@@ -48,7 +50,7 @@ def test_ports_admit_concurrency_one_without_changing_interactive_slot_zero(data
         budget_limits={},request_namespace='offline-window',
         evaluation_settings=load_settings() if evaluation else None,
         role_override='eval.case' if evaluation else None,priority_override='batch' if evaluation else None)
-    context=dict(workspace_id=str(uuid4()),agent_run_id=str(uuid4()))
+    context=ctx
     async def exercise():
         async with ports.open_ports(context,Event(),time.monotonic()+45,options) as ready:
             return await ready.complete([],[],context,0)
@@ -57,6 +59,8 @@ def test_ports_admit_concurrency_one_without_changing_interactive_slot_zero(data
     assert result['slot_zero_held'] is True
     assert result['interactive_window'] is (not evaluation)
     assert result['role']==('eval.case' if evaluation else 'analyst')
+    assert db.execute("SELECT params->>'name',result->>'outcome' FROM ops.admin_action WHERE action='answer_guard' AND target_id=%s",
+        (ctx['agent_run_id'],)).fetchall()==[('isolation_prefix','applied')]
     with psycopg.connect(database_url,autocommit=True) as observer:
         assert observer.execute('SELECT pg_try_advisory_lock(%s)',(lock_key('model-provider:hosted:0'),)).fetchone()[0]
         observer.execute('SELECT pg_advisory_unlock(%s)',(lock_key('model-provider:hosted:0'),))

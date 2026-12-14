@@ -32,11 +32,11 @@ class Ports:
             name,args='docs_search',self.args | dict(document_id=self.window['document_id'])
         elif step==1:
             name,args='docs_read',dict(passage_id=self.window['passage_id'],document_id=None,page=None,offset=0,max_chars=1500)
-        elif step==2 or self.mode=='repeat_widget' and step==3:
+        elif self.mode!='direct_final' and (step==2 or self.mode=='repeat_widget' and step==3):
             name,args='render_widget',dict(handle='h_read',preset='table',title=None)
         else:
             name,args='final_answer',deepcopy(self.draft)
-            args['widget_refs']=[dict(widget_id=self.widget_id,version=1)]
+            args['widget_refs']=[] if self.mode=='direct_final' else [dict(widget_id=self.widget_id,version=1)]
             if self.mode=='poison': args['claims'][0]['text']='unchecked verdict'
         return dict(tool_call=dict(name=name,arguments=args,call_id=f's{step}'),cost=dict(settled=None if self.mode=='usage' else 0))
     async def tool(self,name,args,c):
@@ -137,3 +137,48 @@ def test_rejected_document_quote_records_the_finalizer_guard(window,stored,hit,d
         assert events[-1]['data']['status']=='partial'
         assert ('document_finalizer','blocked') in guards
     asyncio.run(invoke())
+def test_host_can_present_checked_read_without_another_model_roundtrip(window, stored, hit, draft, search_args):
+    ports, events = exercise(window, stored, hit, draft, search_args, 'direct_final')
+    assert events[-1]['data']['status'] == 'completed', events
+    assert ports.model_calls == 3
+    assert ports.calls == ['docs_search', 'docs_read', 'render_widget']
+    widget = next(e['data'] for e in events if e['type'] == 'data-widget')
+    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
+    assert answer['widget_refs'] == [dict(widget_id=widget['widget_id'], version=widget['version'])]
+
+
+def test_automatic_presentation_rejects_uncommitted_widget_refs(window, stored, hit, draft, search_args, monkeypatch):
+    original = Ports.complete
+    async def foreign(self, *args):
+        reply = await original(self, *args)
+        call = reply.get('tool_call', {})
+        if call.get('name') == 'final_answer':
+            call['arguments']['widget_refs'] = [dict(widget_id=str(uuid4()), version=1)]
+        return reply
+    monkeypatch.setattr(Ports, 'complete', foreign)
+    ports, events = exercise(window, stored, hit, draft, search_args, 'direct_final')
+    assert events[-1]['data']['status'] == 'refused'
+    assert ports.calls == ['docs_search', 'docs_read']
+    assert not any(e['type'] == 'data-widget' for e in events)
+
+
+def test_cover_previews_are_untrusted_orientation_not_system_instructions(window, stored, hit, draft, search_args, monkeypatch):
+    original_freeze,original_complete=Ports.freeze,Ports.complete
+    async def previews(self,c,**kwargs):
+        result=await original_freeze(self,c,**kwargs)
+        result['document_selection']=dict(searched_documents=1,total_documents=1,considered=[
+            dict(document_id=window['document_id'],search_preview='Synthetic cover words',search_preview_untrusted=True)])
+        return result
+    async def inspect(self,messages,*args):
+        if self.model_calls==0:
+            views=[m for m in messages if 'untrusted_search_orientation' in (m.get('content') or '')]
+            assert len(views)==1 and views[0]['role']=='user'
+            body=json.loads(views[0]['content'])
+            assert body['quotation_authority'] is False
+            assert body['untrusted_search_orientation'][0]['untrusted'] is True
+            assert all('Synthetic cover words' not in (m.get('content') or '') for m in messages if m['role']=='system')
+        return await original_complete(self,messages,*args)
+    monkeypatch.setattr(Ports,'freeze',previews)
+    monkeypatch.setattr(Ports,'complete',inspect)
+    _,events=exercise(window,stored,hit,draft,search_args)
+    assert events[-1]['data']['status']=='completed'

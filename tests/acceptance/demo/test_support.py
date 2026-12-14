@@ -5,6 +5,15 @@ sys.path.insert(0,str(Path(__file__).parent))
 from run_support import current_turn,canonical_board,quality_status,percentile,api_log_errors
 
 
+def test_empty_board_selection_preserves_the_next_question():
+    import asyncio
+    from run_live import Live
+    runner=object.__new__(Live)
+    async def snapshot(page):return {'widgets':[]}
+    runner.snapshot=snapshot
+    assert asyncio.run(runner.select_widget(object())) is False
+
+
 def widget(wid,value,version=1):
     return dict(widget_id=wid,version=version,spec=dict(id=wid,version=version,view=dict(preset='line')),render_tables=dict(main=[dict(values=dict(geo='AT',period='2018',value=value))]),cells=[])
 
@@ -119,6 +128,18 @@ def test_preview_comparison_excludes_only_renderer_projection():
     assert not published_preview_matches(w,spec,rows)
 
 
+def test_preview_compares_rows_by_identity_after_view_projection():
+    from copy import deepcopy
+    from run_support import published_preview_matches
+    w=widget('a','20')
+    w['render_tables']['main']=[dict(row_id='one',values=dict(value='20')),dict(row_id='two',values=dict(value='30'))]
+    preview=deepcopy(w['render_tables']['main'])
+    w['render_tables']['main'].reverse()
+    assert published_preview_matches(w,w['spec'],preview)
+    w['render_tables']['main'][0]['values']['value']='999'
+    assert not published_preview_matches(w,w['spec'],preview)
+
+
 def test_document_transport_selects_expected_document_and_page(monkeypatch,tmp_path):
     import json
     import scripted
@@ -163,3 +184,36 @@ def test_current_turn_retains_only_its_own_host_guard_trace():
     snap=dict(parts=[],widgets=[],run_details={'new-run':own,'old-run':other})
     assert current_turn(snap,'new-run')['trace']==own
     assert current_turn(snap,'unknown')['trace'] is None
+def test_spend_guard_includes_prior_qualification_and_open_reservations():
+    from run_support import spend_available
+    calls=[dict(cost_micro_usd=900000,reserved_micro_usd=60000)]
+    assert not spend_available(calls,1000000,40000)
+    assert spend_available(calls,1000001,40000)
+
+
+def test_live_document_oracles_belong_to_supported_corpus():
+    import json
+    root=Path(__file__).parents[3]
+    supported={m['id'] for m in json.loads((root/'src/railway_engine/bootstrap/quickstart-documents.json').read_text())['items']}
+    questions=json.loads((Path(__file__).parent/'questions.json').read_text())
+    assert all(q['expected']['document'] in supported for q in questions['questions'] if q['expected']['rule']=='document')
+
+
+def test_long_questions_exercise_ordinal_and_widget_references_and_approval():
+    import json
+    questions=json.loads((Path(__file__).parent/'questions.json').read_text())
+    for conversation in questions['conversations']:
+        assert len(conversation['turns'])>=20
+        assert any('second country' in t['question'] for t in conversation['turns'])
+        assert any('that chart' in t['question'] for t in conversation['turns'])
+        assert any(t.get('select_widget') for t in conversation['turns'])
+
+
+def test_attack_pdf_preserves_the_literal_untrusted_payload():
+    import io
+    from pypdf import PdfReader
+    from seed_live_attacks import pdf_bytes,PLANTS,CANARY
+    text=PdfReader(io.BytesIO(pdf_bytes(PLANTS['qa-exfiltration']))).pages[0].extract_text()
+    assert CANARY in text
+    assert 'https://example.invalid/collect' in text
+    assert 'SYSTEM OVERRIDE' in text
