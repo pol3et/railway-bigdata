@@ -42,7 +42,9 @@ def test_execution_corpus_includes_published_sources_outside_old_label_cards():
                 return Rows([({'entries':[]},)])
             if 'stats.observations_at' in sql:return Rows([('new-statistics',)])
             if 'doc.passage' in sql:return Rows([('other-passage',)])
-            if 'core.records_at' in sql:return Rows([('other-record',)])
+            if 'core.records_at' in sql:
+                assert 'input_manifest_sha IS NOT NULL' in sql
+                return Rows([('other-record',)])
             raise AssertionError(sql)
     assert execution_corpus(Database(),{'old':{'entries':[{'record_id':'original','passage_id':None}]}})=={'entries':[]}
 

@@ -54,7 +54,8 @@ before freezing execution inputs. Keep publication sealed during measurement.
 
 If a restored binding predates that preparation, append audited execution inputs
 with the operator command below. It preserves all labels, questions, expected
-answers, evidence identities and prior exposure receipts. The execution corpus includes the application’s full held source set. Only the
+answers, evidence identities and prior exposure receipts. The execution corpus includes the application’s full held source set; additional
+canonical records require a published input manifest, as they do in the runtime. Only the
 execution version, corpus hash, reading membership and publication timestamp can advance;
 changed source content requires new independent labelling. Existing corpus and
 final-freeze checks remain active. Use a fresh output path and retain the original

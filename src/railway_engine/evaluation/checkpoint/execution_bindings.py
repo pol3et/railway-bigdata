@@ -49,7 +49,7 @@ def execution_corpus(db, corpora):
     ids={e['record_id'] or e['passage_id'] for c in corpora.values() for e in c['entries']}
     ids.update(str(r[0]) for r in db.execute('SELECT record_id FROM stats.observations_at(NULL,statement_timestamp(),statement_timestamp())'))
     ids.update(str(r[0]) for r in db.execute('SELECT id FROM doc.passage WHERE reading_id IN (SELECT id FROM core.readings_at(statement_timestamp()))'))
-    ids.update(str(r[0]) for r in db.execute('SELECT id FROM core.records_at(statement_timestamp(),statement_timestamp())'))
+    ids.update(str(r[0]) for r in db.execute('SELECT r.id FROM core.records_at(statement_timestamp(),statement_timestamp()) r JOIN core.reading rd ON rd.id=r.reading_id WHERE rd.input_manifest_sha IS NOT NULL'))
     return db.execute('SELECT eval.snapshot(%s::uuid[])',(sorted(ids),)).fetchone()[0]
 
 
