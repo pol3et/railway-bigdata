@@ -2,14 +2,14 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.20",
+  "version": "1.21",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Propose a change to the selected saved widget for human approval: chart type, countries, periods, index, append or status.",
+    "description": "Propose a change to the current selected chart for human approval: add, remove or replace countries/series, change periods or chart type, index, append or status. Preserve all unrequested parts.",
     "examples": [
       "Change this to a bar chart",
-      "Show Austria instead of Germany",
+      "Add Germany for those same years",
       "Show only 2017 and 2018"
     ],
     "not_for": [

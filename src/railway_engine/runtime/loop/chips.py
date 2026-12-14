@@ -139,11 +139,16 @@ async def selected_reading(ports, request, context, *, turn):
     selected = request['selection']
     if not selected or request['report_id'] is None:
         return None
+    from railway_engine.runtime.routing.service import selected_chart
+    charts = []
     for item in selected:
         full = await ports.bounded(ports.widget, context, item['widget_id'], None)
         if (not full['ok'] or full['spec']['version'] != item['version']
                 or full['presentation']['render_hash'] != item['render_hash']):
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version before continuing.')
+        chart = selected_chart(full)
+        if chart is not None:
+            charts.append({k: item[k] for k in ('widget_id', 'version', 'render_hash', 'kind') if k in item} | dict(chart=chart))
     store = AskStore(ports.api)
     snapshot = await stored_call(ports, turn, store.sql, 'stream_snapshot', context, request['report_id'])
     if snapshot['conversation_id'] != context['conversation_id']:
@@ -164,4 +169,4 @@ async def selected_reading(ports, request, context, *, turn):
         return None  # Never silently select one of several different readings.
     record = await stored_call(ports, turn, store.load, refs[0], caller(request, context, turn))
     return dict(stored_ask_ref=deepcopy(refs[0]), ask=deepcopy(record['ask']),
-                compile_context=deepcopy(record['compile_context']))
+                compile_context=deepcopy(record['compile_context']), selected_charts=charts)

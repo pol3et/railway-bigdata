@@ -3083,3 +3083,25 @@ Evidence:
 Next:
 - Kickoff call Mon 7 Dec; quickstart and data bundle by Tue 8 noon; stack rebuild, document load, label import,
   evaluation command, approval step, threat model (plan: `tasks/nikita/implementation.md`).
+
+
+## 2026-12-14 - Selected chart follow-ups
+
+Status: in progress
+
+Changed:
+- The router receives the current selected chart's preset, countries, periods and native source identities.
+- The statistics planner receives that state beside the original saved Ask and can select the approved chart-edit path.
+- The edit card describes country additions; existing published skill pins remain intact.
+- Regression coverage includes a bar chart followed by country addition and period filtering.
+
+Findings:
+- The earlier hosted replay lost the selected bar view when a country-addition follow-up created a new line chart.
+- Selected identity alone did not describe the current chart; the original Ask can predate approved edits.
+
+Evidence:
+- The three new context regressions failed before implementation.
+- Context, planning, routing-port and saved-Ask unit checks passed: 50 tests.
+
+Next:
+- Complete the serial local gate, then measure the frozen hosted chart actions on the final source tree.

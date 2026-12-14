@@ -19,6 +19,35 @@ from tests.engine.TW.fixtures import rescale
 from .test_statistics_ports import policy_compile, ports, request, QUESTION
 
 
+def test_chart_country_then_period_followups_use_current_chart_beside_original_ask(db, ctx, monkeypatch):
+    import json
+    from railway_engine.runtime.loop.chips import selected_reading
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+    from railway_engine.runtime.routing.model import routing_facts
+    from railway_engine.runtime.routing.service import router_messages
+    from tests.engine.W.chart_followup_support import saved_bar, followup
+    from tests.engine.ES.fixtures import selection
+    from tests.engine.RL.test_planner_runtime import text_request
+    stream,boot,live,full,original = saved_bar(db,ctx)
+    for period,text in ((False,'Add Germany for those same years.'),(True,'Show only 2017 and 2018.')):
+        req = text_request(boot,text,selection(full))
+        active = stream.admit(req)['context']
+        p = ports(db)
+        turn = TurnState(deadline=p.deadline,cancel=asyncio.Event())
+        loaded = asyncio.run(selected_reading(BudgetedPorts(p,turn),req,active,turn=turn))
+        # Approved edits never silently rewrite the saved Ask's provenance.
+        assert loaded['ask']['geos']==original['geos']
+        assert loaded['ask']['period']==original['period']
+        current = loaded['selected_charts'][0]['chart']
+        assert current['preset']=='bar'
+        assert current['countries']==(['CZ','DE'] if period else ['CZ'])
+        facts = asyncio.run(routing_facts(p,active,req))
+        payload = json.loads(router_messages(text,task=None,selection=facts.widgets)[-1]['content'])
+        assert payload['selection'][0]['chart']==current
+        stream.finish(active,terminal(active['agent_run_id'],'completed','fixture-context'))
+        full = followup(db,live,full,monkeypatch,period=period)
+
+
 def test_new_handle_supports_source_why_and_pending_edit(db, ctx, policy_compile):
     policy, _ = policy_compile
     stream = Store(db.info.dsn, db.info.dsn, ctx['workspace_id'], ctx['user_id'])

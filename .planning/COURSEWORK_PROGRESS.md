@@ -2375,3 +2375,12 @@ Status: done
 - Snapshot-bound evidence and PR body:
   orchestration lane record `b-fix-final/bl`.
 - No hosted model calls; publication remains with the orchestrator.
+
+
+## 2026-12-14 - Selected chart follow-ups
+
+- Added current-chart structural context to routing and statistics planning so country/period follow-ups can use the existing approval flow.
+- Kept numeric values and source prose outside that context. No question classifier or table change.
+- Added unit, AP and W regressions for country addition and period filtering after a bar view.
+- Targeted unit checks: 50 passed; the new context cases failed on the original tree.
+- Full local and hosted acceptance gates remain to be measured on this attempt.

@@ -92,11 +92,20 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     if exact_labels:
         compile_context['trusted_context']['catalogue.exact_label']=list(exact_labels)
     selected = {key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')} if base else None
+    from railway_engine.runtime.routing.service import selection_metadata
+    selected_charts = selection_metadata(base.get('selected_charts', [])) if base else []
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
-            selected_ask=selected, references=getattr(ports,'conversation_references',()),
+            selected_ask=selected, selected_charts=selected_charts, references=getattr(ports,'conversation_references',()),
             recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
+    if selected_charts:
+        messages.append(dict(role='system', content=
+            'selected_charts describes the current approved chart; selected_ask can predate its edits. '
+            'If this request only changes its countries/series, periods or type, use wrong_skill widget-edit '
+            'immediately when offered as second choice, before lookups or submit_plan. Adding a country for '
+            'the same years is a chart edit. Preserve its other parts through that approved edit. '
+            'Use statistics plans for new analyses or calculations.'))
     seen = set()
     lookup_cache = {}
     last_ask = None

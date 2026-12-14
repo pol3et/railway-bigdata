@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from railway_engine.skills.selection import Selection
 from railway_engine.runtime.loop.ports import TurnFailure
-from .service import ROOT, router_messages
+from .service import ROOT, router_messages, selected_chart
 from .edit_request import CHART_CONTEXT_KINDS
 
 
@@ -38,7 +38,11 @@ async def routing_facts(ports, context, request):
             raise TurnFailure('STALE_VERSION', 'The selected widget changed. Select its current version.')
         if pin.get('kind') not in kinds:
             raise TurnFailure('INVALID_ARGUMENT', 'The selected context has an invalid kind.')
-        widgets.append({key: pin[key] for key in ('widget_id','version','render_hash','kind')})
+        widget = {key: pin[key] for key in ('widget_id','version','render_hash','kind')}
+        chart = selected_chart(full)
+        if chart is not None:
+            widget['chart'] = chart
+        widgets.append(widget)
     available = await ports.routing_availability(context)
     capabilities = getattr(getattr(ports.gateway, 'profile', None), 'capabilities', {})
     model = set()
